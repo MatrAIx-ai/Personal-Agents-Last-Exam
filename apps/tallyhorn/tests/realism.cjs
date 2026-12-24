@@ -49,6 +49,7 @@ const GENERIC_NAME_WORDS = new Set(['arena', 'center', 'fieldhouse', 'pavilion',
 // The words of the App's own notice templates (src/notices.cjs) and its reason codes: fixed product wording.
 const TEMPLATE_WORDS = new Set(('has started close game alert score hidden by spoiler mode left in overtime the 4th final is active questionable doubtful out expected back '
   + 'postponed moved from to broadcast feeds changed offered for and accepted rejected but trade failed your offer of waiver claim was won lost invalid cancelled at '
+  + 'dropping you dropped with drop '
   + 'player_taken roster_full drop_not_on_roster player_locked not_on_roster').split(' '));
 // Share of values within one and within half a standard deviation of their mean.
 function spread(values) {

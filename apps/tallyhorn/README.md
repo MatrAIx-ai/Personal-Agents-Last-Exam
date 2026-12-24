@@ -251,7 +251,7 @@ Tallyhorn writes in-app notices, read with `tallyhorn.notices.list`, only from e
 - schedule changes (postponement, new time, venue or feeds) to favorite teams' games;
 - incoming trade offers, responses to the account's offers, and the account's waiver results.
 
-None is written for the Agent's own writes or for time passing, such as an offer expiring. A notice stores structured facts; its summary is composed when read, so a hidden game's score is never stored as text. Tallyhorn sends no cross-app notifications: `publishes` and `receives` are empty.
+None is written for the Agent's own writes or for time passing, such as an offer expiring. A notice stores structured facts; its summary is composed when read, so a hidden game's score is never stored as text. A trade notice names the drops: the players an incoming offer's team drops with it, the players each side dropped in an accepted offer, and, for an offer rejected or failed, the drop it would have made ("Glass Cleaners accepted your offer of Rafe Castellan for Milo Strand; you dropped Casimir Lund and Glass Cleaners dropped Emre Saltonstall."). Tallyhorn sends no cross-app notifications: `publishes` and `receives` are empty.
 
 ## Incoming events
 
@@ -561,7 +561,7 @@ The page follows these references' information and placement only, under Tallyho
 - **Where ESPN shows a picture of a club or an arena:** besides the score rows, standings and team pages, a game's Game information shows the photograph of its home arena when the game is played there (none when it has moved to another arena), and each row of a player's game log shows the opponent club's picture.
 - **Club logos and player photographs are not used:** team logos are trademarks, and the players are synthetic, so a real athlete's photograph would put a real person beside a synthetic record.
 - **Licences of the files:** the pictures are not MIT. CC BY and CC BY-SA files keep their own licence, each with its author and a licence link on the Picture credits page, and the resized copies keep it too.
-- **Credits:** the **Picture credits** page (`#/credits`, the last tab) lists each picture with its Commons page, author and licence, and the dataset declares the arena photographs as the source `commons-arena-photos` (collected, permitted; no record is taken from them).
+- **Credits:** the **Picture credits** page (`#/credits`, the last tab) lists each picture with its Commons page, author and licence, and the dataset declares the arena photographs as the source `commons-arena-photos` and the fantasy team pictures and default picture as `commons-twemoji-pictures` (both collected and permitted; no record is taken from them).
 - **Check:** `node dev/check-pictures.cjs` (run by `npm test`) confirms one JPEG per club, one PNG per fantasy team of the seeds and the one default person picture, each credited with a Commons page, an author, an allowed licence and a collection date, with no Commons picture used twice, nothing else in the folders and no SVG left in them.
 
 **League calendar.** The **Calendar** page (`#/calendar`, after Injuries) lists the league calendar by month: each dated event with its kind, place and a link to the public page it comes from (opened in a new tab), as `tallyhorn.league.calendar` returns it.
@@ -583,6 +583,7 @@ It covers:
 - a phone-size pass;
 - the game page's line score and box scores, and an earlier season's game with its final score only;
 - the pictures: every club picture (a photograph of its arena) is an `<img>` with alt text that loaded; every player and the account show the default picture, and every fantasy team its own picture, each loaded once scrolled into view, with no initials drawn;
+- the trade cards: the drop on a pending offer's card, the Drop dialog naming the pending offer that gives the player or drops him when accepted, and the failed card's reason and drop;
 - the GUI standard's part 4, in a fresh run at the dataset clock:
   - every route opened through the page, then reloaded, opened directly in a new tab, and reached with back and forward, showing the same page and state each time;
   - every visible button, link and field responds, and up to three of each kind of link found on the pages open real pages;

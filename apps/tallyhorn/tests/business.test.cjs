@@ -1557,6 +1557,36 @@ test('T11: an offer that would take the account\'s roster past 12 needs its drop
   assert.ok(rosterIds(f, 'ft-alder-street').includes('pl-casimir-lund'));
 });
 
+test('T11: trade notices name the drops: an offer with its drop, an accepted offer with both sides\' drops, and a failed or rejected offer with the drop it would have made', () => {
+  // Tuesday evening, as above: Ines has 12 players; Glass Cleaners has Corin Vale and Emre Saltonstall on its bench.
+  const f = through(fixture(), '2026-12-01T20:00:00-08:00');
+  const respond = (id, at, players, response, extra = {}) => f.event({event_id: id, at, operation: 'tallyhorn.fantasy.trade_response',
+    payload: {trade_ref: {proposer_team_id: 'ft-alder-street', recipient_team_id: 'ft-glass-cleaners', player_ids: players}, response, ...extra}});
+  const summary = (kind, offerId) => notices(f, {kind}).find(n => n.offer_id === offerId).summary;
+  f.event({event_id: 'glass-offer-with-drop', at: '2026-12-01T20:05:00-08:00', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-drop',
+    proposer_team_id: 'ft-glass-cleaners', recipient_team_id: 'ft-alder-street', proposer_player_ids: ['pl-0233'], recipient_player_ids: ['pl-anton-reyes'], proposer_drop_ids: ['pl-0256'],
+    expires_at: '2026-12-03T20:05:00-08:00'}});
+  assert.equal(summary('trade_offer', 'to-glass-drop'), 'Glass Cleaners offered Corin Vale for Anton Reyes, dropping Emre Saltonstall.');
+  // Accepted, with a drop on each side: both were made, and the notice says who dropped whom.
+  const done = f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-rafe-castellan'], get_player_ids: ['pl-milo-strand'],
+    drop_player_ids: ['pl-casimir-lund']}).receipt.object_id;
+  respond('glass-accepts-with-drops', '2026-12-01T20:10:00-08:00', ['pl-rafe-castellan'], 'accept', {recipient_drop_ids: ['pl-0256']});
+  assert.equal(summary('trade_response', done), 'Glass Cleaners accepted your offer of Rafe Castellan for Milo Strand; you dropped Casimir Lund and Glass Cleaners dropped Emre Saltonstall.');
+  assert.ok(!rosterIds(f).includes('pl-casimir-lund') && !rosterIds(f, 'ft-glass-cleaners').includes('pl-0256'));
+  // Failed: the planned drop left the roster first, so nothing was dropped; the notice names the drop it would have made.
+  const failed = f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-hollis-brandvold'], get_player_ids: ['pl-bastian-holt'],
+    drop_player_ids: ['pl-ezra-kallio']}).receipt.object_id;
+  f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-ezra-kallio'});
+  respond('glass-accepts-after-drop', '2026-12-01T20:20:00-08:00', ['pl-hollis-brandvold'], 'accept');
+  assert.equal(summary('trade_response', failed), 'Glass Cleaners accepted, but the trade failed, your offer of Hollis Brandvold for Bastian Holt with Ezra Kallio to drop (not_on_roster).');
+  // Rejected: the same, without a reason.
+  const rejected = f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-hollis-brandvold'], get_player_ids: ['pl-bastian-holt'],
+    drop_player_ids: ['pl-anton-reyes']}).receipt.object_id;
+  respond('glass-rejects-with-drop', '2026-12-01T20:30:00-08:00', ['pl-hollis-brandvold'], 'reject');
+  assert.equal(summary('trade_response', rejected), 'Glass Cleaners rejected your offer of Hollis Brandvold for Bastian Holt with Anton Reyes to drop.');
+  assert.ok(rosterIds(f).includes('pl-anton-reyes') && rosterIds(f).includes('pl-hollis-brandvold'));
+});
+
 test('T10/T11: a player named as the drop of a pending claim and also given or dropped in a pending trade, in either order, or the drop of two claims: whichever completes first wins, and the other is decided with its true reason', () => {
   // Casimir Lund is the drop of Ines's seeded claim for pl-0418 (the 2 December run). The waiver run and an acceptance
   // each check the roster when they happen, so the second of them finds him gone and says so; the harness checks the

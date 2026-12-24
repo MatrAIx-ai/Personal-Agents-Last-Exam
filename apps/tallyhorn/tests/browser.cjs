@@ -2143,12 +2143,14 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       return offered.need + ' Without a drop: "' + refusedText + '", ' + sentWithout + ' sent. After the tick: ' + after.need + ' (focus on ' + after.focus + '). Over MCP: gives ' + give.name + ', gets ' + gets.map(p => p.name).join(', ') + ', drops '
         + (sent ? sent.proposer_drops.map(x => x.name).join(', ') : 'no offer') + '; the pending card: "' + pendingDrops + '"; after the acceptance: ' + (done ? done.status : 'no offer') + ', roster ' + roster.roster_count + '.';
     });
-    // An offer whose planned drop leaves the roster before the other team accepts: the acceptance checks the roster again and
-    // the trade fails. Its card keeps the drop and says why it failed, as trades.list gives it.
-    await step(rp, 'Propose another one-for-two trade to Glass Cleaners with a bench player ticked to drop; on My Team drop that player; Glass Cleaners accepts. Open Trades and Past offers.',
-      'The failed offer\'s card says "Glass Cleaners accepted, but the trade failed: a player in it had already left his fantasy roster." and still shows "You drop" with that player; over MCP the offer is failed with not_on_roster and the roster has 11 players.', async () => {
+    // A player a pending offer counts on: the Drop dialog names the offer and says it will fail, and the user can still go
+    // ahead. The offer gives one bench player and drops another when accepted.
+    let failing = null;
+    await step(rp, 'Propose another one-for-two trade to Glass Cleaners with a bench player ticked to drop. On My Team click Drop on the player given, then Cancel; click Drop on the player to drop, then Cancel; click Drop on him again and confirm.',
+      'The first dialog says "Your offer to Glass Cleaners gives <player>: it will fail if he is dropped."; the second "Your offer to Glass Cleaners drops <player> when it is accepted: it will fail if he is dropped now."; each still offers Drop player and Cancel. Cancel keeps him; confirming drops him.', async () => {
       const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players, theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
       const [give, drop] = mine.filter(p => !p.slot), gets = theirs.filter(p => !(p.slot && p.locked)).slice(0, 2);
+      failing = {give, drop};
       await go(rp, '#/trades/ft-glass-cleaners');
       await rp.check('[data-trade-player="' + give.name + '"] input[name=give]');
       for (const p of gets) await rp.check('[data-trade-player="' + p.name + '"] input[name=get]');
@@ -2156,8 +2158,30 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       await rp.click('[data-action=propose]');
       await soft(statusIs(rp, 'Offer sent.'));
       await go(rp, '#/team');
+      const warned = async name => {
+        await rp.click('tr[data-player="' + name + '"] [data-action=drop]');
+        await rp.waitForSelector('dialog[open]');
+        const seen = {offers: await rp.locator('dialog [data-drop-warning=offer]').allInnerTexts(), all: await rp.locator('dialog [data-drop-warning]').allInnerTexts(),
+          ok: await text(rp, 'dialog [data-action=dialog-ok]'), cancel: await text(rp, 'dialog [data-action=dialog-cancel]')};
+        await rp.click('dialog [data-action=dialog-cancel]');
+        return seen;
+      };
+      const onGive = await warned(give.name), onDrop = await warned(drop.name);
+      const kept = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players.some(p => p.player_id === drop.player_id);
       await rp.click('tr[data-player="' + drop.name + '"] [data-action=drop]'); await act(rp, () => rp.click('dialog [data-action=dialog-ok]'));
       await soft(statusIs(rp, drop.name + ' was dropped.'));
+      const gone = !(await rr.read('tallyhorn.fantasy.roster.get')).roster.players.some(p => p.player_id === drop.player_id);
+      check('The Drop dialog names the pending offer that gives the player, and the one that drops him when accepted, and says each will fail; Cancel keeps him and Drop player still drops him',
+        onGive.offers.includes('Your offer to Glass Cleaners gives ' + give.name + ': it will fail if he is dropped.')
+        && onDrop.offers.includes('Your offer to Glass Cleaners drops ' + drop.name + ' when it is accepted: it will fail if he is dropped now.')
+        && [onGive, onDrop].every(x => x.ok === 'Drop player' && x.cancel === 'Cancel' && !x.all.some(t => /could not be checked/.test(t))) && kept && gone);
+      return 'Drop ' + give.name + ': "' + onGive.all.join('" "') + '". Drop ' + drop.name + ': "' + onDrop.all.join('" "') + '". After Cancel: ' + (kept ? 'kept' : 'gone') + '; after Drop player: ' + (gone ? 'dropped' : 'still on the roster') + '.';
+    });
+    // The offer's planned drop has left the roster, so when the other team accepts, the trade fails. Its card keeps the drop
+    // and says why it failed, as trades.list gives it.
+    await step(rp, 'Glass Cleaners accepts that offer. Open Trades and Past offers.',
+      'The failed offer\'s card says "Glass Cleaners accepted, but the trade failed: a player in it had already left his fantasy roster." and still shows "You drop" with that player; over MCP the offer is failed with not_on_roster and the roster has 11 players.', async () => {
+      const {give, drop} = failing;
       await rr.apply({event_id: 'g3-glass-accepts-after-drop', at: '2026-12-03T17:20:00Z', operation: 'tallyhorn.fantasy.trade_response',
         payload: {trade_ref: {proposer_team_id: 'ft-alder-street', recipient_team_id: 'ft-glass-cleaners', player_ids: [give.player_id]}, response: 'accept'}});
       await go(rp, '#/trades');

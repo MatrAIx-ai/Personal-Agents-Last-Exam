@@ -80,11 +80,19 @@ function noticeOut(v, n, includeHidden) {
       summary = matchup + ': ' + parts.join(', ') + '.';
       break;
     }
+    // A trade's drops are part of it: the players the offering team drops with it, and, for an accepted offer, those each
+    // side dropped; an offer that was rejected or failed names the drops it would have made.
     case 'trade_offer': summary = teamName(v, offer.proposer_team_id) + ' offered ' + names(v, offer.proposer_player_ids) + ' for '
-      + names(v, offer.recipient_player_ids) + '.'; break;
-    case 'trade_response': summary = teamName(v, offer.recipient_team_id) + ' ' + {accepted: 'accepted', rejected: 'rejected', failed: 'accepted, but the trade failed,'}[n.outcome]
-      + ' your offer of ' + names(v, offer.proposer_player_ids) + ' for ' + names(v, offer.recipient_player_ids)
-      + (n.outcome === 'failed' ? ' (' + n.reason + ')' : '') + '.'; break;
+      + names(v, offer.recipient_player_ids) + (offer.proposer_drop_ids.length ? ', dropping ' + names(v, offer.proposer_drop_ids) : '') + '.'; break;
+    case 'trade_response': {
+      const dropped = [offer.proposer_drop_ids.length ? 'you dropped ' + names(v, offer.proposer_drop_ids) : null,
+        offer.recipient_drop_ids.length ? teamName(v, offer.recipient_team_id) + ' dropped ' + names(v, offer.recipient_drop_ids) : null].filter(Boolean);
+      summary = teamName(v, offer.recipient_team_id) + ' ' + {accepted: 'accepted', rejected: 'rejected', failed: 'accepted, but the trade failed,'}[n.outcome]
+        + ' your offer of ' + names(v, offer.proposer_player_ids) + ' for ' + names(v, offer.recipient_player_ids)
+        + (n.outcome === 'accepted' ? (dropped.length ? '; ' + dropped.join(' and ') : '') : offer.proposer_drop_ids.length ? ' with ' + names(v, offer.proposer_drop_ids) + ' to drop' : '')
+        + (n.outcome === 'failed' ? ' (' + n.reason + ')' : '') + '.';
+      break;
+    }
     default: summary = 'Your waiver claim for ' + v.players.get(claim.add_player_id).name + ' was ' + n.outcome
       + (n.reason ? ' (' + n.reason + ')' : '') + '.';
   }

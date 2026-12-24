@@ -253,6 +253,8 @@ for (const [name, data, b] of [['Ines', ines2, binding], ['Noa', noaSeed, noaBin
   }
 }
 
+// The collection date of the fantasy team pictures and the default person picture (their credits in CREDITS.json).
+const TWEMOJI_COLLECTED = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'gui/public/img/CREDITS.json'), 'utf8')).pictures['people/silhouette.png'].collected + 'T00:00:00Z';
 const PHOTOS_COLLECTED = (() => { const file = path.join(__dirname, '..', 'gui/public/img/CREDITS.json'); return JSON.parse(fs.readFileSync(file, 'utf8')).pictures[Object.keys(JSON.parse(fs.readFileSync(file, 'utf8')).pictures)[0]].collected + 'T00:00:00Z'; })();
 // ---- Files ----
 function declaration(id, description, seedText, seed, account, extraOutputs = {}) {
@@ -268,6 +270,8 @@ function declaration(id, description, seedText, seed, account, extraOutputs = {}
       // The page's arena photographs; no record comes from them.
       {source_id: 'commons-arena-photos', kind: 'collected', description: 'Thirty photographs from Wikimedia Commons, one of each team\'s home arena (the arena\'s Wikidata image), resized and stored in gui/public/img/clubs/ for the web page. gui/public/img/CREDITS.json gives each file\'s Commons page, author, licence and collection date. No record in the dataset is taken from them.',
         uri: 'https://commons.wikimedia.org/', license: 'CC0, public domain, CC BY or CC BY-SA, per file (CREDITS.json)', usage: 'permitted', collection: {method: 'dev/collect-pictures.cjs: the arena\'s Wikidata image, Commons licence check and download', collected_at: PHOTOS_COLLECTED}, generation: null},
+      {source_id: 'commons-twemoji-pictures', kind: 'collected', description: 'Nine Twemoji drawings from Wikimedia Commons: one picture for each of the eight fantasy teams (gui/public/img/fantasy/) and the default picture shown for every player and person (gui/public/img/people/silhouette.png), stored unchanged for the web page. gui/public/img/CREDITS.json gives each file\'s Commons page, author, licence and collection date. No record in the dataset is taken from them.',
+        uri: 'https://commons.wikimedia.org/', license: 'CC BY 4.0, per file (CREDITS.json)', usage: 'permitted', collection: {method: 'Chosen on Wikimedia Commons and stored unchanged as 330 x 330 PNG files; dev/check-pictures.cjs checks each file and its credit', collected_at: TWEMOJI_COLLECTED}, generation: null},
     ],
     transformations: ['Real games come from data/real/ through dev/real-league.cjs: each gets an ID, its season (regular season, or play-in and playoffs), its tip-off time in the home arena\'s zone, authored carriage (or, for the games listed in data/real/national-tv.json, the real network), and, if played before the dataset clock, a start and a final event with its real score (and, in the current season, its real end-of-quarter scores and a box score for the authored players). Real games after the clock are scheduled. The three NBA Cup championships are left out.',
       'The account\'s history from 2025-01-01 to the dataset clock is replayed in time order through the App\'s tools (spoiler mode, seen marks, alert rules, the account\'s fantasy moves) and events (game results, injuries, waiver runs, trade offers); the replay\'s activity rows are dropped.',

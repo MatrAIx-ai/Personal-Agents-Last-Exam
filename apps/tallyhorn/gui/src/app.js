@@ -175,6 +175,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .checks input[type=checkbox]{width:auto;flex:none;margin:0}
 dialog{border:1px solid var(--th-line);border-radius:12px;max-width:440px;width:calc(100% - 32px)}
 dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+[data-drop-warnings]{display:flex;flex-direction:column;gap:6px;margin:10px 0 0}
+[data-drop-warning]{margin:0;padding:8px 10px;border-radius:8px;background:#fde2df;color:var(--th-bad)}
 .venue-photo{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:8px;margin:6px 0}
 .title-row{gap:10px}.title-row h2.title{margin:0}
 .drop-pick{border:1px solid var(--th-line);border-radius:8px;padding:6px 10px;margin:8px 0;max-height:260px;overflow:auto}
@@ -1414,8 +1416,25 @@ async function showTeam(r) {
       write(T.setLineup, {id: lineup.lineup_id, patch}, {box, done: res => 'Lineup saved.' + (res.moved_to_bench?.length ? ' ' + res.moved_to_bench.map(id => names.get(id) || 'A player').join(', ') + ' moved to the bench.' : '')});
     }));
   };
-  const dropBtn = p => (lineup.week_status === 'current' && can(T.drop) && !(p.locked && lineup.slots.some(s => s.player?.player_id === p.player_id))) ? button('Drop', {class: 'danger', 'data-action': 'drop'}, async () => {
-    if (await confirmDialog({title: 'Drop ' + p.name + '?', text: p.name + ' goes on waivers until the next run, and any team can claim him.', ok: 'Drop player'})) write(T.drop, {id: p.player_id}, {box, done: p.name + ' was dropped.'});
+  // Dropping a player whom a pending trade offer or waiver claim still counts on makes it fail: the dialog names each one
+  // (an offer that gives him, an offer that drops him when accepted, a claim that drops him if it wins), and the user can
+  // still go ahead. The pending offers and claims are read with the page's other parts (pending, below); when they could
+  // not be read, the dialog says so.
+  const dropping = lineup.week_status === 'current' && can(T.drop) && lineup.bench.length > 0;
+  let pending = null;
+  const dropWarnings = p => {
+    if (!pending) return [el('p', {'data-drop-warning': 'unread'}, 'Your pending trade offers and waiver claims could not be checked just now.')];
+    const has = (list, id) => list.some(x => x.player_id === id), id = p.player_id;
+    return [...pending.offers.flatMap(o => o.direction === 'outgoing'
+      ? [has(o.proposer_gives, id) ? ['offer', 'Your offer to ' + o.recipient.name + ' gives ' + p.name + ': it will fail if he is dropped.'] : null,
+        has(o.proposer_drops, id) ? ['offer', 'Your offer to ' + o.recipient.name + ' drops ' + p.name + ' when it is accepted: it will fail if he is dropped now.'] : null]
+      : [has(o.recipient_gives, id) ? ['offer', 'The offer from ' + o.proposer.name + ' asks for ' + p.name + ': accepting it will fail if he is dropped.'] : null]),
+    ...pending.claims.map(c => c.drop_player?.player_id === id ? ['claim', 'Your waiver claim for ' + c.add_player.name + ' drops ' + p.name + ' if it wins: it will fail if he is dropped now.'] : null)]
+      .filter(Boolean).map(([kind, text]) => el('p', {'data-drop-warning': kind}, text));
+  };
+  const dropBtn = p => (dropping && !(p.locked && lineup.slots.some(s => s.player?.player_id === p.player_id))) ? button('Drop', {class: 'danger', 'data-action': 'drop'}, async () => {
+    const warnings = dropWarnings(p), body = warnings.length ? el('div', {'data-drop-warnings': ''}, ...warnings) : null;
+    if (await confirmDialog({title: 'Drop ' + p.name + '?', text: p.name + ' goes on waivers until the next run, and any team can claim him.', ok: 'Drop player', body})) write(T.drop, {id: p.player_id}, {box, done: p.name + ' was dropped.'});
   }) : null;
   const lockCell = p => p.locked ? el('span', {class: 'lock', 'data-locked': 'true'}, '🔒 Locked since ', timeEl(p.lock_at)) : p.lock_at ? el('span', {'data-locked': 'false'}, 'Locks ', timeEl(p.lock_at)) : el('span', {class: 'muted', 'data-locked': 'false'}, 'No game left this week');
   const prow = (p, slot, weekPoints, season) => el('tr', {'data-slot': slot || 'bench', 'data-player': p ? p.name : '', ...(p ? {'data-key': p.player_id} : {})},
@@ -1430,10 +1449,13 @@ async function showTeam(r) {
       el('th', {class: 'num', title: 'Season average of fantasy points per game'}, 'AVG'), el('th', {class: 'num', title: 'Fantasy points this week (starters)'}, 'FPTS'), el('th', {}, 'Lock'), el('th', {}, ''))),
     el('tbody', {}, ...lineup.slots.map(s => prow(s.player, s.slot, weekPoints, season)), el('tr', {class: 'part'}, el('th', {colspan: '8'}, 'Bench')), ...lineup.bench.map(p => prow(p, null, weekPoints, season)))));
   const statsPart = later(lineupTable(new Map(), new Map(), el('p', {class: 'muted', 'data-part-loading': ''}, 'Loading this week\'s points and the season averages…')), async () => {
-    const [{matchup, lost: pointsLost}, {items, lost: averagesLost}] = await Promise.all([softPart(call(T.matchup, week ? {week} : {}), () => ({matchup: {sides: []}, lost: true})),
-      softPart(list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), () => ({items: [], lost: true}))]);
+    const [{matchup, lost: pointsLost}, {items, lost: averagesLost}, open] = await Promise.all([softPart(call(T.matchup, week ? {week} : {}), () => ({matchup: {sides: []}, lost: true})),
+      softPart(list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), () => ({items: [], lost: true})),
+      dropping ? softPart(Promise.all([call(T.trades, {status: ['pending']}), call(T.claims, {status: ['pending']})]).then(([t, c]) => ({offers: t.offers, claims: c.claims})), () => ({lost: true})) : null]);
+    pending = open && !open.lost ? open : null;
     const own = matchup.sides.find(s => s.own);
     return [pointsLost ? unread('This week\'s fantasy points (FPTS)', {'data-part-missing': 'week-points'}) : null, averagesLost ? unread('The season averages (AVG)', {'data-part-missing': 'averages'}) : null,
+      open?.lost ? unread('Your pending trade offers and waiver claims, which Drop checks,', {'data-part-missing': 'pending'}) : null,
       lineupTable(new Map((own ? own.starters : []).filter(s => s.player_id).map(s => [s.player_id, s])), new Map(items.map(p => [p.player_id, p.season])))].filter(Boolean);
   });
   const weeks = fl.weeks.filter(w => w.status !== 'upcoming' || w.week === fl.current_week + 1);
