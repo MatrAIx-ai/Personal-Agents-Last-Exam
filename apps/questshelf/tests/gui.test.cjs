@@ -99,3 +99,25 @@ test('QuestShelf GUI controller covers all 14 declared tools and enforces Web Ho
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
 });
+
+test('the registry named in the README starts the Web GUI at the App clock', async () => {
+  const registry = path.join(appDir, 'questshelf.registry.json');
+  assert.match(
+    fs.readFileSync(path.join(appDir, 'README.md'), 'utf8'),
+    /server\.cjs --app questshelf --registry apps\/questshelf\/questshelf\.registry\.json/
+  );
+  assert.equal(
+    JSON.parse(fs.readFileSync(registry, 'utf8')).initial_time,
+    JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/clock.json'), 'utf8')).initial_time
+  );
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'questshelf-readme-'));
+  let host;
+  try {
+    host = await start({ app: 'questshelf', registry, stateDir, run: 'questshelf-readme', profile: 'sandbox' });
+    assert.equal((await fetch(host.url + '/')).status, 200);
+    assert.equal((await host.client.call('questshelf.shelf.list', {})).status, 'ok');
+  } finally {
+    await host?.close();
+    fs.rmSync(stateDir, { recursive: true, force: true });
+  }
+});
