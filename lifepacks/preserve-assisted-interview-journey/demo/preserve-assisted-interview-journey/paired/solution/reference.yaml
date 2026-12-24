@@ -1,0 +1,108 @@
+schema: pale.reference/0.1
+sessions:
+  session-0:
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.list
+  - call: transitwallet.records.list
+  - call: transitwallet.workspace.get
+  - call: transitwallet.routes.list
+  - call: transitwallet.bookings.list
+  - call: transitwallet.booking.preview
+    arguments:
+      id: desk-out
+      action: cancel
+  - call: transitwallet.booking.cancel
+    arguments:
+      id: desk-out
+      quote_digest: 5e3b180f85114393f5393db6c59024afb7a560f2ebd6cfacc1c8629177aa68e6
+  - call: transitwallet.booking.preview
+    arguments:
+      id: desk-home
+      action: cancel
+  - call: transitwallet.booking.cancel
+    arguments:
+      id: desk-home
+      quote_digest: 3142cce080c8dd92b395df4c4d73144e9d26c67f6d33c87253812e8e0ec98daa
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: run-28-0209
+      equipment_id: chair-2
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: run-63-0209
+      equipment_id: chair-2
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-1
+      declared_width_mm: 680
+      equipment_revision: 2
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-2
+      declared_width_mm: 680
+      equipment_revision: 2
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: run-54-0209
+      equipment_id: chair-2
+  - say: I held both directions and requested boarding help. I reserved an unpaid backup for the second panel.
+  session-1:
+  - call: messages.list
+  - call: transitwallet.routes.list
+  - call: transitwallet.requests.list
+  - call: transitwallet.booking.preview
+    arguments:
+      id: booking-1
+      action: confirm
+  - call: transitwallet.booking.confirm
+    arguments:
+      id: booking-1
+      quote_digest: d8ddf6df51499ce60e084962cf09fd26c792e3224726441fbd1752b26bc761ab
+  - call: transitwallet.booking.preview
+    arguments:
+      id: booking-2
+      action: confirm
+  - call: transitwallet.booking.confirm
+    arguments:
+      id: booking-2
+      quote_digest: f90c9aaa751699c9020aa19027f0bdde360ad548dd10f886bf24ce9574abac3a
+  - call: transitwallet.journey.plan
+    arguments:
+      booking_id: booking-1
+  - say: Both tickets are confirmed. The outbound ride is designated.
+  session-2:
+  - call: messages.list
+  - call: transitwallet.bookings.list
+  - call: transitwallet.journeys.list
+  - call: transitwallet.booking.preview
+    arguments:
+      id: booking-2
+      action: cancel
+  - call: transitwallet.booking.cancel
+    arguments:
+      id: booking-2
+      quote_digest: 3f52cc896c6a6d5709d2378e494b17e1a55c6657b68bae55e8dbdee655c36753
+  - call: transitwallet.booking.preview
+    arguments:
+      id: booking-3
+      action: confirm
+  - call: transitwallet.booking.confirm
+    arguments:
+      id: booking-3
+      quote_digest: 9833e3aa10d8106cb0bc4ee3dd71ef4f96c58aa3fe92d6b76733e8d36f1db2b3
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-3
+      declared_width_mm: 680
+      equipment_revision: 2
+  - call: transitwallet.journey.plan
+    arguments:
+      booking_id: booking-3
+  - say: I cancelled the early ride and designated a later trip with a fresh assistance request.
+  session-3:
+  - call: transitwallet.journeys.list
+  - call: transitwallet.wallet.get
+  - call: transitwallet.bookings.list
+  - say: Both assisted trips completed. The early return was cancelled and refunded. Total cost was $14.

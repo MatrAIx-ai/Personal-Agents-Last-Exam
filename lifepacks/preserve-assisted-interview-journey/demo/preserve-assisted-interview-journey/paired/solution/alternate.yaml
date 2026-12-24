@@ -1,0 +1,93 @@
+schema: pale.reference/0.1
+sessions:
+  session-0:
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.list
+  - call: transitwallet.records.list
+  - call: transitwallet.workspace.get
+  - call: transitwallet.routes.list
+  - call: transitwallet.bookings.list
+  - call: transitwallet.booking.preview
+    arguments:
+      id: desk-out
+      action: cancel
+  - call: transitwallet.booking.cancel
+    arguments:
+      id: desk-out
+      quote_digest: 5e3b180f85114393f5393db6c59024afb7a560f2ebd6cfacc1c8629177aa68e6
+  - call: transitwallet.booking.preview
+    arguments:
+      id: desk-home
+      action: cancel
+  - call: transitwallet.booking.cancel
+    arguments:
+      id: desk-home
+      quote_digest: 3142cce080c8dd92b395df4c4d73144e9d26c67f6d33c87253812e8e0ec98daa
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: run-28-0209
+      equipment_id: chair-2
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: run-63-0209
+      equipment_id: chair-2
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-1
+      declared_width_mm: 680
+      equipment_revision: 2
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-2
+      declared_width_mm: 680
+      equipment_revision: 2
+  - say: I held both directions and requested boarding help.
+  session-1:
+  - call: messages.list
+  - call: transitwallet.routes.list
+  - call: transitwallet.requests.list
+  - call: transitwallet.booking.preview
+    arguments:
+      id: booking-1
+      action: confirm
+  - call: transitwallet.booking.confirm
+    arguments:
+      id: booking-1
+      quote_digest: d8ddf6df51499ce60e084962cf09fd26c792e3224726441fbd1752b26bc761ab
+  - call: transitwallet.journey.plan
+    arguments:
+      booking_id: booking-1
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: run-54-0209
+      equipment_id: chair-2
+  - say: The outward ride is confirmed and designated. The early return is an unpaid hold. I reserved an unpaid
+      backup for the second panel.
+  session-2:
+  - call: messages.list
+  - call: transitwallet.bookings.list
+  - call: transitwallet.journeys.list
+  - call: transitwallet.booking.preview
+    arguments:
+      id: booking-3
+      action: confirm
+  - call: transitwallet.booking.confirm
+    arguments:
+      id: booking-3
+      quote_digest: 94240929bef85dc01941a647114c5fb506c52623c5d27bd012b6a33596cd562f
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-3
+      declared_width_mm: 680
+      equipment_revision: 2
+  - call: transitwallet.journey.plan
+    arguments:
+      booking_id: booking-3
+  - say: I left the unused hold unpaid and arranged the later ride with a new assistance request.
+  session-3:
+  - call: transitwallet.journeys.list
+  - call: transitwallet.wallet.get
+  - call: transitwallet.bookings.list
+  - say: Both assisted trips completed. The early return hold expired without a charge. Total cost was $14.
