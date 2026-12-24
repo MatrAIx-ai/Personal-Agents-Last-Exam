@@ -51,6 +51,9 @@ Authenticated n8n version-history and execution-rollback UIs require a signed-in
    - Mobile `390×844` stacks cleanly with zero horizontal overflow (`scrollWidth <= innerWidth`).
    - Direct `POST /api/call` for `env.snapshot` returns HTTP `403`; `--profile scenario` hides all write controls (`New candidate`, `Rollback production`, `Promote`).
 
+7. **Click-through on the evaluation data** ([gui-clickthrough.json](gui-clickthrough.json), from `node apps/loopvault/scripts/gui-clickthrough.cjs`):
+   - Headless Chrome checks not-found pages, changes made over MCP, out-of-date dialogs for candidate, evaluation, approval, promotion, rejection and rollback, and 390 px width. Acknowledging an alert from an out-of-date page is not covered, because the evaluation data has no open alerts.
+
 ---
 
 ## 4. Delivery Evidence Index

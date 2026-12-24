@@ -16,7 +16,7 @@ function makeRegistry() {
     regPath,
     JSON.stringify({
       schema_version: 1,
-      initial_time: '2026-11-18T09:00:00-08:00',
+      initial_time: '2026-11-21T07:30:00-08:00',
       apps: [{ app_id: 'loopvault', version: '1.0.0', path: path.basename(appDir) }],
     })
   );
@@ -111,6 +111,41 @@ test('LoopVault GUI controller covers all declared tools and enforces Web Host b
   } finally {
     await host?.close();
     fs.rmSync(regPath, { force: true });
+    fs.rmSync(stateDir, { recursive: true, force: true });
+  }
+});
+
+test('unknown and malformed addresses open the not-found page, not the home page', () => {
+  const source = fs.readFileSync(path.join(appDir, 'gui/src/app.js'), 'utf8');
+  const from = source.indexOf('function safeDecode') >= 0 ? source.indexOf('function safeDecode') : source.indexOf('function parseRoute');
+  const code = source.slice(from, source.indexOf('\n}\n', source.indexOf('function parseRoute')) + 3);
+  const viewAt = pathname => new Function('location', code + '; return parseRoute().view;')({ pathname, search: '' });
+  for (const [address, view] of [
+    ['/', 'gallery'], ['/alerts', 'alerts'], ['/policy', 'policy'], ['/skills/a', 'skill'],
+    ['/no-such-page', 'notfound'], ['/skills', 'notfound'], ['/skills/a/b', 'notfound'], ['/skills/%E0%A4%A', 'notfound'],
+  ]) {
+    assert.equal(viewAt(address), view, address);
+  }
+});
+
+test('the registry named in the README starts the Web GUI at the App clock', async () => {
+  const registry = path.join(appDir, 'loopvault.registry.json');
+  assert.match(
+    fs.readFileSync(path.join(appDir, 'README.md'), 'utf8'),
+    /server\.cjs --app loopvault --registry apps\/loopvault\/loopvault\.registry\.json/
+  );
+  assert.equal(
+    JSON.parse(fs.readFileSync(registry, 'utf8')).initial_time,
+    JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/clock.json'), 'utf8')).initial_time
+  );
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loopvault-readme-'));
+  let host;
+  try {
+    host = await start({ app: 'loopvault', registry, stateDir, run: 'loopvault-readme', profile: 'sandbox' });
+    assert.equal((await fetch(host.url + '/')).status, 200);
+    assert.equal((await host.client.call('loopvault.skills.list', {})).status, 'ok');
+  } finally {
+    await host?.close();
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
 });

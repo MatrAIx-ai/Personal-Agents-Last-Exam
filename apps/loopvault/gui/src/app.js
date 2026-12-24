@@ -40,15 +40,26 @@ function decodeBase64(b64) {
   return bytes;
 }
 
+// A malformed percent-escape in the address is an unknown page, not a crash.
+function safeDecode(s) {
+  try {
+    return decodeURIComponent(s);
+  } catch (_) {
+    return null;
+  }
+}
+
 function parseRoute() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(location.search);
   const skillMatch = path.match(/^\/skills\/([^/]+)$/);
   if (skillMatch) {
-    return { view: 'skill', skillId: decodeURIComponent(skillMatch[1]), params };
+    const skillId = safeDecode(skillMatch[1]);
+    return skillId === null ? { view: 'notfound', params } : { view: 'skill', skillId, params };
   }
   if (path === '/alerts') return { view: 'alerts', params };
   if (path === '/policy') return { view: 'policy', params };
+  if (path !== '/') return { view: 'notfound', params };
   return {
     view: 'gallery',
     filter: params.get('filter') || 'all',
@@ -71,6 +82,7 @@ async function startLoopVault() {
   let csrf = '';
   let tools = [];
   let version = null;
+  let loadedVersion = null; // workspace version of the lists loaded below, or null if unknown
   let skills = [];
   let policy = null;
   let alerts = [];
@@ -80,6 +92,21 @@ async function startLoopVault() {
   const skillDetailCache = new Map(); // skillId -> skill object
   const chartCache = new Map(); // `${skillId}:${assetId}` -> { url, bytes, mime, filename }
   const evalCache = new Map();
+  const detailJobs = new Map(); // skillId -> running skills.get request
+
+  function loadSkillDetail(id) {
+    if (skillDetailCache.has(id)) return Promise.resolve(skillDetailCache.get(id));
+    if (!detailJobs.has(id)) {
+      const job = call(TOOLS.skillsGet, { skill_id: id })
+        .then(res => {
+          if (detailJobs.get(id) === job) skillDetailCache.set(id, res.skill);
+          return res.skill;
+        })
+        .finally(() => { if (detailJobs.get(id) === job) detailJobs.delete(id); });
+      detailJobs.set(id, job);
+    }
+    return detailJobs.get(id);
+  }
 
   const hasTool = name => tools.some(t => t.name === name);
 
@@ -104,7 +131,7 @@ async function startLoopVault() {
       const friendly = {
         stale_version: 'State changed in another session. Close this dialog and click Refresh before retrying.',
         permission_denied: 'This operation is restricted by the active workspace policy.',
-        policy_violation: msg || 'Blocked by standing workspace policy.',
+        policy_violation: msg.replace(/\b[a-z]+(?:_[a-z]+)+\b/g, code => code.replace(/_/g, ' ')) || 'Blocked by standing workspace policy.',
         invalid_arguments: msg || 'Invalid inputs — verify version lineage and required fields.',
         conflict: msg || 'That version ID already exists.',
         not_found: msg || 'Requested skill, version, report, or alert was not found.',
@@ -192,7 +219,8 @@ async function startLoopVault() {
     else if (location.pathname + location.search !== url) history.pushState(null, '', url);
     route = parseRoute();
     if (!replace) window.scrollTo(0, 0);
-    renderCurrentRoute().catch(showError);
+    // Moving to another page reads the workspace again, so changes made elsewhere show up.
+    (replace ? renderCurrentRoute() : syncAndRender()).catch(showError);
   }
 
   function openPreviewModal(title, entry) {
@@ -221,7 +249,7 @@ async function startLoopVault() {
     delete formErrorEl.dataset.code;
     fieldsEl.replaceChildren();
     const readValues = buildFields(fieldsEl);
-    const openedVersion = structuredClone(version);
+    let openedVersion = structuredClone(version);
     let pendingWrite = null;
 
     form.onsubmit = async ev => {
@@ -240,7 +268,17 @@ async function startLoopVault() {
         await onSubmit(values, openedVersion, pendingWrite.request_id);
         dialog.close();
       } catch (err) {
-        formErrorEl.textContent = err.message || String(err);
+        let message = err.message || String(err);
+        if (err.code === 'stale_version') {
+          // Load the newer data behind the dialog and keep what the person typed.
+          try {
+            await refreshAll();
+            openedVersion = structuredClone(version);
+            pendingWrite = null;
+            message = 'Something changed in another session, so nothing was saved. The page behind this dialog now shows the latest data. Check it, then press “' + submitLabel + '” again.';
+          } catch (_) { /* keep the original message: the reload failed too */ }
+        }
+        formErrorEl.textContent = message;
         formErrorEl.dataset.code = err.code || 'request_failed';
       } finally {
         busy = false;
@@ -326,16 +364,10 @@ async function startLoopVault() {
     const q = (route.q || '').trim().toLowerCase();
     const filter = route.filter || 'all';
 
-    // Ensure detail metadata is loaded for cards (for descriptions, costs, and chart previews)
-    await Promise.all(skills.map(async s => {
-      if (!skillDetailCache.has(s.id)) {
-        const res = await call(TOOLS.skillsGet, { skill_id: s.id });
-        skillDetailCache.set(s.id, res.skill);
-      }
-    }));
-    if (ticket !== renderTicket) return;
-
-    const shown = skills.filter(s => {
+    // Cards show at once and their details fill in below. A search also looks in descriptions,
+    // so while some are still loading it shows the matches so far and adds the rest afterwards.
+    const searchPending = Boolean(q) && skills.some(s => !skillDetailCache.has(s.id));
+    const findShown = () => skills.filter(s => {
       if (filter === 'attention' && s.compliance_status === 'compliant' && s.open_alerts_count === 0) return false;
       if (filter === 'compliant' && s.compliance_status !== 'compliant') return false;
       if (filter === 'auto_run' && !s.auto_run) return false;
@@ -347,6 +379,7 @@ async function startLoopVault() {
       }
       return true;
     });
+    const shown = findShown();
 
     const searchIn = el('input', {
       type: 'search',
@@ -388,7 +421,8 @@ async function startLoopVault() {
 
     // Featured Spotlight Card (first matching skill, with live telemetry chart visual)
     const featuredSkill = shown[0] || skills[0];
-    const featuredDetail = featuredSkill ? skillDetailCache.get(featuredSkill.id) : null;
+    const featuredDetail = featuredSkill ? await loadSkillDetail(featuredSkill.id) : null;
+    if (ticket !== renderTicket) return;
     const featuredMedia = el('div', { class: 'featured-media' }, el('small', {}, 'Loading live telemetry…'));
     let featuredSection = null;
     if (featuredSkill && featuredDetail) {
@@ -436,21 +470,26 @@ async function startLoopVault() {
 
     // 3-Column Card Grid
     const grid = el('div', { class: 'skill-grid', id: 'skill-grid' });
-    const thumbJobs = [];
+    const cardJobs = [];
     for (const s of shown) {
       const det = skillDetailCache.get(s.id);
-      const thumbSlot = el('div', { class: 'skill-card-thumb' }, el('small', {}, 'Telemetry preview…'));
-      grid.append(buildSkillCard(s, det, thumbSlot));
-      const firstAsset = det?.asset_ids?.[0];
-      if (firstAsset && hasTool(TOOLS.assetRead)) {
-        thumbJobs.push({ skillId: s.id, name: s.name, assetId: firstAsset, slot: thumbSlot });
-      }
+      const slot = el('div', { class: 'skill-card-thumb' }, el('small', {}, 'Telemetry preview…'));
+      const card = buildSkillCard(s, det, slot);
+      grid.append(card);
+      cardJobs.push({ skill: s, card, slot, filled: Boolean(det) });
     }
 
     const emptyNotice = !shown.length
-      ? el('div', { class: 'panel-card' }, el('h3', {}, 'No matching automation skills'), el('p', {}, 'Clear your search query or switch filters to see all governed skills.'), el('button', { type: 'button', class: 'btn btn-coral', onclick: () => navigate('/') }, 'Show all skills'))
+      ? searchPending ? el('div', { class: 'panel-card' }, el('p', {}, 'Searching skill descriptions…')) : el('div', { class: 'panel-card' }, el('h3', {}, 'No matching automation skills'), el('p', {}, 'Clear your search query or switch filters to see all governed skills.'), el('button', { type: 'button', class: 'btn btn-coral', onclick: () => navigate('/') }, 'Show all skills'))
       : null;
 
+    // This page is drawn again while someone types, so keep their text, cursor and focus.
+    const oldSearch = document.activeElement?.matches('.hero-search') ? document.activeElement : null;
+    const caret = oldSearch ? [oldSearch.selectionStart, oldSearch.selectionEnd] : null;
+    if (oldSearch && oldSearch.value !== searchIn.value) {
+      searchIn.value = oldSearch.value;
+      searchIn.dispatchEvent(new Event('input'));
+    }
     mainEl.replaceChildren(...[
       el('div', { class: 'status-bar' }, statusEl, el('span', {}, 'Showing ' + shown.length + ' of ' + skills.length + ' workspace skills')),
       hero,
@@ -458,17 +497,41 @@ async function startLoopVault() {
       el('h2', { class: 'section-heading' }, 'Workspace ', el('span', { class: 'section-highlight' }, 'AI Skills'), ' Gallery'),
       emptyNotice || grid,
     ].filter(Boolean));
+    if (caret) {
+      searchIn.focus({ preventScroll: true });
+      searchIn.setSelectionRange(...caret);
+    }
 
-    // Load featured + card telemetry thumbnails via authorized loopvault.asset.read
-    const allThumbPromises = thumbJobs.map(async job => {
+    if (searchPending) {
+      await Promise.all(skills.map(s => loadSkillDetail(s.id)));
+      if (ticket !== renderTicket) return;
+      if (!shown.length || findShown().length !== shown.length) return renderGalleryView(ticket);
+    }
+
+    // Fill in card details and telemetry thumbnails two at a time, and stop when the page changes,
+    // so opening a skill never waits behind the rest of the gallery.
+    const allThumbPromises = [];
+    const fillCard = async job => {
       try {
-        const entry = await loadChartAsset(job.skillId, job.assetId);
+        if (!job.filled) {
+          const det = await loadSkillDetail(job.skill.id);
+          if (ticket !== renderTicket) return;
+          const focused = document.activeElement === job.card;
+          const next = buildSkillCard(job.skill, det, job.slot);
+          job.card.replaceWith(next);
+          if (focused) next.focus();
+        }
+        const assetId = job.skill.asset_ids?.[0];
+        if (!assetId || !hasTool(TOOLS.assetRead)) return;
+        const entry = await loadChartAsset(job.skill.id, assetId);
         if (ticket !== renderTicket || !job.slot.isConnected) return;
-        job.slot.replaceChildren(el('img', { src: entry.url, alt: job.name + ' telemetry chart' }));
+        job.slot.replaceChildren(el('img', { src: entry.url, alt: job.skill.name + ' telemetry chart' }));
       } catch (_) {
         job.slot.replaceChildren(el('small', {}, 'Telemetry unavailable'));
       }
-    });
+    };
+    const queue = cardJobs.slice();
+    const worker = async () => { while (queue.length && ticket === renderTicket) await fillCard(queue.shift()); };
     if (featuredSkill && featuredDetail?.asset_ids?.[0] && hasTool(TOOLS.assetRead)) {
       allThumbPromises.push((async () => {
         try {
@@ -478,8 +541,35 @@ async function startLoopVault() {
         } catch (_) {}
       })());
     }
+    allThumbPromises.push(worker(), worker());
     await Promise.all(allThumbPromises);
+    if (ticket !== renderTicket) return;
     showStatus('Connected · ' + plural(skills.length, 'skill') + ' · ' + plural(alerts.filter(a => a.status === 'open').length, 'open alert'));
+  }
+
+  // ─── Unknown address, missing record, or failed load ─────────────────────
+  function renderMessageView({ title, text, retry = false }) {
+    document.title = title + ' · LoopVault';
+    mainEl.className = 'page-main';
+    mainEl.replaceChildren(
+      el('div', { class: 'status-bar' }, statusEl),
+      el(
+        'section',
+        { class: 'panel-card', 'data-message-view': retry ? 'load-error' : 'not-found' },
+        el('h1', {}, title),
+        el('p', {}, text),
+        el(
+          'div',
+          { class: 'detail-actions' },
+          retry ? el('button', { type: 'button', class: 'btn', onclick: () => refreshAll().catch(showError) }, 'Try again') : null,
+          el('a', { href: '/', class: 'btn btn-coral', onclick: ev => { ev.preventDefault(); navigate('/'); } }, '← Back to Skills Gallery')
+        )
+      )
+    );
+  }
+
+  function renderNotFoundView() {
+    renderMessageView({ title: 'Page not found', text: 'There is no page at this address. Check the link, or go back and pick from the list.' });
   }
 
   // ─── VIEW 2: Skill Detail, Telemetry, Version Lineage & Policy Gate ──────
@@ -493,18 +583,11 @@ async function startLoopVault() {
       ]);
     } catch (err) {
       if (ticket !== renderTicket) return;
-      document.title = 'Skill Not Found · LoopVault';
-      mainEl.replaceChildren(
-        el('div', { class: 'status-bar' }, statusEl, el('span', {}, 'Not found')),
-        el(
-          'section',
-          { class: 'panel-card' },
-          el('h1', {}, 'Skill not found'),
-          el('p', {}, 'We could not find an automation skill matching “' + route.skillId + '”.'),
-          el('div', { class: 'detail-actions' }, el('a', { href: '/', class: 'btn btn-coral', onclick: ev => { ev.preventDefault(); navigate('/'); } }, '← Back to Skills Gallery'))
-        )
-      );
-      showError(err);
+      if (['not_found', 'invalid_arguments'].includes(err.code)) {
+        renderMessageView({ title: 'Skill not found', text: 'No automation skill matches this address. It may have been mistyped.' });
+      } else {
+        renderMessageView({ title: 'Could not load this skill', text: err.message || 'The request failed.', retry: true });
+      }
       return;
     }
     if (ticket !== renderTicket) return;
@@ -625,7 +708,7 @@ async function startLoopVault() {
         ),
         el('small', {}, res.allowed ? 'All standing budget, scope, holdout, and Goodhart checks pass.' : 'Violations: ' + viols.map(labelize).join(', '))
       );
-      showStatus('Policy check for ' + v.version_id + ': ' + (res.allowed ? 'ALLOWED' : 'BLOCKED (' + viols.join(', ') + ')'));
+      showStatus('Policy check for ' + v.version_id + ': ' + (res.allowed ? 'ALLOWED' : 'BLOCKED (' + viols.map(labelize).join(', ') + ')'));
     }
 
     for (const v of versionsDesc) {
@@ -1037,18 +1120,23 @@ async function startLoopVault() {
     });
   }
 
-  async function loadWorkspaceState() {
-    const discovered = await request('/api/tools');
-    tools = discovered.tools || [];
+  async function loadWorkspaceState(probe = null) {
+    if (!probe) tools = (await request('/api/tools')).tools || [];
     const [skillsRes, polRes, alertsRes] = await Promise.all([
       call(TOOLS.skillsList, {}),
-      call(TOOLS.policyGet, {}),
+      probe || call(TOOLS.policyGet, {}),
       call(TOOLS.alertsList, {}),
     ]);
     skills = skillsRes.skills || [];
     policy = polRes.policy;
     alerts = alertsRes.alerts || [];
     version = alertsRes.version;
+    const consistent = [skillsRes, polRes].every(r => sameVersion(r.version, version));
+    if (!consistent || !sameVersion(loadedVersion, version)) {
+      skillDetailCache.clear();
+      detailJobs.clear();
+    }
+    loadedVersion = consistent ? version : null;
   }
 
   async function renderCurrentRoute() {
@@ -1058,11 +1146,24 @@ async function startLoopVault() {
     if (route.view === 'skill') await renderSkillDetailView(ticket);
     else if (route.view === 'alerts') await renderAlertsView();
     else if (route.view === 'policy') await renderPolicyView();
+    else if (route.view === 'notfound') renderNotFoundView();
     else await renderGalleryView(ticket);
   }
 
+  const sameVersion = (a, b) => a != null && JSON.stringify(a) === JSON.stringify(b);
+
+  // One small read tells whether anything changed since the lists were loaded; reload only then.
+  async function syncAndRender() {
+    const asked = route;
+    ++renderTicket; // stops the previous page's remaining image loads, which would delay this one
+    const probe = await call(TOOLS.policyGet, {});
+    if (asked !== route) return; // a newer navigation has taken over
+    if (!sameVersion(loadedVersion, probe.version)) await loadWorkspaceState(probe);
+    if (asked !== route) return;
+    await renderCurrentRoute();
+  }
+
   async function refreshAll() {
-    skillDetailCache.clear();
     await loadWorkspaceState();
     await renderCurrentRoute();
   }
@@ -1070,7 +1171,7 @@ async function startLoopVault() {
   window.addEventListener('popstate', () => {
     route = parseRoute();
     window.scrollTo(0, 0);
-    renderCurrentRoute().catch(showError);
+    syncAndRender().catch(showError);
   });
 
   try {

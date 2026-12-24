@@ -31,6 +31,9 @@ node scripts/coverage-report.cjs
 # Start interactive Web GUI via PALE Business Web Host (from repo root)
 node runtime/web/server.cjs --app loopvault --registry apps/loopvault/loopvault.registry.json --run loopvault-demo --profile sandbox
 
+# Web GUI click-through in headless Chrome on the evaluation data (from repo root; writes evidence/gui-clickthrough.json)
+node apps/loopvault/scripts/gui-clickthrough.cjs
+
 # Full PALE public runtime verification (from repo root)
 npm run app:verify -- --app apps/loopvault --output .artifacts/loopvault.json
 ```
