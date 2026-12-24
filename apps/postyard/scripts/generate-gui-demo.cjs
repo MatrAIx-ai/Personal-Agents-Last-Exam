@@ -287,6 +287,7 @@ seed.receipts.forEach((row, index) => {
 });
 const {addPublicationFeeds} = require('./publication-feeds.cjs');
 const provenance = addPublicationFeeds(seed, 'gui-demo', 130);
+require('./note-photos.cjs').attachNotePhotos(seed, 'gui-demo');
 binding.objects.postyard = [...seed.posts, ...seed.notes].map((row) => row.id);
 const dir = path.resolve(__dirname, '../examples/gui-demo');
 fs.mkdirSync(dir, { recursive: true });

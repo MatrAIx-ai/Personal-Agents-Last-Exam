@@ -48,6 +48,8 @@ function coverEntry() {
   };
 }
 
+const {attachNotePhotos} = require('./note-photos.cjs');
+
 function attachCover(seed) {
   const post = (seed.posts || []).find(item => item.id === 'ac-0001:p1');
   if (post) post.cover_asset_id = 'cover-checksum';
@@ -384,6 +386,7 @@ function rejectedPr() {
 
 function writeBundle(dir, bundle) {
   const seed = structuredClone(bundle.seed);
+  attachNotePhotos(seed, path.basename(dir));
   const provenance = addPublicationFeeds(seed, path.basename(dir));
   fs.mkdirSync(dir, {recursive: true});
   fs.writeFileSync(path.join(dir, 'provenance.json'), JSON.stringify(provenance, null, 2) + '\n');

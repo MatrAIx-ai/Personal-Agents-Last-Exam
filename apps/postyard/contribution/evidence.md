@@ -103,6 +103,25 @@ node apps/postyard/scripts/coverage.cjs
 npm test --prefix apps/postyard
 ```
 
+## Note photos follow stored note images
+
+Each note photo now belongs to the note's own stored image instead of its note id. The seeded notes that show a photo carry an `image_asset_id`, and the seed `media` array holds that image:
+
+| Seed | Note | `image_asset_id` | Photo |
+| --- | --- | --- | --- |
+| `gui-demo` | `ac-0003:n8` | `note-photo-cat-keyboard` | `notes/cat-keyboard.jpg` |
+| `gui-demo` | `ac-0014:n4` | `note-photo-whiteboard` | `notes/whiteboard.jpg` |
+| `gui-demo` | `ac-0002:n6` | `note-photo-homelab` | `notes/homelab.jpg` |
+| `gui-demo` | `ac-0012:n4` | `note-photo-conference-hallway` | `notes/conference-hallway.jpg` |
+| `later-2026` | `ac-0001:n48` | `note-photo-archive-shelf` | `notes/homelab.jpg` |
+| `later-2026` | `ac-0021:n24` | `note-photo-jig-drawing` | `notes/whiteboard.jpg` |
+
+`notePhoto` in `gui/web/pictures.js` reads the `image` that `notes.get` returns for the note (or for the original note of a repost). It draws a photo only when that image is `ready` and its `asset_id` is one of the stored note photos above. A note without a stored image shows no photo, whatever its id. A note posted with some other attached image keeps that image in `notes.get`, and the GUI shows no local photo for it.
+
+The stored copies in `assets/note-photos/` are the same credited photographs resized to 320 x 180 pixels. The `later-2026` seed is close to the 2 MiB MCP request limit, and the full 640 x 360 files made loading that seed with its resource bundle exceed the limit. The GUI still displays the credited 640 x 360 files from `gui/web/public/notes/`. `scripts/note-photos.cjs` attaches these images, and `scripts/build-fixtures.cjs` and `scripts/generate-gui-demo.cjs` call it, so regenerating the seeds keeps them. `scripts/serve-demo.cjs` adds a bundle descriptor owned by each note for every attached note image.
+
+Checks: `tests/gui-browser.cjs` posts owner notes on `rejected-pr` until one gets the id `ac-0001:n48`. It checks that the note's thread page and Confirmations show no photo and that `notes.get` reports no image. It also checks that the seeded photo notes on `gui-demo` and on `later-2026` (`ac-0001:n48`, `ac-0021:n24`) still show their photos, matching `notes.get`. `tests/runtime.test.cjs` checks on all four seeds that exactly these notes store an image, that `notes.get` reports each one as `ready`, that each stored asset id has a GUI photo, and that new `rejected-pr` notes up to `ac-0001:n48` store no image.
+
 ## Delivery evidence index
 
 | Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Date report / source mapping | Verdict and remaining gap |

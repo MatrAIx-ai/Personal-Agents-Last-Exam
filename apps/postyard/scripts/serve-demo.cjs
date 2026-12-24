@@ -34,13 +34,21 @@ async function startDemo({
   try {
     await client.initialize();
     const dataset = require('../contribution/dataset.json');
+    const datasetId = seed === 'gui-demo' ? 'postyard-community' : dataset.dataset_id;
     const catalog = require('../contribution/assets.catalog.json');
     const blobs = Object.fromEntries((data.media || []).map(image => [image.asset_id, image.bytes_base64]));
     const assets = catalog.assets.filter(asset => Object.hasOwn(blobs, asset.asset_id));
+    // Images already attached to a note at the seed clock need a descriptor owned by that note.
+    const attached = require('./seed-bundle.cjs').seedBundle(data, 'demo');
+    for (const descriptor of attached.catalog.assets) {
+      if (assets.some(asset => asset.asset_id === descriptor.asset_id)) continue;
+      assets.push({...descriptor, provenance: {dataset_id: datasetId, source_ids: ['authored']}});
+    }
+    for (const descriptor of assets) descriptor.provenance = {...descriptor.provenance, dataset_id: datasetId};
     const bundle = seed === 'minimal' ? undefined : {
       dataset: {
         ...dataset,
-        dataset_id: seed === 'gui-demo' ? 'postyard-community' : dataset.dataset_id,
+        dataset_id: datasetId,
         description: 'Licensed articles and fictional publishing history in the ' + seed + ' partition.',
         expected_counts: {records: data.posts.length + data.notes.length, assets: assets.length},
       },

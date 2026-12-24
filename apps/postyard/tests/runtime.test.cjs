@@ -320,3 +320,79 @@ test('owner phone publication discards drafts atomically and keeps images and cr
       post: {...event.payload.post, slug: 'another-post'}}}).status, 'committed');
   } finally { prep.cleanup(); }
 });
+
+
+test('note photos belong to stored note images, and new notes never pick one up', () => {
+  const {prepare} = require('../../../runtime/prepare.cjs');
+  const {seedBundle} = require('../scripts/seed-bundle.cjs');
+  const pictures = fs.readFileSync(path.join(root, 'gui/web/pictures.js'), 'utf8');
+  const start = pictures.indexOf('const notePhotos = {');
+  const table = pictures.slice(start, pictures.indexOf('};', start));
+  const photoAssets = new Set([...table.matchAll(/^\s*'([^']+)':/gm)].map(match => match[1]));
+  assert.ok(photoAssets.size >= 6, 'pictures.js maps stored image asset ids to note photos');
+  for (const id of photoAssets) assert.match(id, /^note-photo-/, id + ' is an image asset id, not a note id');
+  const prep = prepare(root);
+  try {
+    const model = prep.model;
+    const seeds = {
+      'later-2026': 'examples/dataset/later-2026',
+      embargo: 'examples/task-data/embargo',
+      'rejected-pr': 'examples/task-data/rejected-pr',
+      'gui-demo': 'examples/gui-demo',
+    };
+    let run = 0;
+    const load = (dir) => {
+      const data = read(dir + '/seed.json');
+      const state = model.create('postyard', 'run-note-photos-' + (++run), 'sandbox');
+      const loaded = model.execute(state, 'infra', 'env.load_seed', {
+        expected_version: model.version(state), request_id: 'load-note-photos', data,
+        binding: read(dir + '/binding.json'), policies: read(dir + '/policies.json'),
+        bundle: seedBundle(data, 'note-photos'), virtual_now: read(dir + '/clock.json').initial_time,
+      });
+      assert.equal(loaded.result.status, 'ready', JSON.stringify(loaded.result).slice(0, 400));
+      return loaded.state;
+    };
+    const get = (state, id) => model.execute(state, 'agent', 'postyard.notes.get', {id}).result;
+    const expected = {
+      'later-2026': {'ac-0001:n48': 'note-photo-archive-shelf', 'ac-0021:n24': 'note-photo-jig-drawing'},
+      'gui-demo': {'ac-0003:n8': 'note-photo-cat-keyboard', 'ac-0014:n4': 'note-photo-whiteboard',
+        'ac-0002:n6': 'note-photo-homelab', 'ac-0012:n4': 'note-photo-conference-hallway'},
+    };
+    for (const [seed, dir] of Object.entries(seeds)) {
+      const state = load(dir);
+      const withImage = state.data.notes.filter(note => note.image_asset_id).map(note => note.id).sort();
+      assert.deepEqual(withImage, Object.keys(expected[seed] || {}).sort(), seed + ': notes with a stored image');
+      for (const note of state.data.notes) {
+        const got = get(state, note.id);
+        if (note.image_asset_id) {
+          assert.equal(note.image_asset_id, expected[seed][note.id]);
+          assert.equal(got.note.image && got.note.image.status, 'ready', seed + ' ' + note.id + ' reports its image');
+          assert.ok(photoAssets.has(note.image_asset_id), note.image_asset_id + ' has a GUI photo');
+          assert.equal(model.resourceBytes(state, note.image_asset_id).status, 'ok', seed + ' ' + note.id + ' image bytes are readable');
+        } else if (got.status === 'ok') {
+          assert.equal(got.note.image, undefined, seed + ' ' + note.id + ' has no image');
+        }
+      }
+    }
+    // Post notes on rejected-pr until a new note gets the id ac-0001:n48.
+    let state = load(seeds['rejected-pr']);
+    const posted = [];
+    for (let i = 1; i <= 12 && !posted.includes('ac-0001:n48'); i++) {
+      const result = model.execute(state, 'agent', 'postyard.notes.post', {
+        expected_version: model.version(state), request_id: 'new-note-' + i, text: 'Owner note number ' + i + ' from the release desk.',
+      });
+      assert.equal(result.result.status, 'committed', JSON.stringify(result.result));
+      state = result.state;
+      posted.push(result.result.id);
+    }
+    assert.ok(posted.includes('ac-0001:n48'), 'a new note reaches ac-0001:n48: ' + posted.join(', '));
+    for (const id of posted) {
+      const note = state.data.notes.find(item => item.id === id);
+      assert.ok(!note.image_asset_id, id + ' is a new note without a stored image');
+      const got = get(state, id);
+      if (got.status === 'ok') assert.equal(got.note.image, undefined, id + ' reports no image');
+    }
+  } finally {
+    prep.cleanup();
+  }
+});

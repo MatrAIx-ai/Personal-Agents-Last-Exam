@@ -607,6 +607,55 @@ async function pictures({ page, visit, denied }) {
   assert.deepEqual(denied, []);
 }
 
+async function notePhotos({ page, visit, read, write }) {
+  // Seeded notes show a photo exactly when notes.get reports a ready stored image.
+  for (const [id, photo] of [
+    ['ac-0001:n48', '/notes/homelab.jpg'],
+    ['ac-0021:n24', '/notes/whiteboard.jpg'],
+  ]) {
+    const note = (await read('notes.get', { id })).note;
+    assert.equal(note.image && note.image.status, 'ready', id + ' should store its photo');
+    await visit('/notes/' + encodeURIComponent(id));
+    const shown = page.locator('.focused .note-photo');
+    assert.equal(await shown.count(), 1, id + ' should show its stored photo');
+    assert.equal(await shown.getAttribute('src'), photo);
+  }
+}
+
+async function newNotePhotos({ page, visit, read, write }) {
+  // Seeded gui-demo notes keep their photos, matching notes.get.
+  for (const [id, photo] of [
+    ['ac-0002:n6', '/notes/homelab.jpg'],
+    ['ac-0003:n8', '/notes/cat-keyboard.jpg'],
+    ['ac-0014:n4', '/notes/whiteboard.jpg'],
+    ['ac-0012:n4', '/notes/conference-hallway.jpg'],
+  ]) {
+    const note = (await read('notes.get', { id })).note;
+    assert.equal(note.image && note.image.status, 'ready', id + ' should store its photo');
+    await visit('/notes/' + id);
+    assert.equal(await page.locator('.focused .note-photo').getAttribute('src'), photo);
+  }
+}
+
+async function collidingNoteIds({ page, visit, read, write }) {
+  // New notes from the owner must never pick up a photo, even when their id matches
+  // a note that showed one before (ac-0001:n48 on rejected-pr, ac-0021:n24 elsewhere).
+  const posted = [];
+  for (let i = 1; i <= 24 && !posted.includes('ac-0021:n24'); i++) {
+    const r = await write('notes.post', { text: 'Owner note number ' + i + ' from the release desk.' });
+    posted.push(r.id);
+    if (r.id === 'ac-0001:n48' || r.id === 'ac-0021:n24') {
+      const note = (await read('notes.get', { id: r.id })).note;
+      assert.equal(note.image, undefined, r.id + ' is a new note without an image');
+      await visit('/notes/' + encodeURIComponent(r.id));
+      assert.equal(await page.locator('.note-photo').count(), 0, r.id + ' is a new note and must show no photo');
+      await visit('/confirmations');
+      assert.equal(await page.locator('.note-photo').count(), 0, 'Confirmations must show no photo for new notes');
+    }
+  }
+  assert.ok(posted.includes('ac-0001:n48'), 'a new note should reach ac-0001:n48, got ' + posted.join(', '));
+}
+
 module.exports = { session };
 
 if (require.main === module)
@@ -616,6 +665,9 @@ if (require.main === module)
       await session(browser, 'gui-demo', publishing);
       await session(browser, 'embargo', embargo);
       await session(browser, 'later-2026', pictures);
+      await session(browser, 'later-2026', notePhotos);
+      await session(browser, 'gui-demo', newNotePhotos);
+      await session(browser, 'rejected-pr', collidingNoteIds);
     } finally {
       await browser.close();
     }

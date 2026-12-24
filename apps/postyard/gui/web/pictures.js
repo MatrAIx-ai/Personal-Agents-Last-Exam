@@ -183,17 +183,20 @@ export function cover(c, post) {
   return h('img', { class: cls, src: '/covers/' + file + '.jpg', alt: coverAlt[file] });
 }
 
+// Each photo belongs to the stored image of the note that carries it (its image asset id), never to a note id.
 const notePhotos = {
-  'ac-0003:n8': ['cat-keyboard', 'An orange tabby cat asleep on a laptop'],
-  'ac-0014:n4': ['whiteboard', 'A whiteboard covered in a handwritten project timeline with notes and arrows'],
-  'ac-0002:n6': ['homelab', 'A small wall cabinet holding network equipment and cables'],
-  'ac-0012:n4': ['conference-hallway', 'People talking over coffee in a conference break area'],
-  'ac-0001:n48': ['homelab', 'A small wall cabinet holding network equipment and cables'],
-  'ac-0021:n24': ['whiteboard', 'A whiteboard covered in a handwritten project timeline with notes and arrows'],
+  'note-photo-cat-keyboard': ['cat-keyboard', 'An orange tabby cat asleep on a laptop'],
+  'note-photo-whiteboard': ['whiteboard', 'A whiteboard covered in a handwritten project timeline with notes and arrows'],
+  'note-photo-jig-drawing': ['whiteboard', 'A whiteboard covered in a handwritten project timeline with notes and arrows'],
+  'note-photo-homelab': ['homelab', 'A small wall cabinet holding network equipment and cables'],
+  'note-photo-archive-shelf': ['homelab', 'A small wall cabinet holding network equipment and cables'],
+  'note-photo-conference-hallway': ['conference-hallway', 'People talking over coffee in a conference break area'],
 };
 
-export function notePhoto(c, id) {
-  const photo = notePhotos[id];
+export function notePhoto(c, note) {
+  const image = note && note.image;
+  if (!image || image.status !== 'ready') return null;
+  const photo = notePhotos[image.asset_id];
   return photo
     ? h('img', {
         class: 'note-photo',
