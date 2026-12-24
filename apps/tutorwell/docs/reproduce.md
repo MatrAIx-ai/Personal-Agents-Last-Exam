@@ -59,7 +59,7 @@ The browser test repeats every workflow with real clicks and checks each result 
 
 ```sh
 npm ci && npx playwright install chromium
-node apps/tutorwell/tests/web.browser.cjs; echo "exit $?"   # "63 checks passed, 35 screenshots", exit 0
+node apps/tutorwell/tests/web.browser.cjs; echo "exit $?"   # "63 checks passed, 36 screenshots", exit 0
 ```
 
 The screenshots and `report.json` go to `.artifacts/web/tutorwell/`; [`evidence/README.md`](../evidence/README.md) indexes the committed copy.
