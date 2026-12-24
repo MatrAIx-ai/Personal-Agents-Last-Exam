@@ -1,0 +1,38 @@
+schema_version = "1.4"
+multi_step_reward_strategy = "final"
+artifacts = [{source = "/var/duet/collect/snapshot.json", destination = "duet-snapshot.json"}]
+
+[task]
+name = "pale/duet-practice"
+version = "1.0.1"
+description = "Prepare a private practice track from a two-piano rehearsal and deliver it to the home piano."
+authors = [{name = "Gengda She"}]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session", "declared-adapter", "learning-and-research", "media-and-entertainment"]
+
+[agent]
+user = "agent"
+timeout_sec = 14400.0
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 300.0
+
+[[verifier.collect]]
+command = "python3 -I /opt/duet/service.py snapshot /var/duet/collect/snapshot.json"
+user = "root"
+timeout_sec = 120.0
+
+[environment]
+network_mode = "no-network"
+build_timeout_sec = 900.0
+os = "linux"
+
+[[steps]]
+name = "morning"
+
+[[steps]]
+name = "afternoon"

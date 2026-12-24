@@ -1,0 +1,13 @@
+#!/usr/bin/python3 -I
+import sys
+sys.path.insert(0, "/opt/duet")
+from service import door, emit
+
+try:
+    emit(door(sys.argv[1:]))
+except (ValueError, TypeError):
+    emit({"ok": False, "error": "Invalid public operation or parameters"})
+    sys.exit(1)
+except Exception:
+    emit({"ok": False, "error": "Service unavailable"})
+    sys.exit(2)

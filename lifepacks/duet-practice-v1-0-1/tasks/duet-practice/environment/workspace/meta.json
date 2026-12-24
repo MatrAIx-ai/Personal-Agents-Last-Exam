@@ -1,0 +1,32 @@
+{
+  "schema": "duet-practice/1.0.1",
+  "snapshot_id": "lena-duet-2026-12-19-v1",
+  "start_mode": "initial",
+  "virtual_now": "2026-12-19T09:00:00-05:00",
+  "timezone": "America/New_York",
+  "persona_id": "lena-duet",
+  "history_options": [
+    "main",
+    "alternate"
+  ],
+  "scenario_version": "1.0.1",
+  "restore": "A new service invokes Core.reset with the selected static record catalog. Both sessions use the same private App states.",
+  "generic_apps": {
+    "notes": "1.0.0",
+    "files": "1.0.0",
+    "messages": "1.0.0"
+  },
+  "bindings": {
+    "person": "person-lena",
+    "accounts": [
+      "notes-lena",
+      "files-lena",
+      "messages-lena"
+    ],
+    "messages_owner": "person-assistant"
+  },
+  "seed_generator": "adapter/core.py:Core.reset",
+  "business_fixture": "tasks/duet-practice/environment/service-source/fixtures.py:records(history)",
+  "clock_barrier": "Core.sync advances all three clocks together. The verifier checks each App audit and exact virtual clock.",
+  "authority": "Notes stores the catalog. Files stores the actual private practice file bytes. Messages holds actual local outgoing messages. Recording sessions, edit decisions and player events are task-service state."
+}

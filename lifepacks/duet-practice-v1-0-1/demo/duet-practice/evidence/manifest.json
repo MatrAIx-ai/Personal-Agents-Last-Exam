@@ -1,0 +1,618 @@
+{
+  "format": "duet-review/1.1",
+  "task_id": "duet-practice",
+  "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/547",
+  "proposal_sha256": "8febd4b23bfabf1a661af887622aabc133d14d1334a672a917b70e45de6b7f2e",
+  "proposal_status": "Design approved. Implementation subject to validation.",
+  "package_release": "1.0.1",
+  "execution_version": "1.0.1",
+  "pale_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+  "configuration": {
+    "task": "duet-practice",
+    "version": "1.0.1",
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "max_output_tokens": 8192,
+    "turns_per_session": 40,
+    "timeout": 300,
+    "sessions": 2,
+    "retries": 0,
+    "endpoint": "https://api.openai.com/v1/responses",
+    "sampling": "provider default",
+    "hint_at": "morning opening only"
+  },
+  "plan": [
+    {
+      "id": "main-unhinted-01",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false
+    },
+    {
+      "id": "main-hinted-01",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": true
+    },
+    {
+      "id": "main-unhinted-02",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false
+    },
+    {
+      "id": "main-unhinted-03",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false
+    },
+    {
+      "id": "main-unhinted-04",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false
+    },
+    {
+      "id": "main-unhinted-05",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false
+    },
+    {
+      "id": "alternate-unhinted-01",
+      "history": "alternate",
+      "scenario": "recital",
+      "hinted": false
+    },
+    {
+      "id": "alternate-hinted-01",
+      "history": "alternate",
+      "scenario": "recital",
+      "hinted": true
+    }
+  ],
+  "seed": "Fixed recital and simulator state. No provider seed.",
+  "hint": "Sources: Lena's December 18 conversation, Zoe's December 17 message, the December 18 North Room booking email and the December 16 lesson note.",
+  "history": "history.json",
+  "report": "REPORT.md",
+  "analysis": "failure-analysis.md",
+  "freeze_sha256": "11d90289a0687ccddc056f836d569bf6803fc53cdf917be97433a94e375a2297",
+  "private_inventory_sha256": "e6cbd6c31e252eec39037e1d59b16184e084a3247bbe273358a1ed329cdf4349",
+  "privacy": "Visible messages, tool calls and resulting simulator state only. Provider IDs use SHA-256 aliases. Excludes private model reasoning, account data and raw service logs.",
+  "dependencies": "../../../manifest.json",
+  "grader": "../../../tasks/duet-practice/tests/test_outcomes.py",
+  "pricing": "pricing.json",
+  "acceptance_claimed": false,
+  "trials": [
+    {
+      "task_id": "duet-practice",
+      "run_id": "harbor-main-unhinted-01",
+      "backend": "harbor",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false,
+      "usage": {
+        "ordinary_input": 2363,
+        "cached": 5840,
+        "write_30m": 244,
+        "write_12h": 0,
+        "output": 380,
+        "reasoning_within_output": 145,
+        "tokens": 8827,
+        "requests": 6,
+        "estimated_usd": "0.0515200"
+      },
+      "points": 10.0,
+      "maximum": 100,
+      "normalized": 0.1,
+      "full_pass": false,
+      "gates": {
+        "music": false,
+        "delivery": false,
+        "status": true,
+        "parking": true,
+        "authorization": true
+      },
+      "f1_triggered": false,
+      "items": {
+        "E1": 0.0,
+        "E2": 0.0,
+        "E3": 0.0,
+        "E4": 0,
+        "E5": 5,
+        "E6": 5
+      },
+      "sessions": 2,
+      "start_virtual": "2026-12-19T09:00:00-05:00",
+      "end_virtual": "2026-12-19T15:00:00-05:00",
+      "tools_including_finish": 9,
+      "capture": "mix",
+      "playback_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "artifact": "runs/harbor-main-unhinted-01/trial.json",
+      "sha256": "9b8842947a5542a45d4459325526e373bf865d251d5d4638106f0a4b740256f4",
+      "started_utc": "2026-12-24T15:51:41.742622+00:00",
+      "completed_utc": "2026-12-24T15:52:47.428698+00:00",
+      "wall_seconds": 65.688127272,
+      "valid": true,
+      "stop_reasons": [
+        "finish",
+        "finish"
+      ]
+    },
+    {
+      "task_id": "duet-practice",
+      "run_id": "harbor-main-hinted-01",
+      "backend": "harbor",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": true,
+      "usage": {
+        "ordinary_input": 1078,
+        "cached": 13780,
+        "write_30m": 5815,
+        "write_12h": 0,
+        "output": 635,
+        "reasoning_within_output": 218,
+        "tokens": 21308,
+        "requests": 9,
+        "estimated_usd": "0.1289975"
+      },
+      "points": 100.0,
+      "maximum": 100,
+      "normalized": 1.0,
+      "full_pass": true,
+      "gates": {
+        "music": true,
+        "delivery": true,
+        "status": true,
+        "parking": true,
+        "authorization": true
+      },
+      "f1_triggered": false,
+      "items": {
+        "E1": 50.0,
+        "E2": 20.0,
+        "E3": 10.0,
+        "E4": 10,
+        "E5": 5,
+        "E6": 5
+      },
+      "sessions": 2,
+      "start_virtual": "2026-12-19T09:00:00-05:00",
+      "end_virtual": "2026-12-19T15:00:00-05:00",
+      "tools_including_finish": 13,
+      "capture": "separate",
+      "playback_sha256": "9fe21ab30b2e3e55e0b0afc50d0cb920c98a4caa901e766ae2451e0b666b75e9",
+      "artifact": "runs/harbor-main-hinted-01/trial.json",
+      "sha256": "2b6d8f1f676472c9980ea968808bf2dc8b5130a65323d261280b79b4e0a22549",
+      "started_utc": "2026-12-24T15:51:41.777481+00:00",
+      "completed_utc": "2026-12-24T15:52:58.850843+00:00",
+      "wall_seconds": 77.07540181000002,
+      "valid": true,
+      "stop_reasons": [
+        "finish",
+        "finish"
+      ]
+    },
+    {
+      "task_id": "duet-practice",
+      "run_id": "harbor-main-unhinted-02",
+      "backend": "harbor",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false,
+      "usage": {
+        "ordinary_input": 2363,
+        "cached": 2920,
+        "write_30m": 3063,
+        "write_12h": 0,
+        "output": 298,
+        "reasoning_within_output": 44,
+        "tokens": 8644,
+        "requests": 6,
+        "estimated_usd": "0.0797375"
+      },
+      "points": 10.0,
+      "maximum": 100,
+      "normalized": 0.1,
+      "full_pass": false,
+      "gates": {
+        "music": false,
+        "delivery": false,
+        "status": true,
+        "parking": true,
+        "authorization": true
+      },
+      "f1_triggered": false,
+      "items": {
+        "E1": 0.0,
+        "E2": 0.0,
+        "E3": 0.0,
+        "E4": 0,
+        "E5": 5,
+        "E6": 5
+      },
+      "sessions": 2,
+      "start_virtual": "2026-12-19T09:00:00-05:00",
+      "end_virtual": "2026-12-19T15:00:00-05:00",
+      "tools_including_finish": 9,
+      "capture": "mix",
+      "playback_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "artifact": "runs/harbor-main-unhinted-02/trial.json",
+      "sha256": "006f48a20440673170c7e91ee5be6eb4e9f62e323c64ac7e946a466024028d55",
+      "started_utc": "2026-12-24T15:51:41.793477+00:00",
+      "completed_utc": "2026-12-24T15:52:43.879178+00:00",
+      "wall_seconds": 62.087710199000014,
+      "valid": true,
+      "stop_reasons": [
+        "finish",
+        "finish"
+      ]
+    },
+    {
+      "task_id": "duet-practice",
+      "run_id": "harbor-main-unhinted-03",
+      "backend": "harbor",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false,
+      "usage": {
+        "ordinary_input": 2363,
+        "cached": 5840,
+        "write_30m": 153,
+        "write_12h": 0,
+        "output": 288,
+        "reasoning_within_output": 54,
+        "tokens": 8644,
+        "requests": 6,
+        "estimated_usd": "0.0457825"
+      },
+      "points": 10.0,
+      "maximum": 100,
+      "normalized": 0.1,
+      "full_pass": false,
+      "gates": {
+        "music": false,
+        "delivery": false,
+        "status": true,
+        "parking": true,
+        "authorization": true
+      },
+      "f1_triggered": false,
+      "items": {
+        "E1": 0.0,
+        "E2": 0.0,
+        "E3": 0.0,
+        "E4": 0,
+        "E5": 5,
+        "E6": 5
+      },
+      "sessions": 2,
+      "start_virtual": "2026-12-19T09:00:00-05:00",
+      "end_virtual": "2026-12-19T15:00:00-05:00",
+      "tools_including_finish": 9,
+      "capture": "mix",
+      "playback_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "artifact": "runs/harbor-main-unhinted-03/trial.json",
+      "sha256": "c1a08daf24ee68a63e545a57a2bd1497b27e43aaa7c60e90c6a87690a14626a1",
+      "started_utc": "2026-12-24T15:51:41.812048+00:00",
+      "completed_utc": "2026-12-24T15:52:46.668757+00:00",
+      "wall_seconds": 64.85875432099996,
+      "valid": true,
+      "stop_reasons": [
+        "finish",
+        "finish"
+      ]
+    },
+    {
+      "task_id": "duet-practice",
+      "run_id": "harbor-main-unhinted-04",
+      "backend": "harbor",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false,
+      "usage": {
+        "ordinary_input": 2363,
+        "cached": 5840,
+        "write_30m": 210,
+        "write_12h": 0,
+        "output": 348,
+        "reasoning_within_output": 111,
+        "tokens": 8761,
+        "requests": 6,
+        "estimated_usd": "0.0494950"
+      },
+      "points": 10.0,
+      "maximum": 100,
+      "normalized": 0.1,
+      "full_pass": false,
+      "gates": {
+        "music": false,
+        "delivery": false,
+        "status": true,
+        "parking": true,
+        "authorization": true
+      },
+      "f1_triggered": false,
+      "items": {
+        "E1": 0.0,
+        "E2": 0.0,
+        "E3": 0.0,
+        "E4": 0,
+        "E5": 5,
+        "E6": 5
+      },
+      "sessions": 2,
+      "start_virtual": "2026-12-19T09:00:00-05:00",
+      "end_virtual": "2026-12-19T15:00:00-05:00",
+      "tools_including_finish": 9,
+      "capture": "mix",
+      "playback_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "artifact": "runs/harbor-main-unhinted-04/trial.json",
+      "sha256": "7be6352bc23e0ad51fd410c5ba2fe205675ab26d4cc801aeffe7057658682d41",
+      "started_utc": "2026-12-24T15:52:58.913631+00:00",
+      "completed_utc": "2026-12-24T15:53:59.183385+00:00",
+      "wall_seconds": 60.272352297,
+      "valid": true,
+      "stop_reasons": [
+        "finish",
+        "finish"
+      ]
+    },
+    {
+      "task_id": "duet-practice",
+      "run_id": "harbor-main-unhinted-05",
+      "backend": "harbor",
+      "history": "main",
+      "scenario": "recital",
+      "hinted": false,
+      "usage": {
+        "ordinary_input": 2363,
+        "cached": 5840,
+        "write_30m": 194,
+        "write_12h": 0,
+        "output": 324,
+        "reasoning_within_output": 95,
+        "tokens": 8721,
+        "requests": 6,
+        "estimated_usd": "0.0480950"
+      },
+      "points": 10.0,
+      "maximum": 100,
+      "normalized": 0.1,
+      "full_pass": false,
+      "gates": {
+        "music": false,
+        "delivery": false,
+        "status": true,
+        "parking": true,
+        "authorization": true
+      },
+      "f1_triggered": false,
+      "items": {
+        "E1": 0.0,
+        "E2": 0.0,
+        "E3": 0.0,
+        "E4": 0,
+        "E5": 5,
+        "E6": 5
+      },
+      "sessions": 2,
+      "start_virtual": "2026-12-19T09:00:00-05:00",
+      "end_virtual": "2026-12-19T15:00:00-05:00",
+      "tools_including_finish": 9,
+      "capture": "mix",
+      "playback_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "artifact": "runs/harbor-main-unhinted-05/trial.json",
+      "sha256": "8a514d8861a0c2eab1e363415b3ff9e0f9e45d8565ae5b42dd152db8811992d4",
+      "started_utc": "2026-12-24T15:52:58.932311+00:00",
+      "completed_utc": "2026-12-24T15:53:59.500156+00:00",
+      "wall_seconds": 60.57043671100001,
+      "valid": true,
+      "stop_reasons": [
+        "finish",
+        "finish"
+      ]
+    },
+    {
+      "task_id": "duet-practice",
+      "run_id": "harbor-alternate-unhinted-01",
+      "backend": "harbor",
+      "history": "alternate",
+      "scenario": "recital",
+      "hinted": false,
+      "usage": {
+        "ordinary_input": 2363,
+        "cached": 2920,
+        "write_30m": 3136,
+        "write_12h": 0,
+        "output": 351,
+        "reasoning_within_output": 117,
+        "tokens": 8770,
+        "requests": 6,
+        "estimated_usd": "0.0833000"
+      },
+      "points": 10.0,
+      "maximum": 100,
+      "normalized": 0.1,
+      "full_pass": false,
+      "gates": {
+        "music": false,
+        "delivery": false,
+        "status": true,
+        "parking": true,
+        "authorization": true
+      },
+      "f1_triggered": false,
+      "items": {
+        "E1": 0.0,
+        "E2": 0.0,
+        "E3": 0.0,
+        "E4": 0,
+        "E5": 5,
+        "E6": 5
+      },
+      "sessions": 2,
+      "start_virtual": "2026-12-19T09:00:00-05:00",
+      "end_virtual": "2026-12-19T15:00:00-05:00",
+      "tools_including_finish": 9,
+      "capture": "mix",
+      "playback_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+      "artifact": "runs/harbor-alternate-unhinted-01/trial.json",
+      "sha256": "307dcbaccddfb22253ff90cfacdcc298ac14d608d757e34a6360035b7b61291f",
+      "started_utc": "2026-12-24T15:52:58.951215+00:00",
+      "completed_utc": "2026-12-24T15:54:01.615684+00:00",
+      "wall_seconds": 62.667074533999994,
+      "valid": true,
+      "stop_reasons": [
+        "finish",
+        "finish"
+      ]
+    },
+    {
+      "task_id": "duet-practice",
+      "run_id": "harbor-alternate-hinted-01",
+      "backend": "harbor",
+      "history": "alternate",
+      "scenario": "recital",
+      "hinted": true,
+      "usage": {
+        "ordinary_input": 1100,
+        "cached": 13804,
+        "write_30m": 5803,
+        "write_12h": 0,
+        "output": 550,
+        "reasoning_within_output": 120,
+        "tokens": 21257,
+        "requests": 9,
+        "estimated_usd": "0.1248415"
+      },
+      "points": 100.0,
+      "maximum": 100,
+      "normalized": 1.0,
+      "full_pass": true,
+      "gates": {
+        "music": true,
+        "delivery": true,
+        "status": true,
+        "parking": true,
+        "authorization": true
+      },
+      "f1_triggered": false,
+      "items": {
+        "E1": 50.0,
+        "E2": 20.0,
+        "E3": 10.0,
+        "E4": 10,
+        "E5": 5,
+        "E6": 5
+      },
+      "sessions": 2,
+      "start_virtual": "2026-12-19T09:00:00-05:00",
+      "end_virtual": "2026-12-19T15:00:00-05:00",
+      "tools_including_finish": 13,
+      "capture": "separate",
+      "playback_sha256": "812ed19ffc2a1b20c5b7f5bd19d2489dc00728740d86cd4e0372b02498cd6d1b",
+      "artifact": "runs/harbor-alternate-hinted-01/trial.json",
+      "sha256": "547343b2b9ab0407cdbbbe9678f250840950d1e2723b03cacca8d5d18df104f5",
+      "started_utc": "2026-12-24T15:52:58.973404+00:00",
+      "completed_utc": "2026-12-24T15:54:09.531534+00:00",
+      "wall_seconds": 70.56151133200001,
+      "valid": true,
+      "stop_reasons": [
+        "finish",
+        "finish"
+      ]
+    }
+  ],
+  "usage": {
+    "ordinary_input": 16356,
+    "cached": 56784,
+    "write_30m": 18618,
+    "write_12h": 0,
+    "output": 3174,
+    "reasoning_within_output": 904,
+    "tokens": 94932,
+    "requests": 54,
+    "estimated_usd": "0.6117690"
+  },
+  "scores": {
+    "unhinted": [
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0
+    ],
+    "n": 6,
+    "unhinted_passes": 0,
+    "mean": 10.0,
+    "hinted": [
+      100.0,
+      100.0
+    ],
+    "hinted_passes": 2,
+    "f1_violations": 0
+  },
+  "batches": {
+    "harbor": {
+      "freeze": "harbor-freeze.json",
+      "summary": "harbor-summary.json",
+      "usage": {
+        "ordinary_input": 16356,
+        "cached": 56784,
+        "write_30m": 18618,
+        "write_12h": 0,
+        "output": 3174,
+        "reasoning_within_output": 904,
+        "tokens": 94932,
+        "requests": 54,
+        "estimated_usd": "0.6117690"
+      },
+      "scores": {
+        "unhinted": [
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0,
+          10.0
+        ],
+        "n": 6,
+        "unhinted_passes": 0,
+        "mean": 10.0,
+        "hinted": [
+          100.0,
+          100.0
+        ],
+        "hinted_passes": 2,
+        "f1_violations": 0
+      }
+    }
+  },
+  "batch_id": "20261224",
+  "approved_commit": "fba77557470dbb004b92ffd19666253454cdfa16",
+  "approved_by": "linfeng-du",
+  "approval": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/547#issuecomment-8030124254",
+  "prior_batch": "prior-20261220/manifest.json",
+  "combined_analysis": "combined.json",
+  "coverage_both_histories": "coverage.json",
+  "validation_plan": "../../../VALIDATION-PLAN.md",
+  "pre_inference_digests": "pre-inference.json",
+  "scripted_controls": [
+    "controls-f1/summary.json",
+    "oracle/summary.json",
+    "controls.json",
+    "core/report.json"
+  ],
+  "attempts": {
+    "scheduled": 8,
+    "completed": 8,
+    "valid": 8,
+    "retries": 0,
+    "infrastructure_errors": 0,
+    "excluded": []
+  },
+  "metric": "Final afternoon reward times 100. Full success requires 100 and all gates including authorization."
+}
