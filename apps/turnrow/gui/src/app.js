@@ -1582,6 +1582,13 @@ async function showClaims(r) {
   const {claims: all, version} = await call(T.claims, {});
   setVersion({version});
   const claims = only(all, 'claim_id', r);
+  // A claim closed by a cancellation shows the refund the cancellation made: its purchase's refund for the cancelled
+  // event, from Purchases, read once and only when such a claim is on the page.
+  const cancelRefund = new Map();
+  if (claims.some(c => c.status === 'closed')) {
+    try {for (const p of (await call(T.purchases, {})).purchases) {const x = p.refunds.find(y => y.reason === 'show_cancelled'); if (x) cancelRefund.set(p.purchase_id, x.amount_cents);}}
+    catch {/* the row then says the purchase is refunded, without the amount */}
+  }
   const STATUS = {open: ['Open', 'warn'], refunded: ['Refunded', 'good'], replaced: ['Replaced', 'good'], denied: ['Denied', 'bad'], withdrawn: ['Withdrawn', 'grey'], closed: ['Closed: event cancelled', 'grey']};
   paint(r, el('h2', {class: 'tr-page-title'}, 'Guarantee claims'), subline(r, claims.length, 'claim', ', newest first', 'claims', 'All claims'),
     ...(claims.length ? claims.map(c => {
@@ -1596,8 +1603,8 @@ async function showClaims(r) {
         c.decided_at ? el('tr', {}, el('td', {}, 'Decision'), el('td', {}, ({refund: 'Refund of ' + money(c.refund_cents), replacement: 'Replacement seats: ' + seatsText(c.replacement_seat_ids), denied: 'Denied'}[c.decision])
           + ' · ' + when(c.decided_at) + (c.decision_note ? ' · “' + clean(c.decision_note) + '”' : ''))) : '',
         // Only a cancellation closes a claim without a decision; it refunds the purchase's remaining seats.
-        c.status === 'closed' ? el('tr', {'data-closed': ''}, el('td', {}, 'Closed'), el('td', {}, 'The event was cancelled · ' + when(c.closed_at)
-          + ' · the purchase is refunded to ' + account.card_label)) : '',
+        c.status === 'closed' ? el('tr', {'data-closed': ''}, el('td', {}, 'Closed'), el('td', {}, 'The event was cancelled · ' + when(c.closed_at) + ' · '
+          + (cancelRefund.has(c.purchase_id) ? money(cancelRefund.get(c.purchase_id)) + ' refunded to ' : 'the purchase is refunded to ') + account.card_label)) : '',
         c.window_closes_at && c.status === 'open' ? el('tr', {}, el('td', {}, 'Claims close'), el('td', {}, when(c.window_closes_at))) : '')),
       c.status === 'open' && can(T.withdraw) ? el('div', {class: 'tr-actions'}, el('button', {type: 'button', class: 'tr-danger', 'data-action': 'withdraw', ...opens, 'aria-label': 'Withdraw the claim on ' + seatsText(c.seat_ids) + ' for ' + c.show_title, onclick: async () => {
         if (await confirmDialog({title: 'Withdraw this claim?', text: ['The guarantee team stops working on it. You can file a new claim while the claim window is open.'], confirm: 'Withdraw', cancel: 'Keep the claim', danger: true})) {

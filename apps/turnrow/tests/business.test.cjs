@@ -1391,18 +1391,19 @@ test('Same instant, claim then delivery: tickets delivered at the instant a neve
 // second run sends the event a minute later. Both runs are then read a minute after the write. With the later run's
 // event time written as the earlier one's (and the ledger and notice IDs, which hash it, left out), every read is the
 // same: the event found the record and acted on it as it does a minute later. Notices are compared by kind and text:
-// two made at one instant are listed in the order of their IDs, which hash the event time.
-// Returns the reads of the same-instant run.
+// two made at one instant are listed in the order of their IDs, which hash the event time. `then`, when given, runs the
+// same later steps in both runs before they are read. Returns the reads of the same-instant run.
 const minuteAfter = iso => {assert.ok(iso.endsWith('+01:00')); return new Date(Date.parse(iso) + 3660000).toISOString().slice(0, 19) + '+01:00';};
 const READS = [['turnrow.my_listings.list', {}], ['turnrow.sales.list', {}], ['turnrow.purchases.list', {}], ['turnrow.ledger.list', {}], ['turnrow.notices.list', {limit: 200}],
   ['turnrow.wallet.list', {}], ['turnrow.alerts.list', {}], ['turnrow.claims.list', {}]];
-function sameInstantAsLater(make, write, event, showId) {
+function sameInstantAsLater(make, write, event, showId, then = () => {}) {
   const [now, later] = [false, true].map(late => {
     const f = make();
     write(f);
     const t = f.ctx.virtual_now, at = late ? minuteAfter(t) : t;
     f.event(event(at));
     f.advance(minuteAfter(t));
+    then(f);
     const reads = Object.fromEntries([...READS, ['turnrow.shows.get', {show_id: showId}], ['turnrow.listings.search', {show_id: showId, quantity: 1, limit: 200}]]
       .map(([name, args]) => {const {version, ...out} = f.call(name, args); return [name, out];}));
     reads['turnrow.notices.list'].notices.sort((x, y) => x.kind.localeCompare(y.kind) || x.summary.localeCompare(y.summary));
@@ -1478,6 +1479,65 @@ test('Same instant, match_lowest sale then a cheaper listing: a cheaper market l
     section_id: 'PR', row: '13', seat_ids: ['PR-13-11', 'PR-13-12'], price_per_ticket_cents: 9200, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: T}}]}}), SC);
   const s = reads['turnrow.sales.list'].sales.find(x => x.sale_id === 'sale-m'), l = reads['turnrow.my_listings.list'].listings.find(x => x.ticket_ids.includes(F(9)));
   assert.deepEqual([s.price_per_ticket_cents, l.price_in_effect_cents], [9400, 9100]);
+});
+
+// A record from the seed, dated at an event's instant: the seed is the data of a run with its activity log left out, so
+// the record has no creation row and came before every logged event.
+const seeded = (f, clock) => {const seed = f.data; seed.activity = []; return fixture({seed, virtual_now: clock});};
+
+test('Same instant, seeded listing then postponement: a postponement at the instant of a listing from the seed is taken, and the listing can still be taken down or edited later, as a minute later', () => {
+  for (const [what, edit] of [['delist', (f, id) => f.call('turnrow.listings.delist', {id})], ['edit', (f, id) => f.call('turnrow.listings.update', {id, patch: {price_per_ticket_cents: 9900}})]]) {
+    // Ines's listing of seats 9-10 at 12:20 on 7 December, in a seed loaded at 12:00.
+    const reads = sameInstantAsLater(() => {const g = request(1); listSeats9to10(g); return seeded(g, '2026-12-07T12:00:00+01:00');}, f => f.advance('2026-12-07T12:20:00+01:00'),
+      at => ({event_id: 'hg-seeded-postponed', at, operation: 'show.change', payload: {show_id: SC, change: 'postponed'}}), SC,
+      f => {f.advance('2026-12-07T13:00:00+01:00'); edit(f, f.call('turnrow.my_listings.list', {}).listings[0].listing_id);});
+    const l = reads['turnrow.my_listings.list'].listings[0];
+    assert.deepEqual([l.status, l.price_per_ticket_cents], what === 'delist' ? ['delisted', 10200] : ['paused', 9900], what);
+  }
+});
+
+test('Same instant, seeded purchase then market change: a market listing removed or repriced at the instant of a purchase from the seed is taken, and the purchase can still be refunded after a reschedule, as a minute later', () => {
+  for (const change of [{op: 'remove', listing_id: 'lst-bsc-o2'}, {op: 'reprice', listing_id: 'lst-bsc-o2', price_per_ticket_cents: 3900}]) {
+    let id;
+    const reads = sameInstantAsLater(() => {const g = request(2); id = g.call('turnrow.purchases.create', {listing_id: 'lst-bsc-o2', quantity: 1, max_total_cents: 15000}).purchase.purchase_id; return seeded(g, g.ctx.virtual_now);},
+      () => {}, at => ({event_id: 'bsc-seeded-' + change.op, at, operation: 'market.update', payload: {changes: [change]}}), SJ,
+      f => {f.event({event_id: 'bsc-moved', at: '2026-12-08T20:30:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled',
+        new_starts_at: '2026-12-19T13:00:00+01:00', new_ends_at: '2026-12-19T15:00:00+01:00'}}); f.call('turnrow.purchases.refund', {id});});
+    const p = reads['turnrow.purchases.list'].purchases.find(x => x.purchase_id === id);
+    assert.deepEqual([p.status, p.refunded_cents], ['refunded', p.total_cents], change.op);
+  }
+});
+
+test('Market prices at one instant: a later price follows an earlier one only when a purchase from the listing was made at the earlier one, logged between the two, and otherwise replaces it; a seed holding a price that is never in effect is refused', () => {
+  const ctxOf = f => ({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding});
+  const reprice = (id, at, price) => ({event_id: id, at, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-bsc-o2', price_per_ticket_cents: price}]}});
+  const buyOne = f => f.call('turnrow.purchases.create', {listing_id: 'lst-bsc-o2', quantity: 1, max_total_cents: 15000}).purchase;
+  const prices = f => f.data.market_listings.find(m => m.listing_id === 'lst-bsc-o2').price_history.map(h => [h.price_per_ticket_cents, h.at]);
+  // Repriced, bought from, repriced again, all at one instant: the purchase keeps the price it was made at, and both
+  // prices stay in the history.
+  const f = request(2), T = f.ctx.virtual_now;
+  f.event(reprice('o2-a', T, 5000));
+  const p = buyOne(f);
+  f.event(reprice('o2-b', T, 4500));
+  assert.deepEqual([p.price_per_ticket_cents, prices(f).slice(-2)], [5000, [[5000, T], [4500, T]]]);
+  // Bought from, then repriced twice at one instant: no record was made at the middle price, so the last replaces it.
+  const g = request(2), U = g.ctx.virtual_now, before = prices(g);
+  const q = buyOne(g);
+  g.event(reprice('o2-a', U, 5000));
+  g.event(reprice('o2-b', U, 4500));
+  assert.deepEqual([q.price_per_ticket_cents, prices(g)], [before.at(-1)[0], [...before, [4500, U]]]);
+  // The same history in a seed with no activity log, with the purchase made at the later price: the earlier price at
+  // that instant is never in effect, so the seed is refused; with only the later price it is accepted.
+  const seed = f.data, bought = seed.purchases.find(x => x.purchase_id === p.purchase_id), charge = seed.ledger.find(e => e.kind === 'charge' && e.purchase_id === p.purchase_id);
+  const {buyerFee} = require('../src/pricing.cjs');
+  seed.activity = [];
+  Object.assign(bought, {price_per_ticket_cents: 4500, buyer_fee_per_ticket_cents: buyerFee(seed.fee_schedule, 4500)});
+  bought.total_cents = 4500 + bought.buyer_fee_per_ticket_cents;
+  charge.amount_cents = bought.total_cents;
+  assert.throws(() => plugin.validateSeed(ctxOf(f), seed), {code: 'invalid_seed', message: /price history must start at created_at and be in time order/});
+  const m = seed.market_listings.find(x => x.listing_id === 'lst-bsc-o2');
+  m.price_history = m.price_history.filter(h => h.price_per_ticket_cents !== 5000);
+  plugin.validateSeed(ctxOf(f), seed);
 });
 
 test('Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record', () => {

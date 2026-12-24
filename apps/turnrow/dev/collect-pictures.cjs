@@ -4,8 +4,8 @@
 // folder): the files dev/pictures/choices.cjs names, chosen by looking at the candidates. For every show of the delivered
 // seeds a picture of its performer or event (show/<performer>.jpg; a Volksoper production: the house, by genre), for every
 // venue a photograph (venue/<venue>.jpg), views of each level (view/<venue>-<level>-<n>.jpg) and the venue's seating plan
-// (chart/<venue>.jpg), with credits.json (Commons page, author, licence, collection date and reviewed description of every
-// file) and index.json (which file each show title, venue, section and chart uses, with its description; a chart also
+// (chart/<venue>.jpg), with credits.json (Commons page, author, licence, collection date, reviewed description and the
+// sha256 of every file) and index.json (which file each show title, venue, section and chart uses, with its description; a chart also
 // carries its width and height). The account picture (person/silhouette.png, choices.cjs PERSON) is not collected here:
 // it is Commons' own PNG rendering of an SVG file, copied unchanged, so its file, credit and index entry are kept as they are.
 // Allowed licences: CC0, public domain, CC BY, CC BY-SA, with a named author unless CC0 or public domain. No NC, ND, GFDL,
@@ -170,7 +170,7 @@ async function main() {
     if (j.kind === 'chart') dims.set(key, chart(raw, dest)); else photo(raw, dest, j.title);
     const subject = DESCRIPTIONS['File:' + j.title];
     credits[key] = {title: i.title, source_url: i.source, author: C.AUTHORS[j.title] || i.author, license: i.license, license_url: i.license_url || licenceLink(i.license), collected: C.COLLECTED_ON[j.title] ?? COLLECTED,
-      from: 'Wikimedia Commons', kind: j.kind, subject};
+      from: 'Wikimedia Commons', kind: j.kind, subject, sha256: crypto.createHash('sha256').update(fs.readFileSync(dest)).digest('hex')};
   }
   // The Olympiastadion's plan is a photograph of the plan displayed at the stadium (freedom of panorama, § 59 UrhG).
   const {CHARTS} = require('./real-sources.cjs');

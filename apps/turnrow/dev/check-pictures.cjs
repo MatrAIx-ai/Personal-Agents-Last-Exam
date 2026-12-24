@@ -3,8 +3,8 @@
 // Checks gui/public/img/ against the records and its credits: every show title of every delivered seed has its performer's
 // or (for a Volksoper production) its genre's picture, every venue its photograph and seating plan, and every section a
 // view of its level, as dev/pictures/choices.cjs assigns them; every file has a credit with a Commons source page, a named
-// author (or CC0 / public domain), an allowed licence, a collection date and the reviewed description of
-// dev/pictures/descriptions.json; no Commons file is used twice (by page or by bytes), no refused file ships, nothing else is
+// author (or CC0 / public domain), an allowed licence with its https link, a collection date, the reviewed description of
+// dev/pictures/descriptions.json and the sha256 of the file's bytes, which must match; no Commons file is used twice (by page or by bytes), no refused file ships, nothing else is
 // in the folder (no nested folder), a chart's width and height in index.json are its own, and every file is small enough
 // for the page. The account picture (person/silhouette.png, dev/pictures/choices.cjs PERSON) is checked the same way, as a
 // PNG: Commons' own rendering of an SVG file, kept unchanged, with its width and height in index.json its own. No picture
@@ -64,7 +64,7 @@ for (const f of onDisk) {
   const png = f.startsWith('person/');
   if (!wanted.has(f)) problems.push('Picture with no record: ' + f);
   if (!(png ? /\.png$/ : /\.jpg$/).test(f)) problems.push((png ? 'Not a PNG file name: ' : 'Not a JPEG file name: ') + f);
-  const buf = fs.readFileSync(path.join(img, f));
+  const buf = fs.readFileSync(path.join(img, f)), sha = crypto.createHash('sha256').update(buf).digest('hex');
   if (png ? !buf.subarray(0, 8).equals(PNG) : buf[0] !== 0xff || buf[1] !== 0xd8) problems.push((png ? 'Not a PNG: ' : 'Not a JPEG: ') + f);
   if (buf.length > MAX_BYTES) problems.push('Too large (' + buf.length + ' bytes): ' + f);
   sizes.set(f, png ? pngSize(buf) : jpegSize(buf));
@@ -76,7 +76,10 @@ for (const f of onDisk) {
   if (!/^https:\/\/commons\.wikimedia\.org\//.test(c.source_url || '')) problems.push('Credit without a Commons source page: ' + f);
   if (!c.author || (c.author === 'Unknown' && !/^(cc0|public domain|pd)/i.test(c.license))) problems.push('Credit without an author: ' + f);
   if (/@|https?:/.test(c.author || '')) problems.push('Credit author holds an address: ' + f);
-  if (c.license_url && !/^https:\/\//.test(c.license_url)) problems.push('Licence link is not https: ' + f);
+  if (!/^https:\/\//.test(c.license_url || '')) problems.push('Credit without an https licence link: ' + f);
+  // The bytes are pinned: a changed, cut or swapped file fails even when its header still reads right.
+  if (!/^[0-9a-f]{64}$/.test(c.sha256 || '')) problems.push('Credit without the file\'s sha256: ' + f);
+  else if (c.sha256 !== sha) problems.push('File bytes differ from the sha256 in its credit: ' + f);
   if (!ALLOWED.test(c.license || '') || FORBIDDEN.test(c.license || '')) problems.push('Disallowed licence "' + c.license + '": ' + f);
   if (!c.collected) problems.push('Credit without a collection date: ' + f);
   if (rejected['File:' + c.title]) problems.push('Refused picture still shipped: ' + f);
@@ -115,4 +118,4 @@ const bytes = [...onDisk].reduce((s, f) => s + fs.statSync(path.join(img, f)).si
 const count = k => [...onDisk].filter(f => f.startsWith(k + '/')).length;
 const licences = Object.values(credits).reduce((m, c) => { const k = c.license.replace(/ \d.*$/, '').replace(/^cc0$/i, 'CC0'); m[k] = (m[k] || 0) + 1; return m; }, {});
 console.log('ok: ' + onDisk.size + ' pictures, ' + bytes + ' bytes: ' + count('show') + ' event pictures for ' + titles.size + ' show titles, ' + count('venue') + ' venue pictures, ' + count('chart') + ' seating plans, '
-  + count('view') + ' view pictures for ' + sections + ' sections, ' + count('person') + ' account picture; licences ' + JSON.stringify(licences) + '; each with a Commons page, an author, an allowed licence and a reviewed description; none refused or used twice');
+  + count('view') + ' view pictures for ' + sections + ' sections, ' + count('person') + ' account picture; licences ' + JSON.stringify(licences) + '; each with a Commons page, an author, an allowed licence with its link, a reviewed description and the sha256 its bytes match; none refused or used twice');

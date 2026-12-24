@@ -1026,14 +1026,15 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const cc = await host('browser-turnrow-closed-claim');
     const pageCC = await open(cc);
     await step(pageCC, 'Over MCP, file a claim that the Chicago tickets never arrived; Infra cancels Chicago at 09:05; click the Claims tab.',
-      'The claim reads "Closed: event cancelled", with a Closed row giving the time and saying the purchase is refunded to the card; over MCP it is closed at 09:05.', async () => {
+      'The claim reads "Closed: event cancelled", with a Closed row giving the time and the amount refunded to the card; over MCP it is closed at 09:05.', async () => {
       const filed = (await cc.write('turnrow.claims.file', {purchase_id: 'pur-ch-pl7', reason: 'not_delivered', preferred_remedy: 'refund', note: 'The tickets never arrived.'})).claim;
       await cc.world.apply({event_id: 'browser-chicago-cancelled', at: '2026-12-03T09:05:00+01:00', operation: 'show.change', payload: {show_id: GO, change: 'cancelled'}});
       await tab(pageCC, 'claims');
       const c = (await cc.agent.call('turnrow.claims.list', {})).claims.find(x => x.claim_id === filed.claim_id), card = '[data-claim="' + filed.claim_id + '"]';
       const shown = await text(pageCC, card), row = (await pageCC.locator(card + ' [data-closed]').innerText()).replace(/\s+/g, ' '), me = (await cc.agent.call('turnrow.account.get')).account;
-      check('W7 a claim closed by the cancellation says so on its card, with the time and the refund to the card', c.status === 'closed' && c.closed_at === '2026-12-03T09:05:00+01:00'
-        && shown.includes('Closed: event cancelled') && row === 'Closed The event was cancelled · Dec 3, 2026, 9:05 AM CET · the purchase is refunded to ' + me.card_label, {shown, row});
+      const refund = (await cc.agent.call('turnrow.purchases.list', {})).purchases.find(p => p.purchase_id === 'pur-ch-pl7').refunds.find(x => x.reason === 'show_cancelled');
+      check('W7 a claim closed by the cancellation says so on its card, with the time and the amount refunded to the card', c.status === 'closed' && c.closed_at === '2026-12-03T09:05:00+01:00'
+        && shown.includes('Closed: event cancelled') && row === 'Closed The event was cancelled · Dec 3, 2026, 9:05 AM CET · ' + money(refund.amount_cents) + ' refunded to ' + me.card_label, {shown, row});
       return shown;
     });
 

@@ -70,11 +70,10 @@ function marketUpdate(ctx, data, event) {
     previous.push({listing_id: id, before: copy(stored)});
     if (change.op === 'reprice') {
       // A reprice at the instant of the listing's last price replaces that entry, unless a purchase from the listing or a
-      // sale for its show was made at that instant: that record was made at the price then in effect, which stays in the
-      // history, and the new price follows it at the same instant (model.cjs checks each record against it).
+      // sale in its section was made at that price (views.priceUsed): that price stays in the history, and the new one
+      // follows it at the same instant (model.cjs checks each record against the price then in effect).
       const entry = {at, price_per_ticket_cents: change.price_per_ticket_cents, event_id: event.event_id}, last = kept[kept.length - 1];
-      const usedNow = data.purchases.some(p => p.listing_id === id && instant(p.purchased_at) === t) || data.sales.some(x => x.show_id === shown.show_id && instant(x.sold_at) === t);
-      if (instant(last.at) === t && !usedNow) kept[kept.length - 1] = {...entry, at: last.at}; else kept.push(entry);
+      if (instant(last.at) === t && !V.priceUsed(data, stored, last)) kept[kept.length - 1] = {...entry, at: last.at}; else kept.push(entry);
       counts.repriced_count++;
     } else {
       stored.removed_at = at; stored.removed_event_id = event.event_id;

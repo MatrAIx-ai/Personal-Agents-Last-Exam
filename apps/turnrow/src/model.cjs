@@ -108,13 +108,16 @@ function validateSeed(ctx, data) {
   // against the data as it was when it was made: without what the events logged after it at its instant brought (a show
   // change; a market listing added, repriced or removed). Those events found it there and acted on it, as they would a
   // minute later. Seeded events at a seeded record's instant are taken as before it.
+  // Only a creation row dates a record: a record from the seed may have later rows (an edit, a delisting, a refund) and
+  // still came before every logged event.
   const logged = new Map(), eventsAt = new Map();
   for (const row of data.activity) {
     const key = row.actor === 'event' ? 'event:' + row.event_id : row.object_type + ':' + row.object_id;
-    if (!logged.has(key)) logged.set(key, row.seq);
+    const creates = row.actor === 'event' || row.action === 'turnrow.' + row.object_type + 's.create';
+    if (creates && !logged.has(key)) logged.set(key, row.seq);
     if (row.actor === 'event') {const t = instant(row.at); if (!eventsAt.has(t)) eventsAt.set(t, []); eventsAt.get(t).push(row);}
   }
-  // The events logged after a record (by its first activity row's key) at its instant.
+  // The events logged after a record (by its creation row's key) at its instant.
   const loggedAfter = (key, at) => {const seq = logged.get(key) ?? 0; return new Set((eventsAt.get(instant(at)) ?? []).filter(r => r.seq > seq).map(r => r.event_id));};
   const withoutChanges = (s, events) => events?.size && s.changes.some(ch => events.has(ch.event_id)) ? {...s, changes: s.changes.filter(ch => !events.has(ch.event_id))} : s;
   // The data without what the given events brought (a market listing keeps at least its first price).
@@ -131,10 +134,11 @@ function validateSeed(ctx, data) {
 
   // Other fans' market listings: seats in one section and row of the venue, a delivery method the show allows, every
   // price within the cap, and no seat in two of them at once. A price history moves forward in time; two entries share
-  // an instant only when a purchase from the listing or a sale for its show was made at that instant (market.update then
-  // adds the new price after the one that record was made at instead of replacing it).
-  const boughtAt = new Set(data.purchases.map(p => p.listing_id + '|' + instant(p.purchased_at))), soldFor = new Set(data.sales.map(s => s.show_id + '|' + instant(s.sold_at)));
-  const marketForward = (m, p, q) => instant(q.at) > instant(p.at) || instant(q.at) === instant(p.at) && (boughtAt.has(m.listing_id + '|' + instant(q.at)) || soldFor.has(m.show_id + '|' + instant(q.at)));
+  // an instant only when the later one is a logged event and a purchase from the listing or a sale in its section was
+  // made at the earlier price, logged between the two (views.priceUsed; market.update then adds the new price instead of
+  // replacing the one that record was made at). A price that is never in effect is refused.
+  const marketForward = (m, p, q) => instant(q.at) > instant(p.at)
+    || instant(q.at) === instant(p.at) && logged.has('event:' + q.event_id) && V.priceUsed(data, m, p, logged.get('event:' + q.event_id));
   for (const m of data.market_listings) {
     const label = 'Market listing ' + m.listing_id, show = idx.shows.get(m.show_id);
     need(show, label + ' references an unknown show.');
