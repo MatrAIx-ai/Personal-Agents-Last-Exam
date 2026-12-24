@@ -1,7 +1,7 @@
 # Browser workflow evidence
 
 [Machine report](web/report.json) · 48 checks · 26 screenshots · Chromium 141.0.7390.37.
-The run used App commit `7c69b779632c08ab1792af1f3ca03217632ddc55` and the Web Host from main `a5d737b`.
+The run used App commit `707dbfd8c7da72fd293351e07dbfdc79d8673286` and the Web Host from main `a5d737b`.
 The report records the exact Host revision and the App content digest excluding this evidence directory.
 The browser ran in Tokyo and the student accounts in New York. All data are synthetic.
 
