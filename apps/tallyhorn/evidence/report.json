@@ -1,11 +1,11 @@
 {
   "schema": "tallyhorn.browser-acceptance.v2",
   "app_id": "tallyhorn",
-  "code_sha256": "074dcbeba5c7663738369a2e8f0863c6d4f41e5d10df22ef8b32753076ef781c",
-  "code_commit": "6c83a2157f7e98500f619bdaf88263565ebc7573",
+  "code_sha256": "8a3fc25c9b32cbb6dc2ad55b3324105096bc71b0fde20ae0b3336e09ec107aae",
+  "code_commit": "d66e870410b855761af8949ec815d1dbb0777ac7",
   "code_tree_clean": true,
   "node": "v22.23.5",
-  "playwright": "1.65.1",
+  "playwright": "1.56.1",
   "browser": "Google Chrome 159.0.8154.113",
   "browser_channel": "chrome",
   "viewports": {
@@ -24,44 +24,44 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-22T18:07:11.900Z",
+  "started_at": "2026-12-24T16:20:02.245Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-H2cEWP"
+      "state_dir": "tallyhorn-web-2tinAk"
     },
     "browser-tallyhorn-restart": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-1CETG5"
+      "state_dir": "tallyhorn-web-aw0SS2"
     },
     "browser-tallyhorn-reset": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-voQWwd"
+      "state_dir": "tallyhorn-web-sfOr5T"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-844FwY"
+      "state_dir": "tallyhorn-web-Dssqy4"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-RwaKSV",
+      "state_dir": "tallyhorn-web-WbMVzP",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-H8Bqz3"
+      "state_dir": "tallyhorn-web-GdCFmJ"
     }
   },
   "checks": [
@@ -73,8 +73,8 @@
     "W1 the next day lists the Timberwolves at the Trail Blazers at 8:00 PM PST with both channels, as games.list gives them",
     "W1 the game page shows the final score, the line score games.get derives from the recorded quarter ends, and both box scores line by line",
     "W1 the game page has a right rail with Where to watch, the game information and the standings with both teams marked",
-    "W1 the club pictures are photographs (img elements with the club's name as alt text) that loaded, and players show initials chips (role img, named)",
-    "W1 the club page lists its players as initials chips (role img, named by the player), and the club picture is a photograph",
+    "W1 the club pictures are photographs (img elements with the club's name as alt text) that loaded; the only other picture is the account's default picture in the header, and no initials are drawn",
+    "W1 the club page shows each player with the default picture (decorative beside his name), and the club picture is a photograph",
     "W1 an earlier season's game shows its final score and says box scores are kept for the 2026–27 season only",
     "W1 opening night on Scores shows each team's record as of that game (Thunder 1-0, Rockets 0-1, Warriors 1-0, Lakers 0-1), as games.list gives it",
     "W1 the opening-night game page shows the Thunder 1-0 and the Rockets 0-1, as games.get gives them",
@@ -211,9 +211,14 @@
     "A save held in an alert's panel locks its fields and Save: a second choice and a second Save during it change and send nothing, and the page's words (\"Alert updated.\", the team shown) match alerts.list over MCP",
     "A second row's control clicked 500 ms into a write is disabled and dimmed, so it sends nothing (one claims.update); the page's words and order match claims.list over MCP",
     "A page load overtaken by a newer one paints nothing: the newer page's address, heading, tab title and loading panel never become the older page's, at 1360 px (a game page, then Standings) and at 390 px (My Team, then back to Scores)",
+    "The Accept dialog's drop list names, under the player, the pending claim that would fail if he were dropped (Casimir Lund, the drop of the claim for Kian Ashdown), and no other player has a note",
     "Accepting a two-for-one offer on a full roster asks in the dialog for the player to drop (only bench players not leaving), keeps the dialog open and sends nothing until one is chosen, then sends it: the offer completes over MCP with that player dropped and 12 on the roster",
+    "The pending offer's card shows \"You drop\" with the player ticked to drop, the one trades.list gives in proposer_drops, and no drop of the other team",
     "Proposing a one-for-two trade from a full roster is refused in the page until a drop is ticked (only players who can go are offered), then sends the drop with the offer; when the other manager accepts, the drop is made and the roster has 12 players",
-    "Game information shows the home arena's photograph (none for a game moved to another arena), each game-log row the opponent club's picture, and every fantasy team an initials tile; at 1360 and 390 px nothing scrolls sideways and every checkbox is on one line with its words",
+    "The Drop dialog names the pending offer that gives the player, and the one that drops him when accepted, and says each will fail; Cancel keeps him and Drop player still drops him",
+    "A failed offer's card says in words why the trade failed and keeps the player it was to drop, as trades.list gives them (failed, not_on_roster)",
+    "Add with a drop on Players names the pending offer that gives the player to drop and says it will fail; Cancel sends nothing, and Add and drop adds the free agent and drops him",
+    "Game information shows the home arena's photograph (none for a game moved to another arena), each game-log row the opponent club's picture, every fantasy team its own picture, and every player and the account the default picture, with no initials; at 1360 and 390 px every picture loads once scrolled into view, nothing scrolls sideways and every checkbox is on one line with its words",
     "M the scoreboard fits a 390 px screen",
     "M the phone scoreboard shows each game's channels in its row",
     "M the game page with where to watch fits a 390 px screen",
@@ -281,13 +286,13 @@
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again, and its tab title says \"Not loaded · Tallyhorn\"",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
     "P4-SLOW: every failed request in its tab is one the test planted (73), and only those are counted as provoked there",
-    "Every page state (232 scanned, 3603 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (235 scanned, 3640 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (232 states, every route included)",
-    "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 232 states, every route included)",
-    "No page state names the platform behind it (Host, runtime, Core, MCP, tools, seeds, fixtures, synthetic or demo data, the environment, agents, an access link or a printed link; 232 states, every route included)",
-    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 232 states, every route included)",
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (235 states, every route included)",
+    "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 235 states, every route included)",
+    "No page state names the platform behind it (Host, runtime, Core, MCP, tools, seeds, fixtures, synthetic or demo data, the environment, agents, an access link or a printed link; 235 states, every route included)",
+    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 235 states, every route included)",
     "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 81 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
@@ -379,7 +384,7 @@
           "n": 4,
           "action": "Open Injuries.",
           "expected": "Every player listed questionable, doubtful or out, by team, with his status, note and expected return, as players.search and players.get give them.",
-          "observed": "Atlanta Hawks — NAME\tPOS\tEST. RETURN\tSTATUS\tCOMMENT\tUPDATED — AA — Armando Aucoin — F\tThu, Jan 7\tOut\tStrained right oblique after stepping on a foot; out until the oblique is strong again.\tOct 27, 2026, 8:41 AM PDT — BR — Benedikt Richards — G\tSat, Dec 19\tOut\tHurt his rib in a pickup run; tests showed a fractured right rib; the rib needs time to heal before any court work.\tOct 15, 2026, 12:20 PM PDT — OP — Osman Pendleton — F\tMon, Mar 15\tOut\tPartially torn plantar fascia in the right foot after a collision under the basket; a second opinion on the foot backed the plan.\tOct 10, 2026, 1:09 PM PDT",
+          "observed": "Atlanta Hawks — NAME\tPOS\tEST. RETURN\tSTATUS\tCOMMENT\tUPDATED — Armando Aucoin — F\tThu, Jan 7\tOut\tStrained right oblique after stepping on a foot; out until the oblique is strong again.\tOct 27, 2026, 8:41 AM PDT — Benedikt Richards — G\tSat, Dec 19\tOut\tHurt his rib in a pickup run; tests showed a fractured right rib; the rib needs time to heal before any court work.\tOct 15, 2026, 12:20 PM PDT — Osman Pendleton — F\tMon, Mar 15\tOut\tPartially torn plantar fascia in the right foot after a collision under the basket; a second opinion on the foot backed the plan.\tOct 10, 2026, 1:09 PM PDT",
           "screenshot": "w1b-04.jpg",
           "url_route": "#/injuries"
         }
@@ -449,7 +454,7 @@
           "n": 1,
           "action": "Infra applies the 3:10 pm injury update and the Nuggets' 4:00 pm start at Detroit, and moves the clock to 4:40 pm. Open My Team.",
           "expected": "Week 7: Tobias Oyelaran in F1, listed questionable, locking at 7:00 PM PST; Ezra Kallio on the bench, locked since 4:00 PM PST with no Move control; Rafe Castellan on the bench.",
-          "observed": "F1 — TO — Tobias Oyelaran — F · NOP — Questionable — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t0.0\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — Bench — F2 — UTIL1 — UTIL2 — Move | Bench — EK — Ezra Kallio — F · DEN — @ DET — Mon, Nov 30 4:00 PM PST — 3\t37.0\t–\t🔒 Locked since Nov 30, 2026, 4:00 PM PST — Drop",
+          "observed": "F1 — Tobias Oyelaran — F · NOP — Questionable — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t0.0\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — Bench — F2 — UTIL1 — UTIL2 — Move | Bench — Ezra Kallio — F · DEN — @ DET — Mon, Nov 30 4:00 PM PST — 3\t37.0\t–\t🔒 Locked since Nov 30, 2026, 4:00 PM PST — Drop",
           "screenshot": "e1-01.jpg",
           "url_route": "#/team"
         },
@@ -700,7 +705,7 @@
           "n": 1,
           "action": "Infra applies the 2 Dec waiver run and Bram's 9:00 am offer; the clock moves to noon. Open Trades.",
           "expected": "Bram's offer: Amari Lindqvist for Ezra Kallio and Dario Venn, with season averages, and Amari's unseen game left out.",
-          "observed": "GC Glass Cleaners offers Pending Expires Dec 4, 2026, 9:00 AM PST “Need a guard and a wing for the stretch run. Amari for both?” You get AL Amari Lindqvist F · MIN · 49.3 FPTS (1 unseen game left out) You give EK Ezra Kallio F · DEN · 37.2 FPTS DV Dario Venn G · POR · 52.1 FPTS (1 unseen game left o",
+          "observed": "Glass Cleaners offers Pending Expires Dec 4, 2026, 9:00 AM PST “Need a guard and a wing for the stretch run. Amari for both?” You get Amari Lindqvist F · MIN · 49.3 FPTS (1 unseen game left out) You give Ezra Kallio F · DEN · 37.2 FPTS Dario Venn G · POR · 52.1 FPTS (1 unseen game left out) Accept R",
           "screenshot": "e3-01.jpg",
           "url_route": "#/trades"
         },
@@ -716,7 +721,7 @@
           "n": 3,
           "action": "In Propose a trade choose Glass Cleaners, tick Ezra Kallio (you give) and Amari Lindqvist (you get), and click Send offer.",
           "expected": "One outgoing offer, Ezra for Amari, pending.",
-          "observed": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 4, 2026, 12:00 PM PST — You get — AL — Amari Lindqvist — F · MIN · 49.3 FPTS — (1 unseen game left out) — You give — EK — Ezra Kallio — F · DEN · 37.2 FPTS — Cancel offer",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 4, 2026, 12:00 PM PST — You get — Amari Lindqvist — F · MIN · 49.3 FPTS — (1 unseen game left out) — You give — Ezra Kallio — F · DEN · 37.2 FPTS — Cancel offer",
           "screenshot": "e3-03.jpg",
           "url_route": "#/trades/ft-glass-cleaners"
         },
@@ -724,7 +729,7 @@
           "n": 4,
           "action": "Infra applies Bram's acceptance by trade reference on Thursday at 10:00 am. Click Refresh, then open My Team.",
           "expected": "The offer is completed; Amari is on Ines's bench, locked for week 7 (he played Tuesday).",
-          "observed": "Bench — AL — Amari Lindqvist — F · MIN — @ LAC — Wed, Dec 2 7:30 PM PST — 3 — (2 left) — 49.3\t–\t🔒 Locked since Dec 1, 2026, 8:00 PM PST — Drop",
+          "observed": "Bench — Amari Lindqvist — F · MIN — @ LAC — Wed, Dec 2 7:30 PM PST — 3 — (2 left) — 49.3\t–\t🔒 Locked since Dec 1, 2026, 8:00 PM PST — Drop",
           "screenshot": "e3-04.jpg",
           "url_route": "#/team"
         }
@@ -966,7 +971,7 @@
           "n": 11,
           "action": "Leave Alerts open; the assistant deletes the Utah Jazz alert.",
           "expected": "Within a few seconds the alert disappears from the open page, which says \"Updated with the latest changes.\"",
-          "observed": "Gone after 4.8 s; Updated with the latest changes.",
+          "observed": "Gone after 4.3 s; Updated with the latest changes.",
           "screenshot": "g1-11.jpg",
           "url_route": "#/alerts"
         },
@@ -1148,7 +1153,7 @@
           "n": 8,
           "action": "Open the Boston Celtics final-score alert's edit panel (#/alerts/<alert>) and move the focus off its fields; the assistant deletes that alert over MCP. Then press Back, and open the same address again.",
           "expected": "Within one re-read (the check runs every 3 s) Not found replaces the page, with the tab title \"Not found · Tallyhorn\" and, once redrawn, a status line saying it no longer exists; Back shows the Alerts list, and the address opened again is Not found.",
-          "observed": "Not found after 3.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere. Back: #/alerts (the list); opened again: Not found",
+          "observed": "Not found after 4.8 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere. Back: #/alerts (the list); opened again: Not found",
           "screenshot": "g3-08.jpg",
           "url_route": "#/alerts/ar-86a6ededc539"
         },
@@ -1236,7 +1241,7 @@
           "n": 19,
           "action": "On a run of its own, the assistant makes a waiver claim and the page opens it (#/claims/<claim>); Infra resets the run (env.reset), so the claim no longer exists.",
           "expected": "Within one re-read the page becomes Not found, and only then does the status line say that what it showed no longer exists.",
-          "observed": "Not found after 2.8 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere.",
+          "observed": "Not found after 2.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere.",
           "screenshot": "g3-19.jpg",
           "url_route": "#/claims/cl-2f077c73c7c0"
         },
@@ -1292,7 +1297,7 @@
           "n": 26,
           "action": "With the background check running and the assistant's write slowed by about 5 s, choose Game final for the Boston Celtics and click Add alert; then click the header's Refresh, and then the Claims tab, while the write is still being sent.",
           "expected": "While the write is pending, the header's Refresh is disabled (the click does nothing), no control that could start a write is enabled, aria-busy stays true and the status line says \"Saving…\" throughout (never \"Loading…\" or \"Up to date.\"); the Claims page is drawn and the write's own \"Alert added.\" is said after it; the alert exists over MCP.",
-          "observed": "Header Refresh disabled during the write; true|Saving… → Alert added. on #/claims; 407 samples while pending.",
+          "observed": "Header Refresh disabled during the write; true|Saving… → Alert added. on #/claims; 413 samples while pending.",
           "screenshot": "g3-26.jpg",
           "url_route": "#/claims"
         },
@@ -1332,15 +1337,15 @@
           "n": 31,
           "action": "With the background check paused and something changed elsewhere, wait 6 s on Scores; open a game page whose read of the game is held 4 s, and 300 ms after that read is sent click Standings. Then at 390 px do the same with My Team (its lineup read held) and Scores, the page still drawn underneath.",
           "expected": "The game page, overtaken by Standings, is never drawn: from the click on, the address stays #/standings, the heading and tab title never become the game's and any loading panel is Standings'; Standings draws. At 390 px, back on Scores, the tabs, tab title and loading panel (\"Loading scores…\") are Scores' at once, never My Team's.",
-          "observed": "Game then Standings: 511 samples after the click, 0 showing \"Miami Heat at Cleveland Cavaliers, Nov 29, 2026 · Tallyhorn\"; ended at #/standings, \"Standings · Tallyhorn\". My Team then Scores (390 px): 458 samples after the click, 0 showing \"My Team · Tallyhorn\"; ended at #/scores, \"Scores · Tallyhorn\".",
+          "observed": "Game then Standings: 524 samples after the click, 0 showing \"Miami Heat at Cleveland Cavaliers, Nov 29, 2026 · Tallyhorn\"; ended at #/standings, \"Standings · Tallyhorn\". My Team then Scores (390 px): 515 samples after the click, 0 showing \"My Team · Tallyhorn\"; ended at #/scores, \"Scores · Tallyhorn\".",
           "screenshot": "g3-31.jpg",
           "url_route": "#/scores"
         },
         {
           "n": 32,
           "action": "Infra resets the run and moves the clock to 9:00 am on 3 December; Glass Cleaners offers Amari Lindqvist and Corin Vale for Anton Reyes (Ines has 12 of 12). Open Trades, click Accept, then Accept offer without choosing; then tick Rafe Castellan and click Accept offer.",
-          "expected": "The dialog says the roster would have 13 players and asks for 1 to drop, listing only the bench players who are not leaving (Casimir Lund, Ezra Kallio, Hollis Brandvold, Rafe Castellan); Accept offer with none ticked keeps the dialog open with \"Choose 1 player to drop.\" and sends nothing; with Rafe ticked the page says \"Offer accepted. The players have changed teams.\", and over MCP the offer is completed with Rafe dropped and 12 players on the roster.",
-          "observed": "Your roster would have 13 players, and the most is 12. Choose 1 player to drop. Choices: Drop Casimir Lund, Drop Ezra Kallio, Drop Hollis Brandvold, Drop Rafe Castellan. With none ticked: dialog open, \"Choose 1 player to drop.\", 0 sent. Then: Offer accepted. The players have changed teams. Over MCP: completed, dropped Rafe Castellan, roster 12.",
+          "expected": "The dialog says the roster would have 13 players and asks for 1 to drop, listing only the bench players who are not leaving (Casimir Lund, Ezra Kallio, Hollis Brandvold, Rafe Castellan); under Casimir Lund it says \"Your waiver claim for Kian Ashdown drops Casimir Lund if it wins: it will fail if he is dropped now.\", and no other player has a note; Accept offer with none ticked keeps the dialog open with \"Choose 1 player to drop.\" and sends nothing; with Rafe ticked the page says \"Offer accepted. The players have changed teams.\", and over MCP the offer is completed with Rafe dropped and 12 players on the roster.",
+          "observed": "Your roster would have 13 players, and the most is 12. Choose 1 player to drop. Choices: Drop Casimir Lund, Drop Ezra Kallio, Drop Hollis Brandvold, Drop Rafe Castellan. Notes: Casimir Lund: \"Your waiver claim for Kian Ashdown drops Casimir Lund if it wins: it will fail if he is dropped now.\". With none ticked: dialog open, \"Choose 1 player to drop.\", 0 sent. Then: Offer accepted. The players have changed teams. Over MCP: completed, dropped Rafe Castellan, roster 12.",
           "screenshot": "g3-32.jpg",
           "url_route": "#/trades"
         },
@@ -1348,16 +1353,40 @@
           "n": 33,
           "action": "In Propose a trade (Glass Cleaners), give a bench player and get two of their players who are not locked starters; click Send offer, then tick the first player offered to drop and click Send offer again; Glass Cleaners accepts.",
           "expected": "The form says the roster would have 13 players and asks for 1 to drop, listing the players who can go (not the one given, no locked starter); Send offer without a drop is refused in the page (\"… Tick 1 player to drop first.\") and sends nothing; with the drop ticked \"Offer sent.\" follows, the offer over MCP carries the drop, and when Glass Cleaners accepts, the roster has 12 players: the two gained, without the one given and the one dropped.",
-          "observed": "With this trade your roster would have 13 players, and the most is 12. Choose 1 player to drop before you send the offer. Without a drop: \"With this trade your roster would have 13 players, and the most is 12. Tick 1 player to drop first.\", 0 sent. After the tick: With this trade your roster would have 13 players, and the most is 12. Choose 1 player to drop. (focus on Drop Casimir Lund). Over MCP: gives Amari Lindqvist, gets Anton Reyes, Dmitri Okoro, drops Casimir Lund; after the acceptance: completed, roster 12.",
+          "observed": "With this trade your roster would have 13 players, and the most is 12. Choose 1 player to drop before you send the offer. Without a drop: \"With this trade your roster would have 13 players, and the most is 12. Tick 1 player to drop first.\", 0 sent. After the tick: With this trade your roster would have 13 players, and the most is 12. Choose 1 player to drop. (focus on Drop Casimir Lund). Over MCP: gives Amari Lindqvist, gets Anton Reyes, Dmitri Okoro, drops Casimir Lund; the pending card: \"You drop — Casimir Lund — C/F · NOP · 19.8 FPTS\"; after the acceptance: completed, roster 12.",
           "screenshot": "g3-33.jpg",
           "url_route": "#/trades/ft-glass-cleaners"
         },
         {
           "n": 34,
-          "action": "Infra resets the run and moves an upcoming game to the away team's arena. At 1360 and 390 px open a final game, the moved game, a player's page, Matchup, Fantasy league, My Team, Trades and Players.",
-          "expected": "A final game's Game information shows the photograph of its home arena; the moved game shows none. Every game-log row shows the opponent's club picture. The matchup sides, the league standings and waiver order, the My Team header, the trade sides and the players' fantasy teams show initials tiles. No page scrolls sideways, every picture loads once it is scrolled into view, and every checkbox is on one line with its words.",
-          "observed": "1360 px: venue photo 1, moved game none; game log 20/20 opponent pictures; tiles: matchup 2, standings 8, waiver order 8, My Team 1, trade sides 2, players 10; sideways 0, lone checkboxes 0. 390 px: venue photo 1, moved game none; game log 20/20 opponent pictures; tiles: matchup 2, standings 8, waiver order 8, My Team 1, trade sides 2, players 10; sideways 0, lone checkboxes 0.",
+          "action": "Propose another one-for-two trade to Glass Cleaners with a bench player ticked to drop. On My Team click Drop on the player given, then Cancel; click Drop on the player to drop, then Cancel; click Drop on him again and confirm.",
+          "expected": "The first dialog says \"Your offer to Glass Cleaners gives <player>: it will fail if he is dropped.\"; the second \"Your offer to Glass Cleaners drops <player> when it is accepted: it will fail if he is dropped now.\"; each still offers Drop player and Cancel. Cancel keeps him; confirming drops him.",
+          "observed": "Drop Anton Reyes: \"Your offer to Glass Cleaners gives Anton Reyes: it will fail if he is dropped.\". Drop Corin Vale: \"Your offer to Glass Cleaners drops Corin Vale when it is accepted: it will fail if he is dropped now.\". After Cancel: kept; after Drop player: dropped.",
           "screenshot": "g3-34.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 35,
+          "action": "Glass Cleaners accepts that offer. Open Trades and Past offers.",
+          "expected": "The failed offer's card says \"Glass Cleaners accepted, but the trade failed: a player in it had already left his fantasy roster.\" and still shows \"You drop\" with that player; over MCP the offer is failed with not_on_roster and the roster has 11 players.",
+          "observed": "Card: \"Glass Cleaners accepted, but the trade failed: a player in it had already left his fantasy roster.\" / \"You drop — Corin Vale — G · DEN · 33.8 FPTS\". Over MCP: failed, not_on_roster, drops Corin Vale; roster 11.",
+          "screenshot": "g3-35.jpg",
+          "url_route": "#/trades"
+        },
+        {
+          "n": 36,
+          "action": "The assistant offers Glass Cleaners a bench player for one of theirs. On Players, for the first free agent choose \"Drop <that bench player>\" and click Add, then Cancel; click Add again and choose Add and drop.",
+          "expected": "The dialog asks \"Add <free agent> and drop <player>?\" and says \"Your offer to Glass Cleaners gives <player>: it will fail if he is dropped.\", with Add and drop and Cancel. Cancel sends nothing and keeps him; Add and drop adds the free agent and drops him, over MCP too.",
+          "observed": "Add Aaron Beaulieu and drop Anton Reyes? \"Your offer to Glass Cleaners gives Anton Reyes: it will fail if he is dropped.\" (Add and drop / Cancel). After Cancel: 0 sent, kept. After Add and drop: Aaron Beaulieu was added to your roster. Over MCP: Aaron Beaulieu on the roster, Anton Reyes dropped.",
+          "screenshot": "g3-36.jpg",
+          "url_route": "#/players"
+        },
+        {
+          "n": 37,
+          "action": "Infra resets the run and moves an upcoming game to the away team's arena. At 1360 and 390 px open a final game, the moved game, a player's page, a club, Matchup, Fantasy league, My Team, Claims, Trades and Players.",
+          "expected": "A final game's Game information shows the photograph of its home arena; the moved game shows none. Every game-log row shows the opponent's club picture. The matchup sides, the league standings and waiver order, the My Team header, the trade sides and offers and the players' fantasy teams show each fantasy team's picture; the players on every page and the account in the header show the default picture, and no initials are drawn. No page scrolls sideways, every picture loads once it is scrolled into view, and every checkbox is on one line with its words.",
+          "observed": "1360 px: venue photo 1, moved game none; game log 20/20 opponent pictures; team pictures: matchup 2, standings 8, waiver order 8, My Team 1, trade sides 2, offers 11, players 10; team and default pictures loaded: final 1/1, moved 1/1, player 2/2, club 17/17, matchup 17/17, league 17/17, team 14/14, claims 29/29, trades 61/61, players 61/61; sideways 0, lone checkboxes 0. 390 px: venue photo 1, moved game none; game log 20/20 opponent pictures; team pictures: matchup 2, standings 8, waiver order 8, My Team 1, trade sides 2, offers 11, players 10; team and default pictures loaded: final 1/1, moved 1/1, player 2/2, club 17/17, matchup 17/17, league 17/17, team 14/14, claims 29/29, trades 61/61, players 61/61; sideways 0, lone checkboxes 0.",
+          "screenshot": "g3-37.jpg",
           "url_route": "#/players/all"
         }
       ]
@@ -1427,7 +1456,7 @@
           "n": 8,
           "action": "At 390×844, scroll to the foot of the scoreboard and click Picture credits.",
           "expected": "The footer link is in view at the foot of the page, without scrolling sideways, and opens the Picture credits page with every club photograph.",
-          "observed": "Link at x 151–243 px, y 798 px; Picture credits",
+          "observed": "Link at x 16–331 px, y 779 px; Picture credits",
           "screenshot": "m1-08.jpg",
           "url_route": "#/credits"
         },
@@ -1435,7 +1464,7 @@
           "n": 9,
           "action": "At 1360 px, open Standings and click Picture credits in the footer.",
           "expected": "The footer link is in view at the foot of the page and opens the Picture credits page.",
-          "observed": "Link at x 530 px; Picture credits",
+          "observed": "Link at x 1000 px; Picture credits",
           "screenshot": "m1-09.jpg",
           "url_route": "#/credits"
         },
@@ -1443,7 +1472,7 @@
           "n": 10,
           "action": "At 800 px, open Standings and click Picture credits in the footer.",
           "expected": "The footer link is in view at the foot of the page and opens the Picture credits page.",
-          "observed": "Link at x 490 px; Picture credits",
+          "observed": "Link at x 205 px; Picture credits",
           "screenshot": "m1-10.jpg",
           "url_route": "#/credits"
         }
@@ -1462,7 +1491,7 @@
           "n": 1,
           "action": "Open Noa's run.",
           "expected": "Times in Lisbon time (WET); no fantasy sections in the header.",
-          "observed": "NP — Noa Petrakis — Outside the United States and Canada | 12:00 AM WET",
+          "observed": "Noa Petrakis — Outside the United States and Canada | 12:00 AM WET",
           "screenshot": "n1-01.jpg",
           "url_route": "#/scores"
         },
@@ -1672,7 +1701,7 @@
           "n": 1,
           "action": "On My Team move Rafe Castellan from the bench to F1.",
           "expected": "Rafe Castellan is in F1 and Tobias Oyelaran is on the bench.",
-          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+          "observed": "F1 — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
           "screenshot": "core-w4-01.jpg",
           "url_route": "#/team"
         },
@@ -1680,7 +1709,7 @@
           "n": 2,
           "action": "Reload the page.",
           "expected": "The same result is still shown.",
-          "observed": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+          "observed": "F1 — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
           "screenshot": "core-w4-02.jpg",
           "url_route": "#/team"
         }
@@ -1695,7 +1724,7 @@
           "n": 1,
           "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
           "expected": "Your offers lists the pending offer.",
-          "observed": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
           "screenshot": "core-w5-01.jpg",
           "url_route": "#/trades"
         },
@@ -1703,7 +1732,7 @@
           "n": 2,
           "action": "Reload the page.",
           "expected": "The same result is still shown.",
-          "observed": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
           "screenshot": "core-w5-02.jpg",
           "url_route": "#/trades"
         }
@@ -3040,8 +3069,8 @@
     }
   ],
   "visible_scan": {
-    "states": 232,
-    "times_seen": 3603,
+    "states": 235,
+    "times_seen": 3640,
     "hits": []
   },
   "harness_lock_retries": 0,
@@ -3053,7 +3082,7 @@
   "passed": true,
   "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 11
+    "fetch": 9
   },
   "core_interactions": [
     {
@@ -3083,19 +3112,19 @@
     {
       "workflow": "W4",
       "action": "On My Team move Rafe Castellan from the bench to F1.",
-      "visible_result": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
-      "after_reload": "F1 — RC — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — TO — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+      "visible_result": "F1 — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
+      "after_reload": "F1 — Rafe Castellan — G/F · MEM — @ PHI — Tue, Dec 1 4:00 PM PST — 3\t18.6\t0.0\tLocks Dec 1, 2026, 4:00 PM PST — Move to… — Bench — G1 — G2 — F2 — UTIL1 — UTIL2 — Move | Bench — Tobias Oyelaran — F · NOP — @ SAC — Mon, Nov 30 7:00 PM PST — 2\t42.4\t–\tLocks Nov 30, 2026, 7:00 PM PST — Move to… — F1 — F2 — UTIL1 — UTIL2 — Move — Drop",
       "mcp_readback": "lineup.get F1 Rafe Castellan; bench includes Tobias Oyelaran",
       "passed": true
     },
     {
       "workflow": "W5",
       "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
-      "visible_result": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
-      "after_reload": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+      "visible_result": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+      "after_reload": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
       "mcp_readback": "trades.list outgoing pending: Gunnar Ilves for Dmitri Okoro",
       "passed": true
     }
   ],
-  "finished_at": "2026-12-22T18:33:22.184Z"
+  "finished_at": "2026-12-24T16:47:52.569Z"
 }
