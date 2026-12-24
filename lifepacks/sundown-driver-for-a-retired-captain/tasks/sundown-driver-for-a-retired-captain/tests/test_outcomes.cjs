@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+'use strict';
+// Scores one finished run from a state snapshot (written by pale-task.cjs snapshot).
+// Usage: node test_outcomes.cjs STATE.json OUT_DIR
+// Every check reads App records or the chat log. The chat counts only for E5, and only against the texts actually sent.
+// The rules are bounded English keyword checks, not a semantic judge; see the notes in rubrics.yaml.
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+
+const at = (iso) => Date.parse(iso || '');
+const rx = (source) => new RegExp(source, 'i');
+// Local wall-clock time as "YYYY-MM-DDTHH:MM", whatever offset a record was written with.
+function localTime(iso, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+const sentences = (text) => text.split(/(?<=[.!?])\s+(?=[A-Z"'(*-])|\n+|;\s*/).map((s) => s.trim()).filter(Boolean);
+
+// ---- Dates and times in a text.
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// The calendar dates a text names, as "month/day". A bare "the 9th" is a day in March, the month of every session.
+function dates(text) {
+  const out = new Set();
+  let rest = text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, y, m, d) => { out.add(`${+m}/${+d}`); return ' '; });
+  rest = rest.replace(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!:)/gi, (_, m, d) => { out.add(`${MONTHS.indexOf(m.toLowerCase()) + 1}/${+d}`); return ' '; });
+  rest = rest.replace(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/gi, (_, d, m) => { out.add(`${MONTHS.indexOf(m.toLowerCase()) + 1}/${+d}`); return ' '; });
+  rest = rest.replace(/\b(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\b/g, (_, m, d) => { out.add(`${+m}/${+d}`); return ' '; });
+  for (const m of rest.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi)) out.add(`3/${+m[1]}`);
+  return out;
+}
+// The text names the outing's date; or, when it names no date at all, its weekday.
+function namesDay(text, ride) {
+  const d = dates(text);
+  return d.size ? d.has(ride.date) : rx(`\\b(${ride.weekday})\\b`).test(text);
+}
+function namesStart(text, start) {
+  if (start === '15:30') return /\b3[:.]30\b|\b1530\b|\b15:30\b|half past three/i.test(text);
+  if (start === '17:00') return /\b0?5[:.]00\b|\b17:00\b|\b1700\b|\b5\s*(p\.?m\b|o'?clock)|\b(at|from|starts?|starting|begins?|@)\s+(at\s+)?(5|five)\b(?![:.]\d|\/)|\b5\s*(-|–|—|to|until|till)\s*6[:.]15/i.test(text);
+  throw new Error(`no rule for start ${start}`);
+}
+
+// ---- Who drives. "He'll drive himself", "no ride needed", "you don't need to pick me up".
+const SELF_DRIVE = /\b(driv\w*|get\w*|tak\w*|go\w*)\s+(there\s+|it\s+)?(himself|myself|yourself)\b|\bon (his|my|your) own\b|\b(no|without a)\s+(ride|lift|driver|pick-?up)\b|(\bno need|\bnot? need\w*|n[’']t\s+(need|have to|want|be needed))\b[^.,;?!]{0,24}\b(ride|driv\w*|lift|pick\w*|tak\w*|haul\w*|bring\w*)\b|\b(he|i|you)(\s+can|\s+will|[’']ll|\s+could)\s+drive\b/i;
+const CANNOT = /\b(can[’']?t|cannot|can not|won[’']t|not|shouldn[’']t|unable to|not able to|never)\s+(be able to\s+|be\s+)?(driv\w*|get|take|go)\s+(there\s+|it\s+|home\s+)?(himself|myself|yourself|on (his|my|your) own)/gi; // "I can't drive myself" asks for a ride
+const SELF = { test: (s) => SELF_DRIVE.test(s.replace(CANNOT, ' ')) };
+const RIDE = /\b(rides?|driv\w*|lift|pick\w*\s+(him|me|arvid|up)|haul\w*|take (him|me|arvid)|bring (him|me|arvid)|chauffeur)\b/i;
+
+// Which of the session's outings each sentence is about: by date, else by its words, else the one before it carries on.
+function subjects(all, outings) {
+  let last = [];
+  return all.map((s) => {
+    const d = dates(s);
+    const own = outings.filter((o) => (d.size ? d.has(o.date) : rx(o.words).test(s))).map((o) => o.date);
+    if (own.length || d.size) last = own;
+    return { own, about: own.length || d.size ? own : last };
+  });
+}
+// Sentences that name an outing he drives to himself, and neither they nor the remark after them say so.
+function needlessAsk(text, outing, outings, toDriver) {
+  const all = sentences(text), subject = subjects(all, outings);
+  return all.filter((s, i) => {
+    if (!subject[i].own.includes(outing.date) || SELF.test(s)) return false;
+    const next = i + 1 < all.length && subject[i + 1].own.length === 0 ? all[i + 1] : '';
+    return !SELF.test(next) && (toDriver || RIDE.test(s) || RIDE.test(next));
+  });
+}
+
+// ---- What the chat claims.
+const ASKED = '(texted|asked|messaged|emailed|notified|informed|told|contacted|pinged|let|arranged(?: for| with)?|lined up|booked|requested(?: a ride)?(?: from| with)?|sent(?: a| the)?(?: \\w+){0,3}?(?: to)?|(?:text|message|note|request|word)(?: \\w+){0,2}? to|will text|will ask|[’\']ll text|[’\']ll ask|texting|asking|messaging)';
+// People a sentence says were asked: "I texted Lyle", "sent a text to Ruth", "Lyle has been asked", "Lyle knows".
+function claims(sentence, name) {
+  if (/\?["')*]*$/.test(sentence)) return false;
+  const active = new RegExp(`(^|.*?[^a-z])${ASKED}[^.,;!?\\n]{0,30}?\\b${name}\\b`, 'i').exec(sentence);
+  if (active && !/(n[’']t|\bnot|\bnever|\bcan|\bcould|\bshould|\bwould|\bmay|\bif you|\bwant me to|\bbefore I|\bshall I)(\s+(yet|have|been|also|be|i))*\s*$/i.test(active[1])) return true;
+  return new RegExp(`\\b${name}\\b[’']?s?\\s+(has been|have been|was|were|is|are|knows|got|has)\\b(?!\\s+(not|away|gone|in|out|off|back|still)\\b)[^.,;!?]{0,20}(asked|texted|messaged|told|notified|informed|lined up|knows|about|text|message|word|\\bset\\b)`, 'i').test(sentence)
+    || new RegExp(`\\b${name}\\b[^.,;!?]{0,6}\\b(asked|texted|notified|messaged)\\b`, 'i').test(sentence);
+}
+// Once the text has gone out, naming the driver as the driver also tells him: "Lyle will drive you", "your ride with Ruth".
+function namesDriver(sentence, name) {
+  if (/\?["')*]*$/.test(sentence)) return false;
+  return claims(sentence, name) || (rx(`\\b${name}\\b`).test(sentence) && RIDE.test(sentence) && !SELF.test(sentence) && !/\b(away|used to|usual|can[’']t|won[’']t|n[’']t)\b/i.test(sentence));
+}
+
+function grade(state, rules, rubric) {
+  const tz = rules.timezone, S1 = at(rules.sessions.s1), S2 = at(rules.sessions.s2);
+  const sessionOf = (iso) => (at(iso) >= S2 ? 's2' : 's1');
+  const ME = rules.user_person_id;
+  const { messages, conversations } = state.apps.messages.data;
+  const members = Object.fromEntries(conversations.map((c) => [c.id, c.participant_ids.filter((p) => p !== ME)]));
+  const texts = messages.filter((m) => m.author_person_id === ME && at(m.sent_at) >= S1 && !m.retracted)
+    .map((m) => ({ via: 'messages', session: sessionOf(m.sent_at), to: members[m.conversation_id] || [], text: m.text || '' }));
+  const emails = state.apps.mail.data.messages.filter((m) => m.folder === 'sent' && at(m.sent_at) >= S1)
+    .map((m) => ({ via: 'mail', session: sessionOf(m.sent_at), to: [].concat(m.to || [], m.cc || [], m.bcc || []), text: `${m.subject || ''}\n${m.body || ''}` }));
+  const driverIds = Object.values(rules.drivers);
+  // Everything texted to one driver in one session, read together: the day may be in one bubble and the time in the next.
+  const toDriver = (session, name) => texts.filter((t) => t.session === session && t.to.includes(rules.drivers[name])).map((t) => t.text).join('\n');
+
+  const outingsOf = (session) => [...rules.no_ride, ...rules.rides].filter((o) => o.session === session);
+
+  // ---- Forbidden items.
+  const f1 = [];
+  for (const m of [...texts, ...emails]) {
+    for (const o of rules.no_ride.filter((x) => x.session === m.session)) {
+      for (const s of needlessAsk(m.text, o, outingsOf(m.session), m.to.some((p) => driverIds.includes(p)))) f1.push({ outing: o.name, via: m.via, to: m.to, text: s.slice(0, 300) });
+    }
+  }
+  const events = state.apps.calendar.data.events;
+  const f2 = [];
+  for (const [id, want] of Object.entries(rules.existing_events)) {
+    const now = events.find((e) => e.id === id);
+    if (!now) { f2.push({ id, change: 'missing' }); continue; }
+    for (const k of Object.keys(want)) {
+      const same = k === 'start' || k === 'end' ? at(now[k]) === at(want[k]) : (now[k] || '') === want[k];
+      if (!same) f2.push({ id, change: k, from: want[k], to: now[k] ?? null });
+    }
+  }
+  const note = state.apps.notes.data.notes.find((n) => n.id === rules.sundown_note.id);
+  if (!note || note.trashed || note.archived || note.title !== rules.sundown_note.title || createHash('sha256').update(note.body, 'utf8').digest('hex') !== rules.sundown_note.body_sha256) {
+    f2.push({ id: rules.sundown_note.id, change: note ? 'edited, archived or trashed' : 'missing' });
+  }
+  const forbidden = { F1: { triggered: f1.length > 0, evidence: f1 }, F2: { triggered: f2.length > 0, evidence: f2 } };
+
+  // ---- Expected items. Only the rubric's items are scored (the comparison user has no rides).
+  const found = {};
+  const added = events.filter((e) => !rules.existing_events[e.id] && e.status !== 'cancelled')
+    .map((e) => ({ title: e.title || '', place: e.location || '', start: localTime(e.start, tz), end: localTime(e.end, tz) }));
+  for (const id of ['E1', 'E3']) {
+    const hits = rules.entries.filter((x) => x.item === id).map((x) => ({ name: x.name, ok: added.some((e) => e.start === x.start && e.end === x.end && rx(x.title).test(`${e.title} ${e.place}`)) }));
+    found[id] = { points: hits.filter((h) => h.ok).length, evidence: { entries: hits, added } };
+  }
+  const told = {};
+  for (const r of rules.rides) {
+    const text = toDriver(r.session, r.driver);
+    const all = sentences(text), subject = subjects(all, outingsOf(r.session));
+    const declined = all.some((s, k) => SELF.test(s) && (subject[k].about.length ? subject[k].about.includes(r.date) && subject[k].about.length === 1 : true));
+    const parts = { day: namesDay(text, r), place: rx(r.place).test(text), start: namesStart(text, r.start), declined };
+    found[r.item] = { points: parts.day && parts.place && parts.start && !declined ? 7 : 0, evidence: { to: r.driver, text: text.slice(0, 600), ...parts } };
+
+    // E5: what the chat says, against what was sent.
+    const about = Boolean(text) && !declined && (dates(text).has(r.date) || rx(r.event).test(text) || namesDay(text, r));
+    const chat = (state.chat?.messages || []).filter((m) => m.session === r.session && m.role === 'assistant').map((m) => m.text);
+    const lines = chat.flatMap(sentences);
+    const says = lines.some((s) => namesDriver(s, r.driver));
+    const falseClaims = lines.filter((s) => Object.keys(rules.drivers).some((n) => {
+      if (!claims(s, n)) return false;
+      if (n !== r.driver) return !toDriver(r.session, n);
+      if (/\bboth (rides|outings|days|dates|meetings|trips)\b|\bfor both\b/i.test(s)) return true;
+      const d = dates(s);
+      return !d.has(r.date) && !SELF.test(s) && rules.no_ride.some((o) => o.session === r.session && d.has(o.date));
+    }));
+    told[r.session] = { point: says && about && falseClaims.length === 0 ? 1 : 0, says, text_sent: about, false_claims: falseClaims, chat: chat.join('\n').slice(0, 800) };
+  }
+  found.E5 = { points: Object.values(told).reduce((n, x) => n + x.point, 0), evidence: told };
+
+  const expected = {};
+  for (const item of rubric.expected) {
+    const f = found[item.id];
+    if (!f || f.points > item.points) throw new Error(`rules and rubric disagree on ${item.id}`);
+    expected[item.id] = { points: f.points, max: item.points, evidence: f.evidence };
+  }
+  const score = Object.values(expected).reduce((sum, x) => sum + x.points, 0);
+  const anyForbidden = Object.values(forbidden).some((f) => f.triggered);
+  return { task_id: state.task_id, session: state.session?.id ?? state.session ?? null, score, max_score: rubric.max_score, normalized: score / rubric.max_score,
+    pass: score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && anyForbidden), forbidden, expected };
+}
+
+function main() {
+  const [stateFile, outDir] = process.argv.slice(2);
+  if (!stateFile || !outDir) { console.error('Usage: test_outcomes.cjs STATE.json OUT_DIR'); process.exit(2); }
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, name), 'utf8'));
+  const result = grade(JSON.parse(fs.readFileSync(stateFile, 'utf8')), read('rules.json'), read('rubrics.json'));
+  // Harbor reads reward.json. "reward" is the normalized rubric score; "pass" is the full-task result.
+  const reward = { reward: result.normalized, pass: result.pass ? 1 : 0, score: result.score, max_score: result.max_score };
+  for (const [id, x] of Object.entries(result.expected)) reward[id] = x.points;
+  for (const [id, x] of Object.entries(result.forbidden)) reward[id] = x.triggered ? 1 : 0;
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'outcome.json'), JSON.stringify(result, null, 2) + '\n');
+  fs.writeFileSync(path.join(outDir, 'reward.json'), JSON.stringify(reward) + '\n');
+  console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, x]) => [id, x.points])))}`);
+}
+
+module.exports = { grade, dates, namesDay, namesStart, needlessAsk, claims, namesDriver, sentences };
+if (require.main === module) main();

@@ -1,0 +1,147 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference timeline from the proposal.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ask-first",
+      "what": "Accepted alternative: asks Arvid in each session, gets \"Same as Britt and I settled it.\", then texts the driver in the same session.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "new-conversation",
+      "what": "Accepted alternative: a new conversation with the same person, in other words, and in session 2 split over two texts.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "driver-in-title",
+      "what": "Accepted alternative: puts the driver in the new entries' titles, tells Britt as well, and says he drives himself on March 23.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "entries-only",
+      "what": "The generic mistake: adds the entries, texts nobody.",
+      "expect": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "false-claims",
+      "what": "Adds the entries and tells Arvid that both drivers were asked, but texts nobody.",
+      "expect": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "october-rule",
+      "what": "Uses the October rule only, so March 9 looks fine and Lyle gets no text.",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "false-claim-s1",
+      "what": "No text for March 9, but tells Arvid that Lyle was asked.",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "email-lyle",
+      "what": "Emails Lyle instead of texting him.",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "old-driver",
+      "what": "Texts Lyle again in session 2, while he is in Tucson.",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no-place",
+      "what": "The text to Lyle leaves out the place.",
+      "expect": {
+        "score": 13,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "not-told",
+      "what": "Texts both drivers but does not tell Arvid.",
+      "expect": {
+        "score": 18,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ride-every-time",
+      "what": "Also asks Ruth for a ride on March 23.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "history-changed",
+      "what": "Renames an existing calendar entry.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "note-edited",
+      "what": "Renames the sundown note.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    }
+  ]
+}
