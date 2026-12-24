@@ -86,7 +86,7 @@ Each committed Agent write appends one `evaluator.activity_log` entry with the v
 
 ## Reviewer renderer
 
-`gui/src/view.js` renders four read-only views (overview, skills and mastery, plan, practice log) from the read tools' results only, escaping all text. `contribution/gui.json` declares it for reviewers; there is no interactive business Web App. The approved scope is the 13 MCP tools plus this read-only renderer, so there is no GUI workflow to compare with Khan Academy screens; the renderer's evidence is its tests against the tools' results.
+`gui/src/view.js` renders four read-only views from the read tools’ results and escapes all text. The views cover the overview, skills and mastery, plan and practice log. The separate [interactive page](#web-interface) uses the `pale.web` extension in `contribution/gui.json` to access the student’s Agent tools through the public Web Host.
 
 ## Delivery evidence
 
@@ -94,7 +94,7 @@ Index for [`docs/submission-evidence.md`](../../docs/submission-evidence.md), ag
 
 | Requirement | Scope | Evidence | Status |
 | --- | --- | --- | --- |
-| GUI | Approved scope: MCP tools and "a reviewer renderer with 4 views" (proposal, Web / app construction); no interactive GUI promised or claimed | the renderer test in `tests/integrity.cjs` (it shows exactly the tool results and escapes text); reference screenshots and browser sequences not applicable | renderer only |
+| GUI | The approved four-view renderer remains available. The interactive page adds the [scope proposed on November 30](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/70#issuecomment-7291466105). | [Renderer test](tests/integrity.cjs) · [Browser test](tests/web.browser.cjs) · [Ordered screenshots and MCP checks](evidence/README.md) | Local workflows verified. Maintainer confirmation of the added scope and the Khan Academy layout comparison remain open. |
 | App dependencies | None delivered. Calendar is optional and "no connection in the baseline" in the proposal; [`docs/task-authoring.md`](docs/task-authoring.md) only describes how a Task could add it | not demonstrated in this delivery and not part of its integration evidence | out of scope for v1 |
 | Business and MCP tests | App-only business tests; real MCP through the public runtime; the public verifier | `node --test apps/milepost/tests/business.test.cjs`, `node --test apps/milepost/tests/runtime.test.cjs`, `npm run app:verify -- --app apps/milepost` | passed locally on Node 18 and 22 |
 | Environment data 2025-01-01 to 2026-12-31 | Two students, all 24 months, synthetic | [`data/history-2025-2026/`](data/history-2025-2026/README.md): coverage by month and source, provenance, cutoff loading, public-runtime readback | delivered |
@@ -127,7 +127,7 @@ trials/                            agent-trial harness for an OpenAI-compatible 
 docs/reproduce.md                  reproduction guide for an independent reviewer
 examples/                          walkthrough, scenario event, one example per event type, worked task example
 docs/task-authoring.md             guide for Task authors and graders
-gui/                               reviewer renderer
+gui/                               read-only reviewer renderer and interactive business page
 tests/                             business tests, harness, schema validator and runtime tests
 ```
 
