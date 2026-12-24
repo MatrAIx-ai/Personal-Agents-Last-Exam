@@ -339,6 +339,7 @@ async function daniel(browser) {
     check(run, 'The cancellation reads back over MCP', (await read(s.agent, 'appointments.list')).appointments.find(a => a.id === apt.id).status === 'cancelled');
     await shot('cancelled', 'Cancel', 'Cancel appointment', '"Cancelled. There is no penalty."; the status reads Cancelled');
     await closeWindow(page);
+    await shot('my-appointments', 'My appointments', 'Close the window', 'Upcoming and past appointments with tutor, service, place and a plain status label');
 
     // Session reports: mark done and open again; an MCP write shows after Refresh; a report by its address.
     await menu(page, 'Session reports', 'reports');
