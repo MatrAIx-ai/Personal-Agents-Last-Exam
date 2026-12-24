@@ -691,6 +691,24 @@ test('T19 events: a leaving notice in the account zone; no viewing before its pr
     const s = seed(); change(s); assert.throws(() => plugin.validateSeed(ctx, s), e => e.code === 'invalid_seed' && /viewing/i.test(e.message)); }
 });
 
+test('T20 events: a device plays one viewing at a time; another device at the same time is fine', () => {
+  const f = fixture(), at = '2026-11-19T21:00:00-05:00';
+  const h = f.data.history.at(-1), start = new Date(Date.parse(h.started_at) + 60000).toISOString();
+  const other = f.data.devices.find(d => d.device_id !== h.device_id && d.status === 'signed_in' && Date.parse(d.first_seen_at) <= Date.parse(start)
+    && !f.data.history.some(x => x.device_id === d.device_id && Date.parse(x.started_at) < Date.parse(start) + 120000 && Date.parse(start) < Date.parse(x.started_at) + x.seconds_watched * 1000));
+  const view = (id, device_id) => ev(id, at, 'playback.recorded', {profile_id: h.profile_id, device_id, playable_id: h.playable_id, started_at: start, seconds_watched: 120, position_seconds: 120, completed: false});
+  const before = JSON.stringify(f.data);
+  assert.throws(() => f.event(view('t20-1', h.device_id)), e => e.code === 'invalid_event' && /already playing another viewing/.test(e.message));
+  assert.equal(JSON.stringify(f.data), before);
+  f.event(view('t20-2', other.device_id));
+  assert.equal(f.data.history.at(-1).device_id, other.device_id);
+  // validateSeed keeps the same rule, and the delivered seed meets it.
+  const ctx = {app_id: 'lanternbox', binding: binding(), virtual_now: CLOCK}, s = seed();
+  plugin.validateSeed(ctx, s);
+  const [x, y] = s.history; y.device_id = x.device_id; y.started_at = x.started_at;
+  assert.throws(() => plugin.validateSeed(ctx, s), e => e.code === 'invalid_seed' && /overlap on one device/.test(e.message));
+});
+
 test('fixtures: the generated history is consistent, dated from 2025 and matches the plan\'s household', () => {
   const s = seed(), now = Date.parse(CLOCK), count = (rows, id) => rows.filter(r => r.profile_id === id).length;
   const playables = new Map(s.titles.flatMap(t => derive.playables(t).map(p => [p.playable_id, {title: t, playable: p}])));
