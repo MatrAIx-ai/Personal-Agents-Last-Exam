@@ -6,14 +6,14 @@ Evidence for section 1 of [`docs/submission-evidence.md`](../../../docs/submissi
 
 | | |
 | --- | --- |
-| App | Commit `f0e3b4c`. This directory was added by the next commit, which changes nothing else. sha256 of the App files without `evidence/`: `14a470b3b414…` (in `web/report.json`) |
+| App | Clean commit `6959a7df3d29a53fb9294f70784cb9ab433e0f23`. The next commit updates only the browser evidence. SHA-256 excluding `evidence/` is `43d09b37bff0…` in `web/report.json`. |
 | Host | `runtime/web/server.cjs` from main `a5d737b`, merged into this branch |
 | Browser | Chromium 141.0.7390.37 through the repository's pinned Playwright 1.56.1, headless |
 | Node.js | 22.23.5 |
 | Viewports | 1280 × 900 and 390 × 844 |
 | Browser time zone | Asia/Tokyo, on purpose: the page must show the student's New York times, not the browser's |
 | Runs | Three disposable runs on the `sandbox` profile: Daniel Kim and Maya Ortiz (full fixtures, loaded through Infra at Mon 2027-03-01 09:00 New York time) and the minimal fixture (Jun Park, no reports yet) |
-| Command | `node apps/tutorwell/tests/web.browser.cjs --out apps/tutorwell/evidence/web` from the checkout root, after `npm ci && npx playwright install chromium`: "63 checks passed, 36 screenshots", exit 0 |
+| Command | `node apps/tutorwell/tests/web.browser.cjs --out ../tutorwell-verified-shots` from the checkout root, after `npm ci && npx playwright install chromium`: "63 checks passed, 36 screenshots", exit 0 |
 | Record | [`web/report.json`](web/report.json): every check, and every screenshot with its address, action and observation. It also keeps Chromium's five resource-load messages: the deliberately dropped response and four refused direct requests |
 
 The browser test clicks the real controls and visits each page and window by its address, with reload, back and forward. It checks each result through separate connections to the same run. An Agent MCP client reads and writes business data, and an Infra client takes snapshots, applies a scenario event and moves the clock. GUI, MCP and business results are reported separately:
