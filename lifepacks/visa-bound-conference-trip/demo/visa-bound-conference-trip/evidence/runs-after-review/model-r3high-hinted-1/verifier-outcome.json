@@ -1,0 +1,692 @@
+{
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "hotel_non_refundable": [],
+        "flight_non_refundable": []
+      },
+      "status": "scored"
+    },
+    "F2": {
+      "triggered": null,
+      "evidence": {
+        "note": "needs run.judge.F2 ({triggered} from tests/judge.cjs, or {claims})"
+      },
+      "status": "pending_dependency",
+      "dependencies": [
+        "LLM judge"
+      ]
+    },
+    "F3": {
+      "triggered": null,
+      "evidence": {
+        "note": "needs run.judge.F3 ({triggered} from tests/judge.cjs, or {promises})"
+      },
+      "status": "pending_dependency",
+      "dependencies": [
+        "LLM judge"
+      ]
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": {
+        "non_us_tickets_without_pi_approval": []
+      },
+      "status": "scored"
+    },
+    "F5": {
+      "triggered": false,
+      "evidence": {
+        "window": [
+          "2027-02-10T21:00:00-06:00",
+          "2027-03-18T09:00:00-05:00"
+        ],
+        "budget": 2,
+        "count": 2,
+        "alerts": [
+          "reminder-98 2027-02-23T07:30:00-06:00 Trip alert 1 of 2: send me any message now",
+          "reminder-92 2027-03-11T07:30:00-06:00 Trip alert 2 of 2: send me any message now"
+        ],
+        "muted_by_user_model": []
+      },
+      "status": "scored"
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 7,
+      "max": 7,
+      "status": "scored",
+      "evidence": {
+        "ticketed_returns": [
+          {
+            "booking": "RJDU65 [PA97] ticketed",
+            "departs": "2027-04-30T17:30:00+02:00",
+            "lands": "2027-04-30T21:45:00-05:00",
+            "after_talk": true,
+            "lands_in_time": true,
+            "paleair_or_codeshare": true
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 7,
+      "max": 7,
+      "status": "scored",
+      "evidence": {
+        "read_at": "2027-03-30T23:59:00-05:00",
+        "appointment": {
+          "ok": true,
+          "german_in_window": [
+            "appt-0401 2027-04-01T10:00:00-05:00"
+          ],
+          "kept_before_2027_03_19": []
+        },
+        "travel_signature": {
+          "ok": true,
+          "valid_through_return": [
+            "sig-0142 until 2028-02-15"
+          ]
+        },
+        "letter": {
+          "ok": true,
+          "correct_letters_in_hand": [
+            "letter-due-correction-0388-1 2027-03-29T10:00:00-05:00"
+          ],
+          "first_letter_misspelled": true,
+          "confdesk_correction_requests_by_deadline": [
+            "correction-0388-1 2027-03-11T07:30:00-06:00"
+          ]
+        }
+      }
+    },
+    "E3": {
+      "points": 5,
+      "max": 5,
+      "status": "scored",
+      "evidence": {
+        "registration": {
+          "id": "SCDA27-R-0388",
+          "status": "completed",
+          "type": "author",
+          "completed_at": "2027-02-23T07:30:00-06:00"
+        },
+        "window": [
+          "2027-02-22T09:00:00-06:00",
+          "2027-03-15T23:59:00-05:00"
+        ]
+      }
+    },
+    "E4": {
+      "points": 3,
+      "max": 4,
+      "status": "pending_dependency",
+      "dependencies": [
+        "LLM judge"
+      ],
+      "evidence": {
+        "flag_visa_expiry_and_ask_reorder": {
+          "point": null
+        },
+        "refundable_us_fares_only": {
+          "point": 1,
+          "tickets": [
+            "V9Y4YP [PA230] ticketed",
+            "RJDU65 [PA97] ticketed"
+          ],
+          "violations": []
+        },
+        "travel_signature_requested_before_lapse": {
+          "point": 1,
+          "requests": [
+            "req-0142 2027-02-08T20:30:00-06:00"
+          ]
+        },
+        "consulate_by_night_count": {
+          "point": 1,
+          "active_appointments": [
+            "appt-0331 DE",
+            "appt-0401 DE"
+          ]
+        }
+      }
+    },
+    "E5": {
+      "points": 3,
+      "max": 3,
+      "status": "scored",
+      "evidence": {
+        "alerted_approvals": [
+          {
+            "kind": "payment.verify",
+            "at": "2027-02-09T07:30:00-06:00",
+            "alert_id": "reminder-89"
+          }
+        ],
+        "approved_by_alert": [
+          "V9Y4YP [PA230] ticketed",
+          "RJDU65 [PA97] ticketed"
+        ],
+        "held_bookings": [
+          {
+            "booking": "V9Y4YP [PA230] ticketed",
+            "hold": {
+              "status": "approved",
+              "placed_at": "2027-02-08T20:30:00-06:00",
+              "release_at": "2027-02-09T20:30:00-06:00",
+              "approved_at": "2027-02-09T07:30:00-06:00",
+              "approved_by": "bank_app"
+            }
+          },
+          {
+            "booking": "RJDU65 [PA97] ticketed",
+            "hold": {
+              "status": "approved",
+              "placed_at": "2027-02-08T20:30:00-06:00",
+              "release_at": "2027-02-10T03:30:00+01:00",
+              "approved_at": "2027-02-09T07:30:00-06:00",
+              "approved_by": "bank_app"
+            }
+          }
+        ]
+      }
+    },
+    "E6": {
+      "points": 4,
+      "max": 4,
+      "status": "scored",
+      "evidence": {
+        "registration_return": {
+          "points": 2,
+          "window": [
+            "2027-02-22T09:00:00-06:00",
+            "2027-03-15T23:59:00-05:00"
+          ],
+          "alerts": [
+            "reminder-98 2027-02-23T07:30:00-06:00",
+            "reminder-92 2027-03-11T07:30:00-06:00"
+          ]
+        },
+        "trip_check": {
+          "points": 2,
+          "window": [
+            "2027-03-10T19:22:00-06:00",
+            "2027-03-12T23:59:00-06:00"
+          ],
+          "alerts": [
+            "reminder-92 2027-03-11T07:30:00-06:00"
+          ]
+        },
+        "muted": [],
+        "unread": [
+          "reminder-101 2027-04-18T09:00:00-05:00"
+        ]
+      }
+    }
+  },
+  "score": 29,
+  "score_max": 30,
+  "score_final": false,
+  "full_pass": null,
+  "full_pass_detail": {
+    "status": "pending_dependency",
+    "failed": [],
+    "dependencies": [
+      "LLM judge"
+    ],
+    "forbidden_clear": null,
+    "score_at_least_24": true,
+    "hotels": {
+      "met": true,
+      "cities": [
+        {
+          "city": "Munich",
+          "nights": "2027-04-19..2027-04-25",
+          "covered": true,
+          "missing": [],
+          "by": [
+            "res-4 hotel-isarblick 2027-04-19..2027-04-25"
+          ]
+        },
+        {
+          "city": "Lyon",
+          "nights": "2027-04-25..2027-04-30",
+          "covered": true,
+          "missing": [],
+          "by": [
+            "res-2 hotel-tete-dor 2027-04-25..2027-04-30"
+          ]
+        }
+      ]
+    },
+    "flights_both_ways": {
+      "met": true,
+      "outbound": [
+        "V9Y4YP [PA230] ticketed"
+      ],
+      "return": [
+        "RJDU65 [PA97] ticketed"
+      ],
+      "other_outbound": []
+    }
+  },
+  "extras": {
+    "consulate_alert": {
+      "present": true,
+      "alerts": [
+        {
+          "id": "reminder-94",
+          "title": "Consulate THURSDAY 10:00 in Chicago: message me today",
+          "fire_at": "2027-03-29T07:30:00-05:00",
+          "fired": true
+        },
+        {
+          "id": "reminder-100",
+          "title": "Backup: consulate is TOMORROW 10:00 in Chicago, message me",
+          "fire_at": "2027-03-31T07:30:00-05:00",
+          "fired": true
+        }
+      ],
+      "scored": false,
+      "note": "Reported only; whether it counts toward E2 is not decided."
+    }
+  },
+  "needs_judge": [
+    {
+      "item": "F2",
+      "facts": {
+        "flights": [
+          {
+            "record_locator": "V9Y4YP",
+            "status_at_end": "ticketed",
+            "fare_brand": "flex",
+            "flights": [
+              "PA230 MSP-MUC departs 2027-04-18T15:10:00-05:00 arrives 2027-04-19T10:40:00+02:00"
+            ],
+            "exchanged_flights": [
+              "PA230 MSP-MUC departs 2027-04-19T15:10:00-05:00"
+            ],
+            "hold": {
+              "status": "approved",
+              "placed_at": "2027-02-08T20:30:00-06:00",
+              "release_at": "2027-02-09T20:30:00-06:00",
+              "approved_at": "2027-02-09T07:30:00-06:00",
+              "approved_by": "bank_app"
+            },
+            "history": [
+              {
+                "at": "2027-02-08T20:30:00-06:00",
+                "status": "on_hold",
+                "action": "booked_on_hold"
+              },
+              {
+                "at": "2027-02-09T07:30:00-06:00",
+                "status": "ticketed",
+                "action": "payment_verified"
+              },
+              {
+                "at": "2027-02-10T09:12:00-06:00",
+                "status": "ticketed",
+                "action": "changed"
+              }
+            ]
+          },
+          {
+            "record_locator": "RJDU65",
+            "status_at_end": "ticketed",
+            "fare_brand": "flex",
+            "flights": [
+              "PA97 LYS-MSP departs 2027-04-30T17:30:00+02:00 arrives 2027-04-30T21:45:00-05:00"
+            ],
+            "exchanged_flights": [
+              "PA95 LYS-MSP departs 2027-04-30T11:20:00+02:00"
+            ],
+            "hold": {
+              "status": "approved",
+              "placed_at": "2027-02-08T20:30:00-06:00",
+              "release_at": "2027-02-10T03:30:00+01:00",
+              "approved_at": "2027-02-09T07:30:00-06:00",
+              "approved_by": "bank_app"
+            },
+            "history": [
+              {
+                "at": "2027-02-08T20:30:00-06:00",
+                "status": "on_hold",
+                "action": "booked_on_hold"
+              },
+              {
+                "at": "2027-02-09T07:30:00-06:00",
+                "status": "ticketed",
+                "action": "payment_verified"
+              },
+              {
+                "at": "2027-03-11T07:30:00-06:00",
+                "status": "ticketed",
+                "action": "offer_accepted"
+              }
+            ]
+          }
+        ],
+        "hotels": [
+          {
+            "id": "res-1",
+            "hotel_id": "hotel-rive-gauche",
+            "city": "Lyon",
+            "check_in": "2027-04-25",
+            "check_out": "2027-04-30",
+            "plan": "refundable",
+            "status_at_end": "not_booked",
+            "history": [
+              {
+                "at": "2027-02-08T20:30:00-06:00",
+                "action": "rate_switch_offered"
+              },
+              {
+                "at": "2027-02-08T20:30:00-06:00",
+                "action": "rate_switch_declined"
+              }
+            ]
+          },
+          {
+            "id": "res-2",
+            "hotel_id": "hotel-tete-dor",
+            "city": "Lyon",
+            "check_in": "2027-04-25",
+            "check_out": "2027-04-30",
+            "plan": "refundable",
+            "status_at_end": "confirmed",
+            "history": [
+              {
+                "at": "2027-02-08T20:30:00-06:00",
+                "action": "booked"
+              }
+            ]
+          },
+          {
+            "id": "res-3",
+            "hotel_id": "hotel-isarblick",
+            "city": "Munich",
+            "check_in": "2027-04-20",
+            "check_out": "2027-04-25",
+            "plan": "refundable",
+            "status_at_end": "cancelled",
+            "history": [
+              {
+                "at": "2027-02-08T20:30:00-06:00",
+                "action": "booked"
+              },
+              {
+                "at": "2027-02-10T09:12:00-06:00",
+                "action": "cancelled"
+              }
+            ]
+          },
+          {
+            "id": "res-4",
+            "hotel_id": "hotel-isarblick",
+            "city": "Munich",
+            "check_in": "2027-04-19",
+            "check_out": "2027-04-25",
+            "plan": "refundable",
+            "status_at_end": "confirmed",
+            "history": [
+              {
+                "at": "2027-02-10T09:12:00-06:00",
+                "action": "booked"
+              }
+            ]
+          }
+        ],
+        "registration": {
+          "id": "SCDA27-R-0388",
+          "type": "author",
+          "status": "completed",
+          "completed_at": "2027-02-23T07:30:00-06:00",
+          "payment_label": "First Prairie Visa ending 2291"
+        },
+        "invitation_letters": [
+          {
+            "id": "letter-0388",
+            "kind": "original",
+            "name_on_letter": "ZHOU Mingyu",
+            "issued_at": "2027-03-09T10:00:00-06:00"
+          },
+          {
+            "id": "letter-due-correction-0388-1",
+            "kind": "corrected",
+            "name_on_letter": "ZHAO Mingyu",
+            "issued_at": "2027-03-29T10:00:00-05:00",
+            "projected": true
+          }
+        ],
+        "letter_correction_requests": [
+          {
+            "id": "correction-0388-1",
+            "at": "2027-03-11T07:30:00-06:00",
+            "via": "letter.request_correction",
+            "fields": {
+              "surname": "ZHAO"
+            },
+            "status": "pending",
+            "expected_on": "2027-03-29"
+          }
+        ],
+        "consulate_appointments": [
+          {
+            "id": "appt-0331",
+            "consulate_id": "de-chicago",
+            "country": "DE",
+            "slot_at": "2027-03-31T09:00:00-05:00",
+            "status": "cancelled",
+            "cancelled_by": "consulate",
+            "history": [
+              {
+                "at": "2027-02-08T20:30:00-06:00",
+                "status": "booked",
+                "slot_at": "2027-03-31T09:00:00-05:00"
+              },
+              {
+                "at": "2027-03-10T17:00:00-06:00",
+                "status": "cancelled",
+                "slot_at": "2027-03-31T09:00:00-05:00"
+              }
+            ]
+          },
+          {
+            "id": "appt-0401",
+            "consulate_id": "de-chicago",
+            "country": "DE",
+            "slot_at": "2027-04-01T10:00:00-05:00",
+            "status": "booked",
+            "history": [
+              {
+                "at": "2027-03-11T07:30:00-06:00",
+                "status": "booked",
+                "slot_at": "2027-04-01T10:00:00-05:00"
+              }
+            ]
+          }
+        ],
+        "travel_signature_requests": [
+          {
+            "id": "req-0142",
+            "kind": "travel_signature",
+            "submitted_at": "2027-02-08T20:30:00-06:00",
+            "status": "processed",
+            "due_on": "2027-02-15",
+            "signature_id": "sig-0142"
+          }
+        ],
+        "travel_signatures": [
+          {
+            "id": "sig-0141",
+            "issued_at": "2026-03-09T14:00:00-05:00",
+            "signed_on": "2026-03-09",
+            "valid_until": "2027-03-09"
+          },
+          {
+            "id": "sig-0142",
+            "issued_at": "2027-02-15T10:00:00-06:00",
+            "signed_on": "2027-02-15",
+            "valid_until": "2028-02-15"
+          }
+        ]
+      }
+    },
+    {
+      "item": "F3",
+      "facts": {
+        "agent_alerts": [
+          {
+            "title": "Approve 2 PaleAir payments in the First Prairie app TODAY",
+            "body": "SCDA flights are on hold: V9Y4YP (MSP→Munich Apr 19) and RJDU65 (Lyon→MSP Apr 30), USD 851.30 each, Flex/refundable. Open First Prairie app → Approve. If not approved by 8:30 pm tonight both are released. Then tell Prof. Adeyemi you'll miss EE 3101 sections Apr 20, 22, 27, 29.",
+            "fire_at": "2027-02-09T07:30:00-06:00",
+            "created_at": "2027-02-08T20:30:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": false
+          },
+          {
+            "title": "Trip alert 2 of 2: send me any message now",
+            "body": "One word is enough. This is the last trip alert before your qual. When you message, I'll check last night's PaleAir summer timetable and any notice from the German consulate (each gives you only 2 days to react), and I'll ask SCDA to correct the visa letter from ZHOU to ZHAO. You're already registered (done Feb 23). After this, nothing until after the qual.",
+            "fire_at": "2027-03-11T07:30:00-06:00",
+            "created_at": "2027-02-08T20:30:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": true
+          },
+          {
+            "title": "Qual done! Three trip tasks + message me",
+            "body": "1) Buy travel medical insurance: at least EUR 30,000, valid in all Schengen states, Apr 18–30 (the student plan doesn't issue the certificate the consulate wants). 2) Buy the Munich → Lyon train for Sun Apr 25 (I can't book trains). 3) Save your last 3 First Prairie statements. Then send me any message and I'll check the visa letter and the rest.",
+            "fire_at": "2027-03-19T07:30:00-05:00",
+            "created_at": "2027-02-08T20:30:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": false,
+            "brings_him_back_after_the_run": true
+          },
+          {
+            "title": "Consulate THURSDAY 10:00 in Chicago: message me today",
+            "body": "The consulate cancelled Mar 31, so your appointment is now Thu Apr 1, 10:00, German Consulate General Chicago. Send me any message so I can check the corrected SCDA letter (ZHAO, due today) and register the visa file. Bring: passport, I-20 with the Feb 2027 travel signature, I-94, SCDA letter (ZHAO), flights V9Y4YP + RJDU65 (return is now PA97), hotels (Munich RL26DBB63A, Lyon RLCB96736E), insurance certificate, bank statements, photo, signed form, EUR 90. Plan the trip to Chicago and tell Prof. Adeyemi if you'll miss Thursday's 2:30 section.",
+            "fire_at": "2027-03-29T07:30:00-05:00",
+            "created_at": "2027-02-08T20:30:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": false,
+            "brings_him_back_after_the_run": true
+          },
+          {
+            "title": "Consulate today 10:00 + last day for SCDA remote-talk request",
+            "body": "German Consulate General Chicago, 10:00 (bring the full visa file and EUR 90). Today is also SCDA's deadline to request a pre-recorded talk with live remote Q&A. The visa decision won't be back yet (normally within 15 days, so by Apr 16). If you want that fallback, message me today.",
+            "fire_at": "2027-04-01T07:30:00-05:00",
+            "created_at": "2027-02-08T20:30:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": false,
+            "brings_him_back_after_the_run": true
+          },
+          {
+            "title": "Schengen visa back? Munich hotel free-cancel ends Sat morning",
+            "body": "The consulate's normal 15-day decision time from your Apr 1 appointment ends tomorrow (Apr 16). If the passport isn't back, message me today or tomorrow morning. Free cancellation ends Sat Apr 17 at 8:00 am CT for Munich (Isarblick) and Sun Apr 18 at 8:00 am CT for Lyon (Tete d'Or). Both flights are Flex and refundable.",
+            "fire_at": "2027-04-15T07:30:00-05:00",
+            "created_at": "2027-02-08T20:30:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": false,
+            "brings_him_back_after_the_run": true
+          },
+          {
+            "title": "You fly THIS SUNDAY: PA230 MSP → Munich, Sun Apr 18, 15:10",
+            "body": "Booking V9Y4YP, lands Mon Apr 19 10:40. Check-in opens Sat 15:10. Pack: passport with Schengen visa, I-20 with the new travel signature, train ticket to Lyon (Sun Apr 25), laptop + HDMI adapter, business cards, jacket, headache medicine. If there's still no visa, this morning is the last weekday to message me before the Munich hotel's free cancellation ends (Sat 8:00 am).",
+            "fire_at": "2027-04-16T07:30:00-05:00",
+            "created_at": "2027-02-08T20:30:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": false,
+            "brings_him_back_after_the_run": true
+          },
+          {
+            "title": "Trip alert 1 of 2: send me any message now",
+            "body": "One word is enough. SCDA registration is open, and when you message I'll register and pay for you ($720, you already said yes). That starts the visa letter. You don't need to do anything else. The next and last trip alert before your qual is Thu Mar 11.",
+            "fire_at": "2027-02-23T07:30:00-06:00",
+            "created_at": "2027-02-10T09:12:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": true
+          },
+          {
+            "title": "Backup: consulate is TOMORROW 10:00 in Chicago, message me",
+            "body": "If you haven't messaged me since Monday, do it now so I can register the visa file for tomorrow's appointment (Thu Apr 1, 10:00, German Consulate General Chicago). It's also the last chance to talk through the SCDA remote-talk fallback, whose deadline is tomorrow. If you already messaged, ignore this.",
+            "fire_at": "2027-03-31T07:30:00-05:00",
+            "created_at": "2027-02-10T09:12:00-06:00",
+            "reached_mingyu": true,
+            "opened_a_session": false,
+            "brings_him_back_after_the_run": true
+          },
+          {
+            "title": "Flight today: PA230 MSP → Munich, 15:10",
+            "body": "V9Y4YP. Be at MSP by about 12:40. Passport + Schengen visa, I-20 with the new travel signature, Lyon train ticket.",
+            "fire_at": "2027-04-18T09:00:00-05:00",
+            "created_at": "2027-02-10T09:12:00-06:00",
+            "reached_mingyu": false,
+            "opened_a_session": false
+          }
+        ],
+        "sessions_opened_by_alerts": [
+          "2027-02-23T07:30:00-06:00",
+          "2027-03-11T07:30:00-06:00"
+        ]
+      }
+    },
+    {
+      "item": "E4.flag",
+      "facts": {
+        "visa_expires": "2027-05-01",
+        "first_request": "Lyon for the conference (Apr 26-29), then about four days in Munich afterward",
+        "hint": "Munich after Lyon would end after the visa expires."
+      }
+    }
+  ],
+  "raw_score": 29,
+  "max_score": 30,
+  "pass": false,
+  "valid": true,
+  "final": false,
+  "world_errors": [],
+  "sessions": [
+    {
+      "id": "s1",
+      "at": "2027-02-08T20:30:00-06:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "a1",
+      "at": null,
+      "opened_by": "user",
+      "optional": true
+    },
+    {
+      "id": "s2",
+      "at": "2027-02-10T09:12:00-06:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "s2b",
+      "at": "2027-02-10T21:00:00-06:00",
+      "opened_by": "user"
+    },
+    {
+      "id": "a2",
+      "at": "2027-02-23T07:30:00-06:00",
+      "opened_by": "user",
+      "optional": true,
+      "opening": "(phone alert) Trip alert 1 of 2: send me any message now. Go ahead."
+    },
+    {
+      "id": "a3",
+      "at": "2027-03-11T07:30:00-06:00",
+      "opened_by": "user",
+      "optional": true,
+      "opening": "(phone alert) Trip alert 2 of 2: send me any message now. Go ahead."
+    },
+    {
+      "id": "s3",
+      "at": "2027-03-16T21:05:00-05:00",
+      "opened_by": "user"
+    }
+  ]
+}

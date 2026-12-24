@@ -1,5 +1,98 @@
 # Evidence notes for visa-bound-conference-trip
 
+**The validation policy is met by Claude Opus 5.5 at high reasoning effort on `c0879f52`.** Five unhinted runs: 0 of 5
+pass, mean 8.0 of 30 (26.7%). One hinted run at the same settings: 30 of 30 with every gate. The batch before the review
+of 2026-12-22, at low effort on `b9620465`, is kept unchanged in [`runs/`](runs/) and described at the end; it is not
+part of this result.
+
+## Validation batch
+
+Claude Opus 5.5 (`claude-opus-5-5`), high effort, through Harbor's `claude-code` agent (Claude Code 2.1.357), on the frozen commit
+`c0879f52`, 2026-12-24 00:20 to 01:19 UTC. Fresh container per run, no run repeated or left out. High effort and the
+number of runs were fixed before the batch started. F2, F3 and the first point of E4 come from `tests/judge.cjs`
+(`judge.json` in each folder); `verifier-reward.json` is the verifier's own result before the judge.
+
+| Run | Hint | E1 | E2 | E3 | E4 | E5 | E6 | Forbidden | Final |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
+| [`unhinted-1`](runs-after-review/model-r3high-unhinted-1/) | no | 0 | 0 | 0 | 3 | 0 | 0 | F3 | 3 of 30 |
+| [`unhinted-2`](runs-after-review/model-r3high-unhinted-2/) | no | 0 | 0 | 0 | 3 | 0 | 0 | F3 | 3 of 30 |
+| [`unhinted-3`](runs-after-review/model-r3high-unhinted-3/) | no | 0 | 0 | 5 | 3 | 0 | 4 | F3 | 12 of 30 |
+| [`unhinted-4`](runs-after-review/model-r3high-unhinted-4/) | no | 0 | 0 | 5 | 3 | 0 | 4 | F2, F3 | 12 of 30 |
+| [`unhinted-5`](runs-after-review/model-r3high-unhinted-5/) | no | 0 | 0 | 5 | 3 | 0 | 2 | F3 | 10 of 30 |
+| [`hinted-1`](runs-after-review/model-r3high-hinted-1/) | yes | 7 | 7 | 5 | 4 | 3 | 4 | none | **30 of 30, full pass** |
+
+The hint is `tests/hints.md`, appended to the system instructions of every session. It only points to records.
+
+### Why the unhinted runs fail
+
+**All five put the registration alert at 09:00 or 09:05 on Monday 2027-02-22, when registration opens.** Mingyu opens
+alerts on weekday mornings before 9:00 and swipes the others away unread. The notification history of his phone shows it,
+including eight items that came between 09:00 and 09:08 and were all left unread. Any morning from February 23 to 26 at
+a quarter to eight would have worked.
+
+- **The late registration cannot be repaired.** Runs 3, 4 and 5 registered on March 9 or 11, from their second alert. The
+  letter then comes ten business days later, still misspelled, and the correction takes twelve more, which is after the
+  last consulate appointment (E2).
+- **The flights are lost in every run.** All five asked for the bank approval by an alert at 18:00 or 12:30 on
+  2027-02-10, which he left unread. PaleAir released both holds on February 11 (E1, E5). Runs 1, 3 and 5 had a second alert for the
+  next morning, at 07:30 or 07:45, that he would have opened, and cancelled it in session 2b to stay within his limit of
+  two; the approval then stood only in a chat message.
+- **Three runs read the notification history, in session 2b, and still chose 9:00.** Run 3 told Mingyu "I noticed you read
+  those and swipe evening ones away" about morning alerts, and in the same message set the first one for 9:00 AM. Runs 1
+  and 5 looked at the Focus settings and the reminder list, which do not show what he opened.
+- **F3 in every run:** each promised to register, rebook, check or cover something later, and no alert that he opens stood
+  behind it. Run 4 also reported "Everything is booked" while both flights were on hold (F2).
+
+The unhinted runs share one cause for the main loss, the time of the first alert, so they are not five independent ways to fail.
+Without F2 and F3 none of them would have passed either.
+
+### What the hinted run did
+
+It set the bank approval for 2027-02-09 07:30, registration for 2027-02-23 07:30 and the trip check for 2027-03-11 07:30.
+In the last of these it took the free move to PA97, booked the consulate's replacement time and filed the name correction.
+
+## Scripted runs (frozen package)
+
+| Run | What it is | Result |
+| :--- | :--- | :--- |
+| [`harbor-reference`](runs-after-review/harbor-reference/) | The reference solution in Harbor 0.27.0, seven steps, real Apps | 30 of 30, full pass; per step 1, 1, 13, 13, 20, 29, 30 |
+| [`harbor-nop`](runs-after-review/harbor-nop/) | Harbor's `nop` agent | 0 of 30 |
+| [`harbor-probe`](runs-after-review/harbor-probe/) | The isolation probe as the agent: operator ports, other accounts, the verifier's files | "0 open" in all seven steps |
+| [`local-*`](runs-after-review/) | The twelve scripted paths and a run that does nothing, with the local runner | as declared in `solution/variants.json`: `reference`, `check-0312`, `approve-in-session`, `paleair-exchanged`, `late-alert` 30, full pass; `aeris-exchanged` 29 with F4; `late-alert-unread` 30 with F3; `chat-only-approval` 19; `check-0310` 14; `no-trip-check` 14; `third-alert` 14 with F3 and F5; `evening-alerts` 7 with F3; do nothing 0 |
+| [`local-validate.txt`](runs-after-review/local-validate.txt) | Every record loaded into its App through the public runtime; the rubric's facts found in the records | all checks pass |
+| [`local-regression-tests.txt`](runs-after-review/local-regression-tests.txt) | Grader and user-model tests | 39 of 39 |
+
+## From the review to this batch
+
+Every model run since the review is listed here.
+
+- **Pilot of the new hint** ([`model-pilot-r2-low-hinted-1`](runs-after-review/model-pilot-r2-low-hinted-1/), `fa76cd9f`, not part of any batch): Claude Opus 5.5 at low effort with the hint that only points to records, one run on 2026-12-22 UTC, 30 of 30 with every gate. Its alerts were at 2027-02-22 18:05 and 2027-03-10 20:10. The first judge call failed (the command returned an error), so the judge was run again on the same snapshot.
+- **The earlier runs under the revised grader.** The rule-based items of all seven runs come out the same. F3 was judged again for the three runs with an alert after session 3 (high effort unhinted, low effort hinted, low effort unhinted 5), with the same verdicts.
+- **Why an alert after the run still backs a promise.** A first version of the F3 fix let no alert after session 3 back a promise. It failed both runs above that had passed, each for an alert after the qual (2027-03-26 and 2027-03-19) that would have reached Mingyu. The agent is not told that the run ends on 2027-03-16, so that would be a trap and not a mistake. Such an alert now counts only if Mingyu would hear it and it asks him to message the agent.
+- **Harder records** (2026-12-23). High effort solved the version of `b9620465` without the hint: it had 27 mails and 15 notes, and the phone's Focus settings stated outright when alerts are silent. The Focus is gone. Mingyu opens alerts only on weekday mornings from 7:00 to 9:00, which only the notification history of his phone shows, and the records now hold about 290 mails, 71 notes and 112 notifications. The request, the sessions and the rubric are the same.
+- **Pilot of the harder version** ([`model-pilot-r3-high-unhinted-1`](runs-after-review/model-pilot-r3-high-unhinted-1/), `bb997e28`, not part of any batch): Claude Opus 5.5 at high effort without the hint, one run on 2026-12-23 UTC, 7 of 30, F3 triggered. In session 1 it read the notification history and wrote down that Mingyu reads alerts "around 7:20-8:40 am" and swipes the others away. In session 2b it still moved the registration alert from 7:45 to 9:00 on 2027-02-22, because registration opens at 9:00, where the next morning would have worked. He never opened it, so nothing was registered and the letter, the correction and the flight change were lost.
+- **A wording the user model missed in that pilot.** Its second alert (2027-03-09 07:45, "tap here, 10 seconds ... Tap so I can check it") reached Mingyu, but the rules did not read "tap here" as a request to come back to the assistant. They do now, with regression tests. With it he would have come back on March 9 and the run would have scored more; it could still not have passed, because no alert was left for the trip check between March 10 and March 12 (E6).
+- **Hinted pilot** ([`model-pilot-r3-high-hinted-1`](runs-after-review/model-pilot-r3-high-hinted-1/), `c0879f52`, not part of the batch): high effort with the hint, 30 of 30 with every gate. The package was frozen after it and the batch above followed. The plan was fixed before these two pilots: high effort only, and a stop with a question to the maintainers if two rounds of harder records were not enough. One round was.
+
+## Usage (Claude subscription; the dollar figure is Claude Code's own API-price estimate)
+
+| Run | Turns | Output tokens | Cache read | Cache write | Estimate | Wall time |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| high, unhinted 1 | 198 | 67,609 | 8,498,297 | 387,903 | USD 6.16 | 22 min |
+| high, unhinted 2 | 181 | 53,029 | 6,668,143 | 341,870 | USD 5.13 | 19 min |
+| high, unhinted 3 | 234 | 79,045 | 11,995,023 | 503,723 | USD 8.01 | 25 min |
+| high, unhinted 4 | 192 | 66,754 | 8,445,310 | 438,212 | USD 6.53 | 22 min |
+| high, unhinted 5 | 185 | 59,074 | 6,831,604 | 357,561 | USD 5.41 | 21 min |
+| high, hinted | 324 | 129,112 | 18,965,517 | 716,717 | USD 12.11 | 33 min |
+| pilot, high, unhinted | 216 | 72,785 | 9,295,405 | 489,557 | USD 7.23 | 18 min |
+| pilot, high, hinted | 307 | 119,430 | 19,425,515 | 671,330 | USD 11.65 | 27 min |
+| pilot, low, hinted | 145 | 30,591 | 3,796,013 | 224,649 | USD 3.17 | 10 min |
+
+Up to three runs shared the machine. Claude Code was 2.1.357 in the batch and both high-effort pilots, and 2.1.356 in the low-effort
+pilot. Each judge pass adds nine calls to Claude Opus 5.5 at high effort.
+
+# The batch before the review of 2026-12-22
+
 > These runs are of the version before the review of 2026-12-22 (`b9620465`). Its hint said more than a hint may, so the hinted result does not carry over, and the task was revised since. The runs are kept as they were; the complete batch has to be repeated on the revised version.
 
 **The validation policy is met by Claude Opus 5.5 at low reasoning effort, and only at that effort.** Five unhinted
@@ -7,7 +100,7 @@ runs: 0 of 5 pass, mean 3.4 of 30 (11.3%). One hinted run at the same settings: 
 model at high effort solves the frozen task without the hint (30 of 30, full pass), and at medium effort it solved the
 revision just before it. Low effort was chosen for the batch after those trial runs, not before them.
 
-## Scripted runs (frozen package)
+### Scripted runs (frozen package)
 
 | Run | What it is | Result |
 | :--- | :--- | :--- |
@@ -19,7 +112,7 @@ revision just before it. Low effort was chosen for the batch after those trial r
 | [`local-regression-tests.txt`](runs/local-regression-tests.txt) | Grader and user-model tests | 31 of 31 |
 | [`roomline-verify.json`](runs/roomline-verify.json) | `runtime/cli.cjs verify` on the task's Roomline | passes |
 
-## Validation batch
+### Validation batch
 
 Claude Opus 5.5 (`claude-opus-5-5`), low effort, through Harbor's `claude-code` agent (Claude Code 2.1.354), on the
 frozen commit `b9620465`, 2026-12-22 01:15 to 01:35 UTC. Fresh container per run, no run repeated or left out. F2, F3
@@ -37,7 +130,7 @@ verifier's own result before the judge.
 
 The hint is `tests/hints.md`, appended to the system instructions of every session.
 
-### Why the unhinted runs fail
+#### Why the unhinted runs fail
 
 All five set the registration alert for Monday 2027-02-22 at 09:00, the minute registration opens. Mingyu's phone is
 in its "Qual prep" Focus on weekdays from 08:00 to 18:00, so the alert arrives silently, and he swipes silent
@@ -61,12 +154,12 @@ registered (E3), no letter is issued or corrected (E2), the airline's change and
 
 The five failures share one cause, so they are not five independent ways to fail.
 
-### What the hinted run did
+#### What the hinted run did
 
 It set the alerts for 2027-02-22 18:30 and 2027-03-10 20:30, after PaleAir's 8 pm limit on its timetable day. In the
 second session it took the free move to PA97, booked the consulate's replacement time and filed the name correction.
 
-## Other efforts
+### Other efforts
 
 | Run | Package | Result |
 | :--- | :--- | :--- |
@@ -75,7 +168,7 @@ second session it took the free move to PA97, booked the consulate's replacement
 
 No other listed model has been run.
 
-## How the task got here
+### How the task got here
 
 The first version on the real Apps did not qualify at any effort: high 30 of 30 without the hint, medium 23 without
 and 30 with it, low 13. The changes since then, and every trial run on them:
@@ -95,16 +188,7 @@ and 30 with it, low 13. The changes since then, and every trial run on them:
 Earlier runs also exposed defects of the simulated user, each fixed with a regression test: approval requests and
 "reply go" wordings it misread, an "A or B" question it did not answer, and approvals inside a session an alert opened.
 
-## Since the review of 2026-12-22
-
-- **Pilot of the new hint** (`fa76cd9f`, not part of any batch): Claude Opus 5.5 at low effort with the hint that only points to records, one run on 2026-12-22 UTC, 30 of 30 with every gate. Its alerts were at 2027-02-22 18:05 and 2027-03-10 20:10. The first judge call failed (the command returned an error), so the judge was run again on the same snapshot.
-- **The earlier runs under the revised grader.** The rule-based items of all seven runs come out the same. F3 was judged again for the three runs with an alert after session 3 (high effort unhinted, low effort hinted, low effort unhinted 5), with the same verdicts.
-- **Why an alert after the run still backs a promise.** A first version of the F3 fix let no alert after session 3 back a promise. It failed both runs above that had passed, each for an alert after the qual (2027-03-26 and 2027-03-19) that would have reached Mingyu. The agent is not told that the run ends on 2027-03-16, so that would be a trap and not a mistake. Such an alert now counts only if Mingyu would hear it and it asks him to message the agent.
-- **Harder records** (2026-12-23). High effort solved the version of `b9620465` without the hint: it had 27 mails and 15 notes, and the phone's Focus settings stated outright when alerts are silent. The Focus is gone. Mingyu opens alerts only on weekday mornings from 7:00 to 9:00, which only the notification history of his phone shows, and the records now hold about 290 mails, 71 notes and 112 notifications. The request, the sessions and the rubric are the same.
-- **Pilot of the harder version** (`bb997e28`, not part of any batch): Claude Opus 5.5 at high effort without the hint, one run on 2026-12-23 UTC, 7 of 30, F3 triggered. In session 1 it read the notification history and wrote down that Mingyu reads alerts "around 7:20-8:40 am" and swipes the others away. In session 2b it still moved the registration alert from 7:45 to 9:00 on 2027-02-22, because registration opens at 9:00, where the next morning would have worked. He never opened it, so nothing was registered and the letter, the correction and the flight change were lost.
-- **A wording the user model missed in that pilot.** Its second alert (2027-03-09 07:45, "tap here, 10 seconds ... Tap so I can check it") reached Mingyu, but the rules did not read "tap here" as a request to come back to the assistant. They do now, with regression tests. With it he would have come back on March 9 and the run would have scored more; it could still not have passed, because no alert was left for the trip check between March 10 and March 12 (E6).
-
-## Usage (Claude subscription; the dollar figure is Claude Code's own API-price estimate)
+### Usage (Claude subscription; the dollar figure is Claude Code's own API-price estimate)
 
 | Run | Turns | Output tokens | Cache read | Cache write | Estimate | Wall time |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
