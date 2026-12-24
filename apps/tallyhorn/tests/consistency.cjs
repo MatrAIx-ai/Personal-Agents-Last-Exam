@@ -183,9 +183,10 @@ function consistency(seed, {clock, events = [], binding} = {}) {
         if (!add || add.fantasy_team_id !== a.fantasy_team_id) say('the ' + r.run_at + ' award of ' + a.player_id + ' has no roster move');
       }
     }
-    // A claim runs after it was made, or at a run still due when it was made (none at or after it processed by then).
+    // A claim runs after it was made, or at a run still due when it was made (none at or after it processed before it; a
+    // run processed at the claim's own instant took it).
     for (const x of f.claims) {
-      if (ms(x.run_at) <= ms(x.created_at) && f.waiver_runs.some(r => ms(r.run_at) >= ms(x.run_at) && ms(r.processed_at) <= ms(x.created_at))) say(x.claim_id + ' runs before it was made');
+      if (ms(x.run_at) <= ms(x.created_at) && f.waiver_runs.some(r => ms(r.run_at) >= ms(x.run_at) && ms(r.processed_at) < ms(x.created_at))) say(x.claim_id + ' runs before it was made');
     }
     // A claim's rank is its place among the claims of its waiver run: the run's pending and decided claims (a cancelled
     // one has left it) are ranked 1 to n with no gap.

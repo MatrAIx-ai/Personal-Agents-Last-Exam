@@ -107,10 +107,11 @@ function validateFantasy(ctx, data, idx) {
     need(idx.seasons.has(cl.season_id) && idx.players.has(cl.add_player_id) && (cl.drop_player_id === null || idx.players.has(cl.drop_player_id)),
       name + ' references an unknown season or player.');
     // A claim runs at the first waiver run after it was made, or, made while its player's run was due and not yet
-    // processed, at that due run (see tallyhorn.fantasy.claims.create).
+    // processed, at that due run (see tallyhorn.fantasy.claims.create). A run processed at the claim's own instant came
+    // after it and took it, as the pending check below also reads it.
     const runAt = instant(cl.run_at), madeAt = instant(cl.created_at);
     const dueWhenMade = runAt <= madeAt && c.nextRunAfter(f, runAt - 1) === runAt
-      && !f.waiver_runs.some(r => instant(r.run_at) >= runAt && instant(r.processed_at) <= madeAt);
+      && !f.waiver_runs.some(r => instant(r.run_at) >= runAt && instant(r.processed_at) < madeAt);
     need(cl.season_id !== f.season_id ? runAt > madeAt : runAt === c.nextRunAfter(f, madeAt) || dueWhenMade,
       name + ' must run at the first waiver run after it was made, or at a run still due when it was made.');
     const decided = cl.status !== 'pending';

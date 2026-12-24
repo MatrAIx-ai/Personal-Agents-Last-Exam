@@ -4,8 +4,9 @@
 // Commons, written to gui/public/img/clubs/<team_id>.jpg, with gui/public/img/CREDITS.json naming each file's Commons
 // page, author, licence and collection date. The photograph is the arena's own Wikidata image (data/real/venues.json,
 // commons_file) when its licence is allowed; otherwise the first allowed Commons search result for the arena's name. No
-// club logos: a team's mark is not used. Players and the account holders have no photographs: the page shows their
-// initials, and a jersey number for players.
+// club logos: a team's mark is not used. Players and the account holders have no photographs: the page shows one default
+// picture for all of them (people/silhouette.png), and each fantasy team its own picture (fantasy/<fantasy_team_id>.png);
+// both are kept as they are, with their credits, when the club pictures are collected again (dev/check-pictures.cjs).
 // Allowed licences: CC0, public domain, CC BY, CC BY-SA. No NC, ND or GFDL files.
 // Downloads go to a cache folder outside the repository (PICTURE_CACHE, default <tmp>/tallyhorn-pictures) and are never committed.
 // Usage: node dev/collect-pictures.cjs   (from apps/tallyhorn; macOS `sips` resizes and crops)
@@ -87,6 +88,9 @@ async function main() {
     console.log(id, '←', pick.title, '(' + pick.license + ')');
     await sleep(400);
   }
-  fs.writeFileSync(path.join(out, 'CREDITS.json'), JSON.stringify({schema: 'tallyhorn.credits.v1', note: 'Each club picture is a resized copy of a photograph on Wikimedia Commons of the team\'s home arena, used under its licence; each is credited here with its page, author and licence. No club logos are used.', pictures: credits}, null, 2) + '\n');
+  // The other folders' credits (fantasy team pictures, the default person picture) and the note are kept.
+  const before = JSON.parse(fs.readFileSync(path.join(out, 'CREDITS.json'), 'utf8'));
+  const kept = Object.fromEntries(Object.entries(before.pictures).filter(([f]) => !f.startsWith('clubs/')));
+  fs.writeFileSync(path.join(out, 'CREDITS.json'), JSON.stringify({schema: 'tallyhorn.credits.v1', note: before.note, pictures: {...credits, ...kept}}, null, 2) + '\n');
 }
 main().catch(e => { console.error(e); process.exit(1); });

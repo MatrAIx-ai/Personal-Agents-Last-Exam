@@ -495,13 +495,18 @@ write('contribution/contribution.json', {
 });
 // The web page's pictures are not catalog assets (the reference profile allows 64 assets, and catalog assets are Agent
 // resources in the run's state); a non-required extension names their collector, checker and folder instead. Its counts
-// are read from gui/public/img, so run dev/collect-pictures.cjs first (the Pictures business test checks them).
-const art = path.join(out, 'gui/public/img/clubs'), artFiles = fs.existsSync(art) ? fs.readdirSync(art).filter(f => f.endsWith('.jpg')) : [];
+// are read from gui/public/img, so run dev/collect-pictures.cjs first (the Pictures business test checks them). The club
+// photographs are the collector's; the fantasy team pictures and the default person picture are kept files, listed with
+// their own counts.
+const artIn = (dir, ext) => { const d = path.join(out, 'gui/public/img', dir), files = fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith(ext)) : [];
+  return {files: files.length, bytes: files.reduce((s, f) => s + fs.statSync(path.join(d, f)).size, 0)}; };
+const clubArt = artIn('clubs', '.jpg');
 write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v1', catalog_id: 'tallyhorn-assets', app_id: APP,
-  dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'tallyhorn.gui-pictures', version: '2', required: false, data: {
-    description: 'Pictures of the web page: a photograph of each team\'s home arena (the arena\'s Wikidata image), from Wikimedia Commons under CC0, public domain, CC BY or CC BY-SA. Players and the account\'s people have no pictures: the page shows their initials. Club logos and player photographs are not used.',
-    collector: 'dev/collect-pictures.cjs', checker: 'dev/check-pictures.cjs', folder: 'gui/public/img/clubs', credits: 'gui/public/img/CREDITS.json', media_type: 'image/jpeg', files: artFiles.length,
-    bytes: artFiles.reduce((s, f) => s + fs.statSync(path.join(art, f)).size, 0),
+  dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'tallyhorn.gui-pictures', version: '3', required: false, data: {
+    description: 'Pictures of the web page: a photograph of each team\'s home arena (the arena\'s Wikidata image), from Wikimedia Commons under CC0, public domain, CC BY or CC BY-SA; a picture for each fantasy team, and one default picture shown for every player and person, both drawings from Wikimedia Commons under CC BY. Club logos and player photographs are not used.',
+    collector: 'dev/collect-pictures.cjs', checker: 'dev/check-pictures.cjs', folder: 'gui/public/img/clubs', credits: 'gui/public/img/CREDITS.json', media_type: 'image/jpeg', files: clubArt.files,
+    bytes: clubArt.bytes,
+    other_folders: [{folder: 'gui/public/img/fantasy', media_type: 'image/png', ...artIn('fantasy', '.png')}, {folder: 'gui/public/img/people', media_type: 'image/png', ...artIn('people', '.png')}],
     served_by: 'runtime/web/server.cjs from the pale.web public folder gui/public (contribution/gui.json)',
     not_listed_as_assets: 'Catalog assets belong to the run state bundle, not the page; the local runtime profile allows 64 assets of 1 MiB in all.'}}]});
 console.log('wrote', tools.length, 'tools (' + reads.length + ' read, ' + (all.length - reads.length) + ' write) and', EVENT_TYPES.length, 'event types');

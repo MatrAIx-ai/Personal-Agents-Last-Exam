@@ -371,15 +371,17 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && JSON.stringify(await page.locator('[data-box-line]').evaluateAll(xs => xs.map(x => x.dataset.boxLine))) === JSON.stringify([...game.box_score.away.lines, ...game.box_score.home.lines].map(l => l.name)));
       check('W1 the game page has a right rail with Where to watch, the game information and the standings with both teams marked',
         (await count(page, '.rail [data-watch]')) === 1 && (await count(page, '.rail [data-game-info]')) === 1 && (await count(page, '[data-rail-standings] tr.mine')) === 2);
-      check('W1 the club pictures are photographs (img elements with the club\'s name as alt text) that loaded, and players show initials chips (role img, named)',
+      check('W1 the club pictures are photographs (img elements with the club\'s name as alt text) that loaded; the only other picture is the account\'s default picture in the header, and no initials are drawn',
         await page.evaluate(() => { const imgs = [...document.querySelectorAll('img')], seen = imgs.filter(i => i.getBoundingClientRect().top < innerHeight);
-          return imgs.length > 5 && imgs.every(i => i.alt && /\/img\/clubs\/.*\.jpg$/.test(i.src)) && seen.length > 5 && seen.every(i => i.complete && i.naturalWidth > 0)
-          ; })
+          const clubs = imgs.filter(i => i.alt && /\/img\/clubs\/.*\.jpg$/.test(i.src)), others = imgs.filter(i => !clubs.includes(i));
+          return clubs.length > 5 && others.length === 1 && others[0].matches('.th-account img[data-silhouette][alt=""]') && /\/img\/people\/silhouette\.png$/.test(others[0].src)
+            && seen.length > 5 && seen.every(i => i.complete && i.naturalWidth > 0) && !document.querySelector('.face:not(img)'); })
         && (await page.locator('[data-game-hero] img').evaluateAll(xs => xs.map(x => x.alt))).join('|') === game.away_team.name + ' (home arena)|' + game.home_team.name + ' (home arena)');
-      // Players show initials chips (role img, named): the club page lists a roster of them; the game page has none beside the account's own.
+      // Players show the default picture: the club page lists a roster of them; the game page has none beside the account's own.
       await go(page, '#/club/' + game.home_team.team_id);
-      check('W1 the club page lists its players as initials chips (role img, named by the player), and the club picture is a photograph',
-        await page.evaluate(() => document.querySelectorAll('[data-roster-player] .face[role=img][aria-label]').length >= 5 && !!document.querySelector('img[src$=".jpg"][alt$="(home arena)"]')));
+      check('W1 the club page shows each player with the default picture (decorative beside his name), and the club picture is a photograph',
+        await page.evaluate(() => { const rows = [...document.querySelectorAll('[data-roster-player]')];
+          return rows.length >= 5 && rows.every(r => r.querySelector('img[data-silhouette][alt=""]')) && !!document.querySelector('img[src$=".jpg"][alt$="(home arena)"]'); }));
       await go(page, '#/game/' + LAST_SUNDAY);
       return 'Score ' + game.score.away + '–' + game.score.home + '; line score ' + game.line_score.away.join(' ') + ' / ' + game.line_score.home.join(' ');
     });
@@ -2085,7 +2087,8 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       const count = q => { if (new URL(q.url()).pathname === '/api/call' && q.postDataJSON().name === 'tallyhorn.fantasy.trades.respond') responds++; };
       rp.on('request', count);
       await rp.click('[data-offer=incoming][data-key=to-glass-twofor] [data-action=accept]');
-      const shown = await rp.evaluate(() => ({need: document.querySelector('dialog [data-drop-need]')?.textContent || '', choices: [...document.querySelectorAll('dialog [data-drop-pick] input')].map(i => i.getAttribute('aria-label'))}));
+      const shown = await rp.evaluate(() => ({need: document.querySelector('dialog [data-drop-need]')?.textContent || '', choices: [...document.querySelectorAll('dialog [data-drop-pick] input')].map(i => i.getAttribute('aria-label')),
+        pictures: [...document.querySelectorAll('dialog [data-drop-pick] label')].filter(l => l.querySelector('img[data-silhouette]')).length}));
       await rp.click('dialog [data-action=dialog-ok]');
       await rp.waitForTimeout(400);
       const held = await rp.evaluate(() => ({open: document.querySelector('dialog').open, why: document.querySelector('dialog [data-dialog-error]')?.textContent || ''}));
@@ -2096,7 +2099,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       rp.off('request', count);
       const offer = (await rr.read('tallyhorn.fantasy.trades.list', {})).offers.find(o => o.offer_id === 'to-glass-twofor'), roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster;
       check('Accepting a two-for-one offer on a full roster asks in the dialog for the player to drop (only bench players not leaving), keeps the dialog open and sends nothing until one is chosen, then sends it: the offer completes over MCP with that player dropped and 12 on the roster',
-        /would have 13 players.*Choose 1 player to drop/.test(shown.need) && shown.choices.join() === 'Drop Casimir Lund,Drop Ezra Kallio,Drop Hollis Brandvold,Drop Rafe Castellan'
+        /would have 13 players.*Choose 1 player to drop/.test(shown.need) && shown.choices.join() === 'Drop Casimir Lund,Drop Ezra Kallio,Drop Hollis Brandvold,Drop Rafe Castellan' && shown.pictures === 4
         && held.open && held.why === 'Choose 1 player to drop.' && sentWithout === 0 && responds === 1 && (await text(rp, '#status')) === 'Offer accepted. The players have changed teams.'
         && offer.status === 'completed' && offer.recipient_drops.map(x => x.name).join() === 'Rafe Castellan' && roster.roster_count === 12 && !roster.players.some(x => x.name === 'Rafe Castellan'));
       return shown.need + ' Choices: ' + shown.choices.join(', ') + '. With none ticked: dialog ' + (held.open ? 'open' : 'closed') + ', "' + held.why + '", ' + sentWithout + ' sent. Then: ' + await text(rp, '#status') + ' Over MCP: ' + offer.status + ', dropped ' + offer.recipient_drops.map(x => x.name).join(', ') + ', roster ' + roster.roster_count + '.';
@@ -2122,6 +2125,11 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       await soft(statusIs(rp, 'Offer sent.'));
       rp.off('request', count);
       const sent = (await rr.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers.find(o => o.proposer_gives.some(x => x.player_id === give.player_id));
+      // The pending offer's card names the player who goes with it, as trades.list gives him in proposer_drops.
+      const pendingDrops = await soft(text(rp, '[data-offer=outgoing][data-status=pending] [data-drops=own]'));
+      check('The pending offer\'s card shows "You drop" with the player ticked to drop, the one trades.list gives in proposer_drops, and no drop of the other team',
+        !!sent && /^You drop — /.test(pendingDrops || '') && sent.proposer_drops.every(x => pendingDrops.includes(x.name)) && 'Drop ' + sent.proposer_drops.map(x => x.name).join() === first
+        && (await rp.locator('[data-offer=outgoing][data-status=pending] [data-drops=theirs]').count()) === 0);
       await rr.apply({event_id: 'g3-glass-accepts', at: '2026-12-03T17:10:00Z', operation: 'tallyhorn.fantasy.trade_response',
         payload: {trade_ref: {proposer_team_id: 'ft-alder-street', recipient_team_id: 'ft-glass-cleaners', player_ids: [give.player_id]}, response: 'accept'}});
       const done = (await rr.read('tallyhorn.fantasy.trades.list', {})).offers.find(o => sent && o.offer_id === sent.offer_id), roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster;
@@ -2133,14 +2141,44 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && done?.status === 'completed' && roster.roster_count === 12 && gets.every(p => roster.players.some(x => x.player_id === p.player_id))
         && !roster.players.some(x => x.player_id === give.player_id || dropped.includes(x.player_id)));
       return offered.need + ' Without a drop: "' + refusedText + '", ' + sentWithout + ' sent. After the tick: ' + after.need + ' (focus on ' + after.focus + '). Over MCP: gives ' + give.name + ', gets ' + gets.map(p => p.name).join(', ') + ', drops '
-        + (sent ? sent.proposer_drops.map(x => x.name).join(', ') : 'no offer') + '; after the acceptance: ' + (done ? done.status : 'no offer') + ', roster ' + roster.roster_count + '.';
+        + (sent ? sent.proposer_drops.map(x => x.name).join(', ') : 'no offer') + '; the pending card: "' + pendingDrops + '"; after the acceptance: ' + (done ? done.status : 'no offer') + ', roster ' + roster.roster_count + '.';
+    });
+    // An offer whose planned drop leaves the roster before the other team accepts: the acceptance checks the roster again and
+    // the trade fails. Its card keeps the drop and says why it failed, as trades.list gives it.
+    await step(rp, 'Propose another one-for-two trade to Glass Cleaners with a bench player ticked to drop; on My Team drop that player; Glass Cleaners accepts. Open Trades and Past offers.',
+      'The failed offer\'s card says "Glass Cleaners accepted, but the trade failed: a player in it had already left his fantasy roster." and still shows "You drop" with that player; over MCP the offer is failed with not_on_roster and the roster has 11 players.', async () => {
+      const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players, theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
+      const [give, drop] = mine.filter(p => !p.slot), gets = theirs.filter(p => !(p.slot && p.locked)).slice(0, 2);
+      await go(rp, '#/trades/ft-glass-cleaners');
+      await rp.check('[data-trade-player="' + give.name + '"] input[name=give]');
+      for (const p of gets) await rp.check('[data-trade-player="' + p.name + '"] input[name=get]');
+      await rp.check('[data-propose-drops] input[aria-label="Drop ' + drop.name + '"]');
+      await rp.click('[data-action=propose]');
+      await soft(statusIs(rp, 'Offer sent.'));
+      await go(rp, '#/team');
+      await rp.click('tr[data-player="' + drop.name + '"] [data-action=drop]'); await act(rp, () => rp.click('dialog [data-action=dialog-ok]'));
+      await soft(statusIs(rp, drop.name + ' was dropped.'));
+      await rr.apply({event_id: 'g3-glass-accepts-after-drop', at: '2026-12-03T17:20:00Z', operation: 'tallyhorn.fantasy.trade_response',
+        payload: {trade_ref: {proposer_team_id: 'ft-alder-street', recipient_team_id: 'ft-glass-cleaners', player_ids: [give.player_id]}, response: 'accept'}});
+      await go(rp, '#/trades');
+      await rp.locator('details > summary', {hasText: 'Past offers'}).click();
+      const card = rp.locator('[data-offer=outgoing][data-status=failed]').filter({hasText: give.name}).first();
+      const read = sel => soft(card.locator(sel).innerText({timeout: 5000}).then(t => t.trim().replace(/\s*\n+\s*/g, ' — ')));
+      const failure = await read('[data-failure]'), drops = await read('[data-drops=own]');
+      const offer = (await rr.read('tallyhorn.fantasy.trades.list', {status: ['failed']})).offers.find(o => o.proposer_gives.some(x => x.player_id === give.player_id));
+      const roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster;
+      await soft(card.evaluate(n => n.scrollIntoView({block: 'center'})));
+      check('A failed offer\'s card says in words why the trade failed and keeps the player it was to drop, as trades.list gives them (failed, not_on_roster)',
+        failure === 'Glass Cleaners accepted, but the trade failed: a player in it had already left his fantasy roster.' && /^You drop — /.test(drops || '') && drops.includes(drop.name)
+        && offer?.failure_reason === 'not_on_roster' && offer.proposer_drops.map(x => x.name).join() === drop.name && roster.roster_count === 11);
+      return 'Card: "' + failure + '" / "' + drops + '". Over MCP: ' + (offer ? offer.status + ', ' + offer.failure_reason + ', drops ' + offer.proposer_drops.map(x => x.name).join(', ') : 'no offer') + '; roster ' + roster.roster_count + '.';
     });
     // Pictures where ESPN shows them: Game information shows the home arena's photograph when the game is played there
-    // (none when a game has moved to another arena), each game-log row shows the opponent club's picture, and every
-    // fantasy team shows an initials tile. At desktop and phone width, nothing scrolls sideways and every checkbox on
-    // these pages sits on one line with its words.
-    await step(rp, 'Infra resets the run and moves an upcoming game to the away team\'s arena. At 1360 and 390 px open a final game, the moved game, a player\'s page, Matchup, Fantasy league, My Team, Trades and Players.',
-      'A final game\'s Game information shows the photograph of its home arena; the moved game shows none. Every game-log row shows the opponent\'s club picture. The matchup sides, the league standings and waiver order, the My Team header, the trade sides and the players\' fantasy teams show initials tiles. No page scrolls sideways, every picture loads once it is scrolled into view, and every checkbox is on one line with its words.', async () => {
+    // (none when a game has moved to another arena), each game-log row shows the opponent club's picture, every fantasy
+    // team shows its own picture, and every player and the account show the default picture; no initials are drawn. At
+    // desktop and phone width, nothing scrolls sideways and every checkbox on these pages sits on one line with its words.
+    await step(rp, 'Infra resets the run and moves an upcoming game to the away team\'s arena. At 1360 and 390 px open a final game, the moved game, a player\'s page, a club, Matchup, Fantasy league, My Team, Claims, Trades and Players.',
+      'A final game\'s Game information shows the photograph of its home arena; the moved game shows none. Every game-log row shows the opponent\'s club picture. The matchup sides, the league standings and waiver order, the My Team header, the trade sides and offers and the players\' fantasy teams show each fantasy team\'s picture; the players on every page and the account in the header show the default picture, and no initials are drawn. No page scrolls sideways, every picture loads once it is scrolled into view, and every checkbox is on one line with its words.', async () => {
       await reset();
       const upcoming = (await rr.read('tallyhorn.games.list', {from_date: '2026-12-02', to_date: '2026-12-04', status: ['scheduled'], limit: 20})).games[0];
       const moved = 'v-' + upcoming.away_team.team_id.replace(/^tm-/, '');
@@ -2154,16 +2192,23 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         return {rows: document.querySelectorAll('[data-game-log] tbody tr').length,
           tiles: {matchup: document.querySelectorAll('[data-matchup-side] h3 [data-team-tile]').length, standings: document.querySelectorAll('[data-fantasy-standings] [data-team-tile]').length,
             waiver: document.querySelectorAll('[data-waiver-order] [data-team-tile]').length, header: document.querySelectorAll('.title-row [data-team-tile]').length,
-            sides: document.querySelectorAll('[data-trade-side] h4 [data-team-tile]').length, players: document.querySelectorAll('tr[data-player] [data-team-tile]').length},
+            sides: document.querySelectorAll('[data-trade-side] h4 [data-team-tile]').length, players: document.querySelectorAll('tr[data-player] [data-team-tile]').length,
+            offers: document.querySelectorAll('[data-offer] .spread [data-team-tile]').length},
+          // Every team picture is its own team's file; the players' rows and the account show the default picture; no initials.
+          wrongTeam: [...document.querySelectorAll('[data-team-tile]')].filter(i => i.tagName !== 'IMG' || !/\/img\/fantasy\/ft-[a-z0-9-]+\.png$/.test(i.src)).length,
+          faces: [...document.querySelectorAll('[data-silhouette]')].filter(i => !i.closest('.th-account')).length, account: document.querySelectorAll('.th-account img[data-silhouette]').length,
+          letters: document.querySelectorAll('.face:not(img), [role=img]:not(img)').length,
           wide: document.documentElement.scrollWidth > window.innerWidth + 1, lone};
       });
       // Each picture checked is scrolled into view, as a reader would, and given up to 15 s to load: they load lazily, so one
       // further down loads only once it is scrolled to (as for the other picture checks). One that has not loaded by then is
       // kept with what the browser measured, for the failure to name.
-      const loadAll = async (p, sel) => {
+      const loadAll = async (p, sel, {shownOnly = false} = {}) => {
         const states = [], all = p.locator(sel);
         for (let i = 0, n = await all.count(); i < n; i++) {
           const img = await all.nth(i).elementHandle();
+          // A picture the page does not show (in a closed section) is not loaded by the browser, and is not asked for.
+          if (shownOnly && !(await img.evaluate(x => x.getClientRects().length > 0))) { await img.dispose(); continue; }
           await img.scrollIntoViewIfNeeded();
           const ok = await p.waitForFunction(x => x.complete && x.naturalWidth > 0, img, {polling: 100, timeout: 15000}).then(() => true, () => false);
           states.push(ok || await img.evaluate(x => ({picture: x.getAttribute('src'), alt: x.alt, complete: x.complete, naturalWidth: x.naturalWidth})));
@@ -2175,10 +2220,13 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       for (const [w, h] of [[1360, 900], [390, 844]]) {
         await rp.setViewportSize({width: w, height: h});
         const at = {};
-        for (const [name, route] of [['final', '#/game/' + final.game_id], ['moved', '#/game/' + upcoming.game_id], ['player', '#/player/pl-dario-venn'], ['matchup', '#/matchup'],
-          ['league', '#/league'], ['team', '#/team'], ['trades', '#/trades'], ['players', '#/players/all']]) {
+        for (const [name, route] of [['final', '#/game/' + final.game_id], ['moved', '#/game/' + upcoming.game_id], ['player', '#/player/pl-dario-venn'], ['club', '#/club/tm-por'], ['matchup', '#/matchup'],
+          ['league', '#/league'], ['team', '#/team'], ['claims', '#/claims'], ['trades', '#/trades'], ['players', '#/players/all']]) {
           await go(rp, route);
-          at[name] = {...await look(rp), venue: await loadAll(rp, '[data-game-info] [data-venue-photo]'), opponents: await loadAll(rp, '[data-game-log] [data-opponent] img')};
+          // On Trades, Past offers is opened, so the finished offers' team pictures are checked too.
+          if (name === 'trades') await rp.locator('details > summary', {hasText: 'Past offers'}).click();
+          at[name] = {...await look(rp), venue: await loadAll(rp, '[data-game-info] [data-venue-photo]'), opponents: await loadAll(rp, '[data-game-log] [data-opponent] img'),
+            pictures: await loadAll(rp, '[data-team-tile], [data-silhouette]', {shownOnly: true})};
         }
         seen[w] = at;
       }
@@ -2193,19 +2241,26 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         if (!(at.player.rows > 0) || at.player.opponents.length !== at.player.rows) out.push(px + 'the game log has ' + at.player.opponents.length + ' club pictures for ' + at.player.rows + ' rows');
         unloaded('the game-log picture', at.player.opponents);
         for (const [page, kind, got, want] of [['matchup', 'matchup', at.matchup.tiles.matchup, 2], ['league', 'standings', at.league.tiles.standings, 8], ['league', 'waiver-order', at.league.tiles.waiver, 8],
-          ['team', 'header', at.team.tiles.header, 1], ['trades', 'trade-side', at.trades.tiles.sides, 2]]) if (got !== want) out.push(px + page + ' shows ' + got + ' ' + kind + ' tiles, not ' + want);
-        if (!(at.players.tiles.players > 0)) out.push(px + 'players shows no fantasy-team tile');
+          ['team', 'header', at.team.tiles.header, 1], ['trades', 'trade-side', at.trades.tiles.sides, 2]]) if (got !== want) out.push(px + page + ' shows ' + got + ' ' + kind + ' team pictures, not ' + want);
+        if (!(at.players.tiles.players > 0)) out.push(px + 'players shows no fantasy team picture');
+        if (!(at.trades.tiles.offers > 0)) out.push(px + 'trades shows no fantasy team picture on an offer');
+        for (const page of ['player', 'club', 'team', 'matchup', 'claims', 'trades', 'players']) if (!(at[page].faces > 0)) out.push(px + page + ' shows no player with the default picture');
         for (const [page, x] of Object.entries(at)) {
           if (x.wide) out.push(px + page + ' scrolls sideways');
           if (x.lone !== 0) out.push(px + page + ' has ' + x.lone + ' checkbox(es) off the line of their words');
+          if (x.wrongTeam) out.push(px + page + ' has ' + x.wrongTeam + ' team picture(s) that are not the team\'s own file');
+          if (x.letters) out.push(px + page + ' still draws ' + x.letters + ' initials');
+          if (x.account !== 1) out.push(px + page + ' shows ' + x.account + ' account pictures in the header, not 1');
+          unloaded(page + ': the picture', x.pictures);
         }
         return out;
       };
       const bad = [...faults(seen[1360], 1360), ...faults(seen[390], 390)];
-      check('Game information shows the home arena\'s photograph (none for a game moved to another arena), each game-log row the opponent club\'s picture, and every fantasy team an initials tile; at 1360 and 390 px nothing scrolls sideways and every checkbox is on one line with its words'
+      check('Game information shows the home arena\'s photograph (none for a game moved to another arena), each game-log row the opponent club\'s picture, every fantasy team its own picture, and every player and the account the default picture, with no initials; at 1360 and 390 px every picture loads once scrolled into view, nothing scrolls sideways and every checkbox is on one line with its words'
         + (bad.length ? '. Not so: ' + bad.join('; ') : ''), bad.length === 0);
       const say = at => 'venue photo ' + at.final.venue.length + (at.moved.venue.length ? ', moved game ' + at.moved.venue.length : ', moved game none') + '; game log ' + at.player.opponents.filter(x => x === true).length + '/' + at.player.rows
-        + ' opponent pictures; tiles: matchup ' + at.matchup.tiles.matchup + ', standings ' + at.league.tiles.standings + ', waiver order ' + at.league.tiles.waiver + ', My Team ' + at.team.tiles.header + ', trade sides ' + at.trades.tiles.sides + ', players ' + at.players.tiles.players
+        + ' opponent pictures; team pictures: matchup ' + at.matchup.tiles.matchup + ', standings ' + at.league.tiles.standings + ', waiver order ' + at.league.tiles.waiver + ', My Team ' + at.team.tiles.header + ', trade sides ' + at.trades.tiles.sides + ', offers ' + at.trades.tiles.offers + ', players ' + at.players.tiles.players
+        + '; team and default pictures loaded: ' + Object.entries(at).map(([page, x]) => page + ' ' + x.pictures.filter(y => y === true).length + '/' + x.pictures.length).join(', ')
         + '; sideways ' + Object.values(at).filter(x => x.wide).length + ', lone checkboxes ' + Object.values(at).reduce((n, x) => n + x.lone, 0);
       return '1360 px: ' + say(seen[1360]) + '. 390 px: ' + say(seen[390]) + '.';
     });

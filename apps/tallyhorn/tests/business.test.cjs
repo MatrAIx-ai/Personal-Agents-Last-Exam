@@ -584,19 +584,24 @@ test('Seed validation rejects inconsistent records (invalid_seed)', () => {
 });
 
 // ---- Pictures ----
-test('Pictures: gui/public/img/clubs holds one credited Commons photograph of each club\'s home arena (dev/check-pictures.cjs), and the asset catalog counts them', () => {
+test('Pictures: gui/public/img holds one credited Commons photograph of each club\'s home arena, one credited picture of each fantasy team and one default person picture (dev/check-pictures.cjs), and the asset catalog counts them', () => {
   const path = require('node:path'), fs = require('node:fs'), {execFileSync} = require('node:child_process');
   const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
-  assert.match(execFileSync(process.execPath, ['dev/check-pictures.cjs'], {cwd: pkg, encoding: 'utf8'}), /^ok: 30 club pictures/);
+  assert.match(execFileSync(process.execPath, ['dev/check-pictures.cjs'], {cwd: pkg, encoding: 'utf8'}), /^ok: 30 club pictures, 8 fantasy team pictures and 1 default person picture/);
   assert.deepEqual(fs.readdirSync(path.join(img, 'clubs')).map(f => f.replace(/\.jpg$/, '')).sort(), minimal.teams.map(t => t.team_id).sort());
+  assert.deepEqual(fs.readdirSync(path.join(img, 'fantasy')).map(f => f.replace(/\.png$/, '')).sort(), minimal.fantasy.teams.map(t => t.fantasy_team_id).sort());
+  assert.deepEqual(fs.readdirSync(path.join(img, 'people')), ['silhouette.png']);
   // No drawn pictures are left: nothing in the folder is SVG.
   assert.deepEqual(fs.readdirSync(img, {recursive: true}).filter(f => f.endsWith('.svg')), []);
   // The asset catalog names the collector, the checker and the folder, with the folder's current count and size.
   const art = require('../contribution/assets.catalog.json').extensions.find(e => e.namespace === 'tallyhorn.gui-pictures').data;
   const all = fs.readdirSync(path.join(img, 'clubs'));
   assert.deepEqual([art.collector, art.checker, art.folder, art.files, art.bytes], ['dev/collect-pictures.cjs', 'dev/check-pictures.cjs', 'gui/public/img/clubs', all.length, all.reduce((s, f) => s + fs.statSync(path.join(img, 'clubs', f)).size, 0)]);
-  // Each club has its own photograph: no two files are the same.
-  assert.equal(new Set(all.map(f => fs.readFileSync(path.join(img, 'clubs', f)).toString('base64'))).size, all.length);
+  const size = dir => fs.readdirSync(path.join(img, dir)).reduce((s, f) => s + fs.statSync(path.join(img, dir, f)).size, 0);
+  assert.deepEqual(art.other_folders.map(x => [x.folder, x.files, x.bytes]), [['gui/public/img/fantasy', 8, size('fantasy')], ['gui/public/img/people', 1, size('people')]]);
+  // Each club and each fantasy team has its own picture: no two files are the same.
+  const own = [...all.map(f => 'clubs/' + f), ...fs.readdirSync(path.join(img, 'fantasy')).map(f => 'fantasy/' + f)];
+  assert.equal(new Set(own.map(f => fs.readFileSync(path.join(img, f)).toString('base64'))).size, own.length);
 });
 
 // ---- Contracts ----
@@ -1499,6 +1504,29 @@ test('T10: a claim made while its player\'s waiver run is due goes into that run
   run('2026-12-09T03:00:00-06:00', '2026-12-09T03:05:00-06:00', 'run-dec-9');
   assert.deepEqual([mine().status, mine().reason], ['won', null]);
   assert.ok(!f.call('tallyhorn.fantasy.claims.list', {}).claims.some(x => x.reason === 'player_taken' && x.add_player.player_id === joel.player_id));
+});
+
+test('T10: the due waiver run processed at the very minute a claim was made takes that claim; a claim made after the run was processed cannot name it', () => {
+  // The evaluation dataset at 9:00 am Pacific on 3 December, as above: the claim for Joel Lawson is stored for the due
+  // run of 2 December, and that run is processed at 9:00 am too. The claim was in the state when the run took it.
+  const evaluation = file => require('../data/evaluation/' + file);
+  const f = fixture({seed: evaluation('seed.json'), binding: evaluation('binding.json'), virtual_now: evaluation('clock.json').initial_time});
+  f.advance('2026-12-03T09:00:00-08:00');
+  const joel = f.call('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 50}).players.find(p => p.name === 'Joel Lawson');
+  const made = f.call('tallyhorn.fantasy.claims.create', {player_id: joel.player_id, drop_player_id: 'pl-rafe-castellan'});
+  assert.equal(made.run_at, '2026-12-02T09:00:00Z');
+  const done = f.event({event_id: 'run-dec-2-same-minute', operation: 'tallyhorn.fantasy.waivers.process', at: '2026-12-03T09:00:00-08:00',
+    payload: {fantasy_league_id: 'fl-mossgate', run_at: '2026-12-02T03:00:00-06:00', other_claims: []}});
+  assert.equal(done.status, 'committed');
+  const mine = f.call('tallyhorn.fantasy.claims.list', {}).claims.find(x => x.claim_id === made.receipt.object_id);
+  assert.deepEqual([mine.status, mine.reason, mine.decided_at], ['won', null, '2026-12-03T17:00:00Z']);
+  assert.ok(f.call('tallyhorn.fantasy.roster.get', {}).roster.players.some(p => p.player_id === joel.player_id));
+  // The same records with the claim made one minute after the run was processed: the run could not have taken it.
+  const late = f.data;
+  late.fantasy.claims.find(x => x.claim_id === made.receipt.object_id).created_at = '2026-12-03T09:01:00-08:00';
+  late.fantasy.claims.find(x => x.claim_id === made.receipt.object_id).decided_at = '2026-12-03T09:01:00-08:00';
+  assert.throws(() => plugin.validateSeed({app_id: 'tallyhorn', binding: evaluation('binding.json')}, late),
+    err => err.code === 'invalid_seed' && /must run at the first waiver run after it was made, or at a run still due when it was made/.test(err.message));
 });
 
 test('T11: an offer that would take the account\'s roster past 12 needs its drops (roster_full, naming how many; a locked starter is player_locked); they are stored and made at acceptance, which checks them again', () => {

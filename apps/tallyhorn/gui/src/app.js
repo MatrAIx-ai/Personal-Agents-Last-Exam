@@ -40,6 +40,9 @@ const REASON = {in_market: 'blacked out in this region (the team’s home market
   player_taken: 'another team claimed him first', roster_full: 'the roster was full', drop_not_on_roster: 'the player to drop had left the roster',
   drop_locked: 'the player to drop was a locked starter', player_locked: 'a player was locked in a starting slot', not_on_roster: 'a player had left the roster',
   invalid: 'not valid at the run'};
+// Why an accepted trade failed, on its card: the checks made when the other team accepted.
+const TRADE_FAILED = {not_on_roster: 'a player in it had already left his fantasy roster', player_locked: 'a player in it was locked in a starting slot that week',
+  roster_full: 'a roster would have gone over 12 players'};
 const root = document.querySelector('#app');
 let csrf = '', tools = new Set(), account = null;
 // The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
@@ -106,9 +109,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .split td,.split th{height:48px;padding-top:4px;padding-bottom:4px;box-sizing:border-box}
 .split .row{flex-wrap:nowrap}.split .row select{max-width:150px}
 .mark{flex:none;display:inline-block;vertical-align:middle;object-fit:cover;border-radius:8px;background:#dfe7eb}
-.face{border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;background:#dfe7eb;color:#fff;font-weight:700;letter-spacing:.02em;position:relative;overflow:visible;box-sizing:border-box}
-.face.c0{background:#2f6f8f}.face.c1{background:#a64b2a}.face.c2{background:#5b7a2f}.face.c3{background:#7b4f9e}.face.c4{background:#b0892b}.face.c5{background:#2e7d6b}
-.face.c6{background:#a23b5a}.face.c7{background:#4a5fa8}.face.c8{background:#7a6a4f}.face.c9{background:#3f7f9f}.face.c10{background:#8f4f3a}.face.c11{background:#566b73}
+.face{border-radius:50%;flex:none;display:inline-block;vertical-align:middle;object-fit:cover;background:#e3e9ec;box-sizing:border-box}
+.face.team-pic{object-fit:contain;background:#f3f6f7;border:1px solid var(--th-line);padding:2px}
 .credit-row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--th-line)}
 .credit-row img{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none}
 .teamline{display:flex;align-items:center;gap:8px}
@@ -166,6 +168,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .offer{padding:12px 14px;margin-bottom:10px}
 .offer .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:620px){.offer .sides{grid-template-columns:1fr}}
+.offer .sides .their-drops{grid-column:1}.offer .sides .own-drops{grid-column:2}
+@media (max-width:620px){.offer .sides .their-drops,.offer .sides .own-drops{grid-column:auto}}
 .checks{display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto}
 .checks label{display:flex;flex-direction:row;justify-content:flex-start;gap:6px;align-items:center;font-size:14px;color:var(--th-ink);text-align:left;width:auto;margin:0}
 .checks input[type=checkbox]{width:auto;flex:none;margin:0}
@@ -323,30 +327,25 @@ const pct = x => (x == null ? '–' : x.toFixed(3).replace(/^0/, ''));
 const statusBadge = (s, text) => el('span', {class: 'badge', 'data-status': s}, text || label(s));
 const periodOf = (p, clockText) => (p == null ? '' : p <= 4 ? 'Q' + p : p === 5 ? 'OT' : (p - 4) + 'OT') + (clockText ? ' · ' + clockText + ' left' : '');
 
-// ---------- pictures: a photograph for each club; initials for players and people ----------
+// ---------- pictures: a photograph for each club, a picture for each fantasy team, one default picture for people ----------
 // A club's picture is a photograph of its home arena from Wikimedia Commons under an open licence
 // (gui/public/img/clubs/<team>.jpg, collected by dev/collect-pictures.cjs; CREDITS.json names each source, author and
-// licence, and the Picture credits page lists them). Club logos and player photographs are not used: players (all
-// synthetic) and the account's people show their initials on their club's colour (the player's page also shows the club's
-// picture large, and the jersey number in its first line). A club picture is an <img> with the club's name as its alt
-// text; the Web Host serves gui/public from the page's static root.
-const picture = (src, alt, size, cls) => el('img', {src, alt, width: String(size), height: String(size), class: cls, decoding: 'async', ...(size < 48 ? {loading: 'lazy'} : {})});
+// licence, and the Picture credits page lists them). Club logos and player photographs are not used. A club picture is an
+// <img> with the club's name as its alt text; the Web Host serves gui/public from the page's static root.
+// Every player (all synthetic) and the account's people show one default picture, as ESPN shows its default headshot for a
+// player with no photograph (gui/public/img/people/silhouette.png), and each fantasy team (synthetic, as its manager is)
+// shows its own picture (gui/public/img/fantasy/<fantasy_team_id>.png), as ESPN Fantasy shows each team's logo. Both are
+// drawings from Wikimedia Commons, credited in CREDITS.json like the club pictures. Beside the written name they are
+// decorative (empty alt text), so assistive tools read the name once.
+const picture = (src, alt, size, cls, attrs = {}) => el('img', {src, alt, width: String(size), height: String(size), class: cls, decoding: 'async', ...(size < 48 ? {loading: 'lazy'} : {}), ...attrs});
 const teamMark = (team, size = 28) => picture('/img/clubs/' + encodeURIComponent(team.team_id) + '.jpg', team.name + ' (home arena)', size, 'mark');
-const initialsOf = name => (name.match(/[A-Za-z\u00C0-\u024F]+/g) || ['?']).map(w => w[0]).filter((_, i, all) => i === 0 || i === all.length - 1).join('').toUpperCase();
-const FACE_SIZES = [22, 24, 26, 28, 30, 32];
-const hueOf = text => { let h = 0; for (const c of String(text)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 12; };
-const chip = (record, name, size, group, number) => el('span', {class: 'face s' + size + ' c' + hueOf(group), role: 'img', 'aria-label': name + (number != null ? ', number ' + number : '')},
-  initialsOf(name));
-const avatar = (player, size = 30) => chip(player, player.name, size, player.team_id || player.player_id, player.jersey_number);
-// A fantasy team (synthetic, as its manager is) shows its initials on its own colour, as players do. Beside the team's
-// written name it is decorative, so assistive tools read the name once.
-const teamTile = (team, size = 24) => el('span', {class: 'face s' + size + ' c' + hueOf(team.fantasy_team_id || team.name), 'aria-hidden': 'true', 'data-team-tile': ''}, initialsOf(team.name));
+const SILHOUETTE = '/img/people/silhouette.png';
+const avatar = (player, size = 30) => picture(SILHOUETTE, '', size, 'face', {'data-silhouette': ''});
+const portrait = (person, size = 30) => picture(SILHOUETTE, '', size, 'face', {'data-silhouette': ''});
+const teamTile = (team, size = 24) => picture('/img/fantasy/' + encodeURIComponent(team.fantasy_team_id) + '.png', '', size, 'face team-pic', {'data-team-tile': ''});
 // A club's picture is a photograph of its home arena (v-<code> for the club tm-<code>): Game information shows it when the
 // game is played there, and nothing when it is played elsewhere.
 const atHomeArena = g => g.venue.venue_id === 'v-' + g.home_team.team_id.replace(/^tm-/, '');
-const portrait = (person, size = 30) => chip(person, person.name, size, person.person_id);
-{ const rules = FACE_SIZES.map(n => '.face.s' + n + '{width:' + n + 'px;height:' + n + 'px;font-size:' + Math.round(n * 0.4) + 'px}').join('');
-  sheet.insertRule('@media all{' + rules + '}', sheet.cssRules.length); }
 
 // ---------- Host connection ----------
 // The Host's own words never reach the page: they are kept as `detail` (the busy-lock test below reads them) and the
@@ -593,7 +592,7 @@ const paint = (...xs) => xs.flat().filter(x => x != null && x !== false);
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 // A short footer under every page, at every width: the club photographs' authors and licences are on the Picture credits
 // page (the section tabs also link it, but on a narrow screen that tab is scrolled out of view).
-const foot = el('footer', {class: 'th-foot', 'data-footer': ''}, 'Club pictures are photographs of the home arenas from Wikimedia Commons. ',
+const foot = el('footer', {class: 'th-foot', 'data-footer': ''}, 'Club pictures are photographs of the home arenas; the fantasy team pictures and the default player picture are drawings. All are from Wikimedia Commons. ',
   link(['credits'], {'data-action': 'credits'}, 'Picture credits'));
 // The header's Refresh reloads the page; it is disabled while a write is being sent (see write()).
 const refreshButton = el('button', {type: 'button', class: 'th-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh');
@@ -1346,7 +1345,7 @@ async function showCredits() {
   const res = await fetch('/img/CREDITS.json');
   if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
   const {pictures, note} = await res.json();
-  return paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note + ' Player photographs are not used either: a player is shown by his initials.'),
+  return paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note + ' No player photographs are used.'),
     el('section', {class: 'card', 'data-credits': ''}, ...Object.entries(pictures).map(([file, c]) => el('div', {class: 'credit-row', 'data-credit': file},
       el('img', {src: '/img/' + file, alt: '', width: '56', height: '56', loading: 'lazy', decoding: 'async'}),
       el('div', {}, el('strong', {}, c.subject), el('br'), el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('br'),
@@ -1557,7 +1556,7 @@ async function showClaims(r) {
 }
 
 // ---------- Fantasy: trades ----------
-const gives = (list, title) => el('div', {}, el('h4', {}, title), ...list.map(p => el('div', {class: 'row'}, avatar(p, 24), playerLink(p),
+const gives = (list, title, attrs = {}) => el('div', attrs, el('h4', {}, title), ...list.map(p => el('div', {class: 'row'}, avatar(p, 24), playerLink(p),
   el('span', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation + ' · ' + avg(p.season.fantasy_points) + ' FPTS'), injury(p.injury_status),
   p.season.hidden_games_left_out ? el('small', {class: 'hidden-score'}, '(' + plural(p.season.hidden_games_left_out, 'unseen game') + ' left out)') : null)));
 async function showTrades(r) {
@@ -1581,11 +1580,22 @@ async function showTrades(r) {
   if (focus && !offers.some(o => o.offer_id === focus)) throw notFound('There is no such offer.', true);
   if (r.args[0] && r.args[0] !== 'offer' && r.args.length > 1) throw notFound();
   const partnerOk = !r.args[0] || r.args[0] === 'offer' || fl.teams.some(t => !t.own && t.fantasy_team_id === r.args[0]);
-  const offerCard = o => el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status, 'data-key': o.offer_id,
+  // Each card shows what the trade does to both rosters: the players you get and give, the players you drop with it (named
+  // in the offer, or chosen when you accepted) and those the other team drops, whether it is pending, done or failed. A
+  // failed trade says why.
+  const offerCard = o => {
+    const incoming = o.direction === 'incoming', other = incoming ? o.proposer : o.recipient;
+    const yourDrops = incoming ? o.recipient_drops : o.proposer_drops, theirDrops = incoming ? o.proposer_drops : o.recipient_drops;
+    const failed = o.status === 'failed' ? el('p', {class: 'notice-line', 'data-failure': ''}, (o.recipient.fantasy_team_id === account.fantasy_team.fantasy_team_id ? 'You' : o.recipient.name)
+      + ' accepted, but the trade failed: ' + (TRADE_FAILED[o.failure_reason] || 'it could not be completed') + '.') : null;
+    return el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status, 'data-key': o.offer_id,
     ...(o.offer_id === focus ? {'data-focus': '', tabindex: '-1'} : {})},
-    el('div', {class: 'spread'}, el('strong', {class: 'teamline'}, teamTile(o.direction === 'incoming' ? o.proposer : o.recipient, 24), o.direction === 'incoming' ? o.proposer.name + ' offers' : 'Your offer to ' + o.recipient.name), el('span', {class: 'row'}, statusBadge(o.status), el('small', {class: 'muted'}, 'Expires ', timeEl(o.expires_at)))),
+    el('div', {class: 'spread'}, el('strong', {class: 'teamline'}, teamTile(other, 24), incoming ? o.proposer.name + ' offers' : 'Your offer to ' + o.recipient.name), el('span', {class: 'row'}, statusBadge(o.status), el('small', {class: 'muted'}, 'Expires ', timeEl(o.expires_at)))),
     o.note ? el('p', {class: 'muted'}, '“' + o.note + '”') : null,
-    el('div', {class: 'sides'}, gives(o.direction === 'incoming' ? o.proposer_gives : o.recipient_gives, 'You get'), gives(o.direction === 'incoming' ? o.recipient_gives : o.proposer_gives, 'You give')),
+    failed,
+    el('div', {class: 'sides'}, gives(incoming ? o.proposer_gives : o.recipient_gives, 'You get'), gives(incoming ? o.recipient_gives : o.proposer_gives, 'You give'),
+      theirDrops.length ? gives(theirDrops, other.name + ' drops', {class: 'their-drops', 'data-drops': 'theirs'}) : null,
+      yourDrops.length ? gives(yourDrops, 'You drop', {class: 'own-drops', 'data-drops': 'own'}) : null),
     o.status === 'pending' ? el('div', {class: 'row'},
       o.direction === 'incoming' && can(T.respond) ? [button('Accept', {class: 'primary', 'data-action': 'accept'}, async () => {
         // An offer that would take the roster past its limit needs drops: the dialog lists the players who can go and
@@ -1603,6 +1613,7 @@ async function showTrades(r) {
       o.direction === 'outgoing' && can(T.cancelTrade) ? button('Cancel offer', {class: 'danger', 'data-action': 'cancel-offer'}, async () => {
         if (await confirmDialog({title: 'Cancel your offer?', text: 'Your offer to ' + o.recipient.name + ' will be withdrawn.', ok: 'Cancel offer'})) write(T.cancelTrade, {id: o.offer_id}, {box, done: 'Offer cancelled.'});
       }) : null) : null);
+  };
   let proposeForm = null;
   if (can(T.propose)) {
     const others = fl.teams.filter(t => !t.own), to = r.args[0] !== 'offer' && others.some(t => t.fantasy_team_id === r.args[0]) ? r.args[0] : others[0].fantasy_team_id;
