@@ -38,6 +38,7 @@
 
 - `npm run app:verify -- --app apps/benchguide`: **40/40 checks passed**
 - `node --test apps/benchguide/tests/business.test.cjs`: **11/11 passed** (including visual-blind A/B swap & 24-month eval dataset checks)
-- `node --test apps/benchguide/tests/gui.test.cjs`: **1/1 passed** (CSRF, `403` admin denial, idempotency, `stale_version`, persistence, `scenario` read-only mode)
+- `node --test apps/benchguide/tests/gui.test.cjs`: **3/3 passed** (CSRF, `403` admin denial, idempotency, `stale_version`, persistence, `scenario` read-only mode; unknown and malformed addresses; README launch command and App clock)
+- `node apps/benchguide/scripts/gui-clickthrough.cjs`: results in [gui-clickthrough.json](gui-clickthrough.json) (headless Chrome on the evaluation data: not-found pages, changes made over MCP, out-of-date dialogs, 390 px width)
 - `node apps/benchguide/scripts/verify-eval-runtime-mcp.cjs`: **passed** (loads full `fixtures/eval-2025-2026.json` via `runtime/mcp-server.cjs`, verifies `purifier-levoit-core-300` `50.2 dBA` published measurement, `purifier-xiaomi-2s` `Not available`, and exact SHA-256 MCP `resources/read` bytes)
 - Playwright E2E + UI Copy Audit (Desktop `1280×900` + Mobile `390×844` across Catalog, Levoit Review, Xiaomi Review, Synthetic Review, Compare, Shortlist): **0 console errors, 0 broken images, 0 horizontal overflow, 0 benchmark-facing words, 0 empty provenance panels**.

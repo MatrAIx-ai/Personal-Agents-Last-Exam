@@ -134,16 +134,28 @@ function decodeBase64(b64) {
   return bytes;
 }
 
+// A malformed percent-escape in the address is an unknown page, not a crash.
+function safeDecode(s) {
+  try {
+    return decodeURIComponent(s);
+  } catch (_) {
+    return null;
+  }
+}
+
 function parseRoute() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(location.search);
   const reviewMatch = path.match(/^\/reviews\/([^/]+)$/);
   if (reviewMatch) {
-    return { view: 'review', productId: decodeURIComponent(reviewMatch[1]), params };
+    const productId = safeDecode(reviewMatch[1]);
+    return productId === null ? { view: 'notfound', params } : { view: 'review', productId, params };
   }
   const comparePairMatch = path.match(/^\/compare\/(.+)$/);
   if (comparePairMatch) {
-    const ids = decodeURIComponent(comparePairMatch[1]).split('-vs-').filter(Boolean);
+    const pair = safeDecode(comparePairMatch[1]);
+    if (pair === null) return { view: 'notfound', params };
+    const ids = pair.split('-vs-').filter(Boolean);
     return { view: 'compare', compareIds: ids, params };
   }
   if (path === '/compare') {
@@ -154,6 +166,7 @@ function parseRoute() {
   if (path === '/shortlist') {
     return { view: 'shortlist', params };
   }
+  if (path !== '/') return { view: 'notfound', params };
   return {
     view: 'catalog',
     category: params.get('category') || 'all',
@@ -195,6 +208,7 @@ async function startBenchGuide() {
   let csrf = '';
   let tools = [];
   let version = null;
+  let loadedVersion = null; // workspace version of the lists loaded below, or null if unknown
   let allProducts = [];
   let visibleProducts = [];
   let profile = null;
@@ -369,7 +383,8 @@ async function startBenchGuide() {
     else if (location.pathname + location.search !== url) history.pushState(null, '', url);
     route = parseRoute();
     if (!replace) window.scrollTo(0, 0);
-    renderCurrentRoute().catch(showError);
+    // Moving to another page reads the workspace again, so changes made elsewhere show up.
+    (replace ? renderCurrentRoute() : syncAndRender()).catch(showError);
   }
 
   function openPreviewModal(title, entry) {
@@ -398,7 +413,7 @@ async function startBenchGuide() {
     delete formErrorEl.dataset.code;
     fieldsEl.replaceChildren();
     const readValues = buildFields(fieldsEl);
-    const openedVersion = structuredClone(version);
+    let openedVersion = structuredClone(version);
     let pendingWrite = null;
 
     form.onsubmit = async ev => {
@@ -417,7 +432,17 @@ async function startBenchGuide() {
         await onSubmit(values, openedVersion, pendingWrite.request_id);
         dialog.close();
       } catch (err) {
-        formErrorEl.textContent = err.message || String(err);
+        let message = err.message || String(err);
+        if (err.code === 'stale_version') {
+          // Load the newer data behind the dialog and keep what the person typed.
+          try {
+            await refreshAll();
+            openedVersion = structuredClone(version);
+            pendingWrite = null;
+            message = 'Something changed in another session, so nothing was saved. The page behind this dialog now shows the latest data. Check it, then press “' + submitLabel + '” again.';
+          } catch (_) { /* keep the original message: the reload failed too */ }
+        }
+        formErrorEl.textContent = message;
         formErrorEl.dataset.code = err.code || 'request_failed';
       } finally {
         busy = false;
@@ -735,11 +760,41 @@ async function startBenchGuide() {
       tableBlock
     );
     showStatus('Showing ' + visibleProducts.length + ' of ' + allProducts.length + ' products.');
-    await Promise.all(thumbJobs.map(async ({ prod, slot }) => {
-      const entry = await loadProductPhoto(prod);
-      if (ticket !== renderTicket || !slot.isConnected) return;
-      if (entry) slot.replaceChildren(el('img', { src: entry.url, alt: prod.name + ' product photograph' }));
-    }));
+    // Two photos at a time, stopping when the page changes, so another page never waits behind them.
+    const queue = thumbJobs.slice();
+    const worker = async () => {
+      while (queue.length && ticket === renderTicket) {
+        const { prod, slot } = queue.shift();
+        const entry = await loadProductPhoto(prod);
+        if (ticket !== renderTicket || !slot.isConnected) return;
+        if (entry) slot.replaceChildren(el('img', { src: entry.url, alt: prod.name + ' product photograph' }));
+      }
+    };
+    await Promise.all([worker(), worker()]);
+  }
+
+  // ─── Unknown address, missing record, or failed load ─────────────────────
+  function renderMessageView({ title, text, retry = false }) {
+    document.title = title + ' · BenchGuide';
+    mainEl.className = 'page-main page-main-narrow';
+    mainEl.replaceChildren(
+      el(
+        'section',
+        { class: 'panel-card', 'data-message-view': retry ? 'load-error' : 'not-found' },
+        el('h1', {}, title),
+        el('p', {}, text),
+        el(
+          'div',
+          { class: 'message-actions' },
+          retry ? el('button', { type: 'button', class: 'btn', onclick: () => refreshAll().catch(showError) }, 'Try again') : null,
+          el('a', { href: '/', class: 'btn btn-blue', onclick: ev => { ev.preventDefault(); navigate('/'); } }, '← Back to all guides')
+        )
+      )
+    );
+  }
+
+  function renderNotFoundView() {
+    renderMessageView({ title: 'Page not found', text: 'There is no page at this address. Check the link, or go back and pick from the list.' });
   }
 
   // ─── VIEW 2: Product Lab Review (/reviews/:product_id) ───────────────────
@@ -749,19 +804,11 @@ async function startBenchGuide() {
       res = await call(TOOLS.reviewGet, { product_id: route.productId });
     } catch (err) {
       if (ticket !== renderTicket) return;
-      document.title = 'Product Not Found · BenchGuide';
-      mainEl.className = 'page-main page-main-narrow';
-      mainEl.replaceChildren(
-        el('div', { class: 'status-bar' }, statusEl, el('span', {}, 'Not found')),
-        el(
-          'section',
-          { class: 'panel-card' },
-          el('h1', {}, 'Product review not found'),
-          el('p', {}, 'We could not find a lab review matching “' + route.productId + '”.'),
-          el('div', { class: 'toc-actions' }, el('a', { href: '/', class: 'btn btn-blue', onclick: ev => { ev.preventDefault(); navigate('/'); } }, '← Back to all guides'))
-        )
-      );
-      showError(err);
+      if (['not_found', 'invalid_arguments'].includes(err.code)) {
+        renderMessageView({ title: 'Product review not found', text: 'No product review matches this address. It may have been mistyped.' });
+      } else {
+        renderMessageView({ title: 'Could not load this review', text: err.message || 'The request failed.', retry: true });
+      }
       return;
     }
     if (ticket !== renderTicket) return;
@@ -1089,7 +1136,18 @@ async function startBenchGuide() {
 
   // ─── VIEW 3: Parallel Side-by-Side Comparison (/compare/a-vs-b) ──────────
   async function renderCompareView(ticket) {
-    let ids = (route.compareIds || []).filter(id => allProducts.some(p => p.id === id));
+    const asked = [...new Set(route.compareIds || [])];
+    let ids = asked.filter(id => allProducts.some(p => p.id === id));
+    // An address that names products must show those products or say it cannot; only a bare /compare picks a pair.
+    if (asked.length && (ids.length < asked.length || ids.length < 2)) {
+      renderMessageView({
+        title: 'Comparison not found',
+        text: ids.length < asked.length
+          ? 'At least one product in this address does not exist, so there is nothing to compare. Pick 2 to 4 products from the results table.'
+          : 'A comparison needs at least two different products. Pick 2 to 4 products from the results table.',
+      });
+      return;
+    }
     if (ids.length < 2) {
       ids = selectedCompare.length >= 2 ? selectedCompare.slice(0, 4) : defaultComparePair('air_purifier');
       history.replaceState(null, '', compareUrlFromIds(ids));
@@ -1824,15 +1882,15 @@ async function startBenchGuide() {
     });
   }
 
-  async function loadWorkspaceState() {
-    const discovered = await request('/api/tools');
-    tools = discovered.tools || [];
+  async function loadWorkspaceState(probe = null) {
+    if (!probe) tools = (await request('/api/tools')).tools || [];
     const [allRes, profRes, listRes] = await Promise.all([
       call(TOOLS.search, { sort_by: 'weighted' }),
       hasTool(TOOLS.profileGet) ? call(TOOLS.profileGet, {}) : Promise.resolve(null),
-      hasTool(TOOLS.shortlistList) ? call(TOOLS.shortlistList, {}) : Promise.resolve(null),
+      probe || (hasTool(TOOLS.shortlistList) ? call(TOOLS.shortlistList, {}) : null),
     ]);
     version = allRes.version;
+    loadedVersion = [profRes, listRes].every(r => !r || sameVersion(r.version, version)) ? version : null;
     allProducts = allRes.items || [];
     if (profRes) profile = profRes.profile;
     if (listRes) {
@@ -1849,7 +1907,21 @@ async function startBenchGuide() {
     if (route.view === 'review') await renderReviewView(ticket);
     else if (route.view === 'compare') await renderCompareView(ticket);
     else if (route.view === 'shortlist') await renderShortlistView(ticket);
+    else if (route.view === 'notfound') renderNotFoundView();
     else await renderCatalogView(ticket);
+  }
+
+  const sameVersion = (a, b) => a != null && JSON.stringify(a) === JSON.stringify(b);
+
+  // One small read tells whether anything changed since the lists were loaded; reload only then.
+  async function syncAndRender() {
+    const asked = route;
+    ++renderTicket; // stops the previous page's remaining image loads, which would delay this one
+    const probe = hasTool(TOOLS.shortlistList) ? await call(TOOLS.shortlistList, {}) : null;
+    if (asked !== route) return; // a newer navigation has taken over
+    if (!sameVersion(loadedVersion, probe?.version)) await loadWorkspaceState(probe);
+    if (asked !== route) return;
+    await renderCurrentRoute();
   }
 
   async function refreshAll() {
@@ -1871,7 +1943,7 @@ async function startBenchGuide() {
   window.addEventListener('popstate', () => {
     route = parseRoute();
     window.scrollTo(0, 0);
-    renderCurrentRoute().catch(showError);
+    syncAndRender().catch(showError);
   });
 
   // Authenticate session using Host access token or existing cookie

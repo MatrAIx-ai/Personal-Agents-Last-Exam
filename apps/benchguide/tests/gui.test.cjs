@@ -98,3 +98,38 @@ test('BenchGuide GUI controller covers all declared tools and enforces Web Host 
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
 });
+
+test('unknown and malformed addresses open the not-found page, not the home page', () => {
+  const source = fs.readFileSync(path.join(appDir, 'gui/src/app.js'), 'utf8');
+  const from = source.indexOf('function safeDecode') >= 0 ? source.indexOf('function safeDecode') : source.indexOf('function parseRoute');
+  const code = source.slice(from, source.indexOf('\n}\n', source.indexOf('function parseRoute')) + 3);
+  const viewAt = pathname => new Function('location', code + '; return parseRoute().view;')({ pathname, search: '' });
+  for (const [address, view] of [
+    ['/', 'catalog'], ['/shortlist', 'shortlist'], ['/compare', 'compare'], ['/compare/a-vs-b', 'compare'], ['/reviews/a', 'review'],
+    ['/no-such-page', 'notfound'], ['/reviews', 'notfound'], ['/reviews/a/b', 'notfound'], ['/reviews/%E0%A4%A', 'notfound'], ['/compare/%E0%A4%A', 'notfound'],
+  ]) {
+    assert.equal(viewAt(address), view, address);
+  }
+});
+
+test('the registry named in the README starts the Web GUI at the App clock', async () => {
+  const registry = path.join(appDir, 'benchguide.registry.json');
+  assert.match(
+    fs.readFileSync(path.join(appDir, 'README.md'), 'utf8'),
+    /server\.cjs --app benchguide --registry apps\/benchguide\/benchguide\.registry\.json/
+  );
+  assert.equal(
+    JSON.parse(fs.readFileSync(registry, 'utf8')).initial_time,
+    JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/clock.json'), 'utf8')).initial_time
+  );
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'benchguide-readme-'));
+  let host;
+  try {
+    host = await start({ app: 'benchguide', registry, stateDir, run: 'benchguide-readme', profile: 'sandbox' });
+    assert.equal((await fetch(host.url + '/')).status, 200);
+    assert.equal((await host.client.call('benchguide.shortlist.list', {})).status, 'ok');
+  } finally {
+    await host?.close();
+    fs.rmSync(stateDir, { recursive: true, force: true });
+  }
+});
