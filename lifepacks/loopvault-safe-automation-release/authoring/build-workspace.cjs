@@ -14,20 +14,26 @@ const WORKSPACE = path.join(TASK, 'environment/workspace');
 const EVENTS = path.join(TASK, 'context/events');
 const REPO = path.resolve(PKG, '../..');
 
-function resolveLoopVaultDir() {
-  const idx = process.argv.indexOf('--loopvault-dir');
-  if (idx >= 0 && process.argv[idx + 1]) return path.resolve(process.argv[idx + 1]);
-  const candidates = [
-    path.join(REPO, 'apps/loopvault'),
-    path.resolve(REPO, '../pale-local-apps/loopvault'),
-  ];
-  for (const c of candidates) {
-    if (fs.existsSync(path.join(c, 'fixtures/eval-2025-2026.json'))) return c;
+// App fixtures come from one fixed commit of the loopvault App (PR #235), so a rebuild always gives the delivered bytes.
+// Pass --app-dir <path to apps/loopvault> to build from another copy.
+const APP_REV = '9814b520a4a4fb457b7e5dd930eff349b9dfbe20';
+function resolveAppDir() {
+  const i = process.argv.indexOf('--app-dir');
+  if (i >= 0 && process.argv[i + 1]) return path.resolve(process.argv[i + 1]);
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'loopvault-src-'));
+  process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+  const { execFileSync } = require('node:child_process');
+  let tar;
+  try {
+    tar = execFileSync('git', ['-C', REPO, 'archive', APP_REV, 'apps/loopvault'], { maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    throw new Error(`Commit ${APP_REV} is not in this clone. Run: git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git pull/235/head`);
   }
-  throw new Error('Could not find LoopVault source fixtures; pass --loopvault-dir <path>.');
+  execFileSync('tar', ['-x', '-C', tmp], { input: tar });
+  return path.join(tmp, 'apps/loopvault');
 }
 
-const LOOPVAULT_DIR = resolveLoopVaultDir();
+const LOOPVAULT_DIR = resolveAppDir();
 const TZ = 'America/Los_Angeles';
 const START = '2026-11-19T09:00:00-08:00';
 

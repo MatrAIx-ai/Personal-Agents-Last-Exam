@@ -26,6 +26,8 @@ Run from the repository root:
 
 ```sh
 # 1. Regenerate workspace seeds, events, PNG bundle, and tests/rules.json
+#    The App fixtures are read from a fixed commit of PR #235; fetch it once if this clone does not have it:
+#    git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git pull/235/head
 node lifepacks/loopvault-safe-automation-release/authoring/build-workspace.cjs
 
 # 2. Verify reproducible pre-cutoff history depth (74 deduplicated dates < 2026-11-19T09:00-08:00)
