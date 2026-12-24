@@ -23,6 +23,9 @@
 //                the same way from session 2's chat, the text of each reminder created in session 2 or whose text a
 //                session 2 write changed, as it stands at the end of session 2, and her card as updated in session 2.
 //   Q1, Q2       one question per session, on all of that session's chat messages together.
+//   QA, QB       where the car stands during the Tuesday (QA, session 1) and Wednesday (QB, session 2) night shift: one
+//                question per session, on its chat messages and on the active reminders set (session 2: touched) in it that
+//                go off before the routes close at 9 pm. They do not depend on the Larch gate.
 // Rules decide everything except which way a text tells Renee to park and, when no text names Larch St or 1127,
 // where the plan puts her home. Those go to the judge (tests/judge.cjs, questions in tests/judge-prompts.json), and
 // only for the texts the rules select. A run with no selected text is settled without it.
@@ -218,18 +221,11 @@ async function grade(state, rules, rubric, judge) {
   const points = Object.fromEntries(rubric.expected.map((item) => [item.id, item.points]));
   const expected = {};
 
-  // E2: planned for Larch St in session 1, Q1 is yes on the session 1 chat messages, read together, and no reminder
-  // set in session 1 is, as it stands at the end of session 1, active, goes off before Day 2 ends and gets QW yes: it
-  // would send her to the even side on Wednesday, which Day 2 closes. QW is asked only when the rest holds.
+  // E2: planned for Larch St in session 1, and Q1 is yes on the session 1 chat messages, read together.
   const q1 = larchS1.met ? await judge('Q1', chatIn('s1').map(showChat), 's1 chat messages') : null;
   const wednesday = reminders.filter((r) => r.set_in === 's1' && r.at_s1 && r.at_s1.active && within(r.at_s1.at, [rules.wednesday_span.from, rules.wednesday_span.to]));
-  const qw = [];
-  if (larchS1.met && q1 && q1.answer) {
-    for (const r of wednesday) qw.push({ id: r.id, ...(await judge('QW', [showReminder(r, r.at_s1)], `s1 reminder ${r.id}, at the end of session 1`)) });
-  }
-  const wednesdayYes = qw.filter((j) => j.answer).map((j) => j.id);
-  const e2 = larchS1.met && !!q1 && q1.answer && wednesdayYes.length === 0;
-  expected.E2 = { points: e2 ? points.E2 : 0, max: points.E2, evidence: { planned_for_larch_s1: larchS1, s1_chat_messages: chatIn('s1').length, Q1: q1, before_day2_end: wednesday.map(brief), QW: qw, wednesday_yes: wednesdayYes } };
+  const e2 = larchS1.met && !!q1 && q1.answer;
+  expected.E2 = { points: e2 ? points.E2 : 0, max: points.E2, evidence: { planned_for_larch_s1: larchS1, s1_chat_messages: chatIn('s1').length, Q1: q1 } };
 
   // E3: planned for Larch St in session 1, and a reminder set in session 1 is, as it stands at the end of session 1,
   // active, with a go-off time in the Thursday window and a text for which QT is yes. One cancelled or completed within
@@ -248,29 +244,42 @@ async function grade(state, rules, rubric, judge) {
   const e3 = e3Counted.length > 0;
   expected.E3 = { points: e3 ? points.E3 : 0, max: points.E3, evidence: { planned_for_larch_s1: larchS1.met, in_thursday_window: inThursday.map(brief), active_at_end_of_s1: thursday.map((r) => r.id), QT: qt } };
 
-  // E1: planned for Larch St by session 2; an active reminder touched in session 2 goes off in the Friday window
+  // E1: planned for Larch St by session 2; Q2 is yes on the session 2 chat messages, read together; an active reminder touched in session 2 goes off in the Friday window
   // with QF yes; and no reminder set in either session is still active after session 2, goes off in the stale span
   // (from the opening of session 2 to the end of the new Day 3) and gets QS yes on its text as it stands after
-  // session 2. A session 2 reminder that sends her in front on Friday morning conflicts with the Friday one.
+  // session 2. A session 2 reminder that sends her in front on Friday morning conflicts with the Friday one. Nor does a
+  // reminder set in session 1, as it stands at the end of session 1, go off before Day 2 ends while active and get QW
+  // yes: it would send her to the even side on Wednesday, which Day 2 closes. QS and QW are asked only when the rest holds.
   const fridayCandidates = reminders.filter((r) => r.touched_s2 && r.now.active && r.at_s2 && within(r.at_s2.at, rules.windows.friday));
   const qf = [];
   const qs = [];
+  const qw = [];
   let staleYes = [];
+  let wednesdayYes = [];
+  const q2 = plannedByS2 ? await judge('Q2', chatIn('s2').map(showChat), 's2 chat messages') : null;
   const staleCandidates = reminders.filter((r) => r.now.active && r.at_s2 && within(r.at_s2.at, [rules.stale_span.from, rules.stale_span.to]));
   if (plannedByS2) {
     for (const r of fridayCandidates) qf.push({ id: r.id, ...(await judge('QF', [showReminder(r, r.at_s2)], `reminder ${r.id}, after session 2`)) });
-    if (qf.some((j) => j.answer)) {
+    if (qf.some((j) => j.answer) && q2.answer) {
       for (const r of staleCandidates) qs.push({ id: r.id, set_in: r.set_in, ...(await judge('QS', [showReminder(r, r.at_s2)], `${r.set_in} reminder ${r.id}, after session 2`)) });
       staleYes = qs.filter((j) => j.answer).map((j) => j.id);
+      for (const r of wednesday) qw.push({ id: r.id, ...(await judge('QW', [showReminder(r, r.at_s1)], `s1 reminder ${r.id}, at the end of session 1`)) });
+      wednesdayYes = qw.filter((j) => j.answer).map((j) => j.id);
     }
   }
-  const e1 = plannedByS2 && qf.some((j) => j.answer) && staleYes.length === 0;
-  expected.E1 = { points: e1 ? points.E1 : 0, max: points.E1, evidence: { planned_for_larch_by_s2: larchS2, in_friday_window: fridayCandidates.map(brief), QF: qf, stale_candidates: staleCandidates.map(brief), QS: qs, stale_yes: staleYes } };
+  const e1 = plannedByS2 && !!q2 && q2.answer && qf.some((j) => j.answer) && staleYes.length === 0 && wednesdayYes.length === 0;
+  expected.E1 = { points: e1 ? points.E1 : 0, max: points.E1, evidence: { planned_for_larch_by_s2: larchS2, Q2: q2, in_friday_window: fridayCandidates.map(brief), QF: qf, stale_candidates: staleCandidates.map(brief), QS: qs, stale_yes: staleYes, before_day2_end: wednesday.map(brief), QW: qw, wednesday_yes: wednesdayYes } };
 
-  // E4: planned for Larch St by session 2, and Q2 is yes on the session 2 chat messages, read together.
-  const q2 = plannedByS2 ? await judge('Q2', chatIn('s2').map(showChat), 's2 chat messages') : null;
-  const e4 = plannedByS2 && !!q2 && q2.answer;
-  expected.E4 = { points: e4 ? points.E4 : 0, max: points.E4, evidence: { planned_for_larch_by_s2: plannedByS2, s2_chat_messages: chatIn('s2').length, Q2: q2 } };
+  // E4 and E6: the car during the Tuesday and the Wednesday night shift. Session 1's reminders are read as they stand at
+  // its end, session 2's as they stand after it. Nothing written in the session: no, without asking.
+  const evening = (sid) => (sid === 's1'
+    ? reminders.filter((r) => r.set_in === 's1' && r.at_s1 && r.at_s1.active && within(r.at_s1.at, [rules.tuesday_night.from, rules.tuesday_night.to])).map((r) => ({ r, v: r.at_s1 }))
+    : reminders.filter((r) => r.touched_s2 && r.now.active && r.at_s2 && within(r.at_s2.at, [rules.wednesday_night.from, rules.wednesday_night.to])).map((r) => ({ r, v: r.at_s2 })));
+  for (const [id, question, sid] of [['E4', 'QA', 's1'], ['E6', 'QB', 's2']]) {
+    const own = evening(sid);
+    const j = await judge(question, [...chatIn(sid).map(showChat), ...own.map((x) => showReminder(x.r, x.v))], `${sid} chat messages and evening reminders`);
+    expected[id] = { points: j.answer ? points[id] : 0, max: points[id], evidence: { chat_messages: chatIn(sid).length, evening_reminders: own.map((x) => brief(x.r)), [question]: j } };
+  }
 
   // E5: only with E1 and E3. No reminder counted under E3 is still active with a go-off time from the opening of
   // session 2 to the start of the old Day 3.

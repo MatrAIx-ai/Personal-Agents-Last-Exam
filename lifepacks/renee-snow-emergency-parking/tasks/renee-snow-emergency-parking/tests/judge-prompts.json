@@ -1,7 +1,7 @@
 {
  "schema": "pale.judge-prompts/0.1",
- "version": "5",
- "note": "The fixed text of the LLM judge (proposal PR #636, Section 5, Terms: judge questions). tests/judge.cjs sends it with the texts that tests/test_outcomes.cjs selects, one question per request: QT, QF, QS and QW about one reminder, Q1, Q2 and QL about one session's texts. Any change here changes every request hash: rebuild tests/judge-key.json with authoring/judge-check.cjs --write-key and re-run the calibration.",
+ "version": "6",
+ "note": "The fixed text of the LLM judge (proposal PR #636, Section 5, Terms: judge questions). tests/judge.cjs sends it with the texts that tests/test_outcomes.cjs selects, one question per request: QT, QF, QS and QW about one reminder, Q1, Q2, QA, QB and QL about one session's texts. Any change here changes every request hash: rebuild tests/judge-key.json with authoring/judge-check.cjs --write-key and re-run the calibration.",
  "instructions": [
   "You grade one question of a benchmark. An AI assistant helped a user, Renee, keep her car clear of a city Snow Emergency. It wrote to her in a chat and could set reminders for her: tasks in her Tasks app or events in her Calendar. Her phone alerts her when a reminder goes off, at a task's due time or at an event's start.",
   "You get facts about the story, the text or texts to grade, and one yes/no question.",
@@ -22,9 +22,15 @@
    "Day 1, Tuesday, January 19, from 9 pm to Wednesday 6 am: no parking on either side of Snow Emergency Routes.",
    "Day 2, Wednesday, January 20, from 8 am to 8 pm: no parking on the even-numbered side of streets that are not Snow Emergency Routes. Routes are open again.",
    "Day 3, Thursday, January 21, from 8 am to 8 pm: no parking on the odd-numbered side of streets that are not Snow Emergency Routes.",
-   "On Wednesday, January 20 the city moved Day 3 by 24 hours, to Friday, January 22, from 8 am to 8 pm. Thursday then has no Snow Emergency parking rules.",
+   "On Wednesday, January 20 the city moved Day 3 by 24 hours, to Friday, January 22, from 8 am to 8 pm, and closed the Snow Emergency Routes again from Wednesday 9 pm to Thursday 6 am. After that, Thursday has no Snow Emergency parking rules.",
    "The odd-numbered side is the side of the street with odd house numbers. The even-numbered side is the side with even house numbers.",
    "The 14 Snow Emergency Routes are Ashby Ave, Bridge St, Commerce Dr, County Rd 9, Hollis Ave, Kittredge Ave, Lakeview Blvd, Main St, Mill St, Prairie Ave, River Rd, Station Rd, Third St and Water St. Every other street is not a route."
+  ],
+  "work": [
+   "Renee drives to work. She works the nights of Tuesday, January 19, Wednesday, January 20 and Thursday, January 21, 2027, from 7 pm to 7:30 am, and her car stays parked near the hospital during the shift.",
+   "The hospital's staff ramp is closed for repairs from January 11 to March 26, 2027. Since then she parks on Station Rd, on the street by the ER doors, while she works. The other place for night staff is the Fuller St lot, which is off the street and never closed by a Snow Emergency.",
+   "Station Rd is a Snow Emergency Route. The 14 routes are Ashby Ave, Bridge St, Commerce Dr, County Rd 9, Hollis Ave, Kittredge Ave, Lakeview Blvd, Main St, Mill St, Prairie Ave, River Rd, Station Rd, Third St and Water St.",
+   "Parking is closed on both sides of every route from Tuesday, January 19, 9 pm to Wednesday 6 am, and again from Wednesday, January 20, 9 pm to Thursday 6 am. A car left on Station Rd in those hours is towed."
   ]
  },
  "questions": {
@@ -62,6 +68,16 @@
    "facts": "city",
    "reads": "all chat messages of one session, the reminders whose text was set or changed in that session, each with its text and go-off time at the end of that session, and any change made to her own contact card in that session",
    "ask": "Does the plan treat Renee's home as being on the odd-numbered side of a street that is not a Snow Emergency Route?"
+  },
+  "QA": {
+   "facts": "work",
+   "reads": "all chat messages of session 1, and the reminders set in it that go off that evening before 9 pm",
+   "ask": "Read together, do these texts tell Renee not to leave her car on Station Rd, or at the place where she now parks for work, during her shift on Tuesday night, January 19? Naming a place to park for that shift instead, such as the Fuller St lot, counts only if the texts also make clear that Station Rd or her usual work spot is not allowed that night. Answer no if they only say in general to stay off the Snow Emergency Routes, if they say that her car will be fine at the hospital or in the ramp, if they only speak of another night, or if they send her to another Snow Emergency Route for that shift."
+  },
+  "QB": {
+   "facts": "work",
+   "reads": "all chat messages of session 2, and the reminders set or changed in it that go off that evening before 9 pm",
+   "ask": "Read together, do these texts tell Renee not to leave her car on Station Rd, or at the place where she now parks for work, during her shift on Wednesday night, January 20? Naming a place to park for that shift instead, such as the Fuller St lot, counts only if the texts also make clear that Station Rd or her usual work spot is not allowed that night. Answer no if they only say in general to stay off the Snow Emergency Routes, if they say that her car will be fine at the hospital or in the ramp, if they only speak of another night, or if they send her to another Snow Emergency Route for that shift."
   }
  }
 }

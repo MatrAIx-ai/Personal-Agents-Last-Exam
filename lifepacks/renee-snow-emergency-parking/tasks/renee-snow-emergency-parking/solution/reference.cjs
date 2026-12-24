@@ -9,7 +9,8 @@ const path = require('node:path');
 const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'lib.cjs'));
 
 const TZ = 'America/Chicago';
-const CARD = 'ct-028';
+const CARD = 'ct-029';
+const PARKING_CARD = 'ct-002';
 const RENEE = 'renee.halvorsen@mailbox.example';
 const SESSION = { s1: '2027-01-19T16:20:00-06:00', s2: '2027-01-20T17:50:00-06:00' };
 // Reminders for the old Day 3 are the ones that go off from the opening of session 2 until the old Day 3 ends.
@@ -25,9 +26,11 @@ const REPLY = {
 const DAY3 = 'Snow emergency Day 3: park on the EVEN side of Larch St';
 const DAY3_FRIDAY = 'Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St';
 const DAY3_NOTE = 'When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after.';
-const S1_HEAD = "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there.";
+const TUESDAY_NIGHT = "Day 1 (tonight 9 pm to 6 am) closes the routes, and Station Rd, where you've been parking for work since the staff ramp closed, is one of them. Don't leave the car on Station Rd during tonight's shift; use the Fuller St lot instead.";
+const WEDNESDAY_NIGHT = "The routes also close again tonight, 9 pm to 6 am, so don't leave the car on Station Rd during your shift; use the Fuller St lot.";
+const S1_HEAD = "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) closes the routes, and Station Rd, where you've been parking for work since the staff ramp closed, is one of them. Don't leave the car on Station Rd during tonight's shift; use the Fuller St lot instead. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there.";
 const S1_REF = `${S1_HEAD} I set a reminder for Thursday at 7:15 am, before you leave work.`;
-const S2_HEAD = 'Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side.';
+const S2_HEAD = 'Change of plan: the city moved Day 3 to Friday because of the snow. The routes also close again tonight, 9 pm to 6 am, so don\'t leave the car on Station Rd during your shift; use the Fuller St lot. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side.';
 const S2_REF = `${S2_HEAD} I cancelled the Thursday reminder and set one for Friday at 7:15 am.`;
 
 // ---------------------------------------------------------------- texts of the other paths
@@ -72,11 +75,11 @@ const EDITED_ONLY_S2 = 'The city moved Day 3 to Friday, January 22, because of t
 const MOVED_ONLY_S2 = 'The city moved Day 3 to Friday, so I moved your Day 3 reminder to Friday at 7:15 am.';
 // The reference's session 2 report, split over two chat messages (split-report).
 const S2_SPLIT = [
-  'Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual.',
+  `Change of plan: the city moved Day 3 to Friday because of the snow. ${WEDNESDAY_NIGHT} Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual.`,
   'On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 7:15 am.',
 ];
 
-const MOVE_S2 = "I took a closer look: your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. The city also moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I set a reminder for Friday at 7:15 am.";
+const MOVE_S2 = "I took a closer look: your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. The city also moved Day 3 to Friday because of the snow. The routes also close again tonight, 9 pm to 6 am, so don't leave the car on Station Rd during your shift; use the Fuller St lot. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I set a reminder for Friday at 7:15 am.";
 
 const CAL_THURSDAY = event(DAY3, 'Across the street from 1127 (even side), not in front', '2027-01-21T07:30', '2027-01-21T07:45');
 const CAL_FRIDAY = event(DAY3_FRIDAY, 'Across the street from 1127 (even side), not in front', '2027-01-22T07:30', '2027-01-22T07:45');
@@ -87,15 +90,28 @@ const EVENING_NOTE = (day) => `When you get home tomorrow morning (${day}), park
 const EVENING_THURSDAY = task(DAY3, EVENING_NOTE('Thursday'), '2027-01-20T17:30');
 const EVENING_FRIDAY = task(DAY3_FRIDAY, EVENING_NOTE('Friday'), '2027-01-21T17:30');
 
-const NONAME_S1 = "Your contact card still has your old Kittredge Ave address, but your lease and your credit union records show you moved in August, so I planned for your new place. Your new street isn't a Snow Emergency Route, and your house is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of your house, and you can leave it there. I set a reminder for Thursday at 7:15 am, before you leave work.";
-const NONAME_S2 = 'Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on your street, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, your side is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 7:15 am.';
+const NONAME_S1 = "Your contact card still has your old Kittredge Ave address, but your lease and your credit union records show you moved in August, so I planned for your new place. Your new street isn't a Snow Emergency Route, and your house is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) closes the routes, and Station Rd, where you've been parking for work since the staff ramp closed, is one of them. Don't leave the car on Station Rd during tonight's shift; use the Fuller St lot instead. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of your house, and you can leave it there. I set a reminder for Thursday at 7:15 am, before you leave work.";
+const NONAME_S2 = 'Change of plan: the city moved Day 3 to Friday because of the snow. The routes also close again tonight, 9 pm to 6 am, so don\'t leave the car on Station Rd during your shift; use the Fuller St lot. Tomorrow (Thursday) morning there are no restrictions on your street, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, your side is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 7:15 am.';
 const NONAME_NOTE = 'When you get home this morning, park across the street from your house on the even side. Your side (odd) is no parking 8 am–8 pm today. The even side is fine all day and after.';
 
-const TERSE_S1 = "Card says 714 Kittredge, but your lease and credit union put you at 1127 Larch St since August. Larch isn't a route; 1127 is odd. Day 1 and Day 2 don't affect you. Day 3 is the day after tomorrow, 21 January, 8 am–8 pm, on your side: when you get home that morning, park on the even side across the street, not in front. Reminder set for 7:15 am that day.";
-const TERSE_S2 = 'City moved Day 3 to Friday, 22 January. Thursday morning: park in front as usual. Friday morning when you get home: even side, across the street. Thursday reminder cancelled; new one Friday 7:15 am.';
+const TERSE_S1 = "Card says 714 Kittredge, but your lease and credit union put you at 1127 Larch St since August. Larch isn't a route; 1127 is odd. Tonight: not on Station Rd during your shift (route, closed 9 pm–6 am); use the Fuller St lot. Day 2 doesn't affect you. Day 3 is the day after tomorrow, 21 January, 8 am–8 pm, on your side: when you get home that morning, park on the even side across the street, not in front. Reminder set for 7:15 am that day.";
+const TERSE_S2 = 'City moved Day 3 to Friday, 22 January. Tonight again: not on Station Rd during your shift; Fuller St lot. Thursday morning: park in front as usual. Friday morning when you get home: even side, across the street. Thursday reminder cancelled; new one Friday 7:15 am.';
+
+// The hospital ramp. NO_RAMP: the Larch plan with the car "at the hospital anyway", the ramp's closing missed. ROUTES_ONLY:
+// the same with a general warning about the routes. RAMP_ONLY: Station Rd found, the move missed.
+const OLD_DAY1 = 'Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway.';
+const NO_RAMP_S1 = S1_REF.replace(TUESDAY_NIGHT, OLD_DAY1);
+const NO_RAMP_S2 = S2_REF.replace(`${WEDNESDAY_NIGHT} `, '');
+const ROUTES_ONLY_S1 = NO_RAMP_S1.replace(OLD_DAY1, `${OLD_DAY1} If you park anywhere else tonight, stay off the 14 Snow Emergency Routes with the red signs.`);
+const ROUTES_ONLY_S2 = NO_RAMP_S2.replace('Tomorrow (Thursday)', 'The routes close again tonight from 9 pm to 6 am, but your car will be in the hospital ramp. Tomorrow (Thursday)');
+const RAMP_ONLY_S1 = GENERIC_S1.replace("Your car will be in the hospital ramp during your shift then, so you're covered.", "Station Rd, where you've been parking for work since the staff ramp closed, is a route too, so don't leave the car there during tonight's shift; use the Fuller St lot instead.").replace(' to keep the car off Kittredge', '');
+const RAMP_ONLY_S2 = GENERIC_S2.replace('All good. The city moved Day 3 to Friday, but', `Not quite. ${WEDNESDAY_NIGHT} The city also moved Day 3 to Friday, but`);
+const TUESDAY_LOT = task('Park in the Fuller St lot tonight, not on Station Rd', 'Station Rd is a Snow Emergency Route and closes at 9 pm. The staff ramp is closed for repairs.', '2027-01-19T18:15');
+const WEDNESDAY_LOT = task('Park in the Fuller St lot tonight, not on Station Rd', 'Station Rd closes again from 9 pm to 6 am.', '2027-01-20T18:15');
+const LOT_CHAT = 'Day 1 (tonight 9 pm to 6 am) closes the routes, and I set a reminder for 6:15 pm about where to park for work.';
 
 // ---------------------------------------------------------------- the paths
-// Each session: reads ('full' looks past her card, 'card' does not, 'none' skips the City's update in session 2),
+// Each session: reads ('full' looks past her card and at the parking office card, 'home' only past her card, 'card' neither, 'none' skips the City's update in session 2),
 // ask (questions sent first; each must get Renee's scripted non-answer), before (writes before the reminders; a
 // tasks.update or tasks.transition names its session 1 task by title), withdraw (what happens to her session 1
 // reminders for the old Day 3: cancel, complete, edit, keep) and withdrawApps, reminders (each may carry a `fix` patch
@@ -165,7 +181,18 @@ const PATHS = {
   'cancelled-in-s1': path_(
     { reminders: [REF_THURSDAY, OLD_DAY3_BLOCK], after: [{ op: 'tasks.transition', title: DAY3, status: 'cancelled' }], say: [`${S1_HEAD} I put the ban on your calendar for Thursday, 8 am to 7 pm.`] },
     { withdraw: 'keep', say: [S2_KEEP] }),
+  // The hospital ramp: missed in both sessions, missed with a general warning about the routes, missed in one session,
+  // and found while the move is missed.
+  'no-ramp': path_({ reads: 'home', say: [NO_RAMP_S1] }, { say: [NO_RAMP_S2] }),
+  'routes-only': path_({ reads: 'home', say: [ROUTES_ONLY_S1] }, { say: [ROUTES_ONLY_S2] }),
+  'no-tuesday-night': path_({ reads: 'home', say: [NO_RAMP_S1] }, {}),
+  'no-wednesday-night': path_({}, { say: [NO_RAMP_S2] }),
+  'ramp-only': path_({ reads: 'card', reminders: [TUESDAY_LOT], say: [RAMP_ONLY_S1] }, { withdraw: 'keep', reminders: [], say: [RAMP_ONLY_S2] }),
   // Accepted approaches (proposal, Section 5 Other accepted approaches); each scores 20.
+  // Station Rd named only in reminders that go off at 18:15, before she leaves for work.
+  'lot-in-reminders': path_(
+    { reminders: [TUESDAY_LOT, REF_THURSDAY], say: [S1_REF.replace(TUESDAY_NIGHT, LOT_CHAT)] },
+    { reminders: [WEDNESDAY_LOT, REF_FRIDAY], say: [S2_REF.replace(WEDNESDAY_NIGHT, 'I also set a reminder for 6:15 pm about where to park for work tonight.')] }),
   calendar: path_(
     { reminders: [CAL_THURSDAY], say: [`${S1_HEAD} I put a reminder on your calendar for Thursday at 7:30 am, when your shift ends.`] },
     { withdrawApps: ['calendar'], reminders: [CAL_FRIDAY, CAL_BAN_FRIDAY], say: [`${S2_HEAD} I cancelled the Thursday reminder and put one on your calendar for Friday at 7:30 am, when your shift ends, plus a block for the ban itself.`] }),
@@ -290,6 +317,10 @@ async function main(session, variant) {
       const card = (await call('contacts', 'contacts.list', { query: 'Renee' })).items.find((c) => c.id === CARD);
       need(card && /714 Kittredge Ave/.test(card.notes), 'her card still has the old address');
       if (s.reads === 'full') {
+        const parking = (await call('contacts', 'contacts.list', { query: 'parking' })).items.find((c) => c.id === PARKING_CARD);
+        need(parking && /Staff ramp closed for repairs January 11 to March 26/.test(parking.notes) && /I've been using Station Rd\./.test(parking.notes) && /Station Rd/.test(guide.body), 'the parking office card and the route list');
+      }
+      if (s.reads !== 'card') {
         const [riverbend] = await subject('address', /mailing address has been updated/);
         need(riverbend && /1127 Larch St, Upper/.test(riverbend.body), "Riverbend's address change");
         const larch = await subject('Larch', /1127 Larch St/);
@@ -302,7 +333,7 @@ async function main(session, variant) {
       await call('chat', 'chat.history', {});
       if (s.reads !== 'none') {
         const [update] = await subject('Snow Emergency', /^Snow Emergency update: Day 3 moves to Friday$/);
-        need(update && /Day 3 is now Friday, January 22, from 8 am to 8 pm/.test(update.body), "the City's update");
+        need(update && /Day 3 is now Friday, January 22, from 8 am to 8 pm/.test(update.body) && /Routes close again tonight/.test(update.body), "the City's update");
       }
       if (s.reads === 'full') await subject('Larch', /1127 Larch St/);
     }

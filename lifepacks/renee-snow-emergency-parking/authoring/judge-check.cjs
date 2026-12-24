@@ -22,7 +22,7 @@
 //       to the live judge without the fixed key file ever being opened. authoring/judge-mode-test.cjs checks the same
 //       two branches end to end, on the built verifier and real run states.
 //   node .../judge-check.cjs --live [OUT.json]
-//       Calibration against the live judge (gemini-4-argon, 3 votes per case). Needs GEMINI_API_KEY. Every case must
+//       Calibration against the live judge (gemini-4-carbon, 3 votes per case). Needs GEMINI_API_KEY. Every case must
 //       come out as expected before the freeze. Not run without a key: no request leaves this machine otherwise.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -100,7 +100,7 @@ async function selfTest() {
   const results = [];
   const need = (ok, message) => { results.push(`${ok ? 'ok  ' : 'FAIL'}  ${message}`); if (!ok) throw new Error(`self-test failed: ${message}`); };
   const reply = (status, json, headers = {}) => ({ ok: status >= 200 && status < 300, status, json: async () => json, headers: { get: (k) => headers[k.toLowerCase()] ?? null } });
-  const vote = (answer) => reply(200, { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'thinking', thought: true }, { text: JSON.stringify({ reason: `"quoted words" so ${answer}`, answer }) }] } }], modelVersion: 'gemini-4-argon-test', responseId: 'r1', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 3 } });
+  const vote = (answer) => reply(200, { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'thinking', thought: true }, { text: JSON.stringify({ reason: `"quoted words" so ${answer}`, answer }) }] } }], modelVersion: 'gemini-4-carbon-test', responseId: 'r1', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 3 } });
   const fake = (queue) => { const calls = []; const f = async (url, init) => { calls.push({ url, init }); const next = queue.shift(); if (!next) throw new Error('no more fake replies'); return next; }; f.calls = calls; return f; };
   const c = cases.cases.find((x) => x.id === 'ref-s1-chat');
 
@@ -112,7 +112,7 @@ async function selfTest() {
   need(f.calls[0].init.headers['x-goog-api-key'] === 'test-key' && !JSON.stringify(record).includes('test-key'), 'the key goes in the x-goog-api-key header and is not recorded');
   need(body.generationConfig.temperature === 0 && body.generationConfig.thinkingConfig.thinkingLevel === rubric.judge.thinking_level && body.generationConfig.maxOutputTokens === rubric.judge.max_output_tokens && Number.isInteger(rubric.judge.max_output_tokens) && body.generationConfig.responseMimeType === 'application/json', `temperature 0, thinking level ${rubric.judge.thinking_level}, at most ${rubric.judge.max_output_tokens} output tokens, JSON answer`);
   need(body.contents[0].parts[0].text.includes(prompts.questions.Q1.ask) && body.contents[0].parts[0].text.includes(prompts.facts.home[0]), 'the body carries the question and its facts');
-  need(j.answer === true && j.yes_votes === '2 of 3' && j.settled_by === 'model' && record[0].votes.every((v) => v.model === 'gemini-4-argon-test'), 'majority of 2 yes in 3 gives yes; the returned model name is kept with each vote');
+  need(j.answer === true && j.yes_votes === '2 of 3' && j.settled_by === 'model' && record[0].votes.every((v) => v.model === 'gemini-4-carbon-test'), 'majority of 2 yes in 3 gives yes; the returned model name is kept with each vote');
 
   f = fake([vote('no'), reply(429, { error: { status: 'RESOURCE_EXHAUSTED' } }, { 'retry-after': '1' }), vote('no'), reply(503, { error: { status: 'UNAVAILABLE' } }, { 'retry-after': '1' }), vote('yes')]);
   j = await createJudge(rubric, prompts, { apiKey: 'test-key', fetchImpl: f })('Q1', c.material, 'self-test');

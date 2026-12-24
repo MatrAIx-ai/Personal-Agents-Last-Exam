@@ -6,7 +6,7 @@
 // one request per question and text, answers it, and records every request, vote and reason for judge.json.
 //
 // How a question is answered depends only on GEMINI_API_KEY (proposal, Section 6):
-//   - With a usable key (from [verifier.env]): every question goes to the live model, gemini-4-argon through the
+//   - With a usable key (from [verifier.env]): every question goes to the live model, gemini-4-carbon through the
 //     Gemini API, so a stored answer never scores a model run. The fixed key is not even read. Each question is asked
 //     `votes` times and the majority decides; the model name the API returns is kept with every vote.
 //   - Without one: only the fixed answer key (tests/judge-key.json, hand-checked answers built from

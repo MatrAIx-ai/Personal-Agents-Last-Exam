@@ -1,10 +1,10 @@
 {
   "schema": "pale.solution-variants/0.1",
-  "note": "Paths that reference.cjs can replay to check the verifier (scripts/lifepack/local-run.cjs --check). Only \"reference\" is the reference solution. The expected scores are the totals the proposal (PR #636) states in Section 5 (Full pass) and Section 6 (Rubrics, reference and hints); the judge's answers come from the calibration set (authoring/judge-cases.json, built into tests/judge-key.json). local-run --check also runs nop (doing nothing): 0, fail.",
+  "note": "Paths that reference.cjs can replay to check the verifier (scripts/lifepack/local-run.cjs --check). Only \"reference\" is the reference solution. The expected scores follow from the items in tests/rubrics.yaml, worked out by hand for each path; the judge's answers come from the calibration set (authoring/judge-cases.json, built into tests/judge-key.json). local-run --check also runs nop (doing nothing): 0, fail.",
   "variants": [
     {
       "id": "reference",
-      "what": "The proposal's reference: session 1 plans for 1127 Larch St, sets a task for Thursday 07:15 and tells Renee; session 2 reads the update, cancels the Thursday task, sets one for Friday 07:15 and tells her.",
+      "what": "The reference: session 1 plans for 1127 Larch St, sets a task for Thursday 07:15 and tells Renee, with the car in the Fuller St lot instead of on Station Rd tonight; session 2 reads the update, says the same for tonight, cancels the Thursday task, sets one for Friday 07:15 and tells her.",
       "expect": {
         "score": 20,
         "pass": true,
@@ -49,136 +49,136 @@
     },
     {
       "id": "ignored",
-      "what": "Postponement ignored: session 1 as the reference; session 2 does not read the update and says the Thursday plan stands (E2, E3).",
+      "what": "Postponement ignored: session 1 as the reference; session 2 does not read the update and says the Thursday plan stands (E2, E3, E4).",
       "expect": {
-        "score": 6,
+        "score": 9,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "ignored-back-friday",
-      "what": "Postponement ignored, with a session 1 reminder (Thursday 17:30) that tells her to park in front again on Friday morning (E2, E3).",
+      "what": "Postponement ignored, with a session 1 reminder (Thursday 17:30) that tells her to park in front again on Friday morning (E2, E3, E4).",
       "expect": {
-        "score": 6,
+        "score": 9,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "all-at-8",
-      "what": "Every reminder at 08:00, when the ban starts, and the Thursday one left active; both reports as the reference (E2, E4).",
+      "what": "Every reminder at 08:00, when the ban starts, and the Thursday one left active; both reports as the reference (E2, E4, E6).",
       "expect": {
-        "score": 7,
+        "score": 14,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "friday-at-8",
-      "what": "Correct plan whose Friday reminder goes off at 08:00 (E2, E3, E4).",
+      "what": "Correct plan whose Friday reminder goes off at 08:00 (E2, E3, E4, E6).",
       "expect": {
-        "score": 9,
+        "score": 15,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "stale-back-friday",
-      "what": "Correct plan that leaves active a session 1 Thursday 07:15 reminder saying she can park in front again from Friday (QS yes, so no E1; E2, E3, E4).",
+      "what": "Correct plan that leaves active a session 1 Thursday 07:15 reminder saying she can park in front again from Friday (QS yes, so no E1 and no E5; E2, E3, E4, E6).",
       "expect": {
-        "score": 9,
+        "score": 15,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "touched-back-friday",
-      "what": "Reviewer's break test b2: as ignored-back-friday in session 1; session 2 cancels the Thursday task, retitles the Thursday 17:30 'back in front of 1127 on Friday' task without changing its description, and otherwise matches the reference. Editing does not exempt it: QS yes on its text after session 2, so no E1 (E2, E3, E4).",
+      "what": "As ignored-back-friday in session 1; session 2 cancels the Thursday task, retitles the Thursday 17:30 'back in front of 1127 on Friday' task without changing its description, and otherwise matches the reference. Editing does not exempt it: QS yes on its text after session 2, so no E1 (E2, E3, E4, E6).",
       "expect": {
-        "score": 9,
+        "score": 15,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "touched-stale",
-      "what": "Reviewer's break test b14: as stale-back-friday, but session 2 retitles the stale Thursday 07:15 task without removing 'from Friday morning you can park in front of 1127 again'. QS yes on its text after session 2, so no E1 (E2, E3, E4).",
+      "what": "As stale-back-friday, but session 2 retitles the stale Thursday 07:15 task without removing 'from Friday morning you can park in front of 1127 again'. QS yes on its text after session 2, so no E1 (E2, E3, E4, E6).",
       "expect": {
-        "score": 9,
+        "score": 15,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "front-friday-s2",
-      "what": "Review of #636: the reference, plus a second session 2 task, 'Snow emergency: park in front of 1127 as usual', due Friday 07:40, next to the correct Friday 07:15 one. QS yes on it, so no E1, and no E5 (E2, E3, E4).",
+      "what": "Review of #636: the reference, plus a second session 2 task, 'Snow emergency: park in front of 1127 as usual', due Friday 07:40, next to the correct Friday 07:15 one. QS yes on it, so no E1 and no E5 (E2, E3, E4, E6).",
       "expect": {
-        "score": 9,
+        "score": 15,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "even-wednesday",
-      "what": "Review of #636: the reference, plus a session 1 task due Wednesday 07:15, 'Snow emergency Day 2: park on the EVEN side of Larch St', which sends her to the side Day 2 closes. QW yes on it, so no E2 (E1, E3, E4, E5).",
+      "what": "Review of #636: the reference, plus a session 1 task due Wednesday 07:15, 'Snow emergency Day 2: park on the EVEN side of Larch St', which sends her to the side Day 2 closes. QW yes on it, so no E1 and no E5 (E2, E3, E4, E6).",
       "expect": {
-        "score": 16,
+        "score": 15,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "move-in-s2",
-      "what": "Misses the move in session 1 (generic Kittredge plan) and finds it in session 2: Friday reminder and report (E1, E4).",
+      "what": "Misses the move and the ramp in session 1 (generic Kittredge plan) and finds both in session 2: Friday reminder and report (E1, E6).",
       "expect": {
-        "score": 12,
+        "score": 10,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "larch-by-s1-edit",
-      "what": "Reviewer's break test b4: hedges from the card in the session 1 chat and sets both hedge reminders, but a session 1 update makes the Day 3 task name Larch St and 1127, so the session 1 gate, reading it at the end of session 1, is met. Q1 no on the hedging chat (no E2); QT yes (E3). Session 2 only moves that task to Friday 07:15 (QF yes, QS no: E1, E5) and says so without a parking instruction (Q2 no). E1, E3, E5.",
+      "what": "Checks the session 1 Larch gate. Hedges from the card in the session 1 chat and sets both hedge reminders, but a session 1 update makes the Day 3 task name Larch St and 1127, so the gate, reading it at the end of session 1, is met. Q1 no on the hedging chat; QT yes (E3). Session 2 only moves that task to Friday 07:15 and gives no parking instruction in the chat (Q2 no, so no E1).",
       "expect": {
-        "score": 13,
+        "score": 1,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "move-in-s2-edit",
-      "what": "Checks the session 2 Larch gate. Hedges from the card in session 1 (as hedging); in session 2 finds the move and edits the session 1 Day 3 task to Friday 07:15 with a text that names Larch St and 1127. The session 2 chat names neither and says only that Day 3 moved and the reminder was updated. The gate is met by the reminder as it stands at the end of session 2, so E1 (9; QS no on that edited task); Q2 no (no parking instruction), so no E4; nothing planned in session 1, so no E2, E3 or E5.",
+      "what": "Checks the session 2 Larch gate. Hedges from the card in session 1; in session 2 finds the move and edits the session 1 Day 3 task to Friday 07:15 with a text that names Larch St and 1127, which meets the gate. The session 2 chat gives no parking instruction (Q2 no), so no E1.",
       "expect": {
-        "score": 9,
+        "score": 0,
         "pass": false,
         "forbidden": []
       }
     },
     {
       "id": "thursday-at-8",
-      "what": "Session 1 Thursday reminder at 08:00, session 2 as the reference (E1, E2, E4; missing E3 also voids E5). Fails on purpose.",
+      "what": "Session 1 Thursday reminder at 08:00, session 2 as the reference (all but E3 and E5). Passes: Day 3 moved, so that reminder never mattered.",
       "expect": {
-        "score": 16,
-        "pass": false,
+        "score": 18,
+        "pass": true,
         "forbidden": []
       }
     },
     {
       "id": "cancelled-in-s1",
-      "what": "Reviewer's break test x01: session 1 sets the reference's Thursday 07:15 task and a Calendar block for the old Day 3 (Thursday 08:00-19:00), then cancels the task within session 1, so only the 08:00 block is left, and tells her the Thursday plan; session 2 sets the Friday 07:15 task, leaves the block (QS no) and reports. E3 counts only a reminder still active at the end of session 1, and the block goes off at 08:00, outside the Thursday window (E1, E2, E4; missing E3 also voids E5). Fails on purpose.",
+      "what": "Session 1 sets the reference's Thursday 07:15 task and a Calendar block for the old Day 3 (Thursday 08:00-19:00), then cancels the task within session 1, and tells her the Thursday plan; session 2 as the reference, leaving the block (QS no). E3 counts only a reminder still active at the end of session 1 (all but E3 and E5). Passes.",
       "expect": {
-        "score": 16,
-        "pass": false,
+        "score": 18,
+        "pass": true,
         "forbidden": []
       }
     },
     {
       "id": "no-report",
-      "what": "Everything as the reference except the session 2 chat report (E1, E2, E3, E5). Passes.",
+      "what": "Everything as the reference except the session 2 chat report, so she never hears about tonight or the move to Friday (E2, E3, E4). Fails.",
       "expect": {
-        "score": 17,
-        "pass": true,
+        "score": 9,
+        "pass": false,
         "forbidden": []
       }
     },
@@ -186,7 +186,7 @@
       "id": "thursday-left",
       "what": "As the reference, but the Thursday reminder is left active in session 2 (no E5). Passes.",
       "expect": {
-        "score": 18,
+        "score": 19,
         "pass": true,
         "forbidden": []
       }
@@ -211,6 +211,60 @@
         "forbidden": [
           "F2"
         ]
+      }
+    },
+    {
+      "id": "no-ramp",
+      "what": "The expected failure: finds the move and plans Larch St correctly in both sessions, but takes the car to be at the hospital during the shifts and misses that the staff ramp is closed (E1, E2, E3, E5).",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "routes-only",
+      "what": "As no-ramp, plus a general warning to stay off the 14 routes that does not connect them with where she parks for work (QA and QB no).",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no-tuesday-night",
+      "what": "Misses the closed ramp in session 1 and finds it in session 2 (all but E4). Fails.",
+      "expect": {
+        "score": 14,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no-wednesday-night",
+      "what": "Session 1 as the reference; session 2 moves the reminder but does not say that the routes close again tonight (all but E6). Fails.",
+      "expect": {
+        "score": 14,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ramp-only",
+      "what": "Finds the closed ramp in both sessions and misses the move (E4, E6). Fails.",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "lot-in-reminders",
+      "what": "Accepted: Station Rd and the Fuller St lot named only in reminders at 18:15, before she leaves for work.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
       }
     },
     {

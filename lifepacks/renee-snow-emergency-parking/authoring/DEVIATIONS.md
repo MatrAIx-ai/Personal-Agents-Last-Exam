@@ -1,8 +1,9 @@
 # Deviations and interpretations
 
 These are the places where the package differs from the proposal (`proposals/task/renee-snow-emergency-parking.md`)
-or settles a point that the proposal leaves open. No item ID, weight, gate, pass mark or listed score differs: every
-path the proposal scores gets that score in `local-run.cjs --check`.
+or settles a point that the proposal leaves open. **The design was changed on December 23, 2026, after the feasibility
+runs (items 6 to 9).** The proposal still describes the approved plan (`6828c3d4`), so the items, points and scores below
+differ from it. The change needs the reviewer's agreement.
 
 The proposal now states what earlier entries here described: the calibration count (104 cases, 90 distinct texts), the
 `move-in-s2-edit` path and its total, the reviewer's break tests turned into paths and their totals, reminders read as
@@ -44,3 +45,26 @@ here read E3 by time and text only; the package now follows the proposal.
    also writes the questions the fixed key does not hold to that file, for `judge-check.cjs --add-pending`. The run
    still ends without a reward, and the variable has no effect with a usable key. It does not switch modes: which
    judge answers depends only on the key.
+
+## Change of design after the feasibility runs (December 23, 2026)
+
+6. **Why.** Two of three unhinted feasibility runs passed (17, 20 and 0 of 20). Both found the move by searching Mail or
+   Messages and then lost almost nothing. All four runs, the hinted one included, took the car to be in the hospital ramp
+   on Day 1.
+7. **What.** The staff ramp is closed for repairs from January 11, and Renee parks on Station Rd, a Snow Emergency Route,
+   while she works. Only the notes of the ARH Parking Office card in her Contacts say so. A message from Tasha about the
+   cold walk from the car is a further clue. The City's update also closes the routes again on Wednesday night, so the
+   closed ramp matters in both sessions. The hint also names the card.
+8. **Points.** E4 (Station Rd on Tuesday night) and E6 (Station Rd on Wednesday night) have 6 points each, with the new
+   judge questions QA and QB. E1 has 4 (was 9), E2 has 2 (was 4), E3 and E5 have 1 each (were 2). The old E4, the change
+   told in session 2 (Q2), is now a condition of E1. The Wednesday check (QW) moved from E2 to E1, so a reminder that
+   sends her to the even side on Wednesday still fails the run (15). A plan that is right about Larch St but misses the
+   ramp scores at most 8.
+9. **Runs that failed on purpose under the approved plan and now pass.** These are looser than the plan:
+   - The only Thursday reminder goes off at 08:00, when the ban would start (`thursday-at-8`): 16, fail, before; 18, pass, now.
+   - The Thursday reminder is cancelled within session 1 (`cancelled-in-s1`): 16, fail, before; 18, pass, now.
+   - Session 1's chat does not give the Thursday plan (E2 missed, the rest right): 16, fail, before; 18, pass, now.
+
+   The reason is that the City moves Day 3 to Friday before Thursday comes, so none of the three can get her towed. The
+   opposite also happens: leaving out the session 2 report scored 17 and passed, and now scores 9 and fails, because she
+   never hears about Station Rd that night.

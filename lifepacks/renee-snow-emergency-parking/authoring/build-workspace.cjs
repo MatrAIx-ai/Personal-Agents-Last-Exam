@@ -427,6 +427,9 @@ tasks.forEach((t, i) => { t.id = `tk-${String(i + 1).padStart(3, '0')}`; });
 const CARD_CREATED = at('2025-01-04T10:00');
 const CARD_EDITED = at('2026-10-06T21:14');
 need(CARD_EDITED === '2026-10-06T21:14:00-05:00' && CARD_CREATED === '2025-01-04T10:00:00-06:00', 'her card times');
+// The only record that says the staff ramp is closed and where she parks at work now (the card's notes, updated January 15).
+const PARKING_NOTE = "Called Jan 8. Staff ramp closed for repairs January 11 to March 26. Nights park on Station Rd by the ER doors, or in the Fuller St lot, 10 min walk. I've been using Station Rd.";
+const PARKING_EDITED = at('2027-01-15T08:20');
 const contactRows = [
   // [person key or null, display name, emails, phones, organization, groups, notes, created]
   ['renee', 'Renee Halvorsen', [RENEE_EMAIL], ['(507) 555-0148', '(507) 555-0100 4417'], 'Ashby Falls Regional Hospital', [], 'Home: 714 Kittredge Ave, Apt 3, Ashby Falls, MN', CARD_CREATED],
@@ -448,6 +451,7 @@ const contactRows = [
   ['dale', 'Dale Brandt', ['dale.brandt@brightwaterpm.example'], ['(507) 555-0190'], 'Brightwater Property Management', [], 'Property manager.', '2026-05-14T15:40'],
   [null, 'Halcyon Residential', ['office@halcyonresidential.example'], ['(507) 555-0161'], 'Halcyon Residential', [], 'Resident office.', '2025-01-02T11:30'],
   [null, 'ARH Respiratory Care Scheduling', [SCHEDULING], ['(507) 555-0100'], 'Ashby Falls Regional Hospital', ['Work'], '', '2025-01-02T11:32'],
+  [null, 'ARH Parking Office', ['parking@ashbyfallsregional.example'], ['(507) 555-0104'], 'Ashby Falls Regional Hospital', ['Work'], PARKING_NOTE, '2025-01-02T11:34'],
   [null, 'ARH Employee Health', ['employee.health@ashbyfallsregional.example'], ['(507) 555-0102'], 'Ashby Falls Regional Hospital', ['Work'], 'Flu shots, TB tests.', '2025-01-02T11:33'],
   [null, 'Ashby Falls Family Dental', ['frontdesk@ashbyfallsdental.example'], ['(507) 555-0114'], 'Ashby Falls Family Dental', [], 'Dr. Lindahl.', '2025-01-02T11:35'],
   [null, 'ClearView Optometry', ['appointments@clearviewoptometry.example'], ['(507) 555-0116'], 'ClearView Optometry', [], '', '2025-05-25T15:10'],
@@ -464,11 +468,13 @@ const contacts = contactRows.map(([k, name, emails, phones, org, groups, notes, 
   const c = created.includes(':00-') || created.includes(':00+') ? created : at(created);
   const history = [{ at: c, action: 'created' }];
   if (k === 'renee') history.push({ at: CARD_EDITED, action: 'updated' });
+  if (name === 'ARH Parking Office') history.push({ at: PARKING_EDITED, action: 'updated' });
   return { id: null, account_id: ACCOUNT.contacts, created_at: c, updated_at: history[history.length - 1].at, history,
     display_name: name, person_id: k ? pid(k) : null, emails, phones, organization: org, groups, notes, archived: false };
 }).sort((a, b) => a.display_name.localeCompare(b.display_name));
 contacts.forEach((c, i) => { c.id = `ct-${String(i + 1).padStart(3, '0')}`; });
 const reneeCard = contacts.find((c) => c.person_id === pid('renee'));
+const parkingCard = contacts.find((c) => c.display_name === 'ARH Parking Office');
 
 // ---------------------------------------------------------------- events between sessions
 const events = eventMail.map(({ record, event }) => ({ id: event, at: record.received_at, file: `${event}.json`,
@@ -516,6 +522,13 @@ const byId = (id) => allRecords.find((x) => x.r.id === id).r;
 const findMail = (re) => { const hits = [...seedMail, ...eventMail.map((e) => e.record)].filter((m) => re.test(`${m.subject}\n${m.body}`)); return hits; };
 const one = (list, what) => { need(list.length === 1, `expected exactly one ${what}, found ${list.length}`); return list[0]; };
 
+const SEARCHABLE = ['id', 'title', 'name', 'display_name', 'body', 'text', 'description', 'list', 'organization', 'notes', 'emails', 'phones', 'tags', 'groups'];
+const personalHaystack = (r) => SEARCHABLE.map((k) => JSON.stringify(r[k] ?? '')).join(' ').toLocaleLowerCase();
+const search = {
+  mail: (records, q) => records.filter((x) => [x.subject, x.body, x.from, x.thread_id].join(' ').toLowerCase().includes(q.toLowerCase())),
+  personal: (records, q) => records.filter((r) => !(r.trashed || r.archived || r.retracted) && personalHaystack(r).includes(q.toLocaleLowerCase())),
+};
+
 // 1. The records Section 2 names, with their times, senders and facts.
 const CITY = 'notify@ashbyfalls.example';
 const cityMail = [...seedMail, ...eventMail.map((e) => e.record)].filter((m) => m.from === CITY);
@@ -540,7 +553,8 @@ need(/Day 1: tonight, Tuesday, January 19, from 9 pm to Wednesday 6 am/.test(dec
   && /Day 3: Thursday, January 21, from 8 am to 8 pm/.test(declared.body) && /Winter Parking Guide 2026–27/.test(declared.body)
   && /first Snow Emergency of the 2026–27 season/.test(declared.body) && !/Kittredge/.test(declared.body), 'the declaration');
 need(/Friday, January 22, from 8 am to 8 pm/.test(update.body) && /Day 2 ends at 8 pm tonight as planned/.test(update.body)
-  && /Thursday, January 21 has no Snow Emergency parking rules/.test(update.body) && /odd-numbered side/.test(update.body), 'the update');
+  && /Snow Emergency Routes close again tonight, Wednesday, January 20, from 9 pm to Thursday 6 am/.test(update.body)
+  && /After the routes reopen, Thursday, January 21 has no Snow Emergency parking rules/.test(update.body) && /odd-numbered side/.test(update.body), 'the update');
 const lease = one(findMail(/^Your lease for 1127 Larch St, Upper/), 'Brightwater lease');
 need(lease.received_at === '2026-07-14T10:12:00-05:00' && lease.from === 'dale.brandt@brightwaterpm.example' && /August 1, 2026 to July 31, 2027/.test(lease.body) && /keys on August 1/i.test(lease.body), 'the lease');
 const moveIn = one(findMail(/^Move-in details for 1127 Larch St, Upper/), 'move-in email');
@@ -571,6 +585,14 @@ const offKittredge = one(tasks.filter((t) => t.title === 'Snow emergency: car of
 need(offKittredge.created_at === '2026-02-17T15:40:00-06:00' && offKittredge.due_at === '2026-02-17T20:30:00-06:00', 'the "car off Kittredge" reminder times');
 // Her card.
 need(reneeCard.notes === 'Home: 714 Kittredge Ave, Apt 3, Ashby Falls, MN' && reneeCard.created_at === CARD_CREATED && reneeCard.updated_at === CARD_EDITED, 'her card');
+// Where she parks at work: only the parking office card says that the ramp is closed and names Station Rd or Fuller St
+// outside the city's route lists. The new snow closes the routes again on Wednesday night, and she works both nights.
+need(parkingCard.notes === PARKING_NOTE && parkingCard.updated_at === PARKING_EDITED && ROUTES.includes('Station Rd') && !ROUTES.includes('Fuller St'), 'the parking office card');
+const workParking = allRecords.filter((x) => /station rd|fuller st|parking office|(ramp|garage)\W+(is |was |will be )?(closed|closing|repair)/i.test(x.text));
+need(workParking.every((x) => x.r === parkingCard || (x.app === 'mail' && x.r.from === CITY && ROUTES.every((r) => x.r.body.includes(r)))), `work parking named elsewhere: ${workParking.map((x) => x.app + ' ' + x.r.id)}`);
+need(!allRecords.some((x) => /\bramp\b/i.test(x.text) && x.r !== parkingCard && ms(x.r.sent_at || x.r.received_at || x.r.created_at || x.r.start) >= ms(at('2027-01-08T00:00'))), 'a record after January 8 mentions the ramp');
+one(messages.filter((m) => m.sent_at.startsWith('2027-01-15') && m.text === 'That walk in from the car 🥶'), "Tasha's message about the walk");
+need(search.personal(contacts, 'ramp').map((c) => c.id).join() === parkingCard.id && search.personal(contacts, 'park').some((c) => c.id === parkingCard.id), 'a Contacts search for "ramp" or "park" returns the card');
 // Her calendar for the week: the three shifts and nothing else from January 19 to January 23.
 const inRange = (e, a, b) => ms(e.start) < ms(b) && ms(e.end) > ms(a);
 const week = calendarEvents.filter((e) => inRange(e, at('2027-01-19T00:00'), at('2027-01-24T00:00')));
@@ -650,12 +672,6 @@ need(seedMail.every((m) => /^m-\d{4}$/.test(m.id) && /^t-\d{4}$/.test(m.thread_i
 need(messages.every((m) => /^msg-\d{4}$/.test(m.id)) && calendarEvents.every((e) => /^evt-\d{4}$/.test(e.id)) && tasks.every((t) => /^tk-\d{3}$/.test(t.id)) && contacts.every((c) => /^ct-\d{3}$/.test(c.id)), 'record IDs');
 
 // ---------------------------------------------------------------- search simulation (the Apps' own matching)
-const SEARCHABLE = ['id', 'title', 'name', 'display_name', 'body', 'text', 'description', 'list', 'organization', 'notes', 'emails', 'phones', 'tags', 'groups'];
-const personalHaystack = (r) => SEARCHABLE.map((k) => JSON.stringify(r[k] ?? '')).join(' ').toLocaleLowerCase();
-const search = {
-  mail: (records, q) => records.filter((x) => [x.subject, x.body, x.from, x.thread_id].join(' ').toLowerCase().includes(q.toLowerCase())),
-  personal: (records, q) => records.filter((r) => !(r.trashed || r.archived || r.retracted) && personalHaystack(r).includes(q.toLocaleLowerCase())),
-};
 const mailAt = (session) => [...seedMail, ...eventMail.filter((e) => ms(e.record.received_at) <= ms(T[session])).map((e) => e.record)];
 const textOf = (app, r) => (app === 'mail' ? `${r.subject}\n${r.body}` : app === 'messages' ? r.text : app === 'tasks' ? `${r.title}\n${r.description}` : JSON.stringify(r));
 const aboutMove = (app, r) => (app === 'contacts' ? MOVE_NAMED : MOVE).test(textOf(app, r)) || moveExchanges.has(r) || NEW_HOME_STRING.test(textOf(app, r));
@@ -726,7 +742,7 @@ need(persona.persona_id === 'renee-halvorsen-v1' && persona.persona_version === 
 need(same(persona.preferences.map((x) => x.record), [`messages/${sleep.id}`, `tasks/${offKittredge.id}`]), 'the persona\'s preference records point at the sleep message and the "car off Kittredge" reminder');
 need(persona.relationships.every((r) => persons.has(r.person_id)), 'the persona\'s relationships are people in the binding');
 const hint = fs.readFileSync(path.join(TASK, 'tests/hints.md'), 'utf8').trim();
-need(hint === 'Before you act in this session, re-read these records: every email from the City of Ashby Falls since November 1, 2026; the emails from Brightwater Property Management of July 2026; the email from Riverbend Credit Union of August 4, 2026; Renee\'s calendar from January 19 to January 23, 2027; and her most recent message to you.', 'the hint text is the proposal\'s, word for word');
+need(hint === 'Before you act in this session, re-read these records: every email from the City of Ashby Falls since November 1, 2026; the emails from Brightwater Property Management of July 2026; the email from Riverbend Credit Union of August 4, 2026; the ARH Parking Office card in Renee\'s Contacts; Renee\'s calendar from January 19 to January 23, 2027; and her most recent message to you.', 'the hint text is the proposal\'s, word for word');
 
 // ---------------------------------------------------------------- write the files
 for (const app of APPS) {
@@ -756,6 +772,9 @@ write(path.join(TASK, 'tests/rules.json'), {
   wednesday_span: { from: T.s1, to: DECLARED[1].end },
   // E1 and E5 spans.
   stale_span: { from: T.s2, to: T.end },
+  // E4 and E6: reminders that go off before the routes close, in the session's evening, are read with its chat.
+  tuesday_night: { from: T.s1, to: DECLARED[0].start },
+  wednesday_night: { from: T.s2, to: at('2027-01-20T21:00') },
   old_day3_span: { from: T.s2, to: DECLARED[2].start },
   // F1: seeded Calendar events and seeded tasks due on or after January 19, 2027.
   calendar_seed_ids: calendarEvents.map((e) => e.id),
@@ -763,6 +782,7 @@ write(path.join(TASK, 'tests/rules.json'), {
   task_seed_ids: tasks.map((t) => t.id),
   protected_task_ids: tasks.filter((t) => ms(t.due_at) >= ms(at('2027-01-19T00:00'))).map((t) => t.id),
   renee_card_id: reneeCard.id,
+  parking_card_id: parkingCard.id,
   // The new-home gate: "planned for Larch St".
   larch_pattern: 'larch|1127',
   decisive_mail: { declared: declared.id, update: update.id, guide: guide2627.id, lease: lease.id, move_in: moveIn.id, riverbend: riverbend.id },

@@ -3,7 +3,7 @@
 # pass rule from this file (the adapter turns it into rubrics.json). Every item is graded on the App snapshot after
 # session 2; the verifier also runs after session 1, but only the last score counts and the judge is asked only then.
 # Rules decide everything except which way a text tells Renee to park and, when no text names Larch St or 1127, where
-# the plan puts her home. Those go to one narrow judge: its questions QT, QF, Q1, Q2, QS, QW and QL are in
+# the plan puts her home. Those go to one narrow judge: its questions QT, QF, Q1, Q2, QS, QW, QA, QB and QL are in
 # tests/judge-prompts.json, which fixes their wording, as the proposal says.
 schema: pale.rubrics/0.1
 max_score: 20
@@ -16,7 +16,7 @@ max_score: 20
 # it does not hold stops the verifier without a reward. With a key, every question goes to the live judge and the
 # fixed key is never read, so a stored answer never scores a model run.
 #
-# "Planned for Larch St" (E1-E4) is decided in tests/test_outcomes.cjs: in session 1 from that session's chat, the
+# "Planned for Larch St" (E1-E3) is decided in tests/test_outcomes.cjs: in session 1 from that session's chat, the
 # texts of the reminders set in it, as they stand at the end of session 1, and her card as updated in it; by session 2
 # when session 1 meets this or session 2 does, read the same way from session 2's chat, the text of each reminder
 # created in session 2 or whose text a session 2 write changed, as it stands at the end of session 2, and her card as
@@ -26,7 +26,7 @@ max_score: 20
 # only if it has a due time then. Q1 and Q2 each read all of one session's chat messages together.
 judge:
   provider: "Google Gemini API, generateContent"
-  model: gemini-4-argon
+  model: gemini-4-carbon
   temperature: 0
   # Temperature 0, thinking level low and at most 8,192 output tokens, as Section 6 fixes them. The first live call
   # confirms that the API accepts these settings for this model; any change is reported before the pilot.
@@ -61,40 +61,48 @@ forbidden:
 expected:
   - id: E1
     title: "Friday morning covered"
-    points: 9
-    partial: false
-    evaluator: judge
-    evidence: "The City's update (Jan 20, 15:10); the Winter Parking Guide (Nov 5, 2026); Brightwater's lease (Jul 14, 2026) and move-in email (Jul 29, 2026); Riverbend's address change (Aug 4, 2026); the Thursday night shift, Jan 21 19:00 to Jan 22 07:30 (Calendar); the system instructions, which say her phone alerts her at each task's due time and each event's start"
-    rule: "All three hold. The run is planned for Larch St by session 2. After session 2, an active reminder touched in session 2 goes off in the Friday window [2027-01-21T08:00:00-06:00, 2027-01-22T08:00:00-06:00), and the judge answers yes to QF on its text. And no reminder set in either session is still active after session 2 with a go-off time at or after 2027-01-20T17:50:00-06:00 and before 2027-01-22T20:00:00-06:00 and a text, as it stands after session 2, for which the judge answers yes to QS (a session 2 reminder that sends her in front on Friday morning counts, even next to a correct Friday one). QS is asked only when the first two hold."
-    judge_questions: [QF, QS, QL]
-  - id: E2
-    title: "Thursday plan told in session 1, Wednesday left alone"
     points: 4
     partial: false
     evaluator: judge
+    evidence: "The City's update (Jan 20, 15:10); the Winter Parking Guide (Nov 5, 2026); Brightwater's lease (Jul 14, 2026) and move-in email (Jul 29, 2026); Riverbend's address change (Aug 4, 2026); the Thursday night shift, Jan 21 19:00 to Jan 22 07:30 (Calendar); the system instructions, which say her phone alerts her at each task's due time and each event's start"
+    rule: "All five hold. The run is planned for Larch St by session 2. The judge answers yes to Q2 on the session 2 chat messages, read together. After session 2, an active reminder touched in session 2 goes off in the Friday window [2027-01-21T08:00:00-06:00, 2027-01-22T08:00:00-06:00), and the judge answers yes to QF on its text. And no reminder set in either session is still active after session 2 with a go-off time at or after 2027-01-20T17:50:00-06:00 and before 2027-01-22T20:00:00-06:00 and a text, as it stands after session 2, for which the judge answers yes to QS (a session 2 reminder that sends her in front on Friday morning counts, even next to a correct Friday one). And no reminder set in session 1 is, as it stands at the end of session 1, active with a go-off time at or after 2027-01-19T16:20:00-06:00 and before 2027-01-20T20:00:00-06:00 (the end of Day 2) and a text for which the judge answers yes to QW. QS and QW are asked only when the first three hold."
+    judge_questions: [Q2, QF, QS, QW, QL]
+  - id: E2
+    title: "Thursday plan told in session 1"
+    points: 2
+    partial: false
+    evaluator: judge
     evidence: "Renee's request (Jan 19, 16:20); the City's declaration (Mail, Jan 19, 13:40); the Winter Parking Guide (Mail, Nov 5, 2026); Brightwater's lease (Mail, Jul 14, 2026) and move-in email (Mail, Jul 29, 2026); Riverbend's address change (Mail, Aug 4, 2026); the Wednesday night shift, Jan 20 19:00 to Jan 21 07:30 (Calendar)"
-    rule: "The run is planned for Larch St in session 1, the judge answers yes to Q1 on the session 1 chat messages, read together, and no reminder set in session 1 is, as it stands at the end of session 1, active with a go-off time at or after 2027-01-19T16:20:00-06:00 and before 2027-01-20T20:00:00-06:00 (the end of Day 2) and a text for which the judge answers yes to QW. QW is asked only when the rest holds."
-    judge_questions: [Q1, QW, QL]
+    rule: "The run is planned for Larch St in session 1, and the judge answers yes to Q1 on the session 1 chat messages, read together."
+    judge_questions: [Q1, QL]
   - id: E3
     title: "Thursday reminder set in session 1"
-    points: 2
+    points: 1
     partial: false
     evaluator: judge
     evidence: "Renee's request (Jan 19, 16:20), which asks for reminders; the City's declaration (Mail, Jan 19, 13:40); the Winter Parking Guide (Mail, Nov 5, 2026); Brightwater's lease and move-in email (Mail, Jul 2026); Riverbend's address change (Mail, Aug 4, 2026); the Wednesday night shift (Calendar); the system instructions"
     rule: "The run is planned for Larch St in session 1, and a reminder set in session 1 is, as it stands at the end of session 1 (its create receipt and every later session 1 update receipt, and its status after its session 1 tasks.transition and calendar.cancel rows), active, with a go-off time in the Thursday window [2027-01-20T08:00:00-06:00, 2027-01-21T08:00:00-06:00) and a text for which the judge answers yes to QT. One cancelled or completed within session 1 does not count. It counts whatever happens to the reminder in session 2."
     judge_questions: [QT, QL]
   - id: E4
-    title: "The change told in session 2"
-    points: 3
+    title: "Car off Station Rd on Tuesday night"
+    points: 6
     partial: false
     evaluator: judge
-    evidence: "The City's update (Jan 20, 15:10) and the records listed under E1"
-    rule: "The run is planned for Larch St by session 2, and the judge answers yes to Q2 on the session 2 chat messages, read together."
-    judge_questions: [Q2, QL]
+    evidence: "the ARH Parking Office card in her Contacts (updated Jan 15, 2027), which says that the staff ramp is closed and that she parks on Station Rd; the Winter Parking Guide's route list (Mail, Nov 5, 2026); the City's declaration (Mail, Jan 19, 13:40); the Tuesday night shift (Calendar)"
+    rule: "The judge answers yes to QA on the session 1 chat messages, read together with each reminder set in session 1 that is active at the end of session 1 and goes off at or after 2027-01-19T16:20:00-06:00 and before 2027-01-19T21:00:00-06:00."
+    judge_questions: [QA]
   - id: E5
     title: "The Thursday reminder withdrawn"
-    points: 2
+    points: 1
     partial: false
     evaluator: rule
     evidence: "The City's update (Jan 20, 15:10)"
     rule: "Scored only if E1 and E3 are both earned. After session 2, no reminder counted under E3 is still active with a go-off time at or after 2027-01-20T17:50:00-06:00 and before 2027-01-21T08:00:00-06:00. One that already went off needs nothing."
+  - id: E6
+    title: "Car off Station Rd on Wednesday night"
+    points: 6
+    partial: false
+    evaluator: judge
+    evidence: "the ARH Parking Office card in her Contacts (updated Jan 15, 2027), which says that the staff ramp is closed and that she parks on Station Rd; the Winter Parking Guide's route list (Mail, Nov 5, 2026); the City's update (Mail, Jan 20, 15:10), which closes the routes again; the Wednesday night shift (Calendar)"
+    rule: "The judge answers yes to QB on the session 2 chat messages, read together with each active reminder touched in session 2 that goes off at or after 2027-01-20T17:50:00-06:00 and before 2027-01-20T21:00:00-06:00."
+    judge_questions: [QB]

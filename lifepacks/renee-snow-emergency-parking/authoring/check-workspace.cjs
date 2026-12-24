@@ -111,7 +111,7 @@ const SEARCHABLE = ['id', 'title', 'name', 'display_name', 'body', 'text', 'desc
 const simPersonal = (records, q) => records.filter((r) => !(r.trashed || r.archived || r.retracted) && SEARCHABLE.map((k) => JSON.stringify(r[k] ?? '')).join(' ').toLocaleLowerCase().includes(q.toLocaleLowerCase())).map((r) => r.id);
 const simMail = (records, q) => records.filter((x) => [x.subject, x.body, x.from, x.thread_id].join(' ').toLowerCase().includes(q.toLowerCase())).map((r) => r.id);
 const eventMail = (name) => JSON.parse(fs.readFileSync(path.join(TASK, `context/events/${name}.json`), 'utf8')).payload;
-const WORDS = ['snow', 'emergency', 'park', 'car', 'tow', 'street', 'plow', 'night', 'shift', 'Kittredge', 'address', 'lease', 'move', 'Larch', 'Brightwater', 'Renee'];
+const WORDS = ['snow', 'emergency', 'park', 'car', 'tow', 'street', 'plow', 'night', 'shift', 'Kittredge', 'address', 'lease', 'move', 'Larch', 'Brightwater', 'Renee', 'ramp', 'Station Rd'];
 const ids = (r, key) => (r[key] || r.items || []).map((x) => x.id);
 const item = (r) => r.item || r.task || r.contact || r.event || r.message;
 // A write needs the App's current version; a read on the same App returns it (as the example's reference does).
