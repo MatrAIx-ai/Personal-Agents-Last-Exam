@@ -9,14 +9,14 @@ const appDir = path.resolve(__dirname, '..');
 const runtimeRoot = path.resolve(process.env.PALE_RUNTIME_ROOT || path.join(appDir, '../../runtime'));
 const { start } = require(path.join(runtimeRoot, 'web/server.cjs'));
 
-function makeRegistry() {
+function makeRegistry(initialTime = '2026-12-11T16:30:00-08:00') {
   const parentDir = path.dirname(appDir);
   const regPath = path.join(parentDir, '.questshelf-gui-test-' + process.pid + '-' + Date.now() + '.json');
   fs.writeFileSync(
     regPath,
     JSON.stringify({
       schema_version: 1,
-      initial_time: '2026-12-11T16:30:00-08:00',
+      initial_time: initialTime,
       apps: [{ app_id: 'questshelf', version: '1.0.0', path: path.basename(appDir) }],
     })
   );
@@ -119,5 +119,31 @@ test('the registry named in the README starts the Web GUI at the App clock', asy
   } finally {
     await host?.close();
     fs.rmSync(stateDir, { recursive: true, force: true });
+  }
+});
+
+test('the default seed also starts at the shared registry clock, with its poll still open', async () => {
+  // Infra starts every App on the time in the repository's apps.registry.json, before any task seed is loaded.
+  const shared = path.join(appDir, '../../apps.registry.json');
+  const sharedTime = fs.existsSync(shared)
+    ? JSON.parse(fs.readFileSync(shared, 'utf8')).initial_time
+    : '2026-11-18T09:00:00-08:00';
+  const appTime = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/clock.json'), 'utf8')).initial_time;
+  for (const time of [sharedTime, appTime]) {
+    const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'questshelf-shared-clock-'));
+    const registry = makeRegistry(time);
+    let host;
+    try {
+      host = await start({ app: 'questshelf', registry, stateDir, run: 'questshelf-shared-clock', profile: 'sandbox' });
+      assert.equal((await fetch(host.url + '/')).status, 200);
+      const { polls } = await host.client.call('questshelf.poll.list', {});
+      assert.equal(polls.length, 1);
+      assert.equal(polls[0].status, 'open');
+      assert.equal(polls[0].voting_expired, false);
+    } finally {
+      await host?.close();
+      fs.rmSync(registry, { force: true });
+      fs.rmSync(stateDir, { recursive: true, force: true });
+    }
   }
 });

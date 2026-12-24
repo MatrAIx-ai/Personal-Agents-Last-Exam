@@ -768,7 +768,7 @@ test('friend vote events cannot repeat a game or predate the poll', () => {
     event_id: 'ev-dup', at: '2026-12-11T17:00:00-08:00', operation: 'questshelf.poll.friend_vote',
     payload: { friend_id: 'friend-alex', poll_id: 'poll-friday-coop', selected_game_ids: ['game-split-fiction', 'game-split-fiction'] },
   }), /must not repeat a game/);
-  assert.throws(() => vote('2026-12-08T09:00:00-08:00', ['game-split-fiction']), /dated before the poll was created/);
+  assert.throws(() => vote('2026-11-18T08:00:00-08:00', ['game-split-fiction']), /dated before the poll was created/);
   const poll = app.call('questshelf.poll.list', {}).polls.find(p => p.poll_id === 'poll-friday-coop');
   assert.ok(!poll.votes.some(v => v.voter_id === 'friend-alex'), 'refused events record no vote');
 });
