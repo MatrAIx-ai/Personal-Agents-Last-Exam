@@ -2,6 +2,8 @@
 
 Review a plan for useful, reusable App behavior. Working implementation or completed Agent rollouts are not prerequisites at this stage. The repository's [contribution process](../../CONTRIBUTING.md#review-and-implementation) governs approval: a maintainer records the approved scope and commit; implementation continues in the same PR.
 
+Use the [submission evidence contract](../submission-evidence.md) to review planned GUI comparisons/sequences, real dependency demonstrations with business/MCP tests, and Environment data covering 2025-01-01 through 2026-12-31. Plan real November 2026 source data and synthetic completion where older website history is unavailable. Ask for sources, methods, coverage, outcomes and owners here; completed screenshots/data/reports follow implementation. The Task recommendation of 300 dates is not an Environment threshold. Record agreed additions to older approved scopes.
+
 ## Review baseline
 
 Read the proposal, PR body, comments, explicitly related tasks/environments and current template. Record exact revision and review scope. The public App/runtime is a reference profile, not permanently frozen infrastructure. Distinguish blocking dependencies, optional reuse and merely related work. See the [extension boundaries](../environment-architecture.md).
@@ -15,15 +17,19 @@ When proposals overlap, notify the author and link the existing work; suggest co
 | Entry points and callers | MCP/API/GUI modes, Agent business operations, Infra setup/history/reset/events | Keep privileged management separate. A reviewer console is not automatically an Agent CUA interface. |
 | State and lifecycle | App/account/run isolation; seed/history; commit evidence, retries, concurrency and reset/restore boundaries | Prevent duplicate effects, silent conflicts and irreproducible state. Snapshot alone does not promise restore. |
 | Events, time and messaging | Accepted events, business timeout effects, independent send/receive directions, relevant receiver-owned contracts | Tasks choose scenario content/timing; Apps define effects; Infra schedules and binds accounts. Mail is only one possible receiver. |
-| Data and media | IDs/references, formats/bytes/counts, collection/synthesis, provenance, licenses and missing-data behavior | A schema accepting a MIME string does not establish runtime support or usable original assets. |
+| Data and media | IDs/references, formats/bytes/counts, collection/synthesis, field-level privacy decisions, provenance, licenses and missing-data behavior | A schema accepting a MIME string does not establish runtime support or usable original assets. |
 | Dependencies and effort | Required versus optional services, owners, sequence, effort and resource costs; the package boundary: what runs from the App package alone and what needs the shared runtime or pinned Apps | Attribute platform dependencies correctly instead of calling them contributor defects. Require a reproducible package boundary: no undeclared dependencies, hard-coded paths into the repository, or access to another App's private implementation/state. Pinned shared runtime and declared public dependencies are allowed. |
 | Verifiability | Core success/error examples, expected state/receipt, business tests, public-runtime checks and human review | An independent reviewer needs observable acceptance criteria rather than a promised test count. |
+
+Review the [collection and privacy plan](../submission-evidence.md#public-facts-and-private-fields) by field. Preserve sourced public business facts where permitted, including small merchants and locations. Check plans for synthetic private records, public display names and screenshot redaction. Inspect completed evidence at implementation review.
 
 ## Integration expectations
 
 Authors should consult the [existing App contracts](../app-integrations.md) and reuse receiver business interfaces. They implement their own business, publish declarations and compatible messages; they do not implement a replacement personal inbox/calendar just to connect to it. A required receiver/channel that does not exist is an explicit dependency.
 
 For each planned connection, check the linked App/tool/receive-schema version, whether the dependency is required or optional, the direction and data/file formats, and the observable outcome in the receiving App. The plan should identify who supplies a missing capability and how the integration will be demonstrated. A sender's successful return alone is not a sufficient acceptance criterion.
+
+The demonstration plan includes delivered optional connections and separate Agent reads as well as Messaging. For a GUI-originated workflow, plan evidence connecting the actual controls to the dependency outcome. An optional future connection can be deferred explicitly; it cannot be advertised as implemented without evidence.
 
 ### Verify the dependency, not only its name
 
@@ -73,6 +79,6 @@ Separate:
 
 For each core workflow, write a precondition → action/event → expected business outcome → relevant failure/control example. Record source, finding, consequence, requested change and follow-up evidence. Existing author questions are acknowledged as open decisions, not misrepresented as omissions.
 
-Recommend ready for scope approval, needs design changes, or insufficient evidence. The recommendation does not itself approve or merge. Substantial scope changes require another design review. Do not invent numeric proposal thresholds or reuse Task three-model/difficulty requirements as Environment proposal gates.
+Recommend ready for scope approval, needs design changes, or insufficient evidence. The recommendation does not itself approve or merge. Review subsequent scope changes during implementation against the original approved plan. Do not invent numeric proposal thresholds or reuse Task three-model/difficulty requirements as Environment proposal gates.
 
 After implementation, apply the separate [App acceptance review](app-implementation.md).
