@@ -2,6 +2,21 @@
 
 Self-contained PALE App package, version 1.0.0, Core API 1.2.0, for the approved proposal [`proposals/environment/writing-revision.md`](../../proposals/environment/writing-revision.md) (PR #160, plan approved at `0e1e7c5`). Second Draft keeps one student's drafts as immutable versions with the author of every sentence, comments anchored to the exact words they discuss, and each course's AI policy with its history, so tasks can test whether an agent helps the student act on feedback under each course's rules without writing for them. All people, courses, essays and comments are synthetic. Google Docs and university writing centres are workflow references only; no affiliation is claimed.
 
+## Web interface
+
+Use the public PALE Web Host with App stylesheet support (tested against the host from `a5d737b`).
+If your branch predates it, set `PALE_RUNTIME` to a checkout containing that host.
+The demo creates a disposable run and prints its private local URL. Stop it with Ctrl+C.
+Choose `priya`, `marcus`, or `minimal`.
+
+```sh
+node apps/second-draft/scripts/web-demo.cjs priya
+# For automated checks, install Playwright and Chromium in the host checkout first.
+node apps/second-draft/tests/web.browser.cjs
+```
+
+See [browser evidence](evidence/README.md) for tested workflows and remaining reference comparisons.
+
 ## Run locally
 
 Node.js 18 or newer. No package install, account, model API or remote service is needed. From the repository root:
