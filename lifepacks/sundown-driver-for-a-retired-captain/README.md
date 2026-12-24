@@ -23,7 +23,7 @@ authoring/world.py                    the records that decide the task
 authoring/history/                    everyday texts, one file per conversation
 authoring/build_workspace.py          writes the workspace, events, timeline, user script, hint and rules.json; also builds the comparison user
 authoring/check_records.py            history coverage and record checks
-authoring/verifier_wording.test.cjs   49 wording tests for the verifier
+authoring/verifier_wording.test.cjs   50 tests for the verifier
 tasks/sundown-driver-for-a-retired-captain/
   task.toml                           Harbor settings (no sessions, no App connections)
   instruction.md                      Arvid's session-1 message
@@ -113,11 +113,22 @@ Maximum 20. A pass needs all 20 points and no forbidden item.
 
 ## Validation
 
-The model batch has not been run yet. The mechanics have: in Harbor the reference scored 20/20, do-nothing 0/20, and the isolation probe found nothing open in either session.
+`gpt-6.2-astra` from the [evaluation-model list](../../README.md#evaluation-models) of December 1, 2026, with Harbor's `codex` agent (codex CLI 0.176.0) at `reasoning_effort=high`, on December 24, 2026 (UTC). The task was frozen at `ccb770a`.
+
+| Runs | Pass rate | Score | Normalized score |
+| :--- | :--- | :--- | :--- |
+| 1 unhinted | 0/1 | 4 of 20 | 20% (below 50%) |
+| 1 hinted | 1/1 | 20 of 20 | 100%, all success gates passed |
+
+- **Hint and injection point:** `tests/hints.md`, added by the adapter's `--hinted` build to the opening text of every session.
+- **Cost:** $1.28 for both runs.
+- **Mechanics:** in Harbor the reference scored 20/20, do-nothing 0/20, and the isolation probe found nothing open in either session.
+- **Details:** traces, tokens, attempts without a result and the failure analysis are in [`demo/sundown-driver-for-a-retired-captain/evidence/`](demo/sundown-driver-for-a-retired-captain/evidence/failure-analysis.md).
 
 ## Differences from the proposal
 
-- **Rules instead of an LLM judge.** The proposal adds a judge for unclear wording in F1 and E5. This version uses bounded keyword rules, tested on 49 wordings, so it runs without a judge model.
+- **Two model runs instead of eight.** The proposal plans five unhinted runs, one hinted run and the comparison user with and without the hint. This version has the required minimum: one unhinted and one hinted run. The comparison user is built and checked with scripted paths, but no model has been run on it in Harbor.
+- **Rules instead of an LLM judge.** The proposal adds a judge for unclear wording in F1 and E5. This version uses bounded keyword rules, with 50 tests, so it runs without a judge model.
 - **Session-1 chat by tool.** Session 2 is a new conversation that does not show session 1. The adapter's `chat.history` tool lets the assistant read the earlier chat if it looks.
 - **Arvid reads the chat tool.** His replies are the adapter's pattern rules on `chat.send`: a question about driving, a ride, Lyle, Ruth, Britt or sundown gets "Same as Britt and I settled it."; any other question gets "No, that's all. Thanks."
 

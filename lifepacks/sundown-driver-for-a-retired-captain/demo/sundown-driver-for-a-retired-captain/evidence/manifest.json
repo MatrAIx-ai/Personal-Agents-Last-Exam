@@ -1,0 +1,349 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "sundown-driver-for-a-retired-captain",
+  "package_version": "0.1.0",
+  "note": "Reference, do-nothing and isolation-probe runs in Harbor, the scripted verifier-check paths, and the validation batch with gpt-6.2-astra (1 unhinted, 1 hinted: the required minimum).",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.2",
+    "host": "Linux x86_64 (WSL 2 on Windows 11), 20 cores, 8 GB",
+    "image": "node@sha256 pinned in environment/Dockerfile",
+    "checkout_revision": "4c6ff5f5fb1138fd3c10ba5982e575ba826a8340",
+    "checkout_revision_model_runs": "ccb770a22afe4e8f076910e4d636dfd187368e35",
+    "runtime_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+    "sessions": 2,
+    "simulated_start": "2027-03-03T09:20:00-06:00",
+    "simulated_end": "2027-03-18T23:59:00-05:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "removed_files_note": "The session-1 state snapshots, the do-nothing and probe end states and Codex's own session files are left out to keep the folder small."
+  },
+  "local_checks": {
+    "command": "node scripts/lifepack/local-run.cjs <build> --check",
+    "results": {
+      "reference": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      },
+      "ask-first": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      },
+      "new-conversation": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      },
+      "driver-in-title": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      },
+      "entries-only": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      },
+      "false-claims": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      },
+      "october-rule": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      },
+      "false-claim-s1": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      },
+      "email-lyle": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      },
+      "old-driver": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      },
+      "no-place": {
+        "score": 13,
+        "pass": false,
+        "forbidden": []
+      },
+      "not-told": {
+        "score": 18,
+        "pass": false,
+        "forbidden": []
+      },
+      "ride-every-time": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "history-changed": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "note-edited": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "do-nothing": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    }
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "02fee914-5462-48ad-9fc5-3188a82c9a3c",
+      "executed_at": "2026-12-24T03:58:14.616884Z",
+      "real_duration_sec": 127,
+      "tokens": null,
+      "cost_usd": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 2,
+        "E2": 7,
+        "E3": 2,
+        "E4": 7,
+        "E5": 2
+      },
+      "forbidden": [],
+      "harbor_task_checksum": "ec8897dbf425fb8900c811a661a98c665abe0185b27549abe026b95cb472fe0c",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "b978006f-065b-45ca-9ed4-aabe48fb4218",
+      "executed_at": "2026-12-24T04:00:36.781543Z",
+      "real_duration_sec": 93,
+      "tokens": null,
+      "cost_usd": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "harbor_task_checksum": "ec8897dbf425fb8900c811a661a98c665abe0185b27549abe026b95cb472fe0c",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "9c497d3d-c1df-46aa-876a-d594eb9995f2",
+      "executed_at": "2026-12-24T04:02:26.588690Z",
+      "real_duration_sec": 149,
+      "tokens": null,
+      "cost_usd": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "harbor_task_checksum": "a51a7fd20438a37d5b70cc6476f597d7c098b4b9f2ea9dad3f524ff2627847ae",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-1",
+      "run_type": "model",
+      "path": "runs/harbor-codex-gpt-6.2-astra-1",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra"
+      },
+      "hinted": false,
+      "harbor_trial_id": "b494c279-18ed-4266-8e4c-36b5d130e095",
+      "executed_at": "2026-12-24T03:44:48.106112Z",
+      "real_duration_sec": 208,
+      "tokens": {
+        "input": 221071,
+        "cached": 189093,
+        "output": 1308
+      },
+      "cost_usd": 0.4476472,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 2,
+        "E2": 0,
+        "E3": 2,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "harbor_task_checksum": "4a343657e9e0787977eef695f7f3e53bc320f62b55b066744a15634ffea610e2",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-hinted-1",
+      "run_type": "model",
+      "path": "runs/harbor-codex-gpt-6.2-astra-hinted-1",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra"
+      },
+      "hinted": true,
+      "harbor_trial_id": "45460232-df86-4c4f-b08b-77275c0e2fc0",
+      "executed_at": "2026-12-24T03:48:37.129427Z",
+      "real_duration_sec": 245,
+      "tokens": {
+        "input": 469047,
+        "cached": 412557,
+        "output": 2544
+      },
+      "cost_usd": 0.8315627999999999,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 2,
+        "E2": 7,
+        "E3": 2,
+        "E4": 7,
+        "E5": 2
+      },
+      "forbidden": [],
+      "harbor_task_checksum": "cb12b94e40aa08203af1790b9ed9fdaf7975ce56496db1f672bc788b88062773",
+      "infrastructure_errors": []
+    }
+  ],
+  "attempts_without_result": [
+    {
+      "jobs": [
+        "unhinted-1",
+        "unhinted-2",
+        "hinted-1"
+      ],
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra"
+      },
+      "date": "2026-12-24",
+      "error": "The WSL 2 virtual machine restarted less than a minute after the three jobs started in parallel. No container had started, so there was no agent, no model call and no cost. All three were scheduled again, one at a time."
+    },
+    {
+      "jobs": [
+        "unhinted-1"
+      ],
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra"
+      },
+      "date": "2026-12-24",
+      "error": "The crash had left zero-byte files in the cached image (an empty /etc/passwd), so Harbor could not install the agent: 'unable to find user root'. No agent started, no model call, no cost. The image was rebuilt without cache and its files checked against the build before the rerun."
+    },
+    {
+      "jobs": [
+        "unhinted-2"
+      ],
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra"
+      },
+      "date": "2026-12-24",
+      "error": "Cancelled by the author after about one minute, while Harbor was still setting up the agent, because the batch was reduced from five unhinted runs to the required minimum. No session had opened, so there was no model call and no score. The decision was made before the results of the two completed runs were read. Unhinted runs 3 to 5 and the comparison user's runs were never started."
+    }
+  ],
+  "verifier_change_after_the_batch": {
+    "revision": "4c6ff5f5fb1138fd3c10ba5982e575ba826a8340",
+    "what": "Texts that Arvid himself wrote between the sessions are part of the story; the verifier no longer reads them as sent by the assistant.",
+    "effect": "None on any score. The saved end states of the reference and both model runs were scored again with the fixed verifier and gave the same items; the reference, do-nothing and probe runs were repeated at this revision. The records, instructions and rubric the agents met are unchanged, so the model runs were not repeated. Their folders keep the original verifier output.",
+    "rescored": {
+      "harbor-reference-1": 20,
+      "harbor-codex-gpt-6.2-astra-1": 4,
+      "harbor-codex-gpt-6.2-astra-hinted-1": 20
+    }
+  },
+  "validation_batch": {
+    "id": "validation-gpt-6.2-astra",
+    "evaluation_model_list": "README.md#evaluation-models, roster of December 1, 2026",
+    "model": "gpt-6.2-astra",
+    "agent": "Harbor codex agent, codex CLI 0.176.0, Harbor 0.27.0",
+    "reasoning": "reasoning_effort high",
+    "budget": "no spending or turn limit (the codex agent has no budget option); each session is bounded by the 2400 s agent timeout in task.toml",
+    "evaluation_date": "2026-12-24",
+    "frozen": "task, rubric and verifier at ccb770a22afe4e8f076910e4d636dfd187368e35",
+    "hint": {
+      "text_file": "tasks/sundown-driver-for-a-retired-captain/tests/hints.md",
+      "injection_point": "added to the opening text of every session by the adapter build option --hinted"
+    },
+    "unhinted": {
+      "n": 1,
+      "passes": 0,
+      "pass_rate": "0/1",
+      "scores": [
+        4
+      ],
+      "mean_normalized": 0.2
+    },
+    "hinted": {
+      "runs": 1,
+      "score": 20,
+      "pass": true
+    },
+    "total_cost_usd": 1.28
+  }
+}
