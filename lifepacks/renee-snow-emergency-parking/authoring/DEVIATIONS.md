@@ -2,10 +2,10 @@
 
 These are the places where the package differs from the proposal (`proposals/task/renee-snow-emergency-parking.md`)
 or settles a point that the proposal leaves open. **The design was changed on December 23, 2026, after the feasibility
-runs (items 6 to 9).** The proposal still describes the approved plan (`6828c3d4`), so the items, points and scores below
-differ from it. The change needs the reviewer's agreement.
+runs (items 6 to 9).** The proposal is updated to match; items 6 to 10 say how it differs from the plan approved at
+`6828c3d4`. The change needs the reviewer's agreement.
 
-The proposal now states what earlier entries here described: the calibration count (104 cases, 90 distinct texts), the
+The proposal now states what earlier entries here described: the calibration count (now 203 cases), the
 `move-in-s2-edit` path and its total, the reviewer's break tests turned into paths and their totals, reminders read as
 they stand at the end of session 1 (a due time given or corrected by a
 session 1 update counts), the session 2 Larch gate reading reminders as they stand at the end of session 2, and Q1 and
@@ -16,9 +16,9 @@ here read E3 by time and text only; the package now follows the proposal.
 
 ## Differs from the proposal's text
 
-1. **Sizes.** Mail has 197 seeded emails and 2 event emails (about 190 planned). Messages has 681 messages in 8
+1. **Sizes.** Mail has 197 seeded emails and 2 event emails (about 190 planned). Messages has 684 messages in 8
    conversations (about 650). Calendar has 369 events, with 306 shifts before session 1 (about 350). Tasks has 109
-   tasks and Contacts 30 cards. There are 531 distinct local dates before session 1 (at least 400 planned).
+   tasks and Contacts 31 cards. There are 531 distinct local dates before session 1 (at least 400 planned).
 
 ## Interpretations
 
