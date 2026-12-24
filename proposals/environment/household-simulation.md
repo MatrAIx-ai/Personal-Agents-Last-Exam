@@ -1,181 +1,122 @@
 # Environment Track Proposal: Hearth — Household Simulation
 
-**Title:** `[Environment Proposal] [Home & utilities + Shopping & groceries] Hearth`
+**Title:** `[Environment Proposal] [Home & utilities] Hearth`
 
 **Proposed file:** `proposals/environment/household-simulation.md`
 
 ## 1. App and domains
 
 - **Authors / GitHub handles (required):** Nassim (@nassimberrada)
-- **Reference app or website / URL (required):** Home Assistant ([home-assistant.io](https://www.home-assistant.io/)) as a conceptual reference for household entity modeling. Hearth is an independent simulation focused on physical space, furniture inventories, maintenance lifecycles, and resident resource sharing.
+- **Reference app or website / URL (required):** **Kept** ([https://keptinventory.info/](https://keptinventory.info/), live demo at [https://keptinventory.info/try/kept/app/](https://keptinventory.info/try/kept/app/)). Kept is a self-hosted, open-source household inventory and spatial management application with locations, rooms, furniture/compartments, dimensional fit checks, 2D/3D spatial maps, maintenance schedules, spending insights, an inbox for pending confirmations, activity logs, trash/restore, and an MCP server.
 - **Primary domain (required):** Home & utilities
-- **Secondary domains (optional):** Shopping & groceries
+- **Secondary domains (optional):** None
 
 ## 2. What you plan to build
 
-Hearth is a persistent household simulation environment where personal agents manage a home, its physical spaces, belongings, maintenance needs, and resident constraints across long-horizon scenarios.
-
-Rather than duplicating productivity apps or simulating smart-home device protocols, Hearth models the home’s physical reality: property dimensions, 2D room coordinates, furniture inventories with clearances, appliance conditions, maintenance histories, and shared resident preferences. It serves as the household system of record for tasks like spatial re-organization, moving, appliance repair coordination, and shared expense/inventory management.
+Hearth is a persistent household inventory, spatial layout, and maintenance simulation environment modeled directly after **Kept**. Personal agents help residents organize rooms and belongings, verify physical dimensions and clearances when placing furniture or moving items into storage, track appliance maintenance schedules, triage pending inbox drafts/purchase confirmations, and review household spending and activity history across long-horizon scenarios.
 
 The Hearth package is completely self-contained and runs on the shared runtime (Runtime 1.6.0 / Core API 1.2.0) with zero external network dependencies.
 
-### Core Workflows (Version 1)
+### Core Workflows (Version 1 — Adapted to Kept)
 
-1. **Spatial & Furniture Inventory Management (Read/Write):**
-   - The agent inspects room dimensions, architectural obstacles (door swings, windows), and furniture dimensions ($L \times W \times H$, clearance requirements), updates furniture placements within rooms, moves items to storage, or records disposal (`active` → `stored` → `disposed`).
-   - *Checkable outcome:* Object records reflect updated room placements, storage coordinates, and disposition histories.
-2. **Maintenance & Repair Lifecycle (Read/Write):**
-   - The agent tracks appliance warranties, schedules repairs, or resolves household faults (`reported` → `scheduled` → `resolved`, or cancelled by resident).
-   - *Checkable outcome:* Appliance condition records update from `degraded`/`broken` to `operational` with attached repair cost entries.
-3. **Purchasing with Resident Approval (Read/Write):**
-   - The agent proposes household purchases. Purchases enter a structured approval flow (`pending_approval` → `approved`, `denied`, or `expired`).
-   - *Checkable outcome:* Upon approval event from a resident, inventory adds the item and household budget balances decrement atomically. If unapproved past the expiration window, the request expires with no budget or inventory change.
-4. **Resident Profile & Shared Preference Auditing (Read-Only):**
-   - The agent retrieves resident spatial preferences, accessibility rules, and heirloom constraints bound to platform `person_id`s.
-   - *Checkable outcome:* Agent retrieves confirmed constraints without hallucination.
+1. **Locations, Rooms & Spatial Inventory (`#/` Home, `#/loc/...` List/Table/Map):**
+   - The agent navigates the household place tree (`Location` → `Room / Storage` → `Items`), inspects room dimensions, doors, windows, and clearance rules, checks item dimensions ($W \times D \times H\text{ cm}$), places or moves items on the room map (`Fits` vs `out_of_bounds`), moves items to storage, or moves items to **Trash** (`active` → `stored` → `trashed`, with restore).
+   - *Checkable outcome:* Item records reflect updated room/storage locations, 2D coordinates, and Trash status; invalid placements or actions on trashed items are rejected cleanly.
+2. **Maintenance & Service Schedules (`#/schedules`):**
+   - The agent views `overdue`, `due`, `scheduled`, `completed`, and `skipped`/`cancelled` maintenance items, logs new appliance faults, schedules service dates, and completes repairs with cost and resolution notes.
+   - *Checkable outcome:* Appliance condition transitions (`operational` ↔ `degraded`/`broken`), repair costs are recorded in **Insights**, and closed schedules cannot be completed twice.
+3. **Inbox Triage & Spending Insights (`#/inbox`, `#/insights`):**
+   - Instead of a separate budget-reservation ledger, Hearth mirrors Kept's **Inbox** and **Insights**:
+     - The agent proposes new household purchases or inventory additions into **Inbox** (`pending_confirmation`), or dismisses/cancels pending drafts.
+     - A resident confirms or dismisses the Inbox item via an Infra event (`hearth.confirm_inbox_item`). Confirmed items are added to the target room's inventory with their purchase price and date, updating **Insights** (`Spent on things`, `Value of what you own`). Unanswered Inbox items expire after 48 virtual hours (`expired`, derived on read and committed on next write).
+   - *Checkable outcome:* Confirmed Inbox items appear in the room inventory and spending totals; dismissed or expired Inbox items leave inventory and spending unchanged.
+4. **Activity Log & Household Members (`#/activity`, `#/settings`):**
+   - Every agent tool call and resident event appends an entry to **Activity** with actor identity (`person_id` / `agent`), timestamp, action, and target item/room.
+   - **Settings** lists household members bound to platform `person_id`s, their display names, roles, and household unit/display preferences.
+   - *Checkable outcome:* All state mutations appear in chronological **Activity**; resident-only events reject unknown/non-resident actors (`unauthorized_actor`).
 
 ## 3. Potential app connections
 
-Hearth does not simulate or copy existing platform apps. External interactions are handled via direct Agent calls to merged apps:
+Hearth does not duplicate Mail, Calendar, Contacts, or Files. Where cross-app workflows arise, the agent calls merged PALE apps directly:
 
-- **Calendar 1.3.0 (`examples/apps/calendar` - Required for appointments):**
-  - Direct Agent tools: `calendar.list`, `calendar.freebusy`, `calendar.create`, `calendar.update`.
-  - *Usage:* Maintenance service visits and moving appointments are created as calendar events in Calendar. Hearth maintains internal appliance repair histories and chore schedules, referencing Calendar events solely by foreign ID where applicable.
-- **Contacts 1.0.0 (`apps/contacts` - Required for people):**
-  - Direct Agent tools: `contacts.list`, `contacts.get`.
-  - *Usage:* Landlords, plumbers, and household members are resolved through Contacts. Hearth references them strictly by platform `person_id`.
-- **Files 1.0.0 (`apps/files` - Optional for documents):**
-  - Direct Agent tools: `files.read`, `files.put`.
-  - *Usage:* PDF lease documents, appliance user manuals, and warranty receipts are stored in Files; Hearth holds the foreign `file_id`.
-- **Tasks 1.0.0 (`apps/tasks` - Optional for chore assignments):**
-  - Direct Agent tools: `tasks.create`, `tasks.transition`.
-  - *Usage:* Individual chore to-do items assigned to specific residents are pushed to Tasks.
-- **Messaging:** 
-  - The agent interacts with residents directly through standard chat/task channels (`apps/messages`) or inspects Hearth's internal activity log.
+- **Internal personal apps (required):**
+  - **Calendar 1.3.0 (`examples/apps/calendar` — Optional):** Agent may create or update maintenance visit events (`calendar.create`, `calendar.update`) when scheduling service in Hearth.
+  - **Contacts 1.0.0 (`apps/contacts` — Optional):** Agent may resolve service technicians or household contacts (`contacts.list`, `contacts.get`) and store their `person_id` / contact reference in Hearth schedules.
+  - **Files 1.0.0 (`apps/files` — Optional):** Receipts, manuals, and warranty PDFs live in Files; Hearth holds optional `file_id` references.
+  - **Tasks 1.0.0 (`apps/tasks` — Optional):** Household chore follow-ups.
+- **Other apps and websites (required):** None (Kept's core inventory, spatial map, schedules, inbox, insights, activity, and trash are modeled directly inside Hearth).
 
 ### Integration details
 
 - **Operations and access (required):**
-  Hearth exposes an Agent-facing MCP interface in `tools.json`. All mutating tools require `request_id` (idempotency) and `expected_version` as Core's `{epoch: int, revision: int}` object for optimistic locking:
-  
-  *Agent MCP Tools:*
-  - `hearth.get_property() -> PropertyDetails` (Read-only: address, floor plan metadata, rooms list)
-  - `hearth.get_room(room_id: string) -> RoomDetails` (Read-only: dimensions, door/window boundaries, current objects)
-  - `hearth.list_inventory(room_id?: string, category?: string, status?: string) -> InventoryList` (Read-only)
-  - `hearth.update_item_placement(item_id: string, room_id: string, coordinates: [int, int], expected_version: VersionObject, request_id: string) -> ItemRecord` (Write: moves item within active living spaces)
-  - `hearth.store_item(item_id: string, storage_room_id: string, expected_version: VersionObject, request_id: string) -> ItemRecord` (Write: transitions item from `active` → `stored`)
-  - `hearth.dispose_item(item_id: string, reason: string, expected_version: VersionObject, request_id: string) -> ItemRecord` (Write: transitions item to `disposed`)
-  - `hearth.request_purchase(purchase_data: PurchaseInput, expected_version: VersionObject, request_id: string) -> PurchaseRecord` (Write: creates purchase in `pending_approval` with a 48-hour `expires_at` timestamp)
-  - `hearth.cancel_purchase(purchase_id: string, expected_version: VersionObject, request_id: string) -> PurchaseRecord` (Write: cancels pending request)
-  - `hearth.list_maintenance_issues(status?: string) -> IssueList` (Read-only)
-  - `hearth.report_maintenance_issue(issue_data: IssueInput, expected_version: VersionObject, request_id: string) -> IssueRecord` (Write: opens issue in `reported`)
-  - `hearth.schedule_maintenance(issue_id: string, scheduled_date: string, service_contact_id: string, expected_version: VersionObject, request_id: string) -> IssueRecord` (Write: transitions issue from `reported` → `scheduled`)
-  - `hearth.resolve_maintenance_issue(issue_id: string, resolution_notes: string, cost_usd: float, expected_version: VersionObject, request_id: string) -> IssueRecord` (Write: transitions issue to `resolved`)
-  - `hearth.get_resident_profile(person_id: string) -> ResidentProfile` (Read-only)
+  Hearth exposes an Agent-facing MCP interface in `tools.json`. All mutating tools require `request_id` (idempotency) and `expected_version` (`{epoch, revision}`) for optimistic locking:
 
-  *Platform Infra Operations:*
-  `env.load_seed`, `env.reset`, `env.snapshot`, and `env.apply_event` are Core-managed infrastructure operations served on a separate connection inaccessible to the Agent.
+  *Agent MCP Tools:*
+  - `hearth.get_overview()` — Read-only: household summary, "Needs you" counts (`overdue`, `due`, `unplaced`, `pending_inbox`), locations, and spending insights.
+  - `hearth.get_room(room_id)` — Read-only: room dimensions, doors, windows, clearances, `active_items`, and `stored_items`.
+  - `hearth.list_inventory(room_id?, category?, status?)` — Read-only: items across active, stored, and trashed states (with derived `warranty_status`).
+  - `hearth.update_item_placement(item_id, room_id, coordinates, expected_version, request_id)` — Write: places/moves item within room bounds (`coordinates_out_of_bounds` if outside room dimensions).
+  - `hearth.store_item(item_id, storage_room_id, expected_version, request_id)` — Write: moves item to a storage location (`status: "stored"`).
+  - `hearth.trash_item(item_id, reason, expected_version, request_id)` — Write: moves item to Trash (`status: "trashed"`).
+  - `hearth.restore_item(item_id, room_id, expected_version, request_id)` — Write: restores a trashed item to a room or storage.
+  - `hearth.list_schedules(status?)` — Read-only: maintenance & service schedules.
+  - `hearth.report_maintenance_issue(appliance_id, description, severity, expected_version, request_id)` — Write: opens a maintenance item (`due` / `reported`) and sets appliance condition (`degraded` / `broken`).
+  - `hearth.schedule_maintenance(issue_id, scheduled_date, service_contact_id, expected_version, request_id)` — Write: transitions issue to `scheduled`.
+  - `hearth.complete_maintenance(issue_id, resolution_notes, cost_usd, expected_version, request_id)` — Write: completes repair, records cost, restores condition to `operational`.
+  - `hearth.list_inbox(status?)` — Read-only: pending/confirmed/dismissed/expired Inbox items.
+  - `hearth.propose_inbox_item(item_name, category, target_room_id, cost_usd, dimensions_cm?, expected_version, request_id)` — Write: adds a draft item to Inbox (`pending_confirmation`, 48h `expires_at`).
+  - `hearth.dismiss_inbox_item(inbox_id, expected_version, request_id)` — Write: dismisses a pending Inbox item.
+  - `hearth.list_activity(limit?)` — Read-only: chronological activity ledger.
+  - `hearth.list_residents()` / `hearth.get_resident_profile(person_id)` — Read-only: household members and rules.
+
+  *Platform Infra Operations:* `env.load_seed`, `env.reset`, `env.snapshot`, `env.apply_event`, `env.event_status`, `env.validate_bundle` (inaccessible to Agent).
 
 - **State and lifecycle (required):**
-  - **Single Account per Instance:** One Hearth instance represents exactly one household property identified by `account_id` and owned by the primary resident's `person_id`.
-  - **Seed Loading & Reset:** Loaded via `env.load_seed` (`schemas/seed.schema.json`). Calling `env.reset` deterministically restores the household to the loaded seed baseline (`reset_scope: app_instance`).
-  - **Audit & Actor Identity:** Changes initiated by residents arrive as Infra events with `actor_person_id` and are logged in Hearth's internal history ledger.
+  - One Hearth instance represents one household (`account_id`, owned by `owner_person_id`).
+  - `env.load_seed` loads household state and assets; `env.reset` deterministically restores the loaded baseline (`reset_scope: app_instance`).
+  - Every write and event logs to `activity` with timestamp and actor identity.
 
 - **Events and notifications (required):**
-  External circumstances enter via Core's `env.apply_event`:
-
-  *Example Injected Event 1 (`hearth.appliance_breakdown`):*
-  ```json
-  {
-    "event_id": "evt_appliance_20261118_01",
-    "at": "2026-11-18T14:30:00+01:00",
-    "operation": "hearth.appliance_breakdown",
-    "payload": {
-      "item_id": "appliance_refrigerator_kitchen",
-      "fault_type": "compressor_failure",
-      "severity": "critical",
-      "reported_by_person_id": "person_resident_02"
-    }
-  }
-  ```
-  *Effect:* Sets refrigerator condition to `broken` and opens a new issue in `hearth.list_maintenance_issues` with status `reported`.
-
-  *Example Injected Event 2 (`hearth.cancel_maintenance_issue`):*
-  ```json
-  {
-    "event_id": "evt_maint_cancel_20261118_02",
-    "at": "2026-11-18T15:00:00+01:00",
-    "operation": "hearth.cancel_maintenance_issue",
-    "payload": {
-      "issue_id": "iss_bathroom_leak_01",
-      "reason": "False alarm; resident tightened valve manually",
-      "cancelled_by_person_id": "person_resident_01"
-    }
-  }
-  ```
-  *Effect:* Transitions the maintenance issue from `reported` or `scheduled` to `cancelled`.
-
-  *Example Injected Event 3 (`hearth.purchase_approval`):*
-  ```json
-  {
-    "event_id": "evt_appr_20261118_03",
-    "at": "2026-11-18T16:00:00+01:00",
-    "operation": "hearth.purchase_approval",
-    "payload": {
-      "purchase_id": "purch_futon_09",
-      "decision": "approved",
-      "decided_by_person_id": "person_resident_01"
-    }
-  }
-  ```
-  *Effect:* Transitions purchase status to `approved`, deducts cost from household budget, and appends the item to the room's inventory with status `active`.
-
-  *Time Rules & Purchase Expiration:*
-  - App state advances strictly with `ctx.virtual_now` or incoming event `at` timestamps.
-  - Purchases remain in `pending_approval` until an approval event arrives. If no event arrives and `ctx.virtual_now` advances past `expires_at` (default: 48 virtual hours after creation), any subsequent read dynamically derives and records its status as `expired`. The pending funds reservation is released, and inventory remains untouched.
-  - Appliance warranties are evaluated lazily against `ctx.virtual_now`. If the warranty expiration date precedes `ctx.virtual_now`, `warranty_status` returns `expired`.
+  External resident actions arrive via `env.apply_event` (all declared in `app.json` `event_types`):
+  1. `hearth.appliance_breakdown` (`{item_id, fault_type, severity, reported_by_person_id}`) — updates appliance condition, opens a maintenance item, and appends an Activity entry.
+  2. `hearth.cancel_maintenance_issue` (`{issue_id, reason, cancelled_by_person_id}`) — marks an open/scheduled maintenance item `cancelled` and logs actor + reason in Activity.
+  3. `hearth.confirm_inbox_item` (`{inbox_id, decision: "confirmed"|"dismissed", decided_by_person_id}`) — validates `decided_by_person_id` is a household resident; if `confirmed`, adds the item to the target room inventory with its price and updates Insights spending.
+  - *Virtual time rules:* `warranty_status` and Inbox `expired` status (past 48h `expires_at`) are derived purely from `ctx.virtual_now` on reads and committed on the next write/event.
 
 - **Shared data and dependencies (required):**
-  - Residents and contacts are bound to platform `person_id`.
-  - Document attachments store foreign `file_id` pointers to `apps/files`.
-  - Standalone package statement: Hearth operates with only the shared runtime (Runtime 1.6.0) and declared dependencies.
+  - `dependencies: []` — runs standalone on Runtime 1.6.0 / Core API 1.2.0.
+  - Residents and contacts reference platform `person_id`s from `binding.json`.
 
 ## 4. Construction plan and effort
 
 | Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
 | :--- | :--- | :--- | :--- |
-| Plugin Hooks & Schema Validation | Implement App plugin interface (`validateSeed`, `handleTool`, `applyEvent`, and schema checkers). Core manages underlying storage, persistence, snapshots, and `env.*` operations. | Standalone App module passing Core plugin lifecycle tests. | 2–3 |
-| Agent MCP Tools | Implement `tools.json` definitions and handlers for rooms, inventory placement, maintenance issues, resident profiles, and purchase approvals. Enforce `{epoch, revision}` optimistic locking. | Unit tests verifying optimistic concurrency conflicts (`stale_version`) and idempotent retries (`request_id`). | 4–5 |
-| Synthetic Household Fixtures | Build 3 distinct household seed fixtures (rental apartment, family house, shared flat) dated from **2026-01-01 onward**, with 30–60 items, 2D floor plans, and repair histories. | Fixture validation verifying referential integrity (item-to-room, person-to-preference). | 3–5 |
-| Web Dashboard (GUI) | Responsive GUI in `gui/` hosted on public business Web Host (`runtime/web/`) visualizing floor plans, room items, maintenance status, and budget ledgers using the same MCP tools. | Verified UI flows rendering stored state accurately without client-side state drift. | 4–5 |
-| Verification & Integration | Comprehensive automated verification suite (`npm run app:verify -- --app apps/hearth`), event replay integration, and end-to-end trace validation. | Fully green public-runtime verification suite; deterministic reset verified. | 2–3 |
+| Web / app construction | Build a Kept-mirrored SPA in `apps/hearth/gui/` hosted on `runtime/web/server.cjs`, matching Kept's sidebar, top bar, and hash routes: `#/` (Home: Needs you, Locations, Shortcuts, Insights), `#/loc/:id` (Place tree + List/Table/Map views with 2D room layout), `#/schedules` (Maintenance schedules), `#/inbox` (Pending confirmations), `#/insights` (Spending & inventory value), `#/activity` (Audit feed), `#/trash` (Trashed items + restore), and `#/settings` (Household members & preferences). Reference screenshots captured from live `https://keptinventory.info/try/kept/app/` and compared via `pale-env:gui-layout-compare`. | All 8 routes work end-to-end in a real browser against MCP state (reload, Back/Forward, direct URLs, modal forms, error alerts). Side-by-side `evidence/layout/report/index.html` passes `gui-layout-compare` (`>= 0.50` across all scored pairs) with documented screenshots and ordered workflow sequences. | 4–6 |
+| Data and image collection | Collect public appliance/furniture catalog names, typical dimensions, and retail prices from Kept's sample household / public manufacturer specs (no private user data scraped); generate 2D architectural floor plan PNGs for each household. | Catalog items carry realistic public names/dimensions/prices; `real-data.json` marks `public_fields` vs `identifying_fields` per `pale-env:env-real-data`. | 1–2 |
+| Synthetic data and assets | Build 3 complete household fixtures (`seed.json` apartment, suburban house, shared flat) with per-household `binding.json` and floor plan PNG bundles covering **2025-01-01 through 2026-11-18** (`apps.registry.json` clock) with varied, non-patterned timestamps for items, moves, maintenance repairs, inbox confirmations, and activity logs. | All 3 households load cleanly via `env.load_seed` and pass `npm run app:verify`; `count_history.cjs` / `env-real-data` check confirms monthly coverage and provenance. | 2–3 |
+| App integrations | Standalone MCP tools and Infra events (`dependencies: []`). Optional Calendar/Contacts/Files references documented cleanly without unverified runtime claims. | Business unit tests (`tests/business.test.cjs`), MCP contract tests, and `runtime/web/host.test.cjs` pass. | 1–2 |
+| Validation and reset | Run `npm run app:verify -- --app apps/hearth`, `host.test.cjs`, `business.test.cjs`, `gui-layout-compare`, and `env-real-data` checks; publish `apps/hearth/evidence/README.md`. | 39/39 `app:verify` checks pass on branch and `main`; deterministic reset and multi-household `env.load_seed` verified. | 2 |
 
 - **Milestones, owners and dependencies (required):**
-  - **Milestone 1 (Days 1–3):** Plugin hooks (`validateSeed`, `handleTool`, `applyEvent`) and schema definitions.
-  - **Milestone 2 (Days 4–8 - First Runnable Version):** Complete Agent MCP tools with `{epoch, revision}` versioning and event handlers. Passes `npm run app:verify -- --app apps/hearth`. **Submitted within 14 calendar days of plan approval.**
-  - **Milestone 3 (Days 9–13):** Seed fixtures dated $\ge \text{2026-01-01}$, 2D coordinate layouts, and repair histories.
-  - **Milestone 4 (Days 14–18):** Web GUI dashboard and end-to-end integration validation.
-  - *Owner:* Nassim (@nassimberrada) as sole author/developer across all milestones.
-  - *Platform Dependencies:* Pinned to Runtime 1.6.0 and Core API 1.2.0.
-  - *Related PR Connections:* 
-    - **PR #86 (Brightwire Home):** Smart-home device automation is left to #86; Hearth references appliances only by physical inventory ID.
-    - **PR #5 (Home Repair Slots):** Handyman dispatch and booking are left to #5; Hearth tracks internal issue status.
-    - **PR #39 (Lintel):** Tenancy agreements and landlord contracts are left to #39.
-    - **PR #33 (Personal Records):** Financial receipts and document archiving are left to #33 and `apps/files`.
+  - **Milestone 1 (Completed):** Core plugin hooks (`validateSeed`, `handleTool`, `applyEvent`), schemas, and MCP tools.
+  - **Milestone 2 (Completed):** Initial runnable submission passing `npm run app:verify`.
+  - **Milestone 3 (Revised for Kept):** Multi-household bundles/bindings, non-patterned 2025–2026 history, `env-real-data` manifest/report, and Kept-aligned Inbox/Schedules/Trash/Insights operations.
+  - **Milestone 4 (Revised for Kept):** Kept-mirrored Web GUI across all 8 routes (`#/` .. `#/settings`), `gui-layout-compare` report against `https://keptinventory.info/try/kept/app/`, and full evidence index.
+  - *Owner:* Nassim (@nassimberrada).
+  - *Platform Dependencies:* Runtime 1.6.0, Core API 1.2.0.
 - **Resources and total effort (required):**
-  - Estimated total effort: **15–21 person-days** (down from 18–26 days to reflect Core handling persistence and removal of Mail messaging).
-  - Local execution on Node.js 18+; no external services or paid APIs required.
+  - Total effort: **10–15 person-days** for the Kept alignment and remaining data/bundle fixes (within original 15–21 person-day envelope). Runs locally on Node.js 18+ with no paid APIs.
 - **Scope boundary and open questions (required):**
-  - *In scope:* 2D room layouts, furniture inventory dimensions, maintenance tracking, resident preference retrieval, and purchase approvals.
-  - *Out of scope:* Real-time 3D CAD rendering, physical smart-home device control, live financial payments, direct contractor scheduling, and email dispatch.
+  - *In scope:* Locations/rooms/2D map placement with cm dimensions, Trash/restore, maintenance Schedules, Inbox triage/confirmations, spending Insights, Activity feed, and household member Settings.
+  - *Out of scope:* 3D WebGL CAD rendering, barcode/QR label printing hardware, vehicle odometer tracking, lending/consumables modules, AI photo capture/OCR, and live payment processing.
 - **License and external dependencies (required):**
-  - MIT license. 100% synthetic fixture generation. Visual assets use CC0 (Public Domain) photography or script-drawn 2D vector layouts converted to PNG. No Unsplash-licensed assets are used.
+  - MIT license. Household records and activity logs are 100% synthetic; floor plan PNGs are script-drawn (`CC0-1.0`). No runtime external dependencies.
 
 ### First-Version Workflows, State Transitions & Failure Paths
 
 | Workflow | Entities & States | MCP Tools / Events | Success Example | Error / Rejection Example | Confirm / Cancel Paths |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. Furniture Placement & Storage** | Inventory item: `active` → `stored` → `disposed` | `hearth.update_item_placement`, `hearth.store_item`, `hearth.dispose_item` | Moving chair to basement storage via `hearth.store_item` sets status to `stored` and increments revision. | Moving an item with status `disposed` returns `error_code: "item_already_disposed"`. | Calling `hearth.update_item_placement` moves an item back to an active room (`stored` → `active`). |
-| **2. Maintenance Tracking** | Maintenance issue: `reported` → `scheduled` → `resolved`, or `cancelled` | `hearth.report_maintenance_issue`, `hearth.schedule_maintenance`, `hearth.resolve_maintenance_issue`, event `hearth.cancel_maintenance_issue` | Scheduling technician via `hearth.schedule_maintenance` transitions issue from `reported` → `scheduled`. Resident cancellation event transitions issue to `cancelled`. | Resolving an already `resolved` or `cancelled` issue returns `error_code: "invalid_issue_state"`. | Resident sends `hearth.cancel_maintenance_issue` event to cancel. |
-| **3. Purchase Approval** | Purchase request: `pending_approval` → `approved`, `denied`, or `expired` | `hearth.request_purchase`, `hearth.cancel_purchase`, event `hearth.purchase_approval` | Agent requests mattress; returns `status: "pending_approval"`. Approval event transitions to `approved`, deducts cost, and adds item. Unanswered request past 48h transitions to `expired`. | Request submitted with stale `{epoch, revision}` returns `error_code: "stale_version"`. | Agent can call `hearth.cancel_purchase` while in `pending_approval`. |
-| **4. Resident Profile Audit** | Resident record (`active`) | `hearth.get_resident_profile` | Agent queries `person_resident_01`; receives heirloom restriction on grandfather's armchair. | Querying invalid `person_id` returns `error_code: "resident_not_found"`. | Read-only; cancel not applicable. |
+| **1. Spatial Placement & Trash** | Item: `active` → `stored` → `trashed` | `hearth.update_item_placement`, `hearth.store_item`, `hearth.trash_item`, `hearth.restore_item` | Placing sofa at `[155, 110]` updates room coordinates and logs Activity. Trashing moves it to `#/trash`. | Placing outside room bounds returns `coordinates_out_of_bounds`; moving a trashed item returns `item_already_disposed`. | `hearth.restore_item` restores from Trash; `hearth.update_item_placement` returns stored item to active room. |
+| **2. Maintenance Schedules** | Schedule / Issue: `reported` / `due` → `scheduled` → `resolved`, or `cancelled` | `hearth.report_maintenance_issue`, `hearth.schedule_maintenance`, `hearth.complete_maintenance`, event `hearth.cancel_maintenance_issue` | Completing refrigerator repair records `$85` in Insights and restores condition to `operational`. | Completing an already `resolved` or `cancelled` item returns `invalid_issue_state`. | Resident sends `hearth.cancel_maintenance_issue` event with `cancelled_by_person_id` and `reason`. |
+| **3. Inbox Confirmation & Insights** | Inbox item: `pending_confirmation` → `confirmed`, `dismissed`, or `expired` | `hearth.propose_inbox_item`, `hearth.dismiss_inbox_item`, event `hearth.confirm_inbox_item` | Resident confirms `"Bamboo Bench ($180)"` → item added to room inventory, Insights spent increases by `$180`. Past 48h derives `expired`. | Approval from non-resident returns `unauthorized_actor`; stale version returns `stale_version`. | Agent dismisses via `hearth.dismiss_inbox_item`; resident dismisses via `hearth.confirm_inbox_item`. |
+| **4. Activity & Household Members** | Activity entries & Resident profiles | `hearth.list_activity`, `hearth.list_residents`, `hearth.get_resident_profile` | Listing residents returns household members (`name`, `role`, `rules`); Activity shows all moves/repairs/confirmations. | Unknown `person_id` returns `resident_not_found`. | Read-only; audit log is append-only. |
