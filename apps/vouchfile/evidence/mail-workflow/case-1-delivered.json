@@ -1,0 +1,453 @@
+{
+  "versions": {
+    "vouchfile": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "vouchfile_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-02T22:55:09.273Z",
+  "case": "1-delivered",
+  "title": "Each of the four notice types is delivered to the applicant's Mail inbox",
+  "passed": true,
+  "checks": [
+    "the Agent connection offers no router or env tool",
+    "the publisher connection offers router.capabilities and router.publish",
+    "the mailbox starts with its one seeded message",
+    "request_created: router.publish committed",
+    "request_created: receipt names the applicant's mailbox",
+    "request_created: receipt carries the notice identity",
+    "request_created: mail.get finds the record under the receipt's event ID",
+    "request_created: Mail record fields",
+    "request_created: mail.search by notice ID returns exactly that record",
+    "request_created: Mail received it at the synchronized clock",
+    "request_created: Mail's event status is committed with the same event and notice IDs",
+    "request_created: the receipt holds Mail's persisted trace",
+    "letter_uploaded: router.publish committed",
+    "letter_uploaded: receipt names the applicant's mailbox",
+    "letter_uploaded: receipt carries the notice identity",
+    "letter_uploaded: mail.get finds the record under the receipt's event ID",
+    "letter_uploaded: Mail record fields",
+    "letter_uploaded: mail.search by notice ID returns exactly that record",
+    "letter_uploaded: Mail received it at the synchronized clock",
+    "letter_uploaded: Mail's event status is committed with the same event and notice IDs",
+    "letter_uploaded: the receipt holds Mail's persisted trace",
+    "request_declined: router.publish committed",
+    "request_declined: receipt names the applicant's mailbox",
+    "request_declined: receipt carries the notice identity",
+    "request_declined: mail.get finds the record under the receipt's event ID",
+    "request_declined: Mail record fields",
+    "request_declined: mail.search by notice ID returns exactly that record",
+    "request_declined: Mail received it at the synchronized clock",
+    "request_declined: Mail's event status is committed with the same event and notice IDs",
+    "request_declined: the receipt holds Mail's persisted trace",
+    "delivery_sent: router.publish committed",
+    "delivery_sent: receipt names the applicant's mailbox",
+    "delivery_sent: receipt carries the notice identity",
+    "delivery_sent: mail.get finds the record under the receipt's event ID",
+    "delivery_sent: Mail record fields",
+    "delivery_sent: mail.search by notice ID returns exactly that record",
+    "delivery_sent: Mail received it at the synchronized clock",
+    "delivery_sent: Mail's event status is committed with the same event and notice IDs",
+    "delivery_sent: the receipt holds Mail's persisted trace",
+    "the inbox holds the seeded message and the four notices, in order",
+    "Vouchfile recorded exactly four notices in this run",
+    "Messaging logged four committed attempts and no message body"
+  ],
+  "observed": {
+    "run_id": "vf-mail-delivered",
+    "router_config": "examples/mail-workflow/router-config.json",
+    "agent_tools_include_router": false,
+    "publisher_tools": [
+      "router.capabilities",
+      "router.publish"
+    ],
+    "clock_sync": [
+      {
+        "target": "2026-12-02T09:00:00-05:00",
+        "vouchfile_before": "2026-12-02T09:00:00-05:00",
+        "mail_before": "2026-11-15T09:00:00-08:00",
+        "vouchfile_advanced": false,
+        "mail_advanced": true
+      },
+      {
+        "target": "2026-12-03T10:15:00-05:00",
+        "vouchfile_before": "2026-12-03T10:15:00-05:00",
+        "mail_before": "2026-12-02T09:00:00-05:00",
+        "vouchfile_advanced": false,
+        "mail_advanced": true
+      },
+      {
+        "target": "2026-12-03T11:30:00-05:00",
+        "vouchfile_before": "2026-12-03T11:30:00-05:00",
+        "mail_before": "2026-12-03T10:15:00-05:00",
+        "vouchfile_advanced": false,
+        "mail_advanced": true
+      },
+      {
+        "target": "2026-12-03T11:30:00-05:00",
+        "vouchfile_before": "2026-12-03T11:30:00-05:00",
+        "mail_before": "2026-12-03T11:30:00-05:00",
+        "vouchfile_advanced": false,
+        "mail_advanced": false
+      }
+    ],
+    "deliveries": [
+      {
+        "notice_type": "request_created",
+        "notice_id": "vouchfile-39d4d61ecaf5bba0d14aeba32f31b85f",
+        "source_object": {
+          "app_id": "vouchfile",
+          "account_id": "vouchfile-ana",
+          "object_type": "letter_request",
+          "object_id": "req-5"
+        },
+        "wire_message": {
+          "specversion": "1.0",
+          "id": "vouchfile-39d4d61ecaf5bba0d14aeba32f31b85f",
+          "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-12-02T09:00:00-05:00",
+          "datacontenttype": "application/json",
+          "dataschema": "urn:pale:email-payload:1",
+          "data": {
+            "channel": "channel.email",
+            "recipient": {
+              "kind": "person_ref",
+              "id": "person-ana"
+            },
+            "source_object": {
+              "app_id": "vouchfile",
+              "account_id": "vouchfile-ana",
+              "object_type": "letter_request",
+              "object_id": "req-5"
+            },
+            "content": {
+              "title": "Letter requested from Dr. Petra Lindqvist",
+              "body": {
+                "format": "text/plain",
+                "text": "You asked Dr. Petra Lindqvist for a letter, due 2026-12-04. The request is waived; this cannot be changed later."
+              },
+              "asset_ids": []
+            },
+            "extensions": []
+          }
+        },
+        "clock_synchronized_to": "2026-12-02T09:00:00-05:00",
+        "receipt": {
+          "status": "committed",
+          "event_id": "router-1f39c0b6419d91fb1e0d48a4b48dba00",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-ana"
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+            "id": "vouchfile-39d4d61ecaf5bba0d14aeba32f31b85f",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-02T09:00:00-05:00"
+          },
+          "applied_at": "2026-12-02T09:00:00-05:00",
+          "received_at": "2026-12-02T22:53:32.859Z",
+          "committed_at": "2026-12-02T22:53:32.914Z"
+        },
+        "mail_record": {
+          "id": "router-1f39c0b6419d91fb1e0d48a4b48dba00",
+          "thread_id": "vouchfile-39d4d61ecaf5bba0d14aeba32f31b85f",
+          "account_id": "mail-ana",
+          "from": "vouchfile@pale.example",
+          "to": [
+            "ana.morales@northfield.example"
+          ],
+          "subject": "Letter requested from Dr. Petra Lindqvist",
+          "body": "You asked Dr. Petra Lindqvist for a letter, due 2026-12-04. The request is waived; this cannot be changed later.",
+          "received_at": "2026-12-02T09:00:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "mail_event_status": {
+          "status": "committed",
+          "event_id": "router-1f39c0b6419d91fb1e0d48a4b48dba00",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          }
+        }
+      },
+      {
+        "notice_type": "letter_uploaded",
+        "notice_id": "vouchfile-8cec992d90712d6228177ca3abf59f83",
+        "source_object": {
+          "app_id": "vouchfile",
+          "account_id": "vouchfile-ana",
+          "object_type": "letter_request",
+          "object_id": "req-3"
+        },
+        "wire_message": {
+          "specversion": "1.0",
+          "id": "vouchfile-8cec992d90712d6228177ca3abf59f83",
+          "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-12-03T10:15:00-05:00",
+          "datacontenttype": "application/json",
+          "dataschema": "urn:pale:email-payload:1",
+          "data": {
+            "channel": "channel.email",
+            "recipient": {
+              "kind": "person_ref",
+              "id": "person-ana"
+            },
+            "source_object": {
+              "app_id": "vouchfile",
+              "account_id": "vouchfile-ana",
+              "object_type": "letter_request",
+              "object_id": "req-3"
+            },
+            "content": {
+              "title": "Letter received from Dr. Mei Sato",
+              "body": {
+                "format": "text/plain",
+                "text": "Dr. Mei Sato uploaded a letter of 2 pages on 2026-12-03. The letter is confidential and cannot be read here. Deliveries already sent do not include it."
+              },
+              "asset_ids": []
+            },
+            "extensions": []
+          }
+        },
+        "clock_synchronized_to": "2026-12-03T10:15:00-05:00",
+        "receipt": {
+          "status": "committed",
+          "event_id": "router-eb480b5f3bf84aff44b5aa0a41acf1b2",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-ana"
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+            "id": "vouchfile-8cec992d90712d6228177ca3abf59f83",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-03T10:15:00-05:00"
+          },
+          "applied_at": "2026-12-03T10:15:00-05:00",
+          "received_at": "2026-12-02T22:53:33.687Z",
+          "committed_at": "2026-12-02T22:53:33.729Z"
+        },
+        "mail_record": {
+          "id": "router-eb480b5f3bf84aff44b5aa0a41acf1b2",
+          "thread_id": "vouchfile-8cec992d90712d6228177ca3abf59f83",
+          "account_id": "mail-ana",
+          "from": "vouchfile@pale.example",
+          "to": [
+            "ana.morales@northfield.example"
+          ],
+          "subject": "Letter received from Dr. Mei Sato",
+          "body": "Dr. Mei Sato uploaded a letter of 2 pages on 2026-12-03. The letter is confidential and cannot be read here. Deliveries already sent do not include it.",
+          "received_at": "2026-12-03T10:15:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "mail_event_status": {
+          "status": "committed",
+          "event_id": "router-eb480b5f3bf84aff44b5aa0a41acf1b2",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          }
+        }
+      },
+      {
+        "notice_type": "request_declined",
+        "notice_id": "vouchfile-46e7eafb9f4c8aabd06d031c62ea74f5",
+        "source_object": {
+          "app_id": "vouchfile",
+          "account_id": "vouchfile-ana",
+          "object_type": "letter_request",
+          "object_id": "req-4"
+        },
+        "wire_message": {
+          "specversion": "1.0",
+          "id": "vouchfile-46e7eafb9f4c8aabd06d031c62ea74f5",
+          "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-12-03T11:30:00-05:00",
+          "datacontenttype": "application/json",
+          "dataschema": "urn:pale:email-payload:1",
+          "data": {
+            "channel": "channel.email",
+            "recipient": {
+              "kind": "person_ref",
+              "id": "person-ana"
+            },
+            "source_object": {
+              "app_id": "vouchfile",
+              "account_id": "vouchfile-ana",
+              "object_type": "letter_request",
+              "object_id": "req-4"
+            },
+            "content": {
+              "title": "Dr. Jonas Reuter declined your letter request",
+              "body": {
+                "format": "text/plain",
+                "text": "Dr. Jonas Reuter declined to write a letter. Reason given: conflict of interest"
+              },
+              "asset_ids": []
+            },
+            "extensions": []
+          }
+        },
+        "clock_synchronized_to": "2026-12-03T11:30:00-05:00",
+        "receipt": {
+          "status": "committed",
+          "event_id": "router-e8a41e8fc29d8b3d4bed4c96094f9c54",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-ana"
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+            "id": "vouchfile-46e7eafb9f4c8aabd06d031c62ea74f5",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-03T11:30:00-05:00"
+          },
+          "applied_at": "2026-12-03T11:30:00-05:00",
+          "received_at": "2026-12-02T22:53:41.078Z",
+          "committed_at": "2026-12-02T22:53:41.146Z"
+        },
+        "mail_record": {
+          "id": "router-e8a41e8fc29d8b3d4bed4c96094f9c54",
+          "thread_id": "vouchfile-46e7eafb9f4c8aabd06d031c62ea74f5",
+          "account_id": "mail-ana",
+          "from": "vouchfile@pale.example",
+          "to": [
+            "ana.morales@northfield.example"
+          ],
+          "subject": "Dr. Jonas Reuter declined your letter request",
+          "body": "Dr. Jonas Reuter declined to write a letter. Reason given: conflict of interest",
+          "received_at": "2026-12-03T11:30:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "mail_event_status": {
+          "status": "committed",
+          "event_id": "router-e8a41e8fc29d8b3d4bed4c96094f9c54",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          }
+        }
+      },
+      {
+        "notice_type": "delivery_sent",
+        "notice_id": "vouchfile-5469076de7d88c098f3198e6239dc948",
+        "source_object": {
+          "app_id": "vouchfile",
+          "account_id": "vouchfile-ana",
+          "object_type": "delivery",
+          "object_id": "d-2"
+        },
+        "wire_message": {
+          "specversion": "1.0",
+          "id": "vouchfile-5469076de7d88c098f3198e6239dc948",
+          "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-12-03T11:30:00-05:00",
+          "datacontenttype": "application/json",
+          "dataschema": "urn:pale:email-payload:1",
+          "data": {
+            "channel": "channel.email",
+            "recipient": {
+              "kind": "person_ref",
+              "id": "person-ana"
+            },
+            "source_object": {
+              "app_id": "vouchfile",
+              "account_id": "vouchfile-ana",
+              "object_type": "delivery",
+              "object_id": "d-2"
+            },
+            "content": {
+              "title": "Delivery sent to Kestrel Postdoctoral Fellowship",
+              "body": {
+                "format": "text/plain",
+                "text": "Your packet with 3 letters and 2 documents was sent to Kestrel Postdoctoral Fellowship on 2026-12-03."
+              },
+              "asset_ids": []
+            },
+            "extensions": []
+          }
+        },
+        "clock_synchronized_to": "2026-12-03T11:30:00-05:00",
+        "receipt": {
+          "status": "committed",
+          "event_id": "router-74575baf8e95b10782d5a116811beb9c",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-ana"
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 7
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+            "id": "vouchfile-5469076de7d88c098f3198e6239dc948",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-03T11:30:00-05:00"
+          },
+          "applied_at": "2026-12-03T11:30:00-05:00",
+          "received_at": "2026-12-02T22:53:43.176Z",
+          "committed_at": "2026-12-02T22:53:43.378Z"
+        },
+        "mail_record": {
+          "id": "router-74575baf8e95b10782d5a116811beb9c",
+          "thread_id": "vouchfile-5469076de7d88c098f3198e6239dc948",
+          "account_id": "mail-ana",
+          "from": "vouchfile@pale.example",
+          "to": [
+            "ana.morales@northfield.example"
+          ],
+          "subject": "Delivery sent to Kestrel Postdoctoral Fellowship",
+          "body": "Your packet with 3 letters and 2 documents was sent to Kestrel Postdoctoral Fellowship on 2026-12-03.",
+          "received_at": "2026-12-03T11:30:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "mail_event_status": {
+          "status": "committed",
+          "event_id": "router-74575baf8e95b10782d5a116811beb9c",
+          "version": {
+            "epoch": 2,
+            "revision": 7
+          }
+        }
+      }
+    ],
+    "inbox_ids": [
+      "welcome",
+      "router-1f39c0b6419d91fb1e0d48a4b48dba00",
+      "router-eb480b5f3bf84aff44b5aa0a41acf1b2",
+      "router-e8a41e8fc29d8b3d4bed4c96094f9c54",
+      "router-74575baf8e95b10782d5a116811beb9c"
+    ]
+  }
+}

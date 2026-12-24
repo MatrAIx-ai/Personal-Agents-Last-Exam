@@ -1,0 +1,33 @@
+{
+  "name": "@pale/app-vouchfile",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/business.test.cjs tests/runtime.test.cjs",
+    "test:business": "node --test tests/business.test.cjs",
+    "test:runtime": "node --test tests/runtime.test.cjs",
+    "test:mail": "node --test tests/mail-workflow.test.cjs",
+    "test:dataset": "node --test tests/dataset.test.cjs",
+    "test:connections": "node --test tests/connections-workflow.test.cjs",
+    "test:all": "node --test tests/business.test.cjs tests/runtime.test.cjs tests/mail-workflow.test.cjs tests/dataset.test.cjs tests/connections-workflow.test.cjs",
+    "example": "node examples/run.cjs",
+    "example:mail": "node examples/mail-workflow/run.cjs",
+    "evidence:mail": "node examples/mail-workflow/run.cjs --evidence evidence/mail-workflow",
+    "evidence:mail:check": "node scripts/check-evidence.cjs mail",
+    "example:connections": "node examples/connections-workflow/run.cjs",
+    "evidence:connections": "node examples/connections-workflow/run.cjs --evidence evidence/connections-workflow",
+    "evidence:connections:check": "node scripts/check-evidence.cjs connections",
+    "evidence:logs": "node scripts/capture-logs.cjs",
+    "contracts": "node scripts/generate-contracts.cjs",
+    "contracts:check": "node scripts/generate-contracts.cjs --check",
+    "fixtures": "node scripts/generate-fixtures.cjs",
+    "dataset": "node scripts/generate-dataset.cjs",
+    "dataset:check": "node scripts/generate-dataset.cjs --check",
+    "dataset:report": "node scripts/dataset-report.cjs --write",
+    "dataset:report:check": "node scripts/dataset-report.cjs --check"
+  }
+}

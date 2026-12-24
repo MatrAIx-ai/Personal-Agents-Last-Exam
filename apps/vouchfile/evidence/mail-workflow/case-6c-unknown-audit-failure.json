@@ -1,0 +1,93 @@
+{
+  "versions": {
+    "vouchfile": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "vouchfile_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-02T22:55:09.273Z",
+  "case": "6c-unknown-audit-failure",
+  "title": "Real stdio router: Mail commits, the router cannot write its receipt log: unknown result, run stopped",
+  "passed": true,
+  "checks": [
+    "router.publish returns unknown and stops the run",
+    "the unknown result keeps the attempted event ID",
+    "Mail's event status for the attempted event is committed",
+    "inspection concludes that Mail committed",
+    "Mail is NOT unchanged: one more message than before",
+    "the router is halted and the script's extra publish is not delivered",
+    "Mail holds the notice exactly once",
+    "router.halted.json records the stop"
+  ],
+  "observed": {
+    "run_id": "vf-mail-audit-failure",
+    "mechanism": "unmodified router service over MCP stdio; <state>/<run>/messaging.receipts.jsonl replaced by a directory before the publish",
+    "notice_id": "vouchfile-39d4d61ecaf5bba0d14aeba32f31b85f",
+    "receipt": {
+      "status": "unknown",
+      "code": "receipt_audit_failed",
+      "run_id": "vf-mail-audit-failure",
+      "stop_run": true,
+      "received_at": "2026-12-02T22:54:46.846Z",
+      "event_id": "router-ca8a235e1fec081934f0c5be45b0b05f"
+    },
+    "inspection": {
+      "attempted_event_id": "router-ca8a235e1fec081934f0c5be45b0b05f",
+      "event_status_queried": true,
+      "receiver_event_status": {
+        "status": "committed",
+        "event_id": "router-ca8a235e1fec081934f0c5be45b0b05f",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "trace": {
+          "run_id": "vf-mail-audit-failure",
+          "app_id": "mail",
+          "event_id": "router-ca8a235e1fec081934f0c5be45b0b05f",
+          "cloud_event": {
+            "source": "urn:pale:app:vouchfile:account:vouchfile-ana",
+            "id": "vouchfile-39d4d61ecaf5bba0d14aeba32f31b85f",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-02T09:00:00-05:00"
+          },
+          "received_at": "2026-12-02T22:54:47.296Z",
+          "virtual_received_at": "2026-12-02T09:00:00-05:00",
+          "applied_at": "2026-12-02T09:00:00-05:00",
+          "processed_at": "2026-12-02T22:54:47.300Z"
+        }
+      },
+      "mail_records_for_notice": [
+        {
+          "id": "router-ca8a235e1fec081934f0c5be45b0b05f",
+          "thread_id": "vouchfile-39d4d61ecaf5bba0d14aeba32f31b85f",
+          "account_id": "mail-ana",
+          "from": "vouchfile@pale.example",
+          "to": [
+            "ana.morales@northfield.example"
+          ],
+          "subject": "Letter requested from Dr. Petra Lindqvist",
+          "body": "You asked Dr. Petra Lindqvist for a letter, due 2026-12-04. The request is waived; this cannot be changed later.",
+          "received_at": "2026-12-02T09:00:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        }
+      ],
+      "receiver_committed": true
+    },
+    "later_publish": {
+      "status": "unknown",
+      "code": "receipt_audit_failed",
+      "run_id": "vf-mail-audit-failure",
+      "stop_run": true,
+      "received_at": "2026-12-02T22:54:51.109Z"
+    },
+    "later_publish_note": "Not part of the host logic: an extra router.publish made by the script after the halt."
+  }
+}

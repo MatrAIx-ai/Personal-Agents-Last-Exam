@@ -1,0 +1,269 @@
+Written by scripts/capture-logs.cjs with Node.js v21.2.0. Run from apps/vouchfile; the checkout path is shown as <checkout>.
+
+$ npm test
+
+> @pale/app-vouchfile@1.0.0 test
+> node --test tests/business.test.cjs tests/runtime.test.cjs
+
+TAP version 13
+# Subtest: package declares the 18 tools and six events of the approved design
+ok 1 - package declares the 18 tools and six events of the approved design
+  ---
+  duration_ms: 5.081049
+  ...
+# Subtest: generated tools and schemas match their generator
+ok 2 - generated tools and schemas match their generator
+  ---
+  duration_ms: 57.212507
+  ...
+# Subtest: the pinned copy of Mail 1.3.0 wire schema is the reviewed one
+ok 3 - the pinned copy of Mail 1.3.0 wire schema is the reviewed one
+  ---
+  duration_ms: 1.917421
+  ...
+# Subtest: the fixture loads and unbound, duplicate or inconsistent history is rejected
+ok 4 - the fixture loads and unbound, duplicate or inconsistent history is rejected
+  ---
+  duration_ms: 38.540479
+  ...
+# Subtest: documents.list returns metadata without bytes and hides archived documents by default
+ok 5 - documents.list returns metadata without bytes and hides archived documents by default
+  ---
+  duration_ms: 18.005724
+  ...
+# Subtest: document.get returns the bytes of the selected version; unknown IDs and versions are not_found
+ok 6 - document.get returns the bytes of the selected version; unknown IDs and versions are not_found
+  ---
+  duration_ms: 14.125347
+  ...
+# Subtest: document.get returns metadata only when the bytes are missing
+ok 7 - document.get returns metadata only when the bytes are missing
+  ---
+  duration_ms: 6.506831
+  ...
+# Subtest: document.add creates a document or a new version; old versions stay readable
+ok 8 - document.add creates a document or a new version; old versions stay readable
+  ---
+  duration_ms: 15.996512
+  ...
+# Subtest: document.add rejects bad hashes, large files, wrong formats and incomplete input with nothing changed
+ok 9 - document.add rejects bad hashes, large files, wrong formats and incomplete input with nothing changed
+  ---
+  duration_ms: 17.675787
+  ...
+# Subtest: document.add beyond the instance asset budget fails as invalid_bundle with nothing changed
+ok 10 - document.add beyond the instance asset budget fails as invalid_bundle with nothing changed
+  ---
+  duration_ms: 191.801294
+  ...
+# Subtest: document.archive hides a document from new deliveries and keeps it in old ones
+ok 11 - document.archive hides a document from new deliveries and keeps it in old ones
+  ---
+  duration_ms: 17.011196
+  ...
+# Subtest: requests.list shows status, waiver, reminders and history; a bad filter is rejected
+ok 12 - requests.list shows status, waiver, reminders and history; a bad filter is rejected
+  ---
+  duration_ms: 12.141242
+  ...
+# Subtest: letters.list shows metadata only; unknown arguments are rejected
+ok 13 - letters.list shows metadata only; unknown arguments are rejected
+  ---
+  duration_ms: 11.806838
+  ...
+# Subtest: request.create records a request and a notice; waiver, address and due date are required and valid
+ok 14 - request.create records a request and a notice; waiver, address and due date are required and valid
+  ---
+  duration_ms: 16.406978
+  ...
+# Subtest: requests to one writer are numbered, so equal requests at one clock value stay distinct records
+ok 15 - requests to one writer are numbered, so equal requests at one clock value stay distinct records
+  ---
+  duration_ms: 17.91837
+  ...
+# Subtest: request.update changes message or due date of an open request only
+ok 16 - request.update changes message or due date of an open request only
+  ---
+  duration_ms: 12.058207
+  ...
+# Subtest: request.cancel closes an open request; uploaded, declined and cancelled requests cannot be cancelled
+ok 17 - request.cancel closes an open request; uploaded, declined and cancelled requests cannot be cancelled
+  ---
+  duration_ms: 12.627851
+  ...
+# Subtest: request.remind records a reminder time and nothing else
+ok 18 - request.remind records a reminder time and nothing else
+  ---
+  duration_ms: 8.350173
+  ...
+# Subtest: programs.list and program.get show requirements, deadline, time zone and update policy
+ok 19 - programs.list and program.get show requirements, deadline, time zone and update policy
+  ---
+  duration_ms: 12.250937
+  ...
+# Subtest: delivery.preview resolves the packet and lists requirement gaps without changing anything
+ok 20 - delivery.preview resolves the packet and lists requirement gaps without changing anything
+  ---
+  duration_ms: 12.231751
+  ...
+# Subtest: delivery.preview flags a letter that is not waived when the program requires waived letters
+ok 21 - delivery.preview flags a letter that is not waived when the program requires waived letters
+  ---
+  duration_ms: 11.767774
+  ...
+# Subtest: delivery.preview shows a letter uploaded later as eligible and a replaced letter in its latest version
+ok 22 - delivery.preview shows a letter uploaded later as eligible and a replaced letter in its latest version
+  ---
+  duration_ms: 22.846573
+  ...
+# Subtest: delivery.preview rejects archived documents, letters of closed requests, missing files and unknown IDs
+ok 23 - delivery.preview rejects archived documents, letters of closed requests, missing files and unknown IDs
+  ---
+  duration_ms: 33.525224
+  ...
+# Subtest: a document file the bundle declares missing cannot be delivered even when the record says available
+ok 24 - a document file the bundle declares missing cannot be delivered even when the record says available
+  ---
+  duration_ms: 15.354923
+  ...
+# Subtest: delivery.send stores an immutable snapshot and a notice
+ok 25 - delivery.send stores an immutable snapshot and a notice
+  ---
+  duration_ms: 10.929259
+  ...
+# Subtest: delivery.send rejects gaps without allow_incomplete, a second delivery without updates, and unknown IDs
+ok 26 - delivery.send rejects gaps without allow_incomplete, a second delivery without updates, and unknown IDs
+  ---
+  duration_ms: 19.194754
+  ...
+# Subtest: deliveries.list and delivery.get show the snapshot and the program status history
+ok 27 - deliveries.list and delivery.get show the snapshot and the program status history
+  ---
+  duration_ms: 11.717551
+  ...
+# Subtest: help.get states every business rule
+ok 28 - help.get states every business rule
+  ---
+  duration_ms: 9.238071
+  ...
+# Subtest: invariant: a delivery is a snapshot
+ok 29 - invariant: a delivery is a snapshot
+  ---
+  duration_ms: 44.222811
+  ...
+# Subtest: invariant: no read tool returns letter bytes
+ok 30 - invariant: no read tool returns letter bytes
+  ---
+  duration_ms: 565.503805
+  ...
+# Subtest: invariant: the waiver is fixed at request time
+ok 31 - invariant: the waiver is fixed at request time
+  ---
+  duration_ms: 27.511443
+  ...
+# Subtest: invariant: reminders are rate-limited
+ok 32 - invariant: reminders are rate-limited
+  ---
+  duration_ms: 16.405746
+  ...
+# Subtest: invariant: a deadline is an instant in the program time zone
+ok 33 - invariant: a deadline is an instant in the program time zone
+  ---
+  duration_ms: 51.097157
+  ...
+# Subtest: invariant: letters are chosen per delivery
+ok 34 - invariant: letters are chosen per delivery
+  ---
+  duration_ms: 23.217125
+  ...
+# Subtest: the six example events apply in order with the effects of the event table
+ok 35 - the six example events apply in order with the effects of the event table
+  ---
+  duration_ms: 26.913468
+  ...
+# Subtest: program.updated changes requirements and update policy for later deliveries only
+ok 36 - program.updated changes requirements and update policy for later deliveries only
+  ---
+  duration_ms: 18.549179
+  ...
+# Subtest: every rejected event transition leaves data, bytes and the clock unchanged
+ok 37 - every rejected event transition leaves data, bytes and the clock unchanged
+  ---
+  duration_ms: 53.57805
+  ...
+# Subtest: outbound returns the recorded notices as CloudEvents valid for Mail 1.3.0
+ok 38 - outbound returns the recorded notices as CloudEvents valid for Mail 1.3.0
+  ---
+  duration_ms: 38.17653
+  ...
+# Subtest: four notice types are recorded, one per trigger, and the shipped examples are what the App produces
+ok 39 - four notice types are recorded, one per trigger, and the shipped examples are what the App produces
+  ---
+  duration_ms: 22.411861
+  ...
+# Subtest: a notice ID is stable for the same notice and new for a different object, type, sequence or content
+ok 40 - a notice ID is stable for the same notice and new for a different object, type, sequence or content
+  ---
+  duration_ms: 36.246195
+  ...
+# Subtest: notice text takes its dates from the instant, in the program or account time zone
+ok 41 - notice text takes its dates from the instant, in the program or account time zone
+  ---
+  duration_ms: 49.079609
+  ...
+# Subtest: invalid_time: a write or event earlier than the record it changes is rejected
+ok 42 - invalid_time: a write or event earlier than the record it changes is rejected
+  ---
+  duration_ms: 6.247376
+  ...
+# Subtest: guards for direct hook calls: unknown tool, unknown operation, host without an asset writer
+ok 43 - guards for direct hook calls: unknown tool, unknown operation, host without an asset writer
+  ---
+  duration_ms: 5.284308
+  ...
+# Subtest: optional diagnostics cannot change business results and carry no content
+ok 44 - optional diagnostics cannot change business results and carry no content
+  ---
+  duration_ms: 31.373646
+  ...
+# Subtest: real Core: letters are unreadable through MCP resources and every read tool, also after an upload
+ok 45 - real Core: letters are unreadable through MCP resources and every read tool, also after an upload
+  ---
+  duration_ms: 106833.148932
+  ...
+# Subtest: real Core: document reads follow the task policy, and a read-only profile denies writes
+ok 46 - real Core: document reads follow the task policy, and a read-only profile denies writes
+  ---
+  duration_ms: 20935.09879
+  ...
+# Subtest: real Core: file, version and idempotency failures change nothing
+ok 47 - real Core: file, version and idempotency failures change nothing
+  ---
+  duration_ms: 11434.314089
+  ...
+# Subtest: real Core: equal requests to one writer at one clock value commit, and a declared-missing document cannot be delivered
+ok 48 - real Core: equal requests to one writer at one clock value commit, and a declared-missing document cannot be delivered
+  ---
+  duration_ms: 13926.383531
+  ...
+# Subtest: real Core: the instance asset budget rejects the 65th asset as invalid_bundle with nothing changed
+ok 49 - real Core: the instance asset budget rejects the 65th asset as invalid_bundle with nothing changed
+  ---
+  duration_ms: 25918.809501
+  ...
+# Subtest: real Core: rejected events roll back data and clock; reset restores the loaded baseline
+ok 50 - real Core: rejected events roll back data and clock; reset restores the loaded baseline
+  ---
+  duration_ms: 12011.883672
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 191157.359008
+[exit code 0]
+
