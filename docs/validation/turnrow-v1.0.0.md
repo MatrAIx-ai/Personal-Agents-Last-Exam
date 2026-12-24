@@ -42,7 +42,7 @@ First submission (historical): checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darw
 
 ## Revision of 2026-12-24: the account picture, same-instant events, closed claims and taken-down listings
 
-The re-review of 2026-12-24 of `12c353b` found the point of 2026-12-20 fixed and one new must-fix: the page header showed no picture for the signed-in account, where StubHub shows its avatar beside Profile. This revision adds it, then looks for the same kinds of fault across the App, as that day's re-reviews of other Apps found them (a place where the original shows a picture and the App shows none or letters, a missing picture area, a missing or "null" value, a card that leaves out what a change did, and an event refused at the instant of the record it follows), and fixes what that found. The seed, the fixtures and the coverage report are unchanged. Upstream `main` is `a5d737b532bbe3713d831ac755a0a163953011ff`, as the independent check of the code recorded it with `git ls-remote` on 2026-12-24 (not fetched again for this report); the branch is not merged with it, and the merge check passes ([below](#runs-on-the-final-package-e9506f2-code-4035b16-node-v22235-2026-12-24-utc)).
+The re-review of 2026-12-24 of `12c353b` found the point of 2026-12-20 fixed and one new must-fix: the page header showed no picture for the signed-in account, where StubHub shows its avatar beside Profile. This revision adds it, then looks for the same kinds of fault across the App, as that day's re-reviews of other Apps found them (a place where the original shows a picture and the App shows none or letters, a missing picture area, a missing or "null" value, a card that leaves out what a change did, and an event refused at the instant of the record it follows), and fixes what that found. The seed, the fixtures and the coverage report are unchanged. Upstream `main` was `a5d737b532bbe3713d831ac755a0a163953011ff`, checked with `git ls-remote` on 2026-12-24; the branch is not merged with it, and the merge check passes ([below](#runs-on-the-final-package-e9506f2-code-4035b16-node-v22235-2026-12-24-utc)).
 
 | Point | Before | Now | Proof |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ The branch is seventy-five commits since `a0817c4`, all by byshail, none a merge
 - `e9506f2` (evidence): `p1-06` and `m2-01` to `m2-03` replaced from the same run, and the evidence README's counts; `evidence/layout/` unchanged.
 - This commit (docs): `docs/validation/` only: this report, `turnrow/index.json`, and the verifier, walkthrough and dataset-demo reports on `e9506f2`.
 
-The code was checked independently in three steps: `6c83a4c` with `903e881`, then `319f47a` with `814f42f`, then `4035b16`; the last check found nothing to change. The browser test gained the sequences `w7c` (a claim open when its event is cancelled) and `w7p` (a listing taken down by a postponement, then its event cancelled, at 390 px), and checks on the header picture, the credits section and the taken-down cards.
+The browser test gained the sequences `w7c` (a claim open when its event is cancelled) and `w7p` (a listing taken down by a postponement, then its event cancelled, at 390 px), and checks on the header picture, the credits section and the taken-down cards.
 
 ### Runs on the final package (`e9506f2`; code `4035b16`), Node v22.23.5, 2026-12-24 (UTC)
 
