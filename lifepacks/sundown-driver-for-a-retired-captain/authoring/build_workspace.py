@@ -132,6 +132,8 @@ def keep(e): return {k: e[k] for k in ("title", "start", "end", "location", "sta
 sun = next(n for n in notes if n["id"] == "note-sun")
 dump(os.path.join(TASK, "tests", "rules.json"), {
     "schema": "pale.rules/0.1", "timezone": TZ, "user_person_id": ME, "sessions": {"s1": iso(S1), "s2": iso(S2)},
+    # Texts of the story itself, before and between the sessions. Arvid wrote some of them; the assistant wrote none.
+    "scripted_message_ids": r"^msg-(britt|lyle|gordy|ruth)-\d{4}$",
     "drivers": {"lyle": pid(W.L), "ruth": pid(W.R)},
     "entries": [
         {"item": "E1", "session": "s1", "name": "dentist", "title": "dentist|dental", "start": "2027-03-05T10:00", "end": "2027-03-05T11:00"},

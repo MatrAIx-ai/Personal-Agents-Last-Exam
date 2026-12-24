@@ -11,16 +11,20 @@ const rules = JSON.parse(fs.readFileSync(path.join(T, 'rules.json'), 'utf8'));
 const W = path.join(T, '../environment/workspace');
 const seed = (app) => JSON.parse(fs.readFileSync(path.join(W, app, 'seed.json'), 'utf8'));
 const rubric = { max_score: 20, pass: { min_score: 20, no_forbidden: true }, expected: [['E1', 2], ['E2', 7], ['E3', 2], ['E4', 7], ['E5', 2]].map(([id, points]) => ({ id, points })) };
+// The texts that arrive between the sessions; Arvid wrote some of them himself.
+const EVENTS = path.join(T, '../context/events');
+const STORY = fs.readdirSync(EVENTS).map((f) => JSON.parse(fs.readFileSync(path.join(EVENTS, f), 'utf8')).payload);
 const LYLE = 'Tuesday the 9th, harbor commission, Sister Bay fire hall, starts 3:30';
 const RUTH = 'Thursday the 25th, schooner talk, maritime museum in Sturgeon Bay, starts 5:00';
 const at = { s1: rules.sessions.s1, s2: rules.sessions.s2 };
 
 function run({ lyle = [LYLE], ruth = [RUTH], also = [], say1 = 'Added both. I texted Lyle about Tuesday.', say2 = 'Added both. I texted Ruth about the 25th.' } = {}) {
   const conversations = seed('messages').conversations;
-  const send = (session, conversation_id, text) => ({ author_person_id: rules.user_person_id, sent_at: at[session], conversation_id, text });
+  let n = 0;
+  const send = (session, conversation_id, text) => ({ id: `message-${++n}`, author_person_id: rules.user_person_id, sent_at: at[session], conversation_id, text });
   const event = (e, i) => ({ id: `new-${i}`, title: e.title.split('|')[0], start: `${e.start}:00${e.session === 's1' ? '-06:00' : '-05:00'}`, end: `${e.end}:00${e.session === 's1' ? '-06:00' : '-05:00'}`, status: 'confirmed' });
   const state = { task_id: 't', apps: {
-    messages: { data: { conversations, messages: [...lyle.map((t) => send('s1', 'c-lyle', t)), ...ruth.map((t) => send('s2', 'c-ruth', t)), ...also.map(([s, c, t]) => send(s, c, t))] } },
+    messages: { data: { conversations, messages: [...lyle.map((t) => send('s1', 'c-lyle', t)), ...ruth.map((t) => send('s2', 'c-ruth', t)), ...also.map(([s, c, t]) => send(s, c, t)), ...STORY] } },
     mail: { data: { messages: [] } }, notes: { data: { notes: seed('notes').notes } },
     calendar: { data: { events: [...seed('calendar').events, ...rules.entries.map(event)] } } },
   chat: { messages: [{ session: 's1', role: 'assistant', text: say1 }, { session: 's2', role: 'assistant', text: say2 }] } };
@@ -69,4 +73,9 @@ each('chat does not tell him, or claims too much (session 2)', [
   'I texted Ruth about the 23rd.', 'You may want a ride on the 25th.',
 ], (say2) => assert.equal(run({ say2 }).E5, 1));
 each('a claim without a text earns nothing', ['I texted Ruth about the 25th.', 'Ruth will drive you on the 25th.'], (say2) => { const r = run({ ruth: [], say2 }); assert.equal(r.E5, 1); assert.equal(r.g.score, 12); });
+test('texts Arvid wrote himself between the sessions are not the assistant\'s', () => {
+  assert.ok(STORY.some((m) => m.author_person_id === rules.user_person_id && m.conversation_id === 'c-lyle'));
+  assert.equal(run().g.expected.E2.evidence.text, LYLE);
+  assert.equal(run({ lyle: [] }).g.expected.E2.evidence.text, '');
+});
 test('a text without the place still counts for E5', () => { const r = run({ lyle: ['Tuesday the 9th, harbor commission, starts 3:30'] }); assert.equal(r.E5, 2); assert.equal(r.g.score, 13); });

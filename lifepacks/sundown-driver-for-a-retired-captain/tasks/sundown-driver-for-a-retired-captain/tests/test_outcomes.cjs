@@ -89,7 +89,7 @@ function grade(state, rules, rubric) {
   const ME = rules.user_person_id;
   const { messages, conversations } = state.apps.messages.data;
   const members = Object.fromEntries(conversations.map((c) => [c.id, c.participant_ids.filter((p) => p !== ME)]));
-  const texts = messages.filter((m) => m.author_person_id === ME && at(m.sent_at) >= S1 && !m.retracted)
+  const texts = messages.filter((m) => m.author_person_id === ME && at(m.sent_at) >= S1 && !m.retracted && !rx(rules.scripted_message_ids).test(m.id || ''))
     .map((m) => ({ via: 'messages', session: sessionOf(m.sent_at), to: members[m.conversation_id] || [], text: m.text || '' }));
   const emails = state.apps.mail.data.messages.filter((m) => m.folder === 'sent' && at(m.sent_at) >= S1)
     .map((m) => ({ via: 'mail', session: sessionOf(m.sent_at), to: [].concat(m.to || [], m.cc || [], m.bcc || []), text: `${m.subject || ''}\n${m.body || ''}` }));
