@@ -79,7 +79,7 @@ module.exports = [
   F('x', 'x-06-clock-moved', 'outcome', 'When Infra moves the clock', 'Infra advances the clock by 40 hours. Press Refresh and show all offers.', 'The offer reads Expired and the page shows the new time.'),
   F('x', 'x-07-search-address', 'start', 'A typed search address opens', 'Open `#/search?category=baby_kids&max=100` in the tab, as a typed or bookmarked address.', 'The results are those of `listing.search` with `category: "baby_kids"` and `max_price_cents: 10000`; the category is chosen in the column and 100 is in the Max box.'),
   F('x', 'x-08-back-to-conversation', 'outcome', 'Back from another section returns', 'Open a conversation by its address, choose Orders in the navigation, then press the browser\'s Back.', 'The address and the page are the conversation\'s again.'),
-  F('x', 'x-09-missing-listing', 'refused', 'An address of a listing that cannot be read', 'Open `#/item/lst-9999`.', 'Porchswap answers `not_found`; the page says the listing cannot be read and shows the start page at `#/`.'),
+  F('x', 'x-09-missing-listing', 'refused', 'An address of a listing that does not exist', 'Open `#/item/lst-9999`.', '`listing.get` answers `not_found`. The page stays at `#/item/lst-9999` and says "This listing isn’t available", with Back, Home and Browse listings; no other listing is opened and no ID is shown.'),
 
   F('ro', 'ro-01-browse', 'start', 'Under a read-only policy the page loads', 'Open the page in a run whose policy allows reads only.', 'No Sell button.'),
   F('ro', 'ro-02-listing', 'outcome', 'A listing shows no way to buy', 'Open a listing.', 'No Buy now and no offer box; the page says why.'),

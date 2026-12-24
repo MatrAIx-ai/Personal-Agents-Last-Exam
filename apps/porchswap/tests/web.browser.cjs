@@ -239,7 +239,7 @@ async function main(s, check, report) {
 
   // ---- the page and what it reads ----
   await s.open();
-  await check('The public Host serves Porchswap\'s own page and removes the access link from the address', (await page.title()) === 'Porchswap' && !page.url().includes('access='));
+  await check('The public Host serves Porchswap\'s own page and removes the access link from the address', /^Buy & Sell Locally - Porchswap$/.test(await page.title()) && !page.url().includes('access='));
   const controller = fs.readFileSync(path.join(appDir, 'gui/src/app.js'), 'utf8');
   await check('The controller names every one of the ' + tools.length + ' Agent tools', tools.every(t => controller.includes("'" + t.name + "'")));
   const discovered = (await s.host.client.request('tools/list')).result.tools.map(t => t.name);
@@ -333,10 +333,60 @@ async function main(s, check, report) {
   await s.go('Orders'); await s.at('#/orders');
   await s.back('#/inbox/' + someThread.thread_id);
   await check('Back from another section returns to the conversation that was open', (await s.count('article[data-thread="' + someThread.thread_id + '"]')) === 1);
-  await s.visit('#/nowhere', '#/');
-  await check('An address that names no page opens the start page and says so in the address', (await s.count('[data-list=categories]')) === 1);
-  await s.visit('#/item/lst-9999', '#/');
-  await check('An address of a listing that cannot be read says so', (await alertCode('.ps-top')) === 'not_found' && (await s.text('.ps-top [role=alert]')).includes('lst-9999'));
+
+  // ---- addresses that name nothing: said in the page's own words, and nothing else is opened in their place ----
+  // No record ID and none of Porchswap's own refusal wording is shown on these pages.
+  const words = () => page.evaluate(() => document.body.innerText);
+  const plainWords = text => !/cannot be read|not_found/i.test(text) && !/\b(?:lst|mem|thr|ord|off)-\d{3,}\b/.test(text);
+  await s.visit('#/item/lst-9999');
+  await check('An address of a listing that does not exist stays at its address and says the listing is not available', (await s.count('[data-unavailable=listing]')) === 1
+    && (await s.text('[data-unavailable=listing] h2')) === 'This listing isn’t available' && (await s.count('article[data-listing]')) === 0 && plainWords(await words())
+    && (await page.title()) === 'Listing not available - Porchswap');
+  await s.click('[data-unavailable=listing] [data-action=browse-listings]'); await s.at('#/');
+  await check('From a listing that is not available, Browse listings goes to the start page', (await s.count('[data-list=categories]')) === 1);
+  await s.visit('#/profile/mem-nobody');
+  await check('An address of a member that does not exist stays at its address and says the profile is not available', (await s.count('[data-unavailable=member]')) === 1
+    && (await s.text('[data-unavailable=member] h2')) === 'This profile isn’t available' && (await s.count('[data-member-page]')) === 0 && plainWords(await words()));
+  const lostRecords = [
+    ['#/inbox/thr-9999', '#/inbox', 'messages', 'This conversation isn’t available.', 'article[data-thread]', '[data-list=threads]'],
+    ['#/orders/ord-9999', '#/orders', 'orders', 'This order isn’t available.', 'article[data-order]', '[data-list=orders]'],
+    ['#/offers/off-9999', '#/offers', 'offers', 'This offer isn’t available.', 'article[data-offer]', '[data-list=offers]'],
+    ['#/selling/lst-9999', '#/selling', 'selling', 'This listing isn’t available.', '.detail article[data-listing]', '[data-list=my-listings]'],
+    ['#/selling/lst-0104', '#/selling', 'selling', 'This listing isn’t available.', '.detail article[data-listing]', '[data-list=my-listings]']
+  ];
+  const misopened = [];
+  for (const [hash, list, section, line, record, rows] of lostRecords) {
+    await s.visit(hash, list);
+    const ok = (await s.text('[data-unavailable=' + section + ']')) === line && (await s.count(record)) === 0 && (await page.locator(rows).isVisible())
+      && (await s.count(rows + ' [aria-pressed=true]')) === 0 && plainWords(await words());
+    if (!ok) misopened.push(hash);
+  }
+  await check('An address of a conversation, an order, an offer or an own listing that is not there shows the list with a line saying so, and opens no other record' + (misopened.length ? ' (' + misopened.join(', ') + ')' : ''), misopened.length === 0);
+  await s.visit('#/nowhere');
+  await check('An address that names no page stays at its address and shows Page not found with a way to the home page', (await s.count('[data-unavailable=page]')) === 1
+    && (await s.text('[data-unavailable=page] h2')) === 'Page not found' && (await s.count('[data-list=categories]')) === 0 && (await page.title()) === 'Page not found - Porchswap');
+  const broken = [];
+  for (const hash of ['#/item/%E0%A4%A', '#/item', '#/balance/extra', '#/account/nowhere', '#/inbox/' + someThread.thread_id + '/more']) {
+    await s.visit(hash);
+    if ((await s.count('[data-unavailable=page]')) !== 1 || !plainWords(await words())) broken.push(hash);
+  }
+  await check('A broken address, or one with parts no page has, shows Page not found too', broken.length === 0);
+  await s.click('[data-unavailable=page] [data-action=browse-listings]'); await s.at('#/');
+
+  // ---- the tab's title names the page, in OfferUp's own pattern ----
+  const panniers = start.listings.find(l => l.listing_id === 'lst-0104').title;
+  const titled = [];
+  for (const [hash, want] of [['#/', 'Buy & Sell Locally - Porchswap'], ['#/item/lst-0104', panniers + ' for Sale in Seattle, WA - Porchswap'],
+    ['#/search?q=stroller', 'Search: stroller near Seattle, WA - Porchswap'], ['#/search?category=furniture', 'New and Used Furniture for Sale - Porchswap'],
+    ['#/profile/mem-blake', 'Profile: Blake Rourke - Porchswap'], ['#/selling', 'My listings - Porchswap'], ['#/selling/new', 'Sell an item - Porchswap'],
+    ['#/offers', 'Offers - Porchswap'], ['#/inbox/' + someThread.thread_id, 'Messages - Porchswap'], ['#/orders', 'Orders - Porchswap'], ['#/balance', 'Balance - Porchswap'],
+    ['#/notifications', 'Notifications - Porchswap'], ['#/account', 'Account - Porchswap'], ['#/account/spots', 'Meetup spots - Porchswap']]) {
+    await s.visit(hash);
+    const title = await page.title();
+    if (title !== want) titled.push(hash + ' → ' + title);
+  }
+  await check('Each page titles the tab: the listing\'s title, the search, the category or the member on Browse, and the section on the account\'s pages' + (titled.length ? ' (' + titled.join('; ') + ')' : ''), titled.length === 0);
+  await s.click('.sidebar nav button[data-nav=browse]'); await s.at('#/');
   await s.visit('#/');
 
   // ---- selling: write a draft, edit it, publish it ----

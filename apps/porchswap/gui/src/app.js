@@ -63,6 +63,7 @@ const S = {
   open: { selling: false, offers: false, messages: false, orders: false, account: false },   // on a phone: whether a section shows what was chosen or its list
   tab: 'profile',   // which part of the account is shown
   draft: {}, panel: null, confirm: null, pending: null, jump: null, goto: null,
+  lost: null, asked: null, gone: null,   // an address that names no page; a record named by its address; what cannot be shown (see `gather`)
   flash: null, flashSection: null, error: null, said: false, busy: false, wrote: false, stale: false, intent: 0
 };
 let loads = 0;
@@ -225,21 +226,38 @@ async function gather(ui) {
   N.balance = funds ? funds.balance : null; N.ledger = funds ? funds.ledger : []; N.payouts = funds ? funds.payouts : [];
   N.notifications = (await get(T.notifications, f.kind ? { kind: f.kind } : {}, { notifications: [] })).notifications;
 
+  // What cannot be shown is said in its place, in the page's own words, and nothing else is opened instead:
+  // "page" (no page has the address), "listing" and "member" (shown where they would be), or the section of a record
+  // named by its address (its list says so). The ID itself is not repeated on the page.
+  N.gone = S.lost ? { kind: 'page' } : null;
+  const readable = id => RECORD_ID.test(String(id));
+  // A record named by its address, while it is still the one chosen.
+  const asked = section => (S.asked && S.asked.section === section && N.sel[section] === S.asked.id ? S.asked.id : null);
+
   // A listing opened from an offer, an order or a message goes to "My listings" when it is the member's own.
   if (S.jump) {
-    const opened = await get(T.listing, { listing_id: S.jump });
+    const opened = readable(S.jump) ? await get(T.listing, { listing_id: S.jump }) : null;
     if (opened) {
       const where = opened.listing.mine ? 'selling' : 'browse';
       N.sel[where] = N.pin[where] = S.jump; N.listing[where] = opened.listing; N.goto = where;
-    } else N.missing = 'Listing ' + S.jump + ' cannot be read from this account.';
+    } else N.missing = 'This listing isn’t available. It may have been sold or taken down.';
   }
   for (const where of ['browse', 'selling']) {
     if (N.listing[where]) continue;
     const rows = where === 'browse' ? N.browse : N.mine;
     let id = N.sel[where];
+    // A listing of the account's own named by its address is shown even when the list is filtered past it. One that is
+    // not the account's, or cannot be read, is not shown, and no other listing is opened in its place.
+    if (where === 'selling' && asked('selling') && !rows.some(l => l.listing_id === id)) {
+      const own = readable(id) ? await get(T.listing, { listing_id: id }) : null;
+      if (own && own.listing.mine) N.listing.selling = own.listing;
+      else N.gone = N.gone || { kind: 'selling' };
+      continue;
+    }
     if (id && id !== N.pin[where] && !rows.some(l => l.listing_id === id)) id = null;
-    let read = id ? await get(T.listing, { listing_id: id }) : null;
-    if (!read && id && id === N.pin[where] && where === 'browse') N.missing = 'Listing ' + id + ' cannot be read from this account.';
+    let read = id && readable(id) ? await get(T.listing, { listing_id: id }) : null;
+    // A listing that cannot be read keeps its address and says it is not available there.
+    if (!read && id && id === N.pin[where] && where === 'browse') { N.gone = N.gone || { kind: 'listing' }; continue; }
     if (!read && rows[0] && where === 'selling') { id = rows[0].listing_id; read = await get(T.listing, { listing_id: id }); }   // Browse opens a listing only when one is chosen
     N.listing[where] = read ? read.listing : null; N.sel[where] = read ? id : null;
     if (N.pin[where] !== N.sel[where]) N.pin[where] = null;
@@ -249,21 +267,27 @@ async function gather(ui) {
   // A member's page: who they are and what they have for sale now.
   N.profile = null; N.profileListings = []; N.profileTotal = 0;
   if (S.member && !shown) {
-    N.profile = (await get(T.member, { member_id: S.member }))?.member || null;
+    N.profile = readable(S.member) ? (await get(T.member, { member_id: S.member }))?.member || null : null;
     if (N.profile) {
       const theirs = await get(T.search, { seller_id: S.member, limit: 100 }, { listings: [], total: 0 });
       N.profileListings = theirs.listings; N.profileTotal = theirs.total;
-    } else N.missing = 'Member ' + S.member + ' cannot be read from this account.';
+    } else N.gone = N.gone || { kind: 'member' };
   }
 
   const keep = (rows, key, id, first) => (rows.some(r => r[key] === id) ? id : first ? first[key] : null);
-  N.sel.messages = keep(N.threads, 'thread_id', N.sel.messages, N.threads[0]);
-  N.thread = N.sel.messages ? (await get(T.thread, { thread_id: N.sel.messages }))?.thread || null : null;
+  const pick = (section, rows, key, first) => {
+    const id = asked(section);
+    if (id && !rows.some(r => r[key] === id)) { N.gone = N.gone || { kind: section }; return id; }
+    return keep(rows, key, N.sel[section], first);
+  };
+  const lost = section => N.gone?.kind === section;
+  N.sel.messages = pick('messages', N.threads, 'thread_id', N.threads[0]);
+  N.thread = N.sel.messages && !lost('messages') ? (await get(T.thread, { thread_id: N.sel.messages }))?.thread || null : null;
   N.threadMember = N.thread ? (await get(T.member, { member_id: N.thread.member_id }))?.member || null : null;
-  N.sel.orders = keep(N.orders, 'order_id', N.sel.orders, shownOrders(N.orders)[0]);
-  N.order = N.sel.orders ? (await get(T.order, { order_id: N.sel.orders }))?.order || null : null;
-  N.sel.offers = keep(N.offers, 'offer_id', N.sel.offers, shownOffers(N.offers)[0]);
-  const about = N.offers.find(o => o.offer_id === N.sel.offers);
+  N.sel.orders = pick('orders', N.orders, 'order_id', shownOrders(N.orders)[0]);
+  N.order = N.sel.orders && !lost('orders') ? (await get(T.order, { order_id: N.sel.orders }))?.order || null : null;
+  N.sel.offers = pick('offers', N.offers, 'offer_id', shownOffers(N.offers)[0]);
+  const about = lost('offers') ? null : N.offers.find(o => o.offer_id === N.sel.offers);
   N.offerListing = about ? [N.listing.selling, N.listing.browse].find(l => l && l.listing_id === about.listing_id) || (await get(T.listing, { listing_id: about.listing_id }))?.listing || null : null;
   N.sel.notifications = keep(N.notifications, 'notification_id', N.sel.notifications, N.notifications[0]);
 
@@ -284,6 +308,8 @@ async function load(ui) {
   }
   const { consistent, missing, goto, ...next } = N;
   Object.assign(S, next, { stale: false, jump: null });
+  // A record that its address named and that is not there: the section shows its list, with a line that says so.
+  if (S.gone && Object.hasOwn(GONE, S.gone.kind)) S.open[S.gone.kind] = false;
   // What the last action said stays through the refresh that action makes, and goes with the next one.
   if (!S.said) { S.flash = null; S.error = null; }
   if (goto) { S.goto = goto; S.open[goto] = true; }
@@ -382,6 +408,7 @@ async function act(ui, scope, run, { resolving = false } = {}) {
 // A change of selection or filter: read again with it.
 function choose(ui, change) {
   if (S.busy) return;
+  S.lost = null; S.asked = null;   // anything chosen on the page replaces what an address had named
   change();
   S.intent++; S.error = null; S.flash = null; S.panel = null; S.confirm = null; delete S.draft.approval;
   ui.refresh().then(() => { if (S.goto) { const target = S.goto; S.goto = null; S.open[target] = true; return ui.navigate(target); } }).catch(ui.error);
@@ -410,8 +437,9 @@ function routeOf(section) {
   const q = new URLSearchParams(), f = S.filter, text = query();
   const tail = () => (String(q) ? '?' + q : '');
   if (section === 'browse') {
-    if (S.sel.browse) return '#/item/' + S.sel.browse;
-    if (S.member) return '#/profile/' + S.member;
+    if (S.lost) return S.lost;   // an address that names no page stays as it was typed
+    if (S.sel.browse) return '#/item/' + encodeURIComponent(S.sel.browse);
+    if (S.member) return '#/profile/' + encodeURIComponent(S.member);
     if (text) q.set('q', text);
     for (const name of ['category', 'condition', 'min', 'max']) if (f[name]) q.set(name, f[name]);
     return String(q) ? '#/search' + tail() : '#/';
@@ -427,22 +455,32 @@ function routeOf(section) {
   if (section === 'notifications' && f.kind) q.set('kind', f.kind);
   if (section === 'account') return S.open.account ? base + '/' + S.tab : base;
   const id = { selling: S.sel.selling, offers: S.sel.offers, messages: S.sel.messages, orders: S.sel.orders }[section];
-  return base + (S.open[section] && id ? '/' + id : '') + tail();
+  return base + (S.open[section] && id ? '/' + encodeURIComponent(id) : '') + tail();
 }
 
 // Sets what the page shows from an address, and says which section that is. Nothing is read here.
+// An address that names no page keeps its address and shows "Page not found"; one that names a listing, a member or a
+// record that cannot be read keeps its address too, and the reading says so (see `gather`). Nothing else is opened instead.
 function applyRoute(hash) {
-  const [path, search = ''] = String(hash || '').replace(/^#\/?/, '').split('?');
-  let parts;
-  try { parts = path.split('/').filter(Boolean).map(decodeURIComponent); } catch { parts = []; }
-  const q = new URLSearchParams(search), id = parts[1] && RECORD_ID.test(parts[1]) ? parts[1] : null, f = S.filter;
+  // The Host's access link (#access=…) opens the start page; the shell takes it out of the address once it has signed in.
+  const raw = /^#access=/.test(String(hash || '')) ? '' : String(hash || ''), [path, search = ''] = raw.replace(/^#\/?/, '').split('?');
+  let parts = null;
+  try { parts = path.split('/').filter(Boolean).map(decodeURIComponent); } catch { /* a broken escape: no page has that address */ }
+  const q = new URLSearchParams(search), f = S.filter;
   const known = (map, value) => (value && Object.hasOwn(map, value) ? value : '');
   S.sel.browse = S.pin.browse = null; S.member = null; S.listing.browse = null; S.seller = null; S.profile = null;
-  S.panel = null;
-  const head = parts[0] || '';
-  if (head === 'item' && id) { S.sel.browse = S.pin.browse = id; return 'browse'; }
-  if (head === 'profile' && id) { S.member = id; return 'browse'; }
-  if (head === '' || head === 'search' || !SECTION_OF[head]) {
+  S.panel = null; S.lost = null; S.asked = null; S.gone = null;
+  const notFound = () => { S.lost = raw; setQuery(''); Object.assign(f, { category: '', condition: '', min: '', max: '' }); return 'browse'; };
+  if (!parts) return notFound();
+  const head = parts[0] || '', id = parts[1] ? parts[1].slice(0, 200) : null;
+  if (head === 'item' || head === 'profile') {
+    if (!id || parts.length > 2) return notFound();
+    if (head === 'item') S.sel.browse = S.pin.browse = id; else S.member = id;
+    return 'browse';
+  }
+  if (head !== '' && head !== 'search' && !SECTION_OF[head]) return notFound();
+  if (head === '' || head === 'search') {
+    if (parts.length > 1) return notFound();
     setQuery(head === 'search' ? (q.get('q') || '').slice(0, 200) : '');
     f.category = head === 'search' ? known(CATEGORY, q.get('category')) : '';
     f.condition = head === 'search' ? known(CONDITION, q.get('condition')) : '';
@@ -451,20 +489,22 @@ function applyRoute(hash) {
     return 'browse';
   }
   const section = SECTION_OF[head];
+  // Only these pages have a record of their own after their name; the account has its parts.
+  const records = ['selling', 'offers', 'messages', 'orders'];
+  if (parts.length > 2 || (id && !records.includes(section) && !(section === 'account' && ACCOUNT_PARTS.includes(id)))) return notFound();
   if (section === 'selling') {
     setQuery((q.get('q') || '').slice(0, 200));
     f.status = known(LISTING_STATUS, q.get('status'));
-    if (parts[1] === 'new') { S.panel = { key: 'new-listing' }; S.open.selling = true; return section; }
+    if (id === 'new') { S.panel = { key: 'new-listing' }; S.open.selling = true; return section; }
   }
   if (section === 'offers') f.offers = ['all', 'selling', 'buying'].includes(q.get('show')) ? q.get('show') : 'open';
   if (section === 'orders') f.orders = ['seller', 'buyer'].includes(q.get('show')) ? q.get('show') : '';
   if (section === 'notifications') f.kind = known(KIND, q.get('kind'));
   if (section === 'account') {
-    const tab = ACCOUNT_PARTS.includes(parts[1]) ? parts[1] : null;
-    S.tab = tab || 'profile'; S.open.account = Boolean(tab);
+    S.tab = id || 'profile'; S.open.account = Boolean(id);
     return section;
   }
-  if (section in S.sel) { S.sel[section] = id; S.open[section] = Boolean(id); }
+  if (records.includes(section)) { S.sel[section] = id; S.open[section] = Boolean(id); if (id) S.asked = { section, id }; }
   return section;
 }
 
@@ -718,6 +758,23 @@ const alertFor = (...scopes) => (S.error && scopes.includes(S.error.scope) ? el(
 const problemLine = () => el('p', { role: 'alert', class: 'form-error ps-alert', 'data-code': 'invalid_input' });
 const denied = what => el('div', { class: 'empty', 'data-unavailable': 'true' }, el('h3', {}, 'Not available'), el('p', {}, what + ' is not allowed for this account.'));
 const nothing = (title, text) => el('div', { class: 'empty' }, el('h3', {}, title), el('p', {}, text));
+
+// What an address named and cannot be shown. A record of a section: a line over its list, and the list.
+const GONE = { selling: 'This listing isn’t available.', offers: 'This offer isn’t available.', messages: 'This conversation isn’t available.', orders: 'This order isn’t available.' };
+const goneLine = section => (S.gone?.kind === section ? el('p', { class: 'ps-state ps-gone-line', role: 'status', 'data-unavailable': section }, GONE[section]) : null);
+const withGone = (section, node) => (S.gone?.kind === section ? el('div', {}, goneLine(section), node) : node);
+// A listing, a member or a page: a page of its own at that address, with the way back.
+const browseGone = () => ['page', 'listing', 'member'].includes(S.gone?.kind);
+function goneView(ui) {
+  const kind = S.gone.kind;
+  const [title, text] = kind === 'page' ? ['Page not found', 'Nothing on Porchswap has this address. Check it, or start again from the home page.']
+    : kind === 'member' ? ['This profile isn’t available', 'The member may have left Porchswap, or the link may be wrong.']
+      : ['This listing isn’t available', 'It may have been sold or taken down, or the link may be wrong.'];
+  return el('article', { class: 'ps-gone', 'data-unavailable': kind }, crumbs(ui),
+    el('div', { class: 'empty ps-gone-body' }, el('span', { class: 'ps-gone-mark' }, icon(kind === 'member' ? 'user' : kind === 'page' ? 'search' : 'tag', 30)),
+      el('h2', {}, title), el('p', {}, text),
+      el('p', {}, button(kind === 'page' ? 'Go to the home page' : 'Browse listings', () => goHome(ui), { class: 'primary', 'data-action': 'browse-listings' }))));
+}
 // One row of a list: a picture, a title with up to two lines under it, and what belongs at the right edge.
 function item(attrs, onclick, lead, title, lines, side) {
   return el('button', { type: 'button', class: 'record ps-item', ...attrs, onclick }, lead,
@@ -1144,7 +1201,7 @@ function searchPage(ui) {
 
 function browseList(ui) {
   if (!ui.has(T.search)) return denied('Searching listings');
-  if (S.listing.browse || S.profile) return el('div', { class: 'ps-hidden-list' });
+  if (S.listing.browse || S.profile || browseGone()) return el('div', { class: 'ps-hidden-list' });
   return narrowed() ? searchPage(ui) : homePage(ui);
 }
 
@@ -1177,7 +1234,7 @@ function profileView(ui) {
 function browseView(ui) {
   if (!ui.has(T.search)) return el('article', {}, denied('Browsing listings'));
   const l = S.listing.browse;
-  if (!l) return S.profile ? profileView(ui) : el('div', { 'data-listing-closed': 'true' });
+  if (!l) return S.profile ? profileView(ui) : browseGone() ? goneView(ui) : el('div', { 'data-listing-closed': 'true' });
   const seller = S.seller, name = firstName(l.seller.name);
   const where = crumbs(ui, l.category ? link(label(CATEGORY, l.category), () => categoryOf(ui, l.category), { 'data-action': 'crumb-category' }) : null, el('span', { class: 'ps-crumb-now' }, l.title));
   const spots = S.platform.spots || [];
@@ -1274,7 +1331,7 @@ function sellingList(ui) {
       [l.price_cents === null ? null : el('strong', { class: 'ps-item-price' }, money(l.price_cents)), l.published_at ? ago(l.published_at) : null]));
   }
   if (!S.mine.length) list.append(nothing('No listings here', query() || S.filter.status ? 'Nothing of yours matches.' : 'Use “Sell an item” to write your first listing.'));
-  return el('div', {},
+  return el('div', {}, goneLine('selling'),
     filterBar(chooser(ui, [['', 'All statuses'], ...Object.entries(LISTING_STATUS)], S.filter.status, v => { S.filter.status = v; S.pin.selling = null; }, { 'data-filter': 'status', 'aria-label': 'Status' }),
       S.mine.length < S.mineTotal ? el('span', { class: 'ps-result' }, 'Newest ' + S.mine.length + ' of ' + S.mineTotal) : null), list);
 }
@@ -1371,7 +1428,7 @@ function offersList(ui) {
       [el('strong', { class: 'ps-item-price' }, money(o.amount_cents)), ago(o.created_at)]));
   }
   if (!rows.length) list.append(nothing('No offers here', S.filter.offers === 'open' ? 'Nothing is waiting for an answer or for payment.' : 'No offers yet.'));
-  return el('div', {}, filterBar(chooser(ui, [['open', 'Open offers'], ['all', 'All offers'], ['selling', 'On my listings'], ['buying', 'On other listings']], S.filter.offers, v => { S.filter.offers = v; S.sel.offers = null; }, { 'data-filter': 'offers', 'aria-label': 'Show' })), list);
+  return el('div', {}, goneLine('offers'), filterBar(chooser(ui, [['open', 'Open offers'], ['all', 'All offers'], ['selling', 'On my listings'], ['buying', 'On other listings']], S.filter.offers, v => { S.filter.offers = v; S.sel.offers = null; }, { 'data-filter': 'offers', 'aria-label': 'Show' })), list);
 }
 
 function offerView(ui) {
@@ -1403,7 +1460,7 @@ function messagesList(ui) {
   }
   if (!S.threads.length) list.append(nothing('No conversations yet', 'Write to a seller from a listing, or wait for a buyer to write to you.'));
   requestAnimationFrame(fitPreviews);
-  return list;
+  return withGone('messages', list);
 }
 // A message preview cut to its line ends in one "…". The browser's own cut adds it after whatever comes last, so a
 // sentence's full stop would be followed by it ("after all.…"); the cut is made here instead, without that mark.
@@ -1519,7 +1576,7 @@ function ordersList(ui) {
       [el('strong', { class: 'ps-item-price' }, money(o.amount_cents)), stamp(o.paid_at)]));
   }
   if (!rows.length) list.append(nothing('No orders here', 'An order starts when a buyer pays.'));
-  return el('div', {}, filterBar(chooser(ui, [['', 'Sales and purchases'], ['seller', 'My sales'], ['buyer', 'My purchases']], S.filter.orders, v => { S.filter.orders = v; S.sel.orders = null; }, { 'data-filter': 'orders', 'aria-label': 'Show' })), list);
+  return el('div', {}, goneLine('orders'), filterBar(chooser(ui, [['', 'Sales and purchases'], ['seller', 'My sales'], ['buyer', 'My purchases']], S.filter.orders, v => { S.filter.orders = v; S.sel.orders = null; }, { 'data-filter': 'orders', 'aria-label': 'Show' })), list);
 }
 
 // One movement of money, in the account holder's words: whose payment it was depends on who sold.
@@ -1782,6 +1839,12 @@ const CSS = `
 § .empty{padding:56px 24px}
 § .empty h3{color:var(--ink);font-size:16px;margin-bottom:6px}
 § .empty p{font-size:14px}
+.ps-gone-body{max-width:520px;margin:24px auto 0;text-align:center}
+.ps-gone-body h2{font-size:24px;letter-spacing:-.02em;margin:14px 0 8px;color:var(--ink)}
+.ps-gone-body p{font-size:15px;color:var(--muted);margin:0 0 20px}
+.ps-gone-body button.primary{padding:11px 22px;border-radius:999px}
+.ps-gone-mark{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#f1efea;color:var(--muted)}
+.ps-state.ps-gone-line{margin:0 0 12px}
 
 §[data-ps-section=browse] .collection{border-right:0;padding-right:0}
 §[data-ps-section=browse] .collection-head{display:none}
@@ -2235,6 +2298,24 @@ function top(ui) {
   drawn(topLine);
 }
 
+// The tab's title says which page it is, in OfferUp's own pattern ("<listing> for Sale in Seattle, WA - OfferUp",
+// "Search: chair near Seattle, WA - OfferUp", "New and Used Furniture for Sale - OfferUp", "Profile: <name> - OfferUp",
+// "Buy & Sell Locally - OfferUp"), and the name of the section on the account's own pages.
+function tabTitle(ui) {
+  const site = ' - Porchswap', place = (String(S.platform?.region || '').split(', ').pop() || 'Seattle') + ', WA', f = S.filter;
+  if (ui.section === 'browse') {
+    if (browseGone()) return (S.gone.kind === 'page' ? 'Page not found' : S.gone.kind === 'member' ? 'Profile not available' : 'Listing not available') + site;
+    if (S.listing.browse) return plain(S.listing.browse.title) + ' for Sale in ' + place + site;
+    if (S.profile) return 'Profile: ' + plain(S.profile.name) + site;
+    if (query()) return 'Search: ' + plain(query()) + ' near ' + place + site;
+    if (f.category) return 'New and Used ' + label(CATEGORY, f.category) + ' for Sale' + site;
+    return (narrowed() ? 'All listings near ' + place : 'Buy & Sell Locally') + site;
+  }
+  if (ui.section === 'selling' && S.panel?.key === 'new-listing') return 'Sell an item' + site;
+  if (ui.section === 'account' && S.open.account) return (ACCOUNT.find(([id]) => id === S.tab)?.[1] || 'Account') + site;
+  return (NAV.find(s => s.id === ui.section)?.label || 'Porchswap') + site;
+}
+
 // The shared shell draws a sidebar. This page turns it into a site header: the search box moves up beside the name,
 // the sections become a row of tabs, and the things that count (offers to answer, open orders, the balance) show there.
 function header(ui) {
@@ -2275,9 +2356,10 @@ function header(ui) {
     S.panel = { key: 'new-listing' }; S.open.selling = true; S.error = null; S.flash = null; ui.navigate('selling').catch(ui.error);
   } }, icon('plus', 17), el('span', {}, 'Sell', el('span', { class: 'ps-wide' }, ' an item')))] : []));
   document.body.dataset.psSection = ui.section;
-  document.body.dataset.psOpen = String(ui.section === 'browse' ? Boolean(S.listing.browse || S.profile) : Boolean(S.open[ui.section]));
-  document.body.dataset.psPage = ui.section !== 'browse' ? ui.section : S.listing.browse ? 'item' : S.profile ? 'profile' : narrowed() ? 'search' : 'home';
+  document.body.dataset.psOpen = String(ui.section === 'browse' ? Boolean(S.listing.browse || S.profile || browseGone()) : Boolean(S.open[ui.section]));
+  document.body.dataset.psPage = ui.section !== 'browse' ? ui.section : S.listing.browse ? 'item' : S.profile ? 'profile' : browseGone() ? (S.gone.kind === 'page' ? 'not-found' : 'unavailable') : narrowed() ? 'search' : 'home';
   syncRoute(ui);
+  document.title = tabTitle(ui);
 }
 
 // The page opens on the address it was opened with.
@@ -2330,6 +2412,7 @@ document.addEventListener('input', event => {
   clearTimeout(typing);
   typing = setTimeout(() => {
     S.intent++; S.pin.browse = S.pin.selling = null; S.confirm = null; delete S.draft.approval; replacing = true;
+    S.lost = null; S.asked = null;
     if (page.section === 'browse') { S.sel.browse = null; S.member = null; }
     const results = ['browse', 'selling'].includes(page.section) ? null : 'browse';
     page.refresh().then(() => (results ? page.navigate(results) : null)).catch(page.error);
@@ -2340,6 +2423,7 @@ document.addEventListener('input', event => {
 document.addEventListener('click', event => {
   const tab = event.target.closest?.('.sidebar nav button');
   if (!tab || S.busy) return;
+  S.lost = null; S.asked = null;   // a section chosen from the navigation is its own page, whatever the address had named
   // The section already shown, chosen again: it is read again, as a tab bar does.
   if (page && tab.dataset.nav === page.section && !S.open[tab.dataset.nav] && !S.listing.browse && !S.profile) setTimeout(() => page.refresh().catch(page.error), 0);
   if (tab.dataset.nav in S.open) S.open[tab.dataset.nav] = false;

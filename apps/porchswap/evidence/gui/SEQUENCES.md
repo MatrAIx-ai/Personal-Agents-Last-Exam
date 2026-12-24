@@ -1,12 +1,12 @@
 # Porchswap pages: workflow sequences
 
-Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/evidence/gui` on 2026-12-22. Do not edit by hand: run the command again.
+Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/evidence/gui` on 2026-12-24. Do not edit by hand: run the command again.
 
 - App `porchswap` 1.0.0 on the public runtime 1.6.0, served by `runtime/web/server.cjs` with `apps/porchswap/web.registry.json`.
 - Browser: chromium 158.0.8127.36 driven by Playwright 1.65.1 on Node v20.20.2, browser time zone Asia/Tokyo (Porchswap's is America/Los_Angeles).
 - Window 1280 by 900 pixels, and 390 by 844 for the phone frames, at device scale 1. Each frame is the whole window, not a crop.
 - Account: the synthetic account of fixtures/minimal.json (Dana Okafor, porchswap-dana), clock 2026-11-18T09:00:00-08:00. Runs: porchswap-web, profile sandbox; porchswap-web-read-only, profile scenario.
-- 117 checks and 8 read-only checks passed in this run, with no script, console or content-security error.
+- 122 checks and 8 read-only checks passed in this run, with no script, console or content-security error.
 - A frame is written only after its check passed, so for every row the observed result is the expected one. "Checked outside the browser" is what the test compared in Porchswap's own state, read over a separate Infra or Agent connection.
 - Every photo in a frame had loaded and was decoded when the frame was taken: the test waits for each one and stops if one never loads.
 - A box that says "No photo" is a listing written during the run: through the form to sell or by the Agent, both with `porchswap.listing.create`, or by Infra with `porchswap.listing.import`. Porchswap's data holds no photos (`app.json`, limitations), so none of them can carry one; the photos on these pages are page files for the listings of the fixtures (`gui/public/previews/`). A picture chosen for a new listing would not be of the item, so the page shows the category's drawing and "No photo" instead. Frames with such a box: w1-06-draft-saved, w1-07-edit-price, w1-08-published, w1-09-reload, w2-01-offer-received, w2-02-counter-refused, w2-03-countered, w2-04-on-hold, w2-05-paid, w3-01-conversation, w3-02-empty-refused, w3-03-sent, w5-01-past-refused, w5-02-proposed, w5-03-address-preview, w5-04-no-question, w5-05-address-sent, w5-06-confirmed, w5-07-wrong-code, w5-08-completed, w4-04-paid, w4-05-cancelled, phone-02-my-listings, phone-04-messages, phone-05-orders, phone-10-my-listings-open, phone-12-messages-open, w7-06-forged-title, w7-07-markup-title, w7-01-reported, w7-02-blocked, w7-03-unblocked, w7-05-blocked-pickup, w2-09-second-offer-waits, w1-10-discarded-draft, x-01-not-delivered, x-02-read-failed, x-03-stale-edit, x-04-saved, x-06-clock-moved.
@@ -112,7 +112,7 @@ Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/
 | 6 | [x-06-clock-moved](x-06-clock-moved.png) | outcome | Infra advances the clock by 40 hours. Press Refresh and show all offers. | When Infra moves the clock, the page shows what has fallen due and the new time | The offer reads Expired and the page shows the new time. |
 | 7 | [x-07-search-address](x-07-search-address.png) | start | Open `#/search?category=baby_kids&max=100` in the tab, as a typed or bookmarked address. | A typed search address opens the results with its filters set | The results are those of `listing.search` with `category: "baby_kids"` and `max_price_cents: 10000`; the category is chosen in the column and 100 is in the Max box. |
 | 8 | [x-08-back-to-conversation](x-08-back-to-conversation.png) | outcome | Open a conversation by its address, choose Orders in the navigation, then press the browser's Back. | Back from another section returns to the conversation that was open | The address and the page are the conversation's again. |
-| 9 | [x-09-missing-listing](x-09-missing-listing.png) | refused | Open `#/item/lst-9999`. | An address of a listing that cannot be read says so | Porchswap answers `not_found`; the page says the listing cannot be read and shows the start page at `#/`. |
+| 9 | [x-09-missing-listing](x-09-missing-listing.png) | refused | Open `#/item/lst-9999`. | An address of a listing that does not exist stays at its address and says the listing is not available | `listing.get` answers `not_found`. The page stays at `#/item/lst-9999` and says "This listing isn’t available", with Back, Home and Browse listings; no other listing is opened and no ID is shown. |
 
 ## Read-only profile
 

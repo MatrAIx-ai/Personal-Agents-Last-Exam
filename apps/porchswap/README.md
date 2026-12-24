@@ -18,9 +18,10 @@ npm --prefix apps/porchswap run test:mcp               # real MCP: Core, Messagi
 npm --prefix apps/porchswap run test:web               # the pages on the real Web Host, no browser
 node runtime/cli.cjs verify --app apps/porchswap --output .artifacts/porchswap.json
 node runtime/web/server.cjs --app porchswap --registry apps/porchswap/web.registry.json --run porchswap-web --profile sandbox   # the web pages
+node apps/porchswap/scripts/start-history.cjs          # the same pages on the whole 2025-2026 history, in run porchswap-history
 ```
 
-With only this folder, `node --test tests/business.test.cjs` and `node examples/run.cjs` run from inside it. `test:mcp` and `test:web` need the public runtime beside the package (or `PALE_RUNTIME_ROOT`): the first starts Core, the Messaging router and Mail as separate stdio processes, the second the shared Web Host. The run in a real browser, `node apps/porchswap/tests/web.browser.cjs`, also needs Playwright (`npm ci` and `npx playwright install chromium` in the repository root). `service.cjs` is the provided launcher. Commands, results and the evidence for each workflow are in [`contribution/evidence.md`](contribution/evidence.md). `npm run build` regenerates `tools.json`, the seed and event schemas and the fixture from their sources.
+With only this folder, `node --test tests/business.test.cjs` and `node examples/run.cjs` run from inside it. `test:mcp`, `test:web` and `test:start-history` need the public runtime beside the package (or `PALE_RUNTIME_ROOT`): the first starts Core, the Messaging router and Mail as separate stdio processes, the second the shared Web Host, the third Core. The run in a real browser, `node apps/porchswap/tests/web.browser.cjs`, also needs Playwright (`npm ci` and `npx playwright install chromium` in the repository root). `service.cjs` is the provided launcher. Commands, results and the evidence for each workflow are in [`contribution/evidence.md`](contribution/evidence.md). `npm run build` regenerates `tools.json`, the seed and event schemas and the fixture from their sources.
 
 ## Workflows and Agent tools
 
@@ -208,9 +209,10 @@ The message uses Mail's `channel.email` contract (`urn:pale:email-message:2`, pa
 
 ```sh
 node runtime/web/server.cjs --app porchswap --registry apps/porchswap/web.registry.json --run porchswap-web --profile sandbox
+node apps/porchswap/scripts/start-history.cjs     # the whole history instead, in a run of its own
 ```
 
-Open the access link it prints. `web.registry.json` lists this package alone, so nothing under `runtime/` and no shared registry is changed. The photos need a Host that serves an App's web root (`web.root` in `contribution/gui.json`), which the shared Host does since PR #331 (1 December 2026); an older Host shows every listing without one. `tests/web.test.cjs` checks the pages on the real Host without a browser; `tests/web.browser.cjs` drives a real Chromium through every page and compares each step with Porchswap's state read through Infra; `tests/web.controls.cjs` uses every control of every page and fails on one that does nothing. With `--evidence apps/porchswap/evidence/gui` it also writes the ordered frames of each workflow; they are in [`evidence/`](evidence/README.md), beside the pages of the product Porchswap's workflows follow, with the layout measured against OfferUp's live pages in [`evidence/layout/`](evidence/layout/README.md).
+Open the access link it prints. The Host's own run, `porchswap-web`, starts from the package seed, `fixtures/minimal.json` (40 listings), as the approved plan has it. To see the delivered history on the pages, `scripts/start-history.cjs` loads `fixtures/history.json` (all 255 listings, with the clock at its end, 31 December 2026 22:00) into a run of its own, `porchswap-history`, through Infra `env.load_seed`, reads it back over an Agent connection and starts the Host on that run; `--seed-only` loads it and prints the Host command for it instead, and `--run`, `--state-dir`, `--profile` and `--port` are as for the Host. A run that already holds the history is started as it was left. One that holds anything else, `porchswap-web` among them, is refused without `--reset` and nothing in it is changed; other runs are never touched. `tests/start-history.test.cjs` checks all of this. `web.registry.json` lists this package alone, so nothing under `runtime/` and no shared registry is changed. The photos need a Host that serves an App's web root (`web.root` in `contribution/gui.json`), which the shared Host does since PR #331 (1 December 2026); an older Host shows every listing without one. `tests/web.test.cjs` checks the pages on the real Host without a browser; `tests/web.browser.cjs` drives a real Chromium through every page and compares each step with Porchswap's state read through Infra; `tests/web.controls.cjs` uses every control of every page and fails on one that does nothing. With `--evidence apps/porchswap/evidence/gui` it also writes the ordered frames of each workflow; they are in [`evidence/`](evidence/README.md), beside the pages of the product Porchswap's workflows follow, with the layout measured against OfferUp's live pages in [`evidence/layout/`](evidence/layout/README.md).
 
 `app.json` describes the interface as the account holder's web pages and the reviewer renderer, and `contribution/gui.json` names the surface `porchswap-web`. The top-level `audience` there stays `["reviewer"]` because the runtime accepts only that value for a package's GUI declaration (`runtime/core/contribution.cjs`); the `pale.web` extension gives the pages' real audience, the account holder and an Agent acting for them.
 
@@ -283,11 +285,13 @@ scripts/build-labels.cjs      evidence/data/labels.json: real, mixed, filled or 
 scripts/check-fixture.cjs     the small fixture's counts, dates and identifiers
 scripts/coverage.cjs          the history by source and month (--build, --check); --query loads and reads it on a real Core
 scripts/settle-snapshot.cjs   for evaluators: a snapshot with everything due applied
+scripts/start-history.cjs     the web pages on the whole history: loads fixtures/history.json into a run of its own and starts the Web Host
 scripts/build-previews.cjs    the listing photos of the pages, from the folder they were chosen in (--check: files, licences, fixtures)
 scripts/build-maps.py         the map pictures of the pages, drawn from OpenStreetMap data (--check: files and index); plan in maps-plan.json
 examples/                     run.cjs, scenario.json, events/, mail-publisher.json
 tests/business.test.cjs       App-only tests; mcp.test.cjs runs on the real Core, Messaging and Mail
 tests/history.test.cjs        the history: replay, monthly cuts, offsets, repeated text and intervals, coverage
+tests/start-history.test.cjs  start-history.cjs: the history in a run of its own, a run kept as it was left, another run refused without --reset
 tests/web.test.cjs            the pages on the real Web Host; web.browser.cjs drives a real browser (web.frames.cjs names its evidence frames); web.controls.cjs uses every control
 gui/                          index.html, src/app.js (the pages), src/view.js (reviewer renderer), public/previews/ (listing photos and their credits), public/maps/ (map pictures), README.md
 web.registry.json             this package alone, for the Web Host
