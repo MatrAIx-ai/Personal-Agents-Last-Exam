@@ -21,7 +21,7 @@ function applyEvent(ctx,data,event){const d=copy(data),a=event.payload,op=event.
     else if(!t.current_credential_id)t.status='pending_delivery';
     else m.issue(ctx,d,t,t.holder_id,event.event_id);
   }
-  object=r;detail={selector:a.target,resolved_id:r.id,amount_cents:r.amount_cents,payment_ref:r.payment_ref};m.notice(ctx,d,r.id,'Refund '+r.status+' · '+find(d,'shows',r.show_id).title,m.money(r.amount_cents,r.currency)+' for '+m.seatNames(d,r.seat_ids)+'. '+(r.status==='paid'?'The refund is in your Seatline balance.':'Refund payment has not posted.'));
+  object=r;detail={selector:a.target,resolved_id:r.id,amount_cents:r.amount_cents,payment_ref:r.payment_ref};m.notice(ctx,d,r.id,'Refund '+r.status+' · '+find(d,'shows',r.show_id).title,m.money(r.amount_cents,r.currency)+' for '+m.seatNames(d,r.seat_ids)+'. '+(r.status==='paid'?'The refund was credited to '+m.refundDestination(r.payment_ref)+'.':'Refund payment has not posted.'));
  }else if(op==='admission_checked'){
   const t=target(ctx,d,'tickets',a.target,t=>t.status!=='refunded');need(a.credential.selection==='latest_issued','invalid_target','Use the named holder’s latest issued credential for this seat.');const cs=d.credentials.filter(c=>c.ticket_id===t.id&&c.holder_id===a.credential.holder_id).sort((a,b)=>b.revision-a.revision);need(cs.length>0,'credential_not_found','The named holder has no issued credential for this ticket.');const c=cs[0],s=find(d,'shows',t.show_id);let reason=null;
   if(a.attendee_person_id!==c.holder_id)reason='wrong_attendee';else if(c.invalidated_at||t.current_credential_id!==c.id||t.holder_id!==c.holder_id)reason='superseded_credential';else if(t.status==='used')reason='already_used';else if(t.status!=='active'||!m.saleActive(s))reason='ticket_not_active';else if(m.stamp(ctx.virtual_now)<m.stamp(s.doors_at)||m.stamp(ctx.virtual_now)>m.stamp(s.starts_at)+4*3600000)reason='outside_admission_window';
@@ -56,7 +56,7 @@ function applyEvent(ctx,data,event){const d=copy(data),a=event.payload,op=event.
     for(const t of d.tickets)if(t.show_id===s.id&&t.status==='pending_delivery')t.status='cancelled';
   }
   s.revision++;object=s;detail=copy(a);
-  const local=time=>new Date(time).toLocaleString('en-US',{timeZone:s.timezone,dateStyle:'medium',timeStyle:'short'});
+  const local=time=>new Date(time).toLocaleString('en-US',{timeZone:s.timezone,year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'long'});
   const tickets=d.tickets.filter(t=>t.show_id===s.id && t.holder_id===d.owner_person_id &&
     ['active','pending_delivery'].includes(t.status));
   if(a.starts_at && oldStart!==s.starts_at && m.saleActive(s) && tickets.length){
@@ -67,7 +67,7 @@ function applyEvent(ctx,data,event){const d=copy(data),a=event.payload,op=event.
         : 'Refunds are currently closed.';
       m.notice(ctx,d,id,'Rescheduled · '+s.title,
         (a.description ? a.description.slice(0,500)+' ' : '')+s.title+' at '+find(d,'venues',s.venue_id).name+
-        ' moved from '+local(oldStart)+' to '+local(s.starts_at)+' ('+s.timezone+'). Order '+id+
+        ' moved from '+local(oldStart)+' to '+local(s.starts_at)+'. Order '+m.orderNumber(d.orders.findIndex(order=>order.id===id))+
         ', '+m.seatNames(d,ids)+'. Your tickets remain valid and your seats are unchanged. No action is needed to keep them. '+refund);
     }
   }else m.notice(ctx,d,s.id,'Event update · '+s.title,

@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const {packageDir,runtimeDirectory,artifactDirectory}=require('../support/runtime.cjs');
 const runtime=runtimeDirectory();
-async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-browser-')),registry=path.join(packageDir,'registry.json'),host=await require(path.join(runtime,'web/server.cjs')).start({app:'seatline',registry,run:'browser',stateDir:dir}),{Client}=require(path.join(runtime,'client.cjs')),infra=new Client('seatline','infra','browser',dir,'seatline-browser',{registry});await infra.initialize();const reader=new Client('seatline','agent','browser',dir,'seatline-independent-read',{registry});await reader.initialize();const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1280,height:720}}),out=path.join(artifactDirectory,'seatline-browser'),trace=require('../examples/trace.cjs').create('browser-end-to-end'),checks=[],errors=[];trace.watch(host.client,'browser-agent');trace.watch(infra,'seatline-infra');trace.watch(reader,'independent-agent-read');fs.mkdirSync(out,{recursive:true});page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
+async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-browser-')),registry=path.join(packageDir,'registry.json'),host=await require(path.join(runtime,'web/server.cjs')).start({app:'seatline',registry,run:'browser',stateDir:dir}),{Client}=require(path.join(runtime,'client.cjs')),infra=new Client('seatline','infra','browser',dir,'seatline-browser',{registry});await infra.initialize();const reader=new Client('seatline','agent','browser',dir,'seatline-independent-read',{registry});await reader.initialize();const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL}),page=await browser.newPage({viewport:{width:1280,height:720}}),out=path.join(artifactDirectory,'seatline-browser'),trace=require('../examples/trace.cjs').create('browser-end-to-end'),checks=[],errors=[];trace.watch(host.client,'browser-agent');trace.watch(infra,'seatline-infra');trace.watch(reader,'independent-agent-read');fs.mkdirSync(out,{recursive:true});page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
  const snap=()=>infra.call('env.snapshot');
  async function checked(name,expected,observed){checks.push(name);trace.step(name,expected,observed);}
  async function shot(name){await page.waitForFunction(()=>!document.querySelector('button[data-busy-disabled]'));if(process.env.LAYOUT_CAPTURE)await require("./layout.cjs")(page,name);await page.screenshot({path:path.join(out,name+'.png'),fullPage:page.viewportSize().width<600});}
@@ -45,6 +45,12 @@ async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-br
   await page.reload();await page.locator('[data-refund]').first().waitFor();await shot('refund-link');
   await checked('Refund request, approval, processing and actual payment are separate',{amount_cents:58000,retained_fees_cents:1500},{refund:(await snap()).snapshot.data.refunds.at(-1),balance_cents:(await snap()).snapshot.data.balance_cents});
   await event('show_changed',{show_id:'show-winter',starts_at:'2026-12-06T20:00:00+08:00',status:'rescheduled'},'browser-reschedule');await nav('Discover');await page.getByRole('button',{name:'Explore A Ceremony of Harp & Carols'}).click();assert.ok((await page.locator('.detail-title').innerText()).includes('Dec 6'));await shot('event-rescheduled');await checked('Organizer change through separate MCP is visible after refresh',{date:'Dec 6'},{show:(await snap()).snapshot.data.shows[0]});
+  const updates=(await reader.call('seatline.notices.list')).notices.filter(n=>n.notice.title.startsWith('Rescheduled'));
+  assert.ok(updates.length>=2);
+  for(const {notice} of updates){
+    assert.match(notice.text,/Hong Kong Standard Time.*Order SL-[0-9]{4}/);
+    assert.doesNotMatch(notice.text,/Asia\/Hong_Kong|order-/);
+  }
   await page.getByRole('combobox',{name:'Ticket quantity'}).selectOption('1');await page.getByRole('button',{name:'Seat C11, available, HK$595.00',exact:true}).click();await page.getByRole('button',{name:'Hold and review selected seats'}).click();await page.getByRole('heading',{name:'Review your purchase'}).waitFor();const beforeStale=(await snap()).snapshot.data.orders.length;await event('price_changed',{show_id:'show-winter',section:'Front Stalls',face_cents:12000,fee_cents:1500},'browser-price-change');await page.getByRole('button',{name:'Confirm purchase',exact:true}).click();await page.getByRole('dialog').getByRole('alert').waitFor();assert.equal((await snap()).snapshot.data.orders.length,beforeStale);assert.match(await page.getByRole('dialog').getByRole('alert').innerText(),/Previous total HK\$595.00.*Current total HK\$135.00/);await shot('09-stale-price-error');await checked('A stale confirmation shows the previous and current totals without a charge',{dialog_open:true,new_orders:0},{error:await page.getByRole('dialog').getByRole('alert').innerText(),orders:beforeStale});await page.getByRole('button',{name:'Close',exact:true}).click();await nav('Refresh');await page.getByRole('button',{name:'Release hold',exact:true}).click();
   const denied=await page.evaluate(async()=>{const {csrf}=await(await fetch('/session')).json(),out=[];for(const name of ['env.snapshot','env.reset','env.apply_event','env.load_seed']){const r=await fetch('/api/call',{method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf},body:JSON.stringify({name,arguments:{}})});out.push({name,status:r.status});}return out;});assert.ok(denied.every(x=>x.status===403));await checked('Direct administrative HTTP requests are refused',{statuses:403},denied);
   const untrusted='<img src=x onerror="globalThis.injected=true">';await event('show_changed',{show_id:'show-winter',description:untrusted},'browser-untrusted-text');await nav('Refresh');await page.getByText(untrusted,{exact:true}).waitFor();assert.equal(await page.evaluate(()=>globalThis.injected),undefined);await checked('Untrusted organizer text is rendered literally',{html_executed:false},{text:untrusted,html_executed:false});
@@ -136,6 +142,13 @@ async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-br
   await page.getByLabel('Date',{exact:true}).selectOption('2025-01-10');
   assert.equal(await page.locator('[data-show]').count(),1);
   await shot('january-archive');
+  await nav('View event');
+  await page.locator('.detail-title img').evaluate(i=>i.decode());
+  const archive=await page.locator('.detail-title').innerText();
+  assert.match(archive,/Past event/i);
+  assert.match(archive,/2025/);
+  await shot('past-event');
+  await nav('Discover');
   await page.getByLabel('Browse',{exact:true}).selectOption('Upcoming');
   await page.getByLabel('Location',{exact:true}).selectOption('Vienna');
   await page.getByLabel('Category',{exact:true}).selectOption('Musical');
@@ -157,10 +170,40 @@ async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-br
   assert.equal(paid.total_cents,12300);assert.equal(paid.currency,'EUR');
   assert.equal((await snap()).snapshot.data.balance_cents,0);
   await shot('vienna-wallet');
+  const original=page.locator('[data-ticket="ticket-a11"]');
+  await original.getByRole('button',{name:'Transfer',exact:true}).waitFor();
+  const beforeDeadline=await snap();
+  const deadline=beforeDeadline.snapshot.data.shows.find(s=>s.id==='show-winter').policy.transfer_deadline;
+  const advanced=await infra.call('env.advance_time',{request_id:'transfer-close',
+    expected_version:beforeDeadline.version,virtual_now:deadline});
+  assert.equal(advanced.status,'committed');
+  await page.reload();
+  await original.waitFor();
+  assert.equal(await original.getByRole('button',{name:'Transfer',exact:true}).count(),0);
+  const blocked=await reader.call('seatline.transfers.preview',{ticket_ids:['ticket-a11'],recipient_id:lowBalance.recipients[0].id,
+    expected_version:(await snap()).version,request_id:'closed-at-deadline'});
+  assert.equal(blocked.status,'transfer_closed');
+  await shot('deadline');
+  const delivery=await infra.call('env.advance_time',{request_id:'open-chicago',
+    expected_version:(await snap()).version,virtual_now:paid.policy_snapshot.release_at});
+  assert.equal(delivery.status,'committed');
+  await event('delivery_released',{target:{id:paid.id}},'chicago-tickets');
+  await nav('Refresh');
+  await page.locator('[data-order="'+paid.id+'"]').getByText('Active',{exact:true}).waitFor();
   await event('show_changed',{show_id:'chicago',status:'postponed'},'postpone');
   await event('show_changed',{show_id:'chicago',status:'venue_changed',venue_notice:'Moved to the opera house. New seating to follow.'},'venue');
   await nav('Activity');await page.getByText(/Venue changed/).waitFor();
   await page.getByText(/Postponed/).waitFor();await shot('organizer-notices');
+  await nav('My tickets');
+  const changed=page.locator('[data-order="'+paid.id+'"]');
+  await changed.getByText('Entry paused',{exact:true}).waitFor();
+  await shot('entry-paused');
+  await changed.getByRole('button',{name:'View ticket'}).click();
+  await page.getByRole('dialog').getByText('Venue changed · Entry paused').waitFor();
+  await shot('entry-detail');
+  await nav('Close');
+  await checked('Archived performance, paused entry and closed transfers at the deadline',
+    {transfer:'transfer_closed'},{archive,deadline,transfer:blocked.status});
   assert.deepEqual(errors,[]);
   await checked('Archive, age refusal, extra, euro charge and organizer notices',{total:12300},{order:paid});
   trace.save(path.join(out,'trace.json'),{passed:true});const report={passed:true,browser:browser.version(),playwright:require((process.env.PLAYWRIGHT_MODULE||'playwright')+'/package.json').version,checks,browser_errors:errors,viewport:{width:1280,height:720},mobile_viewport:{width:390,height:844},app_sha256:trace.metadata.app_sha256,host_sha256:trace.metadata.host_sha256};fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');return report;

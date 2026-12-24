@@ -42,7 +42,7 @@ function matinee() {
     transactions:[{id:'dec-charge',order_id:'dec-order',refund_id:null,kind:'charge',currency:'USD',
       amount_cents:9500,payment_ref:card,at:created_at}],
     notices:[{id:'dec-confirmation',object_id:'dec-order',at:created_at,title:'Order confirmed · '+prior.title,
-      text:'Cedar Bay Playhouse, December 19 at 6 PM. Order dec-order, Orchestra D1. Total $95.00.'}]};
+      text:'Cedar Bay Playhouse, December 19 at 6 PM. Order SL-0001, Orchestra D1. Total $95.00.'}]};
   return {data,binding,virtual_now:'2027-05-23T12:00:00-07:00'};
 }
 module.exports=matinee;

@@ -6,7 +6,8 @@ async function run(){
   const stateDir=fs.mkdtempSync(path.join(os.tmpdir(),'theatre-'));
   const host=await require(path.join(runtime,'web/server.cjs')).start({app:'seatline',registry,run,stateDir});
   const {Client}=require(path.join(runtime,'client.cjs')),infra=new Client('seatline','infra',run,stateDir,'test',{registry});
-  const browser=await require(process.env.PLAYWRIGHT_MODULE||'playwright').chromium.launch({headless:true});
+  const reader=new Client('seatline','agent',run,stateDir,'matinee-readback',{registry});
+  const browser=await require(process.env.PLAYWRIGHT_MODULE||'playwright').chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL});
   const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
   page.setDefaultTimeout(9000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -15,13 +16,31 @@ async function run(){
   const out=path.join(artifactDirectory,'family-preview');
   fs.mkdirSync(out,{recursive:true});
   try{
-    await infra.initialize();
+    await infra.initialize();await reader.initialize();
     const seed=require('../examples/matinee.cjs')();
     const result=await infra.call('env.load_seed',{...seed,request_id:'load',expected_version:(await snap()).version});
     assert.equal(result.status,'ready',JSON.stringify(result).slice(0,240));
     await page.goto(host.accessUrl);
+    const shot=async name=>{
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow');
+      await page.screenshot({path:path.join(out,name+'.png'),fullPage:true});
+    };
+    const event=async(op,payload)=>{
+      const current=await snap();
+      const r=await infra.call('env.apply_event',{expected_version:current.version,event:{
+        event_id:op,at:current.snapshot.virtual_now,operation:'seatline.'+op,payload:{...payload,source_ref:'review'}}});
+      assert.equal(r.status,'committed',r.message);
+    };
+    const icon=await page.locator('link[rel=icon]').getAttribute('href');
+    assert.equal(icon,'/favicon.svg');
+    const iconResponse=await page.request.get(new URL(icon,page.url()).href);
+    assert.equal(iconResponse.status(),200);
+    assert.match(iconResponse.headers()['content-type'],/image\/svg/);
+    const cover=await page.locator('[data-show="jun19-matinee"] img').getAttribute('src');
     await page.locator('[data-show="jun19-matinee"] button').click();
     await page.getByLabel('Ticket quantity').selectOption('3');
+    await page.locator('.detail-title img').evaluate(i=>i.decode());
+    assert.equal(await page.locator('.detail-title img').getAttribute('src'),cover);
     assert.equal(await page.locator('.avatar').innerText(),'RC');
     assert.match(await page.locator('.policy-panel').innerText(),/Transfers are closed/);
     const place=id=>page.locator('[data-seat="'+id+'"]');
@@ -34,14 +53,60 @@ async function run(){
     await button('Confirm purchase').waitFor();
     const review=await page.getByRole('dialog').innerText();
     assert.match(review,/Aisle seat/);assert.match(review,/285.00/);
+    assert.match(review,/Payment card/);
+    assert.doesNotMatch(review,/card-rhea|Seatline balance/);
     await page.screenshot({path:path.join(out,'preview.png')});
     await button('Confirm purchase').click();
     await page.getByRole('dialog').waitFor({state:'hidden'});
     const s=await snap();
     assert.equal(s.snapshot.data.orders.at(-1).total_cents,28500);
+    const order=s.snapshot.data.orders.at(-1);
+    await event('delivery_released',{target:{id:order.id}});
+    await page.reload();
+    const current=page.locator('[data-order="'+order.id+'"]');
+    await current.getByText('Active',{exact:true}).first().waitFor();
+    assert.equal(await button('Transfer').count(),0);
+    assert.match(await page.locator('.balance').innerText(),/Available on card.*715.00/s);
+    await shot('card-wallet');
+    await current.getByRole('button',{name:'Refund',exact:true}).first().click();
+    const dialog=page.getByRole('dialog');
+    await dialog.waitFor();
+    assert.match(await dialog.innerText(),/your original card/);
+    await shot('card-review');
+    await button('Request refund').click();
+    await button('View refund for SL-0002').click();
+    await page.waitForURL('**/#/refund/*');
+    await page.reload();
+    await page.locator('[data-refund]').waitFor();
+    assert.match(await page.title(),/Refund for SL-0002/);
+    const {refunds}=await reader.call('seatline.refunds.list');
+    const [refund]=refunds;
+    assert.equal(refund.payment_ref,'card-rhea');
+    assert.equal(refund.amount_cents,28500);
+    assert.equal(refund.status,'requested');
+    await shot('card-request');
+    for(const op of ['refund_approved','refund_processing','refund_paid'])
+      await event(op,{target:{id:refund.id},amount_cents:refund.amount_cents,payment_ref:refund.payment_ref});
+    await page.reload();
+    await page.getByText('Paid',{exact:true}).last().waitFor();
+    assert.match(await page.locator('[data-refund]').innerText(),/Original payment.*Payment card.*Refund destination.*Payment card/s);
+    const {workspace}=await reader.call('seatline.workspace.get');
+    const posted=workspace.transactions.filter(t=>t.refund_id===refund.id);
+    assert.equal(posted.length,1);
+    assert.equal(posted[0].payment_ref,order.payment_ref);
+    assert.equal(posted[0].amount_cents,28500);
+    assert.equal(workspace.usd_balance_cents,100000);
+    await shot('card-paid');
+    await button('Activity').click();
+    await page.getByText(/credited to your original card/).waitFor();
+    const activity=await page.locator('main').innerText();
+    assert.doesNotMatch(activity,/dec-order|card-rhea|Seatline balance|refund-[0-9]/);
+    await shot('card-activity');
+    fs.writeFileSync(path.join(out,'readback.json'),JSON.stringify({browser:browser.version(),icon,iconStatus:iconResponse.status(),
+      order:order.id,refund,posted,available_cents:workspace.usd_balance_cents,activity},null,2)+'\n');
     assert.deepEqual(errors,[]);
     console.log('PASS: 390 px, separate blocks, aisle labels, 3 seats, $285 purchase');
   }catch(e){console.error(errors,(await page.locator('body').innerText()).slice(-700));throw e;}
-  finally{await browser.close();await infra.close();await host.close();fs.rmSync(stateDir,{recursive:true,force:true});}
+  finally{await browser.close();await reader.close();await infra.close();await host.close();fs.rmSync(stateDir,{recursive:true,force:true});}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

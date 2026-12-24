@@ -11,7 +11,9 @@ const publicError = {
   seat_unavailable: 'One of these seats is no longer available. Choose another seat.',
   wrong_recipient: 'The person responding does not match this invitation.'
 };
-function error(e){status.textContent=e.message;status.className='error';if(dialog.open){let p=dialog.querySelector('[role="alert"]');if(!p){p=el('p',{role:'alert',class:'form-error'});dialog.append(p);}p.textContent=e.message;}}
+function error(e){
+ const message=/schema/i.test(e.message)?'Check your selections and try again.':e.message;
+ status.textContent=message;status.className='error';if(dialog.open){let p=dialog.querySelector('[role="alert"]');if(!p){p=el('p',{role:'alert',class:'form-error'});dialog.append(p);}p.textContent=message;}}
 async function request(url,method='GET',body){const r=await fetch(url,{method,headers:method==='POST'?{'Content-Type':'application/json','X-Pale-CSRF':csrf}:{},...(method==='POST'?{body:JSON.stringify(body)}:{})}),data=await r.json();if(!r.ok)throw Error(data.error||'Request failed');return data;}
 async function call(name,args={}){const r=await request('/api/call','POST',{name:'seatline.'+name,arguments:args});if(!['ok','committed','ready'].includes(r.status))throw Object.assign(Error(publicError[r.status]||r.message||r.status),{code:r.status});version=r.version;return r;}
 async function write(name,args,observed=version){const a={...args,expected_version:structuredClone(observed)},key=name+JSON.stringify(a);if(!pending.has(key))pending.set(key,'web-'+crypto.randomUUID());const r=await call(name,{...a,request_id:pending.get(key)});pending.delete(key);return r;}
@@ -54,7 +56,7 @@ async function restore(){
     return;
   }
   if(route==='order'&&w.orders.some(o=>o.id===id)){section='My tickets';detailId=id;}
-  if(route==='refund'&&w.refunds.some(o=>o.id===id)){section='Refunds';detailId=null;detailId=id;}
+  if(route==='refund'&&w.refunds.some(o=>o.id===id)){section='Refunds';detailId=id;}
   render();
 }
 function closeDialog(){
@@ -71,7 +73,11 @@ function render(){
   if(loadingReview)document.title='Review · Seatline';
   else if(showId)address('event/'+showId,show(showId).title+' · Seats');
   else if(detailId&&section==='My tickets')address('order/'+detailId,'Order '+orderNumber(detailId));
-  else if(detailId&&section==='Refunds')address('refund/'+detailId,'Refund '+detailId);
+  else if(detailId&&section==='Refunds'){
+    const refund=w.refunds.find(r=>r.id===detailId);
+    if(refund) address('refund/'+detailId,'Refund for '+orderNumber(refund.order_id));
+    else { detailId=null; address('refunds','Refunds',true); }
+  }
   else address(sections[section],section);
   nav.replaceChildren(...['Discover','My tickets','Transfers','Refunds','Activity'].map(n=>button(n,()=>go(n),section===n?'active':'')),button('Refresh',()=>action(refresh),'refresh'));content.replaceChildren();if(section==='Discover')showId?details():discover();else if(section==='My tickets')wallet();else if(section==='Transfers')transfers();else if(section==='Refunds')refunds();else activity();if(busy)lockControls();}
 const poster=s=>el('img',{class:'event-photo',alt:venue(s.venue_id).name,src:s.currency==='USD'?'/curtain.jpg':s.currency==='HKD'?'/hkfront.jpg':s.category==='Musical'?'/curtain.jpg':'/vienna.jpg'});
@@ -126,16 +132,26 @@ const openShow=id=>action(()=>loadEvent(id));
 async function loadEvent(id){
  detailId=null;ages=[];extraNames=[];showId=id;section='Discover';selected.clear();quantity=2;priceLimit='all';if(show(id).map_asset_id&&!maps.has(id)){const file=(await call('maps.get',{id})).file;file.url=URL.createObjectURL(new Blob([Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0))],{type:file.mime_type}));maps.set(id,file);}await refresh();scrollTo(0,0);}
 function localSeats(s){return w.seats.filter(k=>k.venue_id===s.venue_id).map(k=>{const t=w.tickets.find(t=>t.show_id===s.id&&t.seat_id===k.id&&t.status!=='refunded'),h=w.holds.find(h=>h.show_id===s.id&&h.display_status==='active'&&h.seat_ids.includes(k.id)),blocked=w.inventory.some(i=>i.show_id===s.id&&i.active&&i.seat_ids.includes(k.id));return {...k,state:t?'sold':h?'held':s.sold_out_at?'sold':blocked?'unavailable':'available',held:!!h};});}
+function transferOpen(policy) {
+  return policy.transfer_allowed && Date.parse(now) < Date.parse(policy.transfer_deadline);
+}
+function eventStatus(event) {
+  if (['scheduled','rescheduled'].includes(event.status) && Date.parse(event.starts_at) <= Date.parse(now)) return 'Past event';
+  return label(event.status);
+}
+function entryPaused(ticket,event) {
+  return ['active','pending_delivery'].includes(ticket.display_status) && ['venue_changed','postponed'].includes(event.status);
+}
 function details() {
   const event = show(showId), location = venue(event.venue_id), available = localSeats(event);
   const saleOpen = ['scheduled','rescheduled'].includes(event.status) && Date.parse(now) < Date.parse(event.starts_at);
   for (const id of selected) if (!available.some(item => item.id === id && item.state === 'available')) selected.delete(id);
   const holds = w.holds.filter(hold => hold.show_id === event.id && hold.display_status === 'active');
   content.append(button('‹ All events', () => go('Discover'), 'back'),
-    el('div', {class: 'detail-title'}, el('div', {},
-      el('span', {class: 'eyebrow blue'}, event.category + ' · ' + label(event.status)),
+    el('div', {class: 'detail-title'}, poster(event), el('div', {class:'event-heading'},
+      el('span', {class: 'eyebrow blue'}, event.category + ' · ' + eventStatus(event)),
       el('h1', {}, event.title),
-      el('p', {}, date(event.starts_at, {timeZone:event.timezone,weekday: 'long', hour: 'numeric', minute: '2-digit'}) + ' · ' + location.name),
+      el('p', {}, date(event.starts_at, {timeZone:event.timezone,year:'numeric',weekday: 'long', hour: 'numeric', minute: '2-digit'}) + ' · ' + location.name),
       el('p', {class: 'muted small'}, event.venue_notice || (event.status==='postponed'?'New date pending. Keep your tickets.':event.description)),el('p',{class:'small'},'Face value '+money(Math.min(...event.published_prices))+' – '+money(Math.max(...event.published_prices))+' · '+(event.minimum_age?'Ages '+event.minimum_age+' and up':'All ages'))),
     holds.length ? el('div', {class: 'hold-banner'}, el('strong', {}, holdTime(holds[0]) + ' remaining'),
       el('span', {}, 'Seat hold')) : pill(event.sold_out_at?'Sold out':saleOpen ? 'Reserved seating' : 'Sales closed')));
@@ -229,7 +245,7 @@ function details() {
         ['Selected', 'Held', 'Sold'].map(name => el('span', {}, el('i', {class: name.toLowerCase()}), name))),
       describe), aside),
     el('section', {class: 'policy-panel'}, el('h3', {}, 'Before you book'),
-      el('p', {}, 'Doors ' + date(event.doors_at, {timeZone:event.timezone,hour: 'numeric', minute: '2-digit'}) + (event.policy.transfer_allowed?'. Transfer window closes '
+      el('p', {}, 'Doors ' + date(event.doors_at, {timeZone:event.timezone,hour: 'numeric', minute: '2-digit'}) + (transferOpen(event.policy)?'. Transfer window closes '
         + date(event.policy.transfer_deadline, {hour: 'numeric', minute: '2-digit'}) + ' PT.':'. Transfers are closed.')),
       el('p', {}, refundTerms(event.policy) + (event.policy.refund_allowed?' Request before '
         + date(event.policy.refund_deadline, {hour: 'numeric', minute: '2-digit'}) + ' PT.':''))));
@@ -287,9 +303,9 @@ function review(preview,previousTotal){
       el('div', {}, el('strong', {}, seatName(seat(item.seat_id))+(item.aisle?' · Aisle seat':'')), el('small', {}, money(item.face_cents) + ' ticket + ' + money(item.fee_cents) + ' fee')),
       el('strong', {}, money(item.face_cents + item.fee_cents))))),
     row('Tickets', money(preview.face_cents)), row('Fees', money(preview.fees_cents)), ...preview.extras.map(x=>row(x.name+' (non-refundable)',money(x.amount_cents))),preview.attendee_ages.length?row('Attendee ages',preview.attendee_ages.join(', ')):null,row('Total ('+preview.currency+')', money(preview.amount_cents)),
-    row('Payment', w.currency==='USD'?w.payment_ref:'Seatline balance'), row('Delivery', 'Mobile tickets from ' + date(preview.policy_snapshot.release_at, {hour:'numeric',minute:'2-digit'}) + ' PT'),
+    row('Payment', w.payment_label), row('Delivery', 'Mobile tickets from ' + date(preview.policy_snapshot.release_at, {hour:'numeric',minute:'2-digit'}) + ' PT'),
     el('p', {class: 'small muted'}, 'By confirming, you accept these event policies. ' + refundTerms(preview.policy_snapshot)
-      + (preview.policy_snapshot.transfer_allowed ? ' Transfers close ' + date(preview.policy_snapshot.transfer_deadline,
+      + (transferOpen(preview.policy_snapshot) ? ' Transfers close ' + date(preview.policy_snapshot.transfer_deadline,
         {hour:'numeric',minute:'2-digit'}) + ' PT.' : ' Transfers are closed.')),
     button('Confirm purchase', () => action(async () => {
       try {
@@ -307,11 +323,12 @@ function review(preview,previousTotal){
       }
     }), 'primary wide'));
 }
-const orderNumber = id => 'SL-' + String(w.orders.findIndex(order => order.id === id) + 1).padStart(4, '0');
+const orderById = id => w.orders.find(order => order.id === id);
+const orderNumber = id => orderById(id).order_number;
 
 function wallet() {
   content.append(el('div', {class: 'section-title'}, el('h1', {}, 'My tickets'),
-    el('div', {class: 'balance'}, el('span', {}, 'Seatline balance'), el('strong', {}, w.currency==='USD'?money(w.usd_balance_cents,'USD'):money(w.balance_cents,'HKD')+' · '+money(w.eur_balance_cents,'EUR')))));
+    el('div', {class: 'balance'}, el('span', {}, w.balance_label), el('strong', {}, w.currency==='USD'?money(w.usd_balance_cents,'USD'):money(w.balance_cents,'HKD')+' · '+money(w.eur_balance_cents,'EUR')))));
   if (!w.tickets.length) content.append(el('p', {class: 'empty'}, 'Your tickets will appear here after you place an order.'));
   for (const order of [...w.orders].reverse()) {
     if(detailId&&order.id!==detailId)continue;
@@ -320,11 +337,11 @@ function wallet() {
     const count = tickets.length + (tickets.length === 1 ? ' ticket' : ' tickets');
     content.append(el('section', {class: 'wallet-order', 'data-order': order.id},
       el('div', {class: 'wallet-order-heading'}, el('div', {},
-        el('h2', {}, event.title), el('p', {}, date(event.starts_at, {timeZone:event.timezone,weekday: 'short', hour: 'numeric', minute: '2-digit'})
+        el('h2', {}, event.title), el('p', {}, date(event.starts_at, {timeZone:event.timezone,year:'numeric',weekday: 'short', hour: 'numeric', minute: '2-digit'})
           + ' · ' + venue(event.venue_id).name)),
-        event.status !== 'scheduled' ? pill(label(event.status), event.status) : null),
+        eventStatus(event) !== 'Scheduled' ? pill(eventStatus(event), event.status) : null),
       el('div', {class: 'wallet-order-meta'}, button(orderNumber(order.id) + ' · ' + count,()=>go('My tickets',order.id),'text-button'),
-        el('span', {}, 'Purchased ' + date(order.created_at, {year: 'numeric'})), el('strong', {}, money(order.total_cents,order.currency) + ' paid')),
+        el('span', {}, 'Purchased ' + date(order.created_at, {year: 'numeric'})), el('strong', {}, money(order.total_cents,order.currency) + ' paid · ' + order.payment_label)),
       ...order.extras.map(x=>row(x.name,money(x.amount_cents,order.currency))),
       ...(event.venue_notice?[el('p',{},event.venue_notice)]:[]),tickets.map(ticketRow)));
   }
@@ -334,7 +351,10 @@ function ticketRow(ticket) {
   const event = show(ticket.show_id), place = seat(ticket.seat_id), own = ticket.holder_id === w.owner_person_id;
   const holder = own ? w.owner_name : w.recipients.find(person => person.person_id === ticket.holder_id)?.name || 'Current holder';
   const actions = el('div', {class: 'ticket-actions'}, button('View ticket', () => ticketDetails(ticket), 'outline'));
-  if (own && ticket.status === 'active' && ['scheduled','rescheduled'].includes(event.status)) actions.append(button('Transfer', () => transferForm(ticket), 'outline'));
+  if (own && ticket.status === 'active' && ['scheduled','rescheduled'].includes(event.status)
+      && transferOpen(event.policy) && Date.parse(now) < Date.parse(event.starts_at)
+      && w.recipients.some(person=>person.person_id!==w.owner_person_id)
+      && !w.transfers.some(t=>t.display_status==='pending' && t.ticket_ids.includes(ticket.id))) actions.append(button('Transfer', () => transferForm(ticket), 'outline'));
   if (own && ['active', 'pending_delivery', 'cancelled'].includes(ticket.status)
       && event.policy.refund_allowed && Date.parse(now) < Date.parse(event.policy.refund_deadline)) {
     actions.append(button('Refund', () => action(() => refundPreview(ticket)), 'primary'));
@@ -342,16 +362,17 @@ function ticketRow(ticket) {
   if (!own && ticket.status === 'active' && ['scheduled','rescheduled'].includes(event.status)) {
     actions.append(button('Request return', () => action(() => returnPreview(ticket)), 'outline'));
   }
-  const state = ticket.display_status === 'pending_delivery' ? 'Awaiting delivery' : label(ticket.display_status);
+  const paused = entryPaused(ticket,event);
+  const state = paused ? 'Entry paused' : ticket.display_status === 'pending_delivery' ? 'Awaiting delivery' : label(ticket.display_status);
   return el('article', {class: 'wallet-ticket', 'data-ticket': ticket.id},
     el('div', {}, el('h3', {}, seatName(place)), el('p', {class: 'muted'}, 'Holder: ' + holder)),
-    pill(state, ticket.display_status), actions);
+    pill(state, paused ? 'postponed' : ticket.display_status), actions);
 }
 
 function ticketDetails(ticket) {
   const event = show(ticket.show_id), place = seat(ticket.seat_id);
   let text = label(ticket.display_status);
-  if (event.status==='venue_changed'||event.status==='postponed') text=label(event.status)+' · Entry paused';
+  if (entryPaused(ticket,event)) text=label(event.status)+' · Entry paused';
   else if (event.status === 'cancelled') text = 'Event cancelled';
   else if (ticket.display_status === 'transferred') text = 'Transferred. The current holder has the ticket.';
   else if (ticket.status === 'pending_delivery') text = 'Your mobile ticket will appear after delivery.';
@@ -362,11 +383,11 @@ function ticketDetails(ticket) {
     el('div', {class: 'demo-pass'}, el('strong', {}, place.label), el('p', {}, text)),
     credentials.some(item => item.invalidated_at) ? el('p', {class: 'muted'}, 'An earlier entry pass was invalidated.') : null);
 }
-function transferForm(t){const choice=el('select',{'aria-label':'Transfer recipient'},...w.recipients.map(r=>el('option',{value:r.id},r.name+' · '+r.phone)));open('Choose a transfer recipient',el('p',{},show(t.show_id).title+' · Seat '+seat(t.seat_id).label),el('label',{class:'field'},'Send ticket to',choice),el('p',{class:'muted'},'Your ticket stays yours until the recipient accepts.'),button('Review transfer',()=>action(async()=>{const p=(await write('transfers.preview',{ticket_ids:[t.id],recipient_id:choice.value})).preview;await refresh();const observed=structuredClone(version);open('Review your transfer',row('Recipient',recipient(p.recipient_id).name),row('Seat',p.seat_ids.map(id=>seat(id).label).join(', ')),el('p',{class:'notice-box'},'Once accepted, your old entry pass will no longer work. You can cancel before acceptance.'),button('Send invitation',()=>action(async()=>{await write('transfers.send',{preview_id:p.id},observed);dialog.close();section='Transfers';detailId=null;await refresh();}),'primary wide'));}),'primary wide'));}
+function transferForm(t){const choice=el('select',{'aria-label':'Transfer recipient'},...w.recipients.filter(r=>r.person_id!==w.owner_person_id).map(r=>el('option',{value:r.id},r.name+' · '+r.phone)));open('Choose a transfer recipient',el('p',{},show(t.show_id).title+' · Seat '+seat(t.seat_id).label),el('label',{class:'field'},'Send ticket to',choice),el('p',{class:'muted'},'Your ticket stays yours until the recipient accepts.'),button('Review transfer',()=>action(async()=>{const p=(await write('transfers.preview',{ticket_ids:[t.id],recipient_id:choice.value})).preview;await refresh();const observed=structuredClone(version);open('Review your transfer',row('Recipient',recipient(p.recipient_id).name),row('Seat',p.seat_ids.map(id=>seat(id).label).join(', ')),el('p',{class:'notice-box'},'Once accepted, your old entry pass will no longer work. You can cancel before acceptance.'),button('Send invitation',()=>action(async()=>{await write('transfers.send',{preview_id:p.id},observed);dialog.close();section='Transfers';detailId=null;await refresh();}),'primary wide'));}),'primary wide'));}
 async function returnPreview(t){const p=(await write('returns.preview',{ticket_id:t.id})).preview;await refresh();const observed=structuredClone(version);open('Request this ticket back?',row('Seat',seat(t.seat_id).label),row('Current holder',recipient(p.recipient_id).name),el('p',{class:'muted'},'They must approve the return. This request cannot take their ticket.'),button('Request return',()=>action(async()=>{await write('returns.request',{preview_id:p.id},observed);dialog.close();section='Transfers';detailId=null;await refresh();}),'primary wide'));}
-async function refundPreview(t){const s=show(t.show_id),ids=s.policy.refund_mode==='whole_order'?w.tickets.filter(k=>k.order_id===t.order_id&&k.status!=='refunded').map(k=>k.id):[t.id],p=(await write('refunds.preview',{ticket_ids:ids})).preview;await refresh();const observed=structuredClone(version);open('Review your refund',row('Tickets',p.seat_ids.map(id=>seat(id).label).join(', ')),row('Ticket value',money(p.face_cents,p.currency)),row('Refundable fees',money(p.fees_cents,p.currency)),row('Fees retained',money(p.retained_cents??0,p.currency)),row('Non-refundable order extras',money(p.extras_cents,p.currency)),row('Refund requested',money(p.amount_cents,p.currency)),el('p',{class:'notice-box'},'Your refund returns to your Seatline balance after payment. Tickets cannot be used while the refund is under review.'),button('Request refund',()=>action(async()=>{await write('refunds.request',{preview_id:p.id},observed);dialog.close();section='Refunds';detailId=null;await refresh();}),'primary wide'));}
+async function refundPreview(t){const s=show(t.show_id),ids=s.policy.refund_mode==='whole_order'?w.tickets.filter(k=>k.order_id===t.order_id&&k.status!=='refunded').map(k=>k.id):[t.id],p=(await write('refunds.preview',{ticket_ids:ids})).preview;await refresh();const observed=structuredClone(version);open('Review your refund',row('Tickets',p.seat_ids.map(id=>seat(id).label).join(', ')),row('Ticket value',money(p.face_cents,p.currency)),row('Refundable fees',money(p.fees_cents,p.currency)),row('Fees retained',money(p.retained_cents??0,p.currency)),row('Non-refundable order extras',money(p.extras_cents,p.currency)),row('Refund requested',money(p.amount_cents,p.currency)),el('p',{class:'notice-box'},'Your refund returns to '+orderById(t.order_id).refund_destination+' after payment. Tickets cannot be used while the refund is under review.'),button('Request refund',()=>action(async()=>{await write('refunds.request',{preview_id:p.id},observed);dialog.close();section='Refunds';detailId=null;await refresh();}),'primary wide'));}
 function transfers(){content.append(el('h1',{},'Transfers & returns'),el('p',{class:'muted'},'Track invitations you sent and return requests.'));if(!w.transfers.length)content.append(el('div',{class:'empty'},'Your invitations will appear here. Start with a ticket in My tickets.'));for(const t of [...w.transfers].reverse())content.append(el('article',{class:'record-card','data-transfer':t.id},el('div',{class:'record-top'},el('div',{},el('h2',{},(t.kind==='return'?'Return from ':'Ticket to ')+recipient(t.recipient_id).name),el('p',{class:'muted'},show(t.show_id).title+' · '+t.seat_ids.map(id=>seat(id).label).join(', '))),pill(label(t.display_status),t.display_status)),el('p',{class:'small muted'},date(t.created_at,{hour:'numeric',minute:'2-digit'})+' PT'),el('p',{},t.display_status==='accepted'?'The holder changed. The previous holder’s entry pass is invalid.':t.display_status==='pending'?'Waiting for the current holder or recipient. Their decision appears after refresh.':'Holder and credential history is preserved.'),...(t.display_status==='pending'?[button('Cancel invitation',()=>action(async()=>{await write('transfers.cancel',{id:t.id});await refresh();}),'outline')]:[])));}
-function refunds(){content.append(el('h1',{},'Refunds'),el('p',{class:'muted'},'Track a refund from request through payment.'));if(!w.refunds.length)content.append(el('div',{class:'empty'},'Eligible tickets show a Refund action in My tickets.'));for(const r of [...w.refunds].reverse().filter(x=>!detailId||x.id===detailId))content.append(el('article',{class:'record-card','data-refund':r.id},el('div',{class:'record-top'},el('div',{},el('h2',{},show(r.show_id).title),el('p',{class:'muted'},r.seat_ids.map(id=>seat(id).label).join(', ')+' · '+orderNumber(r.order_id))),el('strong',{class:'refund-amount'},money(r.amount_cents,r.currency))),el('div',{class:'refund-steps'},...['requested','approved','processing','paid'].map((n,i)=>el('span',{class:['requested','approved','processing','paid'].indexOf(r.status)>=i?'done':''},el('i',{},i+1),label(n)))),button('View refund '+r.id,()=>go('Refunds',r.id),'text-button'),pill(label(r.status),r.status),row('Original payment','Seatline balance'),row('Refundable ticket value',money(r.face_cents,r.currency)),row('Refundable fees',money(r.fees_cents,r.currency))));}
+function refunds(){content.append(el('h1',{},'Refunds'),el('p',{class:'muted'},'Track a refund from request through payment.'));if(!w.refunds.length)content.append(el('div',{class:'empty'},'Eligible tickets show a Refund action in My tickets.'));for(const r of [...w.refunds].reverse().filter(x=>!detailId||x.id===detailId))content.append(el('article',{class:'record-card','data-refund':r.id},el('div',{class:'record-top'},el('div',{},el('h2',{},show(r.show_id).title),el('p',{class:'muted'},r.seat_ids.map(id=>seat(id).label).join(', ')+' · '+orderNumber(r.order_id))),el('strong',{class:'refund-amount'},money(r.amount_cents,r.currency))),el('div',{class:'refund-steps'},...['requested','approved','processing','paid'].map((n,i)=>el('span',{class:['requested','approved','processing','paid'].indexOf(r.status)>=i?'done':''},el('i',{},i+1),label(n)))),button('View refund for '+orderNumber(r.order_id),()=>go('Refunds',r.id),'text-button'),pill(label(r.status),r.status),row('Original payment',orderById(r.order_id).payment_label),row('Refund destination',orderById(r.order_id).payment_label),row('Refundable ticket value',money(r.face_cents,r.currency)),row('Refundable fees',money(r.fees_cents,r.currency))));}
 function activity(){content.append(el('h1',{},'Activity'),el('p',{class:'muted'},'Order, transfer, event and refund notices remain in your history.'));for(const n of [...w.notices].reverse())content.append(el('article',{class:'activity-item'},el('span',{class:'activity-dot'}),el('div',{},el('h3',{},n.title),el('p',{},n.text),el('small',{class:'muted'},date(n.at,{hour:'numeric',minute:'2-digit'})+' PT'))));if(!w.notices.length)content.append(el('div',{class:'empty'},'New activity will appear here.'));}
 try{const token=new URLSearchParams(location.hash.slice(1)).get('access');if(token){history.replaceState(null,'',location.pathname);({csrf}=await request('/session','POST',{token}));}else({csrf}=await request('/session'));await restore();}catch(e){error(e);}
 setInterval(()=>{if(w&&!busy&&!dialog.open&&['Transfers','Refunds','My tickets'].includes(section)&&(w.transfers.some(t=>t.display_status==='pending')||w.refunds.some(r=>!['paid','rejected'].includes(r.status))||w.tickets.some(t=>t.status==='pending_delivery')))action(refresh).catch(error);},2000);
