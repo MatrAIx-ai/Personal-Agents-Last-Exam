@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-22T19:14:10.506Z",
+ "recorded_at": "2026-12-24T17:45:00.000Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -56,7 +56,7 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-22), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
+ "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-24), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
  "app_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
  "app_package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
  "app_package_git_tree": "a4174a22a2e3e42559e5e061799349dc9ca6fcf3",
@@ -1334,6 +1334,54 @@
     "load_check": "passed: 3 runs of 120 s with 2 MCP clients reading back to back; 154 page answers, 17 busy answers (12 lock 403 (discovered tool), 5 lock 400 (Core, -32001)), all asked again with success; 0 other refusals; 0 reached the screen; 879 MCP reads answered, 14 found the lock busy (apps/tallyhorn/evidence/load-check.json)",
     "layout": "desktop 0.79 over 13 pairs, phone 0.57 over 3, both pass; the seven pairs whose pages changed (desktop game, player, fantasy-team, fantasy-trade, fantasy-matchup, fantasy-standings; phone game) measured again on 2026-12-22 on the page code of 7c0af8c with the same tool and settings: fantasy-matchup 0.68, fantasy-standings 0.78, player 0.52, the averages unchanged",
     "main_merge": "git ls-remote: upstream main a5d737b5; git merge-tree --write-tree with the evidence commit 0221379 is clean (merge tree fb30cce); main changes nothing under apps/tallyhorn/, runtime/ or package.json since the merge base; in a scratch copy of the merged tree the verifier passed with 52 checks and the same package hash, and npm test gave 114/114",
+    "ci_job": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff: tallyhorn: PASS; selection Tallyhorn only; 52 checks, the same package hash"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
+   ]
+  },
+  {
+   "date": "2026-12-24",
+   "follows": "the entry before (code 6c83a21, evidence 0221379); answers the re-review of 2026-12-24: a waiver run processed at a claim's own minute, the drops and failure reasons on trade cards, and pictures for players, the account and fantasy teams",
+   "superseded_in_this_branch": {
+    "02213797c236ebcde83ea8d75cd30e598416519b": "evidence for 6c83a21 (package a542bd49…)"
+   },
+   "code_commits": [
+    "f75954b055455d25d70f0f8b1a4bbc0157d931f3",
+    "6d03b28180ffcf33d342fb956262790bc52ad0ca",
+    "d66e870410b855761af8949ec815d1dbb0777ac7"
+   ],
+   "code_commit": "d66e870410b855761af8949ec815d1dbb0777ac7",
+   "code_sha256": "8a3fc25c9b32cbb6dc2ad55b3324105096bc71b0fde20ae0b3336e09ec107aae",
+   "page_code": "d66e870410b855761af8949ec815d1dbb0777ac7",
+   "evidence_commit": "8531ed5e925d12157d560b5d42445b52c340c30e",
+   "package": "8531ed5e925d12157d560b5d42445b52c340c30e",
+   "package_sha256": "60155bc4c44955fb2a5b261c0b09598e88a08ef4a0f68cda098b9fa4466af915",
+   "package_git_tree": "05887d20215424e7eae379d9a557dea9acad2b51",
+   "package_bytes": 32132671,
+   "package_files": 372,
+   "evidence_bytes": 20322897,
+   "evidence_files": 229,
+   "upstream_main": "a5d737b532bbe3713d831ac755a0a163953011ff",
+   "upstream_main_checked": "git ls-remote, 2026-12-24T17:09:42Z",
+   "note": "a waiver run processed at the instant a claim was made takes that claim; every offer card shows the drops of both sides, and a failed offer says why; the Drop dialog, Add with a drop and the Accept dialog's drop list name each pending offer or claim that counts on the player and say it will fail, and still let the user go ahead; trade notices name the drops; every player and the account show one default picture and each fantasy team its own picture (nine Twemoji drawings from Wikimedia Commons, CC BY 4.0), declared as the picture source commons-twemoji-pictures; every picture's credit pins its bytes and sha256, which dev/check-pictures.cjs checks with the licence page and the subject. No tool, event or seed record changed",
+   "checks": {
+    "npm_test": "117/117 (business 61, clock-rule 46, dataset 10) on Node v22.23.5: in the tree, from the package alone at the evidence commit 8531ed5, and in a scratch copy of the merge with main a5d737b5",
+    "generated_files": "byte-identical rebuild in a git archive of the evidence commit 8531ed5",
+    "importers": "dev/import-balldontlie.cjs and dev/import-real-names.cjs from the local raw dump of 2026-12-12: data/real/ and dev/dataset/real-player-names.json byte-identical; dev/import-venues.cjs (network) not run",
+    "public_verifier": "passed, 52 checks, 0 not passed (the business and event-example stages passed), on Node v22.23.5, package SHA-256 60155bc4… (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks; the report holds the trace of its 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 103 checks, one load request of 1,803,599 bytes; beside the browser test from a fresh archive: 3 of 3 passed (dataset-demo.node22.json, dataset-demo-under-load.node22.json)",
+    "coverage": "regenerated: the seed did not change; its sources gain commons-twemoji-pictures (coverage.json)",
+    "realism": "node apps/tallyhorn/tests/realism.cjs and tests/consistency.cjs: no problems on either account",
+    "pictures": "ok: 30 club pictures, 8 fantasy team pictures and 1 default person picture, 896,093 bytes, each the credited file (bytes and sha256)",
+    "browser": "passed, 229 checks over 174 steps in 29 sequences, in installed Google Chrome 159.0.8154.113 (Playwright 1.56.1) on Node v22.23.5, on the code commit d66e870 (code_sha256 8a3fc25c…, tree clean outside evidence/), from a clean clone of that commit; no unexpected console entry; 81 failures provoked, 77 planted; 235 page states scanned, no hit; every step picture new (apps/tallyhorn/evidence/report.json)",
+    "browser_fresh_archive": "passed, 229 checks over 174 steps in 29 sequences from a git archive of the evidence commit 8531ed5, the same code_sha256, no unexpected console entry, 235 page states scanned, no hit",
+    "load_check": "passed: 3 runs of 120 s with 2 MCP clients reading back to back; 151 page answers, 15 busy answers (14 lock 403 (discovered tool), 1 lock 400 (Core, -32001)), all asked again with success; 0 other refusals; 0 reached the screen; 881 MCP reads answered, 22 found the lock busy (apps/tallyhorn/evidence/load-check.json)",
+    "layout": "desktop 0.80 over 13 pairs, phone 0.57 over 3, both pass; all 16 pairs measured again on 2026-12-24 on the page code of d66e870 with the same tool and settings: fantasy-claims 0.92, fantasy-players 0.88, fantasy-matchup 0.69, injuries 0.92, the others unchanged",
+    "main_merge": "git ls-remote: upstream main a5d737b5; git merge-tree --write-tree with the evidence commit 8531ed5 is clean (merge tree 36a445a); main changes nothing under apps/tallyhorn/, runtime/ or package.json since the merge base; in a scratch copy of the merged tree the verifier passed with 52 checks and the same package hash, and npm test gave 117/117",
     "ci_job": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff: tallyhorn: PASS; selection Tallyhorn only; 52 checks, the same package hash"
    },
    "not_regenerated": [
