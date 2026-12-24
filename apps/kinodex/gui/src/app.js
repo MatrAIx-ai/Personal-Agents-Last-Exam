@@ -313,7 +313,7 @@ const CSS2 = `
 .version-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0 4px}
 .kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 18px;font-size:14px}
 .kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500}
-.fil-row{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fil-row{display:grid;grid-template-columns:60px 34px minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .fil-row:last-child{border-bottom:0}
 .known{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .known a{display:flex;gap:12px;align-items:center;padding:10px;text-decoration:none;color:var(--ink)}
@@ -1350,24 +1350,32 @@ async function readReviews(args) {
   return done(safe.map(r => r.text_withheld && ui.revealed.has(r.review_id) && full.has(r.review_id) ? full.get(r.review_id) : r));
 }
 
-// IMDb's Photos row under a title's hero: the title's own photograph, then the portraits Kinodex has of the people credited
-// on it, in billing order, each file once. They are the credited files the page already shows (the poster, Top cast), so
-// nothing new is drawn or collected for the row. A portrait opens the person's page; under each picture a Credit link opens
-// Picture credits at that file's entry (a portrait's file is the photograph of the title it was collected for). A title
-// without a picture or portraits has no row.
+// IMDb's Photos row on a title or person page, from the credited files the page already has: nothing new is drawn or
+// collected for it. Each picture shows once, with the name under it and a Credit link to that file's entry on Picture
+// credits (every file is the photograph of the title it was collected for: t/<title id>.jpg); a picture with a page of its
+// own (a person, a title) opens it. A page with no picture has no row.
+const addPhoto = (tiles, file, alt, name, path) => { if (!tiles.some(x => x.file === file)) tiles.push({file, alt, name, path}); };
+const photoSection = tiles => tiles.length ? el('section', {class: 'section', 'data-photos': tiles.length}, head('Photos', el('small', {class: 'muted'}, plural(tiles.length, 'photograph'))),
+  el('div', {class: 'photo-row'}, ...tiles.map(x => {
+    const img = el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'});
+    return el('figure', {class: 'photo-tile', 'data-photo': x.file}, x.path ? link(x.path, {}, img) : img,
+      el('figcaption', {}, el('span', {title: x.name}, x.name), link(['credits', x.file.slice(2, -4)], {'data-action': 'photo-credit'}, 'Credit')));
+  }))) : null;
+// Under a title's hero: the title's own photograph, then the portraits Kinodex has of the people credited on it, in billing
+// order (the poster and Top cast show the same files).
 function photoRow(t, credits) {
-  const seen = new Set(), tiles = [];
-  const add = (file, alt, name, path, of) => { if (!seen.has(file)) { seen.add(file); tiles.push({file, alt, name, path, of}); } };
-  const own = pictures[t.title_id], shows = own && credits.find(c => portraits[c.person_id]?.[0] === own[0]);
-  if (own) add(own[0], own[1], shows ? shows.person_name : caption(t.title_id), shows ? ['person', shows.person_id] : null, t.title_id);
-  for (const c of credits) if (portraits[c.person_id]) add(portraits[c.person_id][0], portraits[c.person_id][1], c.person_name, ['person', c.person_id], portraits[c.person_id][0].slice(2, -4));
-  if (!tiles.length) return null;
-  return el('section', {class: 'section', 'data-photos': tiles.length}, head('Photos', el('small', {class: 'muted'}, plural(tiles.length, 'photograph'))),
-    el('div', {class: 'photo-row'}, ...tiles.map(x => {
-      const img = el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'});
-      return el('figure', {class: 'photo-tile', 'data-photo': x.file}, x.path ? link(x.path, {}, img) : img,
-        el('figcaption', {}, el('span', {title: x.name}, x.name), link(['credits', x.of], {'data-action': 'photo-credit'}, 'Credit')));
-    })));
+  const tiles = [], own = pictures[t.title_id], shows = own && credits.find(c => portraits[c.person_id]?.[0] === own[0]);
+  if (own) addPhoto(tiles, own[0], own[1], shows ? shows.person_name : caption(t.title_id), shows ? ['person', shows.person_id] : null);
+  for (const c of credits) if (portraits[c.person_id]) addPhoto(tiles, portraits[c.person_id][0], portraits[c.person_id][1], c.person_name, ['person', c.person_id]);
+  return photoSection(tiles);
+}
+// Under a person's name: their portrait, then the photograph of each title they are credited on, by their best billing and
+// then the newest (the order of Known for), each title once.
+function personPhotos(person, titles) {
+  const tiles = [], own = portraits[person.person_id];
+  if (own) addPhoto(tiles, own[0], own[1], person.name, null);
+  for (const c of titles) if (pictures[c.title_id]) addPhoto(tiles, pictures[c.title_id][0], pictures[c.title_id][1], c.title_name, ['title', c.title_id]);
+  return photoSection(tiles);
 }
 
 // A write page opened directly (a deep link or a reload) in a run whose policy allows reads only.
@@ -1629,17 +1637,21 @@ async function showCredits(r, id) {
 async function showPerson(r) {
   const {person, credits} = await own(call(T.person, {person_id: r.args[0]}));
   r.title = person.name;
-  // Each title once, by the person's best billing on it (IMDb's Known for).
-  const known = credits.slice().sort((a, b) => a.billing_order - b.billing_order || b.year - a.year).filter((c, i, all) => all.findIndex(x => x.title_id === c.title_id) === i).slice(0, 4);
+  // Each title once, by the person's best billing on it (IMDb's Known for, the first four).
+  const titles = credits.slice().sort((a, b) => a.billing_order - b.billing_order || b.year - a.year).filter((c, i, all) => all.findIndex(x => x.title_id === c.title_id) === i);
+  const known = titles.slice(0, 4);
   paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: person.name}),
     el('div', {class: 'person-hero', 'data-person-id': person.person_id}, face(person.person_id, person.name),
       el('div', {}, el('h2', {class: 'title-xl'}, person.name), el('p', {class: 'muted'}, [...new Set(credits.map(c => ROLES.find(x => x[0] === c.role)?.[2] || label(c.role)))].join(' · ')))),
+    personPhotos(person, titles),
     el('section', {class: 'section'}, head('Known for'), el('div', {class: 'known'}, ...known.map(c => link(['title', c.title_id], {class: 'card'}, poster(c, 'sm'),
       el('span', {}, el('strong', {}, c.title_name), el('small', {class: 'muted'}, c.year + (c.character ? ' · ' + c.character : ' · ' + label(c.role)))))))),
     ...ROLES.map(([role, , one]) => {
       const xs = credits.filter(c => c.role === role).sort((a, b) => b.year - a.year);
       return xs.length ? el('section', {class: 'section', 'data-filmography': role}, head(one + ' (' + xs.length + ')'),
+        // IMDb's credit rows: the year, the title's own photograph small (its poster slot), then the title and character.
         el('div', {class: 'card pad'}, ...xs.map(c => el('div', {class: 'fil-row', 'data-credit-id': c.credit_id}, el('strong', {}, c.year),
+          link(['title', c.title_id], {'aria-label': c.title_name}, poster(c, 'xs')),
           el('span', {}, link(['title', c.title_id], {}, c.title_name), c.character ? el('small', {class: 'muted'}, c.character) : null))))) : null;
     }));
 }
