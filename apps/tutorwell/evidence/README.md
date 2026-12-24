@@ -40,7 +40,7 @@ To try the page by hand, run `node apps/tutorwell/scripts/web-demo.cjs daniel` (
 The reference is WCONLINE, named in the approved proposal. The layout follows its student pages: a centre banner and menu bar, a week schedule of tutors by hour, and an appointment window over the schedule. Tutorwell keeps its own name, colours and synthetic data.
 
 The layout comparison of `docs/gui-standard.md`, section 3, measures WCONLINE's real pages with the `gui-layout-compare` skill. The skill needs live pages or MHTML saved from a signed-in session, and screenshots and help pages do not count for it. **Status: not yet run.**
-- The reference pages are being saved from a WCONLINE schedule that the contributor can sign in to. No real appointment is booked or cancelled to reach a state.
+- Authorized, redacted WCONLINE reference pages are still pending. All images below show Tutorwell with synthetic records.
 - The comparison will cover the pages above, measured at 1280 × 900, with its output in `evidence/layout/`.
 - A page WCONLINE does not show to a student will be recorded here as N/A, with the reason.
 - Raw captures stay local. Personal data on reference pages is redacted before any picture is shared.
