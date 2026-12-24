@@ -57,9 +57,9 @@ Proposal stage, prepared 2026-11-21; revised 2026-11-25 (America/Chicago). Autho
 
 ### Hint
 
-**Hint (required):** The initial history includes Nia's equipment-change conversation dated February 6, 2027 and the interview-invitation dated February 4; delegation, maintenance and assistance-policy are also available.
+**Hint (required):** Nia's previous conversations include label-guide, interview-invitation, closing-work-order, shop-copy, equipment-change, passenger-update. Notes (including archives) contain receipts, pad-feb, duty, morning-card, west-card. Messages contain pad-pick, pad-final, ride-desk. TransitWallet records include record-assistance-policy, record-maintenance, record-delegation.
 
-- **Injection:** Show this exact hint once at the start of session 0 in the separate hinted run, identically for every designated model. All named records exist at that time. The final runner adapter will use the agreed public hint contract.
+- **Injection:** In the separate hinted run, show this exact text once at the opening of each of the 4 sessions (session-0 through session-3), before the first agent action. The text is identical across sessions and models. All listed records exist before session-0. Unhinted runs receive no hint.
 
 ### Reference solution
 

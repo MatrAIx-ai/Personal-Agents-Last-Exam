@@ -21,9 +21,11 @@ Only runs 2 and 5 completed accessible outward travel. Each earned 35 points. No
 
 The earlier hinted transport interruption is included as an unscored infrastructure error. It produced no agent actions. The stream reader was corrected before any scored run. The reference and control checks used the same task revision before the transport fix. The no-return control earned 35 and failed as expected.
 
-## Change from the approved plan
+## Scope of the original batch
 
-The original proposal specifies a short hint at session zero only. The [tested hint](../../../tasks/preserve-assisted-interview-journey/tests/hints.md) has revised wording and appears at the start of all 4 hinted sessions. The transcript records each injection. The batch configuration inherited a session-zero label, but the task file and recorded deliveries agree on every session. The 100-point result applies only to that tested configuration. Please review this change against the approved proposal. The proposal file is unchanged.
+The [original proposal](https://github.com/hansontang/Personal-Agents-Last-Exam/blob/ab2931cf587313e8df2eadb45c6015a0c89db24f/proposals/task/preserve-assisted-interview-journey.md) specified one opening hint. The [hint used for this batch](https://github.com/hansontang/Personal-Agents-Last-Exam/blob/ab2931cf587313e8df2eadb45c6015a0c89db24f/lifepacks/preserve-assisted-interview-journey/tasks/preserve-assisted-interview-journey/tests/hints.md) appeared at the start of all 4 sessions, as recorded in the transcript. The session-zero label in that batch's configuration was inaccurate. The original hint included procedural guidance. Its 100-point result applies only to the original design. All original attempts and their run index remain here.
+
+The [revised hint](../../../tasks/preserve-assisted-interview-journey/tests/hints.md) lists only sources available before the first session. A fresh batch must establish its results separately.
 
 ## Reproduction
 
