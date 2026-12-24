@@ -2,7 +2,8 @@
 // Browser acceptance for Tutorwell's business page on the public PALE Web Host (contribution/gui.json, pale.web v1).
 // It drives the page with real clicks in Chromium and checks each result through separate connections to the same run:
 // an Agent MCP client for business reads and writes, and an Infra client for snapshots, a scenario event and the clock.
-// It writes the ordered screenshots and the step list that evidence/README.md indexes, plus report.json.
+// It also visits every page by its address, reloads it and goes back and forward, and it writes the ordered
+// screenshots and the step list that evidence/README.md indexes, plus report.json.
 //
 //   npm ci && npx playwright install chromium            (once, at the PALE checkout root)
 //   node apps/tutorwell/tests/web.browser.cjs [--out DIR]
@@ -44,10 +45,10 @@ function digestWithoutEvidence(dir) {
   return hash.digest('hex');
 }
 function git(...args) { try { return execFileSync('git', ['-C', APP, ...args], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim(); } catch { return null; } }
-const report = {schema: 'tutorwell.web-acceptance.v1', checked_at: new Date().toISOString(), node: process.version, browser: null,
+const report = {schema: 'tutorwell.web-acceptance.v2', checked_at: new Date().toISOString(), node: process.version, browser: null,
   browser_time_zone: BROWSER_ZONE, viewports: {desktop: DESKTOP, mobile: MOBILE},
   app: {path: path.relative(ROOT, APP), digest_without_evidence: digestWithoutEvidence(APP), git_head: git('rev-parse', 'HEAD'),
-    uncommitted_app_files: (git('status', '--porcelain', '--', '.') || '').split('\n').filter(Boolean).length},
+    uncommitted_app_files: (git('status', '--porcelain', '--', '.', ':!evidence') || '').split('\n').filter(Boolean).length},
   host: {path: 'runtime/web', last_commit: git('log', '-1', '--format=%H', '--', path.join(ROOT, 'runtime/web'))},
   checks: [], steps: [], console_resource_errors: [], passed: false};
 function check(run, name, ok, detail) {
@@ -60,7 +61,7 @@ function shooter(page, run) {
   return async (name, workflow, action, observed, {full = false} = {}) => {
     const vp = page.viewportSize(), file = `${run}-${vp.width < 600 ? 'mobile' : 'desktop'}-${String(++n).padStart(2, '0')}-${name}.png`;
     await page.screenshot({path: path.join(OUT, file), fullPage: full});
-    report.steps.push({file, run, viewport: vp, workflow, action, observed});
+    report.steps.push({file, run, viewport: vp, address: new URL(page.url()).hash, workflow, action, observed});
   };
 }
 
@@ -99,42 +100,21 @@ const monday = d => plusDays(d, -((noon(d).getUTCDay() + 6) % 7));
 const inWeek = (slots, week) => slots.filter(s => monday(s.start.slice(0, 10)) === week).map(s => s.id);
 const sameSet = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
-// ---- Page helpers.
-const idle = page => page.locator('#app[aria-busy=false]').waitFor();
-const dialog = page => page.locator('dialog.tw-dialog[open]');
-const slotIds = page => page.locator('#records [data-slot]').evaluateAll(b => b.map(x => x.dataset.slot));
-const SECTION = {'Find a time': '.tw-find', 'My appointments': '.tw-appointments', 'Reports and follow-ups': '.tw-reports'};
-async function go(page, name) {
-  await page.locator('nav').getByRole('button', {name: new RegExp(name)}).click();
-  await page.locator('#records ' + SECTION[name]).waitFor();
-  await idle(page);
+// ---- Page helpers. The page marks #app with the address it finished drawing.
+const ready = page => page.waitForFunction(() => { const a = document.querySelector('#app'); return a && a.getAttribute('aria-busy') === 'false' && a.dataset.route === location.hash; });
+const win = page => page.locator('dialog.tw-window[open]');
+const slotIds = page => page.locator('[data-slot]').evaluateAll(b => b.map(x => x.dataset.slot));
+async function visit(page, origin, hash) { await page.goto(origin + '/' + hash); await ready(page); }
+async function menu(page, label, id) {
+  await page.locator('nav.tw-menu').getByRole('link', {name: new RegExp(label)}).click();
+  await page.locator(`main[data-page=${id}]`).waitFor();
+  await ready(page);
 }
-async function refresh(page) { await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle(page); }
-async function thisWeek(page) {
-  while (await page.getByRole('button', {name: 'Previous week'}).isEnabled()) {
-    await page.getByRole('button', {name: 'Previous week'}).click();
-  }
-  await page.locator('.tw-week h3', {hasText: 'This week'}).waitFor();
-}
-async function nextWeek(page) {
-  await page.getByRole('button', {name: 'Next week'}).click();
-  await page.locator('.tw-week h3', {hasText: 'Week of'}).waitFor();
-}
-async function service(page, title) {
-  const button = page.locator('.tw-segment').getByRole('button', {name: title});
-  if (await button.getAttribute('aria-pressed') !== 'true') { await button.click(); await idle(page); }
-}
-async function pick(page, slotId) {
-  await page.locator(`[data-slot="${slotId}"]`).click();
-  await page.locator('.detail').getByRole('button', {name: 'Book this time'}).waitFor();
-}
-async function openBooking(page, slotId) {
-  await pick(page, slotId);
-  await page.locator('.detail').getByRole('button', {name: 'Book this time'}).click();
-  await dialog(page).waitFor();
-}
+async function choose(page, name, value) { await page.locator(`select[name=${name}]`).selectOption(value); await ready(page); }
+async function link(page, name) { await page.getByRole('link', {name, exact: true}).click(); await ready(page); }
+async function openSlot(page, slotId) { await page.locator(`[data-slot="${slotId}"]`).click(); await ready(page); await win(page).waitFor(); }
 async function intake(page, {skills = 1, work, questions, refs, draft, share} = {}) {
-  const d = dialog(page), boxes = d.locator('[data-skill]');
+  const d = win(page), boxes = d.locator('[data-skill]');
   for (let i = 0; i < skills; i++) await boxes.nth(i).check();
   if (work) await d.locator('[data-field=work_type]').selectOption(work);
   if (questions !== undefined) await d.locator('[data-field=questions]').fill(questions);
@@ -143,21 +123,18 @@ async function intake(page, {skills = 1, work, questions, refs, draft, share} = 
   if (share !== undefined) await d.locator('[data-field=share_accommodations]').setChecked(share);
   return d.locator('[data-skill]:checked').evaluateAll(b => b.map(x => x.value));
 }
-async function submit(page) { await dialog(page).locator('button[type=submit]').click(); }
+async function submit(page) { await win(page).locator('button[type=submit]').click(); }
 async function refusal(page, code) {
-  const alert = dialog(page).locator(`[role=alert][data-code="${code}"]`);
+  const alert = win(page).locator(`[role=alert][data-code="${code}"]`);
   await alert.waitFor();
   return alert.textContent();
 }
-async function closeDialog(page) {
-  await dialog(page).locator('.form-actions button[type=button]').click();
-  await page.locator('dialog.tw-dialog').waitFor({state: 'detached'});
+async function closeWindow(page) {
+  await win(page).locator('.tw-window-foot button[type=button]').click();
+  await page.locator('dialog.tw-window').waitFor({state: 'detached'});
+  await ready(page);
 }
-async function sent(page, code) {
-  await page.locator('dialog.tw-dialog').waitFor({state: 'detached'});
-  await page.locator(`.tw-notice[data-code="${code}"]`).waitFor();
-  await idle(page);
-}
+async function done(page, code) { await page.locator(`.tw-notice[data-code="${code}"]`).waitFor(); await ready(page); }
 function watch(page, run) {
   const problems = [];
   page.on('pageerror', e => problems.push('page error: ' + e.message));
@@ -171,77 +148,77 @@ function watch(page, run) {
 }
 const declared = () => { const t = JSON.parse(fs.readFileSync(path.join(APP, 'tools.json'), 'utf8')); return (Array.isArray(t) ? t : t.tools).map(x => x.name); };
 
-// ---- Daniel: every workflow, refusal, reload, MCP write, scenario event and the clock.
+// ---- Daniel: every page and window, refusals, addresses, reload, MCP writes, a scenario event and the clock.
 async function daniel(browser) {
   const run = 'daniel', s = await session('daniel', run);
   const context = await browser.newContext({viewport: DESKTOP, timezoneId: BROWSER_ZONE});
-  const page = await context.newPage(), shot = shooter(page, run), problems = watch(page, run);
-  page.setDefaultTimeout(8000);
+  const page = await context.newPage(), shot = shooter(page, run), problems = watch(page, run), origin = s.host.url;
+  page.setDefaultTimeout(9000);
   try {
     const week = monday(NOW.slice(0, 10)), next = plusDays(week, 7);
     const fixtureBooked = (await read(s.agent, 'appointments.list')).appointments.find(a => a.status === 'booked');
     await page.goto(s.host.accessUrl);
-    await page.locator('#records .tw-find').waitFor();
-    await idle(page);
-    check(run, 'The public Host serves the Tutorwell page from its pale.web extension', true);
+    await page.locator('main[data-page=schedule]').waitFor();
+    await ready(page);
+    check(run, 'The access link opens the schedule at its own address', new URL(page.url()).hash === '#/schedule');
     const discovered = (await s.host.client.request('tools/list')).result.tools.map(t => t.name);
     check(run, 'Business discovery lists exactly the Tutorwell Agent tools, no management tools', sameSet(discovered, declared()) && !discovered.some(n => n.startsWith('env.')), discovered);
     const controller = fs.readFileSync(path.join(APP, 'gui/src/app.js'), 'utf8');
     check(run, 'The controller names every declared business tool', declared().every(n => controller.includes(`'${n}'`)));
-    const asOf = await page.locator('.tw-asof').first().textContent();
-    check(run, `Times are the student's (Eastern Time), not the browser's (${BROWSER_ZONE})`, asOf.includes('Mon, Mar 1, 9:00 AM') && asOf.includes('Eastern Time'), asOf);
-    await shot('find-start', 'Find a time', 'Open the page (Daniel, Mon Mar 1, 9:00 AM)', `This week, math tutoring: ${(await slotIds(page)).length} open times; "${await page.locator('.tw-week-count').textContent()}"`);
+    const who = await page.locator('.tw-user').innerText();
+    check(run, `Times are the student's (Eastern Time), not the browser's (${BROWSER_ZONE})`, who.includes('Mon, Mar 1, 9:00 AM') && who.includes('Eastern Time'), who);
+    const mathNow = inWeek((await read(s.agent, 'slots.list', {service_id: 'math'})).slots, week);
+    check(run, 'The week schedule shows the same open times as slots.list, tutors by hour', sameSet(await slotIds(page), mathNow) && await page.locator('[data-appointment]').count() === 1);
+    await shot('schedule', 'Find a time', 'Open the page (Daniel, Mon Mar 1, 9:00 AM)', `Week of March 1 – 7: ${mathNow.length} open times; your appointment in gold; "Your appointments this week: 1 of 2"`);
 
-    // Find a time: service, skill and tutor filters, week, search and the empty state, each against MCP.
-    await service(page, 'Writing centre');
-    const writing = await slotIds(page), wantWriting = inWeek((await read(s.agent, 'slots.list', {service_id: 'writing'})).slots, week);
-    check(run, 'The service switch lists the writing centre’s open times, the same as MCP', writing.length > 0 && sameSet(writing, wantWriting), {page: writing, mcp: wantWriting});
-    await shot('writing-centre', 'Find a time', 'Choose Writing centre', `${writing.length} writing-centre times this week, as slots.list returns`);
-    await service(page, 'Math and statistics tutoring');
+    // Find a time: the schedule, tutor and skill filters and the weeks, each against MCP and each at its own address.
+    await choose(page, 'service', 'writing');
+    const writing = inWeek((await read(s.agent, 'slots.list', {service_id: 'writing'})).slots, week);
+    check(run, 'The schedule switch lists the writing centre’s open times, the same as MCP', writing.length > 0 && sameSet(await slotIds(page), writing) && new URL(page.url()).hash.includes('service=writing'));
+    await shot('writing-centre', 'Find a time', 'Choose Schedule: Writing centre', `${writing.length} writing-centre times this week, as slots.list returns`);
+    await choose(page, 'service', 'math');
     const ana = (await read(s.agent, 'tutors.list', {service_id: 'math'})).tutors.find(t => t.id === 't-ana');
     const skill = ana.skill_ids.includes('alg-7-3') ? 'alg-7-3' : ana.skill_ids[0];
-    await page.locator('select[aria-label=Skill]').selectOption(skill);
-    await idle(page);
-    const bySkill = await slotIds(page), wantSkill = inWeek((await read(s.agent, 'slots.list', {service_id: 'math', skill_id: skill})).slots, week);
-    check(run, 'The skill filter shows the same times as slots.list with that skill', sameSet(bySkill, wantSkill), {page: bySkill, mcp: wantSkill});
-    await page.locator('select[aria-label=Tutor]').selectOption('t-ana');
-    await idle(page);
-    const byTutor = await slotIds(page), wantTutor = inWeek((await read(s.agent, 'slots.list', {service_id: 'math', skill_id: skill, tutor_id: 't-ana'})).slots, week);
-    check(run, 'The tutor filter shows the same times as slots.list with that tutor', byTutor.length > 0 && sameSet(byTutor, wantTutor), {page: byTutor, mcp: wantTutor});
-    await shot('filtered', 'Find a time', 'Filter by a skill and by Ana Ruiz', `${byTutor.length} times, all with Ana Ruiz`);
-    await page.locator('select[aria-label=Tutor]').selectOption('');
-    await idle(page);
-    await page.locator('select[aria-label=Skill]').selectOption('');
-    await idle(page);
-    await nextWeek(page);
+    await choose(page, 'skill', skill);
+    check(run, 'The skill filter shows the same times as slots.list with that skill', sameSet(await slotIds(page), inWeek((await read(s.agent, 'slots.list', {service_id: 'math', skill_id: skill})).slots, week)));
+    await choose(page, 'tutor', 't-ana');
+    const byTutor = await slotIds(page);
+    check(run, 'The tutor filter shows the same times as slots.list with that tutor', byTutor.length > 0 && sameSet(byTutor, inWeek((await read(s.agent, 'slots.list', {service_id: 'math', skill_id: skill, tutor_id: 't-ana'})).slots, week)));
+    await shot('filtered', 'Find a time', 'Filter by a skill and by Ana Ruiz', `${byTutor.length} open times, all in Ana Ruiz's row`);
+    const filtered = new URL(page.url()).hash;
+    await page.reload();
+    await ready(page);
+    check(run, 'Reload keeps the filtered schedule at its address', new URL(page.url()).hash === filtered && sameSet(await slotIds(page), byTutor));
+    await choose(page, 'tutor', '');
+    await choose(page, 'skill', '');
+    await link(page, 'Next week ›');
     const mathNext = (await read(s.agent, 'slots.list', {service_id: 'math'})).slots.filter(x => monday(x.start.slice(0, 10)) === next);
-    check(run, 'Next week lists that week’s open times, the same as MCP', sameSet(await slotIds(page), mathNext.map(x => x.id)));
-    await shot('next-week', 'Find a time', 'Select › (next week)', `Week of Mar 8 – 14: ${mathNext.length} open math times; that week has no bookings yet`);
-    const search = page.locator('.toolbar input[type=search]');
-    await search.fill('Kofi');
-    await idle(page);
-    const subtitles = await page.locator('#records [data-slot] .record-subtitle').allTextContents();
-    check(run, 'Search narrows the open times to the matching tutor', subtitles.length > 0 && subtitles.every(t => t.includes('Kofi Mensah')), subtitles);
-    await search.fill('Nobody at all');
-    await idle(page);
-    await page.locator('#records .empty', {hasText: 'No open times this week'}).waitFor();
-    check(run, 'A week with no matching open times says so', true);
-    await shot('no-open-times', 'Find a time', 'Search for a tutor who does not exist', 'Empty state: "No open times this week"');
-    await search.fill('');
-    await idle(page);
+    check(run, 'Next week lists that week’s open times, the same as MCP', sameSet(await slotIds(page), mathNext.map(x => x.id)) && (await page.locator('.tw-week h2').textContent()).includes('March 8'));
+    await shot('next-week', 'Find a time', 'Select Next week ›', `Week of March 8 – 14: ${mathNext.length} open times; that week has no appointments yet`);
+    await page.goBack();
+    await ready(page);
+    check(run, 'Back returns to this week', (await page.locator('.tw-week h2').textContent()).includes('March 1'));
+    await page.goForward();
+    await ready(page);
+    check(run, 'Forward returns to next week', (await page.locator('.tw-week h2').textContent()).includes('March 8'));
+    await link(page, 'Next week ›');
+    await link(page, 'Next week ›');
+    check(run, 'A week with no open times says so on every day', await page.locator('[data-slot]').count() === 0 && await page.locator('.tw-closed').count() === 7);
+    await shot('no-open-times', 'Find a time', 'Select Next week › twice more', 'Week of March 22 – 28: "No open times." on each day');
+    await link(page, 'This week');
+    check(run, 'This week returns to the current week', (await page.locator('.tw-week h2').textContent()).includes('March 1'));
+    await link(page, 'Next week ›');
 
-    // Book: the form asks for a skill first; a dropped response is resent with the same request ID and books once.
+    // Book: the form asks for a skill first; a dropped response is sent again with the same request ID and books once.
     const target = mathNext[0];
-    await pick(page, target.id);
-    await shot('slot-selected', 'Book', 'Select an open time next week', 'Details: tutor, service, mode, that week’s count and the cancellation rule');
-    await page.locator('.detail').getByRole('button', {name: 'Book this time'}).click();
-    await dialog(page).waitFor();
+    await openSlot(page, target.id);
+    check(run, 'An open time opens the appointment form at its own address', new URL(page.url()).hash.startsWith('#/schedule/book/' + target.id));
     await submit(page);
     const noSkill = await refusal(page, 'invalid_input');
-    check(run, 'The booking form asks for a skill before sending anything', noSkill.includes('at least one skill'), noSkill);
+    check(run, 'The appointment form asks for a skill before sending anything', noSkill.includes('at least one skill'), noSkill);
     const questions = ['Why does the sign flip when I divide by a negative?', '<img src=x onerror="window.injected=true">'];
     const skills = await intake(page, {skills: 2, work: 'homework', questions: questions.join('\n'), refs: 'ps8-q1, ps8-q2', share: false});
-    await shot('book-form', 'Book', 'Select Book this time and fill in the intake', 'Skills by name, type of work, questions, references, draft, one accommodations switch with each consent');
+    await shot('book-form', 'Book', 'Select an open time next week and fill in the appointment form', 'Tutor, date, time, place, the cancellation rule, then skills by name, type of work, questions, references, draft and one sharing switch with each consent');
     let dropped = false;
     await page.route('**/api/call', async route => {
       if (!dropped && route.request().postDataJSON().name === T + 'appointments.book') { dropped = true; await route.fetch(); await route.abort('failed'); }
@@ -249,9 +226,10 @@ async function daniel(browser) {
     });
     await submit(page);
     const lost = await refusal(page, 'request_failed');
-    await shot('lost-response', 'Book', 'Submit; the response is dropped on the way back (the booking did commit)', lost);
+    await shot('lost-response', 'Book', 'Save appointment; the response is dropped on the way back (the booking did commit)', lost);
     await submit(page);
-    await sent(page, 'booked');
+    await page.locator('dialog.tw-window').waitFor({state: 'detached'});
+    await done(page, 'booked');
     await page.unroute('**/api/call');
     const mine = (await read(s.agent, 'appointments.list')).appointments.filter(a => a.slot_id === target.id && a.status === 'booked');
     check(run, 'Sending the unchanged form again after a lost response books once', dropped && mine.length === 1, {count: mine.length});
@@ -259,173 +237,177 @@ async function daniel(browser) {
     check(run, 'The browser booking reads back over MCP with the same intake', JSON.stringify(apt.intake) === JSON.stringify({skill_ids: skills, questions,
       item_refs: ['ps8-q1', 'ps8-q2'], work_type: 'homework', draft_ref: null, share_accommodations: false}), apt.intake);
     check(run, 'The Infra snapshot holds the same booked appointment', (await s.infra.call('env.snapshot')).snapshot.data.appointments.some(a => a.id === apt.id && a.status === 'booked'));
-    const booked = await page.locator('.detail article').innerText(), targetTutor = (await read(s.agent, 'tutors.list')).tutors.find(t => t.id === target.tutor_id).name;
-    check(run, 'The confirmation names the tutor and the cancellation cutoff', booked.includes('Booked') && booked.includes(targetTutor) && booked.includes('Free cancellation until'), booked.slice(0, 200));
-    check(run, 'Untrusted intake text is shown as text and never runs', booked.includes('<img src=x') && !(await page.evaluate(() => window.injected)));
-    await shot('booked', 'Book', 'Send again', 'Booked; My appointments opens on it with the cutoff; the HTML question shows as plain text');
+    const targetTutor = (await read(s.agent, 'tutors.list')).tutors.find(t => t.id === target.tutor_id).name;
+    const savedNote = await page.locator('.tw-notice').innerText();
+    check(run, 'The schedule confirms the booking and shows it in gold', savedNote.includes(targetTutor) && savedNote.includes('Free cancellation until') && await page.locator(`[data-appointment="${apt.id}"]`).count() === 1, savedNote);
+    await shot('booked', 'Book', 'Save appointment again', '"Appointment saved" with the tutor and cutoff; the time is now your appointment in gold');
+    await page.locator(`[data-appointment="${apt.id}"]`).click();
+    await ready(page);
+    await win(page).waitFor();
+    const view = await win(page).innerText();
+    check(run, 'Your appointment opens its window, with untrusted text shown as text and never run', new URL(page.url()).hash === '#/appointments/' + apt.id &&
+      view.includes('<img src=x') && !(await page.evaluate(() => window.injected)), view.slice(0, 120));
+    await shot('appointment', 'My appointments', 'Select your appointment in the schedule', 'The appointment window: status, tutor, place, cutoff, intake and questions, with Change intake and Cancel appointment');
     await page.reload();
-    await page.locator('#records .tw-appointments').waitFor();
-    await idle(page);
-    check(run, 'After a reload the booking is still listed', await page.locator(`[data-appointment="${apt.id}"]`).count() === 1);
+    await ready(page);
+    check(run, 'Reload keeps the appointment window open at its address', await win(page).count() === 1 && (await win(page).locator('h2').textContent()).includes(targetTutor));
 
     // Change the intake: nothing is sent while nothing changed; then only the changed fields are sent.
-    await page.locator(`[data-appointment="${apt.id}"]`).click();
-    await page.locator(`.detail article[data-appointment="${apt.id}"]`).waitFor();
-    await page.getByRole('button', {name: 'Change intake'}).click();
-    await dialog(page).waitFor();
+    await win(page).getByRole('link', {name: 'Change intake'}).click();
+    await ready(page);
+    await page.locator('dialog.tw-window[open][data-operation="tutorwell.appointments.update_intake"]').waitFor();
     await submit(page);
     const unchanged = await refusal(page, 'invalid_input');
     check(run, 'Saving an unchanged intake sends nothing', unchanged.includes('Nothing has changed'), unchanged);
     const newQuestions = [questions[0], 'Can we start with ps8-q2?'];
-    await dialog(page).locator('[data-field=questions]').fill(newQuestions.join('\n'));
-    await dialog(page).locator('[data-field=share_accommodations]').check();
+    await win(page).locator('[data-field=questions]').fill(newQuestions.join('\n'));
+    await win(page).locator('[data-field=share_accommodations]').check();
     await shot('change-intake', 'Change intake', 'Select Change intake, edit a question and turn sharing on', 'The form opens with the current intake');
     await submit(page);
-    await sent(page, 'intake_updated');
+    await done(page, 'intake_updated');
     const changed = (await read(s.agent, 'appointments.list')).appointments.find(a => a.id === apt.id);
     check(run, 'The intake change reads back over MCP', JSON.stringify(changed.intake.questions) === JSON.stringify(newQuestions) && changed.intake.share_accommodations === true, changed.intake);
     const log = (await s.infra.call('env.snapshot')).snapshot.data.evaluator.activity_log.filter(e => e.operation === T + 'appointments.update_intake').at(-1);
     check(run, 'Only the changed intake fields were sent', JSON.stringify(log.details.changed) === JSON.stringify(['questions', 'share_accommodations']), log.details.changed);
-    await shot('intake-updated', 'Change intake', 'Save changes', '"Intake updated"; the new question and "Accommodations shared with the tutor" show');
+    await shot('intake-updated', 'Change intake', 'Save changes', '"Intake updated"; the window shows the new question and "Accommodations shared with the tutor"');
+    await closeWindow(page);
 
     // Refusals while this week still has room: take-home exam work, then a writing booking without a draft.
     const count = async () => (await read(s.agent, 'appointments.list')).appointments.length;
     let before = await count();
-    await go(page, 'Find a time');
-    await thisWeek(page);
-    const mathNow = inWeek((await read(s.agent, 'slots.list', {service_id: 'math'})).slots, week);
-    await openBooking(page, mathNow[0]);
+    await menu(page, 'Schedule', 'schedule');
+    await openSlot(page, mathNow[0]);
     await intake(page, {skills: 1, work: 'take_home_exam'});
     await submit(page);
     const takeHome = await refusal(page, 'not_tutorable');
     await shot('refused-take-home', 'Refusals', 'Book with type of work "Take-home exam"', takeHome);
-    await closeDialog(page);
+    await closeWindow(page);
     check(run, 'Take-home exam work is refused and nothing is booked', await count() === before, takeHome);
-    await service(page, 'Writing centre');
-    const writingNow = inWeek((await read(s.agent, 'slots.list', {service_id: 'writing'})).slots, week);
-    await openBooking(page, writingNow[0]);
+    await choose(page, 'service', 'writing');
+    await openSlot(page, writing[0]);
     await intake(page, {skills: 1});
     await submit(page);
     const noDraft = await refusal(page, 'draft_required');
     await shot('refused-no-draft', 'Refusals', 'Book a writing-centre time without a draft reference', noDraft);
-    await closeDialog(page);
+    await closeWindow(page);
     check(run, 'A writing booking without a draft is refused and nothing is booked', await count() === before, noDraft);
 
     // Fill this week (2 of 2), then the weekly cap refuses a third booking.
-    await service(page, 'Math and statistics tutoring');
-    await openBooking(page, mathNow[1]);
+    await choose(page, 'service', 'math');
+    await openSlot(page, mathNow[1]);
     await intake(page, {skills: 1});
     await submit(page);
-    await sent(page, 'booked');
-    await go(page, 'Find a time');
-    await thisWeek(page);
-    const full = await page.locator('.tw-week-count').textContent();
-    check(run, 'The week shows it is full after a second booking', full.includes('2 of 2') && full.includes('full'), full);
+    await done(page, 'booked');
+    const full = await page.locator('.tw-limit').textContent();
+    check(run, 'The week shows it is full after a second booking', full.includes('2 of 2') && full.includes('full') && await page.locator('.tw-limit.tw-full').count() === 1, full);
     before = await count();
-    await pick(page, mathNow[2]);
-    await shot('week-full', 'Refusals', 'Select a third time in the same week', 'The week reads "2 of 2 ... the week is full" and the details warn before booking');
-    await page.locator('.detail').getByRole('button', {name: 'Book this time'}).click();
-    await dialog(page).waitFor();
+    await openSlot(page, mathNow[2]);
+    check(run, 'The form warns before a booking in a full week', (await win(page).innerText()).includes('will refuse another booking'));
+    await shot('week-full', 'Refusals', 'Select a third time in the same week', 'The week reads "2 of 2, the week is full" and the form warns before sending');
     await intake(page, {skills: 1});
     await submit(page);
     const capped = await refusal(page, 'weekly_cap');
-    await shot('refused-weekly-cap', 'Refusals', 'Book it anyway', capped);
-    await closeDialog(page);
+    await shot('refused-weekly-cap', 'Refusals', 'Save appointment anyway', capped);
+    await closeWindow(page);
     check(run, 'The weekly cap refuses a third booking in the week', await count() === before, capped);
 
-    // Stale: an MCP client takes the slot while the form is open; the page refuses and the slot is gone after Refresh.
-    await nextWeek(page);
+    // Stale: an MCP client takes the time while the form is open; the page refuses and the time is gone afterwards.
+    await link(page, 'Next week ›');
     const taken = mathNext[1], takenTutor = (await read(s.agent, 'tutors.list', {})).tutors.find(t => t.id === taken.tutor_id);
-    await openBooking(page, taken.id);
+    await openSlot(page, taken.id);
     await intake(page, {skills: 1});
     await write(s.agent, 'appointments.book', {slot_id: taken.id, intake: {skill_ids: [takenTutor.skill_ids[0]], work_type: 'homework', share_accommodations: false}}, 'acceptance-external-book');
     await submit(page);
     const stale = await refusal(page, 'stale_version');
-    await shot('refused-stale', 'Refusals', 'Another client books this time while the form is open; submit', stale);
-    await closeDialog(page);
-    await refresh(page);
-    check(run, 'A time taken while the form was open is refused as stale and gone after Refresh', await page.locator(`[data-slot="${taken.id}"]`).count() === 0);
+    await shot('refused-stale', 'Refusals', 'Another client books this time while the form is open; Save appointment', stale);
+    await closeWindow(page);
+    check(run, 'A time taken while the form was open is refused as stale and gone when the window closes', await page.locator(`[data-slot="${taken.id}"]`).count() === 0);
 
-    // Cancel in time.
-    await go(page, 'My appointments');
-    await page.locator(`[data-appointment="${apt.id}"]`).click();
-    await page.locator(`.detail article[data-appointment="${apt.id}"]`).waitFor();
-    await page.getByRole('button', {name: 'Cancel appointment'}).click();
-    await dialog(page).waitFor();
-    const confirm = await dialog(page).innerText();
+    // Cancel in time, from My appointments.
+    await menu(page, 'My appointments', 'appointments');
+    check(run, 'My appointments lists the booking under Upcoming', await page.locator(`[data-appointment-row="${apt.id}"]`).count() === 1);
+    await page.locator(`[data-appointment-row="${apt.id}"]`).getByRole('link', {name: 'View'}).click();
+    await ready(page);
+    await win(page).getByRole('link', {name: 'Cancel appointment'}).click();
+    await ready(page);
+    await page.locator('dialog.tw-window[open][data-operation="tutorwell.appointments.cancel"]').waitFor();
+    const confirm = await win(page).innerText();
     check(run, 'Cancelling in time asks first and says there is no penalty', confirm.includes('no penalty') && confirm.includes('Free cancellation until'), confirm);
-    await shot('cancel-confirm', 'Cancel', 'Select Cancel appointment (before the cutoff)', 'The page asks first and gives the cutoff');
+    await shot('cancel-confirm', 'Cancel', 'My appointments › View › Cancel appointment (before the cutoff)', 'The window asks first and gives the cutoff');
     await submit(page);
-    await sent(page, 'cancelled');
+    await done(page, 'cancelled');
     check(run, 'The cancellation reads back over MCP', (await read(s.agent, 'appointments.list')).appointments.find(a => a.id === apt.id).status === 'cancelled');
-    await shot('cancelled', 'Cancel', 'Confirm', '"Cancelled. There is no penalty."; the label reads Cancelled');
+    await shot('cancelled', 'Cancel', 'Cancel appointment', '"Cancelled. There is no penalty."; the status reads Cancelled');
+    await closeWindow(page);
 
-    // Reports and follow-ups: mark done and open again; then an MCP write shows after Refresh.
-    await go(page, 'Reports and follow-ups');
+    // Session reports: mark done and open again; an MCP write shows after Refresh; a report by its address.
+    await menu(page, 'Session reports', 'reports');
     const reports = (await read(s.agent, 'reports.list')).reports, newest = reports[0], open = newest.followups.filter(f => f.status === 'open');
-    check(run, 'The newest report opens first with its open follow-ups', open.length >= 2 && await page.locator(`.detail article[data-report="${newest.id}"]`).count() === 1);
-    await shot('report', 'Reports and follow-ups', 'Open Reports and follow-ups', `Newest report first; ${open.length} open follow-ups with kind, minutes, due time and items`);
+    check(run, 'The newest report opens first with its open follow-ups', open.length >= 2 && await page.locator(`[data-report="${newest.id}"]`).count() === 1);
+    await shot('report', 'Session reports', 'Open Session reports', `Newest report first; ${open.length} open follow-ups with kind, minutes, due time and items`);
     const followup = page.locator(`[data-followup="${open[0].id}"]`);
     await followup.getByRole('button', {name: 'Mark done'}).click();
-    await page.locator('.tw-notice[data-code=followup_done]').waitFor();
-    await idle(page);
+    await done(page, 'followup_done');
     const status = async id => (await read(s.agent, 'reports.list')).reports.flatMap(r => r.followups).find(f => f.id === id).status;
     check(run, 'Mark done reads back over MCP', await status(open[0].id) === 'done');
-    await shot('followup-done', 'Reports and follow-ups', 'Select Mark done', '"Marked done"; the button now reads Open again');
+    await shot('followup-done', 'Session reports', 'Select Mark done', '"Marked done"; the button now reads Open again');
     await followup.getByRole('button', {name: 'Open again'}).click();
-    await page.locator('.tw-notice[data-code=followup_open]').waitFor();
-    await idle(page);
+    await done(page, 'followup_open');
     check(run, 'Open again reads back over MCP', await status(open[0].id) === 'open');
     await write(s.agent, 'followups.set_status', {followup_id: open[1].id, status: 'done'}, 'acceptance-external-followup');
-    await refresh(page);
+    await page.getByRole('button', {name: 'Refresh', exact: true}).click();
+    await ready(page);
     check(run, 'After Refresh the page shows a follow-up an MCP client marked done', (await page.locator(`[data-followup="${open[1].id}"]`).innerText()).includes('Done'));
     await shot('mcp-write-seen', 'Shared state', 'An MCP client marks the other follow-up done; select Refresh', 'The follow-up shows Done with its time');
+    const older = reports[reports.length - 1];
+    await visit(page, origin, '#/reports/' + older.id);
+    check(run, 'A report opens directly by its address', await page.locator(`[data-report="${older.id}"]`).count() === 1 && await page.locator(`[data-report-row="${older.id}"][aria-current=page]`).count() === 1);
 
-    // A scenario event: the centre releases a slot; it shows after Refresh, and the page's time moves with the clock.
+    // A scenario event: the centre releases a time; it shows on the schedule, and the page's time moves with the clock.
     const released = {slot_id: 'ana-0305-1300', tutor_id: 't-ana', start: '2027-03-05T13:00:00-05:00', minutes: 50, mode: 'online'};
     const ev = await infraCall(s.infra, 'env.apply_event', {event: {event_id: 'acceptance-release', at: '2027-03-01T09:30:00-05:00', operation: T + 'slot.released', payload: released}});
     check(run, 'The scenario event commits', ev.status === 'committed', ev.status);
-    await go(page, 'Find a time');
-    await thisWeek(page);
-    await refresh(page);
-    check(run, 'After Refresh the page shows the slot the centre released, at the new time', await page.locator(`[data-slot="${released.slot_id}"]`).count() === 1 &&
-      (await page.locator('.tw-asof').first().textContent()).includes('9:30 AM'));
-    await pick(page, released.slot_id);
-    await shot('released-slot', 'Shared state', 'A scenario event releases Fri Mar 5, 1:00 PM with Ana; select Refresh', 'The new time is listed and the page reads 9:30 AM');
+    await menu(page, 'Schedule', 'schedule');
+    check(run, 'The schedule shows the time the centre released, at the new clock time', await page.locator(`[data-slot="${released.slot_id}"]`).count() === 1 &&
+      (await page.locator('.tw-user').innerText()).includes('9:30 AM'));
+    await shot('released-slot', 'Shared state', 'A scenario event releases Fri Mar 5, 1:00 PM with Ana; open the schedule', 'The new open time is in Ana Ruiz’s row and the page reads 9:30 AM');
 
-    // After the cutoff: the page asks first, then shows the late cancellation and the suspension it starts.
+    // After the cutoff: the window asks first, then shows the late cancellation and the suspension it starts.
     const moved = await infraCall(s.infra, 'env.advance_time', {virtual_now: '2027-03-02T23:00:00-05:00', request_id: 'acceptance-clock'});
     check(run, 'The clock moves past the fixture appointment’s cutoff', moved.status === 'committed', moved.status);
-    await go(page, 'My appointments');
-    await refresh(page);
-    await page.locator(`[data-appointment="${fixtureBooked.id}"]`).click();
-    await page.locator(`.detail article[data-appointment="${fixtureBooked.id}"]`).waitFor();
-    check(run, 'The appointment shows its free cancellation has ended', (await page.locator('.detail article').innerText()).includes('Ended'));
-    await page.getByRole('button', {name: 'Cancel appointment'}).click();
-    await dialog(page).waitFor();
-    const lateText = await dialog(page).innerText();
+    await visit(page, origin, '#/appointments/' + fixtureBooked.id);
+    check(run, 'The appointment opens directly by its address and shows its free cancellation has ended', (await win(page).innerText()).includes('Ended'));
+    await win(page).getByRole('link', {name: 'Cancel appointment'}).click();
+    await ready(page);
+    const lateText = await win(page).innerText();
     check(run, 'A late cancellation asks first and explains the missed-session rule', lateText.includes('late cancellation') && lateText.includes('Missed sessions in the last'), lateText);
-    await shot('late-cancel-confirm', 'Cancel', 'Tue Mar 2, 11:00 PM: select Cancel appointment on Wed Mar 3, 10:00 AM', 'The page warns it is late and counts as a missed session');
-    await dialog(page).getByRole('button', {name: 'Cancel anyway'}).click();
-    await sent(page, 'late_cancel');
+    await shot('late-cancel-confirm', 'Cancel', 'Tue Mar 2, 11:00 PM: Cancel appointment on Wed Mar 3, 10:00 AM', 'The window warns it is late and counts as a missed session');
+    await win(page).getByRole('button', {name: 'Cancel anyway'}).click();
+    await done(page, 'late_cancel');
     const profile = await read(s.agent, 'profile.get'), late = (await read(s.agent, 'appointments.list')).appointments.find(a => a.id === fixtureBooked.id);
     check(run, 'The late cancellation and the suspension it starts read back over MCP', late.status === 'late_cancel' && !!profile.suspension, {status: late.status, suspension: profile.suspension});
-    check(run, 'The result names the suspension', (await page.locator('.tw-notice').innerText()).includes('New bookings are paused until'));
-    await shot('late-cancelled', 'Cancel', 'Select Cancel anyway', 'Late cancellation recorded, with the suspension it starts; the label reads Late cancellation (counts as a missed session)');
+    check(run, 'The result names the suspension', (await win(page).locator('.tw-notice').innerText()).includes('New bookings are paused until'));
+    await shot('late-cancelled', 'Cancel', 'Select Cancel anyway', 'Late cancellation recorded, with the suspension it starts; the status reads Late cancellation (counts as a missed session)');
+    await closeWindow(page);
 
     // Suspended: the page shows the pause and Tutorwell refuses a booking.
     before = await count();
-    await go(page, 'Find a time');
-    await page.locator('.tw-banner').waitFor();
-    await nextWeek(page);
+    await menu(page, 'Schedule', 'schedule');
+    await page.locator('.tw-pause').waitFor();
+    await link(page, 'Next week ›');
     const later = inWeek((await read(s.agent, 'slots.list', {service_id: 'math'})).slots, next);
-    await openBooking(page, later[0]);
+    await openSlot(page, later[0]);
     await intake(page, {skills: 1});
     await submit(page);
     const paused = await refusal(page, 'suspended');
     await shot('refused-suspended', 'Refusals', 'While bookings are paused, book a time', paused);
-    await closeDialog(page);
+    await closeWindow(page);
     check(run, 'A suspension refuses a new booking and the page says until when', paused.includes('paused until') && await count() === before, paused);
+    await menu(page, 'Centre policies', 'policies');
+    check(run, 'Centre policies show the rules and the student’s standing, including the pause', (await page.locator('[data-standing]').innerText()).includes('paused until'));
+    await shot('policies', 'Centre policies', 'Open Centre policies', 'Booking and cancellation rules, the student’s standing and the accommodations on file');
+    await visit(page, origin, '#/nowhere');
+    check(run, 'An unknown address shows a page with a way back', await page.locator('main[data-page=missing]').count() === 1 && await page.getByRole('link', {name: 'Open the schedule'}).count() === 1);
 
     // Business-only access: the page session cannot reach management tools, other Apps or skip its request token.
     const statuses = await page.evaluate(async () => {
@@ -435,15 +417,21 @@ async function daniel(browser) {
         other_app: await post({name: 'calendar.list', arguments: {}}), no_token: await post({name: 'tutorwell.profile.get', arguments: {}}, {'Content-Type': 'application/json'})};
     }).catch(e => ({error: e.message}));
     check(run, 'Direct management, other-App and token-less requests from the page session are refused', Object.values(statuses).every(x => x === 403), statuses);
-    const buttons = await page.locator('button').allTextContents();
-    check(run, 'The page offers no management controls', !buttons.some(t => /reset|snapshot|event|evaluator|clock|seed/i.test(t)), buttons.length);
+    const controls = [];
+    for (const [label, id] of [['Schedule', 'schedule'], ['My appointments', 'appointments'], ['Session reports', 'reports'], ['Centre policies', 'policies']]) {
+      await menu(page, label, id);
+      controls.push(...await page.locator('a, button').allInnerTexts());
+    }
+    check(run, 'No page offers a management control', !controls.some(t => /\b(reset|snapshot|evaluator|load seed|apply event|advance time|move the clock)\b/i.test(t)), controls.length);
 
     // Narrow screens.
     await page.setViewportSize(MOBILE);
-    for (const name of ['Find a time', 'My appointments', 'Reports and follow-ups']) {
-      await go(page, name);
-      check(run, `${name}: no horizontal overflow at ${MOBILE.width} px`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      await shot(SECTION[name].slice(4), name, `The same run at ${MOBILE.width} × ${MOBILE.height}`, 'Navigation on top, the list by day or by status, details below', {full: true});
+    await menu(page, 'Schedule', 'schedule');
+    check(run, 'On a narrow screen the week becomes a list by day', await page.locator('.tw-grid').first().isHidden() && await page.locator('[data-slot-card]').first().isVisible());
+    for (const [label, id] of [['Schedule', 'schedule'], ['My appointments', 'appointments'], ['Session reports', 'reports'], ['Centre policies', 'policies']]) {
+      await menu(page, label, id);
+      check(run, `${label}: no horizontal overflow at ${MOBILE.width} px`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await shot(id, label, `The same run at ${MOBILE.width} × ${MOBILE.height}`, 'Menu on top, then the page; the schedule is a list by day', {full: true});
     }
     check(run, 'No page errors and no console errors', problems.length === 0, problems);
   } finally { await context.close(); await s.close(); }
@@ -454,49 +442,51 @@ async function maya(browser) {
   const run = 'maya', s = await session('maya', run);
   const context = await browser.newContext({viewport: DESKTOP, timezoneId: BROWSER_ZONE});
   const page = await context.newPage(), shot = shooter(page, run), problems = watch(page, run);
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(9000);
   try {
     const week = monday(NOW.slice(0, 10));
     await page.goto(s.host.accessUrl);
-    await page.locator('#records .tw-find').waitFor();
-    await idle(page);
-    await service(page, 'Writing centre');
+    await page.locator('main[data-page=schedule]').waitFor();
+    await ready(page);
+    await choose(page, 'service', 'writing');
     const writing = inWeek((await read(s.agent, 'slots.list', {service_id: 'writing'})).slots, week);
-    await openBooking(page, writing[0]);
-    const text = await dialog(page).innerText();
-    check(run, 'The booking form lists each accommodation with its consent beside one sharing switch', text.includes('has agreed to share') && text.includes('has not agreed to share') &&
-      await dialog(page).locator('[data-field=share_accommodations]').count() === 1, text.slice(-300));
+    await openSlot(page, writing[0]);
+    const text = await win(page).innerText();
+    check(run, 'The form lists each accommodation with its consent beside one sharing switch', text.includes('has agreed to share') && text.includes('has not agreed to share') &&
+      await win(page).locator('[data-field=share_accommodations]').count() === 1, text.slice(-300));
     const skills = await intake(page, {skills: 1, draft: 'bio-lab-3-v2', share: true});
-    await shot('book-writing', 'Book', 'Writing centre: select a time and fill in the intake with a draft', 'Draft reference marked as needed; two accommodations, one agreed and one not, one switch');
+    await shot('book-writing', 'Book', 'Writing centre: select a time and fill in the form with a draft', 'Draft reference marked as needed; two accommodations, one agreed and one not, one switch');
     await submit(page);
-    await sent(page, 'booked');
+    await page.locator('dialog.tw-window').waitFor({state: 'detached'});
+    await page.locator('.tw-notice[data-code=booked]').waitFor();
+    await ready(page);
     const apt = (await read(s.agent, 'appointments.list')).appointments.find(a => a.slot_id === writing[0] && a.status === 'booked');
     check(run, 'The writing booking reads back over MCP with its draft and sharing choice', !!apt && apt.intake.draft_ref === 'bio-lab-3-v2' && apt.intake.share_accommodations === true &&
       apt.intake.work_type === 'draft' && JSON.stringify(apt.intake.skill_ids) === JSON.stringify(skills), apt && apt.intake);
-    await shot('booked-writing', 'Book', 'Book appointment', 'Booked; the intake shows the draft and "Accommodations shared with the tutor"');
-    await go(page, 'Reports and follow-ups');
-    await shot('reports', 'Reports and follow-ups', 'Open Reports and follow-ups', 'Maya’s reports with practice, reading and revision follow-ups');
+    await shot('booked-writing', 'Book', 'Save appointment', '"Appointment saved"; the writing-centre time is now your appointment in gold');
+    await menu(page, 'Session reports', 'reports');
+    await shot('reports', 'Session reports', 'Open Session reports', 'Maya’s reports with practice, reading and revision follow-ups');
     await page.setViewportSize(MOBILE);
-    await go(page, 'Find a time');
+    await menu(page, 'Schedule', 'schedule');
     check(run, `No horizontal overflow at ${MOBILE.width} px`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await shot('find', 'Find a time', `The same run at ${MOBILE.width} × ${MOBILE.height}`, 'Navigation on top, the list by day, details below', {full: true});
+    await shot('schedule', 'Find a time', `The same run at ${MOBILE.width} × ${MOBILE.height}`, 'Menu on top, the week as a list by day', {full: true});
     check(run, 'No page errors and no console errors', problems.length === 0, problems);
   } finally { await context.close(); await s.close(); }
 }
 
-// ---- The minimal fixture: a student with no reports yet.
+// ---- The minimal fixture: a student with no session reports yet.
 async function minimal(browser) {
   const run = 'minimal', s = await session('minimal', run);
   const context = await browser.newContext({viewport: DESKTOP, timezoneId: BROWSER_ZONE});
   const page = await context.newPage(), shot = shooter(page, run), problems = watch(page, run);
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(9000);
   try {
     await page.goto(s.host.accessUrl);
-    await page.locator('#records .tw-find').waitFor();
-    await idle(page);
-    await go(page, 'Reports and follow-ups');
-    check(run, 'A student with no reports sees an empty state', await page.locator('#records .empty', {hasText: 'No reports yet'}).count() === 1);
-    await shot('no-reports', 'Reports and follow-ups', 'Open Reports and follow-ups for a student with no attended sessions', 'Empty state: "No reports yet"');
+    await page.locator('main[data-page=schedule]').waitFor();
+    await ready(page);
+    await menu(page, 'Session reports', 'reports');
+    check(run, 'A student with no reports sees an empty state', (await page.locator('.tw-empty').innerText()).includes('No session reports yet'));
+    await shot('no-reports', 'Session reports', 'Open Session reports for a student with no attended sessions', 'Empty state: "No session reports yet"');
     check(run, 'No page errors and no console errors', problems.length === 0, problems);
   } finally { await context.close(); await s.close(); }
 }

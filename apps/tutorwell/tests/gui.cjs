@@ -16,16 +16,17 @@ test('the pale.web extension declares a page and controller inside the package f
   const web = gui.extensions.filter(e => e.namespace === 'pale.web');
   assert.equal(web.length, 1);
   assert.deepEqual({version: web[0].version, required: web[0].required}, {version: '1', required: false});
-  assert.deepEqual(web[0].data, {page: 'gui/index.html', controller: 'gui/src/app.js', audience: ['agent', 'user'],
-    host: 'runtime/web/server.cjs', transport: 'agent-mcp-bridge', status: 'implemented'});
-  for (const f of [web[0].data.page, web[0].data.controller]) assert.ok(fs.statSync(path.join(APP, f)).isFile(), f);
+  assert.deepEqual(web[0].data, {page: 'gui/index.html', controller: 'gui/src/app.js', style: 'gui/style.css', icon: 'gui/icon.svg',
+    audience: ['agent', 'user'], host: 'runtime/web/server.cjs', transport: 'agent-mcp-bridge', status: 'implemented'});
+  for (const f of ['page', 'controller', 'style', 'icon']) assert.ok(fs.statSync(path.join(APP, web[0].data[f])).isFile(), f);
   assert.equal(gui.renderer_ref, 'gui/src/view.js', 'The reviewer renderer stays declared');
   assert.equal(gui.state_connection.authoritative_state, 'app_runtime');
 });
 
-test('the page loads only the Host stylesheet and the controller', () => {
+test('the page loads only its own icon, stylesheet and controller from the Host', () => {
   const html = read('gui/index.html');
-  assert.deepEqual([...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map(m => m[1]), ['/shared/style.css', '/app.js']);
+  assert.deepEqual([...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map(m => m[1]), ['/favicon.svg', '/style.css', '/app.js']);
+  assert.ok(!/@import|url\(\s*['"]?(?:https?:)?\/\//.test(read('gui/style.css')), 'The stylesheet loads nothing from elsewhere');
   assert.ok(!/<script(?![^>]*\bsrc=)/.test(html) && !/\bstyle=/.test(html) && !/\bon[a-z]+=/.test(html), 'No inline script, style or handler');
 });
 
@@ -38,7 +39,8 @@ test('the controller calls only declared Tutorwell tools and names each of them'
 });
 
 test('the controller writes data as text and formats times only in the student’s zone', () => {
-  const js = read('gui/src/app.js');
+  // The SVG namespace is an identifier, not an address the page loads.
+  const js = read('gui/src/app.js').replace(/'http:\/\/www\.w3\.org\/2000\/svg'/g, "'svg-namespace'");
   for (const banned of [/\.innerHTML\b/, /\.outerHTML\b/, /insertAdjacentHTML/, /document\.write/, /\beval\(/, /new Function\b/, /https?:\/\//,
     /\.get(?:Hours|Minutes|Seconds|Date|Day|Month|FullYear)\(/, /toLocale(?:Date|Time)?String/, /getTimezoneOffset/]) {
     assert.ok(!banned.test(js), String(banned));

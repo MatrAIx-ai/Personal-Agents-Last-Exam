@@ -53,13 +53,13 @@ node apps/tutorwell/examples/scenarios/play.cjs s2-cannot-make-it twin control-1
 node apps/tutorwell/scripts/web-demo.cjs daniel        # or maya; no npm install needed
 ```
 
-Open the printed `http://127.0.0.1:…/#access=…` link in a browser. The page should read "Daniel Kim · as of Mon, Mar 1, 9:00 AM, Eastern Time" whatever your computer's time zone, and "1 of 2 sessions booked this week". Try one workflow, for example: **Find a time**, the next week (›), an open time, **Book this time**, tick a skill, **Book appointment**. The page should switch to **My appointments** with "Booked" and the free cancellation time. Ctrl+C stops the Host and deletes the run.
+Open the printed `http://127.0.0.1:…/#access=…` link in a browser. The banner should read "Daniel Kim" and "Mon, Mar 1, 9:00 AM · Eastern Time" whatever your computer's time zone, and the schedule "Your appointments this week: 1 of 2", with his Wednesday 10 AM appointment in gold. Try one workflow, for example: **Next week ›**, a white (open) time, tick a skill, **Save appointment**. The schedule should say "Appointment saved" with the free cancellation time, and the time should turn gold. Reload, back and forward return the same page. Ctrl+C stops the Host and deletes the run.
 
 The browser test repeats every workflow with real clicks and checks each result over MCP. It needs the repository's pinned Playwright once:
 
 ```sh
 npm ci && npx playwright install chromium
-node apps/tutorwell/tests/web.browser.cjs; echo "exit $?"   # "51 checks passed, 33 screenshots", exit 0
+node apps/tutorwell/tests/web.browser.cjs; echo "exit $?"   # "63 checks passed, 35 screenshots", exit 0
 ```
 
 The screenshots and `report.json` go to `.artifacts/web/tutorwell/`; [`evidence/README.md`](../evidence/README.md) indexes the committed copy.

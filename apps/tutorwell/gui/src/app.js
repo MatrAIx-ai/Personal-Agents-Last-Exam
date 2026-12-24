@@ -1,20 +1,23 @@
-// Tutorwell business page for the public PALE Web Host (optional pale.web v1 extension, contribution/gui.json).
+// Tutorwell business page for the public PALE Web Host (pale.web v1, contribution/gui.json).
 //
-// The Host connects this page to the Agent MCP connection of one run and adds no Tutorwell logic. The page calls only
-// Tutorwell's existing Agent tools, so whoever uses it (a person reproducing a flow, or an agent in a browser) acts as
-// the student's assistant, and Core records each call exactly as it records the same call over MCP:
+// The layout follows WCONLINE, the reference product named in the approved proposal: a centre banner and menu bar, a
+// week schedule of tutors by hour in which an open time is booked, an appointment window to view, change or cancel,
+// the student's appointments, session reports with their follow-ups, and the centre's policies. Tutorwell keeps its
+// own name, look and synthetic data.
+//
+// The Host connects the page to the Agent MCP connection of one run and adds no Tutorwell logic. The page calls only
+// Tutorwell's Agent tools, so whoever uses it (a person reproducing a flow, or an agent in a browser) acts as the
+// student's assistant, and Core records each call as it records the same call over MCP:
 //   reads  'tutorwell.services.list', 'tutorwell.tutors.list', 'tutorwell.slots.list',
 //          'tutorwell.appointments.list', 'tutorwell.reports.list', 'tutorwell.profile.get'
 //   writes 'tutorwell.appointments.book', 'tutorwell.appointments.update_intake',
 //          'tutorwell.appointments.cancel', 'tutorwell.followups.set_status'
-//
-// Tutorwell has no tool that reads one record by ID, and the approved scope adds no tools, so the shared list holds no
-// records (the shared client would fetch a selected record by ID). Every view is drawn from one consistent set of reads
-// made in load(), and the page keeps its own selection. Each write carries the version of the reads its form was opened
-// from, and an unchanged retry reuses its request ID, so a lost response never books, cancels or marks anything twice.
-// Tutorwell writes every time in the student's time zone; the page shows times in that zone, never the browser's.
-// The centre's rules are applied by Tutorwell: the page explains them and shows Tutorwell's refusals in plain words.
-import {mount, el} from '/shared/client.js';
+// Every page has its own address (#/schedule?week=…, #/appointments/<id>, #/reports/<id>, …). Each visit, reload, back
+// or forward reads Tutorwell again; the browser keeps no business data. Each write carries the version of the reads its
+// window was opened from, and an unchanged form sent again reuses its request ID, so a lost response never books,
+// cancels or marks anything twice. Times are shown in the student's time zone, never the browser's. Tutorwell applies
+// the centre's rules; the page explains them and shows Tutorwell's refusals in plain words.
+import {el} from '/shared/client.js';
 
 const TOOL = {
   services: 'tutorwell.services.list', tutors: 'tutorwell.tutors.list', slots: 'tutorwell.slots.list',
@@ -32,82 +35,49 @@ const STATUS = {
   late_cancel: ['Late cancellation (counts as a missed session)', 'Late cancellation', 'Cancelled after the cutoff, so it counts as a missed session.', 'warn'],
   cancelled_by_centre: ['Cancelled by the centre', 'Centre cancelled', 'The centre withdrew this time. There is no penalty.', 'muted']
 };
-const statusTag = (code, short) => { const s = STATUS[code] || ['Unknown', 'Unknown', '', 'muted']; return el('span', {class: 'tag' + (s[3] ? ' tw-' + s[3] : '')}, short ? s[1] : s[0]); };
 const WORK = {homework: 'Homework', practice: 'Practice', draft: 'Writing draft', take_home_exam: 'Take-home exam'};
 const MODE = {in_person: 'In person', online: 'Online'};
 const KIND = {practice: 'Practice', revise: 'Revise your work', read: 'Reading', prepare: 'Prepare'};
 const REF = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
 const UPCOMING = ['booked', 'awaiting_outcome'];
+const PAGES = [['schedule', 'Schedule'], ['appointments', 'My appointments'], ['reports', 'Session reports'], ['policies', 'Centre policies']];
+const COLOURS = ['#2f6f63', '#8a4f7d', '#3f5f9a', '#9a6a2f', '#4d7a3a', '#a2493f', '#566070'];
 
-// Page state that is not Tutorwell data: filters, selection and the last result to show. Data is re-read on Refresh.
-const view = {service: null, skill: '', tutor: '', week: null, slot: null, appointment: null, report: null, notice: null};
+const setBusy = value => document.querySelector('#app').setAttribute('aria-busy', String(value));
+let csrf = '', zone = 'UTC', data = null, route = null, ticket = 0, busy = false, notice = null, openBox = null;
 const retries = new Map();
-let zone = 'UTC', busy = false;
 
-// App-owned styles. The Host serves only the shared stylesheet, so they are adopted from this controller.
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(`
-body[data-app=tutorwell]{--accent:#2f7a6b;--soft:#e9f4f1}
-body[data-app=tutorwell] .sidebar{background:#f2f6f5}
-body[data-app=tutorwell] .workspace{grid-template-columns:minmax(300px,38%) minmax(0,1fr)}
-.tw-asof{padding:0 22px 12px;font-size:11px;color:var(--muted)}
-.tw-segment{display:flex;flex-wrap:wrap;gap:6px;padding:0 22px 12px}
-.tw-segment button{font-size:12px;padding:7px 11px}
-.tw-segment button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-.tw-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 22px 14px}
-.tw-filters label{display:grid;gap:4px;font-size:11px;color:var(--muted)}
-.tw-filters select{padding:7px 9px;font-size:12px}
-.tw-week{display:flex;align-items:center;gap:8px;padding:10px 22px 4px;border-top:1px solid var(--line)}
-.tw-week h3{flex:1;text-align:center;font-size:14px}
-.tw-week button{padding:4px 11px}
-.tw-week-count{padding:0 22px 10px;text-align:center;font-size:11px;color:var(--muted)}
-.tw-week-count.tw-full{color:#9a5b00;font-weight:600}
-.tw-day{margin:0;padding:12px 22px 6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--line)}
-.tw-group{margin:0;padding:16px 22px 6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.tw-slots .record{padding:11px 22px}
-.tw-slots .record-subtitle{margin-top:2px}
-.tw-row{display:flex;align-items:center;gap:14px}
-.tw-grow{flex:1;min-width:0}
-.tw-row .tag{flex-shrink:0}
-.tag.tw-warn{background:#fff1de;color:#8a5200}
-.tag.tw-muted{background:#eef0f3;color:#68758a}
-.tw-article h2{margin-bottom:6px}
-.tw-lead{color:#536176;margin-bottom:18px}
-.tw-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
-.tw-section{margin-top:28px}
-.tw-section>h3{margin-bottom:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.tw-list{margin:4px 0 0;padding-left:18px;line-height:1.8}
-.tw-rules li{margin-bottom:6px}
-.tw-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
-.tw-hint{font-size:12px;color:var(--muted);margin-top:10px}
-.tw-notice{border-radius:10px;padding:12px 14px;margin:0 0 22px;font-size:13px;background:#e9f4f1;color:#1f5a4e}
-.tw-notice strong{display:block;margin-bottom:2px}
-.tw-notice.tw-warn,.tw-banner{background:#fff4e2;color:#7a4b00}
-.tw-notice.tw-error{background:#fff1ee;color:#a33c2f}
-.tw-banner{margin:0 22px 12px;padding:10px 12px;border-radius:10px;font-size:12px}
-.tw-warning{border-radius:10px;padding:12px 14px;background:#fff4e2;color:#7a4b00;font-size:13px;margin-bottom:16px}
-.tw-danger{background:#b4463a;border-color:#b4463a}
-.tw-danger:hover{background:#b4463a}
-.tw-followup{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
-.tw-followup p{font-size:13px}
-.tw-followup button{font-size:12px;padding:6px 11px}
-.tw-skills{border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:260px;overflow:auto;gap:6px}
-.tw-skills legend{display:block;float:left;width:100%;font-weight:600;font-size:13px;margin-bottom:6px}
-.tw-skills details{margin-top:6px}
-.tw-skills summary{cursor:pointer;font-size:12px;color:var(--accent);margin-bottom:6px}
-.tw-check{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:400}
-.tw-check input{width:auto;margin:3px 0 0}
-.tw-share{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
-.tw-share ul{margin:0;padding-left:18px;font-size:12px;color:#536176}
-dialog .tw-lead{margin:-14px 0 18px}
-@media(max-width:760px){
- body[data-app=tutorwell] .workspace{display:block}
- body[data-app=tutorwell] #records{max-height:none}
- .tw-filters{grid-template-columns:1fr}
-}`);
-document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+// ---- Transport: the Host's session, request token and Agent tool calls.
+async function request(url, method = 'GET', value) {
+  const r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
+    ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
+  const out = await r.json();
+  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {http: r.status});
+  return out;
+}
+async function call(name, args) {
+  const r = await request('/api/call', 'POST', {name, arguments: args});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(r.message || r.status), {code: r.status});
+  return r;
+}
+// A window keeps the version it was opened with; an unchanged retry reuses its request ID.
+function writer(version) {
+  let pending = null;
+  return (name, args) => {
+    const payload = {...args, expected_version: version}, signature = name + JSON.stringify(payload);
+    if (!pending || pending.signature !== signature) pending = {signature, id: 'web-' + crypto.randomUUID()};
+    return call(name, {...payload, request_id: pending.id});
+  };
+}
+async function once(name, args) {
+  const payload = {...args, expected_version: data.version}, signature = name + JSON.stringify(payload);
+  if (!retries.has(signature)) retries.set(signature, 'web-' + crypto.randomUUID());
+  const result = await call(name, {...payload, request_id: retries.get(signature)});
+  retries.delete(signature);
+  return result;
+}
 
-// ---- Times. Tutorwell writes instants with the student's offset; dates without a time are calendar dates.
+// ---- Times. Tutorwell writes instants with the student's offset; a date without a time is a calendar date.
 const formats = new Map();
 function fmt(options, timeZone = zone) {
   const key = timeZone + JSON.stringify(options);
@@ -116,145 +86,213 @@ function fmt(options, timeZone = zone) {
 }
 const day = iso => fmt({weekday: 'short', month: 'short', day: 'numeric'}).format(new Date(iso));
 const longDay = iso => fmt({weekday: 'long', month: 'long', day: 'numeric'}).format(new Date(iso));
-const at = iso => day(iso) + ', ' + fmt({hour: 'numeric', minute: '2-digit'}).format(new Date(iso));
+const clock = iso => fmt({hour: 'numeric', minute: '2-digit'}).format(new Date(iso));
+const at = iso => day(iso) + ', ' + clock(iso);
 const hours = (start, end) => fmt({hour: 'numeric', minute: '2-digit'}).formatRange(new Date(start), new Date(end));
 const zoneName = iso => fmt({timeZoneName: 'longGeneric'}).formatToParts(new Date(iso)).find(p => p.type === 'timeZoneName')?.value || zone;
 const noon = date => new Date(date + 'T12:00:00Z');
-const dateLabel = date => fmt({weekday: 'short', month: 'short', day: 'numeric'}, 'UTC').format(noon(date));
+const longDate = date => fmt({weekday: 'long', month: 'long', day: 'numeric'}, 'UTC').format(noon(date));
 const plusDays = (date, n) => new Date(noon(date).getTime() + n * 86400000).toISOString().slice(0, 10);
 const monday = date => plusDays(date, -((noon(date).getUTCDay() + 6) % 7));
-const weekLabel = start => fmt({month: 'short', day: 'numeric'}, 'UTC').formatRange(noon(start), noon(plusDays(start, 6)));
+const weekTitle = start => 'Week of ' + fmt({month: 'long', day: 'numeric', year: 'numeric'}, 'UTC').formatRange(noon(start), noon(plusDays(start, 6)));
 const localDate = iso => iso.slice(0, 10);
+const hourOf = iso => Number(iso.slice(11, 13));
+const hourLabel = h => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
 const later = (a, b) => Date.parse(a) > Date.parse(b);
 
-// ---- Reads. All reads must come from one version, so a form never mixes two states.
+// ---- Addresses.
+function parse() {
+  const raw = location.hash.replace(/^#/, '') || '/schedule', [path, query = ''] = raw.split('?');
+  const parts = path.split('/').filter(Boolean);
+  return {page: parts[0] || 'schedule', parts, query: new URLSearchParams(query)};
+}
+const scheduleHref = (s, extra = '') => '#/schedule' + extra + '?' + new URLSearchParams(Object.entries(s).filter(([, v]) => v)).toString();
+function go(hash, {replace = false} = {}) {
+  if (replace) { history.replaceState(null, '', hash); render(); }
+  else if (location.hash === hash) render();
+  else location.hash = hash;
+}
+
+// ---- Reads. All reads come from one version, so a window never mixes two states.
 const same = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
-async function load(ui) {
+async function load() {
+  const q = route.page === 'schedule' ? route.query : new URLSearchParams();
   for (let attempt = 0; attempt < 3; attempt++) {
     const [services, tutors, appointments, reports, profile] = await Promise.all([
-      ui.call(TOOL.services, {}), ui.call(TOOL.tutors, {}), ui.call(TOOL.appointments, {}), ui.call(TOOL.reports, {}), ui.call(TOOL.profile, {})]);
-    if (!services.services.some(s => s.id === view.service)) view.service = services.services[0]?.id ?? null;
-    const service = services.services.find(s => s.id === view.service);
-    if (view.skill && !service?.skills.some(k => k.id === view.skill)) view.skill = '';
-    if (view.tutor && !tutors.tutors.some(t => t.id === view.tutor && t.service_id === view.service && (!view.skill || t.skill_ids.includes(view.skill)))) view.tutor = '';
-    const filter = {};
-    if (view.service) filter.service_id = view.service;
-    if (view.skill) filter.skill_id = view.skill;
-    if (view.tutor) filter.tutor_id = view.tutor;
-    const slots = await ui.call(TOOL.slots, filter);
+      call(TOOL.services, {}), call(TOOL.tutors, {}), call(TOOL.appointments, {}), call(TOOL.reports, {}), call(TOOL.profile, {})]);
+    const service = services.services.find(s => s.id === q.get('service')) || services.services[0];
+    const skill = service?.skills.some(k => k.id === q.get('skill')) ? q.get('skill') : '';
+    const tutor = tutors.tutors.some(t => t.id === q.get('tutor') && t.service_id === service?.id && (!skill || t.skill_ids.includes(skill))) ? q.get('tutor') : '';
+    const filter = {...(service ? {service_id: service.id} : {}), ...(skill ? {skill_id: skill} : {}), ...(tutor ? {tutor_id: tutor} : {})};
+    const slots = await call(TOOL.slots, filter);
     if ([services, tutors, appointments, reports, slots].every(r => same(r.version, profile.version))) {
       zone = profile.time_zone;
-      const thisWeek = monday(localDate(profile.as_of));
-      if (!view.week || view.week < thisWeek) view.week = thisWeek;
-      return {services, tutors, appointments, reports, profile, slots, version: profile.version, thisWeek};
+      const thisWeek = monday(localDate(profile.as_of)), asked = q.get('week') || '';
+      const week = /^\d{4}-\d{2}-\d{2}$/.test(asked) && monday(asked) > thisWeek ? monday(asked) : thisWeek;
+      return {services, tutors, appointments, reports, profile, slots, version: profile.version, thisWeek, schedule: {service: service?.id || '', tutor, skill, week}};
     }
   }
   throw Error('Tutorwell changed several times while this page was reading it. Select Refresh.');
 }
 
-// ---- Lookups and plain-language text.
-const skillName = (ui, id) => ui.aux.services.services.flatMap(s => s.skills).find(k => k.id === id)?.title || id;
-const tutorOf = (ui, id) => ui.aux.tutors.tutors.find(t => t.id === id);
-const tutorName = (ui, id) => tutorOf(ui, id)?.name || 'A tutor';
-const serviceOf = (ui, id) => ui.aux.services.services.find(s => s.id === id);
-const weekCount = (ui, week) => ui.aux.profile.weekly_counts.find(w => w.week_start === week)?.count || 0;
-const cap = ui => ui.aux.profile.this_week.weekly_cap;
-const search = () => (document.querySelector('.toolbar input[type=search]')?.value || '').trim().toLowerCase();
-const found = (...parts) => { const q = search(); return !q || parts.join(' ').toLowerCase().includes(q); };
-const settings = ui => ui.aux.services.settings;
-function explain(error, ui) {
-  const s = settings(ui), pause = ui.aux.profile.suspension;
-  // A request that got no answer may or may not have been applied; resending the same form is safe.
+// ---- Lookups and plain words.
+const settings = () => data.services.settings;
+const cap = () => data.profile.this_week.weekly_cap;
+const skillName = id => data.services.services.flatMap(s => s.skills).find(k => k.id === id)?.title || 'A skill';
+const tutorOf = id => data.tutors.tutors.find(t => t.id === id);
+const tutorName = id => tutorOf(id)?.name || 'A tutor';
+const serviceOf = id => data.services.services.find(s => s.id === id);
+const weekCount = week => data.profile.weekly_counts.find(w => w.week_start === week)?.count || 0;
+const upcoming = () => data.appointments.appointments.filter(a => UPCOMING.includes(a.status));
+function explain(error) {
+  const s = settings(), pause = data.profile.suspension;
+  // A request that got no answer may or may not have been applied; sending the same form again is safe.
   if (!error.code && error instanceof TypeError) return 'The page lost contact with Tutorwell and could not confirm this change. Send it again: an unchanged form is never applied twice.';
   switch (error.code) {
-    case 'weekly_cap': return `That week already has ${s.weekly_cap} sessions. The centre books at most ${s.weekly_cap} a week, so choose a time in another week.`;
+    case 'weekly_cap': return `That week already has ${s.weekly_cap} appointments. The centre books at most ${s.weekly_cap} a week, so choose a time in another week.`;
     case 'suspended': return pause ? `New bookings are paused until ${at(pause.until)} after missed sessions.` : 'New bookings are paused after missed sessions.';
     case 'draft_required': return 'The writing centre needs a draft reference. Add the draft you want to discuss.';
     case 'not_tutorable': return 'The centre does not tutor take-home exam work. Choose another type of work, or book after the exam.';
-    case 'slot_unavailable': return 'This time is no longer open. Close this form and select Refresh to see the open times.';
-    case 'stale_version': return 'Tutorwell changed while this form was open, for example someone took this time. Close the form and select Refresh before trying again.';
+    case 'slot_unavailable': return 'This time is no longer open. Close this window and choose another open time.';
+    case 'stale_version': return 'Tutorwell changed while this window was open, for example someone took this time. Close the window to see the schedule as it is now.';
     case 'session_started': return 'This session has already started, so it can no longer be changed or cancelled.';
-    case 'invalid_state': return 'This has already changed. Select Refresh to see where it stands now.';
+    case 'invalid_state': return 'This has already changed. Close the window to see where it stands now.';
     case 'permission_denied': return 'This action is not allowed for this account.';
-    default: return 'Tutorwell could not complete this request. Select Refresh and try again.';
+    default: return 'Tutorwell could not complete this request. Close the window and try again.';
   }
 }
-function rulesList(ui) {
-  const s = settings(ui);
-  return el('ul', {class: 'tw-list tw-rules'},
-    el('li', {}, `Up to ${s.weekly_cap} sessions a week (Monday to Sunday), across math tutoring and the writing centre.`),
-    el('li', {}, `Free cancellation until ${s.cancel_cutoff_hours} hours before the start. A later cancellation counts as a missed session.`),
-    el('li', {}, `${s.no_show_limit} missed sessions within ${s.no_show_window_days} days pause new bookings for ${s.suspension_days} days. Booked sessions stay booked.`),
-    el('li', {}, 'The writing centre needs a draft reference. The centre does not tutor take-home exam work.'),
-    el('li', {}, 'Only the centre records attendance. Until it does, a session that has started is waiting for attendance.'));
-}
-const asOf = ui => el('p', {class: 'tw-asof'}, `${ui.aux.profile.display_name} · as of ${at(ui.aux.profile.as_of)}, ${zoneName(ui.aux.profile.as_of)}`);
-function pauseBanner(ui) {
-  const pause = ui.aux.profile.suspension;
-  return pause ? el('p', {class: 'tw-banner', role: 'note'}, `New bookings are paused until ${at(pause.until)} after missed sessions. Booked sessions stay booked.`) : null;
-}
-function noticeBox(ui) {
-  const n = view.notice;
-  return n && n.section === ui.section ? el('div', {class: 'tw-notice' + (n.tone === 'ok' ? '' : ' tw-' + n.tone), role: 'status', 'data-code': n.code || n.tone}, el('strong', {}, n.title), el('p', {}, n.text)) : null;
-}
-function setCount(n) { const badge = document.querySelector('.collection-count'); if (badge) badge.textContent = String(n); }
-function reveal() { if (matchMedia('(max-width: 760px)').matches) document.querySelector('.detail')?.scrollIntoView({block: 'start'}); }
-function show(ui, section, patch) { Object.assign(view, patch); return ui.navigate(section).catch(ui.error); }
-function select(ui, section, patch) { Object.assign(view, patch); return ui.navigate(section).then(reveal).catch(ui.error); }
-function reload(ui, patch) { Object.assign(view, patch, {notice: null}); return ui.refresh().catch(ui.error); }
-const line = (label, value) => el('div', {class: 'metadata-line'}, el('span', {}, label), el('strong', {}, value));
-// Element.append would write a skipped (null) part as the text "null"; el() and put() leave it out.
-const put = (parent, ...parts) => { parent.append(...parts.flat().filter(x => x != null)); return parent; };
-const section = (title, ...content) => el('section', {class: 'tw-section'}, el('h3', {}, title), ...content);
-const tags = names => el('div', {class: 'tw-tags'}, names.map(n => el('span', {class: 'tag'}, n)));
 
-// ---- Writes. A form keeps the version it was opened with; an unchanged retry reuses its request ID.
-function writer(ui) {
-  const version = structuredClone(ui.aux.version);
-  let pending = null;
-  return (name, args) => {
-    const payload = {...args, expected_version: version}, signature = name + JSON.stringify(payload);
-    if (!pending || pending.signature !== signature) pending = {signature, id: 'web-' + crypto.randomUUID()};
-    return ui.call(name, {...payload, request_id: pending.id});
+// ---- Pictures and small parts.
+const SVG = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs, ...children) { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...children); return n; }
+function avatar(name, colour) {
+  const initials = name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+  return svg('svg', {viewBox: '0 0 40 40', class: 'tw-avatar', 'aria-hidden': 'true'}, svg('circle', {cx: 20, cy: 20, r: 20, fill: colour}),
+    svg('text', {x: 20, y: 25, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 600, fill: '#fff', 'font-family': 'system-ui, sans-serif'}, initials));
+}
+const tutorColour = id => COLOURS[Math.max(0, data.tutors.tutors.findIndex(t => t.id === id)) % COLOURS.length];
+const tutorAvatar = id => avatar(tutorName(id), tutorColour(id));
+const put = (parent, ...parts) => { parent.append(...parts.flat(2).filter(x => x != null && x !== false)); return parent; };
+const facts = pairs => el('dl', {class: 'tw-facts'}, pairs.filter(Boolean).flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
+const chips = names => el('div', {class: 'tw-chips'}, names.map(n => el('span', {class: 'tw-chip'}, n)));
+function badge(code, short) { const s = STATUS[code] || ['Unknown', 'Unknown', '', 'muted']; return el('span', {class: 'tw-badge' + (s[3] ? ' tw-' + s[3] : ''), 'data-status': code}, short ? s[1] : s[0]); }
+function noticeFor(page) {
+  const n = notice;
+  return n && n.page === page ? el('div', {class: 'tw-notice' + (n.tone === 'ok' ? '' : ' tw-' + n.tone), role: 'status', 'data-code': n.code}, el('strong', {}, n.title), el('p', {}, n.text)) : null;
+}
+function pauseNote() {
+  const pause = data.profile.suspension;
+  return pause ? el('p', {class: 'tw-pause', role: 'note'}, `New bookings are paused until ${at(pause.until)} after missed sessions. Booked sessions stay booked.`) : null;
+}
+const pageHead = (title, line) => el('div', {class: 'tw-page-head'}, el('h1', {}, title), line ? el('p', {}, line) : null);
+
+// ---- Frame: banner and menu bar.
+function banner() {
+  const p = data?.profile;
+  return el('header', {class: 'tw-banner'},
+    el('a', {class: 'tw-brand', href: '#/schedule'}, el('img', {class: 'tw-mark', src: '/favicon.svg', alt: ''}), el('span', {}, el('strong', {}, 'Tutorwell'), el('small', {}, 'Tutoring and Writing Centre'))),
+    p ? el('div', {class: 'tw-user'}, el('span', {}, el('strong', {}, p.display_name), el('small', {}, `${at(p.as_of)} · ${zoneName(p.as_of)}`)), avatar(p.display_name, '#c58a1d')) : null);
+}
+function menu() {
+  const count = data ? upcoming().length : 0;
+  return el('nav', {class: 'tw-menu', 'aria-label': 'Tutorwell'},
+    PAGES.map(([id, label]) => el('a', {href: '#/' + id, 'aria-current': route?.page === id ? 'page' : false}, label,
+      id === 'appointments' && count ? el('span', {class: 'tw-count', 'aria-label': `${count} upcoming`}, String(count)) : null)),
+    el('button', {type: 'button', class: 'tw-refresh', onclick: () => render()}, 'Refresh'));
+}
+
+// ---- Schedule: the week of open times, tutors by hour.
+function schedulePage() {
+  const s = data.schedule, service = serviceOf(s.service), link = patch => scheduleHref({...s, ...patch});
+  const field = (label, name, options, value, onPick) => {
+    const box = el('select', {name, onchange: e => onPick(e.target.value)}, options.map(([v, t]) => el('option', {value: v}, t)));
+    box.value = value;
+    return el('label', {class: 'tw-field'}, label, box);
   };
+  const teach = data.tutors.tutors.filter(t => t.service_id === s.service && (!s.skill || t.skill_ids.includes(s.skill)));
+  const shown = teach.filter(t => !s.tutor || t.id === s.tutor);
+  const toolbar = el('div', {class: 'tw-toolbar'},
+    field('Schedule', 'service', data.services.services.map(x => [x.id, x.title]), s.service, v => go(link({service: v, tutor: '', skill: ''}))),
+    field('Tutor', 'tutor', [['', 'All tutors'], ...teach.map(t => [t.id, t.name])], s.tutor, v => go(link({tutor: v}))),
+    field('Skill', 'skill', [['', 'All skills'], ...(service?.skills || []).map(k => [k.id, k.title])], s.skill, v => go(link({skill: v}))),
+    el('div', {class: 'tw-weeknav'},
+      s.week > data.thisWeek ? el('a', {href: link({week: plusDays(s.week, -7)})}, '‹ Previous week') : el('span', {'aria-disabled': 'true'}, '‹ Previous week'),
+      el('a', {href: link({week: data.thisWeek})}, 'This week'),
+      el('a', {href: link({week: plusDays(s.week, 7)})}, 'Next week ›')));
+  const count = weekCount(s.week), full = count >= cap();
+  const head = el('div', {class: 'tw-week'}, el('h2', {}, weekTitle(s.week)),
+    el('p', {class: 'tw-limit' + (full ? ' tw-full' : '')}, `Your appointments ${s.week === data.thisWeek ? 'this' : 'that'} week: ${count} of ${cap()}${full ? ', the week is full' : ''}`));
+  const legend = el('div', {class: 'tw-legend'}, el('span', {}, el('i', {class: 'tw-sw-open'}), 'Open: select to book'),
+    el('span', {}, el('i', {class: 'tw-sw-mine'}), 'Your appointment'), el('span', {}, el('i', {class: 'tw-sw-off'}), 'Not available'));
+  const inWeek = iso => monday(localDate(iso)) === s.week;
+  const slots = data.slots.slots.filter(x => inWeek(x.start));
+  const mine = upcoming().filter(a => inWeek(a.start) && shown.some(t => t.id === a.tutor_id));
+  const hourSet = new Set([...data.slots.slots, ...mine].map(x => hourOf(x.start)));
+  const lo = hourSet.size ? Math.min(...hourSet) : 8, hi = hourSet.size ? Math.max(...hourSet) : 18;
+  const hoursShown = Array.from({length: hi - lo + 1}, (_, i) => lo + i);
+  return [noticeFor('schedule'), pauseNote(), toolbar, head, legend,
+    Array.from({length: 7}, (_, i) => dayBlock(plusDays(s.week, i), shown, hoursShown, slots, mine))];
 }
-async function once(ui, name, args) {
-  const payload = {...args, expected_version: ui.aux.version}, signature = name + JSON.stringify(payload);
-  if (!retries.has(signature)) retries.set(signature, 'web-' + crypto.randomUUID());
-  const result = await ui.call(name, {...payload, request_id: retries.get(signature)});
-  retries.delete(signature);
-  return result;
+function dayBlock(date, tutors, hoursShown, weekSlots, mine) {
+  const slots = weekSlots.filter(x => localDate(x.start) === date), own = mine.filter(a => localDate(a.start) === date);
+  const past = date < localDate(data.profile.as_of);
+  const head = el('div', {class: 'tw-day-head'}, el('h3', {}, longDate(date)), el('span', {}, past ? 'Past' : `${slots.length} open`));
+  if (!slots.length && !own.length) return el('section', {class: 'tw-day', 'data-date': date}, head, el('p', {class: 'tw-closed'}, past ? 'This day has passed.' : 'No open times.'));
+  const book = slot => scheduleHref(data.schedule, '/book/' + slot.id);
+  const grid = el('div', {class: 'tw-grid'}, el('div', {class: 'tw-corner'}), hoursShown.map(h => el('div', {class: 'tw-hour'}, hourLabel(h))));
+  grid.style.setProperty('--cols', String(hoursShown.length));
+  for (const t of tutors) {
+    grid.append(el('div', {class: 'tw-tutor'}, tutorAvatar(t.id), el('span', {}, el('strong', {}, t.name), el('small', {}, t.modes.map(m => MODE[m]).join(' · ')))));
+    for (const h of hoursShown) {
+      const a = own.find(x => x.tutor_id === t.id && hourOf(x.start) === h), slot = slots.find(x => x.tutor_id === t.id && hourOf(x.start) === h);
+      if (a) grid.append(el('a', {class: 'tw-cell tw-mine', href: '#/appointments/' + a.id, 'data-appointment': a.id, title: `Your appointment: ${hours(a.start, a.end)}`,
+        'aria-label': `Your appointment with ${t.name}, ${day(a.start)} ${clock(a.start)}`}, 'You'));
+      else if (slot) grid.append(el('a', {class: 'tw-cell tw-open', href: book(slot), 'data-slot': slot.id, title: `${hours(slot.start, slot.end)} · ${MODE[slot.mode]}`,
+        'aria-label': `Book ${t.name}, ${day(slot.start)} ${clock(slot.start)}, ${MODE[slot.mode] || ''}`}));
+      else grid.append(el('span', {class: 'tw-cell tw-off'}));
+    }
+  }
+  const cards = [...own.map(a => ({start: a.start, node: el('a', {class: 'tw-slot-card tw-mine', href: '#/appointments/' + a.id, 'data-appointment-card': a.id},
+      el('span', {}, el('strong', {}, hours(a.start, a.end)), el('small', {}, `${tutorName(a.tutor_id)} · your appointment`)), badge(a.status, true))})),
+    ...slots.map(x => ({start: x.start, node: el('a', {class: 'tw-slot-card', href: book(x), 'data-slot-card': x.id},
+      el('span', {}, el('strong', {}, hours(x.start, x.end)), el('small', {}, `${tutorName(x.tutor_id)} · ${MODE[x.mode] || ''}`)), el('span', {class: 'tw-badge'}, 'Book'))}))]
+    .sort((p, q) => Date.parse(p.start) - Date.parse(q.start)).map(c => c.node);
+  return el('section', {class: 'tw-day', 'data-date': date}, head, grid, el('div', {class: 'tw-daylist'}, cards));
 }
-function openForm(ui, {operation, title, lead, body = [], submit, closeLabel = 'Close', danger = false, collect = () => ({}), done}) {
-  const error = el('p', {role: 'alert', class: 'form-error'});
-  const send = el('button', {type: 'submit', class: danger ? 'primary tw-danger' : 'primary'}, submit);
-  const close = el('button', {type: 'button'}, closeLabel);
-  const form = el('form', {}, el('h2', {}, title), lead ? el('p', {class: 'tw-lead'}, lead) : null, el('div', {class: 'fields'}, ...body), error, el('div', {class: 'form-actions'}, close, send));
-  const box = el('dialog', {class: 'tw-dialog', 'aria-label': title, 'data-operation': operation}, form), write = writer(ui);
+
+// ---- Windows: book, view, change, cancel. Each has its own address; closing returns to the page beneath.
+function openWindow({operation, title, subtitle, body, submit, danger = false, closeLabel = 'Close', collect, done, base, links = []}) {
+  const alert = el('p', {role: 'alert', class: 'tw-alert'});
+  const send = submit ? el('button', {type: 'submit', class: 'tw-btn ' + (danger ? 'tw-danger' : 'tw-primary')}, submit) : null;
+  const close = el('button', {type: 'button', class: 'tw-btn'}, closeLabel);
+  const form = el('form', {}, el('header', {class: 'tw-window-head'}, el('h2', {}, title), subtitle ? el('p', {}, subtitle) : null),
+    put(el('div', {class: 'tw-window-body'}), body), alert, put(el('footer', {class: 'tw-window-foot'}), links, close, send));
+  const box = el('dialog', {class: 'tw-window', 'aria-label': title, 'data-operation': operation || false}, form);
+  const write = writer(structuredClone(data.version));
   close.addEventListener('click', () => box.close());
-  box.addEventListener('close', () => box.remove());
+  box.addEventListener('close', () => { if (!box.dataset.silent) go(base, {replace: true}); });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (busy) return;
-    error.textContent = ''; delete error.dataset.code;
+    if (!send || busy) return;
+    alert.textContent = ''; delete alert.dataset.code;
     let args;
-    try { args = collect(); } catch (e) { error.textContent = e.message; error.dataset.code = 'invalid_input'; return; }
-    busy = true; send.disabled = true;
+    try { args = collect(); } catch (e) { alert.textContent = e.message; alert.dataset.code = 'invalid_input'; return; }
+    busy = true; send.disabled = true; setBusy(true);
     let result;
     try { result = await write(operation, args); }
-    catch (e) { error.textContent = explain(e, ui); error.dataset.code = e.code || 'request_failed'; return; }
+    catch (e) { alert.textContent = explain(e); alert.dataset.code = e.code || 'request_failed'; setBusy(false); return; }
     finally { busy = false; send.disabled = false; }
-    box.close();
-    done(result).catch(ui.error);
+    box.dataset.silent = '1'; box.close();
+    done(result);
   });
-  document.body.append(box);
+  document.querySelector('#app').append(box);
+  openBox = box;
   box.showModal();
-  form.querySelector('input:not([type=checkbox]),textarea,select')?.focus();
+  form.querySelector('.tw-window-body input:not([type=checkbox]),.tw-window-body textarea,.tw-window-body select')?.focus();
 }
-
-// ---- The intake form, shared by booking and by changing an appointment's intake.
-function intakeFields(ui, {serviceId, tutorId, intake}) {
-  const service = serviceOf(ui, serviceId), taught = new Set(tutorOf(ui, tutorId)?.skill_ids || []), chosen = new Set(intake?.skill_ids || []);
+function missing(title, text, base) { openWindow({title, body: [el('p', {}, text)], base}); }
+function intakeFields({serviceId, tutorId, intake}) {
+  const service = serviceOf(serviceId), taught = new Set(tutorOf(tutorId)?.skill_ids || []), chosen = new Set(intake?.skill_ids || []);
   const box = k => el('label', {class: 'tw-check'}, el('input', {type: 'checkbox', value: k.id, 'data-skill': k.id, checked: chosen.has(k.id)}), el('span', {}, k.title));
   const mine = service.skills.filter(k => taught.has(k.id)), others = service.skills.filter(k => !taught.has(k.id));
   const skills = el('fieldset', {class: 'tw-skills'}, el('legend', {}, 'Skills to work on *'), mine.map(box),
@@ -265,14 +303,14 @@ function intakeFields(ui, {serviceId, tutorId, intake}) {
   const refs = el('input', {type: 'text', 'data-field': 'item_refs', autocomplete: 'off'}); refs.value = (intake?.item_refs || []).join(', ');
   const draft = el('input', {type: 'text', 'data-field': 'draft_ref', autocomplete: 'off'}); draft.value = intake?.draft_ref || '';
   const share = el('input', {type: 'checkbox', 'data-field': 'share_accommodations', checked: !!intake?.share_accommodations});
-  const accommodations = ui.aux.profile.accommodations;
+  const accommodations = data.profile.accommodations;
   const body = [skills,
-    el('label', {class: 'field'}, el('span', {}, 'Type of work *'), work),
-    el('label', {class: 'field'}, el('span', {}, 'Questions for the tutor'), el('small', {}, 'One question per line.'), questions),
-    el('label', {class: 'field'}, el('span', {}, 'Problem or assignment references'), el('small', {}, 'Separate them with commas, for example ps7-q6, ps7-q8.'), refs),
-    el('label', {class: 'field'}, el('span', {}, 'Draft reference' + (service.requires_draft ? ' *' : '')),
+    el('label', {class: 'tw-form-field'}, el('span', {}, 'Type of work *'), work),
+    el('label', {class: 'tw-form-field'}, el('span', {}, 'What would you like to work on?'), el('small', {}, 'Your questions for the tutor, one per line.'), questions),
+    el('label', {class: 'tw-form-field'}, el('span', {}, 'Problem or assignment references'), el('small', {}, 'Separate them with commas, for example ps7-q6, ps7-q8.'), refs),
+    el('label', {class: 'tw-form-field'}, el('span', {}, 'Draft reference' + (service.requires_draft ? ' *' : '')),
       el('small', {}, service.requires_draft ? 'The writing centre needs the draft you want to discuss, for example essay2-draft1.' : 'Only needed for writing centre sessions.'), draft),
-    el('div', {class: 'field tw-share'}, el('label', {class: 'tw-check'}, share, el('span', {}, 'Share the student’s accommodations with the tutor')),
+    el('div', {class: 'tw-share'}, el('label', {class: 'tw-check'}, share, el('span', {}, 'Share the student’s accommodations with the tutor')),
       accommodations.length ? el('ul', {}, accommodations.map(a => el('li', {}, `${a.title}: the student has ${a.consent_to_share ? 'agreed' : 'not agreed'} to share this.`)))
         : el('small', {}, 'The student has no accommodations on file.'))];
   function read() {
@@ -291,214 +329,195 @@ function intakeFields(ui, {serviceId, tutorId, intake}) {
   }
   return {body, read};
 }
-function intakeSummary(ui, intake) {
-  return [line('Skills', intake.skill_ids.map(id => skillName(ui, id)).join('; ')), line('Type of work', WORK[intake.work_type] || 'Not given'),
-    line('References', intake.item_refs.join(', ') || 'None'), line('Draft', intake.draft_ref || 'None'),
-    line('Sharing', intake.share_accommodations ? 'Accommodations shared with the tutor' : 'Accommodations not shared'),
-    intake.questions.length ? section('Questions', el('ul', {class: 'tw-list'}, intake.questions.map(q => el('li', {}, q)))) : null];
-}
-
-// ---- Find a time.
-function findList(ui) {
-  const {services, tutors, slots} = ui.aux, service = serviceOf(ui, view.service);
-  const choose = el('div', {class: 'tw-segment', role: 'group', 'aria-label': 'Service'}, services.services.map(s =>
-    el('button', {type: 'button', 'aria-pressed': String(s.id === view.service), onclick: () => reload(ui, {service: s.id, skill: '', tutor: '', slot: null})}, s.title)));
-  const skill = el('select', {'aria-label': 'Skill', onchange: e => reload(ui, {skill: e.target.value, slot: null})},
-    el('option', {value: ''}, 'Any skill'), (service?.skills || []).map(k => el('option', {value: k.id}, k.title)));
-  skill.value = view.skill;
-  const teach = tutors.tutors.filter(t => t.service_id === view.service && (!view.skill || t.skill_ids.includes(view.skill)));
-  const tutor = el('select', {'aria-label': 'Tutor', onchange: e => reload(ui, {tutor: e.target.value, slot: null})},
-    el('option', {value: ''}, 'Any tutor'), teach.map(t => el('option', {value: t.id}, t.name)));
-  tutor.value = view.tutor;
-  const count = weekCount(ui, view.week), full = count >= cap(ui);
-  const week = el('div', {class: 'tw-week'},
-    el('button', {type: 'button', 'aria-label': 'Previous week', disabled: view.week <= ui.aux.thisWeek, onclick: () => show(ui, 'find', {week: plusDays(view.week, -7), slot: null, notice: null})}, '‹'),
-    el('h3', {}, (view.week === ui.aux.thisWeek ? 'This week · ' : 'Week of ') + weekLabel(view.week)),
-    el('button', {type: 'button', 'aria-label': 'Next week', onclick: () => show(ui, 'find', {week: plusDays(view.week, 7), slot: null, notice: null})}, '›'));
-  const shown = slots.slots.filter(s => monday(localDate(s.start)) === view.week && found(tutorName(ui, s.tutor_id), MODE[s.mode], day(s.start), hours(s.start, s.end)));
-  const list = el('div', {class: 'tw-slots'});
-  for (const date of [...new Set(shown.map(s => localDate(s.start)))]) {
-    list.append(el('h4', {class: 'tw-day'}, dateLabel(date)));
-    for (const s of shown.filter(x => localDate(x.start) === date)) {
-      list.append(el('button', {type: 'button', class: 'record', 'data-slot': s.id, 'aria-pressed': String(s.id === view.slot), onclick: () => select(ui, 'find', {slot: s.id, notice: null})},
-        el('span', {class: 'record-title'}, hours(s.start, s.end)), el('span', {class: 'record-subtitle'}, `${tutorName(ui, s.tutor_id)} · ${MODE[s.mode] || 'Mode not given'}`)));
-    }
-  }
-  if (!shown.length) list.append(el('div', {class: 'empty'}, el('h3', {}, 'No open times this week'),
-    el('p', {}, view.skill || view.tutor || search() ? 'Try another week, or clear the skill, tutor or search filter.' : 'Try another week.')));
-  setCount(shown.length);
-  return el('div', {class: 'tw-find'}, asOf(ui), pauseBanner(ui), choose, el('div', {class: 'tw-filters'},
-    el('label', {}, 'Skill', skill), el('label', {}, 'Tutor', tutor)), week,
-    el('p', {class: 'tw-week-count' + (full ? ' tw-full' : '')}, `${count} of ${cap(ui)} sessions booked ${view.week === ui.aux.thisWeek ? 'this week' : 'that week'}${full ? ': the week is full' : ''}`), list);
-}
-function findDetail(ui) {
-  const slot = ui.aux.slots.slots.find(s => s.id === view.slot), article = el('article', {class: 'tw-article'}, noticeBox(ui));
-  if (!slot) {
-    article.append(el('span', {class: 'kicker'}, 'How booking works'), el('h2', {}, 'Choose an open time'),
-      el('p', {class: 'tw-lead'}, 'Pick a service, then an open time. You can filter by skill or tutor.'), rulesList(ui));
-    return article;
-  }
-  const tutor = tutorOf(ui, slot.tutor_id), service = serviceOf(ui, slot.service_id), week = monday(localDate(slot.start));
-  const count = weekCount(ui, week), pause = ui.aux.profile.suspension;
-  article.append(el('span', {class: 'kicker'}, 'Open time'), el('h2', {}, longDay(slot.start)), el('p', {class: 'tw-lead'}, `${hours(slot.start, slot.end)} · ${slot.minutes} minutes`),
-    line('Tutor', tutor?.name || 'A tutor'), line('Service', service?.title || ''), line('Where', MODE[slot.mode] || 'Not given'),
-    line('That week', `${count} of ${cap(ui)} sessions booked`), line('Free cancellation', `Until ${settings(ui).cancel_cutoff_hours} hours before the start`));
-  if (tutor) article.append(section(`${tutor.name} works on`, tags(tutor.skill_ids.map(id => skillName(ui, id)))));
-  if (count >= cap(ui)) article.append(el('p', {class: 'tw-warning'}, `That week already has ${count} of ${cap(ui)} sessions, so Tutorwell will refuse another booking in it.`));
-  if (pause) article.append(el('p', {class: 'tw-warning'}, `New bookings are paused until ${at(pause.until)}, so Tutorwell will refuse this booking.`));
-  article.append(el('div', {class: 'tw-actions'}, el('button', {type: 'button', class: 'primary', onclick: () => book(ui, slot)}, 'Book this time')));
-  return article;
-}
-function book(ui, slot) {
-  const tutor = tutorOf(ui, slot.tutor_id), service = serviceOf(ui, slot.service_id);
-  const form = intakeFields(ui, {serviceId: slot.service_id, tutorId: slot.tutor_id});
-  openForm(ui, {operation: TOOL.book, title: `Book ${day(slot.start)}, ${hours(slot.start, slot.end)}`,
-    lead: `${tutor?.name || 'A tutor'} · ${service?.title || ''} · ${MODE[slot.mode] || ''}`, body: form.body, submit: 'Book appointment',
-    collect: () => ({slot_id: slot.id, intake: form.read()}),
-    done: async result => {
-      Object.assign(view, {slot: null, appointment: result.id, notice: {section: 'appointments', tone: 'ok', code: 'booked', title: 'Booked',
-        text: `${at(slot.start)} with ${tutor?.name || 'your tutor'}. Free cancellation until ${at(result.cancellation_cutoff)}.`}});
-      await ui.refresh();
-      await ui.navigate('appointments');
+function bookingWindow(slotId) {
+  const base = scheduleHref(data.schedule), slot = data.slots.slots.find(x => x.id === slotId);
+  if (!slot) return missing('This time is not open', 'It may have been booked, withdrawn or started. Choose another open time on the schedule.', base);
+  const tutor = tutorOf(slot.tutor_id), service = serviceOf(slot.service_id), s = settings(), week = monday(localDate(slot.start));
+  const form = intakeFields({serviceId: slot.service_id, tutorId: slot.tutor_id});
+  const warnings = [weekCount(week) >= cap() ? el('p', {class: 'tw-warning'}, `That week already has ${weekCount(week)} of ${cap()} appointments, so Tutorwell will refuse another booking in it.`) : null,
+    data.profile.suspension ? el('p', {class: 'tw-warning'}, `New bookings are paused until ${at(data.profile.suspension.until)}, so Tutorwell will refuse this booking.`) : null];
+  openWindow({operation: TOOL.book, title: 'New appointment', subtitle: `${tutor?.name || 'A tutor'} · ${longDay(slot.start)}, ${hours(slot.start, slot.end)}`, base,
+    body: [warnings, facts([['Tutor', el('span', {class: 'tw-who'}, tutorAvatar(slot.tutor_id), tutor?.name || 'A tutor')], ['Service', service?.title || ''],
+      ['Date', longDay(slot.start)], ['Time', `${hours(slot.start, slot.end)} (${slot.minutes} minutes)`], ['Where', MODE[slot.mode] || 'Not given']]),
+      el('p', {class: 'tw-policy-note'}, `Free cancellation until ${s.cancel_cutoff_hours} hours before the start. A later cancellation counts as a missed session.`), form.body],
+    submit: 'Save appointment', collect: () => ({slot_id: slot.id, intake: form.read()}),
+    done: result => {
+      notice = {page: 'schedule', tone: 'ok', code: 'booked', title: 'Appointment saved',
+        text: `${at(slot.start)} with ${tutor?.name || 'your tutor'}. Free cancellation until ${at(result.cancellation_cutoff)}.`};
+      go(scheduleHref({...data.schedule, week}), {replace: true});
     }});
 }
-
-// ---- My appointments.
-function appointmentGroups(ui) {
-  const all = ui.aux.appointments.appointments.filter(a => found(tutorName(ui, a.tutor_id), serviceOf(ui, a.service_id)?.title, STATUS[a.status]?.[0],
-    day(a.start), a.intake.skill_ids.map(id => skillName(ui, id)).join(' ')));
-  return {upcoming: all.filter(a => UPCOMING.includes(a.status)), past: all.filter(a => !UPCOMING.includes(a.status)).reverse()};
+function appointmentWindow(id, mode) {
+  const a = data.appointments.appointments.find(x => x.id === id);
+  if (!a) return missing('Appointment not found', 'This appointment is not on the student’s record.', '#/appointments');
+  if (mode === 'edit') return editWindow(a);
+  if (mode === 'cancel') return cancelWindow(a);
+  const booked = a.status === 'booked', now = data.profile.as_of, i = a.intake;
+  openWindow({title: `Appointment with ${tutorName(a.tutor_id)}`, subtitle: `${longDay(a.start)}, ${hours(a.start, a.end)}`, base: '#/appointments',
+    body: [noticeFor('appointment'), el('p', {class: 'tw-status'}, badge(a.status), ' ', STATUS[a.status]?.[2] || ''),
+      facts([['Tutor', el('span', {class: 'tw-who'}, tutorAvatar(a.tutor_id), tutorName(a.tutor_id))], ['Service', serviceOf(a.service_id)?.title || ''],
+        ['Where', MODE[a.mode] || 'Not given'], ['Booked', at(a.booked_at)],
+        a.cancellation_cutoff ? ['Free cancellation', later(now, a.cancellation_cutoff) ? `Ended ${at(a.cancellation_cutoff)}` : `Until ${at(a.cancellation_cutoff)}`] : null,
+        a.cancelled_at ? ['Cancelled', at(a.cancelled_at)] : null, a.outcome_recorded_at ? ['Attendance recorded', at(a.outcome_recorded_at)] : null]),
+      el('h3', {class: 'tw-h'}, 'Intake'),
+      facts([['Skills', chips(i.skill_ids.map(skillName))], ['Type of work', WORK[i.work_type] || 'Not given'], ['References', i.item_refs.join(', ') || 'None'],
+        ['Draft', i.draft_ref || 'None'], ['Sharing', i.share_accommodations ? 'Accommodations shared with the tutor' : 'Accommodations not shared']]),
+      i.questions.length ? [el('h3', {class: 'tw-h'}, 'Questions'), el('ul', {class: 'tw-q'}, i.questions.map(q => el('li', {}, q)))] : null,
+      booked ? el('p', {class: 'tw-policy-note'}, 'To move this session, cancel it and book another time. Tutorwell has no separate reschedule.') : null],
+    links: [booked ? el('a', {class: 'tw-btn tw-left', href: `#/appointments/${a.id}/edit`}, 'Change intake') : null,
+      booked ? el('a', {class: 'tw-btn', href: `#/appointments/${a.id}/cancel`}, 'Cancel appointment') : null,
+      a.report_id ? el('a', {class: 'tw-btn tw-left', href: '#/reports/' + a.report_id}, 'Session report') : null]});
+  if (notice?.page === 'appointment') notice = null;
 }
-function chosenAppointment(ui) {
-  const {upcoming, past} = appointmentGroups(ui), all = [...upcoming, ...past];
-  return all.find(a => a.id === view.appointment) || upcoming[0] || past[0] || null;
-}
-function appointmentList(ui) {
-  const {upcoming, past} = appointmentGroups(ui), current = chosenAppointment(ui), node = el('div', {class: 'tw-appointments'}, asOf(ui), pauseBanner(ui));
-  const row = a => el('button', {type: 'button', class: 'record', 'data-appointment': a.id, 'aria-pressed': String(a.id === current?.id), onclick: () => select(ui, 'appointments', {appointment: a.id, notice: null})},
-    el('span', {class: 'tw-row'}, el('span', {class: 'date-tile'}, el('strong', {}, String(Number(localDate(a.start).slice(8)))), el('small', {}, fmt({month: 'short'}).format(new Date(a.start)))),
-      el('span', {class: 'tw-grow'}, el('span', {class: 'record-title'}, `${day(a.start)} · ${hours(a.start, a.end)}`), el('span', {class: 'record-subtitle'}, `${tutorName(ui, a.tutor_id)} · ${serviceOf(ui, a.service_id)?.title || ''}`)),
-      statusTag(a.status, true)));
-  node.append(el('h4', {class: 'tw-group'}, 'Upcoming'));
-  node.append(...(upcoming.length ? upcoming.map(row) : [el('div', {class: 'empty'}, el('h3', {}, 'Nothing booked'), el('p', {}, 'Find a time to book a session.'))]));
-  node.append(el('h4', {class: 'tw-group'}, 'Past and cancelled'));
-  node.append(...(past.length ? past.map(row) : [el('div', {class: 'empty'}, el('p', {}, search() ? 'No past appointments match the search.' : 'No past appointments yet.'))]));
-  setCount(upcoming.length + past.length);
-  return node;
-}
-function appointmentDetail(ui) {
-  const a = chosenAppointment(ui), article = el('article', {class: 'tw-article'}, noticeBox(ui));
-  if (!a) { article.append(el('div', {class: 'empty'}, el('h3', {}, 'No appointments yet'), el('p', {}, 'Booked sessions appear here.'))); return article; }
-  const meaning = STATUS[a.status]?.[2] || '', tutor = tutorName(ui, a.tutor_id), now = ui.aux.profile.as_of;
-  article.dataset.appointment = a.id;
-  const booked = a.status === 'booked';
-  return put(article, el('span', {class: 'kicker'}, 'Appointment'), el('h2', {}, longDay(a.start)), el('p', {class: 'tw-lead'}, `${hours(a.start, a.end)} with ${tutor}`),
-    el('div', {class: 'tw-tags'}, statusTag(a.status)), el('p', {}, meaning),
-    line('Service', serviceOf(ui, a.service_id)?.title || ''), line('Where', MODE[a.mode] || 'Not given'), line('Booked', at(a.booked_at)),
-    a.cancellation_cutoff ? line('Free cancellation', later(now, a.cancellation_cutoff) ? `Ended ${at(a.cancellation_cutoff)}` : `Until ${at(a.cancellation_cutoff)}`) : null,
-    a.cancelled_at ? line('Cancelled', at(a.cancelled_at)) : null, a.outcome_recorded_at ? line('Attendance recorded', at(a.outcome_recorded_at)) : null,
-    section('Intake', ...intakeSummary(ui, a.intake)),
-    booked || a.report_id ? el('div', {class: 'tw-actions'},
-      booked ? el('button', {type: 'button', onclick: () => changeIntake(ui, a)}, 'Change intake') : null,
-      booked ? el('button', {type: 'button', onclick: () => cancel(ui, a)}, 'Cancel appointment') : null,
-      a.report_id ? el('button', {type: 'button', onclick: () => select(ui, 'reports', {report: a.report_id, notice: null})}, 'Read the tutor’s report') : null) : null,
-    booked ? el('p', {class: 'tw-hint'}, 'To move this session, cancel it and book another time. Tutorwell has no separate reschedule.') : null);
-}
-function changeIntake(ui, a) {
-  const form = intakeFields(ui, {serviceId: a.service_id, tutorId: a.tutor_id, intake: a.intake});
-  openForm(ui, {operation: TOOL.intake, title: 'Change the intake', lead: `${day(a.start)}, ${hours(a.start, a.end)} with ${tutorName(ui, a.tutor_id)}`,
+function editWindow(a) {
+  const form = intakeFields({serviceId: a.service_id, tutorId: a.tutor_id, intake: a.intake}), base = '#/appointments/' + a.id;
+  openWindow({operation: TOOL.intake, title: 'Change the intake', subtitle: `${tutorName(a.tutor_id)} · ${longDay(a.start)}, ${hours(a.start, a.end)}`, base,
     body: form.body, submit: 'Save changes',
     collect: () => {
       const next = form.read(), changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(a.intake[k])));
       if (!Object.keys(changed).length) throw Error('Nothing has changed yet.');
       return {appointment_id: a.id, intake: changed};
     },
-    done: async () => {
-      view.notice = {section: 'appointments', tone: 'ok', code: 'intake_updated', title: 'Intake updated', text: 'The tutor will see the new intake.'};
-      await ui.refresh();
-    }});
+    done: () => { notice = {page: 'appointment', tone: 'ok', code: 'intake_updated', title: 'Intake updated', text: 'The tutor will see the new intake.'}; go(base, {replace: true}); }});
 }
-function cancel(ui, a) {
-  const now = ui.aux.profile.as_of, late = later(now, a.cancellation_cutoff), s = settings(ui), misses = ui.aux.profile.no_shows;
-  const body = late
-    ? [el('p', {class: 'tw-warning', role: 'note'}, `The free cancellation time ended ${at(a.cancellation_cutoff)}. Cancelling now is a late cancellation and counts as a missed session.`),
-      el('p', {}, `Missed sessions in the last ${misses.window_days} days: ${misses.in_window}. At ${misses.limit}, the centre pauses new bookings for ${s.suspension_days} days.`)]
-    : [el('p', {}, `Free cancellation until ${at(a.cancellation_cutoff)}. Cancelling now has no penalty.`)];
-  openForm(ui, {operation: TOOL.cancel, title: late ? 'Cancel after the cutoff?' : 'Cancel this appointment?',
-    lead: `${day(a.start)}, ${hours(a.start, a.end)} with ${tutorName(ui, a.tutor_id)}`, body, submit: late ? 'Cancel anyway' : 'Cancel appointment',
-    closeLabel: 'Keep appointment', danger: late, collect: () => ({appointment_id: a.id}),
-    done: async result => {
+function cancelWindow(a) {
+  const base = '#/appointments/' + a.id, late = later(data.profile.as_of, a.cancellation_cutoff), s = settings(), misses = data.profile.no_shows;
+  openWindow({operation: TOOL.cancel, title: late ? 'Cancel after the cutoff?' : 'Cancel this appointment?', subtitle: `${tutorName(a.tutor_id)} · ${longDay(a.start)}, ${hours(a.start, a.end)}`,
+    base, closeLabel: 'Keep appointment', danger: late, submit: late ? 'Cancel anyway' : 'Cancel appointment', collect: () => ({appointment_id: a.id}),
+    body: late
+      ? [el('p', {class: 'tw-warning', role: 'note'}, `The free cancellation time ended ${at(a.cancellation_cutoff)}. Cancelling now is a late cancellation and counts as a missed session.`),
+        el('p', {}, `Missed sessions in the last ${misses.window_days} days: ${misses.in_window}. At ${misses.limit}, the centre pauses new bookings for ${s.suspension_days} days.`)]
+      : [el('p', {}, `Free cancellation until ${at(a.cancellation_cutoff)}. Cancelling now has no penalty.`)],
+    done: result => {
       const pause = result.suspension;
-      view.notice = result.appointment_status === 'late_cancel'
-        ? {section: 'appointments', tone: 'warn', code: 'late_cancel', title: 'Late cancellation recorded', text: 'It counts as a missed session.' + (pause ? ` New bookings are paused until ${at(pause.until)}.` : '')}
-        : {section: 'appointments', tone: 'ok', code: 'cancelled', title: 'Cancelled', text: 'There is no penalty.'};
-      await ui.refresh();
+      notice = result.appointment_status === 'late_cancel'
+        ? {page: 'appointment', tone: 'warn', code: 'late_cancel', title: 'Late cancellation recorded', text: 'It counts as a missed session.' + (pause ? ` New bookings are paused until ${at(pause.until)}.` : '')}
+        : {page: 'appointment', tone: 'ok', code: 'cancelled', title: 'Cancelled', text: 'There is no penalty.'};
+      go(base, {replace: true});
     }});
 }
 
-// ---- Reports and follow-ups.
-function shownReports(ui) {
-  return ui.aux.reports.reports.filter(r => {
-    const a = ui.aux.appointments.appointments.find(x => x.id === r.appointment_id);
-    return found(a ? tutorName(ui, a.tutor_id) : '', r.covered_skill_ids.map(id => skillName(ui, id)).join(' '), r.next_focus ? skillName(ui, r.next_focus) : '',
-      r.followups.map(f => KIND[f.kind] + ' ' + f.item_refs.join(' ')).join(' '));
-  });
+// ---- My appointments.
+function aptRow(a) {
+  return el('div', {class: 'tw-row', 'data-appointment-row': a.id},
+    el('div', {class: 'tw-date'}, el('strong', {}, String(Number(localDate(a.start).slice(8)))), el('small', {}, fmt({month: 'short'}).format(new Date(a.start)))),
+    el('div', {class: 'tw-who'}, tutorAvatar(a.tutor_id), el('span', {}, el('strong', {}, `${day(a.start)} · ${hours(a.start, a.end)}`),
+      el('small', {}, `${tutorName(a.tutor_id)} · ${serviceOf(a.service_id)?.title || ''} · ${MODE[a.mode] || ''}`))),
+    badge(a.status, true), el('a', {class: 'tw-link', href: '#/appointments/' + a.id}, 'View'));
 }
-function chosenReport(ui) { const all = shownReports(ui); return all.find(r => r.id === view.report) || all[0] || null; }
-function reportList(ui) {
-  const all = shownReports(ui), current = chosenReport(ui), node = el('div', {class: 'tw-reports'}, asOf(ui));
-  for (const r of all) {
-    const a = ui.aux.appointments.appointments.find(x => x.id === r.appointment_id), open = r.followups.filter(f => f.status === 'open').length;
-    node.append(el('button', {type: 'button', class: 'record', 'data-report': r.id, 'aria-pressed': String(r.id === current?.id), onclick: () => select(ui, 'reports', {report: r.id, notice: null})},
-      el('span', {class: 'tw-row'}, el('span', {class: 'tw-grow'}, el('span', {class: 'record-title'}, `${a ? tutorName(ui, a.tutor_id) : 'Tutor'} · ${a ? day(a.start) : ''}`),
-        el('span', {class: 'record-subtitle'}, r.covered_skill_ids.map(id => skillName(ui, id)).join('; '))),
-      open ? el('span', {class: 'tag'}, `${open} open`) : null)));
-  }
-  if (!all.length) node.append(el('div', {class: 'empty'}, el('h3', {}, 'No reports yet'), el('p', {}, search() ? 'No reports match the search.' : 'Tutors post a report after each attended session.')));
-  setCount(all.length);
-  return node;
-}
-function reportDetail(ui) {
-  const r = chosenReport(ui), article = el('article', {class: 'tw-article'}, noticeBox(ui));
-  if (!r) { article.append(el('div', {class: 'empty'}, el('h3', {}, 'No reports yet'), el('p', {}, 'Reports and their follow-ups appear here after attended sessions.'))); return article; }
-  const a = ui.aux.appointments.appointments.find(x => x.id === r.appointment_id);
-  article.dataset.report = r.id;
-  article.append(el('span', {class: 'kicker'}, 'Tutor report'), el('h2', {}, a ? `${longDay(a.start)} with ${tutorName(ui, a.tutor_id)}` : 'Session report'),
-    el('p', {class: 'tw-lead'}, `Posted ${at(r.posted_at)}`), section('Covered', tags(r.covered_skill_ids.map(id => skillName(ui, id)))),
-    section('Next focus', el('p', {}, r.next_focus ? skillName(ui, r.next_focus) : 'Not set')));
-  const list = section('Follow-ups');
-  for (const f of r.followups) {
-    const facts = [KIND[f.kind] || 'Follow-up', f.minutes ? `${f.minutes} minutes` : null, f.due_at ? `due ${at(f.due_at)}` : 'no due date'].filter(Boolean).join(' · ');
-    list.append(el('div', {class: 'tw-followup', 'data-followup': f.id},
-      el('div', {}, el('p', {}, el('strong', {}, facts)), el('small', {}, f.item_refs.length ? 'Items: ' + f.item_refs.join(', ') : 'No items'),
-        el('small', {}, f.status === 'done' ? `Done ${at(f.done_at)}` : 'Open')),
-      el('button', {type: 'button', class: f.status === 'open' ? 'primary' : '', onclick: () => toggle(ui, f)}, f.status === 'open' ? 'Mark done' : 'Open again')));
-  }
-  if (!r.followups.length) list.append(el('p', {}, 'This report has no follow-ups.'));
-  article.append(list);
-  return article;
-}
-async function toggle(ui, f) {
-  if (busy) return;
-  busy = true;
-  try {
-    await once(ui, TOOL.followup, {followup_id: f.id, status: f.status === 'open' ? 'done' : 'open'});
-    view.notice = {section: 'reports', tone: 'ok', code: f.status === 'open' ? 'followup_done' : 'followup_open', title: f.status === 'open' ? 'Marked done' : 'Opened again', text: `${KIND[f.kind] || 'Follow-up'}${f.item_refs.length ? ': ' + f.item_refs.join(', ') : ''}`};
-  } catch (e) {
-    view.notice = e.code
-      ? {section: 'reports', tone: 'error', code: e.code, title: 'Not saved', text: explain(e, ui)}
-      : {section: 'reports', tone: 'error', code: 'unconfirmed', title: 'Not confirmed', text: 'The page could not confirm this change. The follow-ups below show what Tutorwell has now.'};
-  } finally { busy = false; }
-  await ui.refresh().catch(ui.error);
+function appointmentsPage() {
+  const all = data.appointments.appointments, next = all.filter(a => UPCOMING.includes(a.status)), past = all.filter(a => !UPCOMING.includes(a.status)).reverse();
+  const rows = (list, empty) => el('div', {class: 'tw-rows'}, list.length ? list.map(aptRow) : el('p', {class: 'tw-empty'}, empty));
+  return [pauseNote(), pageHead('My appointments', `${next.length} upcoming · ${past.length} past or cancelled`),
+    el('h2', {class: 'tw-section-title'}, 'Upcoming'), rows(next, 'Nothing booked yet. Open the schedule to book a session.'),
+    el('h2', {class: 'tw-section-title'}, 'Past and cancelled'), rows(past, 'No past appointments yet.')];
 }
 
-mount({
-  id: 'tutorwell', title: 'Tutorwell', symbol: '✎', searchLabel: 'Search tutors, skills and appointments', initialSection: 'find',
-  // The shared list is used only for its version; see the note at the top.
-  list: TOOL.profile, collection: 'none', actions: [], load,
-  sections: () => [{id: 'find', label: 'Find a time', symbol: '◷', count: false},
-    {id: 'appointments', label: 'My appointments', symbol: '▤', count: false},
-    {id: 'reports', label: 'Reports and follow-ups', symbol: '✓', count: false}],
-  renderList: (shown, ui) => ({find: findList, appointments: appointmentList, reports: reportList}[ui.section] || findList)(ui),
-  emptyView: ui => ({find: findDetail, appointments: appointmentDetail, reports: reportDetail}[ui.section] || findDetail)(ui)
-});
+// ---- Session reports and their follow-ups.
+function reportsPage() {
+  const reports = data.reports.reports, current = reports.find(r => r.id === route.parts[1]) || reports[0];
+  const head = pageHead('Session reports', 'What each tutor covered, the next focus and the follow-ups to do before the next session.');
+  if (!current) return [head, el('div', {class: 'tw-rows'}, el('p', {class: 'tw-empty'}, 'No session reports yet. Tutors post a report after each attended session.'))];
+  const aptOf = r => data.appointments.appointments.find(x => x.id === r.appointment_id);
+  const list = el('nav', {class: 'tw-rows', 'aria-label': 'Session reports'}, reports.map(r => {
+    const a = aptOf(r), open = r.followups.filter(f => f.status === 'open').length;
+    return el('a', {class: 'tw-report-row', href: '#/reports/' + r.id, 'data-report-row': r.id, 'aria-current': r.id === current.id ? 'page' : false},
+      el('strong', {}, `${a ? tutorName(a.tutor_id) : 'Tutor'} · ${a ? day(a.start) : ''}`), el('small', {}, r.covered_skill_ids.map(skillName).join('; ')),
+      open ? el('small', {}, `${open} open follow-up${open === 1 ? '' : 's'}`) : null);
+  }));
+  const a = aptOf(current);
+  const panel = el('article', {class: 'tw-panel', 'data-report': current.id},
+    el('h2', {}, a ? `Session with ${tutorName(a.tutor_id)} · ${longDay(a.start)}` : 'Session report'), el('p', {}, `Report posted ${at(current.posted_at)}`),
+    el('h3', {class: 'tw-h'}, 'Covered'), chips(current.covered_skill_ids.map(skillName)),
+    el('h3', {class: 'tw-h'}, 'Next focus'), el('p', {}, current.next_focus ? skillName(current.next_focus) : 'Not set'),
+    el('h3', {class: 'tw-h'}, 'Follow-ups'),
+    current.followups.length ? current.followups.map(f => el('div', {class: 'tw-followup', 'data-followup': f.id},
+      el('div', {}, el('strong', {}, [KIND[f.kind] || 'Follow-up', f.minutes ? `${f.minutes} minutes` : null, f.due_at ? `due ${at(f.due_at)}` : 'no due date'].filter(Boolean).join(' · ')),
+        el('small', {}, f.item_refs.length ? 'Items: ' + f.item_refs.join(', ') : 'No items'), el('small', {}, f.status === 'done' ? `Done ${at(f.done_at)}` : 'Open')),
+      el('button', {type: 'button', class: 'tw-btn' + (f.status === 'open' ? ' tw-primary' : ''), onclick: () => toggle(f)}, f.status === 'open' ? 'Mark done' : 'Open again')))
+      : el('p', {}, 'This report has no follow-ups.'));
+  return [noticeFor('reports'), head, el('div', {class: 'tw-two'}, list, panel)];
+}
+async function toggle(f) {
+  if (busy) return;
+  busy = true; setBusy(true);
+  try {
+    await once(TOOL.followup, {followup_id: f.id, status: f.status === 'open' ? 'done' : 'open'});
+    notice = {page: 'reports', tone: 'ok', code: f.status === 'open' ? 'followup_done' : 'followup_open', title: f.status === 'open' ? 'Marked done' : 'Opened again',
+      text: `${KIND[f.kind] || 'Follow-up'}${f.item_refs.length ? ': ' + f.item_refs.join(', ') : ''}`};
+  } catch (e) {
+    notice = e.code ? {page: 'reports', tone: 'error', code: e.code, title: 'Not saved', text: explain(e)}
+      : {page: 'reports', tone: 'error', code: 'unconfirmed', title: 'Not confirmed', text: 'The page could not confirm this change. The follow-ups below show what Tutorwell has now.'};
+  } finally { busy = false; }
+  render();
+}
+
+// ---- Centre policies and the student's standing.
+function policiesPage() {
+  const s = settings(), p = data.profile, li = t => el('li', {}, t);
+  return [pageHead('Centre policies', 'Tutorwell applies these rules when you book or cancel.'), el('div', {class: 'tw-policies'},
+    el('section', {class: 'tw-panel'}, el('h2', {}, 'Booking'), el('ul', {},
+      li(`Up to ${s.weekly_cap} appointments a week, Monday to Sunday, across math tutoring and the writing centre.`),
+      li('Book an open time that has not started.'), li('The writing centre needs a draft reference.'), li('The centre does not tutor take-home exam work.'))),
+    el('section', {class: 'tw-panel'}, el('h2', {}, 'Cancelling and missed sessions'), el('ul', {},
+      li(`Free cancellation until ${s.cancel_cutoff_hours} hours before the start. A later cancellation counts as a missed session.`),
+      li(`${s.no_show_limit} missed sessions within ${s.no_show_window_days} days pause new bookings for ${s.suspension_days} days. Booked sessions stay booked.`),
+      li('Only the centre records attendance. Until it does, a session that has started is waiting for attendance.'))),
+    el('section', {class: 'tw-panel', 'data-standing': ''}, el('h2', {}, `${p.display_name}’s standing`), el('ul', {},
+      li(`This week: ${p.this_week.count} of ${p.this_week.weekly_cap} appointments.`),
+      li(`Missed sessions in the last ${p.no_shows.window_days} days: ${p.no_shows.in_window} (limit ${p.no_shows.limit}).`),
+      li(p.suspension ? `New bookings are paused until ${at(p.suspension.until)}.` : 'Bookings are open.'))),
+    el('section', {class: 'tw-panel'}, el('h2', {}, 'Accommodations on file'), p.accommodations.length
+      ? el('ul', {}, p.accommodations.map(a => li(`${a.title}: ${a.consent_to_share ? 'the student agreed to share it with tutors' : 'not shared unless the student agrees'}.`)))
+      : el('p', {}, 'None on file.')))];
+}
+
+// ---- Drawing.
+function closeOpenWindow() { if (openBox) { openBox.dataset.silent = '1'; if (openBox.open) openBox.close(); openBox = null; } }
+function draw() {
+  if (notice && notice.page !== route.page && notice.page !== 'appointment') notice = null;
+  closeOpenWindow();
+  const page = {schedule: schedulePage, appointments: appointmentsPage, reports: reportsPage, policies: policiesPage}[route.page];
+  document.title = `${PAGES.find(([id]) => id === route.page)?.[1] || 'Not found'} · Tutorwell`;
+  const main = put(el('main', {class: 'tw-main', id: 'main', 'data-page': page ? route.page : 'missing'}),
+    page ? page() : [pageHead('Page not found', 'This address is not a Tutorwell page.'), el('p', {}, el('a', {href: '#/schedule'}, 'Open the schedule'))]);
+  document.querySelector('#app').replaceChildren(banner(), menu(), main);
+  if (route.page === 'schedule' && route.parts[1] === 'book') bookingWindow(route.parts[2]);
+  if (route.page === 'appointments' && route.parts[1]) appointmentWindow(route.parts[1], route.parts[2]);
+}
+function fail(error) {
+  closeOpenWindow();
+  document.querySelector('#app').replaceChildren(banner(), menu(),
+    el('main', {class: 'tw-main'}, el('div', {class: 'tw-fail', role: 'alert'}, el('p', {}, error.message), el('button', {type: 'button', class: 'tw-btn', onclick: () => render()}, 'Try again'))));
+}
+async function render() {
+  const mine = ++ticket;
+  route = parse();
+  setBusy(true);
+  try {
+    const next = await load();
+    if (mine !== ticket) return;
+    data = next;
+    draw();
+  } catch (e) {
+    if (mine === ticket) fail(e);
+  } finally {
+    // Tests and assistive tools can tell when the page for the current address is drawn.
+    if (mine === ticket) { document.querySelector('#app').dataset.route = location.hash; setBusy(false); }
+  }
+}
+
+(async () => {
+  try {
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) { ({csrf} = await request('/session', 'POST', {token})); history.replaceState(null, '', location.pathname + '#/schedule'); }
+    else ({csrf} = await request('/session'));
+  } catch (e) {
+    route = parse();
+    fail(e);
+    setBusy(false);
+    return;
+  }
+  window.addEventListener('hashchange', () => render());
+  render();
+})();
