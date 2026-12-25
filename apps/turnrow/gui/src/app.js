@@ -1430,8 +1430,10 @@ function takenDownText(l) {
   const was = ids => (ids.length === 1 ? ' was' : ' were'), is = ids => (ids.length === 1 ? ' is' : ' are');
   if (d.reason === 'claim_refund' || d.reason === 'claim_replacement') return 'Taken down: ' + seatsText(d.seat_ids) + was(d.seat_ids) + (d.reason === 'claim_refund' ? ' refunded' : ' replaced') + ' under your claim.';
   if (d.reason === 'purchase_refund') return 'Taken down: you refunded the purchase, so ' + seatsText(d.seat_ids) + is(d.seat_ids) + ' void.';
+  // The claim was open when the change came; the card stays after it is withdrawn, decided or closed, so it says how the
+  // seat stood then ("was in an open claim at the time"), never that it is in one now. A void seat stays void.
   const voids = d.seat_ids.filter(x => !d.claimed_seat_ids.includes(x));
-  const why = [d.claimed_seat_ids.length ? seatsText(d.claimed_seat_ids) + is(d.claimed_seat_ids) + ' in your open claim' : '', voids.length ? seatsText(voids) + is(voids) + ' void' : ''].filter(Boolean);
+  const why = [d.claimed_seat_ids.length ? seatsText(d.claimed_seat_ids) + was(d.claimed_seat_ids) + ' in an open claim at the time' : '', voids.length ? seatsText(voids) + is(voids) + ' void' : ''].filter(Boolean);
   return 'Taken down: the event was ' + (d.reason === 'event_postponed' ? 'postponed' : 'rescheduled to ' + when(d.new_starts_at)) + ' and ' + why.join(' and ') + '.';
 }
 // When the listing ends: the earlier of its own end and the show's listing cutoff (expires_effective_at), so an end

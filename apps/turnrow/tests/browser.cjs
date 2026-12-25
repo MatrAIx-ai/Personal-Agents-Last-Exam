@@ -1044,7 +1044,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     const pc = await host('browser-turnrow-postponed-claim');
     const phonePC = await open(pc, PHONE);
     await step(phonePC, 'Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them; list both. Infra moves the clock past the listing cutoff (Friday 18 December 15:00); file a claim on one seat. Infra postpones Ronja Räubertochter at 16:00, then cancels it at 17:00. At 390 px, open My listings.',
-      'The listing reads "Taken down" with one cause, "Taken down: the event was postponed and … is in your open claim."; the banner says only "Event cancelled."; the page fits the width. Over MCP the postponement took it down.', async () => {
+      'The listing reads "Taken down" with one cause, "Taken down: the event was postponed and … was in an open claim at the time."; the banner says only "Event cancelled."; the page fits the width. Over MCP the postponement took it down, and the cancellation closed the claim.', async () => {
       const offer = (await pc.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 50})).listings.find(l => !l.own);
       const bought = (await pc.write('turnrow.purchases.create', {listing_id: offer.listing_id, quantity: 2, max_total_cents: offer.for_quantity.total_cents})).purchase;
       await pc.world.apply({event_id: 'browser-pc-delivery', at: data('clock.json').initial_time, operation: 'purchase.deliver',
@@ -1060,13 +1060,69 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await card.scrollIntoViewIfNeeded();
       const shown = (await card.innerText()).replace(/\s+/g, ' '), banner = await card.locator('[data-card-banner]').innerText(), why = await card.locator('[data-taken-down]').innerText();
       const l = (await pc.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(x => x.listing_id === listed.listing_id);
+      const c = (await pc.agent.call('turnrow.claims.list', {})).claims.find(x => x.claim_id === claim.claim_id);
       const width = await phonePC.evaluate(() => document.documentElement.scrollWidth);
-      check('W7 a listing taken down by a postponement keeps that one cause on its card after the event is cancelled, and the banner says only that the event is cancelled; 390 px fits',
-        l.taken_down?.reason === 'event_postponed' && l.taken_down.claim_id === claim.claim_id && banner === 'Event cancelled.' && /^Taken down: the event was postponed and .+ is in your open claim\.$/.test(why)
-        && /Taken down/.test(shown) && !shown.includes('this listing is taken down') && width <= PHONE.width, {banner, why, width, taken_down: l.taken_down});
-      return shown + ' (MCP: taken_down ' + JSON.stringify(l.taken_down) + ')';
+      check('W7 a listing taken down by a postponement keeps that one cause on its card after the event is cancelled, saying the seat was in an open claim at the time (the cancellation closed it), and the banner says only that the event is cancelled; 390 px fits',
+        l.taken_down?.reason === 'event_postponed' && l.taken_down.claim_id === claim.claim_id && c.status === 'closed' && banner === 'Event cancelled.'
+        && why === 'Taken down: the event was postponed and ' + fanSeats([bought.seat_ids[0]]) + ' was in an open claim at the time.'
+        && /Taken down/.test(shown) && !shown.includes('this listing is taken down') && !/in your open claim/.test(shown) && width <= PHONE.width, {banner, why, width, claim: c.status, taken_down: l.taken_down});
+      return shown + ' (MCP: claim ' + c.status + ', taken_down ' + JSON.stringify(l.taken_down) + ')';
     });
     await phonePC.context().close();
+
+    // W7, a seat in an open claim and a reschedule, then the claim withdrawn: the listing the reschedule took down says
+    // how the seat stood then, in the same words while the claim is open and after it is withdrawn.
+    sequence('w7r', 'A listing taken down by a reschedule, then its claim withdrawn', null);
+    const rc = await host('browser-turnrow-rescheduled-claim');
+    const pageRC = await open(rc);
+    const NEW_START = '2026-12-20T18:00:00+01:00';
+    let rcListing, rcClaim, rcWhy;
+    await step(pageRC, 'Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them; list both. Infra moves the clock past the listing cutoff (Friday 18 December 15:00); file a claim on one seat. Infra reschedules Ronja Räubertochter to Sunday 20 December 18:00 at 16:00. Open My listings.',
+      'The listing reads "Taken down" and "Taken down: the event was rescheduled to Dec 20, 2026, 6:00 PM CET and … was in an open claim at the time."; the page fits the width. Over MCP the reschedule took it down, naming the claim, which is still open.', async () => {
+      const offer = (await rc.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 50})).listings.find(l => !l.own);
+      const bought = (await rc.write('turnrow.purchases.create', {listing_id: offer.listing_id, quantity: 2, max_total_cents: offer.for_quantity.total_cents})).purchase;
+      await rc.world.apply({event_id: 'browser-rc-delivery', at: data('clock.json').initial_time, operation: 'purchase.deliver',
+        payload: {purchase_ref: {buyer_account_id: data('seed.json').account_id, show_id: WP, listing_id: offer.listing_id}}});
+      const tickets = (await rc.agent.call('turnrow.wallet.list', {show_id: WP})).tickets.filter(t => t.purchase_id === bought.purchase_id);
+      rcListing = (await rc.write('turnrow.listings.create', {ticket_ids: tickets.map(t => t.ticket_id), price_per_ticket_cents: bought.price_per_ticket_cents, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+      await rc.world.advance('2026-12-18T15:00:00+01:00');
+      rcClaim = (await rc.write('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: [bought.seat_ids[0]], preferred_remedy: 'refund', note: 'The barcode does not scan.'})).claim;
+      await rc.world.apply({event_id: 'browser-rc-rescheduled', at: '2026-12-18T16:00:00+01:00', operation: 'show.change',
+        payload: {show_id: WP, change: 'rescheduled', new_starts_at: NEW_START, new_ends_at: '2026-12-20T19:45:00+01:00'}});
+      await tab(pageRC, 'listings');
+      const card = pageRC.locator('[data-listing="' + rcListing.listing_id + '"]');
+      await card.scrollIntoViewIfNeeded();
+      const shown = (await card.innerText()).replace(/\s+/g, ' ');
+      rcWhy = await card.locator('[data-taken-down]').innerText();
+      const l = (await rc.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(x => x.listing_id === rcListing.listing_id);
+      const c = (await rc.agent.call('turnrow.claims.list', {})).claims.find(x => x.claim_id === rcClaim.claim_id);
+      const width = await pageRC.evaluate(() => document.documentElement.scrollWidth);
+      check('W7 a listing taken down by a reschedule while a seat was in an open claim says so in plain words, with the new time; 1360 px fits',
+        l.taken_down?.reason === 'event_rescheduled' && l.taken_down.claim_id === rcClaim.claim_id && l.taken_down.new_starts_at === NEW_START && c.status === 'open'
+        && rcWhy === 'Taken down: the event was rescheduled to ' + shownTime(NEW_START) + ' and ' + fanSeats([bought.seat_ids[0]]) + ' was in an open claim at the time.'
+        && /Taken down/.test(shown) && !/in your open claim/.test(shown) && width <= DESKTOP.width, {why: rcWhy, width, claim: c.status, taken_down: l.taken_down});
+      return shown + ' (MCP: claim ' + c.status + ', taken_down ' + JSON.stringify(l.taken_down) + ')';
+    });
+    const phoneRC = await open(rc, PHONE);
+    await step(phoneRC, 'At 390 px, open Claims, click "Withdraw claim" on that claim, then "Withdraw"; then open My listings.',
+      'The claim is withdrawn. The listing still reads "Taken down" with the same words, that the seat was in an open claim at the time; it never says the seat is in an open claim; the page fits the width. Over MCP the claim reads withdrawn and taken_down still names it.', async () => {
+      await tab(phoneRC, 'claims');
+      await phoneRC.click('[data-claim="' + rcClaim.claim_id + '"] [data-action=withdraw]'); await dialog(phoneRC);
+      await write(phoneRC, 'dialog [data-action=dialog-confirm]', 'Claim withdrawn.');
+      await tab(phoneRC, 'listings');
+      const card = phoneRC.locator('[data-listing="' + rcListing.listing_id + '"]');
+      await card.scrollIntoViewIfNeeded();
+      const shown = (await card.innerText()).replace(/\s+/g, ' '), why = await card.locator('[data-taken-down]').innerText();
+      const l = (await rc.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(x => x.listing_id === rcListing.listing_id);
+      const c = (await rc.agent.call('turnrow.claims.list', {})).claims.find(x => x.claim_id === rcClaim.claim_id);
+      const width = await phoneRC.evaluate(() => document.documentElement.scrollWidth);
+      check('W7 after the claim is withdrawn, the listing the reschedule took down keeps the same words: the seat was in an open claim at the time, never that it is in one; 390 px fits',
+        c.status === 'withdrawn' && l.taken_down?.reason === 'event_rescheduled' && l.taken_down.claim_id === rcClaim.claim_id && why === rcWhy
+        && /Taken down/.test(shown) && !/in your open claim/.test(shown) && width <= PHONE.width, {why, before: rcWhy, width, claim: c.status, taken_down: l.taken_down});
+      return shown + ' (MCP: claim ' + c.status + ', taken_down ' + JSON.stringify(l.taken_down) + ')';
+    });
+    await phoneRC.context().close();
+    await pageRC.context().close();
 
     // S4. Read-only (scenario) run.
     sequence('s4', 'Read-only account (scenario profile)', null);
