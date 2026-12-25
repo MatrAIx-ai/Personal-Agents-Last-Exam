@@ -862,6 +862,7 @@ const state = {
   loans: [],
   fines: [],
   rooms: [],
+  allRoomsUnfiltered: [],
   bookings: [],
   notice: '',
   noticeError: false,
@@ -896,6 +897,11 @@ function labelOf(token) {
 
 function branchName(id) {
   return BRANCH_NAMES[id] || labelOf(id);
+}
+
+function roomName(id) {
+  const r = state.allRoomsUnfiltered.find((x) => x.id === id) || state.rooms.find((x) => x.id === id);
+  return (r && r.name) || id;
 }
 
 function cardName(id) {
@@ -1048,8 +1054,11 @@ function formatGuiError(res) {
   if (tag === 'DUPLICATE_HOLD' || /already has an active hold/i.test(msg)) {
     return 'This library card already has an active hold on this title.';
   }
-  if (tag === 'HOLD_LIMIT_REACHED' || /hold limit/i.test(msg)) {
-    return 'This library card has reached its maximum number of active holds.';
+  if (tag === 'HOLD_LIMIT_REACHED' || /hold limit|maximum of \d+ active holds|active holds/i.test(msg)) {
+    const m = msg.match(/maximum of (\d+) active holds/i);
+    return m
+      ? `This library card has reached its maximum of ${m[1]} active holds.`
+      : 'This library card has reached its maximum number of active holds.';
   }
   if (tag === 'RENEWAL_BLOCKED_BY_HOLD' || /waiting patron/i.test(msg)) {
     return 'This item cannot be renewed because another patron is waiting in the hold queue.';
@@ -1187,7 +1196,7 @@ async function refreshAll() {
   if (state.roomBranchFilter) roomArgs.branch_id = state.roomBranchFilter;
   if (state.roomKindFilter) roomArgs.kind = state.roomKindFilter;
 
-  const [allCat, queryOnlyCat, cat, cards, holds, loans, fines, rooms, bookings] = await Promise.all([
+  const [allCat, queryOnlyCat, cat, cards, holds, loans, fines, allRooms, rooms, bookings] = await Promise.all([
     apiCall('shelfmark-library.catalog.search', {}),
     state.query.trim()
       ? apiCall('shelfmark-library.catalog.search', { query: state.query.trim() })
@@ -1197,6 +1206,7 @@ async function refreshAll() {
     apiCall('shelfmark-library.hold.list', {}),
     apiCall('shelfmark-library.loan.list', {}),
     apiCall('shelfmark-library.fine.list', {}),
+    apiCall('shelfmark-library.room.search', {}),
     apiCall('shelfmark-library.room.search', roomArgs),
     apiCall('shelfmark-library.room.list_bookings', {}),
   ]);
@@ -1210,6 +1220,7 @@ async function refreshAll() {
   state.holds = holds.holds || holds.items || [];
   state.loans = loans.loans || loans.items || [];
   state.fines = fines.fines || fines.items || [];
+  state.allRoomsUnfiltered = allRooms.rooms || allRooms.items || [];
   state.rooms = rooms.rooms || rooms.items || [];
   state.bookings = bookings.bookings || bookings.items || [];
 
@@ -2096,7 +2107,7 @@ function renderRoomsView() {
               el('strong', {}, cardName(b.card_id)),
               el('time', {}, formatDate(b.start_at))
             ),
-            el('span', { class: 'record-title' }, (state.rooms.find((r) => r.id === b.room_id) || {}).name || b.room_id),
+            el('span', { class: 'record-title' }, roomName(b.room_id)),
             el('span', { class: 'record-subtitle' }, `${formatTimeShort(b.start_at)}–${formatTimeShort(b.end_at)} · ${branchName(b.branch_id)}`),
             el('div', { class: 'row-bottom' }, el('span', { class: 'tag' }, 'Upcoming'), el('span', { class: 'tag' }, b.confirmation_code))
           )
@@ -2116,7 +2127,7 @@ function renderRoomsView() {
                     el('strong', {}, cardName(b.card_id)),
                     el('time', {}, formatDate(b.start_at))
                   ),
-                  el('span', { class: 'record-title' }, (state.rooms.find((r) => r.id === b.room_id) || {}).name || b.room_id),
+                  el('span', { class: 'record-title' }, roomName(b.room_id)),
                   el('div', { class: 'row-bottom' },
                     el('span', { class: 'tag' }, b.status === 'confirmed' ? 'Completed' : labelOf(b.status))
                   )
@@ -2142,7 +2153,7 @@ function renderRoomsView() {
         ),
         el('article', {},
           el('span', { class: 'kicker' }, `Confirmation ${selected.confirmation_code}`),
-          el('h2', {}, (state.rooms.find((r) => r.id === selected.room_id) || {}).name || selected.room_id),
+          el('h2', {}, roomName(selected.room_id)),
           el('div', { class: 'tags' },
             el('span', { class: 'tag' }, isUpcoming ? 'Confirmed' : (selected.status === 'confirmed' ? 'Completed' : labelOf(selected.status))),
             el('span', { class: 'tag' }, branchName(selected.branch_id))
@@ -2246,11 +2257,12 @@ function renderRoomsView() {
           }, '—')
         );
       }
-      const isBooked = dayBkgs.some((b) => Date.parse(b.start_at) < eMs && Date.parse(b.end_at) > sMs);
+      const isSquareBooked = dayBkgs.some((b) => Date.parse(b.start_at) < eMs && Date.parse(b.end_at) > sMs);
       const closeMin = branchWin.closeMin;
       const bookStart = r.kind === 'museum_pass' ? Math.max(branchWin.openMin, sMin < 13 * 60 ? 9 * 60 : 13 * 60) : sMin;
       const bookEnd = r.kind === 'museum_pass' ? Math.min(closeMin, sMin < 13 * 60 ? 13 * 60 : 17 * 60) : Math.min(sMin + 120, closeMin);
       const bookStartMs = Date.parse(bostonIso(state.roomDate, Math.floor(bookStart / 60), bookStart % 60));
+      const bookEndMs = Date.parse(bostonIso(state.roomDate, Math.floor(bookEnd / 60), bookEnd % 60));
       const isPast = sMs < nowMs || bookStartMs < nowMs;
       if (isPast) {
         return el('td', {},
@@ -2263,17 +2275,29 @@ function renderRoomsView() {
           }, '—')
         );
       }
+      const isBlockUnavailable = r.kind === 'museum_pass'
+        ? (bookEnd <= bookStart
+          || dayBkgs.some((b) => Date.parse(b.start_at) < bookEndMs && Date.parse(b.end_at) > bookStartMs)
+          || (Number.isFinite(closureUntilMs) && bookStartMs < closureUntilMs))
+        : isSquareBooked;
+      const isUnavailable = isSquareBooked || isBlockUnavailable;
+      const statusTitle = isSquareBooked
+        ? 'Booked'
+        : (isBlockUnavailable ? 'Unavailable — pass block already booked' : 'Available — click to reserve');
+      const statusAria = isSquareBooked
+        ? 'Booked'
+        : (isBlockUnavailable ? 'Unavailable' : 'Available');
       return el('td', {},
         el('button', {
           type: 'button',
-          class: isBooked ? 'sm-slot-cell sm-slot-booked' : 'sm-slot-cell sm-slot-avail',
-          disabled: isBooked,
-          title: `${r.name} · ${fullLbl} (${isBooked ? 'Booked' : 'Available — click to reserve'})`,
-          'aria-label': `${r.name} ${fullLbl} ${isBooked ? 'Booked' : 'Available'}`,
+          class: isUnavailable ? 'sm-slot-cell sm-slot-booked' : 'sm-slot-cell sm-slot-avail',
+          disabled: isUnavailable,
+          title: `${r.name} · ${fullLbl} (${statusTitle})`,
+          'aria-label': `${r.name} ${fullLbl} ${statusAria}`,
           'data-record-id': r.id,
           'data-slot-hour': String(sh),
           onClick: () => openBookSlotDialog(r, state.roomDate, bookStart, bookEnd, dayBkgs, closeMin),
-        }, isBooked ? '×' : '')
+        }, isSquareBooked ? '×' : (isBlockUnavailable ? '—' : ''))
       );
     });
     const closureNote = rowHasClosure
