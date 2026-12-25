@@ -319,9 +319,31 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Empty lists, an empty shopping view and no exchanges each say so', loaded.status === 'ready' && emptyList === 'Nothing on this list yet.' && /No exchanges\./.test(await blank.textContent('.detail')));
     await blank.screenshot({path: path.join(out, 'w4-04-empty-exchanges.png')}); shots.push({file: 'w4-04-empty-exchanges.png', what: 'W4, empty: no exchanges yet', revision: 0});
 
+    // Edit exchange sends only what changed: a fourth exclusion and a join-by time with seconds survive an edit of the budget alone.
+    const agentX = new Client(APP, 'agent', host.run, stateDir, 'ribbonwell-web-agent', {registry}); await agentX.initialize(); globalThis.__agentX = agentX;
+    let kx = 0; const writeX = async (name, args) => agentX.call(APP + '.' + name, {...args, expected_version: (await snapshot()).version, request_id: 'web-edit-' + (++kx)});
+    const pairsX = [['mem-priya', 'mem-tomas'], ['mem-leela', 'mem-arun'], ['mem-kamala', 'mem-dev'], ['mem-meera', 'mem-ravi']];
+    const fourX = (await writeX('exchanges.create', {id: 'grp-family', exchange: {name: 'Four exclusions', budget_cents: 2500, join_by: '2026-12-01T23:59:59-05:00', exchange_date: '2026-12-20T18:00:00-05:00', exclusions: pairsX}})).id;
+    const storedX = async id => (await data()).exchanges.find(x => x.exchange_id === id);
+    await page.goto(host.accessUrl); await settle(); await page.evaluate(h => { location.hash = h; }, '#/exchanges/' + fourX); await page.waitForSelector('.detail [data-exchange-id="' + fourX + '"]'); await settle();
+    await page.click('.detail [data-action="exchanges.update"]'); await formOpen();
+    check('Edit exchange shows every stored exclusion and one empty row to add another', await page.locator('dialog select[name^=a]').count() === 5 && await page.inputValue('dialog [name=a3]') === 'mem-meera' && await page.inputValue('dialog [name=b3]') === 'mem-ravi');
+    await page.click('dialog button[type=submit]'); await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.length > 0);
+    check('Saving an unchanged exchange is refused by the form, and nothing is written', await page.textContent('dialog [role=alert]') === 'Nothing was changed.' && (await storedX(fourX)).budget_cents === 2500);
+    await page.fill('dialog [name=budget]', '30'); await save();
+    let afterX = await storedX(fourX);
+    check('Changing only the budget keeps all four exclusions and the join-by time to the second', afterX.budget_cents === 3000 && JSON.stringify(afterX.exclusions) === JSON.stringify(pairsX.map(p => [...p].sort())) && afterX.join_by === '2026-12-01T23:59:59-05:00' && afterX.exchange_date === '2026-12-20T18:00:00-05:00');
+    check('The edit wrote only the budget', (await data()).activity.at(-1).replaced && Object.keys((await data()).activity.at(-1).replaced).join() === 'budget_cents');
+    await infra.call('env.advance_time', {expected_version: (await snapshot()).version, virtual_now: '2026-12-02T09:00:00-05:00', request_id: 'web-edit-clock'});
+    await page.click('#refresh'); await settle(); await page.waitForSelector('.detail [data-action="exchanges.update"]');
+    await page.click('.detail [data-action="exchanges.update"]'); await formOpen(); await page.fill('dialog [name=budget]', '35'); await save();
+    afterX = await storedX(fourX);
+    check('After joining closes, an edit of the budget alone saves although the join-by time has seconds', afterX.budget_cents === 3500 && afterX.join_by === '2026-12-01T23:59:59-05:00' && afterX.exclusions.length === 4);
+    await agentX.close();
+
     const meta = {app: APP, browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow one)', account: 'ribbonwell-priya (synthetic, fixtures/minimal.json)', shots};
     if (evidence) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(meta, null, 2) + '\n');
     console.log(JSON.stringify({app: APP, node: process.version, browser: 'Chromium ' + browser.version(), passed: true, screenshots: shots.length, checks}, null, 2));
   } catch (e) { console.error(JSON.stringify({app: APP, passed: false, completed: checks.length, last: checks.at(-1), error: e.message.slice(0, 700)}, null, 2)); process.exitCode = 1; }
-  finally { await browser.close(); await infra?.close(); await host?.close(); await readOnly?.close(); await empty?.close(); fs.rmSync(stateDir, {recursive: true, force: true}); }
+  finally { await browser.close(); await infra?.close(); await host?.close(); await readOnly?.close(); await empty?.close(); await globalThis.__agentX?.close(); fs.rmSync(stateDir, {recursive: true, force: true}); }
 })();
