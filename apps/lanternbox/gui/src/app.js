@@ -152,9 +152,16 @@ const poster = (t, current) => link('title/' + t.title_id, {class: 'record lb-ca
 function rail(name, cards, kind = '') {
   const strip = el('div', {class: 'lb-strip'}, cards);
   const move = by => strip.scrollBy({left: by * 820, behavior: 'smooth'});
-  return el('section', {class: 'lb-rail ' + kind}, el('h2', {}, name), el('div', {class: 'lb-strip-frame'}, strip,
-    cards.length > (kind ? 2 : 4) ? el('button', {type: 'button', class: 'lb-arrow left', 'aria-label': 'Earlier in ' + name, onclick: () => move(-1)}, icon('left')) : null,
-    cards.length > (kind ? 2 : 4) ? el('button', {type: 'button', class: 'lb-arrow', 'aria-label': 'More in ' + name, onclick: () => move(1)}, icon('right')) : null));
+  const arrows = cards.length > (kind ? 2 : 4);
+  const back = arrows ? el('button', {type: 'button', class: 'lb-arrow left', 'aria-label': 'Earlier in ' + name, hidden: true, onclick: () => move(-1)}, icon('left')) : null;
+  const next = arrows ? el('button', {type: 'button', class: 'lb-arrow', 'aria-label': 'More in ' + name, onclick: () => move(1)}, icon('right')) : null;
+  // An arrow shows only where there is more to see: none on the left at the start of the row, none on the right at its end.
+  if (arrows) {
+    const sync = () => { back.hidden = strip.scrollLeft <= 1; next.hidden = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1; };
+    strip.addEventListener('scroll', sync, {passive: true});
+    if (typeof ResizeObserver === 'function') new ResizeObserver(sync).observe(strip);
+  }
+  return el('section', {class: 'lb-rail ' + kind}, el('h2', {}, name), el('div', {class: 'lb-strip-frame'}, strip, back, next));
 }
 async function catalog(profiles) {
   const viewer = profiles.find(p => p.profile_id === state.as) || null;
