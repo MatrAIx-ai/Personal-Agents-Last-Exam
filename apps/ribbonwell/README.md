@@ -103,6 +103,12 @@ Implementation review, as handled:
 3. **Reproducing at the head.** The minimum runtime revision is stated under Run it.
 4. **Shops.** Each item's shop is drawn from the shops of its kind (`KIND` and `SHOPS` in the generator); a test named the four pairs the reviewer found. Replaced in the third review: the shop is now the real retailer of the product.
 
+Re-review of 25 December, as handled (page only; no tool, rule or record changed):
+
+1. **Exclusions kept on edit.** Edit exchange shows one row per stored exclusion and one empty row to add another (at least three rows, at most the 45 the tools allow), so a fourth and later exclusion is shown and kept.
+2. **Only what changed is sent.** Edit exchange sends `exchanges.update` with only the fields that changed. An untouched join-by or exchange date is left out, so it keeps its seconds and an edit after joining closes is not refused for it. Exclusions are sent only when the set of pairs changed. Saving with nothing changed is refused in the form ("Nothing was changed.") and writes nothing.
+3. **Checks.** Browser 82 checks (five new: all four exclusions are shown with a row to add one; an unchanged save is refused; a budget-only edit keeps all four exclusions and the join-by time to the second, and writes only the budget; after the clock passes a join-by time with seconds, a budget-only edit saves). With the old page the first new check fails. Business tests 26. The page layout and screenshots did not change.
+
 Re-review of 21 December, as handled:
 
 1. **A held claim on a removed item cannot grow.** `claims.update` refuses a quantity above the current one on an item taken off its list with `removed_item` ("… you cannot claim more of it. You can keep or lower your 2."), as `claims.reserve` refuses any reservation of it. Keeping or lowering the quantity still works. In My shopping, the Edit form for such a claim accepts 1 up to the current quantity and says why.
