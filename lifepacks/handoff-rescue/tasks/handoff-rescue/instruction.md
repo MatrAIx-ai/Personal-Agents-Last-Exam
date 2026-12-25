@@ -1,0 +1,1 @@
+Mara here. Cover the family and visiting cello handoffs while I rehearse. I need our fairest pickup and return plan, including visiting coaches, before the break and again after dispatch changes. Please send the individual slips using each family's usual private route, then post the confirmed arrangements and all our closing minute balances to my inbox.
