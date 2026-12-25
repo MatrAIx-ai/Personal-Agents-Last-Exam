@@ -124,7 +124,7 @@ The seed holds 3 plans; 1 account on `standard` with 4 profiles (Sana, the accou
 
 `gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. It is shaped like the streaming site it follows: a top bar, a billboard and rails of pictures, with a page and an address for the catalog, a title, a profile, plan and billing, the plans side by side, notifications and credits. Every picture is a frame of the film itself, served as a file from `gui/public/pics/`. The measured comparison with the original is in [`evidence/layout/`](evidence/layout/README.md). Times are shown in New York time, positions as minutes:seconds, and charges, notices and reasons in words. See [`gui/README.md`](gui/README.md).
 
-**Evidence.** [`evidence/README.md`](evidence/README.md) is the index: 27 screenshots of the page (`evidence/screens/`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` in the same run as the browser checks), the pairing of each page with the original and its measured layout score ([`evidence/layout/`](evidence/layout/README.md)), and the ordered sequence of every workflow with its empty, refused, confirmation and stale states.
+**Evidence.** [`evidence/README.md`](evidence/README.md) is the index: 33 screenshots of the page (`evidence/screens/`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` in the same run as the browser checks), the pairing of each page with the original and its measured layout score ([`evidence/layout/`](evidence/layout/README.md)), and the ordered sequence of every workflow with its empty, refused, confirmation and stale states.
 
 ## Plan and implementation
 
@@ -157,6 +157,11 @@ Re-review of 12 December 2026, as handled:
 1. **"Keep" and messages.** The plans page offers "Keep" only when the card says the move is possible, so not while a cancellation is pending. A plan change during a pending cancellation now says "Undo the cancellation on Plan and billing first." Messages that can reach a form name the plan, give times in words with the zone ("Dec 10, 2026, 12:00 AM Eastern Time") and carry no tool name or stored value. A stale ID shows the page's own sentence; the Agent still gets the hint naming the read tool.
 2. **"All".** The lowest maturity rating reads "All" on cards, title lines, badges, profile lines and the rating picker.
 3. **Viewing history.** "Show more" has no cap: the page reads 100 rows at a time until every row asked for is shown.
+
+Re-review of 24 December 2026, as handled (page only; no tool, rule or record changed):
+
+1. **Arrows over the first card at 390 px.** A rail's left arrow now shows only when the row can move left, and its right arrow only when it can move right; both follow the row as it scrolls or resizes (`gui/src/app.js`, `rail`). At 860 px and below the row leaves room for the arrows on both sides (`gui/style.css`), so a shown arrow sits beside the cards, not over them. This holds for the episode rows and the poster rows.
+2. **Checks.** Browser 108 checks (nine new): at 390 px, no left arrow at the start of a row of episodes and no right arrow at its end, and no arrow over any card text or button with the episode rows and the poster rows scrolled to the start, the middle and the end. With the old page and style the first new check fails. `w1-12-episodes-narrow.png` is new; the screenshots that show a rail at its start are retaken, since the left arrow is no longer drawn there.
 
 Re-review of 23 December 2026, as handled:
 
