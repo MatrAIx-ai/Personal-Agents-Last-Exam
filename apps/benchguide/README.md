@@ -44,7 +44,7 @@ Customer-facing UI pages render concise product-guide labels (`Published test`, 
 
 1. **Deterministic weighted scoring (`benchguide.catalog.search`, `benchguide.compare.matrix`):** Computes `weighted_score = round2((m.noise_score * w.noise_score + m.performance_score * w.performance_score + m.reliability_score * w.reliability_score + m.value_score * w.value_score) / sum(w))` strictly from structured metrics (never hidden visual cues), breaking ties by lexicographical ascending `product_id`.
 2. **Immutable versioned revisions (`benchguide.review.revise`):** Appends dated revisions while preserving prior `revisions[]` entries, updates `pick_status`, `updated_at`, optional `metric_updates`, and optional `add_asset_id` (keeping `review.get` `asset_ids`/`resource_uris` and `plugin.assetReferences` in sync), and rejects unknown `product_id`, duplicate `revision_id`, unknown metric fields, or backwards timestamps atomically as `invalid_event`.
-3. **Atomic user-state writes & idempotency:** `profile.set_weights` normalizes positive weight vectors and rejects zero-sum vectors with zero state mutation; `shortlist.save` is idempotent on `product_id`; `shortlist.dismiss` removes the SKU from `shortlist` if present and records the dismissal reason.
+3. **Atomic user-state writes & idempotency:** `profile.set_weights` normalizes positive weight vectors and rejects zero-sum vectors with zero state mutation; `shortlist.save` is idempotent on `product_id` and takes the SKU off the dismissed list if present; `shortlist.dismiss` removes the SKU from `shortlist` if present and records the dismissal reason. A product is therefore never in both lists. Notes and reasons are stored without surrounding spaces, and a reason of only spaces is rejected as `invalid_arguments`.
 
 ## Local Setup & Verification
 
@@ -83,6 +83,8 @@ node apps/benchguide/service.cjs --role agent --run demo
 | `benchguide.review.revise` `add_asset_id` URI/ref sync & `benchguide.catalog.publish` duplicate rejection | `tests/business.test.cjs` test 5 |
 | Example 3: `multipoint_bluetooth` filter, idempotent `shortlist.save`, `shortlist.dismiss` removal & `exclude_dismissed` | `tests/business.test.cjs` test 6 |
 | `profile.set_weights` normalization & zero-sum atomic rejection | `tests/business.test.cjs` test 7 |
+| A product is never both shortlisted and dismissed; blank reasons, notes and required features | `tests/business.test.cjs` tests 12 & 13 |
+| Review revision and catalog publication as shown on the pages, household limits, search, filters, stale dialogs | `scripts/gui-clickthrough.cjs` (needs Chrome; result in `evidence/gui-clickthrough.json`) |
 | 2nd household weight-profile seed (`seed-value.json`) & evaluation visual-cues manifest (`visual-cues.eval.json`) | `tests/business.test.cjs` tests 8 & 9 |
 | Core MCP `resources/list` + `resources/read`, `env.load_seed`, `env.apply_event`, `env.advance_time`, `env.reset`, idempotency | `npm run app:verify` |
 

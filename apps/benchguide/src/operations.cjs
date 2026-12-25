@@ -88,7 +88,10 @@ function handleTool(ctx, data, name, args) {
         value_score: Math.round((w.value_score / sum) * 10000) / 10000,
       };
     }
-    if (args.constraints) data.profile.constraints = copy(args.constraints);
+    if (args.constraints) {
+      const features = args.constraints.required_features.map(f => f.trim()).filter(Boolean);
+      data.profile.constraints = { ...copy(args.constraints), required_features: [...new Set(features)] };
+    }
     data.profile.updated_at = ctx.virtual_now;
     log(ctx, 'benchguide.profile.set_weights', { updated: true });
     return { data, result: { profile: copy(data.profile) } };
@@ -100,11 +103,14 @@ function handleTool(ctx, data, name, args) {
 
   if (name === 'benchguide.shortlist.save') {
     findProduct(data, args.product_id);
+    const note = args.note?.trim();
+    // A product is either a candidate or dismissed, never both.
+    data.dismissed = data.dismissed.filter(d => d.product_id !== args.product_id);
     const existing = data.shortlist.find(s => s.product_id === args.product_id);
     if (existing) {
-      if (args.note !== undefined) existing.note = args.note;
+      if (note !== undefined) existing.note = note;
     } else {
-      data.shortlist.push({ product_id: args.product_id, saved_at: ctx.virtual_now, note: args.note || '' });
+      data.shortlist.push({ product_id: args.product_id, saved_at: ctx.virtual_now, note: note || '' });
     }
     log(ctx, 'benchguide.shortlist.save', { product_id: args.product_id });
     return { data, result: { product_id: args.product_id, shortlist_count: data.shortlist.length } };
@@ -118,10 +124,12 @@ function handleTool(ctx, data, name, args) {
 
   if (name === 'benchguide.shortlist.dismiss') {
     findProduct(data, args.product_id);
+    const reason = args.reason.trim();
+    if (!reason) fail('invalid_arguments', 'Write a reason for dismissing this product.');
     const sIdx = data.shortlist.findIndex(s => s.product_id === args.product_id);
     if (sIdx >= 0) data.shortlist.splice(sIdx, 1);
     const dIdx = data.dismissed.findIndex(d => d.product_id === args.product_id);
-    const entry = { product_id: args.product_id, dismissed_at: ctx.virtual_now, reason: args.reason };
+    const entry = { product_id: args.product_id, dismissed_at: ctx.virtual_now, reason };
     if (dIdx >= 0) data.dismissed[dIdx] = entry;
     else data.dismissed.push(entry);
     log(ctx, 'benchguide.shortlist.dismiss', { product_id: args.product_id });

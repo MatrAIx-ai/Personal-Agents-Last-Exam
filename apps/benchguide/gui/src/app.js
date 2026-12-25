@@ -1,4 +1,4 @@
-import { el, date, time, download } from '/shared/client.js';
+import { el, download } from '/shared/client.js';
 
 // BenchGuide interactive multi-page web controller (RTINGS-inspired layout).
 // All business state comes strictly through the fixed Agent MCP bridge (/api/tools, /api/call).
@@ -41,7 +41,13 @@ const PICK_LABELS = {
 const featureLabel = f => String(f || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 const revLabel = id => String(id || '').replace(/^rev_?/i, 'Rev ').replace(/_/g, ' ');
 const pct = v => Math.round(Number(v || 0) * 100) + '%';
-const fmtPrice = p => '$' + Number(p || 0).toFixed(0);
+// Dates are shown in the household's own time zone, with the year, whatever zone the browser is in.
+const ACCOUNT_ZONE = 'America/Los_Angeles';
+const date = v => new Intl.DateTimeFormat('en-US', { timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(v));
+const time = v => new Intl.DateTimeFormat('en-US', { timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(v));
+// Turns what a person types ("HEPA H13") into the stored form of a feature.
+const featureTag = text => String(text || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+const fmtPrice = p => '$' + Number(p || 0).toFixed(Number.isInteger(Number(p || 0)) ? 0 : 2);
 const fmtNoise = db => (db === null || db === undefined || Number(db) <= 0 ? 'Not available' : Number(db) + ' dBA');
 const scoreClass = n => (Number(n) >= 8.0 ? 'score-high' : Number(n) >= 6.5 ? 'score-mid' : 'score-low');
 const scorePill = (n, decimals = 1) => el('span', { class: 'score-pill ' + scoreClass(n) }, Number(n || 0).toFixed(decimals));
@@ -72,6 +78,57 @@ function findMeasurement(prod, matcher) {
 
 function hasPublishedAcousticTest(prod) {
   return (prod?.measurements || []).some(m => m.source_type === 'published_measurement' && /noise/i.test(String(m.metric || '')));
+}
+
+// The current high-mode noise figure and where it comes from. A review update can change the
+// figure after a test was sourced; the older sourced value is then kept as "earlier".
+function highNoise(prod) {
+  const db = Number(prod?.metrics?.measured_noise_db_high) || 0;
+  const m = findMeasurement(prod, /noise.*high/i);
+  const sourced = m && m.source_type !== 'not_available' ? parseFloat(m.value) : null;
+  const changed = db > 0 && Boolean(m) && sourced !== db;
+  return {
+    db: db > 0 ? db : null,
+    measurement: m || null,
+    changed,
+    earlier: changed && sourced !== null ? m : null,
+    published: db > 0 && !changed && m?.source_type === 'published_measurement',
+  };
+}
+
+const chartOrder = (i, n) => 'Chart ' + (i + 1) + ' of ' + n + (i === n - 1 ? ' (latest)' : '');
+
+// What the last review update said, for products whose review has been updated.
+function latestUpdate(prod) {
+  const revs = prod?.revisions || [];
+  if (revs.length < 2) return null;
+  const last = revs[revs.length - 1], before = revs[revs.length - 2];
+  const label = s => PICK_LABELS[s] || s;
+  return {
+    text: (last.pick_status !== before.pick_status ? 'changed from ' + label(before.pick_status) + ' to ' + label(last.pick_status) + '. ' : '') + last.summary,
+    downgraded: last.pick_status === 'downgraded',
+  };
+}
+
+function updateNote(prod, lead) {
+  const u = latestUpdate(prod);
+  return u ? el('p', { class: 'review-update' + (u.downgraded ? ' downgraded' : '') }, el('strong', {}, lead + ' (' + date(prod.updated_at) + '): '), u.text) : null;
+}
+
+// How a product stands against the household's hard limits. `broken` rules it out; `unknown` could not be checked.
+function limitCheck(prod, constraints) {
+  const c = constraints || {}, broken = [], unknown = [];
+  const db = Number(prod.metrics?.measured_noise_db_high) || 0;
+  if (c.max_noise_db_high !== null && c.max_noise_db_high !== undefined) {
+    if (db > c.max_noise_db_high) broken.push(fmtNoise(db) + ' is over your ' + c.max_noise_db_high + ' dB noise ceiling');
+    else if (db <= 0) unknown.push('no high-mode noise reading to check against your ' + c.max_noise_db_high + ' dB noise ceiling');
+  }
+  if (c.max_price_usd !== null && c.max_price_usd !== undefined && prod.price_usd > c.max_price_usd) {
+    broken.push(fmtPrice(prod.price_usd) + ' is over your ' + fmtPrice(c.max_price_usd) + ' price cap');
+  }
+  const missing = (c.required_features || []).filter(f => !(prod.features || []).includes(featureTag(f)) && !(prod.features || []).includes(f));
+  if (missing.length) broken.push('missing ' + missing.map(featureLabel).join(', '));
+  return { broken, unknown };
 }
 
 function photoAssetIdOf(prod) {
@@ -218,6 +275,7 @@ async function startBenchGuide() {
   let route = parseRoute();
   let renderTicket = 0;
   let busy = false;
+  let searchTimer = null;
   const chartCache = new Map(); // `${productId}:${assetId}` -> { url, bytes, mime, filename }
 
   const hasTool = name => tools.some(t => t.name === name);
@@ -379,6 +437,7 @@ async function startBenchGuide() {
   }
 
   function navigate(url, { replace = false } = {}) {
+    clearTimeout(searchTimer);
     if (replace) history.replaceState(null, '', url);
     else if (location.pathname + location.search !== url) history.pushState(null, '', url);
     route = parseRoute();
@@ -479,7 +538,9 @@ async function startBenchGuide() {
       navLink('Shortlist (' + shortlist.length + ')', '/shortlist', route.view === 'shortlist')
     );
 
-    topControlsEl.replaceChildren(searchInput);
+    // The search box stays in the page: taking it out while someone types would lose the cursor.
+    if (searchInput.parentNode !== topControlsEl) topControlsEl.prepend(searchInput);
+    for (const old of [...topControlsEl.children]) if (old !== searchInput) old.remove();
     if (hasTool(TOOLS.profileSet)) {
       topControlsEl.append(
         el('button', { type: 'button', class: 'btn btn-primary', onclick: () => openWeightsDialog() }, 'Priority weights')
@@ -552,11 +613,19 @@ async function startBenchGuide() {
     if (route.require_feature) args.require_feature = route.require_feature;
     if (route.exclude_dismissed) args.exclude_dismissed = true;
 
-    const res = await call(TOOLS.search, args);
+    let res;
+    try {
+      res = await call(TOOLS.search, args);
+    } catch (err) {
+      if (ticket !== renderTicket) return;
+      if (err.code !== 'invalid_arguments') throw err;
+      renderMessageView({ title: 'These filters cannot be used', text: 'A category, sort order, status or limit in this address is not valid. Go back to the full list and choose the filters there.' });
+      return;
+    }
     if (ticket !== renderTicket) return;
     version = res.version;
     visibleProducts = res.items || [];
-    searchInput.value = route.q || '';
+    if (document.activeElement !== searchInput) searchInput.value = route.q || '';
 
     const catEntry = CATEGORIES.find(c => c[0] === route.category) || CATEGORIES[0];
     const headingTitle = route.category && route.category !== 'all'
@@ -659,6 +728,8 @@ async function startBenchGuide() {
       const statusCell = el('div', {}, pickChip(p.pick_status));
       if (isShort) statusCell.append(' ', el('span', { class: 'chip chip-shortlist' }, 'Shortlisted'));
       if (isDism) statusCell.append(' ', el('span', { class: 'chip chip-dismissed' }, 'Dismissed'));
+      const limits = limitCheck(p, profile?.constraints);
+      if (limits.broken.length) statusCell.append(' ', el('span', { class: 'chip chip-limit', title: limits.broken.join('; ') }, 'Outside your limits'));
 
       const thumbSlot = el('div', { class: 'product-thumb-slot' }, buildNoPhotoPlaceholder(p, { compact: true }));
       if (hasRealProductPhoto(p)) thumbJobs.push({ prod: p, slot: thumbSlot });
@@ -707,6 +778,7 @@ async function startBenchGuide() {
       tbody.append(tr);
     }
 
+    const noReading = route.max_noise_db_high === '' ? 0 : visibleProducts.filter(p => !(p.metrics.measured_noise_db_high > 0)).length;
     const tableBlock = visibleProducts.length
       ? el(
         'div',
@@ -757,6 +829,7 @@ async function startBenchGuide() {
       el('p', { class: 'page-hero-sub' }, 'Ranked by your household priority weights. Select 2–4 products to compare side by side, or click any product name for full specs, noise profiles, and revision history.'),
       el('div', { class: 'table-toolbar' }, presets, el('div', { class: 'toolbar-actions' }, filterBtn, compareBtn, clearSelBtn)),
       activeChips,
+      ...(noReading ? [el('p', { class: 'page-hero-sub' }, noReading + (noReading === 1 ? ' product here has' : ' products here have') + ' no high-mode noise reading, so the noise limit could not be checked for ' + (noReading === 1 ? 'it' : 'them') + '.')] : []),
       tableBlock
     );
     showStatus('Showing ' + visibleProducts.length + ' of ' + allProducts.length + ' products.');
@@ -888,8 +961,9 @@ async function startBenchGuide() {
 
     const chartHolder = el('div', { class: 'chart-figure', id: 'overview' }, el('small', {}, 'Loading product image…'));
 
-    const highNoiseSub = p.metrics.measured_noise_db_high !== null && p.metrics.measured_noise_db_high !== undefined
-      ? 'High mode: ' + fmtNoise(p.metrics.measured_noise_db_high) + (hasPublishedAcousticTest(p) ? ' (Published test)' : '')
+    const noise = highNoise(p);
+    const highNoiseSub = noise.db !== null
+      ? 'High mode: ' + fmtNoise(noise.db) + (noise.changed ? ' (Review update)' : noise.published ? ' (Published test)' : '')
       : 'Independent high-mode test: Not available';
 
     const scoreStack = el(
@@ -938,18 +1012,28 @@ async function startBenchGuide() {
     if (dismissedEntry) verdictTags.append(el('span', { class: 'chip chip-dismissed' }, 'Dismissed'));
     for (const feat of p.features || []) verdictTags.append(el('span', { class: 'chip' }, featureLabel(feat)));
 
+    const limits = limitCheck(p, profile?.constraints);
+    const limitLine = limits.broken.length || limits.unknown.length
+      ? el('p', { class: 'limit-note' + (limits.broken.length ? ' broken' : '') }, el('strong', {}, limits.broken.length ? 'Outside your limits: ' : 'Your limits: '), [...limits.broken, ...limits.unknown].join('; ') + '.')
+      : null;
+
     const verdictCard = el(
       'section',
       { class: 'verdict-card', id: 'verdict' },
       el('h2', {}, 'Our Verdict'),
       verdictTags,
-      el('p', {}, p.summary),
+      updateNote(p, 'Latest review update'),
+      el('p', {}, latestUpdate(p) ? el('strong', {}, 'Review summary: ') : null, p.summary),
+      limitLine,
       savedEntry ? el('p', {}, el('strong', {}, 'Your shortlist note: '), savedEntry.note || '(Saved without note)') : null,
       dismissedEntry ? el('p', {}, el('strong', {}, 'Dismissal reason: '), dismissedEntry.reason) : null
     );
 
     const specRows = [];
     if (Array.isArray(p.measurements) && p.measurements.length > 0) {
+      if (noise.changed) {
+        specRows.push(el('tr', {}, el('td', {}, el('strong', {}, 'Noise — High (current)')), el('td', {}, fmtNoise(noise.db)), el('td', {}, el('span', { class: 'chip' }, 'Review update')), el('td', {}, 'Changed by a review update. See the Revision Changelog.')));
+      }
       for (const m of p.measurements) {
         const srcCell = el('td', {});
         const link = measurementSourceLink(m);
@@ -960,7 +1044,7 @@ async function startBenchGuide() {
           el(
             'tr',
             {},
-            el('td', {}, el('strong', {}, m.metric)),
+            el('td', {}, el('strong', {}, m.metric + (m === noise.earlier ? ' (before the review update)' : ''))),
             el('td', {}, m.value),
             el('td', {}, sourceTypeBadge(m.source_type)),
             srcCell
@@ -973,14 +1057,14 @@ async function startBenchGuide() {
           {},
           el('td', {}, el('strong', {}, 'Street Price')),
           el('td', {}, fmtPrice(p.price_usd)),
-          el('td', {}, el('span', { class: 'chip' }, PICK_LABELS[p.pick_status] || p.pick_status)),
+          el('td', {}, el('span', { class: 'chip' }, 'Catalog price')),
           el('td', {}, 'Reference retail price')
         )
       );
     } else {
       specRows.push(
         el('tr', {}, el('td', {}, el('strong', {}, 'High-Mode Noise')), el('td', {}, fmtNoise(p.metrics.measured_noise_db_high)), el('td', {}, el('span', { class: 'chip' }, 'Catalog spec')), el('td', {}, 'High-mode acoustic reading')),
-        el('tr', {}, el('td', {}, el('strong', {}, 'Street Price')), el('td', {}, fmtPrice(p.price_usd)), el('td', {}, el('span', { class: 'chip' }, PICK_LABELS[p.pick_status] || p.pick_status)), el('td', {}, 'Reference retail price')),
+        el('tr', {}, el('td', {}, el('strong', {}, 'Street Price')), el('td', {}, fmtPrice(p.price_usd)), el('td', {}, el('span', { class: 'chip' }, 'Catalog price')), el('td', {}, 'Reference retail price')),
         el('tr', {}, el('td', {}, el('strong', {}, 'Household Weighted Score')), el('td', {}, Number(res.weighted_score).toFixed(2) + ' / 10'), el('td', {}, scorePill(res.weighted_score, 2)), el('td', {}, 'Recomputed from your priority weights')),
         el('tr', {}, el('td', {}, el('strong', {}, 'Composite Score')), el('td', {}, Number(p.metrics.overall_score).toFixed(1) + ' / 10'), el('td', {}, scorePill(p.metrics.overall_score, 1)), el('td', {}, CATEGORY_SINGULAR[p.category] || p.category))
       );
@@ -1096,7 +1180,7 @@ async function startBenchGuide() {
       const publishedM = (p.measurements || []).find(m => m.source_type === 'published_measurement');
       const mfgM = (p.measurements || []).find(m => m.source_type === 'manufacturer_spec');
       const chartSource = publishedM || mfgM || null;
-      for (const assetId of chartIds) {
+      for (const [i, assetId] of chartIds.entries()) {
         const slot = el('div', { class: 'chart-figure' }, el('small', {}, 'Loading noise profile…'));
         supportingChartsBody.append(slot);
         try {
@@ -1114,7 +1198,7 @@ async function startBenchGuide() {
             el(
               'div',
               { class: 'chart-caption-row' },
-              captionLeft,
+              el('div', {}, chartIds.length > 1 ? el('strong', {}, chartOrder(i, chartIds.length) + ' · ') : null, captionLeft),
               el(
                 'div',
                 { class: 'toolbar-actions' },
@@ -1148,6 +1232,10 @@ async function startBenchGuide() {
       });
       return;
     }
+    if (ids.length > 4) {
+      renderMessageView({ title: 'Too many products to compare', text: 'This address names ' + ids.length + ' products. A comparison holds up to 4. Pick 2 to 4 products from the results table.' });
+      return;
+    }
     if (ids.length < 2) {
       ids = selectedCompare.length >= 2 ? selectedCompare.slice(0, 4) : defaultComparePair('air_purifier');
       history.replaceState(null, '', compareUrlFromIds(ids));
@@ -1177,6 +1265,8 @@ async function startBenchGuide() {
       class: 'compare-parallel-grid' + (rows.length === 3 ? ' cols-3' : rows.length >= 4 ? ' cols-4' : ''),
     });
 
+    const noiseById = new Map(rows.map(r => [r.product_id, highNoise(detailById.get(r.product_id) || r)]));
+    const limitsById = new Map(rows.map(r => [r.product_id, limitCheck(r, profile?.constraints)]));
     const imageSlots = [];
     const supportingChartSlots = [];
     const weightedOrder = rows.slice().sort((a, b) => (b.weighted_score - a.weighted_score) || a.product_id.localeCompare(b.product_id));
@@ -1224,7 +1314,7 @@ async function startBenchGuide() {
 
       const cadrM = findMeasurement(fullProd, /cadr/i);
       // Identical 4-metric layout across every compared card (Price, High dBA, Composite, Weighted)
-      const highNoiseText = row.metrics.measured_noise_db_high !== null && row.metrics.measured_noise_db_high !== undefined
+      const highNoiseText = row.metrics.measured_noise_db_high > 0
         ? fmtNoise(row.metrics.measured_noise_db_high)
         : 'Not avail.';
       const keyMetricsStrip = el(
@@ -1240,7 +1330,7 @@ async function startBenchGuide() {
       const footActions = el(
         'div',
         { class: 'compare-col-foot' },
-        pickChip(row.pick_status),
+        el('div', {}, pickChip(row.pick_status), limitsById.get(row.product_id).broken.length ? el('span', { class: 'chip chip-limit' }, 'Outside your limits') : null),
         el('a', {
           href: reviewHref,
           onclick: ev => { ev.preventDefault(); navigate(reviewHref); },
@@ -1257,9 +1347,11 @@ async function startBenchGuide() {
 
       const metaSummary = cadrM
         ? 'CADR: ' + cadrM.value + ' (Manufacturer spec)'
-        : hasPublishedAcousticTest(fullProd)
+        : noiseById.get(row.product_id).published
           ? 'Independent 1 m SPL noise data verified'
-          : 'No independent 1 m SPL noise test on file';
+          : noiseById.get(row.product_id).changed
+            ? 'Noise figure changed by a review update'
+            : 'No independent 1 m SPL noise test on file';
 
       parallelGrid.append(
         el(
@@ -1333,15 +1425,15 @@ async function startBenchGuide() {
         render: r => el('strong', {}, fmtPrice(r.price_usd)),
       },
       {
-        label: 'Independent Noise — High (1 m SPL)',
+        label: 'Noise — High mode',
         best: 'min',
         requireLikeForLike: true,
-        value: r => (r.metrics.measured_noise_db_high > 0 ? Number(r.metrics.measured_noise_db_high) : null),
+        value: r => noiseById.get(r.product_id).db,
         render: r => {
-          const prod = detailById.get(r.product_id);
-          const m = findMeasurement(prod, /noise.*high/i);
-          if (m) return renderSpecCell(prod, /noise.*high/i);
-          return el('strong', {}, fmtNoise(r.metrics.measured_noise_db_high));
+          const n = noiseById.get(r.product_id);
+          if (n.changed) return el('div', {}, el('strong', {}, fmtNoise(n.db)), ' ', el('span', { class: 'chip' }, 'Review update'), n.earlier ? el('span', { class: 'spec-sub' }, 'Earlier test: ' + n.earlier.value) : null);
+          if (n.measurement) return renderSpecCell(detailById.get(r.product_id), /noise.*high/i);
+          return n.db === null ? el('span', { class: 'spec-method' }, 'Not available') : el('div', {}, el('strong', {}, fmtNoise(n.db)), ' ', el('span', { class: 'chip' }, 'Catalog spec'));
         },
       },
       ...(hasAnyMeasurements ? [
@@ -1424,7 +1516,7 @@ async function startBenchGuide() {
     for (const def of metricDefs) {
       const nums = rows.map(def.value).filter(v => v !== null && Number.isFinite(v));
       const requirePair = Boolean(def.requireLikeForLike);
-      const comparable = requirePair ? nums.length >= 2 : nums.length >= 1;
+      const comparable = requirePair ? nums.length === rows.length : nums.length >= 1;
       const bestVal = !comparable ? null
         : def.best === 'max' ? Math.max(...nums)
           : def.best === 'min' ? Math.min(...nums) : null;
@@ -1470,11 +1562,29 @@ async function startBenchGuide() {
       )
     );
 
-    const measuredRows = rows.filter(r => r.metrics.measured_noise_db_high !== null && r.metrics.measured_noise_db_high !== undefined);
-    const missingNoiseRows = rows.filter(r => r.metrics.measured_noise_db_high === null || r.metrics.measured_noise_db_high === undefined);
-    const isLikeForLikeMeasured = rows.length >= 2 && missingNoiseRows.length === 0;
-    const quietestMeasured = isLikeForLikeMeasured
-      ? measuredRows.slice().sort((a, b) => a.metrics.measured_noise_db_high - b.metrics.measured_noise_db_high)[0]
+    const noNoiseRows = rows.filter(r => noiseById.get(r.product_id).db === null);
+    const untestedRows = rows.filter(r => !noiseById.get(r.product_id).published);
+    const isLikeForLikeMeasured = rows.length >= 2 && untestedRows.length === 0;
+    const lowestDb = noNoiseRows.length ? null : Math.min(...rows.map(r => noiseById.get(r.product_id).db));
+    const lowestNames = rows.filter(r => noiseById.get(r.product_id).db === lowestDb).map(r => r.name).join(' and ');
+    const noiseList = rows.map(r => r.name + ': ' + fmtNoise(noiseById.get(r.product_id).db)).join(' vs ');
+    const hasFigure = lowestNames.includes(' and ') ? ' have' : ' has';
+    const noiseNote = isLikeForLikeMeasured
+      ? 'All ' + rows.length + ' compared models have independent 1 m High-mode SPL readings (' + noiseList + '). ' + lowestNames + hasFigure + ' the lowest reading at ' + fmtNoise(lowestDb) + '.'
+      : noNoiseRows.length
+        ? 'Not a like-for-like acoustic comparison — ' + noNoiseRows.map(r => r.name).join(', ') + (noNoiseRows.length === 1 ? ' has' : ' have') + ' no high-mode noise reading. The weighted pick above reflects composite subscores rather than directly comparable lab noise tests.'
+        : 'Not a like-for-like acoustic comparison — ' + untestedRows.map(r => r.name).join(', ') + (untestedRows.length === 1 ? ' has' : ' have') + ' no independent 1 m test behind the current figure (' + noiseList + '). ' + lowestNames + hasFigure + ' the lowest figure at ' + fmtNoise(lowestDb) + '.';
+
+    const limitLines = rows.map(r => ({ r, l: limitsById.get(r.product_id) })).filter(x => x.l.broken.length || x.l.unknown.length);
+    const winnerBreaks = winner && limitsById.get(winner.product_id).broken.length > 0;
+    const within = weightedOrder.find(r => !limitsById.get(r.product_id).broken.length);
+    const limitNote = limitLines.length
+      ? el('div', { class: 'limit-note' + (winnerBreaks ? ' broken' : '') },
+        el('p', {}, el('strong', {}, 'Your limits: '),
+          !winnerBreaks ? 'the weighted pick breaks none of your limits' + (limitsById.get(winner.product_id).unknown.length ? ' that could be checked.' : '.')
+            : within ? winner.name + ' has the best weighted score but is outside your limits. ' + within.name + ' is the best scoring product here that is not.'
+              : 'every product compared here is outside your limits.'),
+        el('ul', {}, ...limitLines.map(({ r, l }) => el('li', {}, r.name + ': ' + [...l.broken, ...l.unknown].join('; ') + '.'))))
       : null;
 
     const verdictBox = el(
@@ -1500,10 +1610,10 @@ async function startBenchGuide() {
         'p',
         { class: 'verdict-measurement-note' },
         el('strong', {}, 'Like-for-like measurement check: '),
-        isLikeForLikeMeasured
-          ? 'All ' + rows.length + ' compared models have independent 1 m High-mode SPL readings (' + rows.map(r => r.name + ': ' + fmtNoise(r.metrics.measured_noise_db_high)).join(' vs ') + '). ' + quietestMeasured.name + ' measured quietest at ' + fmtNoise(quietestMeasured.metrics.measured_noise_db_high) + '.'
-          : 'Not a like-for-like acoustic comparison — ' + missingNoiseRows.map(r => r.name).join(', ') + ' lack' + (missingNoiseRows.length === 1 ? 's' : '') + ' a standardized 1 m High-mode SPL reading. The weighted pick above reflects composite subscores rather than directly comparable lab noise tests.'
-      )
+        noiseNote
+      ),
+      limitNote,
+      ...rows.map(r => updateNote(detailById.get(r.product_id), r.name + ', latest review update'))
     );
 
     const supportingChartsSection = el(
@@ -1561,8 +1671,8 @@ async function startBenchGuide() {
         }
       }),
       ...supportingChartSlots.map(async ({ prod, row, bodyEl }) => {
-        const chartId = chartAssetIdsOf(prod)[0];
-        if (!chartId || !hasTool(TOOLS.assetRead)) {
+        const chartIds = chartAssetIdsOf(prod);
+        if (!chartIds.length || !hasTool(TOOLS.assetRead)) {
           const highDb = row.metrics?.measured_noise_db_high;
           const lowDb = row.metrics?.measured_noise_db_low;
           const msg = highDb !== null && highDb !== undefined
@@ -1574,8 +1684,12 @@ async function startBenchGuide() {
           return;
         }
         try {
-          const entry = await loadChartAsset(row.product_id, chartId);
-          if (ticket !== renderTicket || !bodyEl.isConnected) return;
+          // Every chart on file, oldest first, as on the review page.
+          const entries = [];
+          for (const id of chartIds) {
+            entries.push(await loadChartAsset(row.product_id, id));
+            if (ticket !== renderTicket || !bodyEl.isConnected) return;
+          }
           const publishedM = (prod?.measurements || []).find(m => m.source_type === 'published_measurement');
           const mfgM = (prod?.measurements || []).find(m => m.source_type === 'manufacturer_spec');
           const srcM = publishedM || mfgM || null;
@@ -1583,11 +1697,14 @@ async function startBenchGuide() {
             ? el('small', { class: 'photo-credit-caption' }, srcM.source_type === 'published_measurement' ? 'Source: ' : 'Manufacturer spec: ', measurementSourceLink(srcM))
             : el('small', { class: 'photo-credit-caption' }, row.name + ' — Noise Profile');
           bodyEl.replaceChildren(
-            el('img', {
-              src: entry.url,
-              alt: row.name + ' noise profile chart',
-              onclick: () => openPreviewModal(row.name + ' — Noise Profile', entry),
-            }),
+            ...entries.flatMap((entry, i) => [
+              el('img', {
+                src: entry.url,
+                alt: row.name + ' noise profile chart',
+                onclick: () => openPreviewModal(row.name + ' — Noise Profile', entry),
+              }),
+              entries.length > 1 ? el('small', {}, chartOrder(i, entries.length)) : null,
+            ].filter(Boolean)),
             caption
           );
         } catch (err) {
@@ -1615,6 +1732,7 @@ async function startBenchGuide() {
         const p = byId.get(entry.product_id);
         if (!p) continue;
         const reviewHref = '/reviews/' + encodeURIComponent(p.id);
+        const itemLimits = limitCheck(p, profile?.constraints);
         const btns = el('div', { class: 'toolbar-actions' });
         btns.append(el('a', { href: reviewHref, class: 'btn btn-blue', onclick: ev => { ev.preventDefault(); navigate(reviewHref); } }, 'Open review'));
         if (hasTool(TOOLS.shortlistSave)) {
@@ -1632,7 +1750,10 @@ async function startBenchGuide() {
               {},
               el('strong', {}, p.name + ' · ' + fmtPrice(p.price_usd) + ' · Weighted ' + Number(p.weighted_score).toFixed(2) + '/10'),
               el('div', { class: 'product-cell-sub' }, (CATEGORY_SINGULAR[p.category] || p.category) + ' · ' + fmtNoise(p.metrics.measured_noise_db_high)),
-              el('p', {}, entry.note || '(Saved without note)')
+              el('p', {}, entry.note || '(Saved without note)'),
+              pickChip(p.pick_status),
+              itemLimits.broken.length ? el('p', { class: 'limit-note broken' }, el('strong', {}, 'Outside your limits: '), itemLimits.broken.join('; ') + '.') : null,
+              Date.parse(p.updated_at) >= Date.parse(entry.saved_at) ? updateNote(p, 'Review updated since you saved it') : null
             ),
             btns
           )
@@ -1652,7 +1773,15 @@ async function startBenchGuide() {
           el(
             'div',
             { class: 'shortlist-item' },
-            el('div', {}, el('strong', {}, p.name), el('div', { class: 'product-cell-sub' }, 'Reason: ' + d.reason)),
+            el(
+              'div',
+              {},
+              el('strong', {}, p.name),
+              el('div', { class: 'product-cell-sub' }, 'Dismissed ' + date(d.dismissed_at)),
+              el('p', {}, 'Reason: ' + d.reason),
+              pickChip(p.pick_status),
+              Date.parse(p.updated_at) >= Date.parse(d.dismissed_at) ? updateNote(p, 'Review updated since you dismissed it') : null
+            ),
             el('a', { href: reviewHref, class: 'btn', onclick: ev => { ev.preventDefault(); navigate(reviewHref); } }, 'Open review')
           )
         );
@@ -1693,9 +1822,11 @@ async function startBenchGuide() {
         );
         pickSel.value = route.pick_status || '';
 
-        const maxPrice = el('input', { type: 'number', min: '0', step: '1', 'data-field': 'max_price_usd', value: route.max_price_usd || '' });
-        const maxNoise = el('input', { type: 'number', min: '0', max: '120', step: '1', 'data-field': 'max_noise_db_high', value: route.max_noise_db_high || '' });
-        const reqFeat = el('input', { type: 'text', placeholder: 'e.g. hepa_h13 or multipoint_bluetooth', 'data-field': 'require_feature', value: route.require_feature || '' });
+        const maxPrice = el('input', { type: 'number', min: '0', step: 'any', 'data-field': 'max_price_usd', value: route.max_price_usd || '' });
+        const maxNoise = el('input', { type: 'number', min: '0', max: '120', step: 'any', 'data-field': 'max_noise_db_high', value: route.max_noise_db_high || '' });
+        const features = [...new Set([...allProducts.flatMap(p => p.features || []), route.require_feature].filter(Boolean))].sort();
+        const reqFeat = el('select', { 'data-field': 'require_feature' }, el('option', { value: '' }, 'Any features'), ...features.map(f => el('option', { value: f }, featureLabel(f))));
+        reqFeat.value = route.require_feature || '';
         const exclSel = el(
           'select',
           { 'data-field': 'exclude_dismissed' },
@@ -1722,7 +1853,7 @@ async function startBenchGuide() {
           el('label', { class: 'field' }, el('span', {}, 'Editorial pick status'), pickSel),
           el('label', { class: 'field' }, el('span', {}, 'Maximum price (USD)'), maxPrice),
           el('label', { class: 'field' }, el('span', {}, 'Maximum High-mode noise (dB)'), maxNoise),
-          el('label', { class: 'field' }, el('span', {}, 'Required feature tag'), reqFeat),
+          el('label', { class: 'field' }, el('span', {}, 'Required feature'), reqFeat),
           el('label', { class: 'field' }, el('span', {}, 'Dismissed products'), exclSel),
           resetBtn
         );
@@ -1733,7 +1864,7 @@ async function startBenchGuide() {
           pick_status: pickSel.value,
           max_price_usd: maxPrice.value.trim(),
           max_noise_db_high: maxNoise.value.trim(),
-          require_feature: reqFeat.value.trim(),
+          require_feature: reqFeat.value,
           exclude_dismissed: exclSel.value === 'true',
         });
       },
@@ -1751,23 +1882,23 @@ async function startBenchGuide() {
       title: 'Household Priority Weights',
       submitLabel: 'Save profile',
       buildFields: root => {
-        const noiseIn = el('input', { type: 'number', min: '0', max: '1', step: '0.05', required: true, 'data-field': 'weights.noise_score', value: String(w.noise_score) });
-        const perfIn = el('input', { type: 'number', min: '0', max: '1', step: '0.05', required: true, 'data-field': 'weights.performance_score', value: String(w.performance_score) });
-        const relIn = el('input', { type: 'number', min: '0', max: '1', step: '0.05', required: true, 'data-field': 'weights.reliability_score', value: String(w.reliability_score) });
-        const valIn = el('input', { type: 'number', min: '0', max: '1', step: '0.05', required: true, 'data-field': 'weights.value_score', value: String(w.value_score) });
-        const maxNoiseIn = el('input', { type: 'number', min: '0', max: '120', step: '1', 'data-field': 'constraints.max_noise_db_high', value: c.max_noise_db_high ?? '' });
-        const maxPriceIn = el('input', { type: 'number', min: '0', step: '1', 'data-field': 'constraints.max_price_usd', value: c.max_price_usd ?? '' });
-        const featIn = el('input', { type: 'text', placeholder: 'Comma-separated tags (optional)', 'data-field': 'constraints.required_features', value: (c.required_features || []).join(', ') });
+        const noiseIn = el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.noise_score', value: String(w.noise_score) });
+        const perfIn = el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.performance_score', value: String(w.performance_score) });
+        const relIn = el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.reliability_score', value: String(w.reliability_score) });
+        const valIn = el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.value_score', value: String(w.value_score) });
+        const maxNoiseIn = el('input', { type: 'number', min: '0', max: '120', step: 'any', 'data-field': 'constraints.max_noise_db_high', value: c.max_noise_db_high ?? '' });
+        const maxPriceIn = el('input', { type: 'number', min: '0', step: 'any', 'data-field': 'constraints.max_price_usd', value: c.max_price_usd ?? '' });
+        const featIn = el('input', { type: 'text', placeholder: 'e.g. HEPA H13, Sleep Mode', 'data-field': 'constraints.required_features', value: (c.required_features || []).map(featureLabel).join(', ') });
 
         root.append(
-          el('p', {}, 'Weights are normalized automatically to 100%. At least one weight must be greater than 0.'),
+          el('p', {}, 'Weights are normalized automatically to 100%. At least one weight must be greater than 0. Hard limits do not change the scores: products outside them are marked.'),
           el('label', { class: 'field' }, el('span', {}, 'Noise / Quietness weight (0–1)'), noiseIn),
           el('label', { class: 'field' }, el('span', {}, 'Performance weight (0–1)'), perfIn),
           el('label', { class: 'field' }, el('span', {}, 'Reliability weight (0–1)'), relIn),
           el('label', { class: 'field' }, el('span', {}, 'Value weight (0–1)'), valIn),
           el('label', { class: 'field' }, el('span', {}, 'Hard noise ceiling (dB, optional)'), maxNoiseIn),
           el('label', { class: 'field' }, el('span', {}, 'Hard price cap (USD, optional)'), maxPriceIn),
-          el('label', { class: 'field' }, el('span', {}, 'Required features (optional)'), featIn)
+          el('label', { class: 'field' }, el('span', {}, 'Required features, separated by commas (optional)'), featIn)
         );
         return () => ({
           weights: {
@@ -1779,7 +1910,7 @@ async function startBenchGuide() {
           constraints: {
             max_noise_db_high: maxNoiseIn.value.trim() === '' ? null : Number(maxNoiseIn.value),
             max_price_usd: maxPriceIn.value.trim() === '' ? null : Number(maxPriceIn.value),
-            required_features: featIn.value.split(',').map(s => s.trim()).filter(Boolean),
+            required_features: [...new Set(featIn.value.split(',').map(featureTag).filter(Boolean))],
           },
         });
       },
@@ -1811,6 +1942,7 @@ async function startBenchGuide() {
         noteIn.value = existing?.note || '';
         root.append(
           el('p', {}, 'Product: ' + product.name + ' (' + fmtPrice(product.price_usd) + ')'),
+          dismissed.some(d => d.product_id === product.id) ? el('p', {}, 'You dismissed this product. Saving it takes it off the dismissed list.') : '',
           el('label', { class: 'field' }, el('span', {}, 'Shortlist note'), noteIn)
         );
         return () => ({ product_id: product.id, note: noteIn.value });
@@ -1858,7 +1990,7 @@ async function startBenchGuide() {
         const reasonIn = el('input', {
           type: 'text',
           required: true,
-          maxlength: '200',
+          maxlength: '240',
           placeholder: 'e.g. Too loud for bedroom use (> 58 dB)',
           'data-field': 'reason',
           value: existing?.reason || '',
@@ -1867,7 +1999,7 @@ async function startBenchGuide() {
           el('p', {}, 'Dismissing ' + product.name + ' records your reason and removes it from your shortlist if present.'),
           el('label', { class: 'field' }, el('span', {}, 'Reason'), reasonIn)
         );
-        return () => ({ product_id: product.id, reason: reasonIn.value.trim() });
+        return () => ({ product_id: product.id, reason: reasonIn.value });
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.shortlistDismiss, {
@@ -1901,7 +2033,7 @@ async function startBenchGuide() {
 
   async function renderCurrentRoute() {
     const ticket = ++renderTicket;
-    if (route.view !== 'catalog') searchInput.value = '';
+    if (route.view !== 'catalog' && document.activeElement !== searchInput) searchInput.value = '';
     showStatus('');
     renderHeader();
     if (route.view === 'review') await renderReviewView(ticket);
@@ -1930,7 +2062,6 @@ async function startBenchGuide() {
   }
 
   // Search box navigates to catalog route with query param
-  let searchTimer = null;
   searchInput.addEventListener('input', () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
@@ -1942,6 +2073,8 @@ async function startBenchGuide() {
 
   window.addEventListener('popstate', () => {
     route = parseRoute();
+    clearTimeout(searchTimer);
+    searchInput.value = route.q || '';
     window.scrollTo(0, 0);
     syncAndRender().catch(showError);
   });

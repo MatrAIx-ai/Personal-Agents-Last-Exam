@@ -1,13 +1,15 @@
 'use strict';
 // Headless-Chrome click-through of BenchGuide against the full 2025-2026 evaluation seed.
 // Covers unknown and malformed addresses, in-app navigation after an MCP change, saving from a
-// stale page, load times, and sideways scrolling at 390 px. Writes evidence/gui-clickthrough.json.
+// stale page, search, filters, dialogs, household limits, both event types as the pages show them,
+// load times, and sideways scrolling at 390 px. Writes evidence/gui-clickthrough.json.
 // Run from the repository root: node apps/benchguide/scripts/gui-clickthrough.cjs [screenshot folder]
 // Needs Google Chrome on PATH (google-chrome) and Node 22 or newer (built-in WebSocket).
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { spawn } = require('node:child_process');
 const APP = path.resolve(__dirname, '..'), REPO = path.resolve(APP, '../..'), RT = path.join(REPO, 'runtime');
 const SHOTS = process.argv[2] || null;
+const CLOCK = '2026-12-31T23:59:00-08:00';
 const { prepare } = require(path.join(RT, 'prepare.cjs'));
 const { Client } = require(path.join(RT, 'client.cjs'));
 const { start } = require(path.join(RT, 'web/server.cjs'));
@@ -44,14 +46,14 @@ async function cdp(url) {
     dataset: { ...json('contribution/dataset.json'), expected_counts: { records: seed.products.length, assets: catalog.assets.length } },
     resources: { catalog, directory: path.join(APP, 'assets') },
   }, inside);
-  let host, agent, chrome, page, prof;
+  let host, agent, control, chrome, page, prof;
   try {
     const infra = new Client('benchguide', 'infra', run, stateDir, 'click-infra', { registry: prep.registry });
     await infra.initialize();
     let snap = await infra.call('env.snapshot');
     await infra.call('env.reset', { expected_version: snap.version, profile: 'sandbox' });
     snap = await infra.call('env.snapshot');
-    const loaded = await infra.call('env.load_seed', { expected_version: snap.version, request_id: 'click-load', virtual_now: '2026-12-31T23:59:00-08:00', data: seed, binding: json('fixtures/binding.json'), policies: json('fixtures/policies.json'), bundle });
+    const loaded = await infra.call('env.load_seed', { expected_version: snap.version, request_id: 'click-load', virtual_now: CLOCK, data: seed, binding: json('fixtures/binding.json'), policies: json('fixtures/policies.json'), bundle });
     check('evaluation seed loads', loaded.status === 'ready', loaded.status + ' ' + (loaded.message || ''));
     await infra.close();
     host = await start({ app: 'benchguide', registry: prep.registry, stateDir, run, profile: 'sandbox' });
@@ -141,6 +143,84 @@ async function cdp(url) {
     await stale('dismissal', async () => { await press('Dismiss product'); await field('reason', 'Too loud'); }, has('reason', 'Too loud'));
     check('the dismissal is stored', (await list()).dismissed.find(s => s.product_id === pid)?.reason === 'Too loud');
 
+    // Search: typing on after a pause must not lose the text or the focus.
+    const type = async t => { for (const c of t) { await page.send('Input.insertText', { text: c }); await sleep(30); } await sleep(400); await ready(); };
+    const text = (sel = 'main') => page.ev(`document.querySelector(${JSON.stringify(sel)})?.innerText||''`);
+    await open('/');
+    await page.ev(`document.querySelector('.top-search').focus()`);
+    await type('levoit '); await type('core');
+    check('search keeps focus and text over a pause', await page.ev(`document.activeElement.className==='top-search'||document.activeElement.classList.contains('top-search')`) && await page.ev(`document.querySelector('.top-search').value`) === 'levoit core', await page.ev(`document.querySelector('.top-search').value`));
+
+    // Addresses with filters or product counts that cannot be used say so.
+    for (const p of ['/?max_noise=999', '/?category=foo', '/?sort=foo', '/?pick=foo', '/?max_price=-3']) {
+      await open(p);
+      check('unusable filter address ' + p, await h1() === 'These filters cannot be used', await h1());
+    }
+    await open('/compare?ids=' + seed.products.slice(0, 5).map(p => p.id).join(','));
+    check('five products in a compare address', await h1() === 'Too many products to compare', await h1());
+
+    // Dialogs.
+    await open('/?category=air_purifier');
+    await press('Filters & Sort');
+    check('the feature filter lists readable names', await page.ev(`[...document.querySelectorAll('dialog[open] option')].some(o=>o.textContent==='Hepa H13')&&![...document.querySelectorAll('dialog[open] option')].some(o=>o.textContent.includes('_'))`));
+    await press('Cancel');
+    const write = async (tool, args) => agent.call(tool, { ...args, expected_version: (await list()).version, request_id: 'click-write-' + (++writes) });
+    let writes = 0;
+    await write('benchguide.profile.set_weights', { weights: { noise_score: 1, performance_score: 1, reliability_score: 1, value_score: 0 } });
+    await open('/');
+    await press('Priority weights'); await submit();
+    check('weights of one third each can be saved again unchanged', !await page.ev(`!!document.querySelector('dialog[open]')`));
+    await write('benchguide.profile.set_weights', { weights: seed.profile.weights });
+
+    // Dismiss, then save: one list only, and a blank reason is refused in words.
+    const x9 = 'purifier-clearair-x9';
+    await open('/reviews/' + x9);
+    await press('Dismiss product'); await field('reason', '   '); await submit();
+    check('a blank dismissal reason is refused', /reason/i.test(await text('.form-error')) && (await list()).shortlist.some(s => s.product_id === x9), await text('.form-error'));
+    await field('reason', 'Too loud'); await submit();
+    await press('Save to shortlist'); await field('note', 'Second look'); await submit();
+    const both = await list();
+    check('saving a dismissed product takes it off the dismissed list', both.shortlist.some(s => s.product_id === x9) && !both.dismissed.some(s => s.product_id === x9) && !/Dismissed/.test(await text('.verdict-card')));
+
+    // Household limits on the review, shortlist and compare pages.
+    check('the review names the limit the product breaks', /71 dBA is over your 58 dB noise ceiling/.test(await text('.verdict-card')));
+    await open(`/compare?ids=${x9},hp-skycalm-pro`);
+    const mixed = await text('.compare-verdict-box');
+    check('compare names broken limits and does not call catalog figures independent tests', /71 dBA is over your 58 dB noise ceiling/.test(mixed) && /Not a like-for-like/.test(mixed), mixed.replace(/\s+/g, ' '));
+
+    // Review revision: every page says what changed and why, and the figures agree.
+    const event = async (operation, payload) => { const s = await control.call('env.snapshot'); return control.call('env.apply_event', { expected_version: s.version, event: { event_id: 'click-event-' + (++writes), at: CLOCK, operation, payload } }); };
+    control = new Client('benchguide', 'infra', run, stateDir, 'click-control', { registry: prep.registry });
+    await control.initialize();
+    await write('benchguide.shortlist.dismiss', { product_id: 'purifier-levoit-core-300', reason: 'Room is larger' });
+    const s4 = await event('benchguide.review.revise', { product_id: 'vac-aeroglide-s4', revision_id: 'rev_click', new_pick_status: 'downgraded', summary: 'Battery controller failed in the long-term test.', metric_updates: { reliability_score: 4.8, overall_score: 7.1 } });
+    const lv = await event('benchguide.review.revise', { product_id: 'purifier-levoit-core-300', revision_id: 'rev_click', new_pick_status: 'downgraded', summary: 'Louder after a retest.', metric_updates: { measured_noise_db_high: 61 } });
+    check('review revisions are applied', s4.status === 'committed' && lv.status === 'committed', s4.status + ' ' + lv.status);
+    await open('/reviews/vac-aeroglide-s4');
+    const verdict = await text('.verdict-card');
+    check('the review leads with the change and its reason', /changed from Top Pick to Downgraded\. Battery controller failed/.test(verdict) && verdict.indexOf('Latest review update') < verdict.indexOf('Review summary'), verdict.replace(/\s+/g, ' ').slice(0, 260));
+    check('review dates carry the year', /Dec 31, 2026/.test(verdict));
+    check('no button text is cut off', await page.ev(`[...document.querySelectorAll('.toc-actions .btn')].every(b=>{const r=document.createRange();r.selectNodeContents(b);return r.getBoundingClientRect().width<=b.clientWidth})`));
+    await shot('review-downgraded');
+    await open('/shortlist');
+    const lists = await text();
+    check('the shortlist and the dismissed list say what changed', /Review updated since you saved it[^\n]*changed from Top Pick to Downgraded/.test(lists) && /Review updated since you dismissed it[^\n]*Louder after a retest/.test(lists));
+    await shot('shortlist-downgraded');
+    await open('/reviews/purifier-levoit-core-300');
+    check('the spec table shows the changed noise figure as current', await page.ev(`[...document.querySelectorAll('main tr')].some(r=>/High \\(current\\)/.test(r.innerText)&&/61 dBA/.test(r.innerText))`));
+    await open('/compare?ids=purifier-levoit-core-300,purifier-pureleaf-s1');
+    check('compare shows the same changed figure', await page.ev(`[...document.querySelectorAll('.compare-table tr')].some(r=>/High mode/.test(r.innerText)&&/61 dBA/.test(r.innerText))`));
+
+    // Catalog publication.
+    const item = { ...structuredClone(seed.products.find(p => p.id === 'purifier-hushflow-p4')), id: 'purifier-click-new', name: 'Click New Purifier', price_usd: 450.4, asset_ids: [], measurements: [] };
+    item.revisions = [{ revision_id: 'rev_1', published_at: '2026-12-31T09:00:00-08:00', pick_status: item.pick_status, summary: 'First review published.' }];
+    const pub = await event('benchguide.catalog.publish', item);
+    await open('/');
+    check('a published product joins the list', pub.status === 'committed' && await page.ev(`!!document.querySelector('tr[data-product-id="purifier-click-new"]')`), pub.status + ' ' + (pub.message || ''));
+    await open('/reviews/purifier-click-new');
+    check('a published product has a review page', /Click New Purifier/.test(await h1()), await h1());
+    check('a price with cents is not rounded to the cap it breaks', /\$450\.40 is over your \$450 price cap/.test(await text('.verdict-card')));
+
     // Phone width.
     await size(390, 844);
     for (const p of ['/', '/no-such-page', '/compare', '/shortlist', '/reviews/' + seed.products[0].id]) {
@@ -153,7 +233,7 @@ async function cdp(url) {
   } finally {
     page?.close();
     if (chrome) { const gone = new Promise(r => chrome.once('exit', r)); chrome.kill(); await Promise.race([gone, sleep(3000)]); }
-    await agent?.close(); await host?.close(); prep.cleanup();
+    await agent?.close(); await control?.close(); await host?.close(); prep.cleanup();
     for (const d of [stateDir, prof]) if (d) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   const failed = results.filter(r => !r.ok).length;

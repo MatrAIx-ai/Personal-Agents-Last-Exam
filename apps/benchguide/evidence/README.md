@@ -7,6 +7,8 @@
 > **Layout comparison reports (`#319`):**  
 > - **Desktop (`1280×900`):** **[layout 0.81 -> pass](layout/report/index.html)** (`catalog 0.83`, `compare 0.85`, `review 0.73` — [layout-compare.txt](layout/layout-compare.txt))  
 > - **Mobile (`390×844`):** **[layout 0.74 -> pass](layout/report-mobile/index.html)** (`catalog 0.82`, `compare 0.53`, `review 0.86` — [layout-compare-mobile.txt](layout/layout-compare-mobile.txt))  
+> **Screenshots `gui/01`–`06`:** retaken with headless Chrome on the default data after the review-update, limits and button texts changed. The layout reports and the images in `layout/` and `screenshots/` were made before that change and were not run again.
+>
 > **Full-dataset Runtime + MCP readback:** [eval-runtime-mcp.json](eval-runtime-mcp.json) (`30` products, `8` real + `22` synthetic, `38` MCP resources, exact SHA-256 readback verified)  
 > **Note:** Review evidence files in `evidence/` are separate from runtime assets and are excluded from the `64-asset / 1 MiB` App media bundle budget.
 
@@ -37,8 +39,8 @@
 ## 2. Verification Summary
 
 - `npm run app:verify -- --app apps/benchguide`: **40/40 checks passed**
-- `node --test apps/benchguide/tests/business.test.cjs`: **11/11 passed** (including visual-blind A/B swap & 24-month eval dataset checks)
+- `node --test apps/benchguide/tests/business.test.cjs`: **13/13 passed** (including visual-blind A/B swap & 24-month eval dataset checks)
 - `node --test apps/benchguide/tests/gui.test.cjs`: **3/3 passed** (CSRF, `403` admin denial, idempotency, `stale_version`, persistence, `scenario` read-only mode; unknown and malformed addresses; README launch command and App clock)
-- `node apps/benchguide/scripts/gui-clickthrough.cjs`: results in [gui-clickthrough.json](gui-clickthrough.json) (headless Chrome on the evaluation data: not-found pages, changes made over MCP, out-of-date dialogs, 390 px width)
+- `node apps/benchguide/scripts/gui-clickthrough.cjs`: results in [gui-clickthrough.json](gui-clickthrough.json) (headless Chrome on the evaluation data: not-found pages, unusable filter addresses, search, changes made over MCP, out-of-date dialogs, household limits, both event types as the pages show them, 390 px width)
 - `node apps/benchguide/scripts/verify-eval-runtime-mcp.cjs`: **passed** (loads full `fixtures/eval-2025-2026.json` via `runtime/mcp-server.cjs`, verifies `purifier-levoit-core-300` `50.2 dBA` published measurement, `purifier-xiaomi-2s` `Not available`, and exact SHA-256 MCP `resources/read` bytes)
 - Playwright E2E + UI Copy Audit (Desktop `1280×900` + Mobile `390×844` across Catalog, Levoit Review, Xiaomi Review, Synthetic Review, Compare, Shortlist): **0 console errors, 0 broken images, 0 horizontal overflow, 0 benchmark-facing words, 0 empty provenance panels**.

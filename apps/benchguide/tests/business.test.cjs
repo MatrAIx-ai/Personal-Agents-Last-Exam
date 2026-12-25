@@ -255,3 +255,27 @@ test('24-month evaluation dataset (eval-2025-2026.json) covers 2025-01-01 throug
   assert.equal(report.months_covered, 24);
   assert.equal(report.load_and_query_check.schema_valid, true);
 });
+
+test('a product is never both shortlisted and dismissed', () => {
+  const f = fixture();
+  const id = 'purifier-clearair-x9';
+  f.call('benchguide.shortlist.dismiss', { product_id: id, reason: '  Too loud ' });
+  let lists = f.call('benchguide.shortlist.list', {});
+  assert.ok(!lists.shortlist.some(s => s.product_id === id));
+  assert.equal(lists.dismissed.find(d => d.product_id === id).reason, 'Too loud');
+  f.call('benchguide.shortlist.save', { product_id: id, note: '  Second look ' });
+  lists = f.call('benchguide.shortlist.list', {});
+  assert.equal(lists.shortlist.find(s => s.product_id === id).note, 'Second look');
+  assert.ok(!lists.dismissed.some(d => d.product_id === id));
+});
+
+test('text of only spaces is not a dismissal reason, a note or a required feature', () => {
+  const f = fixture();
+  const before = structuredClone(f.data);
+  assert.throws(() => f.call('benchguide.shortlist.dismiss', { product_id: 'purifier-pureleaf-s1', reason: '   ' }), { code: 'invalid_arguments' });
+  assert.deepEqual(f.data, before);
+  f.call('benchguide.shortlist.save', { product_id: 'purifier-pureleaf-s1', note: '   ' });
+  assert.equal(f.data.shortlist.find(s => s.product_id === 'purifier-pureleaf-s1').note, '');
+  f.call('benchguide.profile.set_weights', { constraints: { max_noise_db_high: 58, max_price_usd: 450, required_features: ['   ', ' hepa_h13 ', 'hepa_h13'] } });
+  assert.deepEqual(f.data.profile.constraints.required_features, ['hepa_h13']);
+});
