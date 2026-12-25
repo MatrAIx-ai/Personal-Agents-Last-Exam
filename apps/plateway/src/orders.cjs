@@ -36,7 +36,7 @@ function place(ctx, data, args) {
     submitted_at: asap ? now : null, accept_by: asap ? toIso(ms(now) + ACCEPT_LIMIT_MINUTES * MINUTE, zone) : null,
     estimated_delivery_at: c.plan.estimated_delivery_at, delivered_at: null,
     lines: c.lines.map(l => ({ ...l, removed: false, removed_reason: null, removed_at: null, report: null })),
-    fees: { delivery_cents: c.totals.delivery_cents, service_cents: c.totals.service_cents, small_order_cents: c.totals.small_order_cents },
+    fees: { delivery_cents: c.totals.delivery_cents, service_cents: c.totals.service_cents },
     subtotal_cents: c.totals.subtotal_cents, tax_cents: c.totals.tax_cents, tip_cents: c.totals.tip_cents, total_cents: c.totals.total_cents,
     charge: { card_id: c.card.id, amount_cents: c.totals.total_cents, at: now },
     refunds: [], timeline: [{ at: now, status: asap ? 'submitted' : 'scheduled', note: 'Order placed' }],

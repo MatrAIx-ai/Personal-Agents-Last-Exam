@@ -40,18 +40,19 @@ function toIso(instant, zone) {
 const toMinutes = hhmm => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const previousDay = day => DAYS[(DAYS.indexOf(day) + 6) % 7];
 
-function isOpen(restaurant, instant, zone) {
-  const { weekday, minutes } = localParts(instant, zone);
-  for (const [start, end] of restaurant.hours[weekday] || []) {
+function openAt({ hours }, { weekday, minutes }) {
+  if (!hours) return true;
+  for (const [start, end] of hours[weekday] || []) {
     const s = toMinutes(start), e = toMinutes(end);
     if (e > s ? minutes >= s && minutes < e : minutes >= s) return true;
   }
-  for (const [start, end] of restaurant.hours[previousDay(weekday)] || []) {
+  for (const [start, end] of hours[previousDay(weekday)] || []) {
     const s = toMinutes(start), e = toMinutes(end);
     if (e <= s && minutes < e) return true;
   }
   return false;
 }
 
+const isOpen = (restaurant, instant, zone) => openAt(restaurant, localParts(instant, zone));
 const addMinutes = (iso, minutes, zone) => toIso(ms(iso) + minutes * MINUTE, zone);
-module.exports = { ms, toIso, localParts, isOpen, addMinutes, MINUTE, DAYS };
+module.exports = { ms, toIso, localParts, isOpen, openAt, addMinutes, MINUTE, DAYS };

@@ -1,9 +1,9 @@
 'use strict';
-const { fixture, policies, same, byId, money, pictured, near, simple, without, status, problem, working, saved, duplicate, WAIT, SIZES, shared, stepTo, refreshOf } = require('./shared.cjs');
+const { light, fixture, policies, same, byId, money, pictured, near, offered, groupsOf, simple, without, status, problem, working, saved, duplicate, WAIT, SIZES, shared, stepTo, refreshOf } = require('./shared.cjs');
 
 const paid = group => group.options.find(option => option.price_delta_cents > 0);
-const dish = fixture.dishes.find(record => pictured(record) && near(record) && record.available && record.option_groups.filter(group => group.required).length > 1 && record.option_groups.some(paid));
-const plain = fixture.dishes.find(record => record.restaurant_id === dish.restaurant_id && !pictured(record) && simple(record) && record.option_groups.length === 0);
+const dish = fixture.dishes.find(record => pictured(record) && near(record) && offered(record) && groupsOf(record).filter(group => group.required).length > 1 && groupsOf(record).some(paid));
+const plain = fixture.dishes.find(record => record.restaurant_id === dish.restaurant_id && !pictured(record) && simple(record) && groupsOf(record).length === 0);
 const distant = fixture.dishes.find(record => record.restaurant_id !== dish.restaurant_id && near(record) && simple(record));
 const shop = byId(fixture.restaurants, dish.restaurant_id);
 const choices = dish.option_groups.filter(group => group.required).map(group => (paid(group) || group.options[0]).id);
@@ -65,6 +65,7 @@ async function steps(t) {
     await visit(dish);
     await page.evaluate(() => { globalThis.__late = []; });
     await open(dish);
+    await page.locator('.window [data-action=photo-source]').waitFor();
     const boxes = () => page.locator('.window *').evaluateAll(nodes => nodes.map(node => { const { x, y, width: w, height: h } = node.getBoundingClientRect(); return [x, y, w, h]; }));
     const early = await boxes(), waiting = await page.locator('.window img').evaluate(image => [image.naturalWidth, image.width > 300 && image.height > 100]);
     await page.evaluate(() => { const late = globalThis.__late; globalThis.__late = null; for (const show of late) show(); });
@@ -72,9 +73,9 @@ async function steps(t) {
     note('late photo', same(waiting, [0, true]) && same(await boxes(), early));
     const shape = await page.evaluate(() => {
       const root = document.querySelector('.window'), box = root.getBoundingClientRect(), top = selector => Math.round(root.querySelector(selector).getBoundingClientRect().top);
-      const [name, description, photo, allergens, options, fields] = ['h2', 'h2 + p', 'img', 'img + p', '[data-options-for]', '.line-fields'].map(top), [price, stepper, button] = ['.price', '.stepper', '[data-action=add-to-cart]'].map(selector => root.querySelector(selector).getBoundingClientRect());
+      const [name, description, photo, credit, allergens, options, fields] = ['h2', 'h2 + p', 'img', 'img + [data-photo-credit]', '[data-photo-credit] + [data-allergens]', '[data-options-for]', '.line-fields'].map(top), [price, stepper, button] = ['.price', '.stepper', '[data-action=add-to-cart]'].map(selector => root.querySelector(selector).getBoundingClientRect());
       return {
-        box: [box.x, box.y, box.width, box.height], behind: getComputedStyle(root, '::backdrop').backgroundColor, order: [name, description, photo, allergens, options, fields].every((y, i, all) => i === 0 || y > all[i - 1]),
+        box: [box.x, box.y, box.width, box.height], behind: getComputedStyle(root, '::backdrop').backgroundColor, order: [name, description, photo, credit, allergens, options, fields].every((y, i, all) => i === 0 || y > all[i - 1]),
         beside: price.bottom <= button.top && stepper.right <= button.left && Math.abs((stepper.top + stepper.bottom) / 2 - (button.top + button.bottom) / 2) < 2 && button.bottom < box.bottom && button.width > box.width / 2, name: root.getAttribute('aria-labelledby') === root.querySelector('h2').id,
         parts: ['#status', '.notices', '[role=status].live'].map(selector => [document.querySelectorAll('main ' + selector).length, root.querySelectorAll(selector).length]), top: [...root.querySelector('.window-top').children].map(node => node.dataset.action).join() === 'close-window' && root.querySelector('.window-top').innerText.trim() === '', h1: document.querySelectorAll('h1').length, refresh: [...document.querySelectorAll('button')].filter(button => button.getAttribute('aria-label') === 'Refresh').map(button => root.contains(button))
       };
@@ -92,7 +93,7 @@ async function steps(t) {
     const before = await prices(), option = await page.locator('.window label', { has: page.locator('[data-option="' + extras[0].id + '"]') }).innerText();
     await fill();
     const { contains, may_contain: may } = item.allergens, allergens = [contains.length ? 'Contains ' + contains.join(', ') : '', may.length ? 'May contain ' + may.join(', ') : ''].filter(Boolean).join(' · ');
-    note('allergens', allergens !== '' && same((await page.locator('.window [data-dish] > p').allInnerTexts()).filter(text => text.startsWith('Allergens')), ['Allergens: ' + allergens]));
+    note('allergens', allergens !== '' && same((await page.locator('.window [data-dish] > p').allInnerTexts()).filter(text => text.startsWith('Allergens')), ['Allergens: ' + allergens + '. This note is test data, not the restaurant’s.']));
     note('price', same(before, ['From ' + money(low) + ' each', 'Add to cart', [...extras.map(extra => '+' + money(extra.price_delta_cents)), money(low)]]), same(await prices(), [money(unit) + ' each', 'Add to cart · ' + money(unit * 3), [...extras.map(extra => '+' + money(extra.price_delta_cents)), money(unit), money(unit * 3)]]) && unit > low, option.startsWith(extras[0].name + '\n+' + money(extras[0].price_delta_cents)), same((await look()).draft, draft));
 
     await cross.click();
@@ -156,6 +157,7 @@ async function steps(t) {
 
     await start();
     await cross.click();
+    await reload();
     let held = await t.holdAfterReply(call => call.name === 'plateway.menu_items.get');
     await card(dish).click();
     await held.arrived;
@@ -174,7 +176,7 @@ async function steps(t) {
     await held.release();
     await t.settled();
     note('load', still(await look(), typed));
-    for (const [move, focus] of [[() => {}, 'action close-window'], [() => page.keyboard.press('Tab'), 'option ' + choices[0]]]) {
+    for (const [move, focus] of [[() => {}, 'action close-window'], [() => page.keyboard.press('Tab'), 'action photo-source']]) {
       await cross.focus();
       held = await t.holdAfterReply(call => call.name === 'plateway.account.get');
       await refresh.click();
@@ -514,7 +516,7 @@ async function steps(t) {
     await card(dish).click();
     await held.arrived;
     await search.focus();
-    await search.fill('masa');
+    await search.fill('maya');
     await page.waitForFunction(() => document.querySelector('.frame').dataset.page === 'restaurants');
     await t.settled();
     const count = await page.evaluate(() => globalThis.__read);
@@ -527,6 +529,7 @@ async function steps(t) {
     note('late load', !(await look()).open && (await look()).page === 'restaurants');
     await search.fill('');
     await t.settled();
+    await reload();
     await visit(dish);
     const reads = await t.failRead(call => call.name === 'plateway.menu_items.get');
     await card(dish).click();
@@ -587,7 +590,7 @@ async function steps(t) {
     await t.settled();
     const inCart = await page.locator('.window [data-price="' + line.id + '"]').innerText();
     await cross.click();
-    const multi = fixture.dishes.find(record => record.restaurant_id === dish.restaurant_id && record.available && record.option_groups.some(group => group.max > 1 && group.options.filter(option => option.price_delta_cents > 0).length > 1));
+    const multi = fixture.dishes.find(record => record.restaurant_id === dish.restaurant_id && offered(record) && groupsOf(record).some(group => group.max > 1 && group.options.filter(option => option.price_delta_cents > 0).length > 1));
     const picks = [...multi.option_groups.filter(group => group.required).map(group => group.options[0]), ...multi.option_groups.find(group => group.max > 1).options.filter(option => option.price_delta_cents > 0).slice(0, 2)];
     const both = multi.price_cents + picks.reduce((sum, option) => sum + option.price_delta_cents, 0);
     await open(multi);
@@ -641,4 +644,4 @@ async function steps(t) {
   ]) check(name, results[key].length === count && results[key].every(Boolean));
 }
 
-module.exports = { id: 'window', steps };
+module.exports = { id: 'window', steps, seed: light };

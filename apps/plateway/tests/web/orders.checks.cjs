@@ -1,14 +1,8 @@
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
-const { fixture, policies, same, byId, pick, valueOf, refreshOf } = require('./shared.cjs');
+const { light, fixture, policies, isRecorded, cardPhoto, wholeMenu, same, byId, repriced, pick, valueOf, refreshOf } = require('./shared.cjs');
 const { toIso, localParts } = require('../../src/time.cjs');
-const { totals } = require('../../src/pricing.cjs');
 
-const { photos } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../gui/photos/PHOTOS.json'), 'utf8'));
-const recorded = new Map(photos.map(record => [record.kind + ':' + record.id, record]));
-const photoOf = r => { const record = recorded.get('restaurant:' + r.id); return record && record.name === r.name && same(record.cuisines, r.cuisines) ? 'restaurant:' + r.id : null; };
 const ZONE = fixture.time_zone;
 const ORDERS = 'plateway.orders.list';
 const NOW = '2026-11-18T12:00:00-05:00';
@@ -37,9 +31,7 @@ const ranges = now => {
 const copyAt = (source, id, at) => {
   const delta = Date.parse(at) - Date.parse(source.placed_at), move = iso => iso && toIso(Date.parse(iso) + delta, ZONE), order = structuredClone(source);
   for (const field of TIMES) order[field] = move(order[field]);
-  const amounts = totals(order.lines, order.fees.delivery_cents, order.tip_cents, order.placed_at);
-  Object.assign(order.fees, { service_cents: amounts.service_cents, small_order_cents: amounts.small_order_cents });
-  order.total_cents = amounts.total_cents;
+  repriced(order);
   return { ...order, id, charge: { ...order.charge, at: move(order.charge.at), amount_cents: order.total_cents }, timeline: order.timeline.map(entry => ({ ...entry, at: move(entry.at) })), lines: order.lines.map((line, i) => ({ ...line, id: 'ol-' + id + '-' + i })) };
 };
 const LABELS = new Map(STATUS);
@@ -50,6 +42,7 @@ const rowText = (order, now) => [order.restaurant_name, order.status === 'schedu
   : order.status === 'cancelled' ? 'Cancelled · placed ' + when(order.placed_at, now) : LABELS.get(order.status) + ' · arriving about ' + format(order.estimated_delivery_at, { hour: 'numeric', minute: '2-digit' }),
 money(order.total_cents), ...(order.refunded_cents ? ['Refunded ' + money(order.refunded_cents)] : [])];
 const BASKET = { restaurant_id: 'r-1', lines: [{ id: 'ol-basket', item_id: 'mi-3', option_ids: [], quantity: 1, label: null }] };
+const SEARCHED = { restaurant_id: 'r-4', lines: [{ id: 'ol-basket', item_id: 'mi-434', option_ids: [], quantity: 1, label: null }] };
 const seeded = (now = NOW, change = () => {}) => {
   const data = structuredClone(fixture), source = byId(fixture.orders, 'o-10'), active = byId(fixture.orders, 'o-11'), instants = new Set();
   for (const { from, to } of ranges(now).values()) for (const at of [Date.parse(from), Date.parse(from) - 1, Date.parse(to), Date.parse(to) + 1]) instants.add(at);
@@ -96,9 +89,9 @@ async function steps(t) {
   const page_ = () => page.evaluate(() => document.querySelector('.frame').dataset.page);
   await page.addInitScript(() => {
     globalThis.__asked = globalThis.__answered = 0;
-    const { fetch } = globalThis, { json } = Response.prototype, answered = () => setTimeout(() => { globalThis.__answered += 1; });
+    const { fetch } = globalThis, { json, blob } = Response.prototype, answered = () => setTimeout(() => { globalThis.__answered += 1; });
     globalThis.fetch = async (...args) => { globalThis.__asked += 1; try { return await fetch(...args); } catch (e) { answered(); throw e; } };
-    Response.prototype.json = async function () { try { return await json.call(this); } finally { answered(); } };
+    for (const [name, read] of Object.entries({ json, blob })) Response.prototype[name] = async function () { try { return await read.call(this); } finally { answered(); } };
   });
   const quiet = () => page.waitForFunction(() => globalThis.__answered === globalThis.__asked);
   const drawAgain = async () => { await page.locator('[data-action=open-cart]').click(); await cross.click(); await t.settled(); };
@@ -106,6 +99,7 @@ async function steps(t) {
   await t.instrument();
   await t.exposeState();
   await t.open('[data-restaurant-id]');
+  const firstRead = t.sent(ORDERS).length;
   await load(seeded());
   const homeBefore = await page.locator('[data-home]').innerText();
   await nav('Orders');
@@ -124,13 +118,13 @@ async function steps(t) {
   const results = [], bounded = [];
   for (const [state, range] of combos) {
     await choose(state, range);
-    const want = await wanted(state, range), seen = await rows();
-    results.push([state, range, same(seen, want.ids) && (state || range ? isDeepStrictEqual(lastFilter(), want.args) : same(t.sent(ORDERS).at(-1).arguments, {})) && same(await filters(), [state, range])]);
+    const want = await wanted(state, range), seen = await rows(), asked = t.sent(ORDERS).slice(firstRead).filter(call => isDeepStrictEqual(call.arguments ?? {}, want.args)).length;
+    results.push([state, range, same(seen, want.ids) && asked === 1 && same(await filters(), [state, range])]);
     if (range && !state) bounded.push([range, [want.bounds.from, want.bounds.to].every(edge => want.all.some(order => Date.parse(order.placed_at) === Date.parse(edge)) && want.all.some(order => Date.parse(order.placed_at) === Date.parse(edge) + (edge === want.bounds.from ? -1 : 1)))
       && want.ids.length > 0 && want.ids.length < want.all.length]);
   }
   const literal = ranges(NOW);
-  check('Each status, each date range and both together send exactly the test’s own status, from and to, and show exactly the orders that an unfiltered Agent read has inside those bounds, with an order on each bound and one a millisecond outside it', results.length === 17 && results.every(([, , ok]) => ok) && bounded.length === 4 && bounded.every(([, ok]) => ok)
+  check('Each status, each date range and both together send exactly the test’s own status, from and to, once for one version of the App, and show exactly the orders that an unfiltered Agent read has inside those bounds, with an order on each bound and one a millisecond outside it', results.length === 17 && results.every(([, , ok]) => ok) && bounded.length === 4 && bounded.every(([, ok]) => ok)
     && same([...literal.entries()], [['30d', { from: '2026-10-20T00:00:00-04:00', to: NOW }], ['3m', { from: '2026-08-18T00:00:00-04:00', to: NOW }], ['this-year', { from: '2026-01-01T00:00:00-05:00', to: '2026-12-31T23:59:59.999-05:00' }], ['last-year', { from: '2025-01-01T00:00:00-05:00', to: '2025-12-31T23:59:59.999-05:00' }]]));
 
   const month = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, month: 'long', year: 'numeric' });
@@ -190,8 +184,8 @@ async function steps(t) {
   const kept = [await rows(), lastFilter()];
   await reload();
   const survived = same([await rows(), lastFilter(), await filters()], [...kept, ['delivered', '3m']]) && kept[0].length > 1;
-  await type('masa');
-  const narrowed = await wanted('delivered', '3m', 'masa'), typed = [await rows(), lastFilter()];
+  await type('maya');
+  const narrowed = await wanted('delivered', '3m', 'maya'), typed = [await rows(), lastFilter()];
   await type('');
   await nav('Restaurants');
   const homeWith = [await page.locator('[data-home]').innerText(), t.sent(ORDERS).filter(call => Object.keys(call.arguments).length === 0).length > 0];
@@ -270,7 +264,7 @@ async function steps(t) {
     await page.locator('[data-action=preview]').click();
     await page.locator('[data-action=place-order]').waitFor();
     await t.settled();
-    const total = Number(await page.locator('[data-total]').getAttribute('data-total')), quote = await agent('checkout.preview', { address_id: 'a-1', card_id: 'c-1', when: { mode: 'asap' }, tip_cents: 0 });
+    const total = Number(await page.locator('[data-total]').getAttribute('data-total')), quote = await agent('checkout.preview', { address_id: 'a-1', card_id: 'c-1', when: { mode: 'asap' }, tip_cents: 200 });
     await leave.click();
     await t.settled();
     return [quantity, total === quote.total_cents, await page_()];
@@ -348,15 +342,15 @@ async function steps(t) {
 
   const expectedPhotos = async () => {
     const restaurants = new Map();
-    for (const { id } of fixture.restaurants) restaurants.set(id, (await agent('restaurants.get', { restaurant_id: id })).restaurant);
-    return new Map((await agent('orders.list')).orders.map(order => [order.id, photoOf(restaurants.get(order.restaurant_id))]));
+    for (const { id } of fixture.restaurants.filter(wholeMenu)) restaurants.set(id, (await agent('restaurants.get', { restaurant_id: id })).restaurant);
+    return new Map((await agent('orders.list')).orders.map(order => [order.id, cardPhoto(restaurants.get(order.restaurant_id))]));
   };
   const pictures = async () => {
     await page.waitForFunction(() => [...document.querySelectorAll('[data-list=orders] img')].every(image => image.dataset.photoReady === 'true'));
     const shown = await t.photos(), seen = await page.locator('[data-list=orders] [data-order-id]').evaluateAll(list => list.map(row => [row.dataset.orderId, [...row.querySelectorAll('img')].map(image => image.dataset.photoId)]));
     const order = grouped((await agent('orders.list')).orders), expected = await expectedPhotos(), ids = [...new Set(shown.map(photo => photo.id))].sort();
     return { exact: same(seen.map(([id]) => id), order) && seen.every(([id, images]) => same(images, expected.get(id) ? [expected.get(id)] : [])), ids: seen.map(([id, images]) => [id, images[0] ?? null]),
-      decoded: shown.length > 0 && shown.every(photo => photo.decoded) && ids.every(id => shown.some(photo => photo.id === id && photo.sha256 === recorded.get(id)?.sha256)) && same(ids, [...new Set(seen.flatMap(([, images]) => images))].sort()) };
+      decoded: shown.length > 0 && shown.every(isRecorded) && same(ids, [...new Set(seen.flatMap(([, images]) => images))].sort()) };
   };
   await load(seeded(), policies, NOW);
   const viewed = [];
@@ -367,18 +361,18 @@ async function steps(t) {
   }
   await size(1280);
   const far = !byId(fixture.restaurants, 'r-6').zones.some(zone => zone.zone_id === byId(fixture.addresses, 'a-1').zone_id) && await valueOf(page.locator('[data-field=search-address]')) === 'a-1';
-  const saffron = viewed[0].ids.filter(([, photo]) => photo === 'restaurant:r-6').length;
+  const dhaba = viewed[0].ids.filter(([, photo]) => photo === 'restaurant:r-6').length;
   const failing = await t.failRead(call => call.name === 'plateway.restaurants.get' && call.arguments.restaurant_id === 'r-6');
   await reload();
   const hidden = await pictures(), works = await stillWorks();
   await failing.release();
-  await load(seeded(undefined, data => { byId(data.restaurants, 'r-6').cuisines = ['indian', 'vegan']; }), policies, NOW);
+  await load(seeded(undefined, data => { byId(data.restaurants, 'r-6').cuisines = ['healthy', 'indian']; }), policies, NOW);
   await nav('Orders');
   const other = await pictures();
-  const withoutSaffron = viewed[0].ids.map(([id, photo]) => [id, photo === 'restaurant:r-6' ? null : photo]);
-  check('Order rows show the photo of their restaurant only when restaurants.get confirms its name and cuisines, decoded and with its recorded hash, at both widths and also for Saffron Lane, which does not deliver to Home; a failed read or other cuisines hide only that restaurant’s photos, and the cart and a checkout preview still work',
-    viewed.length === 2 && viewed.every(view => view.exact && view.decoded) && far && saffron > 1 && hidden.decoded && same(hidden.ids, withoutSaffron) && failing.hits() > 0 && same(works, [2, true, 'orders'])
-    && other.exact && other.decoded && same(other.ids, withoutSaffron) && other.ids.some(([, photo]) => photo));
+  const withoutDhaba = viewed[0].ids.map(([id, photo]) => [id, photo === 'restaurant:r-6' ? null : photo]);
+  check('Order rows show the photo of their restaurant only when restaurants.get confirms its name and cuisines, decoded and with its recorded hash, at both widths and also for Dhaba Indian Cuisine, which does not deliver to Home; a failed read or other cuisines hide only that restaurant’s photos, and the cart and a checkout preview still work',
+    viewed.length === 2 && viewed.every(view => view.exact && view.decoded) && far && dhaba > 1 && hidden.decoded && same(hidden.ids, withoutDhaba) && failing.hits() > 0 && same(works, [2, true, 'orders'])
+    && other.exact && other.decoded && same(other.ids, withoutDhaba) && other.ids.some(([, photo]) => photo));
 
   await load(seeded(), policies, NOW);
   await nav('Orders');
@@ -447,15 +441,16 @@ async function steps(t) {
   const both = await wanted('cancelled', 'last-year');
   lostNothing.push(same([await rows(), await filters()], [both.ids, ['cancelled', 'last-year']]) && isDeepStrictEqual(lastFilter(), both.args) && both.ids.length > 0 && both.ids.length < (await wanted('', 'last-year')).ids.length);
   await choose('cancelled', '');
+  await reload();
   const typing = await t.holdAfterReply(call => call.name === ORDERS && call.arguments.status === 'cancelled');
   await pick(page.locator('[data-filter=placed]'), 'last-year');
   await typing.arrived;
-  await search.fill('lantern');
+  await search.fill('palace');
   await t.settled();
   await typing.release();
   await quiet();
   await drawAgain();
-  lostNothing.push(same([await rows(), await filters(), lastFilter()], [(await wanted('cancelled', 'last-year', 'lantern')).ids, ['cancelled', 'last-year'], (await wanted('cancelled', 'last-year')).args]));
+  lostNothing.push(same([await rows(), await filters(), lastFilter()], [(await wanted('cancelled', 'last-year', 'palace')).ids, ['cancelled', 'last-year'], (await wanted('cancelled', 'last-year')).args]));
   await type('');
   await choose('submitted', '');
   await page.locator('[data-order-id=o-298]').click();
@@ -464,7 +459,7 @@ async function steps(t) {
   const during = await t.holdAfterReply(call => call.name === 'plateway.cart.get');
   await refresh.click();
   await during.arrived;
-  await search.fill('masa');
+  await search.fill('maya');
   await t.settled();
   await during.release();
   await quiet();
@@ -488,7 +483,7 @@ async function steps(t) {
   await t.settled();
   const stale = [await rows(), await filters()];
   await reload();
-  lostNothing.push(written[0] === 'cancelled' && /^Your order from Masa Verde was cancelled; \$\d+\.\d{2} refunded to /.test(written[1]) && same(stale, [['o-298'], ['submitted', '']]) && same([await rows(), await filters()], [[], ['submitted', '']]) && await page.locator('[data-orders-none]').count() === 1);
+  lostNothing.push(written[0] === 'cancelled' && /^Your order from Maya Taqueria was cancelled; \$\d+\.\d{2} refunded to /.test(written[1]) && same(stale, [['o-298'], ['submitted', '']]) && same([await rows(), await filters()], [[], ['submitted', '']]) && await page.locator('[data-orders-none]').count() === 1);
   check('Filters and their rows are never lost or mixed: a filter change during a Refresh, a change of the other filter during a filter load, a search typed during a filter load, a page change during a Refresh and a Refresh that fails after a write keep the newest filters with their own rows', same(lostNothing, [true, true, true, true, true, true]));
 
   const layout = [];
@@ -539,10 +534,10 @@ async function steps(t) {
       none: [...list.querySelectorAll('h3')].some(node => node.textContent === 'No orders'), box: box.getAttribute('placeholder'), flash: [...document.querySelectorAll('[data-flash]')].map(node => node.textContent) };
   });
   const missing = text => ({ rows: 0, empty: [['h3', 'No orders from a restaurant matching “' + text + '”'], ['p', 'Orders are found by restaurant name.'], ['button', 'Clear search']], none: false, box: 'Search orders by restaurant' });
-  const dish = byId(fixture.dishes, BASKET.lines[0].item_id), shop = byId(fixture.restaurants, BASKET.restaurant_id);
+  const dish = byId(fixture.dishes, SEARCHED.lines[0].item_id), shop = byId(fixture.restaurants, SEARCHED.restaurant_id);
   for (const width of [1280, 390]) {
     await size(width);
-    await load(seeded(), policies, NOW);
+    await load(seeded(NOW, data => { data.cart = structuredClone(SEARCHED); }), policies, NOW);
     await nav('Orders');
     await type('zzz');
     const alone = await unmatched();
@@ -577,4 +572,4 @@ async function steps(t) {
   check('At 1280, 1024, 761, 760, 390 and 320 px, Orders with filters, without results, with a failed read and without any orders does not scroll sideways, keeps its controls inside the page and at least 40 px high on a phone, and by keyboard every filter, button and row shows its focus without being covered by the bars', layout.length === 24 && layout.every(([, , ok]) => ok));
 }
 
-module.exports = { id: 'orders', steps };
+module.exports = { id: 'orders', steps, seed: light };

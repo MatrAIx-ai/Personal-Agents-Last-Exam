@@ -1,12 +1,8 @@
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
-const { fixture, policies, same, byId, without, SIZES, shared, pick, refreshOf } = require('./shared.cjs');
+const { light, fixture, policies, recorded, isRecorded, unpictured, same, byId, groupsOf, zoneAt, repriced, without, SIZES, shared, pick, refreshOf } = require('./shared.cjs');
 const { toIso } = require('../../src/time.cjs');
-const { totals, lineTax } = require('../../src/pricing.cjs');
+const { taxOn } = require('../../src/pricing.cjs');
 
-const { photos } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../gui/photos/PHOTOS.json'), 'utf8'));
-const recorded = new Map(photos.map(record => [record.kind + ':' + record.id, record]));
 const firstDish = order => { const [line] = order.lines.filter(entry => !entry.removed); if (!line) return null; const record = recorded.get('dish:' + line.item_id); return record && record.name === line.name && record.restaurant_id === order.restaurant_id ? 'dish:' + line.item_id : null; };
 const [ADD, REMOVE, UPDATE, ITEM, ORDER, CART, ACCOUNT, SEARCH, RESTAURANT] = ['cart.add_item', 'cart.remove_item', 'cart.update_item', 'menu_items.get', 'orders.get', 'cart.get', 'account.get', 'restaurants.search', 'restaurants.get'].map(name => 'plateway.' + name);
 const PAST = 'o-10', TRIMMED = 'o-8', FAR = 'o-9';
@@ -19,10 +15,10 @@ const conflicting = (quantity = 1) => ({ restaurant_id: 'r-4', lines: [{ id: 'ol
 const seeded = (...edits) => { const data = structuredClone(fixture); for (const edit of edits) edit(data); return data; };
 const cartOf = cart => data => { data.cart = structuredClone(cart); };
 const renamed = (...ids) => data => { for (const id of ids) Object.assign(byId(data.dishes, id), { name: 'Mushroom Risotto ' + id, description: 'Arborio rice with mushrooms.' }); };
-const optionOf = (data, id) => byId(data.dishes, soup.item_id).option_groups.flatMap(group => group.options).find(option => option.id === id);
+const optionOf = (data, id) => groupsOf(byId(data.dishes, soup.item_id)).flatMap(group => group.options).find(option => option.id === id);
 const optionRenamed = data => { optionOf(data, soup.options[0].id).name = 'Extra noodles'; };
-const swapped = data => { const group = byId(data.dishes, soup.item_id).option_groups.find(each => each.options.some(option => option.id === soup.options[0].id)), [a, b] = group.options; [a.name, b.name] = [b.name, a.name]; };
-const EXTRA = byId(fixture.dishes, soup.item_id).option_groups.flatMap(group => group.options).find(option => option.id !== soup.options[0].id);
+const swapped = data => { const group = groupsOf(byId(data.dishes, soup.item_id)).find(each => each.options.some(option => option.id === soup.options[0].id)), own = group.options.find(option => option.id === soup.options[0].id), other = group.options.find(option => option !== own); [own.name, other.name] = [other.name, own.name]; };
+const EXTRA = groupsOf(byId(fixture.dishes, soup.item_id)).flatMap(group => group.options).find(option => option.id !== soup.options[0].id);
 const extraRenamed = data => { optionOf(data, EXTRA.id).name = 'Extra noodles'; };
 const withoutOrder = id => data => { data.orders = data.orders.filter(order => order.id !== id); data.notices = data.notices.filter(notice => notice.order_id !== id); };
 const withoutDish = id => data => {
@@ -34,16 +30,13 @@ const withoutDish = id => data => {
 const doubled = data => {
   const order = byId(data.orders, PAST);
   const unit = byId(data.dishes, soup.item_id).price_cents + EXTRA.price_delta_cents;
-  order.lines.splice(1, 0, { ...structuredClone(order.lines[0]), id: 'ol-990', options: [{ id: EXTRA.id, name: EXTRA.name, price_delta_cents: EXTRA.price_delta_cents }], label: null, unit_price_cents: unit, subtotal_cents: unit, tax_cents: lineTax(unit) });
-  const sum = totals(order.lines, order.fees.delivery_cents, order.tip_cents, order.placed_at);
-  Object.assign(order, { subtotal_cents: sum.subtotal_cents, tax_cents: sum.tax_cents, total_cents: sum.total_cents });
-  Object.assign(order.fees, { service_cents: sum.service_cents, small_order_cents: sum.small_order_cents });
-  order.charge.amount_cents = sum.total_cents;
+  order.lines.splice(1, 0, { ...structuredClone(order.lines[0]), id: 'ol-990', options: [{ id: EXTRA.id, name: EXTRA.name, price_delta_cents: EXTRA.price_delta_cents }], label: null, unit_price_cents: unit, subtotal_cents: unit, tax_cents: taxOn(unit, zoneAt(order.address_id).tax_percent) });
+  order.charge.amount_cents = repriced(order).total_cents;
 };
 
 async function steps(t) {
   const { page, check } = t, { size, heard, frames } = await shared(t);
-  const refresh = refreshOf(page), search = page.locator('.toolbar input[type=search]'), cross = page.locator('[data-action=close-window]');
+  const refresh = refreshOf(page), search = page.locator('.toolbar input[type=search]'), cross = page.locator('[data-action=close-window]'), reset = page.locator('[data-action=reset-list]');
   const retry = page.locator('[data-action=retry-unknown]');
   const results = {};
   let seeds = 0, moments = 0;
@@ -53,7 +46,7 @@ async function steps(t) {
   const reload = async () => { await refresh.click(); await t.settled(); };
   const leave = async () => { if (await cross.isVisible()) await cross.click(); };
   const menu = async name => { await leave(); await page.locator('nav').getByRole('button', { name, exact: true }).click(); await t.settled(); };
-  const start = async (data = seeded(), rules = policies) => { await leave(); if (await search.inputValue()) { await search.fill(''); await t.settled(); } await seed(data, rules); await reload(); };
+  const start = async (data = seeded(), rules = policies) => { await leave(); if (await reset.isVisible()) { await reset.click(); await t.settled(); } if (await search.inputValue()) { await search.fill(''); await t.settled(); } await seed(data, rules); await reload(); };
   const bump = async () => { moments += 1; await t.event({ event_id: 'web-reorder-' + moments, at: toIso(Date.parse('2026-11-18T12:01:00-05:00') + moments * 5000, fixture.time_zone), operation: 'menu_item.price_changed', payload: { item_id: 'mi-5', price_cents: 800 + moments } }); return t.version(); };
   const other = async (name, args) => {
     const answer = await agent(name, { ...args, expected_version: await t.version(), request_id: 'web-reorder-other-' + (seeds += 1) });
@@ -364,20 +357,20 @@ async function steps(t) {
   await menu('Restaurants');
   const pictures = (await pictured()).map(([, photo]) => photo);
   note('photos', same(pictures, [PAST, FAR, TRIMMED].map(id => firstDish(byId(fixture.orders, id)))) && new Set(pictures).size === 3 && pictures.every(photo => photo?.startsWith('dish:')));
-  const unpictured = data => { Object.assign(byId(data.orders, TRIMMED).lines[0], { item_id: 'mi-20', name: byId(fixture.dishes, 'mi-20').name, options: [] }); };
-  await start(seeded(unpictured));
+  const plain = data => { const { id: item_id, name } = unpictured('r-4'); Object.assign(byId(data.orders, TRIMMED).lines[0], { item_id, name, options: [] }); };
+  await start(seeded(plain));
   await menu('Restaurants');
-  const truth = [], trimmedShop = byId(fixture.orders, TRIMMED).restaurant_id;
+  const truth = [], trimmedShop = byId(fixture.orders, TRIMMED).restaurant_id, farShop = byId(fixture.orders, FAR).restaurant_id;
   for (const id of [PAST, FAR, TRIMMED]) { const { order } = await agent(ORDER, { order_id: id }); truth.push(firstDish(order)); }
   await page.waitForFunction(() => [...document.querySelectorAll('[data-again-order] img')].every(image => image.dataset.photoReady === 'true'));
   const shownPhotos = (await t.photos()).filter(p => truth.includes(p.id));
   const whole = [await pictured(), await rest()];
-  note('photos', truth[0].startsWith('dish:') && truth[1].startsWith('dish:') && truth[2] === null && same(whole[0], [[PAST, truth[0]], [FAR, truth[1]], [TRIMMED, null]]) && shownPhotos.length >= 2 && shownPhotos.every(p => p.decoded && p.sha256 === recorded.get(p.id)?.sha256));
-  const failing = await t.failRead(call => call.name === RESTAURANT && call.arguments.restaurant_id === trimmedShop);
+  note('photos', truth[0].startsWith('dish:') && truth[1].startsWith('dish:') && truth[2] === null && same(whole[0], [[PAST, truth[0]], [FAR, truth[1]], [TRIMMED, null]]) && shownPhotos.length >= 2 && shownPhotos.every(isRecorded));
+  const failing = await t.failRead(call => call.name === RESTAURANT && call.arguments.restaurant_id === farShop);
   await reload();
   const failedRead = [await pictured(), await rest(), await page.locator('#status').textContent()];
   await failing.release();
-  await start(seeded(data => { unpictured(data); byId(data.restaurants, trimmedShop).cuisines.push('vegan'); }));
+  await start(seeded(data => { plain(data); byId(data.restaurants, trimmedShop).cuisines.push('vegan'); }));
   await menu('Restaurants');
   const vegan = [await pictured(), await rest(), (await agent(RESTAURANT, { restaurant_id: trimmedShop })).restaurant.cuisines.includes('vegan')];
   const textOnly = [[PAST, truth[0]], [FAR, truth[1]], [TRIMMED, null]];
@@ -486,4 +479,4 @@ async function steps(t) {
   ]) check(name, results[key]?.length === total && results[key].every(Boolean));
 }
 
-module.exports = { id: 'reorder', steps };
+module.exports = { id: 'reorder', steps, seed: light };

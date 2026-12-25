@@ -1,5 +1,5 @@
 'use strict';
-const { refreshOf, pick, valueOf } = require('./shared.cjs');
+const { light, refreshOf, pick, valueOf } = require('./shared.cjs');
 
 const ORDERS = 'plateway.orders.list';
 const CHANGED = 'Plateway kept changing while the page loaded. Press Refresh.';
@@ -186,4 +186,4 @@ async function steps(t) {
   check('A removed item gives its reason in plain words, not the stored reason code', same(removed, ['unavailable when the order was sent', 'unavailable', 'unavailable']));
 }
 
-module.exports = { id: 'load', steps };
+module.exports = { id: 'load', steps, seed: light };

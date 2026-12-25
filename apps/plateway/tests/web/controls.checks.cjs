@@ -1,9 +1,9 @@
 'use strict';
-const { fixture, policies, same, byId, SIZES, refreshOf } = require('./shared.cjs');
+const { light, fixture, policies, same, byId, offered, groupsOf, SIZES, refreshOf } = require('./shared.cjs');
 const { toIso } = require('../../src/time.cjs');
 
 const SHOP = byId(fixture.restaurants, 'r-1');
-const LINE = fixture.dishes.find(record => record.restaurant_id === SHOP.id && record.available && record.option_groups.every(group => !group.required));
+const LINE = fixture.dishes.find(record => record.restaurant_id === SHOP.id && offered(record) && groupsOf(record).every(group => !group.required));
 const QUIET = ['Up to date', 'All changes saved', 'Saved'];
 const withCart = () => ({ ...structuredClone(fixture), cart: { restaurant_id: SHOP.id, lines: [{ id: 'ol-controls', item_id: LINE.id, option_ids: [], quantity: 1, label: null }] } });
 const fold = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -75,7 +75,7 @@ async function steps(t) {
       const address = page.locator('[data-field=search-address]');
       await pill(address, { from: 'a-1', to: 'a-2', list: fixture.addresses.map(a => a.id) }, note);
       const last = t.sent('plateway.restaurants.search').at(-1);
-      note(await hash() === '#/restaurants?address=a-2', same(last?.arguments, { address_id: 'a-2' }));
+      note(await hash() === '#/restaurants?address=a-2', same(last?.arguments, { address_id: 'a-2', facets: true, limit: 20 }));
       await address.click();
       await page.locator('#' + await address.getAttribute('aria-controls') + ' [role=option][data-value=a-1]').click();
       await t.settled();
@@ -83,13 +83,13 @@ async function steps(t) {
     }
   });
 
-  await item('Sort is a pill with Name, Rating, Delivery time and Delivery fee; by keyboard it opens, moves, closes with Escape and chooses with Enter; the order of the cards and the address are as before', async note => {
+  await item('Sort is a pill with Recommended, Rating and Delivery time; by keyboard it opens, moves, closes with Escape and chooses with Enter; the order of the cards and the address are as before', async note => {
     for (const [width, height] of SIZES) {
       await size(width, height);
       await visit('#/restaurants');
       const sort = page.locator('[data-field=sort]');
-      await pill(sort, { from: 'returned', to: 'rating', list: ['returned', 'rating', 'time', 'fee'] }, note);
-      const rows = (await agent('restaurants.search', { address_id: 'a-1' })).restaurants, wanted = rows.map((r, i) => [r.rating ? -r.rating.average : Infinity, i, r.id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(entry => entry[2]);
+      await pill(sort, { from: 'recommended', to: 'rating', list: ['recommended', 'rating', 'fastest'] }, note);
+      const rows = (await agent('restaurants.search', { address_id: 'a-1' })).restaurants, wanted = rows.map(r => [r.rating ? -r.rating.average : Infinity, r.rating ? -r.rating.count : 0, r.id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(entry => entry[2]);
       note(await hash() === '#/restaurants?sort=rating', same(await page.locator('[data-list=restaurants] [data-restaurant-id]').evaluateAll(nodes => nodes.map(node => node.dataset.restaurantId)), wanted), await sort.innerText() === 'Sort: Rating');
     }
   });
@@ -307,7 +307,7 @@ async function steps(t) {
 
   await item('The store page has its own search, “Search <restaurant>”, that narrows the menu by dish name and description in the page only, with a clear button and a line when nothing matches', async note => {
     const menu = shelved(fixture.dishes.filter(record => record.restaurant_id === SHOP.id && record.listed !== false));
-    const word = 'PEANUT', wanted = menu.filter(record => fold(record.name + ' ' + record.description).includes(fold(word))).map(record => record.id);
+    const word = 'PEANUT', wanted = menu.filter(record => fold(record.name + ' ' + (record.description ?? '')).includes(fold(word))).map(record => record.id);
     for (const [width, height] of SIZES) {
       await size(width, height);
       await visit('#/restaurants/' + SHOP.id);
@@ -323,7 +323,7 @@ async function steps(t) {
       note(wanted.length > 1, same(await shown(), wanted), same(await sectionsShown(), sections), same(await jumps(), sections), await clear.isVisible(), t.sent().length === sent, await hash() === '#/restaurants/' + SHOP.id);
       await box.fill('mango sticky');
       await frames();
-      note(same(await shown(), menu.filter(record => fold(record.name + ' ' + record.description).includes('mango sticky')).map(record => record.id)));
+      note(same(await shown(), menu.filter(record => fold(record.name + ' ' + (record.description ?? '')).includes('mango sticky')).map(record => record.id)));
       await box.fill('zzqx');
       await frames();
       const none = page.locator('[data-menu-none]');
@@ -351,4 +351,4 @@ async function steps(t) {
   for (const [name, passed] of results) check(name, passed);
 }
 
-module.exports = { id: 'controls', steps };
+module.exports = { id: 'controls', steps, seed: light };

@@ -8,18 +8,20 @@ const { execFileSync } = require('node:child_process');
 const appDir = path.resolve(__dirname, '..', '..');
 const root = path.resolve(appDir, '..', '..');
 const { chromium } = require('playwright');
+const { withBarsAtEnd } = require('./bars.cjs');
 
 const SKILL = path.join(root, 'skills/env/skills/gui-layout-compare/scripts');
 const { facts: FACTS, challenge } = JSON.parse(execFileSync('python3', ['-I', '-B', '-c',
   'import json, sys; sys.path.insert(0, sys.argv[1]); import layout_facts as f; print(json.dumps({"facts": f.FACTS, "challenge": f.CHALLENGE.pattern}))',
   SKILL], { encoding: 'utf8' }));
 const CHALLENGE = new RegExp(challenge, 'i');
-const SETTLE_MS = 1200;
+const SETTLE_MS = 1200, PART = 2000;
 const NAMES = ['home', 'search', 'search-none', 'store', 'store-closed', 'dish', 'cart-empty', 'cart'];
-const SEARCH = 'chicken', NO_MATCH = 'zzqxkv', OPEN = 'r-1', CLOSED = 'r-3', DISH = 'mi-2';
+const SEARCH = 'chicken', NO_MATCH = 'zzqxkv', OPEN = 'r-4', CLOSED = 'r-3', DISH = 'mi-435';
 const CLOSED_CLOCK = '2026-11-18T23:40:00-05:00';
 const FIXTURE = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/minimal.json'), 'utf8'));
-const REQUIRED = FIXTURE.dishes.find(d => d.id === DISH).option_groups.filter(g => g.required).map(g => g.options[0].id);
+const NOT_PICTURED = JSON.parse(fs.readFileSync(path.join(appDir, 'gui/photos/PHOTOS.json'), 'utf8')).photos.find(p => p.kind === 'dish' && p.id === DISH).not_with_options || [];
+const REQUIRED = FIXTURE.dishes.find(d => d.id === DISH).option_groups.filter(g => g.required).map(g => g.options.find(o => !NOT_PICTURED.includes(o.id)).id);
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const side = process.argv[2];
@@ -87,6 +89,11 @@ const COVER = () => {
     while (card.parentElement && card.parentElement !== document.body && counts(card.parentElement) === 1) card = card.parentElement;
     cards.add(card);
   }
+  const reviews = cards.size, streets = [];
+  for (const button of document.querySelectorAll('[data-testid=addressTextButton]')) { streets.push(button.textContent.split(',')[0].trim()); cards.add(button); }
+  const named = text => streets.some(street => street && text.textContent.includes(street));
+  const places = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let text = places.nextNode(); text; text = places.nextNode()) if (named(text) && !/^(SCRIPT|STYLE)$/.test(text.parentElement.tagName)) cards.add(text.parentElement);
   if (cards.size) {
     const style = document.createElement('style');
     style.textContent = '[data-layout-covered]{background:#d4d4d4 none !important;color:transparent !important;text-shadow:none !important}[data-layout-covered] *,[data-layout-covered]::before,[data-layout-covered]::after{visibility:hidden !important}';
@@ -97,15 +104,30 @@ const COVER = () => {
   const check = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let text = check.nextNode(); text; text = check.nextNode()) {
     COUNT.lastIndex = 0;
-    if (COUNT.test(text.textContent) && !text.parentElement.closest('[data-layout-covered]')) left.push(text);
+    if ((COUNT.test(text.textContent) || named(text)) && !text.parentElement.closest('[data-layout-covered], script, style')) left.push(text);
   }
-  return { covered: cards.size, left: left.length };
+  return { covered: reviews, left: left.length };
 };
 
 async function cover(page) {
   const { covered, left } = await page.evaluate(COVER);
-  if (left) throw Error(left + ' customer reviewer details could not be covered');
+  if (left) throw Error(left + ' details of customers could not be covered');
   return covered;
+}
+
+async function whole(page, file, across, tall) {
+  const parts = [];
+  for (let y = 0; y < tall; y += PART) parts.push((await page.screenshot({ fullPage: true, type: 'png', scale: 'css', clip: { x: 0, y, width: across, height: Math.min(PART, tall - y) } })).toString('base64'));
+  const context = await browser.newContext(), sheet = await context.newPage();
+  try {
+    const joined = await sheet.evaluate(async ({ parts, across, tall, part }) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: across, height: tall }), pen = canvas.getContext('2d');
+      for (const [at, data] of parts.entries()) { const image = new Image(); image.src = 'data:image/png;base64,' + data; await image.decode(); pen.drawImage(image, 0, at * part); }
+      return canvas.toDataURL('image/jpeg', 0.7);
+    }, { parts, across, tall, part: PART });
+    fs.writeFileSync(file, Buffer.from(joined.slice(joined.indexOf(',') + 1), 'base64'));
+  } finally { await context.close(); }
+  stripMetadata(file);
 }
 
 async function measure(page, name, hide = false) {
@@ -115,8 +137,7 @@ async function measure(page, name, hide = false) {
   if (hide) covered[name] = await cover(page);
   fs.mkdirSync(shots, { recursive: true });
   const file = path.join(shots, shotName(name));
-  await page.screenshot({ path: file, fullPage: true, type: 'jpeg', quality: 70, scale: 'css', clip: { x: 0, y: 0, width: facts.viewport, height: Math.min(2400, facts.scroll_h) } });
-  stripMetadata(file);
+  await withBarsAtEnd(page, facts.scroll_h, () => whole(page, file, facts.viewport, facts.scroll_h));
   facts.shot = path.relative(path.dirname(path.resolve(out)), file).split(path.sep).join('/');
   return facts;
 }
@@ -160,8 +181,7 @@ async function picture() {
   covered.picture = await cover(page);
   const tall = await page.evaluate(() => document.documentElement.scrollHeight);
   fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-  await page.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 70, scale: 'css', clip: { x: 0, y: 0, width, height: Math.min(2400, tall) } });
-  stripMetadata(out);
+  await withBarsAtEnd(page, tall, () => whole(page, out, width, tall));
   await context.close();
   return null;
 }
@@ -207,7 +227,7 @@ async function candidate() {
   await first.close();
 
   const idle = page => page.locator('#app[aria-busy=false]').waitFor();
-  const photos = page => page.waitForFunction(() => [...document.querySelectorAll('img[data-photo-id]')].every(i => !i.isConnected || i.dataset.photoReady === 'true' || (i.complete && !i.naturalWidth)));
+  const photos = page => page.waitForFunction(() => [...document.querySelectorAll('img[data-photo-id]')].every(i => i.dataset.photoReady === 'true'));
   const visit = async (page, hash, ready) => {
     await page.goto(origin + '/' + hash, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.locator(ready).first().waitFor();

@@ -1,5 +1,5 @@
 'use strict';
-const { fixture, policies, same, byId, money, shared, refreshOf } = require('./shared.cjs');
+const { light, fixture, policies, same, byId, money, placeText, shared, refreshOf } = require('./shared.cjs');
 
 const ZONE = fixture.time_zone;
 const STATUS = { scheduled: 'Scheduled', submitted: 'Waiting for the restaurant', preparing: 'Preparing', picked_up: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled' };
@@ -59,7 +59,7 @@ async function steps(t) {
     const arrival = ACTIVE.includes(order.status) ? 'Estimated ' + clock(order.estimated_delivery_at)
       : order.status === 'scheduled' ? 'Scheduled for ' + when(order.delivery_at, account.now) + '; to be sent to the restaurant ' + when(order.release_at, account.now)
         : order.status === 'delivered' ? 'Delivered ' + when(order.delivered_at, account.now) : null;
-    return { order, account, view: { id, status: order.status, heading: [STATUS[order.status], order.status], sub: [order.restaurant_name, arrival].filter(Boolean).join(' · '), bar: barFor(order.status), address: address.label + ' — ' + address.line1 } };
+    return { order, account, view: { id, status: order.status, heading: [STATUS[order.status], order.status], sub: [order.restaurant_name, arrival].filter(Boolean).join(' · '), bar: barFor(order.status), address: address.label + ' — ' + placeText(address) } };
   };
   const matches = async id => { const { view } = await expected(id), seen = await shown(); return { ok: same(seen, view), seen, view }; };
   const homeCard = () => page.evaluate(() => {
@@ -93,7 +93,7 @@ async function steps(t) {
     });
     const address = byId(account.addresses, order.address_id), card = byId(account.cards, order.card_id);
     const sequence = [['items', 'Items'], ['receipt', 'Receipt'], ...(order.refunds.length ? [['refunds', 'Refunds']] : []), ...(order.rating ? [['rating', 'Your rating']] : []), ['address', 'Deliver to'], ['order', 'Order details'], ['timeline', 'Timeline']];
-    return same(seen.sequence, sequence) && seen.address === address.label + ' — ' + address.line1
+    return same(seen.sequence, sequence) && seen.address === address.label + ' — ' + placeText(address)
       && same(seen.items.map(([lineId]) => lineId), order.lines.map(line => line.id)) && seen.items.every(([lineId, text]) => { const line = byId(order.lines, lineId); return text.includes(line.quantity + ' × ' + line.name) && text.includes(money(line.subtotal_cents)); })
       && seen.receipt.some(row => same(row, ['Total charged', money(order.total_cents)])) && seen.receipt.some(row => same(row, ['Subtotal', money(order.subtotal_cents)]))
       && (order.refunds.length ? seen.refunds.length === order.refunds.length && order.refunds.every((refund, i) => seen.refunds[i][0] === when(refund.at, account.now) && seen.refunds[i][1].startsWith(money(refund.amount_cents) + ' · ')) : seen.refunds === null)
@@ -186,7 +186,7 @@ async function steps(t) {
   homes.push(await homeMatches());
   check('Driven by the clock, Infra events and Refresh, a scheduled order shows no stage bar, then steps 1, 2, 3 and 4 with the reached steps and only the current one marked by aria-current and “(current)”, and the right header text and time for each status, also the App’s new estimate after a delay, and its delivery address, as Agent reads say',
     views.length === 7 && views.every(view => view.ok) && same(views.map(view => view.view.status), ['preparing', 'scheduled', 'submitted', 'preparing', 'preparing', 'picked_up', 'delivered']) && views[1].view.bar === null
-    && views[4].seen.sub === 'Olive & Ember · Estimated 7:50 PM' && delayed.mode === 'scheduled' && Date.parse(delayed.estimated_delivery_at) !== Date.parse(delayed.delivery_at));
+    && views[4].seen.sub === 'The Gyro Project · Estimated 7:50 PM' && delayed.mode === 'scheduled' && Date.parse(delayed.estimated_delivery_at) !== Date.parse(delayed.delivery_at));
   check('For screen readers, the stage bar is a list named “Order progress” whose items read the steps in order, the current one with “(current)”', spokenBars.length === 4 && spokenBars.every((text, i) => {
     const at = [2, 1, 3, 4][i];
     return text === ['- list "Order progress":', ...STAGES.map((label, k) => '  - listitem: ' + label + (k + 1 === at ? ' (current)' : ''))].join('\n');
@@ -300,13 +300,14 @@ async function steps(t) {
   await look();
   stale.push(!!first && first[0] === (await agent('orders.get', { order_id: fresh })).order.total_cents);
   stale.push(await told(AGAIN_CANCEL, '2026-11-18T12:05:00-05:00', 'order.accepted', {}));
-  const second = await prompt();
+  const second = await prompt(), reason = await page.locator('[data-refund-reason]').allInnerTexts();
   stale.push(!!second && second[0] === await preview() && second[0] !== first?.[0] && second[1] === null);
   stale.push(await told(AGAIN_CANCEL, '2026-11-18T12:08:00-05:00', 'order.item_unavailable', { line_id: freshLines[1].id }));
   const third = await prompt();
   stale.push(!!third && third[0] === await preview() && await page.locator('article[data-order] .query-result').innerText().then(text => text.includes('Already refunded')));
   stale.push(await told(GONE_CANCEL, '2026-11-18T12:12:00-05:00', 'order.picked_up', {}) && await page.locator('[data-action=cancel-order]').count() === 0);
   check('When Refresh shows that an order’s stage or refunds changed while its cancellation is shown, Confirm cancellation and the amounts are removed and the page says, announced once, that Cancel order shows the new refund, or that the order can no longer be cancelled; Cancel order then shows the App’s new amounts', stale.length === 6 && stale.every(Boolean));
+  check('While the restaurant prepares an order without a delivery fee, the cancellation says that only the tip is refunded, and the refund shown is the tip', same(reason, ['The restaurant is already preparing this order, so only the tip is refunded.']) && second[0] === 200);
 
   await nav('Orders');
   await look();
@@ -324,4 +325,4 @@ async function steps(t) {
   check('Pages and their messages show no internal words: no order ID such as “o-13” as text, no “As returned” or “Kept by the restaurant”, no visible “(current)” in the stage bar, and the search box names only what it searches', words.length === 9 && words.every(({ text, placeholder, hidden }) => !/\bo-\d+\b|As returned|Kept by|\(current\)/.test(text) && !/order number|or orders/.test(placeholder) && hidden));
 }
 
-module.exports = { id: 'tracking', steps };
+module.exports = { id: 'tracking', steps, seed: light };

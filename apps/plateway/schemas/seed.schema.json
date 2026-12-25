@@ -52,11 +52,38 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "tax_percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 25
+          },
+          "service_fee_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "time_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "city",
+          "state",
+          "tax_percent"
         ],
         "additionalProperties": false
       },
@@ -157,6 +184,20 @@
             "minLength": 1,
             "maxLength": 80
           },
+          "street": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
           "cuisines": {
             "type": "array",
             "items": {
@@ -165,6 +206,40 @@
               "maxLength": 40
             },
             "minItems": 1
+          },
+          "price_level": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 1,
+            "maxItems": 8
+          },
+          "about": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "delivery_fee_cents": {
             "type": "integer",
@@ -200,119 +275,112 @@
             "minItems": 1
           },
           "hours": {
-            "type": "object",
-            "properties": {
-              "mon": {
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
-                },
-                "maxItems": 4
-              },
-              "tue": {
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
-                },
-                "maxItems": 4
-              },
-              "wed": {
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
-                },
-                "maxItems": 4
-              },
-              "thu": {
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
-                },
-                "maxItems": 4
-              },
-              "fri": {
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
-                },
-                "maxItems": 4
-              },
-              "sat": {
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
-                },
-                "maxItems": 4
-              },
-              "sun": {
-                "type": "array",
-                "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
-                  },
-                  "minItems": 2,
-                  "maxItems": 2
-                },
-                "maxItems": 4
-              }
-            },
-            "required": [
-              "mon",
-              "tue",
-              "wed",
-              "thu",
-              "fri",
-              "sat",
-              "sun"
-            ],
-            "additionalProperties": false
-          },
-          "paused": {
-            "type": "boolean"
-          },
-          "pause_reason": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 200
+                "type": "object",
+                "properties": {
+                  "mon": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "maxItems": 4
+                  },
+                  "tue": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "maxItems": 4
+                  },
+                  "wed": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "maxItems": 4
+                  },
+                  "thu": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "maxItems": 4
+                  },
+                  "fri": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "maxItems": 4
+                  },
+                  "sat": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "maxItems": 4
+                  },
+                  "sun": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "maxItems": 4
+                  }
+                },
+                "required": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri",
+                  "sat",
+                  "sun"
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
@@ -344,18 +412,43 @@
                 "type": "null"
               }
             ]
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "popular": {
+            "description": "The dishes known of a restaurant without its whole menu, from its card or from the top of its page, each as its name and its price in cents, and a third place \"+\" where the source prints the price with a plus.",
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 3
+            },
+            "minItems": 1,
+            "maxItems": 4
           }
         },
         "required": [
           "id",
           "name",
+          "street",
+          "city",
+          "state",
           "cuisines",
-          "delivery_fee_cents",
+          "price_level",
           "prep_minutes",
           "zones",
-          "hours",
-          "paused",
-          "pause_reason",
           "rating"
         ],
         "additionalProperties": false
@@ -377,28 +470,26 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 80
+            "maxLength": 240
           },
           "section": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 40
-          },
-          "description": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
+            "maxLength": 80
           },
           "price_cents": {
             "type": "integer",
             "minimum": 0,
             "maximum": 1000000
           },
-          "listed": {
+          "price_with_plus": {
+            "description": "True where the source prints the price with a plus: it is the price before options for which the source gives no price. The App charges price_cents. No option of such a dish may have a price.",
             "type": "boolean"
           },
-          "available": {
-            "type": "boolean"
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
           },
           "allergens": {
             "type": "object",
@@ -558,6 +649,12 @@
               "additionalProperties": false
             },
             "maxItems": 10
+          },
+          "listed": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -565,12 +662,7 @@
           "restaurant_id",
           "name",
           "section",
-          "description",
-          "price_cents",
-          "listed",
-          "available",
-          "allergens",
-          "option_groups"
+          "price_cents"
         ],
         "additionalProperties": false
       }
@@ -769,7 +861,7 @@
                 "name": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 80
+                  "maxLength": 240
                 },
                 "options": {
                   "type": "array",
@@ -910,16 +1002,11 @@
               "service_cents": {
                 "type": "integer",
                 "minimum": 0
-              },
-              "small_order_cents": {
-                "type": "integer",
-                "minimum": 0
               }
             },
             "required": [
               "delivery_cents",
-              "service_cents",
-              "small_order_cents"
+              "service_cents"
             ],
             "additionalProperties": false
           },

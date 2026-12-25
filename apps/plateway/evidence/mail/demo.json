@@ -1,9 +1,9 @@
 {
   "schema": "plateway.mail-demonstration.v2",
-  "captured_on": "2026-12-13",
+  "captured_on": "2026-12-25",
   "command": "node apps/plateway/evidence/tools/mail.cjs",
   "node": "v25.8.1",
-  "plateway_load_digest": "b4a1dbd8041ff5e34d7f1e62c73b4269ee8a20ff510b5878c891f9bdab7cbb09",
+  "plateway_load_digest": "e573b305ee34ebeea5009567b327bbf56086c24d1f87b336f5823bb83c7bb5bc",
   "host": {
     "runtime_version": "1.6.0",
     "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
@@ -93,7 +93,7 @@
           "version": "2.0",
           "virtual_now": "2026-11-18T09:00:00-08:00",
           "orders": 60,
-          "notices_in_seed": 147,
+          "notices_in_seed": 146,
           "bound_accounts": [
             {
               "app_id": "plateway",
@@ -125,7 +125,7 @@
         {
           "step": 1,
           "app": "Plateway (GUI)",
-          "action": "Add Tom Yum Soup and Pan-fried Vegetable Dumplings at Basil Row, open the cart, go to checkout, tip $2.00, Preview total, Place order",
+          "action": "Add Tom Yum Soup and Pan-fried Vegetable Dumplings at Little Mint: Thai Kitchen, open the cart, go to checkout, tip $2.00, Preview total, Place order",
           "expected": "Local commit in Plateway: one order and a notice.order_placed entry in its notice log; nothing is sent yet, and Mail is empty",
           "asserted": [
             "the App holds the order, waiting for the restaurant, with both dishes and the $2.00 tip",
@@ -134,7 +134,7 @@
             "the page shows the order waiting for the restaurant"
           ],
           "on_screen": "the order's heading: “Waiting for the restaurant”",
-          "shown_in": "gui/01-plateway-order-placed.png",
+          "shown_in": "gui/01-plateway-order-placed.jpg",
           "observed": {
             "order_id": "o-13",
             "status": "submitted",
@@ -146,7 +146,7 @@
           "version": "plateway 2.3",
           "screenshots": [
             {
-              "file": "gui/01-plateway-order-placed.png",
+              "file": "gui/01-plateway-order-placed.jpg",
               "kind": "full page"
             }
           ]
@@ -163,7 +163,7 @@
             "the page shows Delivered"
           ],
           "on_screen": "the order's heading: “Delivered”",
-          "shown_in": "gui/02-plateway-delivered.png",
+          "shown_in": "gui/02-plateway-delivered.jpg",
           "observed": {
             "events": [
               "order.accepted committed",
@@ -182,7 +182,7 @@
           "version": "plateway 2.7",
           "screenshots": [
             {
-              "file": "gui/02-plateway-delivered.png",
+              "file": "gui/02-plateway-delivered.jpg",
               "kind": "full page"
             }
           ]
@@ -198,12 +198,12 @@
             "the page names the refunded dish"
           ],
           "on_screen": "the refund row: “Reported item: Tom Yum Soup”",
-          "shown_in": "gui/03-plateway-reported.png",
+          "shown_in": "gui/03-plateway-reported.jpg",
           "observed": {
             "refund": {
               "id": "rf-4",
               "line_id": "ol-28",
-              "amount_cents": 859
+              "amount_cents": 866
             },
             "pending_notices": [
               "n-4 notice.order_placed",
@@ -216,7 +216,7 @@
           "version": "plateway 2.8",
           "screenshots": [
             {
-              "file": "gui/03-plateway-reported.png",
+              "file": "gui/03-plateway-reported.jpg",
               "kind": "full page"
             }
           ]
@@ -232,7 +232,7 @@
             "the page shows Cancelled"
           ],
           "on_screen": "the order's heading: “Cancelled”",
-          "shown_in": "gui/04-plateway-cancelled.png",
+          "shown_in": "gui/04-plateway-cancelled.jpg",
           "observed": {
             "order_id": "o-14",
             "status": "cancelled",
@@ -249,7 +249,7 @@
           "version": "plateway 2.11",
           "screenshots": [
             {
-              "file": "gui/04-plateway-cancelled.png",
+              "file": "gui/04-plateway-cancelled.jpg",
               "kind": "full page"
             }
           ]
@@ -268,7 +268,7 @@
             "the inbox lists every record"
           ],
           "on_screen": "the cancellation message in the inbox: “Order cancelled”",
-          "shown_in": "gui/05-mail-inbox.png",
+          "shown_in": "gui/05-mail-inbox.jpg",
           "observed": {
             "receipts": [
               "e2-n-4 notice.order_placed -> committed router-af3b85a4bc3c9f8d12d5f82492a8f20c",
@@ -302,7 +302,7 @@
           "version": "mail 2.8, plateway 2.11",
           "screenshots": [
             {
-              "file": "gui/05-mail-inbox.png",
+              "file": "gui/05-mail-inbox.jpg",
               "kind": "full page"
             }
           ]
@@ -321,7 +321,7 @@
             "the page shows the subject and every line of the body"
           ],
           "on_screen": "the open message: “Item refunded”",
-          "shown_in": "gui/06-mail-refund.png",
+          "shown_in": "gui/06-mail-refund.jpg",
           "observed": {
             "record_id": "router-e9116e225b92fd45f1e175fb6cb325ba",
             "status": "ok",
@@ -332,12 +332,12 @@
             ],
             "folder": "inbox",
             "received_at": "2026-11-18T12:45:00-05:00",
-            "body": "Order o-13 from Basil Row: Tom Yum Soup was refunded $8.59 to the card on file."
+            "body": "Your order from Little Mint: Thai Kitchen: $8.66 for Tom Yum Soup was refunded to the card on file."
           },
           "version": "mail 2.8",
           "screenshots": [
             {
-              "file": "gui/06-mail-refund.png",
+              "file": "gui/06-mail-refund.jpg",
               "kind": "full page"
             }
           ]
@@ -356,7 +356,7 @@
             "the page shows the subject and every line of the body"
           ],
           "on_screen": "the open message: “Order cancelled”",
-          "shown_in": "gui/07-mail-cancelled.png",
+          "shown_in": "gui/07-mail-cancelled.jpg",
           "observed": {
             "record_id": "router-70e2f9cc382de56f4ea7d608f1a5b975",
             "status": "ok",
@@ -367,12 +367,12 @@
             ],
             "folder": "inbox",
             "received_at": "2026-11-18T12:45:00-05:00",
-            "body": "Order o-14 from Basil Row was cancelled. Refunded $13.61 to the card on file; kept $0.00."
+            "body": "Your order from Little Mint: Thai Kitchen was cancelled. Refunded $11.85 to the card on file; kept $0.00."
           },
           "version": "mail 2.8",
           "screenshots": [
             {
-              "file": "gui/07-mail-cancelled.png",
+              "file": "gui/07-mail-cancelled.jpg",
               "kind": "full page"
             }
           ]
@@ -676,7 +676,7 @@
           "version": "2.0",
           "virtual_now": "2026-11-18T09:00:00-08:00",
           "orders": 60,
-          "notices_in_seed": 147,
+          "notices_in_seed": 146,
           "bound_accounts": [
             {
               "app_id": "plateway",
@@ -708,7 +708,7 @@
         {
           "step": 1,
           "app": "Plateway (GUI)",
-          "action": "Add Tom Yum Soup and Pan-fried Vegetable Dumplings at Basil Row, open the cart, go to checkout, tip $2.00, Preview total, Place order",
+          "action": "Add Tom Yum Soup and Pan-fried Vegetable Dumplings at Little Mint: Thai Kitchen, open the cart, go to checkout, tip $2.00, Preview total, Place order",
           "expected": "Local commit in Plateway: one order and a notice.order_placed entry in its notice log; nothing is sent yet, and Mail is empty",
           "asserted": [
             "the App holds the order, waiting for the restaurant, with both dishes and the $2.00 tip",
@@ -717,7 +717,7 @@
             "the page shows the order waiting for the restaurant"
           ],
           "on_screen": "the order's heading: “Waiting for the restaurant”",
-          "shown_in": "gui-390/01-plateway-order-placed.png",
+          "shown_in": "gui-390/01-plateway-order-placed.jpg",
           "observed": {
             "order_id": "o-13",
             "status": "submitted",
@@ -729,12 +729,8 @@
           "version": "plateway 2.3",
           "screenshots": [
             {
-              "file": "gui-390/01-plateway-order-placed.png",
-              "kind": "full page"
-            },
-            {
-              "file": "gui-390/01-plateway-order-placed-2.png",
-              "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+              "file": "gui-390/01-plateway-order-placed.jpg",
+              "kind": "full page; the bar fixed at the bottom of the screen is at the end of the image"
             }
           ]
         },
@@ -750,7 +746,7 @@
             "the page shows Delivered"
           ],
           "on_screen": "the order's heading: “Delivered”",
-          "shown_in": "gui-390/02-plateway-delivered.png",
+          "shown_in": "gui-390/02-plateway-delivered.jpg",
           "observed": {
             "events": [
               "order.accepted committed",
@@ -769,12 +765,8 @@
           "version": "plateway 2.7",
           "screenshots": [
             {
-              "file": "gui-390/02-plateway-delivered.png",
-              "kind": "full page"
-            },
-            {
-              "file": "gui-390/02-plateway-delivered-2.png",
-              "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+              "file": "gui-390/02-plateway-delivered.jpg",
+              "kind": "full page; the bar fixed at the bottom of the screen is at the end of the image"
             }
           ]
         },
@@ -789,12 +781,12 @@
             "the page names the refunded dish"
           ],
           "on_screen": "the refund row: “Reported item: Tom Yum Soup”",
-          "shown_in": "gui-390/03-plateway-reported.png",
+          "shown_in": "gui-390/03-plateway-reported.jpg",
           "observed": {
             "refund": {
               "id": "rf-4",
               "line_id": "ol-28",
-              "amount_cents": 859
+              "amount_cents": 866
             },
             "pending_notices": [
               "n-4 notice.order_placed",
@@ -807,12 +799,8 @@
           "version": "plateway 2.8",
           "screenshots": [
             {
-              "file": "gui-390/03-plateway-reported.png",
-              "kind": "full page"
-            },
-            {
-              "file": "gui-390/03-plateway-reported-2.png",
-              "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+              "file": "gui-390/03-plateway-reported.jpg",
+              "kind": "full page; the bar fixed at the bottom of the screen is at the end of the image"
             }
           ]
         },
@@ -827,7 +815,7 @@
             "the page shows Cancelled"
           ],
           "on_screen": "the order's heading: “Cancelled”",
-          "shown_in": "gui-390/04-plateway-cancelled.png",
+          "shown_in": "gui-390/04-plateway-cancelled.jpg",
           "observed": {
             "order_id": "o-14",
             "status": "cancelled",
@@ -844,12 +832,8 @@
           "version": "plateway 2.11",
           "screenshots": [
             {
-              "file": "gui-390/04-plateway-cancelled.png",
-              "kind": "full page"
-            },
-            {
-              "file": "gui-390/04-plateway-cancelled-2.png",
-              "kind": "continuation: the page scrolled to show what the bar fixed at the bottom of the screen covers in the full-page image"
+              "file": "gui-390/04-plateway-cancelled.jpg",
+              "kind": "full page; the bar fixed at the bottom of the screen is at the end of the image"
             }
           ]
         },
@@ -867,7 +851,7 @@
             "the inbox lists every record"
           ],
           "on_screen": "the cancellation message in the inbox: “Order cancelled”",
-          "shown_in": "gui-390/05-mail-inbox.png",
+          "shown_in": "gui-390/05-mail-inbox.jpg",
           "observed": {
             "receipts": [
               "e2-n-4 notice.order_placed -> committed router-ef2f27fe26d8f384550275fcdf21fe0d",
@@ -901,27 +885,27 @@
           "version": "mail 2.8, plateway 2.11",
           "screenshots": [
             {
-              "file": "gui-390/05-mail-inbox.png",
+              "file": "gui-390/05-mail-inbox.jpg",
               "kind": "full page"
             },
             {
-              "file": "gui-390/05-mail-inbox-2.png",
+              "file": "gui-390/05-mail-inbox-2.jpg",
               "kind": "continuation: “Mail navigation”, which scrolls on its own, scrolled sideways to 118 of 118 px"
             },
             {
-              "file": "gui-390/05-mail-inbox-3.png",
+              "file": "gui-390/05-mail-inbox-3.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 0 of 752 px"
             },
             {
-              "file": "gui-390/05-mail-inbox-4.png",
+              "file": "gui-390/05-mail-inbox-4.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 217 of 752 px"
             },
             {
-              "file": "gui-390/05-mail-inbox-5.png",
+              "file": "gui-390/05-mail-inbox-5.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 434 of 752 px"
             },
             {
-              "file": "gui-390/05-mail-inbox-6.png",
+              "file": "gui-390/05-mail-inbox-6.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 651 of 752 px"
             }
           ]
@@ -940,7 +924,7 @@
             "the page shows the subject and every line of the body"
           ],
           "on_screen": "the open message: “Item refunded”",
-          "shown_in": "gui-390/06-mail-refund.png",
+          "shown_in": "gui-390/06-mail-refund.jpg",
           "observed": {
             "record_id": "router-6a517be9e896f36c4351507889d28430",
             "status": "ok",
@@ -951,36 +935,36 @@
             ],
             "folder": "inbox",
             "received_at": "2026-11-18T12:45:00-05:00",
-            "body": "Order o-13 from Basil Row: Tom Yum Soup was refunded $8.59 to the card on file."
+            "body": "Your order from Little Mint: Thai Kitchen: $8.66 for Tom Yum Soup was refunded to the card on file."
           },
           "version": "mail 2.8",
           "screenshots": [
             {
-              "file": "gui-390/06-mail-refund.png",
+              "file": "gui-390/06-mail-refund.jpg",
               "kind": "full page"
             },
             {
-              "file": "gui-390/05-mail-inbox-2.png",
+              "file": "gui-390/05-mail-inbox-2.jpg",
               "kind": "continuation: “Mail navigation”, which scrolls on its own, scrolled sideways to 118 of 118 px"
             },
             {
-              "file": "gui-390/06-mail-refund-3.png",
+              "file": "gui-390/06-mail-refund-3.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 0 of 752 px"
             },
             {
-              "file": "gui-390/05-mail-inbox-4.png",
+              "file": "gui-390/05-mail-inbox-4.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 217 of 752 px"
             },
             {
-              "file": "gui-390/06-mail-refund-5.png",
+              "file": "gui-390/06-mail-refund-5.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 434 of 752 px"
             },
             {
-              "file": "gui-390/06-mail-refund-6.png",
+              "file": "gui-390/06-mail-refund-6.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 651 of 752 px"
             },
             {
-              "file": "gui-390/06-mail-refund-7.png",
+              "file": "gui-390/06-mail-refund-7.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 752 of 752 px"
             }
           ]
@@ -999,7 +983,7 @@
             "the page shows the subject and every line of the body"
           ],
           "on_screen": "the open message: “Order cancelled”",
-          "shown_in": "gui-390/07-mail-cancelled.png",
+          "shown_in": "gui-390/07-mail-cancelled.jpg",
           "observed": {
             "record_id": "router-75543e421c00bc59070478d08ba4b403",
             "status": "ok",
@@ -1010,32 +994,32 @@
             ],
             "folder": "inbox",
             "received_at": "2026-11-18T12:45:00-05:00",
-            "body": "Order o-14 from Basil Row was cancelled. Refunded $13.61 to the card on file; kept $0.00."
+            "body": "Your order from Little Mint: Thai Kitchen was cancelled. Refunded $11.85 to the card on file; kept $0.00."
           },
           "version": "mail 2.8",
           "screenshots": [
             {
-              "file": "gui-390/07-mail-cancelled.png",
+              "file": "gui-390/07-mail-cancelled.jpg",
               "kind": "full page"
             },
             {
-              "file": "gui-390/05-mail-inbox-2.png",
+              "file": "gui-390/05-mail-inbox-2.jpg",
               "kind": "continuation: “Mail navigation”, which scrolls on its own, scrolled sideways to 118 of 118 px"
             },
             {
-              "file": "gui-390/06-mail-refund-3.png",
+              "file": "gui-390/06-mail-refund-3.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 0 of 752 px"
             },
             {
-              "file": "gui-390/05-mail-inbox-4.png",
+              "file": "gui-390/05-mail-inbox-4.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 217 of 752 px"
             },
             {
-              "file": "gui-390/05-mail-inbox-5.png",
+              "file": "gui-390/05-mail-inbox-5.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 434 of 752 px"
             },
             {
-              "file": "gui-390/07-mail-cancelled-6.png",
+              "file": "gui-390/07-mail-cancelled-6.jpg",
               "kind": "continuation: “records”, which scrolls on its own, scrolled down to 651 of 752 px"
             }
           ]
@@ -1527,7 +1511,7 @@
             "version": "2.0",
             "epoch": 2,
             "virtual_now": "2026-11-18T12:00:00-05:00",
-            "notices_in_seed": 147,
+            "notices_in_seed": 146,
             "bound_accounts": [
               {
                 "app_id": "plateway",

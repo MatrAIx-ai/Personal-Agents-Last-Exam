@@ -36,6 +36,6 @@ test('a part of a name, a name built by joining strings, an unknown name and a r
 test('every amount the evidence index quotes on screen is the one the recorded step holds', () => {
   assert.deepEqual(indexFigures(), []);
   const shown = recordedShown();
-  assert.equal(shown.get('04-checkout-asap step 2'), 'the Total charged row: “$59.80”');
-  assert.equal(shown.size, 249);
+  assert.equal(shown.get('04-checkout-asap step 2'), 'the Total charged row: “$65.64”');
+  assert.equal(shown.size, 265);
 });

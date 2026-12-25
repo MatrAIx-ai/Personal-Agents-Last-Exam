@@ -6,11 +6,16 @@ const T={
  preview:'plateway.checkout.preview',orders:'plateway.orders.list',order:'plateway.orders.get',place:'plateway.orders.place',
  cancelPreview:'plateway.orders.cancel.preview',cancel:'plateway.orders.cancel.confirm',report:'plateway.orders.report_issue',rate:'plateway.orders.rate'
 };
-const LABEL_MAX=40,RATING_TEXT_MAX=500,TIP_MAX_CENTS=100000;
+const LABEL_MAX=40,RATING_TEXT_MAX=500,TIP_MAX_CENTS=100000,TIPS=['1.50','2.00','2.50'],TIP='2.00',DAYS_AHEAD=7;
 const S={version:null,account:null,cart:null,cartRestaurant:null,cartMenu:[],orders:[],restaurants:[],cuisines:[],restaurant:null,menu:[],item:null,editItem:null,order:null,
  addressId:null,cuisine:'',restaurantId:null,itemId:null,orderId:null,editLineId:null,draft:null,lineDraft:null,reportDraft:null,rateDraft:null,goto:null,intent:0,unknown:null,undo:null,
- checkout:{address_id:null,card_id:null,mode:'asap',date:'',time:'19:00',tip:'0.00',rev:0},quote:null,cancelQuote:null,panel:null,flash:null,error:null,busy:false,
- want:null,text:'',back:'restaurants',added:null,about:null,cartOpen:false,sort:'returned',openNow:false,again:[],flashScope:null,orderFilters:{status:'',placed:''},orderRows:null};
+ checkout:{address_id:null,card_id:null,mode:'asap',date:'',time:'',tip:'2.00',other:false,rev:0},quote:null,cancelQuote:null,panel:null,flash:null,error:null,busy:false,
+ want:null,text:'',back:'restaurants',added:null,about:null,cartOpen:false,all:[],near:0,total:0,cities:[],levels:[],again:[],flashScope:null,orderFilters:{status:'',placed:''},orderRows:null};
+const PAGE=20,CHIP_FROM=5,ROWS_AT_ONCE=100,FAST_MINUTES=30,STARS=['4.5','4.6','4.7','4.8','4.9'],PRICES=['1','2','3','4'];
+const SORTS=[['recommended','Recommended'],['rating','Rating'],['fastest','Delivery time']];
+const NO_LIST={cuisine:'',openNow:false,stars:'',fast:false,price:'',sort:SORTS[0][0],count:PAGE};
+Object.assign(S,NO_LIST,{city:''});
+const narrowed=(s=S)=>!!(s.text||s.cuisine||s.openNow||s.stars||s.fast||s.price);
 let loads=0;
 const STORE={checkout:'plateway-checkout',pending:'plateway-pending',drafts:'plateway-drafts'};
 function stored(key){try{return JSON.parse(sessionStorage.getItem(key)||'null');}catch{return null;}}
@@ -18,18 +23,53 @@ function store(key,value){try{if(value==null)sessionStorage.removeItem(key);else
 const css=(node,style)=>{Object.assign(node.style,style);return node;};
 const failedPhotos=new Set();
 const sameList=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((value,i)=>value===b[i]);
-function photoEntry(kind,ref){
- const key=typeof ref?.id==='string'?kind+':'+ref.id:'';
- if(!Object.hasOwn(PHOTO_DATA,key)||failedPhotos.has(key))return null;
- const entry=PHOTO_DATA[key];
- if(entry.kind!==kind||entry.id!==ref.id||entry.name!==ref.name||(kind==='dish'?entry.restaurant_id!==ref.restaurant_id:!sameList(entry.cuisines,ref.cuisines))||entry.except?.some(option=>ref.options?.includes(option)))return null;
- return entry;
+const checkValue=text=>{let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return (hash>>>0).toString(36);};
+const photoLists=new Map(),strips=new Map(),cuts=new Map();
+let loadedPhotos=null,photoPlace='page';
+function listPhotos(){
+ let n=101,seen=0;
+ for(const [,digit,value,dish] of (PHOTO_DATA.list||'').matchAll(/0|(\d)(..)(..)/g)){
+  if(digit)photoLists.set('r-'+n,{value,dishes:[{id:'mi-'+n+'-'+digit,value:dish,except:[],strip:Math.floor(seen/5)+1,cell:seen++%5}]});
+  n++;
+ }
+}
+function photosOf(id){
+ if(!photoLists.size)listPhotos();
+ if(typeof id!=='string')return null;
+ if(!photoLists.has(id)&&/^r-\d+$/.test(id)&&Object.hasOwn(PHOTO_DATA,id)){
+  const [own,...dishes]=PHOTO_DATA[id].split(' ');
+  photoLists.set(id,{value:own.replace('*',''),wide:own.endsWith('*'),dishes:dishes.map(entry=>{const [dish,...rest]=entry.split(':'),[value,...except]=rest.join(':').split('!');return {id:dish,value,except};})});
+ }
+ return photoLists.get(id)||null;
+}
+function photoKey(kind,ref){
+ const own=photosOf(kind==='dish'?ref?.restaurant_id:ref?.id),named=(value,entry)=>entry===(entry.length===2?value.slice(-2):value);let key=null;
+ if(!own||typeof ref.name!=='string')return null;
+ if(kind==='dish')key=own.dishes.some(d=>d.id===ref.id&&named(checkValue(ref.name),d.value)&&!d.except.some(option=>ref.options?.includes(option)))?'dish:'+ref.id:null;
+ else if(['restaurant','card'].includes(kind)&&Array.isArray(ref.cuisines)&&ref.cuisines.every(cuisine=>typeof cuisine==='string')&&named(checkValue([ref.name,...ref.cuisines].join('\n')),own.value))key=own.wide?'restaurant:'+ref.id:kind==='card'&&own.dishes.length?'dish:'+own.dishes[0].id:null;
+ return key&&!failedPhotos.has(key)?key:null;
+}
+function cutStrip(n){
+ if(!strips.has(n))strips.set(n,(async()=>{
+  const reply=await fetch('/list-'+String(n).padStart(3,'0')+'.jpg');if(!reply.ok)throw Error('Request failed');
+  const strip=await createImageBitmap(await reply.blob()),canvas=new OffscreenCanvas(420,280);
+  for(const {dishes:[dish]} of photoLists.values())if(dish?.strip===n){
+   canvas.getContext('2d').drawImage(strip,0,-(288*dish.cell+4));
+   cuts.set(dish.id,URL.createObjectURL(await canvas.convertToBlob({type:'image/jpeg',quality:.9})));
+  }
+  strip.close();
+ })());
+ return strips.get(n);
 }
 function photo(kind,ref,spare){
- const entry=photoEntry(kind,ref);if(!entry)return null;
- const key=kind+':'+entry.id,image=el('img',{alt:'','data-photo-id':key,onload:()=>{image.dataset.photoReady='true';fitPhoto(image);},
+ const key=photoKey(kind,ref);if(!key)return null;
+ const loaded=loadedPhotos?.[photoPlace].get(key)?.pop();if(loaded){loaded.removeAttribute('class');return loaded;}
+ const id=key.slice(key.indexOf(':')+1),{strip}=photosOf(kind==='dish'?ref.restaurant_id:ref.id).dishes.find(d=>d.id===id)||{};
+ const image=el('img',{alt:'','data-photo-id':key,onload:()=>{image.dataset.photoReady='true';fitPhoto(image);},
   onerror:()=>{const parent=image.parentElement;failedPhotos.add(key);if(spare)image.replaceWith(spare());else image.remove();if(parent)parent.dataset.photoMissing='true';}});
- image.src='/'+entry.id+'.jpg';
+ if(!strip)image.src='/'+id+'.jpg';
+ else if(cuts.has(id))image.src=cuts.get(id);
+ else cutStrip(strip).then(()=>{image.src=cuts.get(id);},()=>image.dispatchEvent(new Event('error')));
  return image;
 }
 function fitPhoto(image){if(image.naturalWidth&&image.isConnected)image.toggleAttribute('data-photo-natural',Math.max(image.clientWidth/image.naturalWidth,image.clientHeight/image.naturalHeight)>1);}
@@ -112,6 +152,25 @@ body[data-app=plateway] .pick-list [data-active]{background:var(--fill)}
 body[data-app=plateway] .pick-list [aria-disabled=true]{color:var(--muted);cursor:default}
 body[data-app=plateway] .pick-list:focus-visible{outline:none}
 body[data-app=plateway] .pick-list:focus-visible [data-active]{box-shadow:inset 0 0 0 2px var(--accent)}
+body[data-app=plateway] .pick-panel{position:fixed;z-index:30;display:grid;gap:16px;align-content:start;width:min(380px,calc(100vw - 16px));overflow:auto;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 8px 28px rgb(0 0 0/.16);color:var(--ink);font-size:14px;font-weight:400;text-align:left}
+body[data-app=plateway] .pick-panel h3{font-size:18px}
+body[data-app=plateway] .pill-pick svg:not(:last-child){width:14px;height:14px;fill:currentColor}
+body[data-app=plateway] .pick-text>svg{display:inline-block;width:13px;height:13px;margin-bottom:-1px;fill:currentColor}
+body[data-app=plateway] .stops{display:flex;gap:4px}
+body[data-app=plateway] .pick-panel label.stop{position:relative;display:grid;flex:1;gap:2px;place-items:center;align-content:center;min-height:52px;padding:6px 4px;border:1px solid var(--edge);border-radius:10px;cursor:pointer}
+body[data-app=plateway] .stop>input:is([type=radio]){position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+body[data-app=plateway] .stop:has(>:checked){border-color:var(--ink);background:var(--ink);color:#fff;font-weight:600}
+body[data-app=plateway] .stop:has(>:disabled){color:var(--muted);background:var(--fill)}
+body[data-app=plateway] .stop>input:is([type=radio]):disabled{cursor:default}
+body[data-app=plateway] .stop:has(>:checked) small{color:inherit}
+body[data-app=plateway] .stop:has(>:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+body[data-app=plateway] .panel-ends{display:flex;gap:10px;justify-content:end}
+body[data-app=plateway] .pricing{gap:12px}
+body[data-app=plateway] .pricing dl{margin:0;font-size:13px}
+body[data-app=plateway] .pricing dt{font-weight:600}
+body[data-app=plateway] .pricing dd{margin:0;color:var(--muted)}
+body[data-app=plateway] .pricing dd>strong{color:var(--ink);font-size:inherit;font-weight:400}
+body[data-app=plateway] .pricing dd+dt{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 body[data-app=plateway] nav{position:fixed;inset:var(--bar) auto 0 0;z-index:5;display:flex;flex-direction:column;gap:4px;width:var(--menu);padding:12px;overflow-y:auto}
 body[data-app=plateway] nav button{justify-content:start;gap:14px;min-height:44px;padding:0 12px;border-radius:8px;background:transparent}
 body[data-app=plateway] nav button:focus-visible{outline-offset:-3px}
@@ -147,12 +206,25 @@ body[data-app=plateway] .chips button{flex:none}
 body[data-app=plateway] .chips>.picker{flex:none}
 body[data-app=plateway] .chips [aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
 body[data-app=plateway] .chips [data-cuisine]{gap:8px;padding:0 16px 0 10px}
+body[data-app=plateway] .chip-row{position:relative;min-width:0}
+body[data-app=plateway] .cuisine-chips{flex-wrap:nowrap;margin:-6px;padding:6px;overflow-x:auto;scroll-padding-inline:52px;scrollbar-width:none}
+body[data-app=plateway] .chip-step{position:absolute;top:0;z-index:1;width:40px;padding:0;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgb(0 0 0/.24)}
+body[data-app=plateway] .chip-step:hover{background:var(--fill)}
+body[data-app=plateway] .chip-step.earlier{left:0}
+body[data-app=plateway] .chip-step.later{right:0}
+body[data-app=plateway] .results-head{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:40px}
+body[data-app=plateway] .results-head+.note{margin:2px 0 12px}
+body[data-app=plateway] .more{display:grid;gap:4px;justify-items:center;margin-top:28px}
+body[data-app=plateway] .more .note{margin:0}
+body[data-app=plateway] .cities{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px}
+body[data-app=plateway] .cities button{display:grid;gap:0;justify-content:start;justify-items:start;min-height:56px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left}
+body[data-app=plateway] .cities button:hover{background:var(--fill)}
+body[data-app=plateway] .cities small{font-weight:400}
+body[data-app=plateway] .cities [aria-current=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 body[data-app=plateway] svg.art{width:24px;height:24px;stroke:var(--ink);stroke-width:1.4}
 body[data-app=plateway] .section{margin-top:28px}
 body[data-app=plateway] .browse h2{font-size:21px}
 body[data-app=plateway] .section>h2{margin-bottom:12px}
-body[data-app=plateway] .results>h2:has(+.note){margin-bottom:0}
-body[data-app=plateway] .results>.note{margin:2px 0 12px}
 body[data-app=plateway] .active{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 20px;align-items:center;padding:16px 20px;border:1px solid var(--line);border-radius:14px}
 body[data-app=plateway] .active h3{font-size:18px}
 body[data-app=plateway] .active .note{margin:2px 0 0}
@@ -171,6 +243,10 @@ body[data-app=plateway] .again>article>.note{margin:2px 0 10px}
 body[data-app=plateway] .again>article>button{margin-top:auto}
 body[data-app=plateway] .again>article>.form-error{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--error-fill)}
 body[data-app=plateway] .again>article>.flash{margin-top:10px}
+body[data-app=plateway] .credits a,body[data-app=plateway] .credit a{display:inline-block;color:inherit}
+body[data-app=plateway] .credit-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start;gap:24px 32px;margin-top:20px}
+body[data-app=plateway] .credit-list h3{margin:0 0 4px;font-size:15px}
+body[data-app=plateway] .credit-list ul{display:grid;gap:4px;margin:0;padding:0;list-style:none;color:var(--muted);font-size:13px}
 body[data-app=plateway] .site-foot{display:grid;gap:10px;padding:28px 32px 36px;border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--fill);color:var(--muted);font-size:13px}
 body[data-app=plateway] .foot-links{display:flex;flex-wrap:wrap;gap:4px 24px}
 body[data-app=plateway] .foot-links button{min-height:40px;color:var(--ink);font-weight:600;text-decoration:none}
@@ -179,11 +255,13 @@ body[data-app=plateway] .cards{display:grid;grid-template-columns:repeat(auto-fi
 body[data-app=plateway] .card{display:block;align-self:start;width:100%;min-height:0;padding:0;border-radius:12px;background:transparent;font-weight:400;text-align:left}
 body[data-app=plateway] .card:hover,body[data-app=plateway] .card:disabled{background:transparent;opacity:1}
 body[data-app=plateway] button.card:enabled:hover .record-title{text-decoration:underline}
-body[data-app=plateway] .card>img[data-photo-id]{display:block;width:100%;aspect-ratio:1.8;margin-bottom:8px;border-radius:12px;object-fit:cover}
+body[data-app=plateway] .card>:is(img[data-photo-id],.card-art){display:block;width:100%;aspect-ratio:1.8;margin-bottom:8px;border-radius:12px;object-fit:cover}
+body[data-app=plateway] .card-art{position:relative;background:var(--fill)}
+body[data-app=plateway] .card-art>svg.art{position:absolute;inset:25% 0;width:100%;height:50%;stroke-width:1}
 body[data-app=plateway] .card>.record-title{display:block;font-size:16px;line-height:1.35}
 body[data-app=plateway] .card-line{display:block;color:var(--muted);line-height:1.5}
 body[data-app=plateway] .card-line b{color:var(--ink);font-weight:600}
-body[data-app=plateway] .card.off>img[data-photo-id]{opacity:.45}
+body[data-app=plateway] .card.off>:is(img[data-photo-id],.card-art){opacity:.45}
 body[data-app=plateway] .card.off>.record-title{color:var(--muted)}
 body[data-app=plateway] .cards>.empty{grid-column:1/-1}
 body[data-app=plateway] .store .crumb{margin:-8px 0 0}
@@ -193,32 +271,37 @@ body[data-app=plateway] .notice{display:flex;gap:8px;align-items:center;margin-t
 body[data-app=plateway] .store>h2{margin:20px 0 18px}
 body[data-app=plateway] .store-grid{display:grid;grid-template-columns:232px minmax(0,1fr);gap:24px;align-items:start}
 body[data-app=plateway] .store-side{align-self:stretch;min-width:0}
-body[data-app=plateway] .menu-nav{position:sticky;top:calc(var(--bar) + 16px);display:grid;align-content:start;gap:2px;max-height:calc(100vh - var(--bar) - 32px);overflow-y:auto;overscroll-behavior:contain;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-body[data-app=plateway] .menu-nav h4{margin:0 0 6px;font-size:16px}
+body[data-app=plateway] .full-menu{position:sticky;top:calc(var(--bar) + 16px);display:grid;align-content:start;max-height:calc(100vh - var(--bar) - 32px);overflow-y:auto;overscroll-behavior:contain;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+body[data-app=plateway] .full-menu>h3{font-size:18px}
+body[data-app=plateway] .menu-nav{display:grid;align-content:start;gap:2px;margin-top:8px}
 body[data-app=plateway] .menu-nav button{justify-content:start;min-height:36px;padding:0 12px;border-radius:6px;background:transparent;font-weight:400;text-align:left}
 body[data-app=plateway] .menu-nav button:hover{background:var(--fill)}
-body[data-app=plateway] .menu-find{position:relative;display:flex;align-items:center;margin:0 0 18px}
+body[data-app=plateway] .menu-find{position:relative;display:flex;align-items:center;margin:0 0 12px}
 body[data-app=plateway] .menu-find>svg{position:absolute;left:14px;color:var(--muted);pointer-events:none}
 body[data-app=plateway] .menu-find input{padding:0 44px;border:0;border-radius:20px;background:var(--fill)}
 body[data-app=plateway] .menu-find input::placeholder{color:var(--muted)}
 body[data-app=plateway] .menu-find input::-webkit-search-cancel-button{display:none}
 body[data-app=plateway] .menu-find button{position:absolute;right:0;width:40px;padding:0;border-radius:50%;background:transparent}
 body[data-app=plateway] .menu-none:empty{display:none}
-body[data-app=plateway] .menu-none{margin:-6px 0 18px;color:var(--muted);font-size:15px}
+body[data-app=plateway] .menu-none{margin:0 0 18px;color:var(--muted);font-size:15px}
 body[data-app=plateway] #other-restaurants{margin:8px 0 14px}
-body[data-app=plateway] .info{display:grid;gap:8px}
+body[data-app=plateway] .info{display:grid;gap:6px}
+body[data-app=plateway] .info .note{margin:0}
 body[data-app=plateway] .info h3,body[data-app=plateway] .menu-head{font-size:18px}
 body[data-app=plateway] .info svg.clock{width:18px;height:18px}
 body[data-app=plateway] .open-line,body[data-app=plateway] .state-line{display:flex;gap:8px;align-items:center}
 body[data-app=plateway] .open-line{color:#1d7444;font-weight:600}
+body[data-app=plateway] .open-line.unlisted{align-items:flex-start;color:var(--muted);font-weight:400}
 body[data-app=plateway] .store-bar{position:sticky;top:var(--bar);z-index:3;display:flex;gap:8px;align-items:center;height:var(--storebar);margin:0 -16px 14px;padding:0 16px;overflow-x:auto;border-bottom:1px solid var(--line);background:#fff;scroll-padding-inline:16px;scrollbar-width:none}
 body[data-app=plateway] .store-bar .chip{flex:none;scroll-margin-block:-8px;white-space:nowrap}
-body[data-app=plateway] .hours{margin-top:6px}
-body[data-app=plateway] .hours-list{display:grid}
-body[data-app=plateway] .hours-list h4{margin-bottom:4px}
-body[data-app=plateway] .hours-fold{display:none}
-body[data-app=plateway] .info .metadata-line{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:3px 0;font-size:13px}
-body[data-app=plateway] .info .metadata-line>strong{font-weight:400}
+body[data-app=plateway] .hours{margin:0}
+body[data-app=plateway] .hours>summary{display:flex;gap:4px;align-items:center;justify-content:space-between;color:var(--muted);font-weight:400;list-style:none}
+body[data-app=plateway] .hours>summary::-webkit-details-marker{display:none}
+body[data-app=plateway] .hours>summary>svg{width:16px;height:16px}
+body[data-app=plateway] .hours[open]>summary>svg{transform:rotate(180deg)}
+body[data-app=plateway] .hours[open]{padding-bottom:8px}
+body[data-app=plateway] .hours .metadata-line{grid-template-columns:44px minmax(0,1fr);gap:8px;padding:3px 0;font-size:13px}
+body[data-app=plateway] .hours .metadata-line>strong{font-weight:400}
 body[data-app=plateway] :is([data-cuisines],.cuisines){text-transform:capitalize}
 body[data-app=plateway] .tiles{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;min-height:80px;margin-bottom:28px;padding:12px 20px;border:1px solid var(--line);border-radius:12px}
 body[data-app=plateway] .tiles>div{display:grid;text-align:center}
@@ -226,23 +309,26 @@ body[data-app=plateway] .tiles>.to{flex:1 1 max(100% - 300px,(460px - 100%) * 10
 body[data-app=plateway] .tiles>div:not(.to){flex:none}
 body[data-app=plateway] .tiles>div:not(.to)+div{padding-left:24px;border-left:1px solid var(--line)}
 body[data-app=plateway] .tiles strong{font-size:15px}
+body[data-app=plateway] .tiles .link{gap:4px;min-height:24px;color:var(--muted);font-size:13px;font-weight:400}
+body[data-app=plateway] .tiles .link>svg{width:15px;height:15px}
 body[data-app=plateway] .menu-head{margin:0 0 4px}
 body[data-app=plateway] .sections{display:grid;gap:26px}
-body[data-app=plateway] .section-head{margin:10px 0 12px;font-size:17px;scroll-margin-top:8px}
+body[data-app=plateway] .section-head{margin:6px 0 12px;font-size:17px;scroll-margin-top:8px}
 body[data-app=plateway] .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(300px,(100% - 16px)/2)),1fr));gap:16px}
 body[data-app=plateway] .dish{position:relative;display:flex;align-items:stretch;width:100%;min-height:0;padding:0;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--line);font-weight:400;text-align:left}
 body[data-app=plateway] .dish:hover{background:#fafbfd}
 body[data-app=plateway] .dish:disabled{opacity:1}
-body[data-app=plateway] .dish:has(>img[data-photo-id]){min-height:150px}
-body[data-app=plateway] .dish-text{display:grid;flex:1 1 auto;align-content:center;gap:4px;min-width:0;padding:14px 16px}
+body[data-app=plateway] .dish-text{display:grid;flex:1 1 auto;align-content:start;gap:4px;min-width:0;padding:14px 16px}
+body[data-app=plateway] .menu>.dish>.dish-text{align-content:center}
 body[data-app=plateway] .dish-text>.record-title{font-size:16px;line-height:1.35}
 body[data-app=plateway] .dish-about,body[data-app=plateway] .dish-facts{color:var(--muted);font-size:13px}
+body[data-app=plateway] .dish-about{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 body[data-app=plateway] .dish-price{font-weight:600}
 body[data-app=plateway] .dish-facts b{color:var(--ink);font-weight:700}
 body[data-app=plateway] .dish.out .record-title{color:var(--muted)}
-body[data-app=plateway] .dish>img[data-photo-id]{flex:none;align-self:stretch;width:150px;height:auto;min-height:0;border-radius:0 12px 12px 0;object-fit:cover}
+body[data-app=plateway] .dish>img[data-photo-id]{order:1;flex:none;align-self:stretch;width:156px;height:auto;min-height:156px;border-radius:0 12px 12px 0;object-fit:cover}
 body[data-app=plateway] button.dish:not(.out)::after{content:"";flex:none;align-self:flex-end;width:34px;height:34px;margin:0 14px 12px 0;border-radius:50%;background:linear-gradient(var(--ink),var(--ink)) center/14px 2px no-repeat,linear-gradient(var(--ink),var(--ink)) center/2px 14px no-repeat,#fff;box-shadow:0 1px 6px rgb(0 0 0/.2)}
-body[data-app=plateway] button.dish:has(>img[data-photo-id]):not(.out)::after{position:absolute;right:14px;bottom:12px;margin:0}
+body[data-app=plateway] button.dish:has(>img[data-photo-id]):not(.out)::after{position:absolute;right:10px;bottom:10px;margin:0}
 body[data-app=plateway] .group{margin:24px 0 4px}
 body[data-app=plateway] .kicker{display:block;color:var(--muted);font-size:13px}
 body[data-app=plateway] .record{display:block;gap:0;align-items:normal;width:100%;min-height:0;padding:14px 0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-weight:400;text-align:left}
@@ -347,7 +433,25 @@ body[data-app=plateway] .boxes{display:grid;gap:16px;margin-bottom:16px}
 body[data-app=plateway] .box{display:grid;gap:16px;min-width:0;padding:18px 20px;border:1px solid var(--line);border-radius:14px}
 body[data-app=plateway] .box legend{margin-bottom:8px}
 body[data-app=plateway] .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-body[data-app=plateway] .pick+.fields{margin-top:8px}
+body[data-app=plateway] .pick+.schedule{margin-top:12px}
+body[data-app=plateway] .schedule{display:grid;gap:10px;min-width:0}
+body[data-app=plateway] .schedule h4{font-size:16px}
+body[data-app=plateway] .days{position:relative;display:flex;gap:8px;margin:0 -4px;padding:4px;overflow-x:auto;scroll-padding-inline:16px;scrollbar-width:thin}
+body[data-app=plateway] .day{position:relative;flex:none;cursor:pointer}
+body[data-app=plateway] .days label.day{display:grid;gap:0;align-content:center;min-width:112px;min-height:64px;padding:8px 14px;border:1px solid var(--edge);border-radius:12px}
+body[data-app=plateway] .day>input:is([type=radio]){position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+body[data-app=plateway] .day:has(>:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+body[data-app=plateway] .day:has(>:disabled){color:var(--muted);background:var(--fill)}
+body[data-app=plateway] :is(.day,.tip):has(>:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+body[data-app=plateway] .times{position:relative;display:grid;max-height:264px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px}
+body[data-app=plateway] .times label.time{gap:12px;min-height:44px;padding:0 14px;cursor:pointer}
+body[data-app=plateway] .times label.time+label.time{border-top:1px solid var(--line)}
+body[data-app=plateway] .times input:focus-visible{outline-offset:1px}
+body[data-app=plateway] .times .note{margin:12px 14px}
+body[data-app=plateway] .tips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+body[data-app=plateway] .tips label.tip{position:relative;justify-content:center;min-height:44px;border-radius:22px;background:var(--fill);font-weight:600;cursor:pointer}
+body[data-app=plateway] .tip>input:is([type=radio]){position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+body[data-app=plateway] .tips label.tip:has(>:checked){background:var(--ink);color:#fff}
 body[data-app=plateway] .pick label:has(>input){min-height:56px;padding:8px 14px;border:1px solid var(--edge);border-radius:12px;font-weight:600}
 body[data-app=plateway] .pick label:has(>:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 body[data-app=plateway] .side{min-width:0;padding:24px}
@@ -386,6 +490,8 @@ body[data-app=plateway] .window #status[data-error=true]{position:static;flex:no
 body[data-app=plateway] .window .notices{flex:none;margin:0;padding:0 16px 12px}
 body[data-app=plateway] .window-body{flex:1;min-height:120px;padding:4px 16px 20px;overflow:auto;scroll-padding:8px}
 body[data-app=plateway] .window article>img[data-photo-id]{display:block;width:100%;max-height:264px;aspect-ratio:2;margin:14px 0 18px;border-radius:4px;object-fit:cover}
+body[data-app=plateway] .credit{min-height:18px;margin:-12px 0 14px;color:var(--muted);font-size:12px}
+body[data-app=plateway] [data-photo-missing]>.credit{display:none}
 body[data-app=plateway] .window article>.fields:not(:empty){margin-top:20px}
 body[data-app=plateway] .window legend{font-size:16px;font-weight:700}
 body[data-app=plateway] .window fieldset{gap:0}
@@ -496,42 +602,52 @@ body[data-app=plateway] .active .actions>button:not(.link){flex:1}
 body[data-app=plateway] .again{display:flex;margin:-4px -16px;padding:6px 16px;overflow-x:auto;scroll-padding-inline:16px;scrollbar-width:none}
 body[data-app=plateway] .again>article{flex:0 0 280px}
 body[data-app=plateway] .cards{grid-template-columns:minmax(0,1fr);gap:22px}
-body[data-app=plateway] .card>img[data-photo-id]{max-height:30svh;aspect-ratio:2.08}
 body[data-app=plateway] .store .crumb{margin:0}
 body[data-app=plateway] .store>img.hero{width:calc(100% + 32px);max-width:none;height:min(128px,18svh);margin:0 -16px;border-radius:0}
 body[data-app=plateway] .frame[data-page=restaurant] main{padding-top:6px}
 body[data-app=plateway] .menu-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body[data-app=plateway] .sections{gap:20px}
+body[data-app=plateway] .store-grid{display:flex;flex-direction:column;gap:0;align-items:stretch;reading-flow:flex-visual}
+body[data-app=plateway] :is(.store-side,.store-main){display:contents}
+body[data-app=plateway] .info{display:flex;flex-wrap:wrap;gap:2px 8px;margin-bottom:14px}
+body[data-app=plateway] .info>*{flex:1 1 100%}
+body[data-app=plateway] .info>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body[data-app=plateway] .tiles{order:1}
+body[data-app=plateway] .full-menu{position:static;order:2;max-height:none;overflow:visible;margin:0 0 10px;padding:0;border:0}
+body[data-app=plateway] .store-main>:not(.tiles){order:3}
+body[data-app=plateway] .menu{gap:12px}
+body[data-app=plateway] .menu{grid-template-columns:minmax(0,1fr)}
+body[data-app=plateway] .menu>.dish>img[data-photo-id]{width:120px;min-height:120px}
+body[data-app=plateway] .card>:is(img[data-photo-id],.card-art){max-height:30svh;aspect-ratio:2.08}
+body[data-app=plateway] .chip-step{display:none}
+body[data-app=plateway] .cities{grid-template-columns:repeat(2,minmax(0,1fr))}
 body[data-app=plateway] .section-head{margin:0 0 10px}
 body[data-app=plateway] .notice{margin-top:14px}
 body[data-app=plateway] .store>h2{margin:14px 0 4px}
-body[data-app=plateway] .store-grid{display:block}
-body[data-app=plateway] .info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:14px}
-body[data-app=plateway] .info>p{flex:1 1 100%;margin:0}
-body[data-app=plateway] .info>p:not(.open-line){flex:1 1 0;min-width:0}
-body[data-app=plateway] .info>.hours{flex:none;margin:0}
-body[data-app=plateway] .info>.hours:has(>details[open]){flex-basis:100%}
-body[data-app=plateway] .hours-list{display:none}
-body[data-app=plateway] .hours-fold{display:block}
-body[data-app=plateway] .hours-fold>summary{display:flex;align-items:center;justify-content:center;margin-bottom:6px;padding:0 16px;border:1px solid var(--edge);border-radius:20px;list-style:none}
-body[data-app=plateway] .hours-fold:not([open])>summary{margin-bottom:0}
-body[data-app=plateway] .hours-fold>summary::-webkit-details-marker{display:none}
-body[data-app=plateway] .info>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body[data-app=plateway] .tiles .link{min-height:40px;margin:-8px 0}
 body[data-app=plateway] .tiles{flex-wrap:wrap;gap:8px 0;min-height:0;margin-bottom:14px;padding:10px 12px}
 body[data-app=plateway] .tiles>.to{display:flex;flex:1 1 100%;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 6px;margin:0;padding-bottom:8px;border-bottom:1px solid var(--line);text-align:center}
 body[data-app=plateway] .menu-find{margin-bottom:14px}
 body[data-app=plateway] .tiles>.to:only-child{padding-bottom:0;border-bottom:0}
 body[data-app=plateway] .tiles>div:not(.to){flex:1;padding:0}
 body[data-app=plateway] .tiles>div:not(.to)+div{padding-left:0}
-body[data-app=plateway] .menu{grid-template-columns:minmax(0,1fr);gap:12px}
-body[data-app=plateway] .dish:has(>img[data-photo-id]){min-height:124px}
-body[data-app=plateway] .dish>img[data-photo-id]{width:116px}
 body[data-app=plateway] .dish-text{padding:12px 14px}
-body[data-app=plateway] button.dish:has(>img[data-photo-id]):not(.out)::after{right:10px;bottom:10px}
 body[data-app=plateway] .frame[data-page=checkout] main>.notices{padding-top:16px}
 body[data-app=plateway] .stages li{padding-right:4px;font-size:12px}
 body[data-app=plateway] .active>:is(img[data-photo-id],[data-no-photo]),body[data-app=plateway] .active>.actions{grid-row:auto}
-body[data-app=plateway] .active>[data-stage-bar],body[data-app=plateway] .active:has(>:is(img[data-photo-id],[data-no-photo]))>[data-stage-bar]{grid-column:1/-1;margin:8px 0 2px}}`);
+body[data-app=plateway] .active>[data-stage-bar],body[data-app=plateway] .active:has(>:is(img[data-photo-id],[data-no-photo]))>[data-stage-bar]{grid-column:1/-1;margin:8px 0 2px}}
+@media(min-width:761px) and (max-height:599px){body[data-app=plateway] .card>:is(img[data-photo-id],.card-art){max-height:30svh;aspect-ratio:2.08}}
+@media(min-width:380px) and (min-height:600px){body[data-app=plateway] .menu.photos{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:24px 16px}
+body[data-app=plateway] .photos>.dish:has(>img[data-photo-id]){display:grid;grid-template:auto 1fr/minmax(0,1fr);background:transparent;box-shadow:none}
+body[data-app=plateway] .photos>.dish:has(>img[data-photo-id]):hover .record-title{text-decoration:underline}
+body[data-app=plateway] .photos>.dish>.dish-text{align-content:start}
+body[data-app=plateway] .photos>.dish:has(>img[data-photo-id])>.dish-text{grid-area:2/1;padding:10px 2px 0}
+body[data-app=plateway] .photos>.dish>img[data-photo-id]{grid-area:1/1;display:block;width:100%;min-height:0;aspect-ratio:1.5;border-radius:12px}
+body[data-app=plateway] .photos>button.dish:has(>img[data-photo-id]):not(.out)::after{position:static;z-index:1;grid-area:1/1;align-self:end;justify-self:end;margin:0 10px 10px 0}}
+@media(min-width:380px) and (max-width:760px) and (min-height:600px){body[data-app=plateway] .menu.photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+body[data-app=plateway] .photos>.dish:not(:has(>img[data-photo-id])){flex-direction:column}
+body[data-app=plateway] .photos>.dish:not(:has(>img[data-photo-id]))>.dish-text{padding:12px 10px 8px}
+body[data-app=plateway] .photos>button.dish:not(:has(>img[data-photo-id])):not(.out)::after{margin:0 10px 10px 0}}`);
  document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
 }
 const ICONS={
@@ -542,6 +658,7 @@ const ICONS={
  search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16.5 16.5 21 21',
  back:'M19 12H5M11 6l-6 6 6 6',
  next:'M9 5l7 7-7 7',
+ before:'M15 5l-7 7 7 7',
  close:'M6 6l12 12M18 6 6 18',
  remove:'M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13',
  clock:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2',
@@ -554,6 +671,7 @@ const ICONS={
  check:'M5 12.5l4.5 4.5L19 7.5',
  pin:'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',
  plus:'M12 5v14M5 12h14',
+ info:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 11v5M12 8v.1',
  card:'M3.5 6.5h17v11h-17zM3.5 10h17M7 14.5h4',
  minus:'M5 12h14',
  star:'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z'
@@ -575,12 +693,27 @@ const ART={
  bakery:['0 0 24 24',['path',{d:'M2.8 15.6C4.3 10.5 8.3 7.5 12 7.5s7.7 3 9.2 8.1c-2 .5-3.6-.5-4.6-2-1 2-2.8 3.1-4.6 3.1s-3.6-1.1-4.6-3.1c-1 1.5-2.6 2.5-4.6 2z',fill:'#e8a33d'}],['path',{d:'M9.4 8.6l1.3 3.6M14.6 8.6l-1.3 3.6'}]],
  breakfast:['0 0 24 24',['path',{d:'M6 6.8c2.5-3 7-3 9.2-.2 3-.1 5.6 2.6 5 6.1-.5 4-4.1 5.6-7.1 5-3.1 1.5-7.6.4-8.6-3S2.9 8.9 6 6.8z',fill:'#fff'}],['circle',{cx:'12',cy:'11.8',r:'3',fill:'#f4b400'}]],
  indian:['0 0 24 24',['path',{d:'M6 10h12c1 0 1.6 1 1.3 2l-1.2 5c-.4 1.8-2 3-3.8 3h-4.6c-1.8 0-3.4-1.2-3.8-3L4.7 12c-.3-1 .3-2 1.3-2z',fill:'#e07b39'}],['path',{d:'M4.6 10h14.8M10 7.6c-.8-1 .8-2 0-3M14 7.6c-.8-1 .8-2 0-3'}]],
+ american:['0 0 24 24',['path',{d:'M4 10.5a8 5.5 0 0 1 16 0z',fill:'#e8a33d'}],['path',{d:'M3.5 13c1.4 0 1.4 1.4 2.8 1.4S7.7 13 9.1 13s1.4 1.4 2.9 1.4 1.4-1.4 2.9-1.4 1.4 1.4 2.8 1.4 1.4-1.4 2.8-1.4',stroke:'#4c9a54'}],['path',{d:'M4 16.5h16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z',fill:'#e8a33d'}]],
+ pizza:['0 0 24 24',['path',{d:'M3.5 7.5c5.6-2.7 11.4-2.7 17 0L12 21z',fill:'#f4c542'}],['circle',{cx:'9.4',cy:'10.6',r:'1.4',fill:'#e4572e'}],['circle',{cx:'14.4',cy:'11',r:'1.4',fill:'#e4572e'}],['circle',{cx:'12',cy:'15.2',r:'1.2',fill:'#e4572e'}]],
+ sandwiches:['0 0 24 24',['path',{d:'M3 14.5 12 5l9 9.5z',fill:'#f6e3c0'}],['path',{d:'M3.6 14.5h16.8v2.4H3.6z',fill:'#a9c97a'}],['path',{d:'M3 16.9h18v2.6H3z',fill:'#f6e3c0'}]],
+ coffee:['0 0 24 24',['path',{d:'M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z',fill:'#fff'}],['path',{d:'M5 9h12v2.6H5z',fill:'#8a5a3c'}],['path',{d:'M17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M9 6.3c-.8-1 .8-2 0-3M13 6.3c-.8-1 .8-2 0-3'}]],
+ seafood:['0 0 24 24',['path',{d:'M3 12c2.6-4 6-5.5 9.5-5.5 2.6 0 4.7 1.3 6 3.2L21.5 7v10l-3-2.7c-1.3 1.9-3.4 3.2-6 3.2C9 17.5 5.6 16 3 12z',fill:'#8fb8e0'}],['circle',{cx:'8',cy:'11',r:'.7',fill:'#1b2430'}]],
+ sushi:['0 0 24 24',['path',{d:'M4.5 9.5v6c0 2 3.4 3.6 7.5 3.6s7.5-1.6 7.5-3.6v-6',fill:'#4f6d5a'}],['ellipse',{cx:'12',cy:'9.5',rx:'7.5',ry:'3.8',fill:'#fff'}],['ellipse',{cx:'12',cy:'9.5',rx:'2.8',ry:'1.4',fill:'#e4572e'}]],
+ salads:['0 0 24 24',['path',{d:'M6 12.5c-.6-3.3 1.4-5.4 4-5.4.3-2 3.7-2.6 4.8-.6 2.6-.3 4.2 2.6 3.2 6z',fill:'#a9c97a'}],['circle',{cx:'9.8',cy:'10.4',r:'1.5',fill:'#e4572e'}],['path',{d:'M3.5 12.5h17a8.5 7 0 0 1-17 0z',fill:'#fff'}]],
+ dessert:['0 0 24 24',['path',{d:'M8 12h8l-4 9z',fill:'#e8a33d'}],['path',{d:'M6.8 12a5.2 5.2 0 0 1 10.4 0z',fill:'#f3b6c4'}],['circle',{cx:'12',cy:'5.4',r:'1.3',fill:'#e4572e'}]],
+ chicken:['0 0 24 24',['path',{d:'M9.9 14.4 7 17.3c-.9-.7-2.2-.4-2.6.6-.3.8.1 1.6.9 1.9.2.9 1 1.4 1.9 1.2 1-.3 1.4-1.6.7-2.6l2.9-2.9z',fill:'#fff'}],['path',{d:'M13.5 4.5c3.3 0 6 2.6 6 5.9 0 3.7-3.4 6.1-7.3 5.8l-3.4-3.4c-.3-4 1.2-8.3 4.7-8.3z',fill:'#e07b39'}]],
+ steak:['0 0 24 24',['path',{d:'M5 9c1-3.5 5-4.5 8.5-3.5C17.5 6.6 21 9.5 20 13.5c-.9 3.6-4.5 4-7.5 4.5-3 .5-5.5 1-7.2-.9C3.4 15 4.2 11.7 5 9z',fill:'#c8553d'}],['circle',{cx:'9.4',cy:'10.8',r:'1.7',fill:'#fff'}]],
  'cart-empty':['0 0 150 120',['ellipse',{cx:'75',cy:'110',rx:'44',ry:'5',fill:'#e3e7ed',stroke:'none'}],['path',{d:'M44 46l4-14h54l4 14z',fill:'#bccbe4'}],['path',{d:'M38 46h74l-7 60H45z',fill:'#3269c9'}],['path',{d:'M60 46v-9a15 15 0 0 1 30 0v9',stroke:'#1b2430'}],
   ['circle',{cx:'75',cy:'75',r:'14',fill:'none',stroke:'#fff'}],['path',{d:'M61 75a14 14 0 0 0 28 0z',fill:'#fff',stroke:'#fff'}],['path',{d:'M24 30l5 3M126 30l-5 3M75 14v6M30 58h-6M120 58h6',stroke:'#3269c9'}]]
 };
-function art(name){
- const [box,...shapes]=ART[Object.hasOwn(ART,name)?name:'dish'],svg=document.createElementNS(SVG,'svg');
- svg.setAttribute('viewBox',box);svg.setAttribute('aria-hidden','true');svg.setAttribute('class','art');svg.dataset.art=Object.hasOwn(ART,name)?name:'dish';
+const LIKE=Object.fromEntries(Object.entries({
+ american:'burgers,fast food,hot dogs,comfort food',pizza:'italian',sandwiches:'deli,wraps,cheesesteaks',coffee:'cafe,bubble tea,tea',seafood:'fish',sushi:'japanese,poke,hawaiian',salads:'healthy,vegetarian,vegan,bowls',
+ dessert:'ice cream,cakes,cookies,donuts,frozen yogurt',chicken:'fried chicken,wings,chicken tenders,southern,soul food',steak:'barbecue,korean,brazilian,beef',mexican:'tacos,burritos,quesadillas,tex-mex',indian:'curry,himalayan/nepalese,pakistani',
+ mediterranean:'greek,middle eastern,falafel,shawarma,gyro,lebanese,halal',noodles:'ramen,vietnamese,soup',chinese:'asian,asian fusion,dumplings',bakery:'bagels',breakfast:'diner,brunch'
+}).flatMap(([name,others])=>others.split(',').map(other=>[other,name])));
+function art(cuisine){
+ const name=Object.hasOwn(LIKE,cuisine)?LIKE[cuisine]:Object.hasOwn(ART,cuisine)?cuisine:'dish',[box,...shapes]=ART[name],svg=document.createElementNS(SVG,'svg');
+ svg.setAttribute('viewBox',box);svg.setAttribute('aria-hidden','true');svg.setAttribute('class','art');svg.dataset.art=name;
  for(const [tagName,attrs] of shapes){const node=document.createElementNS(SVG,tagName);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);svg.append(node);}
  return svg;
 }
@@ -591,10 +724,11 @@ function closePick(back){
  if(back&&p.pill.isConnected)p.pill.focus();
 }
 function placePick({pill,list}){
- const box=pill.getBoundingClientRect(),gap=6;
+ const box=pill.getBoundingClientRect(),gap=6,panel=list.matches('.pick-panel'),bar=document.querySelector('.toolbar'),ceiling=panel&&bar&&!bar.contains(pill)?Math.max(8,bar.getBoundingClientRect().bottom+8):8;
  css(list,{minWidth:Math.min(box.width,innerWidth-16)+'px'});
- const natural=list.scrollHeight+2,below=innerHeight-box.bottom-gap-8,above=box.top-gap-8,up=natural>below&&above>below,room=Math.max(120,up?above:below);
- css(list,{maxHeight:room+'px',left:Math.max(8,Math.min(box.left,innerWidth-list.offsetWidth-8))+'px',top:(up?box.top-gap-Math.min(natural,room):box.bottom+gap)+'px'});
+ const natural=list.scrollHeight+2,below=innerHeight-box.bottom-gap-8,above=box.top-gap-ceiling,up=natural>below&&above>below,room=Math.max(120,up?above:below);
+ const over=panel&&natural>Math.max(below,above),top=over?Math.max(ceiling,innerHeight-8-natural):up?box.top-gap-Math.min(natural,room):box.bottom+gap;
+ css(list,{maxHeight:(over?innerHeight-8-top:room)+'px',left:Math.max(8,Math.min(box.left,innerWidth-list.offsetWidth-8))+'px',top:top+'px'});
 }
 function picker({label,options,value,pick,attrs={},text=o=>o.text,lead=null,wide=false,on=()=>false,className=''}){
  const id='pick-'+(picks+=1),pill=el('button',{type:'button',class:'pill-pick'+(wide?' wide':''),'aria-haspopup':'listbox','aria-expanded':'false','aria-controls':id,...attrs});
@@ -639,17 +773,22 @@ addEventListener('pointerdown',({target})=>{if(picking&&!picking.root.contains(t
 addEventListener('scroll',({target})=>{if(picking&&target!==picking.list)placePick(picking);},{capture:true,passive:true});
 addEventListener('resize',()=>{if(picking)placePick(picking);});
 const MENU=[['restaurants','Restaurants'],['orders','Orders'],['account','Account']].map(([id,label])=>({id,label,count:false}));
-const CHECKOUT={id:'checkout',label:'Checkout',count:false};
+const CHECKOUT={id:'checkout',label:'Checkout',count:false},CREDITS={id:'credits',label:'Photo credits',count:false};
 const NO_WINDOW={itemId:null,item:null,draft:null,cartOpen:false};
 const CLOSED={restaurants:{restaurantId:null,restaurant:null,menu:[],...NO_WINDOW},orders:{orderId:null,order:null,cancelQuote:null,cancelRedo:null,panel:null,formGone:null}};
-const FOCUS_KEYS=['page-heading','window-heading','menu-heading','jump','menu-section','flash','toggle','section','action','restaurant-id','item-id','order-id','line-id','field','option','report-line','report-kind','stars','cuisine','open-now','home-order','again-heading','filter'];
+const FOCUS_KEYS=['page-heading','window-heading','menu-heading','jump','menu-section','flash','toggle','section','action','slot','day','tip','restaurant-id','item-id','order-id','line-id','field','option','report-line','report-kind','stars','cuisine','open-now','fastest','panel','city','home-order','again-heading','filter'];
 const scrolls=new Map();
 let chipsLeft=0,barLeft=0,shell=null,drawn=null,drawing=false,arrive=null,held=null,shown=null,inView=null,ending=false,unsaid=false,redoUnsaid=false,cancelUnsaid=false,formUnsaid=false,restoring=null,actRecord=null,toEdit=null,route=null,routed=false,acting=false,leaving=false,landing=false,moving=null,popping=false,adding=null;
 const pageOf=ui=>ui.section==='restaurants'&&S.restaurantId?'restaurant':ui.section==='orders'&&S.orderId?'order':ui.section;
-function pageKey(ui){const page=pageOf(ui);return page==='restaurant'?page+':'+S.restaurantId:page==='order'?page+':'+S.orderId:page;}
+function pageKey(ui){const page=pageOf(ui);return page==='restaurant'?page+':'+S.restaurantId:page==='order'?page+':'+S.orderId:page==='restaurants'&&S.city?'city:'+S.city:page;}
+const isList=key=>MENU.some(item=>item.id===key)||key.startsWith('city:');
 const ID=/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/,BACKS=['restaurants','orders','account'],RANGES=['30d','3m','this-year','last-year'];
-const listOf=(section,get=()=>'')=>section==='restaurants'?{q:get('q').trim().slice(0,80),cuisine:get('cuisine').slice(0,60),open:get('open')==='1'?'1':'',sort:SORTS.some(([v])=>v!=='returned'&&v===get('sort'))?get('sort'):''}
+const oneOf=(values,value)=>values.includes(value)?value:'';
+const shownOf=text=>/^\d{2,5}$/.test(text)&&+text>PAGE?String(Math.ceil(text/PAGE)*PAGE):'';
+const listOf=(section,get=()=>'')=>section==='restaurants'?{q:get('q').trim().slice(0,80),city:get('city').trim().slice(0,60),cuisine:get('cuisine').slice(0,60),open:oneOf(['1'],get('open')),rating:oneOf(STARS,get('rating')),fastest:oneOf(['1'],get('fastest')),price:oneOf(PRICES,get('price')),sort:oneOf(SORTS.slice(1).map(([v])=>v),get('sort')),shown:shownOf(get('shown'))}
  :section==='orders'?{q:get('q').trim().slice(0,80),status:Object.hasOwn(STATUS,get('status'))?get('status'):'',placed:RANGES.includes(get('placed'))?get('placed'):''}:null;
+const listState=l=>({city:l.city,cuisine:l.cuisine,openNow:l.open==='1',stars:l.rating,fast:l.fastest==='1',price:l.price,sort:l.sort||NO_LIST.sort,count:+l.shown||PAGE});
+const listQuery=q=>({q,city:S.city,cuisine:S.cuisine,open:S.openNow?'1':'',rating:S.stars,fastest:S.fast?'1':'',price:S.price,sort:S.sort===NO_LIST.sort?'':S.sort,shown:S.count>PAGE?String(S.count):''});
 const homeRoute=()=>({section:'restaurants',restaurantId:null,orderId:null,address:'',list:listOf('restaurants')});
 function hashOf(r){
  const query=new URLSearchParams([['address',r.address||''],...Object.entries(r.list||{})].filter(([,v])=>v)).toString();
@@ -657,7 +796,7 @@ function hashOf(r){
 }
 function routeOf(ui){
  const page=pageOf(ui),q=searchText(),f=S.orderFilters,address=['restaurants','restaurant'].includes(page)&&S.addressId!==S.account?.addresses[0]?.id&&S.addressId||'';
- return hashOf({section:ui.section,restaurantId:S.restaurantId,orderId:S.orderId,address,list:ui.section==='restaurants'?{q,cuisine:S.cuisine,open:S.openNow?'1':'',sort:S.sort==='returned'?'':S.sort}:ui.section==='orders'?{q,status:f.status,placed:f.placed}:null});
+ return hashOf({section:ui.section,restaurantId:S.restaurantId,orderId:S.orderId,address,list:ui.section==='restaurants'?listQuery(q):ui.section==='orders'?{q,status:f.status,placed:f.placed}:null});
 }
 const FORMS=['cancel','report','rate'],OPENER={cancel:'cancel-order',report:'report-issue',rate:'rate-order'},CANCELLABLE=['scheduled','submitted','preparing'];
 const windowState=key=>key==='cart'?{window:'cart'}:key?.startsWith('dish:')?{window:'dish',itemId:key.slice(5)}:key?.startsWith('form:')?{form:key.slice(5)}:{};
@@ -671,7 +810,7 @@ const prefixOf=(a,b)=>a.length<b.length&&a.every((key,i)=>b[i]===key);
 const pathOf=hash=>hash.split('?')[0];
 function parseRoute(hash,state){
  if(hash.includes('access='))return null;
- const m=/^#\/(restaurants|orders|account|checkout)(?:\/([^/?]{1,100}))?(?:\?(.*))?$/.exec(hash);
+ const m=/^#\/(restaurants|orders|account|checkout|credits)(?:\/([^/?]{1,100}))?(?:\?(.*))?$/.exec(hash);
  if(!m||m[2]&&!['restaurants','orders'].includes(m[1]))return null;
  const query=new URLSearchParams(m[3]||''),open=windowKey(state);
  const next={section:m[1],restaurantId:m[1]==='restaurants'&&m[2]||null,orderId:m[1]==='orders'&&m[2]||null,address:m[1]==='restaurants'&&ID.test(query.get('address')||'')?query.get('address'):'',list:listOf(m[1],name=>query.get(name)||'')};
@@ -813,16 +952,17 @@ function uncover(){
 }
 function beforeDraw(ui){
  shell=ui;drawing=true;closePick(false);
+ if(drawn===pageKey(ui)){loadedPhotos={page:new Map(),window:new Map()};for(const image of document.querySelectorAll(':is(#records,.detail,.window) img[data-photo-ready]')){const kept=loadedPhotos[image.closest('.window')?'window':'page'],id=image.dataset.photoId;kept.set(id,[...(kept.get(id)||[]),image]);}}
  if(drawn)scrolls.set(drawn,scrollY);
  chipsLeft=document.querySelector('#records .chips')?.scrollLeft||0;barLeft=document.querySelector('.store-bar')?.scrollLeft||0;
  queueMicrotask(afterDraw);
 }
 function afterDraw(){
- drawing=false;
+ drawing=false;loadedPhotos=null;
  if(!S.account)return;
  const from=drawn,to=pageKey(shell),target=arrive;
  drawn=to;arrive=null;clearBars();syncRoute(!!from&&to!==from&&!landing);landing=false;
- const y=to===from||MENU.some(item=>item.id===to)||from===CHECKOUT.id?scrolls.get(to)||0:0;
+ const y=to===from||isList(to)||from===CHECKOUT.id?scrolls.get(to)||0:0;
  if(from&&scrollY!==y)scrollTo(0,y);
  if((from||shown)&&(target||to!==from&&!heldNode())){
   const node=firstOf([target,'[data-page-heading]'].filter(Boolean));
@@ -838,11 +978,12 @@ function keepChips(){
  const row=document.querySelector('#records .chips');if(!row)return;
  row.scrollLeft=chipsLeft;
  showChip(row,row.contains(document.activeElement)?document.activeElement:row.querySelector('[aria-pressed=true]'));
+ chipArrows(row);
 }
 const shownPart=node=>node.closest('.again>article')||node;
 function showChip(row,chip){
  if(!chip)return;
- const box=row.getBoundingClientRect(),edge=parseFloat(getComputedStyle(row).paddingLeft)||0,c=chip.getBoundingClientRect();
+ const box=row.getBoundingClientRect(),edge=parseFloat(getComputedStyle(row).scrollPaddingLeft)||0,c=chip.getBoundingClientRect();
  if(c.left<box.left+edge)row.scrollLeft-=box.left+edge-c.left;else if(c.right>box.right-edge)row.scrollLeft+=c.right-box.right+edge;
 }
 function settled(){
@@ -886,7 +1027,8 @@ function drawWindow(ui){
  if(shown&&!same)hideWindow();
  if(!next){Object.assign(S,NO_WINDOW);return;}
  root.dataset.window=next.key.split(':')[0];
- const {heading,content,actions}=next.view(ui);
+ photoPlace='window';let parts;try{parts=next.view(ui);}finally{photoPlace='page';}
+ const {heading,content,actions}=parts;
  head.replaceChildren(...heading);foot.replaceChildren(...actions);
  if(body.firstChild!==content)body.replaceChildren(content);
  if(same){body.scrollTop=y;return;}
@@ -928,7 +1070,7 @@ function buildWindow(){
 function forget(){if(S.error?.scope==='order'||S.error?.scope.startsWith('again:'))S.error=null;}
 function backToList(ui,row){if(S.busy)return;route=null;Object.assign(S,CLOSED[ui.section],{error:null,flash:null});arrive=row;ui.navigate(ui.section).catch(ui.error);}
 function openCheckout(ui){
- if(ui.section!==CHECKOUT.id)S.back=ui.section;
+ if(ui.section!==CHECKOUT.id)S.back=ui.section===CREDITS.id?'account':ui.section;
  route=null;
  Object.assign(S,NO_WINDOW,{error:null});
  const done=ui.navigate(CHECKOUT.id);
@@ -946,25 +1088,25 @@ function goBack(ui){
 }
 const cartShop=()=>S.back==='restaurants'&&S.cart?.lines.length&&S.cartRestaurant?.id===S.cart.restaurant_id?S.cartRestaurant:null;
 const backText=()=>'Back to '+(S.back==='orders'?S.orderId&&S.orders.some(o=>o.id===S.orderId)?'order':'orders':S.back==='account'?'account':(cartShop()||S.restaurant)?.name||'restaurants');
-const PRICE_NOTE='Its menus and prices were observed on real store pages and on archived copies of them, with four exceptions: four dishes had no printed price, seventeen dishes were priced at some point only in a two-for offer, 39 dishes only with Pickup chosen, and six dishes have invented prices for part of the time (seven changes). Other prices before a store’s first page are carried back from it.';
-const ABOUT='Plateway is a fictional delivery service. Its restaurant names, allergens, options, orders and people are invented. '+PRICE_NOTE;
+const PRICE_NOTE='Six restaurants have their whole menu, at the prices of their own store pages, with three exceptions: four dishes had no printed price, seventeen dishes were priced at some point only in a two-for offer, and 39 dishes only with Pickup chosen. Prices before a store’s first page are carried back from it. Every other restaurant has up to four dishes from its DoorDash card or from the top of its DoorDash page, at the prices printed there.';
+const ABOUT='Plateway is a fictional delivery service. Its restaurants, menus, options, prices, hours and ratings are the ones DoorDash’s public pages print; its orders, people, allergen notes, sold-out marks and pauses are invented and say nothing about the real restaurants. '+PRICE_NOTE;
+const goTo=id=>()=>{if(S.busy||!shell)return;route=null;Object.assign(S,CLOSED.restaurants,CLOSED.orders);forget();arrive='[data-page-heading]';if(!across(shell,id))shell.navigate(id).catch(shell.error);};
 function buildFooter(){
- const go=id=>()=>{if(S.busy||!shell)return;route=null;Object.assign(S,CLOSED.restaurants,CLOSED.orders);forget();arrive='[data-page-heading]';if(!across(shell,id))shell.navigate(id).catch(shell.error);};
- return el('footer',{class:'site-foot',hidden:true},el('div',{class:'foot-links'},...MENU.map(item=>el('button',{type:'button',class:'link quick-action','data-footer':item.id,onclick:go(item.id)},item.label))),
+ return el('footer',{class:'site-foot',hidden:true},el('div',{class:'foot-links'},...[...MENU,CREDITS].map(item=>el('button',{type:'button',class:'link quick-action','data-footer':item.id,onclick:goTo(item.id)},item.label))),
   el('p',{},ABOUT));
 }
 function buildFrame(app){
  const one=selector=>{const found=app.querySelectorAll(selector);if(found.length!==1)throw Error('Plateway needs one '+selector+' from the shared client, but found '+found.length+'.');return found[0];};
  const [brand,search,refresh,nav,status,records,detail,dialog]=['.brand','.toolbar input[type=search]','.toolbar button','nav','#status','#records','.detail','dialog'].map(one);
  const back=el('button',{type:'button',class:'plain','data-action':'go-back',hidden:true,onclick:()=>goBack(shell)},icon('back'),el('span'));
- const where=picker({label:'Deliver to',options:[],value:null,className:'where',attrs:{'data-field':'search-address'},lead:()=>icon('pin'),pick:value=>{scrolls.delete('restaurants');choose(shell,{addressId:value,...CLOSED.restaurants});}});
+ const where=picker({label:'Deliver to',options:[],value:null,className:'where',attrs:{'data-field':'search-address'},lead:()=>icon('pin'),pick:value=>{scrolls.delete('restaurants');choose(shell,{addressId:value,...CLOSED.restaurants,city:'',count:PAGE});}});
  where.root.hidden=true;
  const cart=el('button',{type:'button',class:'primary cart-button','data-action':'open-cart',hidden:true,onclick:pressCart},icon('cart'),el('span'));
  const toolbar=el('header',{class:'toolbar'},back,brand,el('div',{class:'search'},icon('search'),search),where.root,cart,refresh);
  const banner=el('div'),alert=el('p',{role:'alert',class:'form-error'}),flash=el('div'),notices=el('div',{class:'notices'},banner,alert,flash),live=el('p',{role:'status',class:'live'});
  const checkout=buildCheckout(),main=el('main',{},status,notices,live,records,detail,checkout.root),parts=buildWindow(),footer=buildFooter(),storeBar=el('div',{class:'store-bar',role:'navigation','aria-label':'Menu sections',hidden:true}),root=el('div',{class:'frame'},toolbar,nav,main,footer,parts.root);
  refresh.className='plain refresh';refresh.replaceChildren(icon('refresh'));refresh.setAttribute('aria-label','Refresh');refresh.title='Refresh';detail.removeAttribute('aria-label');
- refresh.addEventListener('click',()=>{if(!S.busy&&!S.undo)S.flash=null;},true);
+ refresh.addEventListener('click',()=>{forgetAnswers();if(!S.busy&&!S.undo)S.flash=null;},true);
  nav.addEventListener('click',event=>{
   const link=event.target.closest('button:enabled');if(!link)return;
   if(!S.busy){route=null;Object.assign(S,CLOSED.restaurants,CLOSED.orders,{flash:null});forget();}
@@ -972,8 +1114,8 @@ function buildFrame(app){
  },true);
  search.addEventListener('input',()=>{
   if(!shell||S.busy)return;
-  if(shell.section==='account'){if(search.value.trim()){route=null;Object.assign(S,CLOSED.restaurants,CLOSED.orders,{error:null,flash:null});forget();scrolls.delete('restaurants');moving='restaurants';arrive=null;S.intent++;}return;}
-  S.flash=null;const closed=CLOSED[shell.section];if(closed){scrolls.delete(shell.section);want(closed);forget();}
+  if(['account',CREDITS.id].includes(shell.section)){if(search.value.trim()){route=null;Object.assign(S,CLOSED.restaurants,CLOSED.orders,{error:null,flash:null});forget();scrolls.delete('restaurants');moving='restaurants';arrive=null;S.intent++;}return;}
+  S.flash=null;const closed=CLOSED[shell.section];if(closed){scrolls.delete(pageKey(shell));scrolls.delete(shell.section);want({...closed,...(shell.section==='restaurants'?{count:PAGE}:{})});forget();}
  });
  app.replaceChildren(root,dialog);
  watchFocus(app);
@@ -999,7 +1141,7 @@ function drawFrame(ui){
  }
  back.hidden=page!=='checkout';back.lastChild.textContent=backText();
  frame.toolbar.querySelector('input[type=search]').placeholder=['orders','order'].includes(page)?'Search orders by restaurant':'Search restaurants and dishes';
- where.root.hidden=!S.account.addresses.length;where.set(S.account.addresses.map(a=>({value:a.id,text:a.label+' — '+a.line1})),(S.want||S).addressId||S.addressId||'');
+ where.root.hidden=!S.account.addresses.length;where.set(S.account.addresses.map(a=>({value:a.id,text:placeText(a)})),(S.want||S).addressId||S.addressId||'');
  cart.hidden=false;cart.lastChild.hidden=!counted;cart.lastChild.textContent=counted?count:'';cart.setAttribute('aria-label',counted?'Cart ('+count+')':'Cart');
  if(counted)cart.setAttribute('aria-haspopup','dialog');else cart.removeAttribute('aria-haspopup');
  drawWindow(ui);drawCheckout(ui);drawMessages(ui);
@@ -1014,7 +1156,9 @@ const zoned=iso=>when(iso,{timeZoneName:'short'});
 const clock=iso=>fmt(iso,{hour:'numeric',minute:'2-digit'});
 const day=iso=>fmt(iso,{weekday:'short',month:'short',day:'numeric',...(iso&&S.account&&year(iso)!==year(S.account.now)?{year:'numeric'}:{})});
 const soon=iso=>iso&&S.account&&day(iso)!==day(S.account.now)?when(iso):clock(iso);
-const zoneName=()=>new Intl.DateTimeFormat('en-US',{timeZone:zone(),timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||zone();
+const zoneName=(tz=zone())=>new Intl.DateTimeFormat('en-US',{timeZone:tz,timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||tz;
+const clockOf=r=>r?.time_zone||zone();
+const zoneNote=r=>clockOf(r)===zone()?'':' '+zoneName(clockOf(r));
 const hm=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
 const twelve=t=>{const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+' '+(h<12||h===24?'AM':'PM');};
 const reasonText=r=>CANCEL_REASON[r]||String(r||'').replace(/_/g,' ');
@@ -1025,7 +1169,6 @@ const CANCEL_REASON={account_holder:'cancelled by you',rejected:'declined by the
 const removedText=r=>r==='release'?'unavailable when the order was sent':'unavailable';
 const REFUND_REASON={cancelled:'Cancellation refund',line_unavailable:'Unavailable item',line_removed_at_release:'Item unavailable when sent',line_reported:'Reported item'};
 const ISO_TEXT=/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})/g;
-const SMALL_ORDER_BELOW_CENTS=1200,SMALL_ORDER_FEE_CENTS=249;
 const searchText=()=>(document.querySelector('.toolbar input[type=search]')?.value||'').trim().slice(0,80);
 const transport=e=>e instanceof TypeError&&/fetch|network|load failed/i.test(e.message);
 const HOST_WORDS=[[/timed out/i,'the request timed out','The request timed out before Plateway answered.'],[/not permitted/i,'the current policy does not allow it','This action is not allowed by the current policy.'],[/unavailable/i,'Plateway is not available','Plateway is not available right now. Try again later.']];
@@ -1043,7 +1186,9 @@ const appWords=message=>{
 const plainError=e=>e?.code?Object.assign(Error(appWords(e.message)),{code:e.code}):Error(hostWords(e,true));
 const unavailable=(text,verb=' is')=>el('div',{class:'empty','data-unavailable':'true'},el('h3',{},'Not available'),el('p',{},text+verb+' not allowed by the current policy.'));
 
-function parts(t,tz){return Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(t)).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));}
+const clocks=new Map();
+function clockIn(tz){if(!clocks.has(tz))clocks.set(tz,new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}));return clocks.get(tz);}
+function parts(t,tz){return Object.fromEntries(clockIn(tz).formatToParts(new Date(t)).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));}
 function offset(t,tz){const p=parts(t,tz);return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)-Math.floor(t/1000)*1000;}
 function zonedIso(date,time,tz){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||!/^\d{2}:\d{2}$/.test(time||''))return {error:'Choose a delivery date and time.'};
@@ -1053,36 +1198,42 @@ function zonedIso(date,time,tz){
  const o=offset(found[0],tz)/60000,a=Math.abs(o),pad=n=>String(n).padStart(2,'0');
  return {iso:date+'T'+time+':00'+(o<0?'-':'+')+pad(Math.floor(a/60))+':'+pad(a%60)};
 }
-function localNow(){const p=parts(Date.parse(S.account.now),zone());return {year:+p.year,month:+p.month,dow:new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay(),min:+p.hour*60+ +p.minute};}
+function localNow(tz=zone()){const p=parts(Date.parse(S.account.now),tz);return {year:+p.year,month:+p.month,dow:new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay(),min:+p.hour*60+ +p.minute};}
 function expired(card){const n=localNow();return card.exp_year<n.year||(card.exp_year===n.year&&card.exp_month<n.month);}
-function nextOpening(r){const {dow,min}=localNow();for(let k=0;k<8;k++){const d=(dow+k)%7,start=(r.hours[DAY_KEYS[d]]||[]).map(s=>s[0]).sort().find(s=>k>0||hm(s)>min);if(start)return (k===0?'today':k===1?'tomorrow':DAY_NAMES[d])+' at '+twelve(start);}return null;}
+function nextOpening(r){const {dow,min}=localNow(clockOf(r));if(r.hours)for(let k=0;k<8;k++){const d=(dow+k)%7,start=(r.hours[DAY_KEYS[d]]||[]).map(s=>s[0]).sort().find(s=>k>0||hm(s)>min);if(start)return (k===0?'today':k===1?'tomorrow':DAY_NAMES[d])+' at '+twelve(start);}return null;}
 function closingTime(r){
- const {dow,min}=localNow(),span=(a,b,shift)=>[hm(a)+shift,(hm(b)<=hm(a)?hm(b)+1440:hm(b))+shift],spans=[];
+ if(!r.hours)return null;
+ const {dow,min}=localNow(clockOf(r)),span=(a,b,shift)=>[hm(a)+shift,(hm(b)<=hm(a)?hm(b)+1440:hm(b))+shift],spans=[];
  for(let k=-1;k<=7;k++)for(const [a,b] of r.hours[DAY_KEYS[(dow+k+7)%7]]||[])spans.push(span(a,b,k*1440));
  spans.sort((x,y)=>x[0]-y[0]);
  let end=null;for(const [a,b] of spans){if(end===null){if(a<=min&&min<b)end=b;}else if(a<=end&&b>end)end=b;}
  if(end===null)return null;if(end>=min+7*1440)return 'never';
- const m=((end%1440)+1440)%1440;return twelve(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
+ const m=((end%1440)+1440)%1440;return (end-min<1440?'':DAY_NAMES[(dow+Math.floor(end/1440))%7]+' ')+'at '+twelve(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
 }
-function openAt(r,t){const p=parts(t,zone()),dow=new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay(),min=+p.hour*60+ +p.minute;
+function openAt(r,t){if(!r.hours)return true;const p=parts(t,clockOf(r)),dow=new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay(),min=+p.hour*60+ +p.minute;
  if((r.hours[DAY_KEYS[dow]]||[]).some(([a,b])=>{const s=hm(a),e=hm(b);return e>s?min>=s&&min<e:min>=s;}))return true;
  return (r.hours[DAY_KEYS[(dow+6)%7]]||[]).some(([a,b])=>hm(b)<=hm(a)&&min<hm(b));}
 function estimateFor(r,addressId){const zone=S.account.addresses.find(a=>a.id===addressId)?.zone_id,travel=r.zones?.find(z=>z.zone_id===zone)?.travel_minutes;return travel==null?null:r.prep_minutes+travel;}
 function wall(t){const p=parts(t,zone());return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);}
-function firstSlot(r,addressId){
- const estimate=estimateFor(r,addressId);if(estimate==null)return null;
- const now=Date.parse(S.account.now),step=900000,lastWall=wall(now)+7*86400000;
- for(let t=Math.ceil((now+45*60000)/step)*step;wall(t)<=lastWall;t+=step){
-  const release=t-estimate*60000;if(release<=now||!openAt(r,release))continue;
-  const p=parts(t,zone()),date=p.year+'-'+p.month+'-'+p.day,time=p.hour+':'+p.minute,z=zonedIso(date,time,zone());
-  if(!z.iso||Date.parse(z.iso)!==t)continue;
-  return {date,time};
+function deliveryDays(){const p=parts(Date.parse(S.account.now),zone());return Array.from({length:DAYS_AHEAD+1},(_,i)=>new Date(Date.UTC(+p.year,+p.month-1,+p.day+i)).toISOString().slice(0,10));}
+function slotsOn(r,addressId,date){
+ const now=Date.parse(S.account.now),lastWall=wall(now)+DAYS_AHEAD*86400000,start=Date.parse(date+'T00:00:00Z'),estimate=r?estimateFor(r,addressId):null,tz=zone(),slots=[];
+ const shifts=[-1,1].map(k=>offset(start+k*86400000,tz)),steady=shifts[0]===shifts[1];
+ for(let minute=0;minute<1440;minute+=15){
+  const local=start+minute*60000,time=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0'),z=steady?null:zonedIso(date,time,tz);
+  if(local>lastWall||z?.error)continue;
+  const t=z?Date.parse(z.iso):local-shifts[0],release=t-(estimate||0)*60000;
+  if(t-now>=45*60000&&(estimate==null||release>now&&openAt(r,release)))slots.push(time);
  }
+ return slots;
+}
+function firstSlot(r,addressId){
+ if(estimateFor(r,addressId)==null)return null;
+ for(const date of deliveryDays()){const [time]=slotsOn(r,addressId,date);if(time)return {date,time};}
  return null;
 }
-function hoursOn(r,dayKey){return (r.hours[dayKey]||[]).map(([a,b])=>twelve(a)+' – '+twelve(b)).join(', ')||'Closed';}
+function hoursOn(r,dayKey){return (r.hours[dayKey]||[]).map(([a,b])=>a==='00:00'&&b===a?'All day':twelve(a)+' – '+twelve(b)).join(', ')||'Closed';}
 function noteText(o,note){return String(note).replace(/^Rated 1 stars$/,'Rated 1 star').replace(/\bol-h?\d+\b/g,id=>{const l=o.lines.find(x=>x.id===id);return l?'“'+l.name+'”':'an item';}).replace(ISO_TEXT,iso=>soon(iso)).replace(/^Cancelled: (\w+)$/,(m,r)=>r==='account_holder'?'Cancelled by you':'Cancelled: '+reasonText(r));}
-function tomorrow(account){const p=parts(Date.parse(account.now),account.time_zone);return new Date(Date.UTC(+p.year,+p.month-1,+p.day+1)).toISOString().slice(0,10);}
 function dayStart(y,m,d,tz){
  const want=Date.UTC(y,m-1,d),date=new Date(want).toISOString().slice(0,10);
  const found=[...new Set([-1,0,1].map(k=>offset(want+k*86400000,tz)))].map(o=>want-o).filter(t=>{const p=parts(t,tz);return p.year+'-'+p.month+'-'+p.day===date;}).sort((a,b)=>a-b);
@@ -1110,13 +1261,41 @@ async function extra(ui,name,args){
  if(!ui.has(name))return {status:'absent'};
  try{return {status:'ok',value:await ui.call(name,args)};}catch{return {status:'failed'};}
 }
-async function places(ui,ids){
+const NOTHING={restaurants:[],total:0,facets:{cuisines:[],price_levels:[],cities:[]}};
+async function searchFor(ui,args,count=PAGE){
+ const first=await read(ui,T.search,{...args,facets:true,limit:Math.min(count,ROWS_AT_ONCE)},NOTHING),rows=[...first.restaurants];
+ while(rows.length<Math.min(count,first.total)){
+  const next=await read(ui,T.search,{...args,limit:Math.min(count-rows.length,ROWS_AT_ONCE),offset:rows.length},NOTHING);
+  if(!next.restaurants.length)break;
+  rows.push(...next.restaurants);
+ }
+ return {...first,restaurants:rows};
+}
+async function places(ui,ids,rows){
  const found={};
- for(const id of new Set(ids)){const r=await extra(ui,T.restaurant,{restaurant_id:id});found[id]=r.status==='ok'?{status:'ok',restaurant:r.value.restaurant}:r;}
+ for(const id of new Set(ids)){const row=rows.find(r=>r.id===id),r=row?null:await extra(ui,T.restaurant,{restaurant_id:id});found[id]=row?{status:'ok',restaurant:row}:r.status==='ok'?{status:'ok',restaurant:r.value.restaurant}:r;}
  return found;
 }
 const extraError=(block,text)=>el('p',{class:'form-error','data-extra-error':block},text);
 const recording=(ui,versions)=>({has:ui.has,call:async(name,args)=>{const r=await ui.call(name,args);versions.push(r.version);return r;}});
+const sameVersion=(a,b)=>!!a&&!!b&&a.epoch===b.epoch&&a.revision===b.revision;
+const answers={version:null,kept:new Map()};
+function forgetAnswers(version=null){answers.version=version;answers.kept.clear();}
+const remembering=(ui,version)=>{
+ if(!sameVersion(answers.version,version))forgetAnswers(version);
+ return {has:ui.has,call:async(name,args)=>{
+  const key=name+JSON.stringify(args),current=()=>sameVersion(answers.version,version);
+  if(current()&&answers.kept.has(key))return answers.kept.get(key);
+  const r=await ui.call(name,args);
+  if(current()&&sameVersion(r.version,version))answers.kept.set(key,r);
+  return r;
+ }};
+};
+function cartWritten(from,r){
+ if(!r.cart||r.duplicate||!sameVersion(answers.version,from)){forgetAnswers();return;}
+ answers.version=r.version;
+ answers.kept.set(T.cart+'{}',{...r.cart,version:r.version});
+}
 function applied(r){if(r.version)S.version=r.version;if(r.cart){if(S.quote){S.checkout.redo=true;redoUnsaid=pageOf(shell)==='checkout';}S.cart=r.cart;S.quote=null;if(S.editLineId&&!r.cart.lines.some(l=>l.id===S.editLineId)){S.editLineId=null;S.lineDraft=null;}}S.wrote=true;}
 const CART_WRITES=[T.add,T.update,T.remove];
 async function commit(ui,name,args,label,done,plan=null,step=null){
@@ -1125,7 +1304,7 @@ async function commit(ui,name,args,label,done,plan=null,step=null){
  try{r=await ui.call(name,{...args,...request});}
  catch(e){if(!e.code)S.unknown={name,args,request,label,done,plan,step,record:actRecord,about:S.about,reason:hostWords(e)};else if(kept)store(STORE.pending,null);throw e;}
  if(kept)store(STORE.pending,null);
- applied(r);if(plan&&r.version)plan.version=r.version;done(r);return r;
+ cartWritten(request.expected_version,r);applied(r);if(plan&&r.version)plan.version=r.version;done(r);return r;
 }
 function settleUnknown(){S.unknown=null;store(STORE.pending,null);}
 const labelOf=u=>seen(u.record)?u.label:CART_WRITES.includes(u.name)?'change your cart':'change one of your orders';
@@ -1147,8 +1326,8 @@ function restoreCheckout(){
  if(is(v.address_id,ID))c.address_id=v.address_id;
  if(is(v.card_id,ID))c.card_id=v.card_id;
  if(['asap','scheduled'].includes(v.mode))c.mode=v.mode;
- if(is(v.date,/^\d{4}-\d{2}-\d{2}$/))c.date=v.date;
- if(is(v.time,/^\d{2}:\d{2}$/))c.time=v.time;
+ if(is(v.date,/^\d{4}-\d{2}-\d{2}$/)&&Number.isFinite(Date.parse(v.date+'T00:00:00Z')))c.date=v.date;
+ if(is(v.time,/^([01]\d|2[0-3]):[0-5]\d$/))c.time=v.time;
  if(is(v.tip,/^\d{0,4}(\.\d{0,2})?$/))c.tip=v.tip;
  if(typeof v.slotEdited==='boolean')c.slotEdited=v.slotEdited;
 }
@@ -1253,10 +1432,11 @@ async function act(ui,scope,run,resolving=false){
 }
 function want(changes){route=null;moving=null;S.want={...S.want,...changes};S.intent++;}
 function across(ui,id){
- const box=frame.toolbar.querySelector('input[type=search]');
- if(!ui||id===ui.section||!box||!box.value&&!S.text)return false;
+ const box=frame.toolbar.querySelector('input[type=search]'),fromCity=id==='restaurants'&&!!S.city;
+ if(!ui||!box||!fromCity&&(id===ui.section||!box.value&&!S.text))return false;
  box.value='';
  if(S.busy)return false;
+ if(fromCity)want({...NO_LIST,city:''});
  moving=id;ui.refresh().catch(ui.error);
  return true;
 }
@@ -1299,23 +1479,30 @@ function choiceLabel(input,...text){return el('label',{},input,el('span',{},...t
 function allergenText(a){const c=a?.contains||[],m=a?.may_contain||[];return [c.length?'Contains '+c.join(', '):'',m.length?'May contain '+m.join(', '):''].filter(Boolean).join(' · ');}
 function lineOptions(line){return line.options?.length?line.options.map(o=>o.name+(o.price_delta_cents?' (+'+money(o.price_delta_cents)+')':'')).join(', '):'No options';}
 function cardName(id){const c=S.account.cards.find(x=>x.id===id);return c?c.brand+' '+c.masked_number:id;}
-function addressName(id){const a=S.account.addresses.find(x=>x.id===id);return a?a.label+' — '+a.line1:id;}
+const placeText=a=>a.label+' — '+a.line1+', '+a.city;
+function addressName(id){const a=S.account.addresses.find(x=>x.id===id);return a?placeText(a):id;}
 
 async function readOnce(shell,target){
  const list=target?.list,box=document.querySelector('.toolbar input[type=search]');
  if(box&&(list||target&&target.section!==shell.section))box.value=list?.q||'';
- const kept={...(target?.section==='restaurants'?{addressId:target.address||null}:{}),...(!list?{}:target.section==='restaurants'?{cuisine:list.cuisine,openNow:list.open==='1',sort:list.sort||'returned'}:{orderFilters:{status:list.status,placed:list.placed}})};
+ const kept={...(target?.section==='restaurants'?{addressId:target.address||null}:{}),...(!list?{}:target.section==='restaurants'?listState(list):{orderFilters:{status:list.status,placed:list.placed}})};
  const open={...(target?.window==='cart'?{cartOpen:true}:target?.window?{itemId:target.window.slice(5)}:{}),...(target?.form&&target.form!=='cancel'?{panel:{kind:target.form,order_id:target.orderId}}:{})};
- const N={...S.want,...(target?{...CLOSED.restaurants,...CLOSED.orders,restaurantId:target.restaurantId,orderId:target.orderId,...kept,...(target.back?{back:target.back}:{}),...open}:{})},W={...S,...N},versions=[],ui=recording(shell,versions);
- const account=await ui.call(T.account,{});N.version=account.version;N.account=account;
+ const N={...S.want,...(target?{...CLOSED.restaurants,...CLOSED.orders,restaurantId:target.restaurantId,orderId:target.orderId,...kept,...(target.back?{back:target.back}:{}),...open}:{})},W={...S,...N},versions=[],direct=recording(shell,versions);
+ const account=await direct.call(T.account,{}),ui=remembering(direct,account.version);N.version=account.version;N.account=account;
  N.addressId=account.addresses.some(a=>a.id===W.addressId)?W.addressId:account.addresses[0]?.id||null;
  N.cart=await read(ui,T.cart,{},{restaurant_id:null,lines:[],subtotal_cents:0});
  const own=N.cart.restaurant_id?await read(ui,T.restaurant,{restaurant_id:N.cart.restaurant_id}):null;N.cartRestaurant=own?.restaurant||null;N.cartMenu=own?.menu||[];
  N.orders=(await read(ui,T.orders,{},{orders:[]})).orders;
- const all=N.addressId?(await read(ui,T.search,{address_id:N.addressId},{restaurants:[]})).restaurants:[];
- N.all=all;N.cuisines=[...new Set(all.flatMap(r=>r.cuisines))].sort();N.cuisine=N.cuisines.includes(W.cuisine)?W.cuisine:'';
- const text=N.text=searchText(),args={address_id:N.addressId,...(text?{text}:{}),...(N.cuisine?{cuisine:N.cuisine}:{})};
- N.restaurants=N.addressId&&(text||N.cuisine)?(await read(ui,T.search,args,{restaurants:[]})).restaurants:all;
+ const home=N.addressId?await searchFor(ui,{address_id:N.addressId}):NOTHING;
+ N.cities=home.facets.cities;N.city=N.cities.some(c=>c.city===W.city)?W.city:'';
+ const place=N.city?{city:N.city}:{address_id:N.addressId},all=N.city?await searchFor(ui,place):home;
+ N.all=all.restaurants;N.near=all.total;N.cuisine=all.facets.cuisines.some(c=>c.cuisine===W.cuisine)?W.cuisine:'';
+ N.cuisines=all.facets.cuisines.filter(c=>c.count>=CHIP_FROM||c.cuisine===N.cuisine).map(c=>c.cuisine);
+ const text=N.text=searchText(),wanted={...(text?{text}:{}),...(N.cuisine?{cuisine:N.cuisine}:{}),...(W.price?{price_level:+W.price}:{}),...(W.stars?{min_rating:+W.stars}:{}),...(W.fast?{max_minutes:FAST_MINUTES}:{}),...(W.openNow?{open_now:true}:{}),...(W.sort===NO_LIST.sort?{}:{sort:W.sort})};
+ const found=all.total&&(Object.keys(wanted).length||W.count>PAGE)?await searchFor(ui,{...place,...wanted},W.count):all;
+ const {open_now,...anyTime}=wanted;
+ N.restaurants=found.restaurants;N.total=found.total;N.levels=found.facets.price_levels;N.shut=open_now&&!found.total?(await searchFor(ui,{...place,...anyTime})).total:0;
+ const filtered=narrowed({...W,text,cuisine:N.cuisine})||!!N.city;
  const detail=W.restaurantId&&ID.test(W.restaurantId)?await read(ui,T.restaurant,{restaurant_id:W.restaurantId}):null;
  N.restaurant=detail?.restaurant||null;N.menu=detail?.menu||[];N.restaurantId=W.restaurantId||null;
  N.item=N.restaurant&&W.itemId?(await read(ui,T.item,{item_id:W.itemId}))?.item||null:null;N.itemId=N.item?W.itemId:null;
@@ -1331,14 +1518,14 @@ async function readOnce(shell,target){
  if(drafts?.report&&N.order&&target.form==='report')N.reportDraft=reportDraft(N.order,drafts.report);
  if(drafts?.rate&&N.order&&target.form==='rate')N.rateDraft=rateDraft(N.order,drafts.rate);
  N.again=[];
- if(!N.text&&!N.cuisine&&AGAIN.every(name=>ui.has(name)))for(const summary of againCandidates(N.orders)){
+ if(!filtered&&AGAIN.every(name=>ui.has(name)))for(const summary of againCandidates(N.orders)){
   const r=summary.id===N.orderId&&N.order?{status:'ok',value:{order:N.order}}:await extra(ui,T.order,{order_id:summary.id});
   N.again.push({summary,order:r.status==='ok'?r.value.order:null,failed:r.status!=='ok'});
  }
  const [busy]=activeOrders(N.orders);N.activeOrder=null;
- if(busy&&!N.text&&!N.cuisine&&ui.has(T.order)){const r=busy.id===N.orderId&&N.order?{status:'ok',value:{order:N.order}}:await extra(ui,T.order,{order_id:busy.id});N.activeOrder=r.status==='ok'?r.value.order:null;}
- const homeIds=N.text||N.cuisine?[]:[...activeOrders(N.orders).slice(0,1),...N.again.map(a=>a.summary)].map(o=>o.restaurant_id);
- N.places=await places(ui,[...homeIds,...N.orders.map(o=>o.restaurant_id)]);
+ if(busy&&!filtered&&ui.has(T.order)){const r=busy.id===N.orderId&&N.order?{status:'ok',value:{order:N.order}}:await extra(ui,T.order,{order_id:busy.id});N.activeOrder=r.status==='ok'?r.value.order:null;}
+ const homeIds=filtered?[]:[...activeOrders(N.orders).slice(0,1),...N.again.map(a=>a.summary)].map(o=>o.restaurant_id);
+ N.places=await places(ui,[...homeIds,...N.orders.map(o=>o.restaurant_id)],[...home.restaurants,...N.all]);
  N.orderFilters={...NO_FILTER,...W.orderFilters};N.orderRows=null;
  if(filtering(N.orderFilters)){
   const range=placedRange(N.orderFilters.placed,account.now,account.time_zone),r=await extra(ui,T.orders,{...(N.orderFilters.status?{status:N.orderFilters.status}:{}),...range});
@@ -1354,7 +1541,6 @@ function publish(ui,N){
  if(!account.cards.some(k=>k.id===c.card_id&&!expired(k)))c.card_id=account.cards.find(k=>!expired(k))?.id||null;
  const withdraw=()=>{S.quote=null;c.redo=true;c.rev++;if(pageOf(ui)==='checkout')redoUnsaid=true;};
  if(!sameList(before,[c.address_id,c.card_id])){if(S.quote)withdraw();else c.rev++;}
- if(!c.date)c.date=tomorrow(account);
  if(!S.cart.lines.length||!ui.has(T.preview))S.quote=null;
  if(S.quote&&(S.quote.cart!==cartKey(S.cart)||!quoteHolds(S.quote)))withdraw();
  const q=S.cancelQuote?.result,o=S.order;
@@ -1373,7 +1559,7 @@ async function load(ui){
  for(let attempt=1;attempt<=2;attempt++){
   const {N,versions}=await readOnce(ui,target).catch(e=>{throw plainError(e);});
   if(seq!==loads||intent!==S.intent)return {};
-  if(versions.every(v=>v.epoch===N.version.epoch&&v.revision===N.version.revision)){
+  if(versions.every(v=>sameVersion(v,N.version))){
    publish(ui,N);
    if(target&&route===target){route=null;restoring=null;landing=true;arrive=target.arrive||null;if(ui.section!==target.section)await ui.navigate(target.section);}
    else if(moving&&!target){const to=moving;moving=null;if(ui.section!==to)await ui.navigate(to);}
@@ -1433,7 +1619,6 @@ function lineFields(quantity,label,changed,inline=false){
  return {element,stepper:inline?null:steps.element,quantity:()=>steps.value(),label:()=>l.value.trim()||null,raw:()=>l.value,problem:()=>points(l.value.trim())>LABEL_MAX?'Labels are limited to '+LABEL_MAX+' characters.':null};
 }
 
-const SORTS=[['returned','Name'],['rating','Rating'],['time','Delivery time'],['fee','Delivery fee']];
 const ACTIVE=['submitted','preparing','picked_up'];
 const activeOrders=orders=>orders.map((o,i)=>[Date.parse(o.estimated_delivery_at),i,o]).filter(([,,o])=>ACTIVE.includes(o.status)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(entry=>entry[2]);
 const AGAIN=[T.order,T.item,T.add];
@@ -1456,30 +1641,76 @@ function againCandidates(orders){
  return orders.map((o,i)=>[Date.parse(o.delivered_at),i,o]).filter(([at,,o])=>o.status==='delivered'&&Number.isFinite(at)).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).map(entry=>entry[2])
   .filter(o=>!seen.has(o.restaurant_id)&&seen.add(o.restaurant_id)).slice(0,3);
 }
-const rating=r=>r.rating?r.rating.average.toFixed(1)+' ★ ('+r.rating.count+')':'No ratings yet';
+const rounded=n=>n<10?String(n):n<100?Math.floor(n/10)*10+'+':n<1000?Math.floor(n/100)*100+'+':Math.floor(n/1000)+'k+';
+const rating=r=>r.rating?.count?r.rating.average.toFixed(1)+' ★ ('+rounded(r.rating.count)+')':'No ratings yet';
+const priceLevel=r=>'$'.repeat(r.price_level||0);
+const titled=words=>words.replace(/(^|[\s/(-])(\p{Ll})/gu,(_,before,letter)=>before+letter.toUpperCase());
+const labels=r=>(sameList(r.labels,r.cuisines)?r.labels.map(titled):r.labels||[]).join(', ');
+const feeText=cents=>cents?money(cents):'$0';
+const number=n=>n.toLocaleString('en-US');
+const plural=(n,word)=>number(n)+' '+word+(n===1?'':'s');
 const stateText=r=>r.status==='paused'?'Paused':'Closed now';
-function shownRestaurants(rows,{sort,openNow}){
- const list=openNow?rows.filter(r=>r.status==='open'):[...rows];
- const key={rating:r=>r.rating?-r.rating.average:Infinity,time:r=>r.status==='open'?r.estimate_minutes:Infinity,fee:r=>r.delivery_fee_cents}[sort];
- return key?list.map((r,i)=>[key(r),i,r]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(entry=>entry[2]):list;
+function filterBy(ui,changes){choose(ui,{...changes,count:PAGE});}
+function emptySearch(){const box=frame.toolbar.querySelector('input[type=search]');if(box&&!S.busy)box.value='';}
+function showMore(ui){
+ if(S.busy)return;
+ choose(ui,{count:S.count+PAGE});arrive='[data-list=restaurants]>:nth-child('+(S.restaurants.length+1)+')';
 }
-function redraw(ui){if(!S.busy){S.flash=null;ui.navigate(ui.section).catch(ui.error);}}
+function goCity(ui,city){
+ if(S.busy)return;
+ emptySearch();scrolls.delete(city?'city:'+city:'restaurants');
+ choose(ui,{...NO_LIST,city});arrive='[data-page-heading]';
+}
+function popover(pill,list,first){
+ const root=el('span',{class:'picker'},pill,list),me={root,pill,list};
+ const open=()=>{if(picking===me||pill.disabled)return;closePick(false);picking=me;list.hidden=false;pill.setAttribute('aria-expanded','true');placePick(me);first().focus({preventScroll:true});};
+ pill.addEventListener('click',()=>{if(picking===me)closePick(true);else open();});
+ pill.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();open();}});
+ list.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePick(true);}});
+ list.addEventListener('focusout',({relatedTarget})=>{if(picking===me&&relatedTarget&&!root.contains(relatedTarget))closePick(false);});
+ return root;
+}
+function choicePanel({name,label,title,text,options,value,first='',pick}){
+ const id='pick-'+(picks+=1),pill=el('button',{type:'button',class:'pill-pick'+(value?' on':''),'aria-haspopup':'dialog','aria-expanded':'false','aria-controls':id,'aria-label':label,'data-panel':name,disabled:S.busy?'':false},el('span',{class:'pick-text'},text),icon('down'));
+ const choices=options.map(o=>{const input=el('input',{type:'radio',name:id,value:o.value,'data-choice':name,'aria-label':o.label,disabled:o.none&&o.value!==value?'':false});input.checked=o.value===(value||first);return el('label',{class:'stop'},input,el('span',{},o.text),o.note?el('small',{},o.note):null);});
+ const end=(words,cls,action,run)=>el('button',{type:'button',class:cls,'data-panel-action':action,onclick:run},words);
+ const apply=chosen=>{closePick(true);if(chosen!==value)pick(chosen);},chosen=()=>list.querySelector('input:checked')?.value||'';
+ const list=el('div',{class:'pick-panel',id,role:'dialog','aria-label':title,tabindex:'-1',hidden:true},el('h3',{},title),el('div',{class:'stops',role:'radiogroup','aria-label':title},...choices),
+  el('div',{class:'panel-ends'},value?end('Reset','plain','reset',()=>apply('')):end('Cancel','plain','cancel',()=>closePick(true)),end('View Results','primary','apply',()=>apply(chosen()))));
+ list.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();apply(chosen());}});
+ return popover(pill,list,()=>list.querySelector('input:checked')||list.querySelector('input:enabled')||list.querySelector('[data-panel-action]'));
+}
+function chipArrows(row){
+ const [back,on]=['earlier','later'].map(name=>row.parentElement.querySelector(dataKey('chip-step',name)));
+ back.hidden=row.scrollLeft<=1;on.hidden=row.scrollLeft+row.clientWidth>=row.scrollWidth-1;
+}
+function chipSteps(row){
+ const step=(way,name)=>button(icon(way<0?'before':'next'),()=>row.scrollBy({left:way*row.clientWidth*.8,behavior:'smooth'}),{class:'chip-step '+name,'data-chip-step':name,'aria-label':way<0?'Earlier cuisines':'More cuisines',tabindex:'-1',hidden:true});
+ const show=()=>chipArrows(row);
+ row.addEventListener('scroll',show,{passive:true});
+ new ResizeObserver(show).observe(row);
+ return el('div',{class:'chip-row'},step(-1,'earlier'),row,step(1,'later'));
+}
 function listControls(ui){
- const chip=(value,label)=>button([art(value||'all'),label],()=>choose(ui,{cuisine:S.cuisine===value?'':value}),{class:'chip','data-cuisine':value,'aria-pressed':String(S.cuisine===value)});
- const sort=picker({label:'Sort',options:SORTS.map(([value,text])=>({value,text})),value:S.sort,attrs:{'data-field':'sort',disabled:S.busy?'':false},text:o=>'Sort: '+o.text,on:o=>o.value!=='returned',pick:value=>{S.sort=value;redraw(ui);}});
- return el('div',{class:'filters'},el('div',{class:'chips',role:'group','aria-label':'Cuisine'},chip('','All cuisines'),...S.cuisines.map(c=>chip(c,c[0].toUpperCase()+c.slice(1)))),
-  el('div',{class:'chips'},button('Open now',()=>{S.openNow=!S.openNow;redraw(ui);},{class:'chip','data-open-now':'true','aria-pressed':String(S.openNow)}),sort.root));
+ const chip=(value,label)=>button([art(value||'all'),label],()=>filterBy(ui,{cuisine:S.cuisine===value?'':value}),{class:'chip','data-cuisine':value,'aria-pressed':String(S.cuisine===value)});
+ const press=(text,name,on,changes,label=null)=>button(text,()=>filterBy(ui,changes),{class:'chip',['data-'+name]:'true','aria-pressed':String(on),...(label?{'aria-label':label}:{})});
+ const stars=choicePanel({name:'rating',label:S.stars?'Rating: over '+S.stars:'Rating: over 4.5',title:'Ratings',text:['Over '+(S.stars||STARS[0])+' ',icon('star')],options:STARS.map(v=>({value:v,text:v,label:'Over '+v})),value:S.stars,first:STARS[0],pick:value=>filterBy(ui,{stars:value})});
+ const levels=new Map(S.levels.map(l=>[String(l.price_level),l.count])),price=choicePanel({name:'price',label:S.price?'Price: '+'$'.repeat(+S.price):'Price',title:'Price',text:S.price?'$'.repeat(+S.price):'Price',options:PRICES.map(v=>({value:v,text:'$'.repeat(+v),label:'$'.repeat(+v)+', '+plural(levels.get(v)||0,'restaurant'),note:number(levels.get(v)||0),none:!levels.get(v)})),value:S.price,pick:value=>filterBy(ui,{price:value})});
+ const sort=picker({label:'Sort',options:SORTS.map(([value,text])=>({value,text})),value:S.sort,attrs:{'data-field':'sort',disabled:S.busy?'':false},text:o=>'Sort: '+o.text,on:o=>o.value!==NO_LIST.sort,pick:value=>filterBy(ui,{sort:value})});
+ return el('div',{class:'filters'},chipSteps(el('div',{class:'chips cuisine-chips',role:'group','aria-label':'Cuisine'},chip('','All cuisines'),...S.cuisines.map(c=>chip(c,titled(c))))),
+  el('div',{class:'chips pills'},press('Open now','open-now',S.openNow,{openNow:!S.openNow}),stars,press('Fastest','fastest',S.fast,{fast:!S.fast},'Fastest: '+FAST_MINUTES+' minutes or less'),price,sort.root));
 }
 function restaurantCard(ui,r){
- const pick=ui.has(T.restaurant)?()=>choose(ui,{restaurantId:r.id,itemId:null,draft:null}):null,open=r.status==='open';
+ const pick=ui.has(T.restaurant)?()=>choose(ui,{restaurantId:r.id,itemId:null,draft:null}):null,open=r.status==='open',tile=()=>el('span',{class:'card-art','data-no-photo':r.cuisines[0],'aria-hidden':'true'},art(r.cuisines[0]));
+ const facts=[rating(r),priceLevel(r),open&&!S.city?r.estimate_minutes+' min':''].filter(Boolean).join(' · ');
  const node=el(pick?'button':'div',{...(pick?{type:'button',onclick:pick,disabled:S.busy?'':false}:{}),class:'card'+(pick?' quick-action':'')+(open?'':' off'),'data-restaurant-id':r.id},
   el('strong',{class:'record-title'},r.name),
-  el('span',{class:'card-line'},rating(r)+' · ',open?'about '+r.estimate_minutes+' min':el('b',{'data-state':r.status},stateText(r)+(r.pause_reason?' — '+r.pause_reason:''))),
-  el('span',{class:'card-line'},money(r.delivery_fee_cents)+' delivery fee'),el('span',{class:'card-line','data-cuisines':r.id},r.cuisines.join(', ')));
- return withPhoto(node,photo('restaurant',r));
+  el('span',{class:'card-line'},facts,open?null:' · ',open?null:el('b',{'data-state':r.status},stateText(r)+(r.pause_reason?' — '+r.pause_reason:''))),
+  el('span',{class:'card-line'},feeText(r.delivery_fee_cents)+' delivery fee'),el('span',{class:'card-line','data-cuisines':r.id},labels(r)));
+ return withPhoto(node,photo('card',r,tile)||tile());
 }
 function home(ui){
- if(S.text||S.cuisine||!ui.has(T.orders))return null;
+ if(narrowed()||S.city||!ui.has(T.orders))return null;
  const active=activeOrders(S.orders),again=AGAIN.every(name=>ui.has(name))?S.again:[];
  if(!active.length&&!again.length)return null;
  const [o]=active,more=active.length-1;
@@ -1489,7 +1720,7 @@ function home(ui){
     more?button(more+' more active',()=>{if(S.busy)return;route=null;Object.assign(S,CLOSED.orders,{error:null,flash:null,orderFilters:{...NO_FILTER},orderRows:null});scrolls.delete('orders');ui.navigate('orders').catch(ui.error);},{class:'link','data-action':'more-active'}):null)),orderPhoto(S.activeOrder?.id===o.id?S.activeOrder:null))):null,
   again.length?el('section',{class:'section','data-home-block':'again'},el('h2',{},'Reorder'),el('div',{class:'again'},...again.map(entry=>againCard(ui,entry)))):null);
 }
-const againShown=(ui,id)=>pageOf(ui)==='restaurants'&&!S.text&&!S.cuisine&&ui.has(T.orders)&&AGAIN.every(name=>ui.has(name))&&S.again.some(a=>a.summary.id===id&&a.order&&!a.failed);
+const againShown=(ui,id)=>pageOf(ui)==='restaurants'&&!narrowed()&&!S.city&&ui.has(T.orders)&&AGAIN.every(name=>ui.has(name))&&S.again.some(a=>a.summary.id===id&&a.order&&!a.failed);
 function againCard(ui,{summary:s,order:o,failed}){
  const scope='again:'+s.id,heading=el('h3',{id:'again-'+s.id,tabindex:'-1','data-again-heading':s.id},s.restaurant_name);
  const card=el('article',{'data-again-order':s.id,'aria-labelledby':'again-'+s.id},heading,el('small',{},'Delivered '+day(s.delivered_at)));
@@ -1511,29 +1742,46 @@ function openOrder(ui,id){
 }
 function restaurantList(ui){
  menuFind={id:null,q:''};
- const searching=!!(S.text||S.cuisine),place=S.account.addresses.find(a=>a.id===S.addressId)?.label||'this address';
+ const few=narrowed(),label=S.account.addresses.find(a=>a.id===S.addressId)?.label||'this address',city=S.cities.find(c=>c.city===S.city),place=city?'in '+city.city+', '+city.state:'that deliver to '+label;
  if(!ui.has(T.search))return el('div',{class:'browse'},home(ui),el('section',{class:'section'},pageHeading('Restaurants'),unavailable('Restaurant search')));
- const shown=shownRestaurants(S.restaurants,S),count=shown.length;
- const sentence=(searching?count+' matching':count)+(S.openNow?' open':'')+' restaurant'+(count===1?'':'s')+' deliver'+(count===1?'s':'')+' to '+place+'.';
- const list=el('div',{class:'cards','data-list':'restaurants'},...shown.map(r=>restaurantCard(ui,r)));
- const others=searching&&!S.restaurants.length?shownRestaurants(S.all||[],{...S,openNow:false}):[];
- if(!count)list.append(el('div',{class:'empty'},el('h3',{},'No restaurants found'),el('p',{},S.restaurants.length&&S.openNow?'None of these restaurants is taking orders now. Turn off “Open now” to see them.':others.length?'Try a different search or cuisine, or choose one of the restaurants below.':searching?'Try a different search or cuisine.':'No restaurant delivers to this address.')));
- const more=others.length?el('section',{class:'section','aria-labelledby':'other-restaurants'},el('h3',{id:'other-restaurants'},'Restaurants that deliver to '+place),el('div',{class:'cards','data-list':'other-restaurants'},...others.map(r=>restaurantCard(ui,r)))):null;
- const head=searching&&count?[pageHeading(sentence)]:[pageHeading('Restaurants'),count?el('p',{class:'note'},sentence):null];
- if(searching&&count)head[0].dataset.deliveryNote='true';else if(count)head[1].dataset.deliveryNote='true';
- return el('div',{class:'browse'},listControls(ui),home(ui),el('section',{class:'section results'},...head,ui.has(T.restaurant)?null:el('p',{class:'note'},'Restaurant details are not allowed by the current policy.'),list),more);
+ const count=S.total,others=few&&!count&&!S.shut?S.all:[];
+ const sentence=few?number(count)+' of the '+plural(S.near,'restaurant')+' '+place+'.':city?plural(count,'restaurant')+' '+place+'.':plural(count,'restaurant')+' deliver'+(count===1?'s':'')+' to '+label+'.';
+ const list=el('div',{class:'cards','data-list':'restaurants'},...S.restaurants.map(r=>restaurantCard(ui,r)));
+ if(!count)list.append(el('div',{class:'empty'},el('h3',{},'No restaurants found'),el('p',{},S.shut?'None of these restaurants lists hours that include this time. Turn off “Open now” to see them.':others.length?'Try a different search or fewer filters, or choose one of the restaurants below.':few?'Try a different search or fewer filters.':'No restaurant delivers to this address.')));
+ const back=city?el('p',{class:'crumb'},button([icon('back'),'Restaurants near '+label],()=>goCity(ui,''),{class:'link','data-action':'leave-city'})):null;
+ const reset=few?button('Reset',()=>{emptySearch();choose(ui,NO_LIST);},{class:'chip','data-action':'reset-list'}):null;
+ const head=el('div',{class:'results-head'},pageHeading(few&&count?plural(count,'result'):city?'Restaurants in '+city.city:'Restaurants'),reset);
+ const more=count>S.restaurants.length?el('div',{class:'more'},el('p',{class:'note','data-shown':'true'},'Showing '+number(S.restaurants.length)+' of '+number(count)+'.'),button('Show more',()=>showMore(ui),{'data-action':'show-more'})):null;
+ const instead=others.length?el('section',{class:'section','aria-labelledby':'other-restaurants'},el('h3',{id:'other-restaurants'},'Restaurants '+place),el('div',{class:'cards','data-list':'other-restaurants'},...others.map(r=>restaurantCard(ui,r)))):null;
+ const cities=S.cities.length>1?el('section',{class:'section','aria-labelledby':'browse-cities'},el('h3',{id:'browse-cities'},'Browse by city'),el('div',{class:'cities','data-list':'cities'},...S.cities.map(c=>button([el('strong',{},c.city+', '+c.state),el('small',{},plural(c.count,'restaurant'))],()=>goCity(ui,c.city),{'data-city':c.city,'aria-current':c.city===S.city?'true':false})))):null;
+ return el('div',{class:'browse'},back,listControls(ui),home(ui),el('section',{class:'section results'},head,count?el('p',{class:'note','data-delivery-note':'true'},sentence):null,S.openNow?el('p',{class:'note','data-open-note':'true'},'Restaurants without listed hours are left out.'):null,ui.has(T.restaurant)?null:el('p',{class:'note'},'Restaurant details are not allowed by the current policy.'),list,more),instead,cities);
 }
+const NO_HOURS='opening hours are not part of the data';
 function statusLine(r){
- if(r.status==='open'){const c=closingTime(r);return 'Open now'+(c==='never'?' · open around the clock':c?' · closes at '+c:'');}
- if(r.status==='paused')return 'Paused'+(r.pause_reason?': '+r.pause_reason:'')+' · you can still schedule a delivery for later';
- const n=nextOpening(r);return 'Closed now'+(n?' · opens '+n:'')+' · you can schedule a delivery for when it is open';
+ if(r.status==='open'&&!r.hours)return 'Its '+NO_HOURS+'. The App takes orders for it at any time.';
+ if(r.status==='open'){const c=closingTime(r);return 'Open now'+(c==='never'?' · open around the clock':c?' · closes '+c+zoneNote(r):'');}
+ if(r.status==='paused')return 'Paused'+(r.pause_reason?': '+r.pause_reason:'')+' · you can still schedule a delivery for later'+(r.hours?'':' · its '+NO_HOURS);
+ const n=nextOpening(r);return 'Closed now'+(n?' · opens '+n+zoneNote(r):'')+' · you can schedule a delivery for when it is open';
 }
 const folded=new Map();
 function hoursBlock(r){
- const rows=()=>DAYS.map(([k,l])=>metadata(l,hoursOn(r,k))),fold=el('details',{class:'hours-fold'},el('summary',{'data-toggle':'hours'},'Opening hours'),...rows());
+ if(!r.hours)return null;
+ const today=hoursOn(r,DAY_KEYS[localNow(clockOf(r)).dow]),fold=el('details',{class:'hours','data-hours':r.id},
+  el('summary',{'data-toggle':'hours'},el('span',{},el('span',{class:'live'},'Opening hours today: '),(today==='Closed'?'Closed today':today)+(zoneNote(r)&&','+zoneNote(r))),icon('down')),...DAYS.map(([k,l])=>metadata(l,hoursOn(r,k))));
  fold.open=folded.get(r.id)??false;
  fold.addEventListener('toggle',()=>folded.set(r.id,fold.open));
- return el('div',{class:'hours','data-hours':r.id},el('div',{class:'hours-list'},el('h4',{},'Opening hours'),...rows()),fold);
+ return fold;
+}
+function pricing(r,address){
+ const near=r.zones.find(z=>z.zone_id===address?.zone_id),{service_fee_percent:percent,service_fee_published:published}=near||r.zones[0],city=near?address.city:r.city,row=(name,charge,from)=>[el('dt',{},name),el('dd',{'data-charge':name},el('strong',{},charge),' ',from)];
+ const button=el('button',{type:'button',class:'link quick-action','data-panel':'pricing','aria-haspopup':'dialog','aria-expanded':'false',disabled:S.busy?'':false},'pricing & fees',icon('info'));
+ const list=el('div',{class:'pick-panel pricing',role:'dialog','aria-label':'Pricing and fees',tabindex:'-1',hidden:true},el('h3',{},'Pricing & fees'),el('dl',{},
+  ...row('Delivery fee',feeText(r.delivery_fee_cents)+'.',r.delivery_fee_cents?'The loaded data set this fee.':'The saved pages of this App’s restaurants print this to a visitor who is not signed in; the store pages and the search results add “first order”.'),
+  ...row('Service fee',percent+'% of the dishes, at least '+money(r.service_fee_minimum_cents)+'.',(published?'DoorDash’s store pages print this percentage for '+city+'.':'No current store page of '+city+' was found, so the App uses the percentage of the other cities outside New York.')+' The minimum is what a saved checkout charged on a $5.29 cart.'),
+  ...row('Estimated tax',(address?address.tax_percent+'%':'The rate of the delivery address')+' of the dishes and the service fee.',(address?'This is the rate of '+address.city+'. ':'')+'In a saved checkout the tax fits the two together.'),
+  ...row('Small-order fee','None.','Real store pages say that one may apply but print no amount or threshold, and the saved checkout of a $5.29 cart charges none.')),
+  el('div',{class:'panel-ends'},el('button',{type:'button',class:'primary','data-panel-action':'cancel',onclick:()=>closePick(true)},'Done')));
+ return popover(button,list,()=>list.querySelector('button'));
 }
 function dishView(ui){
  const item=S.item,draft=S.draft?.item_id===item.id?S.draft:{option_ids:[],quantity:1,label:''},{problem}=frame.window;
@@ -1550,10 +1798,10 @@ function dishView(ui){
  };
  const incompatible=S.cart.lines.length&&S.cart.restaurant_id&&S.cart.restaurant_id!==item.restaurant_id,conflict=incompatible&&item.available&&ui.has(T.add);
  const price=el('p',{class:'price','data-price':item.id}),add=ui.has(T.add)&&item.available&&!incompatible?button('Add to cart',submit,{class:'primary','data-action':'add-to-cart'}):null;
- function showPicture(){const ref={id:item.id,name:item.name,restaurant_id:item.restaurant_id,options:options.value()},old=article.querySelector(':scope>img');if(!photoEntry('dish',ref))old?.remove();else if(!old)declared.before(photo('dish',ref));}
- function showPrice(){if(unpriced(item)){price.replaceChildren(el('strong',{},NO_PRICE));return;}const p=dishPrice(item,options.value(),fields.quantity());price.replaceChildren(...(p.exact?[]:['From ']),el('strong',{},money(p.unit)),' each');if(add)add.textContent=p.exact?'Add to cart · '+money(p.total):'Add to cart';}
- const declared=el('p',{class:'note'},'Allergens: '+(allergenText(item.allergens)||'None declared')),article=el('article',{'data-dish':item.id},el('h2',{id:'window-heading','data-window-heading':'true',tabindex:'-1'},item.name),about(item)?el('p',{class:'note'},about(item)):null,
-  declared,
+ function showPicture(){const ref={id:item.id,name:item.name,restaurant_id:item.restaurant_id,options:options.value()},old=[...article.querySelectorAll(':scope>img,:scope>.credit')];if(!photoKey('dish',ref))for(const node of old)node.remove();else if(!old.length)declared.before(photo('dish',ref),photoCredit(item.id));}
+ function showPrice(){if(unpriced(item)){price.replaceChildren(el('strong',{},NO_PRICE));return;}const p=dishPrice(item,options.value(),fields.quantity());price.replaceChildren(...(p.exact?[]:['From ']),el('strong',{},printed(item,p.unit)),' each');if(add)add.textContent=p.exact?'Add to cart · '+money(p.total):'Add to cart';}
+ const declared=el('p',{class:'note','data-allergens':item.id},'Allergens: '+(allergenText(item.allergens)||'None declared')+'. This note is test data, not the restaurant’s.'),article=el('article',{'data-dish':item.id},el('h2',{id:'window-heading','data-window-heading':'true',tabindex:'-1'},item.name),about(item)?el('p',{class:'note'},about(item)):null,
+  declared,item.price_with_plus?el('p',{class:'note','data-price-note':item.id},PLUS):null,
   S.restaurant.status!=='open'?el('p',{class:'note'},'This restaurant is not taking orders right now; you can add dishes and schedule the delivery for when it is open.'):null,options.element,fields.element);
  showPrice();showPicture();showError(problem,errorFor('dish'));
  return {heading:[],content:article,
@@ -1562,17 +1810,17 @@ function dishView(ui){
   conflict&&ui.has(T.remove)?button('Clear cart',()=>clearCart(ui,'dish',item.restaurant_id,shownCart(),async()=>{const it=(await read(ui,T.item,{item_id:item.id}))?.item;return it?.available?null:item.name+' is not available now, so your cart was left as it is.';}),{'data-action':'clear-cart'}):null,
   el('div',{class:'buy'},fields.stepper,add||(item.available?null:el('p',{class:'form-error'},unpriced(item)?'This dish can’t be ordered.':'Sold out right now.')))].filter(Boolean)};
 }
-const NO_PRICE='Price unavailable',NO_TEXT='No description on the menu.';
+const NO_PRICE='Price unavailable',PLUS='DoorDash prints this as the price before options and gives no price for them. Plateway charges the printed amount.';
+const printed=(dish,cents=dish.price_cents)=>money(cents)+(dish.price_with_plus?'+':'');
 const unpriced=dish=>!dish.available&&dish.price_cents===0&&!/^free\b/i.test(dish.section??S.menu.find(d=>d.id===dish.id)?.section);
-const about=dish=>dish.description===NO_TEXT?'':dish.description;
+const about=dish=>dish.description||'';
+const dishRef=(d,r)=>({id:d.id,name:d.name,restaurant_id:r.id}),mostlyPhotos=(dishes,r)=>dishes.filter(d=>photoKey('dish',dishRef(d,r))).length*2>dishes.length;
 function dishCard(ui,d,r){
  const pick=ui.has(T.item)?()=>choose(ui,{itemId:d.id}):null,facts=[allergenText(d.allergens),d.has_options?'Options available':''].filter(Boolean).join(' · '),gone=!d.available&&!unpriced(d);
  const node=el(pick?'button':'div',{...(pick?{type:'button',onclick:pick,disabled:S.busy?'':false,'aria-haspopup':'dialog'}:{}),class:'dish'+(pick?' quick-action':'')+(d.available?'':' out'),'data-item-id':d.id},
-  el('span',{class:'dish-text'},el('strong',{class:'record-title'},d.name),about(d)?el('span',{class:'dish-about'},about(d)):null,el('span',{class:'dish-price'},unpriced(d)?NO_PRICE:money(d.price_cents)),
+  el('span',{class:'dish-text'},el('strong',{class:'record-title'},d.name),about(d)?el('span',{class:'dish-about'},about(d)):null,el('span',{class:'dish-price'},unpriced(d)?NO_PRICE:printed(d)),
    !gone&&!facts?null:el('span',{class:'dish-facts'},gone?el('b',{},'Sold out'):null,gone&&facts?' · ':'',facts)));
- const image=photo('dish',{id:d.id,name:d.name,restaurant_id:r.id});
- if(image)node.append(image);
- return node;
+ return withPhoto(node,photo('dish',dishRef(d,r)));
 }
 function missing(ui,kind){
  const shop=kind==='restaurant',policy=shop?!ui.has(T.restaurant):!ui.has(T.orders);
@@ -1621,21 +1869,23 @@ function restaurantView(ui){
  const clockIcon=()=>{const node=icon('clock');node.classList.add('clock');return node;},sections=sectionsOf(S.menu);
  if(menuFind.id!==r.id)menuFind={id:r.id,q:''};
  const menu=el('div',{class:'sections','data-list':'menu'},...sections.map(({name,dishes},i)=>el('section',{class:'menu-section','aria-labelledby':'menu-section-'+i},
-  el('h4',{id:'menu-section-'+i,class:'section-head',tabindex:'-1','data-menu-section':name},name),el('div',{class:'menu'},...dishes.map(d=>dishCard(ui,d,r))))));
+  el('h4',{id:'menu-section-'+i,class:'section-head',tabindex:'-1','data-menu-section':name},name),el('div',{class:'menu'+(mostlyPhotos(dishes,r)?' photos':'')},...dishes.map(d=>dishCard(ui,d,r))))));
  const banner=photo('restaurant',r);
  if(banner)banner.classList.add('hero');
- const tile=(attrs,value,label)=>el('div',attrs,el('strong',{},value),el('small',{},label));
+ const tile=(attrs,value,label)=>el('div',attrs,el('strong',{},value),el('small',{},label)),jumps=sections.length<2?null:el('div',{class:'menu-nav',role:'navigation','aria-label':'Menu sections'},...sections.map(({name})=>button(name,()=>jump(name),{'data-jump':name})));
+ const facts=[rating(r),priceLevel(r)].filter(Boolean).join(' · ')+' · ',noted=S.menu.some(d=>allergenText(d.allergens));
  const view=el('article',{class:'store','data-restaurant':r.id},el('p',{class:'crumb'},button([icon('back'),'All restaurants'],()=>backToList(ui,dataKey('restaurant-id',r.id)),{class:'link','data-action':'all-restaurants'})),
   banner,open?null:el('p',{class:'notice','data-status-line':r.status},clockIcon(),el('span',{},statusLine(r))),pageHeading(r.name),
   el('div',{class:'store-grid'},
-   el('div',{class:'store-side'},el('section',{class:'info','aria-labelledby':'about-'+r.id},el('h3',{id:'about-'+r.id},'About this restaurant'),
-    open?el('p',{class:'open-line','data-status-line':'open'},clockIcon(),el('span',{},statusLine(r))):null,
-    el('p',{},rating(r)+' · ',el('span',{class:'cuisines'},r.cuisines.join(', '))),hoursBlock(r)),
-    sections.length<2?null:el('div',{class:'menu-nav',role:'navigation','aria-label':'Menu sections'},el('h4',{},'Full menu'),...sections.map(({name})=>button(name,()=>jump(name),{'data-jump':name})))),
+   el('div',{class:'store-side'},el('section',{class:'info','aria-labelledby':'about-'+r.id},el('h3',{id:'about-'+r.id},'Store Info'),
+    open?el('p',{class:'open-line'+(r.hours?'':' unlisted'),'data-status-line':'open'},clockIcon(),el('span',{},statusLine(r))):null,
+    el('p',{'data-store-facts':r.id},facts,el('span',{class:'cuisines'},labels(r))),el('p',{class:'note','data-store-address':r.id},r.street+', '+r.city+', '+r.state),
+    r.about?el('p',{class:'note','data-store-about':r.id},r.about):null),
+    r.full_menu||r.hours?el('section',{class:'full-menu','aria-labelledby':'full-menu-'+r.id},el('h3',{id:'full-menu-'+r.id},'Full Menu'),hoursBlock(r),jumps):null),
    el('div',{class:'store-main'},
-    el('div',{class:'tiles'},address?tile({class:'to',...(serves?{}:{'data-unserved':address.id})},(serves?'Deliver to ':'Doesn’t deliver to ')+address.label,address.line1):null,!address||serves?tile({'data-restaurant-fee':String(r.delivery_fee_cents)},money(r.delivery_fee_cents),'delivery fee'):null,
-     estimate!=null?tile({'data-restaurant-estimate':String(estimate)},'about '+estimate+' min','estimate'):null),
-    el('h3',{class:'menu-head','data-menu-heading':'true',tabindex:'-1'},'Menu'),S.menu.length?menuSearch(r):null,ui.has(T.item)?null:el('p',{class:'kicker'},'Dish details and adding to the cart are not allowed by the current policy.'),frame.storeBar,menu)));
+    el('div',{class:'tiles'},address?tile({class:'to',...(serves?{}:{'data-unserved':address.id})},(serves?'Deliver to ':'Doesn’t deliver to ')+address.label,address.line1+', '+address.city):null,!address||serves?tile({'data-restaurant-fee':String(r.delivery_fee_cents)},feeText(r.delivery_fee_cents)+' delivery fee',pricing(r,address)):null,
+     estimate!=null?tile({'data-restaurant-estimate':String(estimate)},estimate+' min','delivery time'):null),
+    el('h3',{class:'menu-head','data-menu-heading':'true',tabindex:'-1'},'Menu'),r.full_menu?null:el('p',{class:'note','data-menu-scope':'card'},'These dishes are from this restaurant’s DoorDash card or from the top of its DoorDash page. Its full menu is not part of the data.'),S.menu.length?menuSearch(r):null,noted?el('p',{class:'note','data-allergen-note':'true'},'Allergen notes on this menu are test data, not the restaurant’s.'):null,ui.has(T.item)?null:el('p',{class:'kicker'},'Dish details and adding to the cart are not allowed by the current policy.'),frame.storeBar,menu)));
  findInMenu(view);
  return view;
 }
@@ -1686,8 +1936,7 @@ function drawCart(ui){
  if(line&&toEdit===line.id){toEdit=null;queueMicrotask(()=>{for(const node of [editor,rows[next-1]])node.scrollIntoView({block:'nearest'});});}
 }
 const cartCount=()=>S.cart.lines.reduce((n,l)=>n+l.quantity,0);
-const subtotal=()=>!S.cart.lines.length?[el('p',{class:'note'},'Add dishes from a restaurant.')]:[el('p',{class:'sum','data-subtotal':String(S.cart.subtotal_cents)},el('span',{},'Subtotal'),el('span',{},money(S.cart.subtotal_cents))),
- S.cart.subtotal_cents<SMALL_ORDER_BELOW_CENTS?muted('Orders under '+money(SMALL_ORDER_BELOW_CENTS)+' add a '+money(SMALL_ORDER_FEE_CENTS)+' small-order fee.',{'data-small-order-note':'true'}):null].filter(Boolean);
+const subtotal=()=>[S.cart.lines.length?el('p',{class:'sum','data-subtotal':String(S.cart.subtotal_cents)},el('span',{},'Subtotal'),el('span',{},money(S.cart.subtotal_cents))):el('p',{class:'note'},'Add dishes from a restaurant.')];
 function cartView(ui){
  const {problem,cart}=frame.window,heading=text=>el('h2',{id:'window-heading','data-window-heading':'true',tabindex:'-1'},text);
  drawCart(ui);showError(problem,errorFor('cart'));
@@ -1723,7 +1972,7 @@ function checkoutHint(){
  const r=S.cartRestaurant,code=errorFor('checkout','place')?.code;if(!r||!code)return null;
  if(code==='restaurant_closed'&&r.status==='paused')return muted('It is paused'+(r.pause_reason?' ('+r.pause_reason+')':'')+' and has not said when it will take orders again. You can still choose “Schedule for later”, but if it is still paused when the order is due to be sent, the order is cancelled and refunded in full.',{'data-checkout-hint':code});
  if(code==='restaurant_closed'){const n=nextOpening(r);return muted((n?'It opens '+n+'. ':'')+'Choose “Schedule for later” to order for when it is open.',{'data-checkout-hint':code});}
- if(code==='delivery_time_unavailable'){const e=estimateFor(r,S.checkout.address_id);return muted(r.name+' must be open when the order is sent to it'+(e?', about '+e+' minutes before the delivery time':'')+'. Its hours for that day are shown under the date.',{'data-checkout-hint':code});}
+ if(code==='delivery_time_unavailable'){const e=estimateFor(r,S.checkout.address_id);return muted(r.hours?r.name+' must be open when the order is sent to it'+(e?', about '+e+' minutes before the delivery time':'')+'. Its hours for that day are shown below the times.':'That time is too soon or more than '+DAYS_AHEAD+' days ahead. Choose one of the times shown.',{'data-checkout-hint':code});}
  return null;
 }
 const PREVIEW_AGAIN='Preview the total again to place the order with the new details.';
@@ -1736,7 +1985,7 @@ function checkoutArgs(){
  if(c.mode==='scheduled'){const z=zonedIso(c.date,c.time,zone());if(z.error)return {error:z.error};when={mode:'scheduled',delivery_at:z.iso};}
  return {args:{address_id:c.address_id,card_id:c.card_id,when,tip_cents:tip}};
 }
-const RATE_CHANGE=Date.parse('2026-09-04T06:00:00-04:00');
+const RATE_CHANGE=Date.parse('2026-09-19T06:00:00-04:00');
 function quoteHolds({result:q,args,at:since}){
  const now=Date.parse(S.account.now),r=S.cartRestaurant?.id===q.restaurant_id?S.cartRestaurant:null,estimate=r?estimateFor(r,args.address_id):q.estimate_minutes;
  const local=t=>{const p=parts(t,zone());return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);};
@@ -1746,7 +1995,7 @@ function quoteHolds({result:q,args,at:since}){
  const at=Date.parse(q.delivery_at),release=Date.parse(q.release_at);
  return release===at-estimate*60000&&release>now&&at-now>=45*60000&&local(at)-local(now)<=7*86400000&&(!r||openAt(r,release));
 }
-function placed(r){S.flashRecord=r.order_id;S.quote=null;S.want={orderId:r.order_id};S.orderFilters={...NO_FILTER};S.orderRows=null;const box=document.querySelector('.toolbar input[type=search]');if(box)box.value='';Object.assign(S.checkout,{mode:'asap',tip:'0.00',slotEdited:false,redo:false,rev:S.checkout.rev+1});redoUnsaid=false;S.cancelQuote=null;S.panel=null;S.goto='orders';S.flash=r.duplicate?'This order was already placed; it was not placed or charged again.':'Your order from '+(r.order?.restaurant_name||S.cartRestaurant?.name||'the restaurant')+' was placed.';}
+function placed(r){S.flashRecord=r.order_id;S.quote=null;S.want={orderId:r.order_id};S.orderFilters={...NO_FILTER};S.orderRows=null;const box=document.querySelector('.toolbar input[type=search]');if(box)box.value='';Object.assign(S.checkout,{mode:'asap',date:'',time:'',tip:TIP,other:false,slotEdited:false,redo:false,rev:S.checkout.rev+1});redoUnsaid=false;S.cancelQuote=null;S.panel=null;S.goto='orders';S.flash=r.duplicate?'This order was already placed; it was not placed or charged again.':'Your order from '+(r.order?.restaurant_name||S.cartRestaurant?.name||'the restaurant')+' was placed.';}
 async function placeOrder(ui,args){
  try{await commit(ui,T.place,args,'place this order',placed);}
  catch(e){S.quote=null;throw e;}
@@ -1757,10 +2006,9 @@ function quoteView(q,a){
  return el('section',{class:'total','aria-label':'Order total'},el('h3',{},'Order total'),
   q.lines.map(l=>line({'data-quote-line':l.id},l.quantity+' × '+l.name+(l.label?' ('+l.label+')':''),money(l.subtotal_cents))),
   line({'data-fee':'subtotal'},'Subtotal',money(q.subtotal_cents)),
-  line({'data-fee':'delivery'},'Delivery fee',money(q.fees.delivery_cents)),
-  line({'data-fee':'service'},'Service fee',money(q.fees.service_cents)),
-  q.fees.small_order_cents?line({'data-fee':'small_order'},'Small-order fee',money(q.fees.small_order_cents)):null,
-  line({'data-fee':'tax'},'Tax',money(q.tax_cents)),
+  line({'data-fee':'delivery'},'Delivery Fee',money(q.fees.delivery_cents)),
+  line({'data-fee':'service'},'Service Fee',money(q.fees.service_cents)),
+  line({'data-fee':'tax'},'Estimated Tax',money(q.tax_cents)),
   line({'data-fee':'tip'},'Tip',money(q.tip_cents)),
   line({'data-total':String(q.total_cents)},'Total',money(q.total_cents)),
   q.mode==='asap'?line({'data-estimate':q.estimated_delivery_at},'Estimated delivery',clock(q.estimated_delivery_at)+' (about '+q.estimate_minutes+' min)'):line({'data-delivery':q.delivery_at},'Scheduled delivery',zoned(q.delivery_at)),
@@ -1795,23 +2043,42 @@ function drawCheckout(ui){
   clearBars();
  };
  const invalidate=()=>{const had=!!S.quote;c.rev++;S.quote=null;if(had)c.redo=true;keepCheckout();drawTotal();if(had&&again()&&!drawing)say(PREVIEW_AGAIN);};
- const address=picker({label:'Deliver to',wide:true,options:S.account.addresses.map(a=>({value:a.id,text:a.label+' — '+a.line1})),value:c.address_id||'',attrs:{'data-field':'address_id'},lead:()=>icon('pin'),pick:value=>{c.address_id=value;invalidate();suggest();}});
+ const address=picker({label:'Deliver to',wide:true,options:S.account.addresses.map(a=>({value:a.id,text:placeText(a)})),value:c.address_id||'',attrs:{'data-field':'address_id'},lead:()=>icon('pin'),pick:value=>{c.address_id=value;invalidate();suggest();showDays();}});
  const expiry=k=>(expired(k)?' · expired ':' · expires ')+String(k.exp_month).padStart(2,'0')+'/'+k.exp_year;
  const card=picker({label:'Pay with',wide:true,options:S.account.cards.map(k=>({value:k.id,text:k.brand+' '+k.masked_number+expiry(k),disabled:expired(k)})),value:c.card_id||'',attrs:{'data-field':'card_id'},lead:()=>icon('card'),pick:value=>{c.card_id=value;invalidate();}});
  const asap=el('input',{type:'radio',name:'when',value:'asap','data-field':'when-asap','aria-label':'As soon as possible'}),later=el('input',{type:'radio',name:'when',value:'scheduled','data-field':'when-scheduled','aria-label':'Schedule for later'});
  asap.checked=c.mode==='asap';later.checked=c.mode==='scheduled';
- const date=el('input',{type:'date','aria-label':'Delivery date','data-field':'delivery-date'}),time=el('input',{type:'time',step:'900','aria-label':'Delivery time','data-field':'delivery-time'});
- date.value=c.date;time.value=c.time;
- const hoursHint=el('small',{'data-hours-hint':'true'});
- const showHours=()=>{const r=S.cartRestaurant,ok=/^\d{4}-\d{2}-\d{2}$/.test(c.date);if(!r||!ok){hoursHint.textContent='';return;}const [y,m,d]=c.date.split('-').map(Number),dow=new Date(Date.UTC(y,m-1,d)).getUTCDay();hoursHint.textContent=r.name+' on '+DAY_NAMES[dow]+': '+hoursOn(r,DAY_KEYS[dow])+'. The restaurant must be open when the order is sent to it, shortly before the delivery time.';};showHours();
- const slot=el('div',{class:'fields'},el('label',{class:'field'},el('span',{},'Delivery date'),date,hoursHint),el('label',{class:'field'},el('span',{},'Delivery time ('+zoneName()+')'),time,el('small',{},'15-minute steps, 45 minutes to 7 days ahead.')));
- const showSlot=()=>css(slot,{display:c.mode==='scheduled'?'':'none'});showSlot();
- const suggest=()=>{if(c.mode!=='scheduled'||c.slotEdited||!S.cartRestaurant)return;const f=firstSlot(S.cartRestaurant,c.address_id);if(f&&(c.date!==f.date||c.time!==f.time)){c.date=f.date;c.time=f.time;date.value=f.date;time.value=f.time;showHours();invalidate();}};
- for(const r of [asap,later])r.addEventListener('change',()=>{c.mode=later.checked?'scheduled':'asap';suggest();showSlot();invalidate();});
- date.addEventListener('input',()=>{c.date=date.value;c.slotEdited=true;showHours();invalidate();});time.addEventListener('input',()=>{c.time=time.value;c.slotEdited=true;invalidate();});
- suggest();
- const tip=el('input',{type:'text',inputmode:'decimal','aria-label':'Tip in dollars','data-field':'tip'});tip.value=c.tip;
- tip.addEventListener('input',()=>{c.tip=tip.value;invalidate();});
+ const days=el('div',{class:'days',role:'radiogroup','aria-label':'Delivery date'}),times=el('div',{class:'times',role:'radiogroup','aria-label':'Delivery time'}),hoursHint=el('small',{'data-hours-hint':'true'}),late='Not available';
+ const slot=el('section',{class:'schedule','aria-label':'Schedule'},el('h4',{},'Schedule'),el('small',{},'Schedule your order up to '+DAYS_AHEAD+' days in advance. Times are in '+zoneName()+'.'),days,times,hoursHint);
+ const shop=S.cartRestaurant,offered=date=>slotsOn(shop,c.address_id,date),utc=date=>new Date(date+'T00:00:00Z');
+ const pickable=(cls,field,key,value,chosen,off,...text)=>{const input=el('input',{type:'radio',name:field,value,'data-field':field,['data-'+key]:value,disabled:off?'':false});input.checked=chosen;return el('label',{class:cls},input,...text.filter(Boolean));};
+ const showHours=()=>{const dow=c.date?utc(c.date).getUTCDay():0;hoursHint.textContent=!shop||!c.date?'':shop.hours?shop.name+' on '+DAY_NAMES[dow]+': '+hoursOn(shop,DAY_KEYS[dow])+(zoneNote(shop)&&','+zoneNote(shop))+'. The restaurant must be open when the order is sent to it, shortly before the delivery time.':'The opening hours of '+shop.name+' are not part of the data. The App takes orders for it at any time.';};
+ const showTimes=()=>{
+  const list=c.date?offered(c.date):[],gone=!!c.time&&!list.includes(c.time);
+  times.replaceChildren(...(gone?[...list,c.time].sort():list).map(t=>pickable('time','delivery-time','slot',t,t===c.time,false,el('span',{},twelve(t)),gone&&t===c.time?el('small',{},late):null)));
+  if(!times.children.length)times.append(el('p',{class:'note'},c.date?'No delivery times on this day.':'Choose a day first.'));
+  showHours();
+ };
+ const showDays=()=>{
+  const ahead=deliveryDays();
+  days.replaceChildren(...[...new Set([...ahead,...(c.date?[c.date]:[])])].sort().map(date=>{
+   const at=ahead.indexOf(date),none=!offered(date).length;
+   return pickable('day','delivery-date','day',date,date===c.date,none&&date!==c.date,el('strong',{},at===0?'Today':at===1?'Tomorrow':DAY_NAMES[utc(date).getUTCDay()]),el('small',{},utc(date).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'})+(at<0?' · '+late:none?' · Closed':'')));
+  }));
+  showTimes();
+ };
+ const inView=()=>{for(const area of [days,times]){const on=area.querySelector('input:checked')?.parentElement;if(on)area.scrollTo({top:on.offsetTop-area.clientHeight/3,left:on.offsetLeft-12});}};
+ const showSlot=()=>{const on=c.mode==='scheduled';slot.hidden=!on;if(on)showDays();};
+ const suggest=()=>{if(c.mode!=='scheduled'||c.slotEdited||!shop)return;const f=firstSlot(shop,c.address_id);if(f&&(c.date!==f.date||c.time!==f.time)){c.date=f.date;c.time=f.time;invalidate();}};
+ for(const r of [asap,later])r.addEventListener('change',()=>{c.mode=later.checked?'scheduled':'asap';suggest();showSlot();inView();invalidate();});
+ days.addEventListener('change',({target})=>{c.date=target.value;c.slotEdited=true;if(!offered(c.date).includes(c.time))c.time='';showTimes();inView();invalidate();});
+ times.addEventListener('change',({target})=>{c.time=target.value;c.slotEdited=true;invalidate();});
+ suggest();showSlot();
+ const tip=el('input',{type:'text',inputmode:'decimal','aria-label':'Tip in dollars','data-field':'tip'}),amount=el('label',{class:'field'},el('span',{},'Tip amount ($)'),tip),free=()=>c.other||!TIPS.includes(c.tip);
+ const showTip=()=>{tip.value=c.tip;amount.hidden=!free();};
+ const tips=el('div',{class:'tips',role:'radiogroup','aria-label':'Tip'},...[...TIPS,'other'].map(value=>{const input=el('input',{type:'radio',name:'tip',value,'data-tip':value});input.checked=value==='other'?free():!free()&&value===c.tip;return el('label',{class:'tip'},input,el('span',{},value==='other'?'Other':'$'+value));}));
+ tips.addEventListener('change',({target})=>{const before=c.tip;c.other=target.value==='other';if(!c.other)c.tip=target.value;showTip();if(c.tip!==before)invalidate();});
+ tip.addEventListener('input',()=>{c.tip=tip.value;invalidate();});showTip();
  const whenSet=group('When');whenSet.append(el('div',{class:'pick'},choiceLabel(asap,'As soon as possible'),choiceLabel(later,'Schedule for later')),slot);
  const box=(title,...parts)=>el('section',{class:'box'},el('h3',{},title),...parts);
  const preview=()=>{
@@ -1825,12 +2092,12 @@ function drawCheckout(ui){
    S.quote={args:{...built.args,token:r.token},result:r,cart,at};
   });
  };
- if(S.cart.lines.length)form.append(box('1. Delivery',whenSet,el('div',{class:'field'},el('span',{},'Deliver to'),address.root)),box('2. Pay with',card.root),box('3. Tip ($)',tip));
+ if(S.cart.lines.length)form.append(box('1. Delivery',whenSet,el('div',{class:'field'},el('span',{},'Deliver to'),address.root)),box('2. Pay with',card.root),box('3. Tip',tips,amount));
  else form.append(el('p',{},'Your cart is empty.'));
  actions.append(...[checkoutHint(),S.cart.lines.length&&!ui.has(T.preview)?el('p',{class:'kicker','data-unavailable':'true'},'Previewing a total is not allowed by the current policy, so orders cannot be placed here.'):null,
   ui.has(T.preview)&&S.cart.lines.length?button('Preview total',preview,{'data-action':'preview'}):null].filter(Boolean));
  heading.append(el('h3',{},el('span',{class:'kicker'},'Cart'),' ',S.cart.lines.length?S.cartRestaurant?.name||S.cart.restaurant_id:'Your cart is empty'));
- drawTotal();
+ drawTotal();inView();
 }
 
 function orderLine(o){return o.status==='scheduled'?'Scheduled for '+when(o.delivery_at):o.status==='delivered'?'Delivered '+when(o.delivered_at):o.status==='cancelled'?'Cancelled · placed '+when(o.placed_at):STATUS[o.status]+' · arriving about '+soon(o.estimated_delivery_at);}
@@ -1839,7 +2106,7 @@ function orderRow(ui,o){
  const node=el('button',{type:'button',onclick:()=>choose(ui,{orderId:o.id,cancelQuote:null,panel:null}),disabled:S.busy?'':false,class:'record order-row','data-order-id':o.id},
   el('span',{class:'order-text'},el('span',{class:'record-title'},o.restaurant_name),el('span',{class:'record-subtitle'},orderLine(o)),el('span',{class:'record-subtitle'},money(o.total_cents)),
    o.refunded_cents?el('span',{class:'record-subtitle'},'Refunded '+money(o.refunded_cents)):null),icon('next'));
- return withPhoto(node,info?.status==='ok'?photo('restaurant',info.restaurant):null);
+ return withPhoto(node,info?.status==='ok'?photo('card',info.restaurant):null);
 }
 function orderFilters(ui){
  const now={...NO_FILTER,...(S.want?.orderFilters||S.orderFilters)};
@@ -1877,13 +2144,14 @@ function orderList(ui){
   :el('div',{class:'empty','data-orders-unmatched':'true'},el('h3',{},'No orders from a restaurant matching “'+typed+'”'),el('p',{},'Orders are found by restaurant name.'),button('Clear search',clearSearch,{'data-action':'clear-search'})));
  return box;
 }
+const refundedParts=o=>{const fee=o?.fees?.delivery_cents>0,tip=o?.tip_cents>0;return fee&&tip?'only the delivery fee and tip are':fee?'only the delivery fee is':tip?'only the tip is':'nothing is';};
 const yourOrder=o=>'your order from '+(o?.restaurant_name||'this restaurant');
 function cancelPanel(ui){
  const q=S.cancelQuote.result,label='cancel '+yourOrder(S.order);
  const node=panel('Cancel this order?',metadata('Charged',money(q.charge_cents)),q.prior_refunds_cents?metadata('Already refunded',money(q.prior_refunds_cents)):null,
   el('div',{class:'metadata-line','data-refund':String(q.refund_cents)},el('span',{},'Refund now'),el('strong',{},money(q.refund_cents)+' to '+cardName(q.refund_card_id))),
   el('div',{class:'metadata-line','data-kept':String(q.kept_cents)},el('span',{},'Not refunded'),el('strong',{},money(q.kept_cents))),
-  q.kept_cents?el('p',{},'The restaurant is already preparing this order, so only the delivery fee and tip are refunded.'):null,
+  q.kept_cents?el('p',{'data-refund-reason':'true'},'The restaurant is already preparing this order, so '+refundedParts(S.order)+' refunded.'):null,
   alertFor('cancel'),el('div',{class:'form-actions'},button('Keep order',()=>{S.cancelQuote=null;S.error=null;arrive='[data-action=cancel-order]';ui.navigate(ui.section).catch(ui.error);},{'data-action':'keep-order'}),
    ui.has(T.cancel)?button('Confirm cancellation',()=>act(ui,'cancel',async()=>{
     try{await commit(ui,T.cancel,{order_id:q.order_id,token:q.token},label,r=>{S.flash=said(r,'Your order from '+(S.order?.restaurant_name||'this restaurant')+' was cancelled; '+money(q.refund_cents)+' refunded to '+cardName(q.refund_card_id)+'.',label);S.cancelQuote=null;});}
@@ -1936,7 +2204,6 @@ function ratePanel(ui){
 function openPanel(ui,kind){S.panel={kind,order_id:S.order.id};S.cancelQuote=null;S.cancelRedo=null;S.formGone=null;S.error=null;S.flash=null;ui.navigate(ui.section).catch(ui.error);}
 const matches=(item,line,order)=>!!item&&item.id===line.item_id&&item.name===line.name&&item.restaurant_id===order.restaurant_id
  &&(line.options||[]).every(o=>(item.option_groups||[]).some(g=>g.options.some(x=>x.id===o.id&&x.name===o.name)));
-const sameVersion=(a,b)=>a.epoch===b.epoch&&a.revision===b.revision;
 const pastOrder=o=>'your '+(o.restaurant_name||'earlier')+' order';
 async function checkDishes(ui,order,epoch,version=null){
  const unchecked=code=>({ok:false,code,message:'The page cannot check the dishes of '+pastOrder(order)+' right now, so your cart was left as it is.'});
@@ -2013,8 +2280,8 @@ function orderView(ui){
   o.status==='cancelled'&&o.cancellation?el('div',{class:'order-state','data-cancellation':o.cancellation.reason},metadata('Cancelled',when(o.cancellation.at)+' · '+(o.cancellation.reason==='account_holder'?'by you':reasonText(o.cancellation.reason))),metadata('Refunded',money(refunded))):null,
   actions,notes,alertFor('order'),conflict,redo,gone,S.cancelQuote?cancelPanel(ui):alertFor('cancel'),open==='report'&&formIssue(ui,o,'report')===null?reportPanel(ui):alertFor('report'),open==='rate'&&formIssue(ui,o,'rate')===null?ratePanel(ui):alertFor('rate'),
   part('items','Items',lines),
-  part('receipt','Receipt',metadata('Subtotal',money(o.subtotal_cents)),metadata('Delivery fee',money(o.fees.delivery_cents)),metadata('Service fee',money(o.fees.service_cents)),
-   o.fees.small_order_cents?metadata('Small-order fee',money(o.fees.small_order_cents)):null,metadata('Tax',money(o.tax_cents)),metadata('Tip',money(o.tip_cents)),el('div',{class:'metadata-line','data-charged':String(o.total_cents)},el('span',{},'Total charged'),el('strong',{},money(o.total_cents))),
+  part('receipt','Receipt',metadata('Subtotal',money(o.subtotal_cents)),metadata('Delivery Fee',money(o.fees.delivery_cents)),metadata('Service Fee',money(o.fees.service_cents)),
+   metadata('Tax',money(o.tax_cents)),metadata('Tip',money(o.tip_cents)),el('div',{class:'metadata-line','data-charged':String(o.total_cents)},el('span',{},'Total charged'),el('strong',{},money(o.total_cents))),
    refunded?metadata('Refunded',money(refunded)):null,refunded?el('div',{class:'metadata-line','data-net':String(o.total_cents-refunded)},el('span',{},'Net charge'),el('strong',{},money(o.total_cents-refunded))):null),
   o.refunds.length?part('refunds','Refunds',o.refunds.map(r=>metadata(when(r.at),money(r.amount_cents)+' · '+refundLabel(r)))):null,
   o.rating?part('rating','Your rating',el('p',{},'★'.repeat(o.rating.stars)+(o.rating.text?' · '+o.rating.text:''))):null,
@@ -2026,11 +2293,37 @@ function orderView(ui){
 function accountList(){
  const a=S.account;
  return el('div',{'data-list':'account'},pageHeading(a.holder.name),el('p',{class:'note'},'Times shown in '+zoneName()+' ('+a.time_zone+')'),el('h3',{class:'group'},'Addresses'),
-  ...a.addresses.map(x=>el('div',{class:'record','data-address-id':x.id},el('span',{class:'record-title'},x.label),el('span',{class:'record-subtitle'},x.line1))));
+  ...a.addresses.map(x=>el('div',{class:'record','data-address-id':x.id},el('span',{class:'record-title'},x.label),el('span',{class:'record-subtitle'},x.line1+', '+x.city+', '+x.state))));
 }
 function accountView(){
  return el('article',{},el('h3',{class:'group'},'Payment cards'),...S.account.cards.map(c=>row({'data-card-id':c.id},null,c.brand+' '+c.masked_number,(expired(c)?'Expired ':'Expires ')+String(c.exp_month).padStart(2,'0')+'/'+c.exp_year)),
-  css(el('p',{class:'kicker'},'Card numbers are masked; Plateway never shows a full card number.'),{marginTop:'18px'}),el('p',{class:'kicker about-plateway'},ABOUT));
+  css(el('p',{class:'kicker'},'Card numbers are masked; Plateway never shows a full card number.'),{marginTop:'18px'}),el('p',{class:'kicker about-plateway'},ABOUT),el('p',{},button(CREDITS.label,goTo(CREDITS.id),{class:'link','data-action':'photo-credits'})));
+}
+const creditsFile={asked:null,data:null};
+function loadCredits(){
+ return creditsFile.asked??=(async()=>{
+  try{
+   const reply=await fetch('/CREDITS.json');if(!reply.ok)throw Error('Request failed');
+   const {licences,restaurants}=await reply.json();
+   return creditsFile.data={licences,restaurants,photos:new Map(restaurants.flatMap(r=>r.photos.map(p=>[p.id,p])))};
+  }catch(e){creditsFile.asked=null;throw e;}
+ })();
+}
+const outside=(text,href,action)=>el('a',{href,target:'_blank',rel:'noreferrer',...(action?{'data-action':action}:{})},text),creditOf=(p,[author,source]=[])=>p.author_url?[outside(p.author,p.author_url,author),', ',outside(p.licence,p.page_url,source)]:[outside(p.author+', '+p.licence,p.page_url,source)];
+function photoCredit(id){
+ const line=el('p',{class:'credit','data-photo-credit':id}),fill=({photos})=>{const p=photos.get(id);if(p)line.replaceChildren('Photo: ',...creditOf(p,['photo-author','photo-source']));};
+ if(creditsFile.data)fill(creditsFile.data);else loadCredits().then(fill,()=>{});
+ return line;
+}
+function creditsView(){
+ const list=el('div',{'data-list':'credits'},el('p',{class:'note'},'Loading…'));
+ const fill=({licences,restaurants})=>{
+  const names=Object.keys(licences),alike=names.some(name=>name.startsWith('CC BY-SA'));
+  list.replaceChildren(el('p',{class:'note','data-licences':'true'},'Licences: ',...names.flatMap((name,i)=>[i?', ':'',licences[name]?outside(name,licences[name]):name]),'.'+(alike?' The changed CC BY-SA photos are offered under the same licence as their originals.':'')),
+   el('div',{class:'credit-list'},...restaurants.map(r=>el('section',{'data-credits':r.id},el('h3',{},r.name),el('ul',{},...r.photos.map(p=>el('li',{'data-credit':p.id},p.id===r.id?'Top of the page':p.name,': ',...creditOf(p))))))));
+ };
+ if(creditsFile.data)fill(creditsFile.data);else loadCredits().then(fill,()=>list.replaceChildren(el('p',{class:'form-error'},'The photo credits could not be loaded. Press Refresh to try again.')));
+ return el('article',{class:'credits'},pageHeading(CREDITS.label),el('p',{class:'note'},'The photos are illustrative: they show the kind of food that a dish names, and only a few show the food of the restaurant beside them. All were made smaller, and most were cropped. The names are credits and do not mean that the authors endorse Plateway.'),list);
 }
 
 pageStyles();
@@ -2040,9 +2333,9 @@ if(location.hash.includes('access=')&&!new URLSearchParams(location.hash.slice(1
 mount({
  id:'plateway',title:'Plateway',symbol:'◒',searchLabel:'Search restaurants and dishes',initialSection:'restaurants',
  list:T.account,collection:'none',get:T.account,item:'holder',heading:x=>x?.name||'Plateway',actions:[],load,
- sections:ui=>{beforeDraw(ui);return ui.section===CHECKOUT.id?[...MENU,CHECKOUT]:MENU;},
+ sections:ui=>{beforeDraw(ui);return [...MENU,...[CHECKOUT,CREDITS].filter(page=>page.id===ui.section)];},
  renderList:(shown,ui)=>{if(!S.account)return el('div');drawFrame(ui);const page=pageOf(ui);return page==='restaurants'?restaurantList(ui):page==='orders'?orderList(ui):page==='account'?accountList():el('div');},
- emptyView:ui=>{if(!S.account)return el('div',{class:'empty'},el('h3',{},'Loading…'));const page=pageOf(ui);return page==='restaurant'?restaurantView(ui):page==='order'?orderView(ui):page==='account'?accountView():el('div');}
+ emptyView:ui=>{if(!S.account)return el('div',{class:'empty'},el('h3',{},'Loading…'));const page=pageOf(ui);return page==='restaurant'?restaurantView(ui):page==='order'?orderView(ui):page==='account'?accountView():page===CREDITS.id?creditsView():el('div');}
 });
 const frame=buildFrame(document.querySelector('#app'));
 for(const name of ['popstate','hashchange'])addEventListener(name,follow);
@@ -2051,47 +2344,11 @@ let statusError=false;
 const showStatus=()=>{frame.status.toggleAttribute('data-quiet',QUIET.includes(frame.status.textContent.trim())&&frame.status.dataset.error!=='true');clearBars();const error=frame.status.dataset.error==='true',node=document.activeElement;if(error&&!statusError&&!shown&&node!==frame.main&&frame.main.contains(node)&&covered(node))bring(node);statusError=error;};
 new MutationObserver(()=>{showStatus();if(S.busy&&frame.status.textContent!=='Working…')queueMicrotask(lock);}).observe(frame.status,{childList:true,characterData:true,subtree:true});
 const PHOTO_DATA=Object.freeze({
-"restaurant:r-1":{"kind":"restaurant","id":"r-1","name":"Basil Row","cuisines":["thai"]},
-"restaurant:r-2":{"kind":"restaurant","id":"r-2","name":"Lantern Noodle House","cuisines":["chinese","noodles"]},
-"restaurant:r-3":{"kind":"restaurant","id":"r-3","name":"Olive & Ember","cuisines":["mediterranean"]},
-"restaurant:r-4":{"kind":"restaurant","id":"r-4","name":"Masa Verde","cuisines":["mexican"]},
-"restaurant:r-5":{"kind":"restaurant","id":"r-5","name":"Hearth & Crumb","cuisines":["bakery","breakfast"]},
-"restaurant:r-6":{"kind":"restaurant","id":"r-6","name":"Saffron Lane","cuisines":["indian"]},
-"dish:mi-1":{"kind":"dish","id":"mi-1","name":"Pad Thai","restaurant_id":"r-1"},
-"dish:mi-2":{"kind":"dish","id":"mi-2","name":"Malaysian Curry","restaurant_id":"r-1","except":["op-11","op-12"]},
-"dish:mi-57":{"kind":"dish","id":"mi-57","name":"Thai Style Fried Rice","restaurant_id":"r-1"},
-"dish:mi-38":{"kind":"dish","id":"mi-38","name":"Spiced Pepper Wings","restaurant_id":"r-1"},
-"dish:mi-99":{"kind":"dish","id":"mi-99","name":"Pork Soup Dumpling (6)","restaurant_id":"r-2"},
-"dish:mi-7":{"kind":"dish","id":"mi-7","name":"Szechuan Wonton W.shrimp&Pork","restaurant_id":"r-2"},
-"dish:mi-9":{"kind":"dish","id":"mi-9","name":"Pork & Chive Dumpling","restaurant_id":"r-2"},
-"dish:mi-11":{"kind":"dish","id":"mi-11","name":"Kung Po Chicken","restaurant_id":"r-2"},
-"dish:mi-12":{"kind":"dish","id":"mi-12","name":"Sauteed Chinese Seasonal Vegetable With Fresh Garlic","restaurant_id":"r-2"},
-"dish:mi-8":{"kind":"dish","id":"mi-8","name":"Beef Stew Noodle Soup","restaurant_id":"r-2"},
-"dish:mi-332":{"kind":"dish","id":"mi-332","name":"Lemon Potatoes","restaurant_id":"r-3"},
-"dish:mi-336":{"kind":"dish","id":"mi-336","name":"Pita Bread","restaurant_id":"r-3"},
-"dish:mi-17":{"kind":"dish","id":"mi-17","name":"Classic Greek Salad","restaurant_id":"r-3"},
-"dish:mi-15":{"kind":"dish","id":"mi-15","name":"I'll Have the Salmon.","restaurant_id":"r-3"},
-"dish:mi-18":{"kind":"dish","id":"mi-18","name":"Baklava","restaurant_id":"r-3"},
-"dish:mi-397":{"kind":"dish","id":"mi-397","name":"Half-Chicken A La Carte -New!","restaurant_id":"r-4"},
-"dish:mi-398":{"kind":"dish","id":"mi-398","name":"Super Nachos","restaurant_id":"r-4"},
-"dish:mi-22":{"kind":"dish","id":"mi-22","name":"Chips & Guacamole","restaurant_id":"r-4"},
-"dish:mi-23":{"kind":"dish","id":"mi-23","name":"Elote","restaurant_id":"r-4"},
-"dish:mi-21":{"kind":"dish","id":"mi-21","name":"Cheese Quesadilla","restaurant_id":"r-4"},
-"dish:mi-465":{"kind":"dish","id":"mi-465","name":"Fresh Strawberry Cheesecake Slice","restaurant_id":"r-5"},
-"dish:mi-466":{"kind":"dish","id":"mi-466","name":"Triple Chocolate Cake Slice","restaurant_id":"r-5"},
-"dish:mi-468":{"kind":"dish","id":"mi-468","name":"Red Velvet Cake Slice","restaurant_id":"r-5"},
-"dish:mi-28":{"kind":"dish","id":"mi-28","name":"Pistachio Croissant","restaurant_id":"r-5"},
-"dish:mi-25":{"kind":"dish","id":"mi-25","name":"Butter Croissant","restaurant_id":"r-5"},
-"dish:mi-26":{"kind":"dish","id":"mi-26","name":"Classic Egg Salad Sandwich","restaurant_id":"r-5"},
-"dish:mi-30":{"kind":"dish","id":"mi-30","name":"Lemonade (in-house-made)","restaurant_id":"r-5"},
-"dish:mi-640":{"kind":"dish","id":"mi-640","name":"Chole Bhatura","restaurant_id":"r-6"},
-"dish:mi-643":{"kind":"dish","id":"mi-643","name":"Pani Puri","restaurant_id":"r-6"},
-"dish:mi-34":{"kind":"dish","id":"mi-34","name":"Samosa","restaurant_id":"r-6"},
-"dish:mi-647":{"kind":"dish","id":"mi-647","name":"Paneer Taash Kebab","restaurant_id":"r-6"},
-"dish:mi-649":{"kind":"dish","id":"mi-649","name":"Peanut Chili Masala","restaurant_id":"r-6"},
-"dish:mi-48":{"kind":"dish","id":"mi-48","name":"Onion Pakora","restaurant_id":"r-6"},
-"dish:mi-32":{"kind":"dish","id":"mi-32","name":"Chole Punjabi","restaurant_id":"r-6"},
-"dish:mi-31":{"kind":"dish","id":"mi-31","name":"Butter Chicken","restaurant_id":"r-6"},
-"dish:mi-33":{"kind":"dish","id":"mi-33","name":"Garlic Naan","restaurant_id":"r-6"},
-"dish:mi-35":{"kind":"dish","id":"mi-35","name":"Lamb Biryani","restaurant_id":"r-6"},
+"r-1":"cg87kt* mi-37:i3c5s7 mi-49:dwp9rd mi-50:ql0pk1 mi-51:kpaqok mi-1:t9q1rk mi-52:gy7b38 mi-53:1drn0if mi-2:lqadqf mi-54:1ejfqxu mi-55:19rm1qo mi-56:gpqjwr mi-57:1at19ld mi-58:ffzvnf mi-59:n0mzd0 mi-60:1x075en mi-3:tjx41 mi-61:1492w60 mi-38:ua1p9l mi-62:17ead6t mi-63:1f13frz mi-64:v8awiq mi-65:1fw42ob mi-4:1piotk7 mi-66:1cwxhjn mi-67:bbzjur mi-68:2upmhg mi-69:1w4a1rv mi-70:36su2w mi-71:z7yy94 mi-72:q97d9j mi-73:1lxwm17 mi-74:lxcbe8 mi-75:1j0qnbr mi-76:15ruogv mi-77:o615ej mi-79:6qkj7t mi-80:1v08wfa mi-81:15ku8qn mi-82:grqxrl mi-5:i8pxle mi-83:qdozo7 mi-84:8osu5r mi-85:13sp7zn mi-86:1xl0x4x mi-87:15euhxg mi-88:hwgsvy mi-89:12i107u mi-90:198lnr mi-91:1wmjflu mi-92:11qf8it mi-93:5tpcf1 mi-94:1gaty68 mi-95:1fiyebi mi-96:ou92hu mi-6:u44prx mi-97:104vi12 mi-98:1xpi8d1",
+"r-2":"k522px* mi-99:13352d5 mi-100:1sz5vuq mi-101:vp7174 mi-102:7wxyg7 mi-103:nmqr11 mi-41:192crmy mi-10:1w4a1rv mi-104:1euity3 mi-105:bacy2f mi-7:7nll2b mi-106:bjdvop mi-107:zcdkzq mi-108:hhgbk8 mi-109:afsshj mi-110:r14bo1 mi-111:150plcg mi-112:39tfwr mi-113:1m4yzj9 mi-114:17xo9t0 mi-115:694hs6 mi-116:ywytks mi-117:19a7o9n mi-118:19wdcac mi-119:14cleja mi-120:gpypgi mi-121:11s8qsc mi-122:j3nrky mi-123:u2nqxv mi-124:1rf5snl mi-125:6u8m96 mi-126:gurq5m mi-127:1e7x3bm mi-128:5jkt29 mi-129:12f765q mi-130:1mx6esz mi-9:na5a8c mi-131:1dlw26z mi-132:1xvgwbf mi-133:cpxbw0 mi-134:1pkdq1b mi-135:how876 mi-136:16vuru7 mi-137:16lbqj0 mi-138:1evvut2 mi-139:8hy83t mi-140:chgk1p mi-141:1jahgyd mi-142:11dqqmg mi-143:b2tqdh mi-144:mg7n7y mi-145:e4sf26 mi-146:1dod89t mi-147:14979xs mi-148:1rmlph mi-149:b9nn1l mi-151:1nt6fmp mi-152:f0mbxn mi-153:9u5s8q mi-154:og9ba8 mi-155:2dbevw mi-156:109as9a mi-158:5ab0q0 mi-159:pb3smq mi-160:12bevp9 mi-161:b4abpm mi-162:h6luxj mi-163:j7s63b mi-164:6chdfj mi-165:1c8d3a5 mi-166:gaz408 mi-167:m1epgk mi-168:i1ejok mi-169:1v2enky mi-170:q2ebrb mi-171:pdtwwf mi-172:1f3wm95 mi-173:1lkjbsb mi-42:1r384aj mi-174:hyn9q9 mi-175:15o4fxp mi-176:1n6xeio mi-177:5rvdow mi-11:drzgpw mi-178:1lllv94 mi-179:1j1lax1 mi-180:1v14ptr mi-181:l4qipr mi-182:wu9sfq mi-183:srtqs2 mi-184:1r6v8ij mi-186:1uu52nr mi-187:nnwpef mi-188:1r8f6k7 mi-189:s2lvhz mi-190:1j8rqzc mi-192:8zpyr1 mi-194:w2h3td mi-196:ve30j3 mi-197:10s1teb mi-198:1slubuc mi-199:11dioy mi-200:ajrg5e mi-201:16sqic mi-202:3d7y1b mi-203:nw66r6 mi-205:e0wh6o mi-206:ovzzhm mi-208:1aican0 mi-209:1lg3zbc mi-210:14tgk1z mi-211:6vml6e mi-213:5f7q3n mi-214:9pdqep!op-206!op-207!op-208!op-209!op-210!op-211 mi-215:980hnn mi-216:6jgnar mi-217:10uie2h mi-218:1949wda mi-219:fh1w2v mi-220:1w2cox3 mi-221:bynsm7 mi-222:ltmeqx mi-223:1lu9sts mi-225:2nzrkd mi-226:18fytoc mi-227:6yy7cl mi-229:kdpxrz mi-231:bqow3 mi-232:1mq11t1 mi-234:12d8fzf mi-235:kh95vk mi-236:1ru589q mi-240:1wqq5sh mi-241:1jqtqxl mi-242:c6jnon mi-243:1pn0fdc mi-244:1bz62fi mi-245:1tycrep!op-217!op-218 mi-246:1h7ighj mi-40:3nbx1g mi-247:5umltf mi-248:c1adyx mi-250:13yaj0y mi-253:vuxplk mi-255:18r1jap mi-256:1dm7uri mi-257:zljtmu mi-12:s0v3m2 mi-258:aftg2j mi-259:cvsxud!op-219!op-221!op-222!op-223!op-224 mi-260:1lq7tr9!op-225!op-226!op-228!op-229!op-230 mi-261:1q1wwqt mi-262:jc5n1c mi-263:4n5igv mi-264:1mg48xb!op-232!op-233!op-234!op-235 mi-266:izv4aq mi-267:1wonsd3 mi-268:c5p121 mi-269:7phhv!op-240!op-241!op-242 mi-270:108ovf!op-243!op-244!op-246!op-247!op-248 mi-271:1u909zu mi-272:73lp9n mi-273:j92tvm mi-275:16lupbb mi-278:1dq75k7 mi-280:yomgh9 mi-282:1ixscuk mi-284:gjoc38 mi-285:vfahjl!op-250!op-251!op-252 mi-39:1wd7m1y!op-254!op-255 mi-287:1oxxhvs!op-260!op-261 mi-292:15hy1pm!op-275!op-276 mi-293:1xav20m mi-294:14audkc mi-295:wxdes9!op-278!op-279!op-280 mi-8:13tptp4!op-281!op-282 mi-297:1q8rc92!op-285!op-286 mi-298:nexfre mi-299:ese1v mi-301:rbpocu mi-304:womqf3 mi-305:1r5z8gy mi-329:lzcnwt mi-330:ipbwhy",
+"r-3":"udsbvm* mi-331:8kvisr mi-332:exc9ub mi-333:1m8kfdb mi-334:19rj6sj mi-335:1uyho4i mi-336:1mh6ecf mi-337:tfctvx mi-338:mnwviy mi-16:kkt9wd mi-339:1ixobwl mi-340:j65iiu mi-341:1vi2vfc mi-342:17xlsx2 mi-343:1xuhucr mi-344:yzbzxg mi-43:993xod mi-345:r0tw4g mi-346:1lo3kc9 mi-347:17sv3fz mi-348:147o5w8 mi-349:rdprf4 mi-350:vqz5x5 mi-17:1h0t56 mi-351:12j5vvb mi-352:h1iio mi-353:xnzhrq mi-354:ycoq7r mi-355:ur4ghs mi-356:d58o11 mi-14:ytnlvt mi-15:w46owy mi-357:29l9oj mi-358:bdm2ts mi-359:x7x5tu mi-13:rd0ix4 mi-360:na7vks mi-361:1bfeocx mi-362:1axk8in mi-363:1ba2akm mi-364:7uqdak mi-365:1pfjjng mi-366:9uyr66 mi-18:1d0lmhn mi-367:wo1ixr mi-368:pnezpa mi-369:ooitac!op-296!op-297 mi-370:11f4idc mi-371:1r27b81 mi-372:f9uvz2!op-298 mi-373:1ol5l9k mi-375:13ri085 mi-376:mbb309 mi-377:j65iiu mi-378:1kxkjv5 mi-379:1643hp9 mi-380:kdqe37 mi-381:11pheyt!op-300 mi-382:12rfc6k!op-302!op-303!op-304 mi-384:1icjhvv!op-306!op-308 mi-385:1o3x7ss mi-386:nrvx70 mi-387:11kkjd5 mi-388:4x6f5y",
+"r-4":"1irhtbc* mi-389:17iy0o3 mi-46:1fe60tt mi-390:1ow0nzz mi-391:vfxclp mi-392:1w9dxku mi-393:1340flk mi-394:dz70lq!op-309 mi-395:1d0elba mi-397:d26f77 mi-398:8oqngw!op-312 mi-399:1ap86ef!op-314!op-315 mi-400:4fzi9z!op-317 mi-401:1t1tph4 mi-402:1j22uej mi-403:1x272hd mi-22:1qjiwla mi-23:1xhd9vy mi-404:1ogcm10 mi-405:dblfpr mi-21:1rufond mi-406:1pj4v6j mi-407:lhmwul mi-408:1401j4o mi-409:175gsu3 mi-410:8qv6a mi-411:2bwn9b mi-412:1jfayq3 mi-413:qv91a7 mi-414:qbcaxa mi-415:11xtded!op-329 mi-20:1kr1qre!op-331 mi-416:1kfirru!op-333 mi-417:1eeb9c7 mi-418:3a20k4 mi-419:ohegak mi-421:dz70lq!op-335 mi-422:hkpzvi mi-423:h6eblw mi-424:1a1qdoj mi-425:u2antw mi-19:yyh8yd mi-426:1ecxwz8 mi-427:1wg1w3z!op-336 mi-428:t64cul mi-429:f78d8l!op-339 mi-430:1lfi9tq mi-431:17b3rus mi-432:1bh4q3b mi-433:1u6klxe mi-434:138gzl mi-435:y4znjb!op-340!op-341!op-343 mi-436:1qp15ic mi-44:v7tz2s!op-345!op-346!op-347 mi-437:czxq1c mi-438:1t1tph4 mi-439:1lljbyc mi-24:1vg24d1 mi-443:1xj5yaf mi-444:1ugm4oh mi-445:92vmxq mi-446:eqand8 mi-447:w0owf4 mi-448:wbe423 mi-449:1x272hd mi-45:111iok0 mi-450:1t1tph4 mi-451:90vuym mi-453:1x6c80g mi-454:1fjzt3w mi-455:1ouumh mi-456:86rc3p!op-364 mi-457:1xobr30 mi-458:12lp3ud mi-459:kvszsm mi-460:nseh43 mi-461:1ugeasp mi-463:cyhgk6 mi-464:476ixf",
+"r-5":"1qu0z7a* mi-465:t1disv mi-466:crgj1v mi-467:1o65ea2 mi-468:1wmrp24 mi-469:1drbr5z mi-470:1lvxdd8 mi-471:x0g143 mi-472:xg13na mi-473:o4f7bz mi-474:1wt2crs mi-475:r6krck mi-476:sasdn7 mi-477:1knjnbc mi-478:1easbir mi-479:1o1c621 mi-480:1403g13 mi-481:ha9wtl mi-482:1m6cfan mi-483:rtgj95 mi-484:xv7spp mi-485:d6s28f mi-486:1umcbhv mi-487:1or9c9t mi-488:l1e2wl mi-490:loqknj mi-491:lpyirj mi-492:atqsrv mi-493:1yh4jin mi-494:1q9amsp!op-372!op-373 mi-495:lo4rxw mi-496:18a11jk mi-497:1k7d7tx mi-498:9unwve mi-499:1j42j16 mi-500:pw60pt mi-501:3ydwf3 mi-502:btp0nl mi-29:k4to51 mi-503:697qrz mi-504:1eas0k1 mi-505:8uzwh1 mi-506:1ldqt5o mi-507:1sv7jlp mi-508:aqy35e mi-509:3toi5t mi-510:17js1h4 mi-511:57nkot mi-512:1r2n3km mi-513:1kv5zlx mi-514:1xdx7v1 mi-515:1uyf4mf mi-516:1agyuxx mi-517:cwoc2i mi-518:1dxhok9 mi-519:li2pjl mi-520:it33x5 mi-521:12gwj26 mi-522:r696cp mi-523:1rg5vcy mi-524:1sab55m mi-525:lhaoz7 mi-28:oplbob mi-526:1iacm3m mi-527:2ad8q1 mi-25:1e1ua2r mi-528:1r31p2w mi-530:1yavu0v mi-531:18ya5d2 mi-532:apwcfj mi-533:3s4w mi-536:80is6h mi-537:1mbs7hv mi-538:16gc9fu mi-539:15t2dem mi-540:s6u0o0 mi-541:14tx37n mi-542:1wawryd mi-543:oc2b1f mi-544:1jgx5wx mi-545:1piqufe mi-546:bp6w48 mi-547:gq7dd7 mi-548:7ydi6b mi-549:1q0xmnr mi-550:swojyb mi-551:1fvpstv mi-552:s7ll3h mi-553:1jwgsu5 mi-554:1hghci mi-555:1hd2v38 mi-556:13831vo mi-557:10eekr1 mi-558:184qywt mi-559:6vvc20 mi-560:jlybrk mi-561:172r4ul mi-562:1ytitj3 mi-563:1uv00ym mi-564:idv5r7 mi-565:16hcca4 mi-566:1w5bfp3 mi-567:1iknr69 mi-568:15dhm71 mi-569:z1febm mi-570:1u9m86b mi-571:d6s28f mi-572:1m6cfan mi-573:697qrz mi-574:1k7d7tx mi-575:1n54jql mi-576:k4to51 mi-577:1403g13 mi-578:1umcbhv mi-579:1pv3es7 mi-580:16hcca4 mi-582:1fugqm4 mi-27:121x3x mi-26:1irqly4 mi-583:14qwpm3 mi-584:k9p3k5 mi-585:1vdjhjz mi-586:1ldqt5o mi-587:adro7b mi-589:1jm1c7w mi-590:1moohv mi-591:iyei5i mi-592:1npd81u!op-378 mi-593:soznn1!op-380 mi-594:1usqcwx mi-595:1ptihsp mi-596:bvfp9f mi-597:1v9u921 mi-598:bxfmbo mi-599:629yjg mi-600:1jpbs82 mi-601:b9vr3r mi-602:9xe9bn mi-603:1ut2ajm mi-605:1rg2xgz mi-606:ed76wk mi-607:7f50hl!op-385!op-387!op-388!op-389!op-390!op-391!op-392!op-393!op-394 mi-608:1i53quy mi-609:jg77p0 mi-610:1aava8w mi-611:f08yio mi-612:15td0go mi-613:8dyyra!op-395 mi-615:1rbp0cc mi-616:1j2685a mi-617:nc06pi mi-618:ss6yj7 mi-619:gvgh3q mi-620:1kitxp9 mi-30:1fo2gp3 mi-623:1q1b06v mi-624:e750mx mi-625:1rjbmw2 mi-626:1necomz mi-627:19i8x62 mi-628:1vrb7ss mi-629:1icjhvv mi-630:mlnpjp mi-631:1e8hv7b mi-632:16dkjdd mi-633:1ou4eh0 mi-634:16ycza mi-635:m3u92i mi-636:15hl8xn mi-637:ubqvkl mi-638:rofbjg mi-639:1etho0m",
+"r-6":"f2udpm* mi-640:1y4t2h3 mi-641:1t4690r mi-642:pn0nky mi-643:hp2zdr mi-644:15q5fds mi-645:wgegzt mi-646:1ohtmp8 mi-34:1h3ue1p mi-647:ya39y8 mi-648:fn9liy mi-649:tb5s2q mi-48:dp57te mi-650:15hq9z2 mi-651:3s1b7e mi-652:9tch38 mi-653:notjvr mi-654:ievzr3 mi-655:mt7d41 mi-656:17nnhbs mi-657:5rwnnu mi-658:eq3dir mi-659:1aai91c mi-660:152javr mi-661:lkwlpu mi-662:16rtcv4 mi-663:bz7jqt mi-664:12tsjqm mi-665:adrbul mi-666:y07o4t mi-667:ji7fko mi-668:2vmxz1 mi-669:17a18jr mi-670:18ij8ji mi-671:6qag5 mi-672:h5ltv8 mi-673:ss9fb5 mi-674:110mlbx mi-675:1c7gjwf mi-676:1pbwqgd mi-677:1tak4rr mi-678:1d0v1x1 mi-681:mhjyoc mi-682:5xgc4c mi-683:1j7e0z0 mi-684:ciqn9v mi-685:15c2psb mi-686:15rke0d mi-687:ab7aak mi-689:u6s1gl mi-690:afkg8c mi-691:1mivrr6 mi-47:1mu2ug2 mi-692:sxw925 mi-693:694img mi-694:1jme2mo mi-695:1yk17mm mi-696:1kpv6i4 mi-697:2xs7ns mi-698:47zmou mi-699:nrsoos mi-700:120x1pf mi-701:1v2qcsp mi-702:1km10ip mi-704:zld76c mi-705:111mglo mi-32:hitksv mi-710:m8p56k mi-711:9w7tzn mi-712:om13uh mi-713:cw2fd2 mi-714:rzl90t mi-715:1gahxgn mi-716:1hg25zp mi-717:1q83478 mi-718:44hnch mi-31:1lcl4l0 mi-719:jhxw43 mi-720:3yqo1t mi-721:1h8f2qq mi-722:3znifs mi-723:1iozkb9 mi-724:mx54u7 mi-725:y4a925 mi-726:ouhwet mi-727:17p0zcj mi-729:vrj1a0 mi-730:ubistm mi-731:giwfa mi-734:1i95pnn mi-735:nc4zxs mi-736:twio5n mi-737:xf900u mi-739:pn5zft mi-740:1hfilkj mi-741:1n0x7hr mi-742:1u8kp48 mi-750:17cxbxp mi-751:zq55yy mi-752:1tdd87i mi-753:1licmdh mi-754:36m1u mi-755:eczuak mi-756:bulla5 mi-758:1shxdsi mi-759:td9ili mi-760:ndcfm1 mi-761:1rv400a mi-762:6zn9hw mi-763:mgxfkh mi-764:qqlaw1 mi-765:w9leiy mi-766:qfagpq mi-767:drkwq1 mi-768:yzzi76 mi-769:hjmaeo mi-770:1y1opd mi-771:agf5kt mi-772:jbnjsc mi-773:1pextxk mi-774:13lm8md mi-775:2i1yro mi-777:cxxgkt mi-778:157ycc mi-779:1giloh9 mi-780:k1xme9 mi-781:hb05ys mi-782:176hb79 mi-783:mi0ov3 mi-784:7b62do mi-785:z0ppp7 mi-786:r3gz7k mi-787:12dn2j0 mi-788:1ybok77 mi-789:kv50qg mi-790:ocgogi mi-791:1uz7s2z mi-792:1f40xd4 mi-793:ans1mf mi-794:1rhxdbg mi-795:1st0rzj mi-796:130eqmo mi-797:1vi4pxe mi-798:gux6nb mi-799:1aejs7r mi-800:13rzpae mi-801:1sul3de mi-802:nnq7 mi-803:1v31q66 mi-804:1smdk mi-805:c0oxs7 mi-806:6md0pb mi-807:15hjm9k mi-808:rw5phw mi-809:1e17qtz mi-810:d83x80 mi-811:13synum mi-812:z2r2bj mi-813:1j4c30i mi-814:op0ae7 mi-815:1do5aae mi-816:1cvn55j mi-818:1i2p8lo mi-819:lvhqsv mi-820:1xv7h9m mi-821:hbbsrj mi-822:yl1sdy mi-823:1y5hg6f mi-824:1n0l5ky mi-825:11l4jic mi-826:g1vqsv mi-33:zt29vz mi-827:11f9m9m mi-829:yxt0ra mi-830:395xqr mi-831:l8hrd6 mi-833:tn0jg9 mi-834:bgln8a mi-835:m1yz1f mi-836:7p4rx mi-837:1g6zgo0 mi-838:vcb86z mi-839:zemzcs mi-843:dh9i3x mi-844:2u66zx mi-845:d3u4nz mi-35:1dbpefr mi-847:5e1heo mi-848:1i4y8u9 mi-849:flb1ol mi-850:1066aj1 mi-851:h4d9lc mi-855:w1gv0w mi-856:1jyvyri mi-857:1255g0w mi-858:l3if37 mi-859:15vtmss mi-860:19bxj69 mi-861:1gcw5rc mi-862:93girz mi-863:jg8zcp mi-864:r6nm69 mi-865:1nvtqje mi-866:1xc0oty mi-867:195pctl mi-868:1oumac7 mi-869:1t1b48f mi-870:83uswa mi-871:41ik63 mi-872:m9u7jc mi-873:10wg46s mi-874:1ndh8m1 mi-875:1bmtkxi mi-876:1hoijhw mi-877:1qcgcjk mi-878:rqmv4j mi-879:1jcltsj mi-880:1i6v61i mi-881:1bnk4dr mi-882:ilhdnz mi-883:9nq2ea mi-884:92ky4b mi-885:17f9dkr mi-886:seb3lw mi-888:gbdkoj mi-890:127073u mi-892:j4l80r mi-893:19bqb94 mi-901:1p0k4f7 mi-902:vc9008 mi-903:4w37xw mi-904:rnnvaj mi-905:y1gh9j mi-909:1emdz6d mi-36:1r5k5wt mi-912:z4ciea mi-914:16h0wfw mi-915:14hymcn mi-919:18peput mi-953:19esm2z mi-954:k5gia1 mi-955:18nvrws mi-957:klj207",
+"list":"1gdhe474lv3bakm2vngn155r829hh716tpi1609w1p13v1o5x92txo23zbfc3168e1jl2u119jf3b3ai1z7cd1m6ww166x227p3l2hign35lxv47hzc3k7jy2fpmb196xc3kg6d1frel2pzzw457a93ra9f46noo3wm8e3bqxn4epwo10dkl1gl633okux19j453lgay1p2p923de23dhiw1z0w340gap27m7s1u2qf2qc4d1mti43ajo22fvdq4md4d30yti2ti4q1nscd217zp40tle2fqe23zrkd4f96b168d82f7w22rgbt1htw237jcx3ncx24w2hl4ja0g3f4e21dtqg2mo4f2z63p1gple2024d4ajyc2vdpz2qxdz2nlh04fl1x3hou9328h71z4m82fag94vren41ten12v894t86019anp140jx17lwo2gsm71ngpg1pajx2po4j1uu832wljs30a8q43m9w38itf3xk6v3j6u147d422dtzh1u71k1ycwc1a6jx3e3gc356wc141x21qvvw1an674cnx92yk1p1gl692sqs322bsq1pgi3133ve2r4oy4kinn3jlr82b94m4yikn163764j4bc3acy22wmpa4zsad4r3co2gsbr43fur160qb176sv4u96d4owtm3yrcn3yk7v2oscd1rq281xiy22wqe92v9ui2sf5q1lylu4ebk24hx0j3hvmw3erw82wilp27h8u1m2al3tqrm4acmw1185d4mqnp1vq5o4hamw2vo9s19lv41eqls33fmw4y1yc3b4vp4rdip4syn04wf4a46ffm1jlf41e7s418d1146x6e21gi7113nd44c523ok7430xie3lawz3kn123xnq73xsoa3thka2k7or1a6vx3xz8u2crb723rmk1tvz92uj0b3yp5h2caxm34b2t31c351qef41okrp1j3xe2egms2yom33lgc234smy3n6mr1slrb4xm4v1kj404sj691ypka1oddh3pf6v4fsm02sn9e3knmy4hg842leif1nwtj10tcw26c8h1q5tg12bwz16c8h3ns764nsxm3nsm11pabi1vawa2pabi4vnrw2rxie3etet4wifv1pa3g2vngn2vngn3vnrw4snbe48sfu350bo2wy4042oha484mi3o9l63ys9j1tgn53h1vw3v2x42kklr1llum494vw2itee1tgn52jcmh4s3hn36wi13puii3kgx54tqy711vfs45zfu4wtti3cl4w1bh004viz830xp72fzli4br0z2xguz1v3rp1aste3epti4nkbw23z8u2thai1n90n2nm281pdmw2nyy4204692rbte26g5l2t6ie1qnsn1vmq6197gl3fowu2054s1scy22pnux14iqj2q8bx16z952u775407u548gwp2qekl2swcc4pt8i3pvbh22v181zclp4o3ul1sjdh4yxrl1e6ck1re2r380xt2zj964oqjl135mv16hot4vifp2egmr1meb72y6s31j8j82bvsv13rkb3hl042knzm2i5x74qbtp479rg3af314pcf32j6172bao54vguz12jm01nms03jn6v4767u1m90u24ge14fj4q2s3yf45qc72i31a4lrpl2be3i21sdq42vtc18x0f2es8m3rw9q13fnq1xsa54y24o1zzzs2ccrq2chad45dc01kdty4pzgl45rud4480h2ujel2euat334e72xook1yw9q47hio4kjil47nk63hdgv1omvb3xdju2t4p81sctn19ck41v0q33comw17fg32vcwj1mikz2djsv1li8x3ns6932jag4m1ld38shp25u9j3b7nq3nyzt37u9d2ml1x49x6e1wqdo1ekw54r3co4f75b4h43i2imml2gd5045fxr30mae2yeow1pr061zykq2uv1v3bswy32oz84oht819cff3kwr24emx11zeke1mq7j38e831qkkq17vce3s4la3yyj018w114yong4ybsq4yfbq4j4gs1mubs17ts927es920hx14e8053as7m2pnj53ohnq4ns0b2axzc3dok01b1j83upql2lddg4i6nz2r4nd2wmkq2jy0447pd13f4st2v0q339duz1ju5g27qeg3lz9n3s7vo1xwtu3ijp62ruhc4r3qn1f2o2251q524dtd4frol1fv70133ve3b94m4jlbx2supo2ws3v2sl3f3imix4cs7u23grr4g1273pzuv257km26tld3zp7h4itei3u4cu1lcjl2l4mw1ebht1kqpp407261jchs4u8q51e96a2qj3s3zo043t9nl4w17113lab1f8v12zm3h3winp4g80m4h3m44td4g44xbx2fgqa1z7071jjf748xgp1k8ei4zyul3nf931q3vu49k9x3wawo4abew1erw734u0v3nm6048d4x1nzol1tnzp37h6u1arwq1t4044llbo3prhu32j1d2j2713n6pc1f2992cadw4z91l4tz2r2cwoe2td4d1m91o3sn9e1dx5w1dn644s8pl1yjfn4s29u4f2601ypka4xwz23jkl13xp8e1d2s73gtb536s0523hrx235962jar32sxus2uqkr2gq961fv701n50920x1x4st4g1w5ty3dn4d2orw44s7h7103af45hxd2kmqs4ovbw4x14z4f96b4l7zx409n147x883ti4q10i8330elt4r74z33o8j2i65k3f0qe3rq9i3ycgn2jawh4prgx4rv4d2v0zh44m612hahy2ter001aamx4zb7142xxf1q0da2f91e01b1ai2ioqr28p2o14x7k4qzvs14a6p2zf5u40m02196xc3v6ja1n90f493ag1p8sm2q5p92qbfm20meo14mga1mmpa3wta41w0ym4bg3w3spml02tv5q22i7k3zbfc2wdzp29b91171381r3iw37ekk3r3ng2ljux3bpb54efw7107g63u8q5012bwz40pnz2tmnb2red1157m01fqoa1ypka4o1ey1wf112y5yg1l6e229ck43881y201694d7eg3mkl020plb2f4ag42bvm2erhu2vvsf1izz918f4e4ia7502yzbp2894a3y8bi2nj9f1co9m2sk173z1ig417p1251l746qr432hu23fjjj34l8q4vf6s3h9cd2syix3kjgg4vwl81f1u101s69t3jexd3wmhw02spvd4ob402fvdq12ca21luym4bniw4ajb23keu33o4gf3zs4d4kyw61ve2u1idff38t7r1pl1w4v35302cr4d1zoqe3joav3o34d3ygtu3kajs3l2yl257km26zd04iay94po3i4zpts2arm826kck04yyhu22qgl2zx9i3nw591t2511mwlj2nx6y3mlrk493pg1s7ht4njap2d71s2vguq1gdsr1l0hb02g9x23w38j3pmwv02cbi9107cb4qp9g3pwge1mq7j4nn013uphe2ugp62jdx12g2ya2g16f2gjla3jb9f4pm1j4vz9601pooc30ju23kjmw2acy23l1e802nto72lb6f1u835101694yl6929bor36wwp02zeck1zssh4dhzy4defw1s1hp03zbjr1250114d172q7g41u5s7496j43z9o422eoc2koc03nxoy139783mbrk43npp1jcp82pl8a4o5si41sm337lor2p6gq4hjdg4l3xy4cfuc4satl1x7tc1u18a1bqfm1wstj4g3ho2hw9i16tpi4bqxn3vcw83fynd4zo043yejz4bilt4g5lu1fj4t28jpa2r40n4ejkh31zrv454ct1y4yq32h131nbyq29qea3tfs61vkmg3wqto3cfur1mfm62m6ww1udcd1kymf407261dbeu32v2r20rpb1rm021t4yq12xo82s4mi1mhx53hppm2f91e1sy5q30n0w221252ebww1i1a226hgs1zwln41hwt2gy2h4p3tj12bqt4bqc74qnvw2qq9k2pf214955d260x91sben2urs82vl3r2e7jh46zor15yhy1lwzc1i2gf2cwuu2qxfe3egrk1g5cv17e253uwul2x2vy1i8cr3y2yo18mmx1cfcb1qs0d4yfe34sepn3dfgi37v2g43s5230c3x3rsyc1igdp2fvdq3lust1v9ca2toxd4pqr33nn754uis52kn7u16b403xb3n26g3v4wnnn4f63x1hu5g3t6u52pxn71w5ty3jtcd179rz3bs833b5834k91m3swg04iko81ihc13cgg01aj5z1ez2j2ug834mhkg1zff23ex6j27wo014ked4pbzl1cela3jcef2b9dl4dpm51eo4g1z2ob1csze4gwar26qx52bgbj2f7xo4k8du33fq41333j4p75h2sqc94dowb2k1ot2pfmm12bwz2jlgg2w18p231n842d24133ve1qxh521jsi2pyex3sn9e1bv7o4yp204d9gm41win3rgni4zmco3reot20y7o2e7eq379s547oy53wfux2tdxh2b6gq3omos35r9h2m9a84891226lpf13v8e3239c1knq21nh7m3wwga33xuc4eurg1gyfj16zd0257km2ejho13u0f3ulo823xch3huom2pkor4aqc74ulyi44wnn31o171aats1i49b1mf7u4xuok3jyq31lz9n141u624jcm1mhnk1ct5y4glz44n7hb2y3bt1awug18l0c1lt1m1zvo04mxr01nci34utk21wmkq3kjap2m3mm2su7u1zo8q1428y4mq4t4iko03oelo17x5d1qfj838jtq1h02q19m4d4le652mq4t4mwzk3iasv47m3w3zchb4pcow2a21i1o7xx3hptd20q5w2026941f5h4m86q3bzkf1btww1ypka2zb691c1333vphm3u8ti2f91e4kpfw10vn31mw793w88v1xgzs2ejho1o7rv1nmos36rmd4y3p14g7uw2eney1zl783wop24qt3t1g6l14dqz04lw2r41f6s3j7kz4r93u3r93u3o3854qho42o3co3o3co4x5hj4faxf2ue6e1i84j2jhnt3lz8q4a8lc2a9fs11pyd20v4d1efy23mnyz3l9k510ywp2y5su34gww4wcba3tqkd3x19r42nn22ujc24f8442r9ol2o3hu3r93u3o3174o3g11o3x6457ps10zx71zp7h16zd04iamb4pw7121o2d2inl41oz0942j174nnf72fi6y13vrk1arwq19d3o45o4d39c6b11vr51vx2x3pic21n4rk2mlpz45cwg2dsqs3rrx14iwol4mcye3lfmm3m1wy1zkbv1rjjg4gaot15w4u3t5hk1m4h92ndy22re691oyjf2acyb4tqfj2yi9m4dv843h3ev3586z35esd38o9b2d9qd2zrw32y43b17v232haft49hqy2bcn24tmop4rwsi2rv2a1pa373z2z446mhi4fjm94zo044lfys407263wa4o4ih4o4ee5u1grrq25w4u1ox05267oc2vng64keb03coxj4chdw114ev2kas51flq42iamb3zsbn2f93w1zpf24gdtz2ese618cc01ct5y1mpb74lb1l4xum93fqtp4gyso17hdk3mese4iyfw48kmd1hyf443vi51x9z44l9vt47rvw4jx1l4ac1v133fg2hyoh30vk21jlbx2hy5s1icsn20tey1y8dw11si93vak62kn333ulmy3c5md1vw2r43b5q2ajaf283rt2ytgi3bp2o46xv32ypka199y23wvzk2uenf3458p1hdar27uhi2dmgk1qu602uuzd4luka4pekq2qqmk2wgdd27d1t1z3gc3pi692g9sh2g6mh4worm37jly4zo043bilt3cb364kuu330cvi2ipkm187cz1nlis3fq8v1ws6u10yed2fvl114zz82ylor21v4e1z1tq2g3os3q00i4ci4d1e7n94ptz018n751h5ms4n7sa49uxv2km7s2w3no48o1l18cc03mq4t31o2d20r4n1u7nk20tx612u2o144se3amte1xvhe2y7gs1aryh1hpqy4f93w011pa32hkw82biej1prib13v6q1hff11qbkb2z96737fgi1vgfh3nkhh4g62e20r4d2dgfl1oiya4u0kj2rjug1h6c04rm9x1zfdw26zd03r13u4hc212ktsr1jwwl2gb6d1i6cq47oay1k5t644y5g21hpr4oysa1to192u9714w7t81l5ei1pupx2uhn22v30y27xyi4lz742ptta16ioi11bey2daul2gvzd44ywx45a0c1148m2mq4t3rrc63r2421f27c1zsad1z3tb41r174gh9h43u803cg7b4tpz211t2e1whs72h6ei1g2ml3hc2115j4t3nfa523rs84mufp45t0d45mzm38lt649igs4sqbl2pdek3rrc611exh4gy3x1vv3u4vklr11lnb1aq101hmvp2ic8q3i3gn2if373gc4k2744a1e9xv3c43u1qsbw3of2s143l141pvf4n14f1xqj73u6691kucr2smtx196pp34s0m1psgu1jsw51dnx93uogq3lzxj3f4r93euyc1lare2oye82cfdh4yo171s61v3f9go2lmqf1gssq40xkc4iamb1zz2g3wa7v3erz3107g64py2349rl94oze41ckso4t8571kkor4fh1p24ezm4z8x716pue2z0ef1nql83ethd2rrc62rn0i4o8il3wsnz2mqki1ejot30luj1rkvk4f40139oed1jrz42diow1kpo21wmkq4g6jw2uu0v159ix29y3p3r9131gz5c49v7j4dtcq11jm82zgo04br1v1o9o03h7851cq8g3acyb4jgjg4k4l5150j42jj2i3qcev3unzp3x4rj2xcoq4m76v4nn8u23s9815k1a45b60257qw19wux1oz094zp7h42jgp3idhx3l7rz3l6x81y95f4h020385s61y0ei4rzga32lwp2m94n4govr1we3532tlp38kx528w8i4de9h1244l3z78x484kr24bnc1uim32n7o44neyy43u9m342ez2wn9814kx91mous4xxbq19nnq12qrp1v0ir44xu93v28g1ev9n3o3s84o3s94o32l4o3s93o3852o3hu152x91hvha3evgn1ev9n3o3zm1o38538tbh3r9rm2z2o041yt53cuz41ep0n1q19x4fpal3cn6828mu34fsug37waa3tm8u1iw5f4tamt4xbu01zepn19rm82zue51kp781y2kg1a2wf3jhk34uy122mo2o1vrsr1r3q21ovyc2seco3azbx1j5e22alpr1ku4z3r3tj2t44g3hp3b166e81o1ok2qlp11cxeb1a5zh20v7n3p6se32x5u1hpju1zo044oze42o9l94pj6r2wgn816k554nlrx2nqnm34uw3395r31wmkq4m0t84072622vaz1c31n1dyl443wm521fht3r3co2qou91n8qy2bpdt16c8h3s3w439xwl17hhu3oymk20rce1ryux1zsgl1cly12kc761wisx2tqfj29xts2c44n2t5771p9sr356as4uhq61q1oh2o4oy1fxbq2onht3jy0i2zqdx10ker3uom91e2v52sb3n2kcuv16eik1remm3xskg2fqta4ejy2249724if1p4ecq84b1gw1aned4dlgl1bmo04rfgw1dhq31llc13muhx3d3wz3i9s112fed4elt31j1ed3at0v1iz2q1d0hw2qkg63bvcn3mq4t217w53xd0q4d0zg3m2gz2sy5d2ctre4ercn18ced1qppg24ggw4t4bv2p7nq340gd2d0mw26wc14a4s945yc13ywro27yg2329q11h8253n8ax219g23he934raej18ohc1pw9p4hv1p14vkt4g8ej1ou5s3oc6h2xi4d4bsjm4y15q3n1fs3y9782qxvh1pj321pdw81z0y117us71lj781w9251mi1d3ppp03psm828vsr3jasv435mm3853y4xcg52k6qs3v6en3zzhb29fmb3xokv1r0rk35m611au1n4k9vz1x0x11vgid3lz0w3wa3k2nna31xofn197jf2ckm81q8hd3ox0m4gyjz1g9zc4y84a2pyx6423c71nasq3fgvs43c322vsgb4m50o1c1za1mffs271hj161wc1t9e44u3ea2kcqt1d4h936yga3wr7z490mo2q0vh1e1vw12d7m3gcwc1h2ff16ane3n4gs1x3sq3krs73frst2i5lr1gl4d1scgq12soq1fz2r1clzx4fn2x4d2vp4ivig341r338iow32n8z3zygp1yom91nfq34vuym48rcd12fav1tzvx33420479ty19o7v16ymk4gwst3mipz1kjsr1hbzo2iay92ynzp254pc43qxd21jmy1gwzc3aev34zx3h1p30o1ijyj2a91o1gt8z1p1212kp9321l442m4213rbds36hfs4ejho1f9ks1yqjb39nok1nfyh2j8st1d2or1i5oi3kg7j2r988230rk4g9dw4zvjc2b7lw3snpk4qatu24fwt3nk2z4kp1j4dci92nh4g4fszb4wwbr43oou3tfa61rrwc3wrgb4u9hf1u80o1s2nf3fwpn3sw024swst4draw1m5bw3xia72apcd2qlwm4xpe74er1k4x3ag2ir5e2fvdq19gyd3dhi21n7hf3r8os4oco64itmb4jbwv138mu3w078413me1knyc3jewx36jpx3jjfw2yl0o1p7ix4c8y63whhn1bwcx1cnav2174q3kqgq3c0ts1y6be3ym2e1tqo32u9th2i1re4oh371jp054ogo3249zw1boxs1exrm324ey19j054o24l1e4bp3e2ex3hko32l8v53os231v8uk2blha1svmo3yrn13yedp45wag42n703gpah28bwa4tcs82fets4e9lm14dsl1zo043079n4bt172wa7v2mzie1wmkq402um3oze42expp2rrc6278de35p321p9ha20ezj2l1go1rm021poa047zmd36rze1g1dg17ubv46z4d36uh148mjs4fbub4jr844v1ef1mgpc1zrop30za71coej2q9op2eotk1o27a3lxeh1zryy3kt2m17bow19vwu12lhq2vt621vzbh1a8or1fwbk13v3n3ctei4mlfi46hig2rtc235a9533s8k4y3p114gek2ffbs3fkvr3cev2154ji3hsx93hsx93d9v7108a12yc0x2ujm12c27u2m50632stn2we2r249m13vomt1voot1vomt34sfw33vio3s8fr1gcdp1f9ks29ck42cdvq11pa31saq13vkdc3bjg21rjjg4mjl046v502c8no1070v2qy344kwbm46zzo1uvsd3jv171c1kl3z1u41nkru4ptp02utor24t4t2z4043r9sh1ihpm3xxk42r0yi1o3cy3ejio1pgnd2o3cy3o3853o3853evih3o3852o3853r0hv4sawn24t4t2o3co1x6cd2ye983f93w4wxro28kco3phw22dvvf3tqfm3xb3j1ujf940ris1ss7m1tw3w1o9pl2o5ev17gxr1jozn2k1k01fpvz19ln83duep3oo132xnj44bqxn4ckcu2n65g1a68l2ddxv3qy2c42xvh2xekz37h853r3p61qb6x1y32v3xcyx1xfyt137i63wucb2pz5o1s3691remt2ypka41pfm2jlgb2rjuy2ucm81mipy3ydtf4u4111zoed2gd7k1hyz94ykfn2f93w21ylv39ui92kkoo12fav2shxm1fz0y2mg913fjce1zk1a346423awxp46ugp2sdzs19eco4yc1j312v71f5212nb643ch23236gs1376d1gke423u3w4p0c714gbp03fsrk1rglj20vzd15cgc11hn92szw91chad0002735n1cfoi1ulpc1hejg029otc13kdt48j6s2p7en0021y1r03972y03s3w42eir40017gb700001i8cb01ij7u1uvkq4tyla1zygs3xjhe3lnlf46u0i4g12a2oeab0012eso1o5x934twt38d1119i2r002snyw00000003i4xm00001u3i700001n050003p3x500000001m0ua17jir35nza2jgp12tcbm1gh601j4n935z6i35u022misq1wxm649flg3x32w3bdot2df8210bc710nza1xkkp2wljc21gwc2i72b2rzfw1pbx82n7pe1moqa1mon62akvw4w5s71zb222i2d04w9471fyrv2l3dw4t1ct48afj2yawu28k642k14j04r5lq3ur7j1ko4z1rf543setk17o3x27oa047odn16bpi16bpi26bl83x0x5",
 });

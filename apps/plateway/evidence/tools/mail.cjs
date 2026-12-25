@@ -103,7 +103,7 @@ async function guiDemo(scratch, width) {
       await at('[data-action=go-to-checkout]').click();
       await at('[data-action=preview]').waitFor();
       await settled();
-      if (tip) await at('[data-field=tip]').fill(tip);
+      if (tip) await at('[data-tip="' + tip + '"]').check();
       await at('[data-action=preview]').click();
       await at('[data-action=place-order]').waitFor();
       await settled();
@@ -124,7 +124,7 @@ async function guiDemo(scratch, width) {
     const orderId = await checkout('2.00');
     const afterPlace = await pSnap();
     const placedOrder = afterPlace.snapshot.data.orders.find(o => o.id === orderId);
-    await record({ name: 'plateway-order-placed', app: 'Plateway (GUI)', action: 'Add Tom Yum Soup and Pan-fried Vegetable Dumplings at Basil Row, open the cart, go to checkout, tip $2.00, Preview total, Place order', expected: 'Local commit in Plateway: one order and a notice.order_placed entry in its notice log; nothing is sent yet, and Mail is empty',
+    await record({ name: 'plateway-order-placed', app: 'Plateway (GUI)', action: 'Add Tom Yum Soup and Pan-fried Vegetable Dumplings at Little Mint: Thai Kitchen, open the cart, go to checkout, tip $2.00, Preview total, Place order', expected: 'Local commit in Plateway: one order and a notice.order_placed entry in its notice log; nothing is sent yet, and Mail is empty',
       check: async () => ({ 'the App holds the order, waiting for the restaurant, with both dishes and the $2.00 tip': placedOrder.status === 'submitted' && placedOrder.lines.map(l => l.item_id).join() === 'mi-3,mi-4' && placedOrder.tip_cents === 200, 'the only new notice is its placed notice': JSON.stringify(kinds(await pendingNow())) === '["notice.order_placed"]' && (await pendingNow())[0].order_id === orderId, 'Mail holds no message': (await mSnap()).snapshot.data.messages.length === 0, 'the page shows the order waiting for the restaurant': (await heading()) === 'Waiting for the restaurant' }),
       observed: { order_id: orderId, status: placedOrder.status, pending_notices: (await pendingNow()).map(n => n.id + ' ' + n.kind), mail_messages: (await mSnap()).snapshot.data.messages.length }, version: 'plateway ' + versionOf(afterPlace.version), show: 'article[data-order] [data-page-heading]', shows: 'the order\'s heading', text: 'Waiting for the restaurant' });
 
@@ -245,7 +245,7 @@ function markdown(d) {
     const folder = 'gui' + WIDTHS[g.width].suffix;
     L.push('### At ' + g.viewport, '', 'Run `' + g.run + '`, ' + g.browser + ', viewport ' + g.viewport + ', locale ' + g.locale + ', time zone ' + g.browser_timezone + ', JavaScript errors: ' + g.page_errors + '. Initial state: Plateway ' + code(g.initial.plateway) + '; Mail ' + code(g.initial.mail) + '.', '',
       '| Step | App | Action | Expected | Claims checked | On screen | Observed | Version | Images |', '| ---: | --- | --- | --- | --- | --- | --- | --- | --- |');
-    for (const s of g.steps) L.push('| ' + s.step + ' | ' + cell(s.app) + ' | ' + cell(s.action) + ' | ' + cell(s.expected) + ' | ' + s.asserted.map(cell).join('<br>') + ' | ' + cell(s.on_screen) + ' (' + shownName(s, folder) + ') | ' + code(s.observed) + ' | ' + s.version + ' | ' + s.screenshots.map(f => '[' + (path.posix.dirname(f.file) === folder ? path.posix.basename(f.file, '.png') : f.file.slice(0, -4)) + '](' + f.file + ')').join('<br>') + ' |');
+    for (const s of g.steps) L.push('| ' + s.step + ' | ' + cell(s.app) + ' | ' + cell(s.action) + ' | ' + cell(s.expected) + ' | ' + s.asserted.map(cell).join('<br>') + ' | ' + cell(s.on_screen) + ' (' + shownName(s, folder) + ') | ' + code(s.observed) + ' | ' + s.version + ' | ' + s.screenshots.map(f => '[' + (path.posix.dirname(f.file) === folder ? path.posix.basename(f.file, '.jpg') : f.file.slice(0, -4)) + '](' + f.file + ')').join('<br>') + ' |');
     const st = g.stages;
     L.push('', '| Stage | Evidence |', '| --- | --- |',
       '| Local commit | Plateway orders ' + code(st.local_commit.order_ids) + ', notices ' + code(st.local_commit.notices.map(x => x.id + ' ' + x.kind)) + ', Plateway version ' + st.local_commit.plateway_version + ' |',

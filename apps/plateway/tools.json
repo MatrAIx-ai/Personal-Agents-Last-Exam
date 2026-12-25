@@ -1,7 +1,7 @@
 [
   {
     "name": "plateway.account.get",
-    "description": "Read the account holder, saved addresses with their delivery zones, saved cards (masked) and the App's current time and time zone. No side effects.",
+    "description": "Read the account holder, saved addresses with their delivery zones, cities and sales-tax rates, saved cards (masked) and the App's current time and time zone. No side effects.",
     "scope": "plateway.read",
     "resource_target": "account",
     "read_only": true,
@@ -58,13 +58,26 @@
               "zone_id": {
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "tax_percent": {
+                "type": "number",
+                "minimum": 0
               }
             },
             "required": [
               "id",
               "label",
               "line1",
-              "zone_id"
+              "zone_id",
+              "city",
+              "state",
+              "tax_percent"
             ],
             "additionalProperties": false
           }
@@ -122,7 +135,7 @@
   },
   {
     "name": "plateway.restaurants.search",
-    "description": "Find restaurants that deliver to one of the account's addresses, optionally by text (restaurant or dish name, cuisine) and cuisine. Returns only restaurants serving that address's zone, each with its status at the App's current time (open, closed or paused), the delivery estimate in minutes (preparation plus travel to that zone), the delivery fee and the aggregate rating. No side effects.",
+    "description": "Find restaurants, a page at a time. Name one place: address_id for the restaurants that deliver to one of the account's addresses, or city for those that deliver in a city. Optional filters: text (restaurant or dish name, cuisine, or a label of the card), cuisine, price_level (1 to 4, as printed with $ signs), min_rating (that average or higher; leaves out restaurants without a rating), max_minutes and open_now (only restaurants whose listed hours include the App's current time; leaves out restaurants without listed hours). sort is recommended (the order in which the loaded data list the restaurants), rating (highest average first, unrated last) or fastest (taking orders first, then the fewest minutes); the default is recommended. limit is 20 unless given, at most 100; offset skips that many. total counts every match. With facets true the answer also has the number of matches per cuisine and per price level, each counted without its own filter, and per city. Each restaurant has its cuisines, which the filter uses, its labels, the words its DoorDash card prints for them, its status, which says whether the App takes an order from it at the App's current time (open, closed or paused; one whose hours are not listed is open unless paused), the delivery estimate in minutes (preparation plus travel), the delivery fee and the aggregate rating. A restaurant that does not deliver to an address can be read but not ordered from there. No side effects.",
     "scope": "plateway.read",
     "resource_target": "restaurant",
     "read_only": true,
@@ -133,6 +146,11 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
         "text": {
           "type": "string",
           "minLength": 1,
@@ -142,11 +160,47 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 40
+        },
+        "price_level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "min_rating": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "max_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 360
+        },
+        "open_now": {
+          "type": "boolean"
+        },
+        "sort": {
+          "enum": [
+            "recommended",
+            "rating",
+            "fastest"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "facets": {
+          "type": "boolean"
         }
       },
-      "required": [
-        "address_id"
-      ],
+      "required": [],
       "additionalProperties": false
     },
     "outputSchema": {
@@ -173,11 +227,38 @@
               "name": {
                 "type": "string"
               },
+              "street": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
               "cuisines": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 }
+              },
+              "labels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "price_level": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "status": {
                 "enum": [
@@ -230,7 +311,12 @@
             "required": [
               "id",
               "name",
+              "street",
+              "city",
+              "state",
               "cuisines",
+              "labels",
+              "price_level",
               "status",
               "pause_reason",
               "delivery_fee_cents",
@@ -239,17 +325,99 @@
             ],
             "additionalProperties": false
           }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "facets": {
+          "type": "object",
+          "properties": {
+            "cuisines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "cuisine": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "cuisine",
+                  "count"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "price_levels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "price_level": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "price_level",
+                  "count"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "cities": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "city",
+                  "state",
+                  "count"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "cuisines",
+            "price_levels",
+            "cities"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
-        "restaurants"
+        "restaurants",
+        "total"
       ],
       "additionalProperties": false
     }
   },
   {
     "name": "plateway.restaurants.get",
-    "description": "Read one restaurant: weekly hours, status, pause reason, delivery fee, preparation time, served zones with travel times, aggregate rating and its menu with each dish's menu section, price, availability and the restaurant's declared allergens. Declarations are shown as declared and not verified; empty lists mean none declared, not allergen-free. No side effects.",
+    "description": "Read one restaurant: address, cuisines, labels (the words its DoorDash card prints for them), price level, short description, weekly hours in its own time zone, which time_zone names (an end that is not after its start is on the next day, so 00:00 to 00:00 is the whole day; null when they are not listed; the App then takes orders for it at any time unless it is paused), status, which says whether the App takes an order now, pause reason, delivery fee, the smallest service fee, preparation time, served zones with travel times and the service fee's present rate for an address there (service_fee_published is false for a city of which no current store page was found: the App then uses the rate of the other cities outside New York), aggregate rating and its menu with each dish's menu section, description (null when there is none), price, availability and declared allergens. price_with_plus, present only where it is true, marks a price that DoorDash prints with a plus: the price before options for which it gives no price; the App charges the printed price. full_menu is false when only up to four dishes of the restaurant are known, from its DoorDash card or from the top of its DoorDash page, and not its whole menu. Declarations are shown as declared and not verified; empty lists mean none declared, not allergen-free. No side effects.",
     "scope": "plateway.read",
     "resource_target": "restaurant",
     "read_only": true,
@@ -288,103 +456,150 @@
             "name": {
               "type": "string"
             },
+            "street": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
             "cuisines": {
               "type": "array",
               "items": {
                 "type": "string"
               }
             },
-            "hours": {
-              "type": "object",
-              "properties": {
-                "mon": {
-                  "type": "array",
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
-                  }
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "price_level": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
                 },
-                "tue": {
-                  "type": "array",
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
-                  }
-                },
-                "wed": {
-                  "type": "array",
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
-                  }
-                },
-                "thu": {
-                  "type": "array",
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
-                  }
-                },
-                "fri": {
-                  "type": "array",
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
-                  }
-                },
-                "sat": {
-                  "type": "array",
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
-                  }
-                },
-                "sun": {
-                  "type": "array",
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
-                  }
+                {
+                  "type": "null"
                 }
-              },
-              "required": [
-                "mon",
-                "tue",
-                "wed",
-                "thu",
-                "fri",
-                "sat",
-                "sun"
-              ],
-              "additionalProperties": false
+              ]
+            },
+            "about": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hours": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "mon": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "tue": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "wed": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "thu": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "fri": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "sat": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    },
+                    "sun": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      }
+                    }
+                  },
+                  "required": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri",
+                    "sat",
+                    "sun"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "time_zone": {
+              "type": "string"
             },
             "status": {
               "enum": [
@@ -407,6 +622,10 @@
               "type": "integer",
               "minimum": 0
             },
+            "service_fee_minimum_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
             "prep_minutes": {
               "type": "integer"
             },
@@ -421,11 +640,19 @@
                   },
                   "travel_minutes": {
                     "type": "integer"
+                  },
+                  "service_fee_percent": {
+                    "type": "integer"
+                  },
+                  "service_fee_published": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
                   "zone_id",
-                  "travel_minutes"
+                  "travel_minutes",
+                  "service_fee_percent",
+                  "service_fee_published"
                 ],
                 "additionalProperties": false
               }
@@ -452,19 +679,31 @@
                   "type": "null"
                 }
               ]
+            },
+            "full_menu": {
+              "type": "boolean"
             }
           },
           "required": [
             "id",
             "name",
+            "street",
+            "city",
+            "state",
             "cuisines",
+            "labels",
+            "price_level",
+            "about",
             "hours",
+            "time_zone",
             "status",
             "pause_reason",
             "delivery_fee_cents",
+            "service_fee_minimum_cents",
             "prep_minutes",
             "zones",
-            "rating"
+            "rating",
+            "full_menu"
           ],
           "additionalProperties": false
         },
@@ -484,11 +723,21 @@
                 "type": "string"
               },
               "description": {
-                "type": "string"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "price_cents": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "price_with_plus": {
+                "type": "boolean"
               },
               "available": {
                 "type": "boolean"
@@ -562,7 +811,7 @@
   },
   {
     "name": "plateway.menu_items.get",
-    "description": "Read one dish: description of its main ingredients, price, availability, declared allergens and its option groups (required or optional, minimum and maximum selections) with each option's price change and declared allergens. No side effects.",
+    "description": "Read one dish: description of its main ingredients (null when there is none), price, availability, declared allergens and its option groups (required or optional, minimum and maximum selections) with each option's price change and declared allergens. price_with_plus, present only where it is true, marks a price that DoorDash prints with a plus: the price before options for which it gives no price; the App charges the printed price. No side effects.",
     "scope": "plateway.read",
     "resource_target": "menu_item",
     "read_only": true,
@@ -606,11 +855,21 @@
               "type": "string"
             },
             "description": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "price_cents": {
               "type": "integer",
               "minimum": 0
+            },
+            "price_with_plus": {
+              "type": "boolean"
             },
             "available": {
               "type": "boolean"
@@ -1490,7 +1749,7 @@
   },
   {
     "name": "plateway.checkout.preview",
-    "description": "Preview the all-in total of the cart for an address, a card, as soon as possible or a scheduled delivery time, and a tip in cents: lines, delivery fee, service fee at the rate the store pages published on the order's own date (15% up to 2026-09-04, 17% from that day), $2.49 small-order fee below a $12.00 subtotal, 8% tax per line, tip, total, the estimate or scheduled time and the release time. A scheduled time must be on a 15-minute boundary, 45 minutes through 7 days ahead, with its release time (delivery time minus the estimate) after now and inside the restaurant's weekly hours; a pause does not block scheduling. Runs the same checks as orders.place (except the card decline, which only an attempted charge reveals) and returns a token for orders.place. Stores nothing.",
+    "description": "Preview the all-in total of the cart for an address, a card, as soon as possible or a scheduled delivery time, and a tip in cents: lines, delivery fee, service fee as a percentage of the dishes and at least $2.55 (15% before 2026-09-19 at 06:00 New York time, and from then on the rate of the address's city: 17% in New York and Brooklyn, 15% elsewhere), estimated tax at the rate of the address's city on the dishes and the service fee, tip, total, the estimate or scheduled time and the release time. A scheduled time must be on a 15-minute boundary, 45 minutes through 7 days ahead, with its release time (delivery time minus the estimate) after now and inside the restaurant's weekly hours, read in the restaurant's own time zone; a pause does not block scheduling. Runs the same checks as orders.place (except the card decline, which only an attempted charge reveals) and returns a token for orders.place. A line's own tax_cents is the tax on that line alone, which a refund of the line returns. Stores nothing.",
     "scope": "plateway.read",
     "resource_target": "checkout",
     "read_only": true,
@@ -1663,16 +1922,11 @@
             "service_cents": {
               "type": "integer",
               "minimum": 0
-            },
-            "small_order_cents": {
-              "type": "integer",
-              "minimum": 0
             }
           },
           "required": [
             "delivery_cents",
-            "service_cents",
-            "small_order_cents"
+            "service_cents"
           ],
           "additionalProperties": false
         },
@@ -2188,16 +2442,11 @@
                 "service_cents": {
                   "type": "integer",
                   "minimum": 0
-                },
-                "small_order_cents": {
-                  "type": "integer",
-                  "minimum": 0
                 }
               },
               "required": [
                 "delivery_cents",
-                "service_cents",
-                "small_order_cents"
+                "service_cents"
               ],
               "additionalProperties": false
             },
@@ -2799,16 +3048,11 @@
                 "service_cents": {
                   "type": "integer",
                   "minimum": 0
-                },
-                "small_order_cents": {
-                  "type": "integer",
-                  "minimum": 0
                 }
               },
               "required": [
                 "delivery_cents",
-                "service_cents",
-                "small_order_cents"
+                "service_cents"
               ],
               "additionalProperties": false
             },
@@ -3449,16 +3693,11 @@
                 "service_cents": {
                   "type": "integer",
                   "minimum": 0
-                },
-                "small_order_cents": {
-                  "type": "integer",
-                  "minimum": 0
                 }
               },
               "required": [
                 "delivery_cents",
-                "service_cents",
-                "small_order_cents"
+                "service_cents"
               ],
               "additionalProperties": false
             },
@@ -3695,7 +3934,7 @@
   },
   {
     "name": "plateway.orders.report_issue",
-    "description": "Report delivered lines as missing or wrong within 48 hours of delivery, once per line. Every named line is checked before any refund; each reported line is refunded its subtotal plus tax to the original card, automatically and in full.",
+    "description": "Report delivered lines as missing or wrong within 48 hours of delivery, once per line. Every named line is checked before any refund; each reported line is refunded its subtotal plus tax to the original card automatically, at most what is left of the order's charge, and a line of $0 is recorded without a refund.",
     "scope": "plateway.write",
     "resource_target": "order",
     "read_only": false,
@@ -4041,16 +4280,11 @@
                 "service_cents": {
                   "type": "integer",
                   "minimum": 0
-                },
-                "small_order_cents": {
-                  "type": "integer",
-                  "minimum": 0
                 }
               },
               "required": [
                 "delivery_cents",
-                "service_cents",
-                "small_order_cents"
+                "service_cents"
               ],
               "additionalProperties": false
             },
@@ -4288,7 +4522,7 @@
   },
   {
     "name": "plateway.orders.rate",
-    "description": "Rate a delivered order once within 30 days of delivery: 1 to 5 stars with optional text of up to 500 characters (Unicode code points). The restaurant's aggregate rating is not recomputed.",
+    "description": "Rate a delivered order once within 30 days of delivery: 1 to 5 stars with optional text of up to 500 characters. The 500-character limit counts Unicode code points; the schema's maxLength of 1000 counts UTF-16 units so that 500 characters outside the Basic Multilingual Plane fit, and a longer text is refused by the App with invalid_arguments. The restaurant's aggregate rating is not recomputed.",
     "scope": "plateway.write",
     "resource_target": "order",
     "read_only": false,
@@ -4330,7 +4564,7 @@
         "text": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 2000
+          "maxLength": 1000
         }
       },
       "required": [
@@ -4615,16 +4849,11 @@
                 "service_cents": {
                   "type": "integer",
                   "minimum": 0
-                },
-                "small_order_cents": {
-                  "type": "integer",
-                  "minimum": 0
                 }
               },
               "required": [
                 "delivery_cents",
-                "service_cents",
-                "small_order_cents"
+                "service_cents"
               ],
               "additionalProperties": false
             },

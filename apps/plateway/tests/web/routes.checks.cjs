@@ -2,11 +2,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { fixture, policies, same, byId, money, without, shared, pick, stepTo, refreshOf } = require('./shared.cjs');
+const { light, fixture, policies, same, byId, money, without, shared, pick, stepTo, refreshOf } = require('./shared.cjs');
 const { toIso } = require('../../src/time.cjs');
 
 const ICON = path.resolve(__dirname, '../../gui/icon.svg');
-const SHOP = byId(fixture.restaurants, 'r-1'), ORDER = byId(fixture.orders, 'o-10'), PLACE = byId(fixture.restaurants, ORDER.restaurant_id), DISH = byId(fixture.dishes, 'mi-3');
+const SHOP = byId(fixture.restaurants, 'r-1'), KIND = 'mexican', COOK = byId(fixture.restaurants, 'r-4'), ORDER = byId(fixture.orders, 'o-10'), PLACE = byId(fixture.restaurants, ORDER.restaurant_id), DISH = byId(fixture.dishes, 'mi-3');
 const BASKET = { restaurant_id: SHOP.id, lines: [{ id: 'ol-route', item_id: DISH.id, option_ids: [], quantity: 2, label: null }] };
 const SIZES = [[1280, 900], [390, 844]];
 const ORDER_GONE = 'This order doesn’t exist or isn’t available to you.', SHOP_GONE = 'This restaurant doesn’t exist or isn’t available to you.';
@@ -23,7 +23,7 @@ async function steps(t) {
   const base = () => ({ ...structuredClone(fixture), cart: structuredClone(BASKET) });
   const load = rules => t.loadSeed({ data: base(), policies: rules, request_id: 'web-routes-' + (seeds += 1) });
   const inApp = () => page.url().startsWith(t.host.url + '/');
-  const quiet = () => page.waitForFunction(() => [...document.images].every(image => image.complete));
+  const quiet = () => page.waitForFunction(() => [...document.images].every(image => image.complete) && !document.querySelector('img[data-photo-id]:not([data-photo-ready])'));
   const icon = () => page.evaluate(async () => {
     const links = document.querySelectorAll('link[rel~=icon]'), reply = await fetch(links.length ? links[0].href : '/favicon.ico').catch(() => null);
     if (!reply) return { links: links.length, href: links[0]?.getAttribute('href') ?? null, status: 0, type: null, body: null };
@@ -104,12 +104,12 @@ async function steps(t) {
   const steadied = [], address = () => page.evaluate(() => [location.pathname, location.search, location.hash, history.length, history.state]);
   const steady = async (action, hash, grow = 0) => { await quiet(); const [p, search, before, length, state] = await address(); await action(); await settle(); steadied.push(same(await address(), [p, search, hash ?? before, length + grow, state])); };
   await visit('#/restaurants');
-  await steady(() => page.locator('[data-cuisine=thai]').click(), '#/restaurants?cuisine=thai');
+  await steady(() => page.locator('[data-cuisine=' + KIND + ']').click(), '#/restaurants?cuisine=' + KIND);
   await steady(() => page.locator('[data-cuisine=""]').click(), '#/restaurants');
   await steady(() => page.locator('[data-open-now]').click(), '#/restaurants?open=1');
   await steady(() => page.locator('[data-open-now]').click(), '#/restaurants');
   await steady(() => pick(page.locator('[data-field=sort]'), 'rating'), '#/restaurants?sort=rating');
-  await steady(() => pick(page.locator('[data-field=sort]'), 'returned'), '#/restaurants');
+  await steady(() => pick(page.locator('[data-field=sort]'), 'recommended'), '#/restaurants');
   await steady(() => page.locator('.toolbar input[type=search]').fill('curry'), '#/restaurants?q=curry');
   await steady(() => page.locator('.toolbar input[type=search]').fill(''), '#/restaurants');
   await steady(() => pick(page.locator('[data-field=search-address]'), 'a-2'), '#/restaurants?address=a-2');
@@ -271,11 +271,11 @@ async function steps(t) {
     await menu('Orders');
     const orders = await listing(), back = await travel(-1), ahead = back ? await travel(1) : null;
     lists.push(listOf(noodle, '#/restaurants?q=noodle', 'restaurants', 'noodle') && noodle.text.includes(PLACE.name) && noodle.home === 0, everything(orders), listOf(back, '#/restaurants?q=noodle', 'restaurants', 'noodle') && back.text === noodle.text, everything(ahead ? await listing() : null));
-    await typing('basil');
-    const basil = await listing();
+    await typing('mint');
+    const mint = await listing();
     await menu('Restaurants');
     const shops = await listing(), behind = await travel(-1);
-    lists.push(listOf(basil, '#/orders?q=basil', 'orders', 'basil') && basil.rows.length > 0 && basil.rows.length < fixture.orders.length, listOf(shops, '#/restaurants', 'restaurants', '') && shops.home === 1 && shops.text === home.text, listOf(behind, '#/orders?q=basil', 'orders', 'basil') && same((await listing()).rows, basil.rows));
+    lists.push(listOf(mint, '#/orders?q=mint', 'orders', 'mint') && mint.rows.length > 0 && mint.rows.length < fixture.orders.length, listOf(shops, '#/restaurants', 'restaurants', '') && shops.home === 1 && shops.text === home.text, listOf(behind, '#/orders?q=mint', 'orders', 'mint') && same((await listing()).rows, mint.rows));
     if (width > 760) {
       await page.locator('footer [data-footer=restaurants]').click();
       await settle();
@@ -287,7 +287,7 @@ async function steps(t) {
     }
     await visit(SHOP_HASH);
     await menu('Orders');
-    await typing('basil');
+    await typing('mint');
     const record = await travel(-1);
     let all = null;
     if (record && await page.locator('[data-action=all-restaurants]').count() === 1) { await page.locator('[data-action=all-restaurants]').click(); await settle(); all = await listing(); }
@@ -375,21 +375,21 @@ async function steps(t) {
     return { first, same: same(backed, first) && same(again, first) && same(direct, first) };
   };
   await visit('#/restaurants');
-  await page.locator('[data-cuisine=thai]').click();
+  await page.locator('[data-cuisine=' + KIND + ']').click();
   await settle();
   await pick(page.locator('[data-field=sort]'), 'rating');
   await settle();
   await page.locator('[data-open-now]').click();
   await settle();
-  const shops = await returns(() => page.locator('[data-restaurant-id="' + SHOP.id + '"]').click(), 'article[data-restaurant="' + SHOP.id + '"]');
-  states.push(shops.same && shops.first[0] === '#/restaurants?cuisine=thai&open=1&sort=rating' && same(shops.first[3].slice(1, 4), ['thai', 'true', 'rating']));
+  const shops = await returns(() => page.locator('[data-restaurant-id="' + COOK.id + '"]').click(), 'article[data-restaurant="' + COOK.id + '"]');
+  states.push(shops.same && shops.first[0] === '#/restaurants?cuisine=' + KIND + '&open=1&sort=rating' && same(shops.first[3].slice(1, 4), [KIND, 'true', 'rating']));
   await visit('#/restaurants');
-  await search.fill('green curry');
+  await search.fill('malaysian curry');
   await settle();
   const found = await returns(() => page.locator('[data-restaurant-id="' + SHOP.id + '"]').click(), 'article[data-restaurant="' + SHOP.id + '"]');
-  states.push(found.same && found.first[0] === '#/restaurants?q=green+curry' && found.first[3][0] === 'green curry');
+  states.push(found.same && found.first[0] === '#/restaurants?q=malaysian+curry' && found.first[3][0] === 'malaysian curry');
   await visit('#/restaurants');
-  await search.fill('green curry');
+  await search.fill('malaysian curry');
   await settle();
   await page.locator('[data-restaurant-id="' + SHOP.id + '"]').click();
   await page.locator('article[data-restaurant="' + SHOP.id + '"]').waitFor();
@@ -397,7 +397,7 @@ async function steps(t) {
   const fromList = await view(), fromListAgain = await reload();
   let toSearch = null;
   if (await page.locator('[data-action=all-restaurants]').count() === 1) { await page.locator('[data-action=all-restaurants]').click(); await settle(); toSearch = await view(); }
-  states.push(fromList.hash === '#/restaurants/' + SHOP.id + '?q=green+curry' && same(page_(fromListAgain), page_(fromList)) && fromListAgain.controls[0] === 'green curry' && !!toSearch && toSearch.hash === '#/restaurants?q=green+curry' && toSearch.controls[0] === 'green curry' && same(toSearch.text, found.first[2]));
+  states.push(fromList.hash === '#/restaurants/' + SHOP.id + '?q=malaysian+curry' && same(page_(fromListAgain), page_(fromList)) && fromListAgain.controls[0] === 'malaysian curry' && !!toSearch && toSearch.hash === '#/restaurants?q=malaysian+curry' && toSearch.controls[0] === 'malaysian curry' && same(toSearch.text, found.first[2]));
   await visit('#/restaurants');
   await menu('Orders');
   await pick(page.locator('[data-filter=status]'), 'delivered');
@@ -896,11 +896,11 @@ async function steps(t) {
     await load(policies);
     await visit('#/restaurants');
     await menu('Account');
-    await page.locator('.toolbar input[type=search]').fill('green curry');
+    await page.locator('.toolbar input[type=search]').fill('malaysian curry');
     await settle();
     const typedThere = await view(), behindThere = await travel(-1);
     await reopen();
-    searched.push(same([typedThere.hash, typedThere.page, typedThere.controls[0]], ['#/restaurants?q=green+curry', 'restaurants', 'green curry']) && typedThere.text.includes(SHOP.name) && !typedThere.text.includes(fixture.holder.name)
+    searched.push(same([typedThere.hash, typedThere.page, typedThere.controls[0]], ['#/restaurants?q=malaysian+curry', 'restaurants', 'malaysian curry']) && typedThere.text.includes(SHOP.name) && !typedThere.text.includes(fixture.holder.name)
       && !!behindThere && same([behindThere.hash, behindThere.page, behindThere.controls[0]], ['#/account', 'account', '']));
   }
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -909,4 +909,4 @@ async function steps(t) {
   check('No request in this group failed, the icon included, and the page raised no unhandled error', failed.length === 0 && t.errors.length === 0 && t.unexpectedConsole().length === 0);
 }
 
-module.exports = { id: 'routes', steps };
+module.exports = { id: 'routes', steps, seed: light };

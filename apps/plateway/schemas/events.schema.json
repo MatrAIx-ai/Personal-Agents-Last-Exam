@@ -199,9 +199,16 @@
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             },
             "description": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 300
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -244,7 +251,7 @@
             "section": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 40
+              "maxLength": 80
             }
           },
           "required": [
@@ -287,7 +294,7 @@
             "name": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 80
+              "maxLength": 240
             }
           },
           "required": [

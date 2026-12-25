@@ -1,0 +1,1234 @@
+{
+  "schema": "plateway.collection.v1",
+  "about": "What was collected on 2026-12-24 and 2026-12-08 for the restaurants, the charges and the filter counts, from which pages, and how the restaurants of the seeds were chosen. The sources of the six whole menus stand in dataset/menus.json, the list pages in dataset/restaurants.json. The raw pages stay outside the repository; each is cited by its address, its time and its SHA-256.",
+  "sources": [
+    {
+      "source_id": "src-dd-lists-2026",
+      "what": "DoorDash's public list pages of 13 cities and their cuisines, as the Internet Archive kept them",
+      "gives": "each listed restaurant: name, street, city, cuisines, price level, rating, minutes and four dishes with their prices",
+      "uri": "https://www.doordash.com/food-delivery/",
+      "method": "Copies of public pages, fetched from the Internet Archive one at a time with a pause, without an account; 3 tries that the archive refused as busy were sent again; read from the page's own data; the reviews were not read.",
+      "licence": "The pages print \"© 2026 DoorDash\" and name no licence; only facts are reused (names, addresses, labels, ratings, prices), no description, picture or review.",
+      "pages": 101,
+      "pages_with_cards": 100,
+      "cards": 4714,
+      "page_of": [
+        "2026-10-03T07:20:07Z",
+        "2026-12-22T17:37:43Z"
+      ],
+      "collected_at": [
+        "2026-12-24T11:39:27Z",
+        "2026-12-24T12:05:19Z"
+      ]
+    },
+    {
+      "source_id": "src-dd-stores-2026",
+      "what": "store pages of restaurants, as the Internet Archive kept them",
+      "gives": "each city's service-fee percentage and the days between which New York's changed; the opening hours of 141 listed restaurants; street, city and state of the 69 restaurants that the searches add, and for 27 of them the four dishes with their prices; everything but the minutes of 23 restaurants found through the archive's index; the prices with which those of the list cards are compared",
+      "uri": "https://www.doordash.com/store/",
+      "method": "Copies of public pages, fetched from the Internet Archive one at a time with a pause, without an account; 8 tries that the archive refused as busy were sent again; read from the page's own data; the reviews were not read.",
+      "licence": "The pages print \"© 2026 DoorDash\" and name no licence; only facts are reused (names, addresses, labels, ratings, prices), no description, picture or review.",
+      "pages": 156,
+      "usable": 156,
+      "page_of": [
+        "2026-01-06T00:39:12Z",
+        "2026-12-14T19:03:22Z"
+      ],
+      "collected_at": [
+        "2026-12-24T13:40:18Z",
+        "2026-12-24T21:55:39Z"
+      ]
+    },
+    {
+      "source_id": "src-tax-2026",
+      "what": "pages and tables of state and city revenue departments",
+      "gives": "each city's sales-tax rate on prepared food",
+      "uri": "the address of each page, see `tax_pages`",
+      "method": "Downloaded from the office's own site, one page at a time.",
+      "licence": "Not looked up; only the published rate is reused, no page or table is in the package.",
+      "pages": 17,
+      "collected_at": [
+        "2026-12-24T12:48:42Z",
+        "2026-12-24T12:53:36Z"
+      ]
+    },
+    {
+      "source_id": "src-dd-searches-2026-12-08",
+      "what": "six DoorDash searches of 8 December 2026 (New York; 9 December in UTC), and the restaurants that the six store pages show beside their own",
+      "gives": "name, cuisines, labels, price level, rating and minutes of the 69 restaurants that the searches add, and for 42 of them four dishes with their prices; DoorDash's own number of results for each search",
+      "uri": "https://www.doordash.com/search/store/",
+      "method": "Saved by hand in a signed-out session with a delivery address set, as an HTTP archive (no crawler).",
+      "licence": "The pages print \"© 2026 DoorDash\" and name no licence; only facts are reused (names, addresses, labels, ratings, prices), no description, picture or review.",
+      "browser_archives": 2,
+      "restaurants": 336,
+      "collected_at": [
+        "2026-12-08",
+        "2026-12-09T03:48:57.274Z"
+      ]
+    }
+  ],
+  "selection": {
+    "cards": 4714,
+    "stores": 3832,
+    "chosen": 2036,
+    "removed_by_the_first_condition_not_met": [
+      {
+        "condition": "one of the App's six restaurants",
+        "stores": 1
+      },
+      {
+        "condition": "its address names another city than the list page",
+        "stores": 506
+      },
+      {
+        "condition": "no name or no street",
+        "stores": 7
+      },
+      {
+        "condition": "the printed address names another place than the list page's city",
+        "stores": 23
+      },
+      {
+        "condition": "no rating with a count",
+        "stores": 158
+      },
+      {
+        "condition": "no price level",
+        "stores": 0
+      },
+      {
+        "condition": "no delivery minutes",
+        "stores": 198
+      },
+      {
+        "condition": "fewer than four dishes with a price",
+        "stores": 506
+      },
+      {
+        "condition": "a card of the store is marked 'Farther away' or names a fee",
+        "stores": 242
+      },
+      {
+        "condition": "no label that names a kind of food",
+        "stores": 85
+      },
+      {
+        "condition": "a name in another script or with picture characters",
+        "stores": 68
+      },
+      {
+        "condition": "a swear word in the name",
+        "stores": 1
+      },
+      {
+        "condition": "the same name and street as another store",
+        "stores": 1
+      }
+    ],
+    "all_left_out_stores_that_fail_it": [
+      {
+        "condition": "one of the App's six restaurants",
+        "stores": 1
+      },
+      {
+        "condition": "its address names another city than the list page",
+        "stores": 506
+      },
+      {
+        "condition": "no name or no street",
+        "stores": 8
+      },
+      {
+        "condition": "the printed address names another place than the list page's city",
+        "stores": 529
+      },
+      {
+        "condition": "no rating with a count",
+        "stores": 176
+      },
+      {
+        "condition": "no price level",
+        "stores": 1
+      },
+      {
+        "condition": "no delivery minutes",
+        "stores": 278
+      },
+      {
+        "condition": "fewer than four dishes with a price",
+        "stores": 648
+      },
+      {
+        "condition": "a card of the store is marked 'Farther away' or names a fee",
+        "stores": 508
+      },
+      {
+        "condition": "no label that names a kind of food",
+        "stores": 174
+      },
+      {
+        "condition": "a name in another script or with picture characters",
+        "stores": 141
+      },
+      {
+        "condition": "a swear word in the name",
+        "stores": 1
+      },
+      {
+        "condition": "the same name and street as another store",
+        "stores": 1
+      }
+    ],
+    "farther_away": {
+      "cards_with_an_amount": 167,
+      "cards_with_the_words_only": 375,
+      "stores_with_an_amount_on_a_card": 152,
+      "stores_with_the_words_only": 351,
+      "left_out_by_this_condition": {
+        "stores_with_an_amount": 74,
+        "stores_with_the_words_only": 167,
+        "stores_with_another_fee_tag": 1
+      }
+    },
+    "numbers_unused": [
+      "r-671",
+      "r-677",
+      "r-700",
+      "r-715",
+      "r-740",
+      "r-760",
+      "r-764",
+      "r-781",
+      "r-796",
+      "r-812",
+      "r-816",
+      "r-832",
+      "r-838",
+      "r-846",
+      "r-852",
+      "r-1361"
+    ],
+    "by_city": {
+      "New York": {
+        "list_pages": 13,
+        "cards": 636,
+        "stores": 524,
+        "in_the_app": 307
+      },
+      "Brooklyn": {
+        "list_pages": 14,
+        "cards": 684,
+        "stores": 502,
+        "in_the_app": 262
+      },
+      "Boston": {
+        "list_pages": 14,
+        "cards": 525,
+        "stores": 408,
+        "in_the_app": 168
+      },
+      "Philadelphia": {
+        "list_pages": 2,
+        "cards": 96,
+        "stores": 90,
+        "in_the_app": 62
+      },
+      "Chicago": {
+        "list_pages": 12,
+        "cards": 582,
+        "stores": 452,
+        "in_the_app": 262
+      },
+      "Houston": {
+        "list_pages": 10,
+        "cards": 477,
+        "stores": 396,
+        "in_the_app": 180
+      },
+      "Austin": {
+        "list_pages": 4,
+        "cards": 196,
+        "stores": 182,
+        "in_the_app": 84
+      },
+      "Los Angeles": {
+        "list_pages": 9,
+        "cards": 439,
+        "stores": 361,
+        "in_the_app": 170
+      },
+      "San Francisco": {
+        "list_pages": 9,
+        "cards": 441,
+        "stores": 386,
+        "in_the_app": 240
+      },
+      "Seattle": {
+        "list_pages": 8,
+        "cards": 388,
+        "stores": 293,
+        "in_the_app": 178
+      },
+      "Denver": {
+        "list_pages": 2,
+        "cards": 100,
+        "stores": 98,
+        "in_the_app": 45
+      },
+      "Miami": {
+        "list_pages": 2,
+        "cards": 100,
+        "stores": 99,
+        "in_the_app": 47
+      },
+      "Atlanta": {
+        "list_pages": 1,
+        "cards": 50,
+        "stores": 50,
+        "in_the_app": 31
+      }
+    },
+    "by_month_of_the_copy": {
+      "2026-01": 7,
+      "2026-04": 4,
+      "2026-05": 1,
+      "2026-07": 4,
+      "2026-08": 1,
+      "2026-09": 3,
+      "2026-10": 938,
+      "2026-11": 732,
+      "2026-12": 438
+    },
+    "minutes_shown": {
+      "least": 16,
+      "most": 81
+    },
+    "labels_joined": {
+      "african": [
+        "African",
+        "Nigerian",
+        "South African"
+      ],
+      "american": [
+        "American",
+        "American (New)",
+        "New American"
+      ],
+      "asian": [
+        "Asian",
+        "Asian Food",
+        "Filipino",
+        "Malaysian",
+        "Pakistani",
+        "Singaporean",
+        "Taiwanese"
+      ],
+      "asian fusion": [
+        "Asian Fusion",
+        "Asian fusion"
+      ],
+      "australian": [
+        "Australian"
+      ],
+      "bagels": [
+        "Bagels",
+        "bagel sandwich"
+      ],
+      "bakery": [
+        "Bakery",
+        "Cinnamon Roll",
+        "Croissant",
+        "Kolaches",
+        "Muffin",
+        "Pastries"
+      ],
+      "barbecue": [
+        "BBQ",
+        "Barbecue",
+        "Barbecue & Smokehouse",
+        "Barbeque"
+      ],
+      "beef": [
+        "Beef"
+      ],
+      "bowls": [
+        "Bowls",
+        "Rice Bowl"
+      ],
+      "brazilian": [
+        "Brazilian"
+      ],
+      "breakfast": [
+        "Bacon Egg & Cheese",
+        "Breakfast",
+        "Breakfast & Brunch",
+        "Breakfast Burrito",
+        "Breakfast Sandwiches",
+        "Breakfast and Lunch",
+        "Brunch",
+        "Eggs",
+        "Omelets"
+      ],
+      "bubble tea": [
+        "Bubble Tea",
+        "Fruit Tea",
+        "Milk Tea"
+      ],
+      "burgers": [
+        "Burgers",
+        "Hamburgers"
+      ],
+      "burritos": [
+        "Burritos",
+        "Nori Burritos"
+      ],
+      "cafe": [
+        "Cafe",
+        "Cafes"
+      ],
+      "cakes": [
+        "Cakes",
+        "Cupcakes"
+      ],
+      "caribbean": [
+        "Caribbean",
+        "Haitian",
+        "Puerto Rican",
+        "Roti"
+      ],
+      "cheesesteaks": [
+        "Cheesesteaks"
+      ],
+      "chicken": [
+        "Chicken",
+        "Spicy Chicken"
+      ],
+      "chicken tenders": [
+        "Chicken Tenders"
+      ],
+      "chinese": [
+        "Cantonese",
+        "Chinese",
+        "Dim Sum",
+        "Orange Chicken",
+        "Shanghainese",
+        "Szechuan"
+      ],
+      "coffee": [
+        "Coffee",
+        "Coffee & Tea",
+        "Coffee Shop",
+        "Espresso",
+        "Ice Coffee"
+      ],
+      "comfort food": [
+        "Comfort Food"
+      ],
+      "cookies": [
+        "Cookies"
+      ],
+      "cuban": [
+        "Cuban"
+      ],
+      "curry": [
+        "Curry"
+      ],
+      "deli": [
+        "Deli",
+        "Delis"
+      ],
+      "dessert": [
+        "Candy",
+        "Chocolates",
+        "Chocolatiers & Shops",
+        "Churros",
+        "Dessert",
+        "Desserts",
+        "French Macarons",
+        "Sweets",
+        "brownies"
+      ],
+      "diner": [
+        "Diner",
+        "Diners"
+      ],
+      "dominican": [
+        "Dominican"
+      ],
+      "donuts": [
+        "Donut Shop",
+        "Donuts"
+      ],
+      "ethiopian": [
+        "Ethiopian"
+      ],
+      "european": [
+        "Belgian",
+        "British",
+        "German",
+        "Irish",
+        "Modern European",
+        "Portuguese",
+        "Ukrainian"
+      ],
+      "falafel": [
+        "Falafel"
+      ],
+      "fast food": [
+        "Fast Food"
+      ],
+      "french": [
+        "French"
+      ],
+      "fried chicken": [
+        "Fried Chicken",
+        "Fried Chicken Sandwich"
+      ],
+      "greek": [
+        "Greek"
+      ],
+      "gyro": [
+        "Gyro"
+      ],
+      "halal": [
+        "Halal"
+      ],
+      "hawaiian": [
+        "Hawaiian"
+      ],
+      "healthy": [
+        "Healthy"
+      ],
+      "himalayan/nepalese": [
+        "Himalayan/Nepalese"
+      ],
+      "hot dogs": [
+        "Hot Dogs"
+      ],
+      "ice cream": [
+        "Frozen Yogurt",
+        "Ice Cream",
+        "Ice Cream Store"
+      ],
+      "indian": [
+        "Biryani",
+        "Chicken Tikka Masala",
+        "Indian",
+        "Indian Cuisine",
+        "Indian Curry",
+        "Naan",
+        "South Indian",
+        "Tandoori",
+        "Tikka",
+        "samosa"
+      ],
+      "italian": [
+        "Bolognese",
+        "Italian",
+        "Italian Restaurant",
+        "Meatballs",
+        "Spaghetti",
+        "italienisches Restaurant"
+      ],
+      "jamaican": [
+        "Jamaican"
+      ],
+      "japanese": [
+        "Gyoza",
+        "Japanese",
+        "Japanese BBQ",
+        "Tempura",
+        "Teriyaki",
+        "japanese food"
+      ],
+      "korean": [
+        "Bibimpap",
+        "Korean",
+        "Korean BBQ",
+        "Korean Fried Chicken"
+      ],
+      "latin american": [
+        "Argentine",
+        "Colombian",
+        "Guatemalan",
+        "Hispanic",
+        "Hondurenos",
+        "Latin American",
+        "Salvadorian",
+        "Spanish",
+        "latin"
+      ],
+      "lebanese": [
+        "Lebanese",
+        "Lebanese Comfort Food"
+      ],
+      "mediterranean": [
+        "Mediterranean",
+        "Mediterranean Grill"
+      ],
+      "mexican": [
+        "Authentic Mexican",
+        "Chile Relleno",
+        "Elote",
+        "Enchiladas",
+        "Fajitas",
+        "Mexican",
+        "Mexican Food",
+        "Mole",
+        "Nachos",
+        "Tortas"
+      ],
+      "middle eastern": [
+        "Armenian",
+        "Egyptian",
+        "Israeli cuisine",
+        "Middle East",
+        "Middle Eastern",
+        "Persian",
+        "Turkish"
+      ],
+      "noodles": [
+        "Noodles",
+        "Udon"
+      ],
+      "peruvian": [
+        "Peruvian"
+      ],
+      "pizza": [
+        "Calzones",
+        "Deep Dish Pizza",
+        "Pizza",
+        "Pizzeria",
+        "Wood Fire Pizza"
+      ],
+      "quesadillas": [
+        "Quesadillas"
+      ],
+      "ramen": [
+        "Ramen",
+        "Ramen Noodles"
+      ],
+      "salads": [
+        "Salad",
+        "Salads"
+      ],
+      "sandwiches": [
+        "Heroes",
+        "Hot Subs",
+        "Melts",
+        "Panini",
+        "Salads & Sandwiches",
+        "Sandwich",
+        "Sandwiches"
+      ],
+      "seafood": [
+        "Ceviche",
+        "Crab",
+        "Fish",
+        "Fish & Chips",
+        "Lobster Rolls",
+        "Seafood",
+        "Seafood Restaurant"
+      ],
+      "shawarma": [
+        "Shawarma"
+      ],
+      "smoothies": [
+        "Acai Bowls",
+        "Healthy Smoothies",
+        "Juice & Smoothie",
+        "Juice Bar",
+        "Juice Bars & Smoothies",
+        "Smoothies"
+      ],
+      "soup": [
+        "Soup"
+      ],
+      "southern": [
+        "Soul Food",
+        "Southern"
+      ],
+      "steak": [
+        "Steak",
+        "Steakhouse",
+        "Steakhouses"
+      ],
+      "sushi": [
+        "Nigiri",
+        "Rolls",
+        "Sushi",
+        "Sushi Bar"
+      ],
+      "tacos": [
+        "Tacos",
+        "street tacos"
+      ],
+      "tapas": [
+        "Tapas Bar",
+        "Tapas/Small Plates"
+      ],
+      "tex-mex": [
+        "Tex-Mex"
+      ],
+      "thai": [
+        "Pad Thai",
+        "Thai"
+      ],
+      "vegan": [
+        "Plant Based",
+        "Vegan",
+        "Vegan Friendly"
+      ],
+      "vegetarian": [
+        "Vegetarian",
+        "Vegetarian Friendly"
+      ],
+      "venezuelan": [
+        "Venezuelan"
+      ],
+      "vietnamese": [
+        "Pho",
+        "Vietnamese"
+      ],
+      "wings": [
+        "Boneless Wings",
+        "Chicken Wings",
+        "Wings"
+      ],
+      "wraps": [
+        "Wraps"
+      ]
+    },
+    "labels_dropped": {
+      "a price mark": [
+        "$",
+        "$$",
+        "$$$",
+        "$$$$"
+      ],
+      "a way to order or a service": [
+        "Catering",
+        "Pickup",
+        "Takeout"
+      ],
+      "a meal or a time": [
+        "Dinner",
+        "Dinners",
+        "Family Meals",
+        "Lunch",
+        "Opens daily"
+      ],
+      "a kind of place, not a kind of food": [
+        "Bar",
+        "Bar and Grill",
+        "Casual Dining",
+        "Cocktail Bar",
+        "Dive Bars",
+        "Fast Casual",
+        "Fine Dining",
+        "Food Truck",
+        "Gastropubs",
+        "Lounges",
+        "Pubs",
+        "Street Food"
+      ],
+      "a shop or drinks, not a kind of food": [
+        "Alcohol",
+        "Beer",
+        "Cold Beers",
+        "Convenience",
+        "Grocery",
+        "Lemonade",
+        "Tea Bar",
+        "Wine",
+        "Wine & Spirits",
+        "pets"
+      ],
+      "says nothing about the kind of food": [
+        "Appetizers",
+        "Birthday",
+        "Black Owned",
+        "DINEOUT-New",
+        "Farm to Table",
+        "Gourmet",
+        "KWB",
+        "Organic",
+        "Small Plates",
+        "Spicy",
+        "chips",
+        "meat"
+      ],
+      "a claim about ingredients: the App holds allergens dish by dish": [
+        "Gluten Free",
+        "Gluten-Free"
+      ],
+      "fewer than five restaurants and no value close to it": [
+        "Afghan",
+        "Bento Box",
+        "Chicken Rice",
+        "Creperies",
+        "Dumplings",
+        "Egg Rolls",
+        "Empanadas",
+        "Fried Rice",
+        "Fries",
+        "Hibachi",
+        "Hot Pot",
+        "Hummus",
+        "Kebabs",
+        "Kosher",
+        "Lamb",
+        "Lamb Chops",
+        "Milk Shakes",
+        "Pancakes",
+        "Pita",
+        "Popcorn",
+        "Ribs",
+        "Rice",
+        "Roast Beef",
+        "Sausage",
+        "Snacks",
+        "Stew",
+        "Stir Fry",
+        "Teppanyaki",
+        "Tortilla",
+        "Waffles"
+      ],
+      "two meanings on the cards (pizza and fruit pie)": [
+        "Pie"
+      ]
+    }
+  },
+  "more_of_new_york": {
+    "search_cards": 350,
+    "stores": 252,
+    "of_the_six": 6,
+    "listed_already": 17,
+    "removed_by_the_first_condition_not_met": [
+      {
+        "condition": "the archive holds no page of 2026 of the store",
+        "stores": 90
+      },
+      {
+        "condition": "no rating with a count",
+        "stores": 34
+      },
+      {
+        "condition": "a name in another script or with picture characters",
+        "stores": 13
+      },
+      {
+        "condition": "fewer than four dishes with a price",
+        "stores": 8
+      },
+      {
+        "condition": "a shop that DoorDash itself marks as retail",
+        "stores": 8
+      },
+      {
+        "condition": "no label that names a kind of food",
+        "stores": 6
+      },
+      {
+        "condition": "no delivery minutes",
+        "stores": 1
+      }
+    ],
+    "added": {
+      "dishes_from_the_card": 42,
+      "dishes_from_the_store_page": 27,
+      "known_from_the_store_page_alone": 23
+    },
+    "index": {
+      "new_york_stores": 1904,
+      "words": [
+        {
+          "word": "thai",
+          "stores": 16
+        },
+        {
+          "word": "vegan|bowl|ramen|fusion",
+          "stores": 16
+        }
+      ],
+      "pages_read": 32,
+      "removed_by_the_first_condition_not_met": [
+        {
+          "condition": "a name in another script or with picture characters",
+          "stores": 6
+        },
+        {
+          "condition": "no rating with a count",
+          "stores": 2
+        },
+        {
+          "condition": "fewer than four dishes with a price",
+          "stores": 1
+        }
+      ]
+    },
+    "minutes_where_the_page_prints_none": 36,
+    "numbers_unused": [
+      "r-2155",
+      "r-2163",
+      "r-2164",
+      "r-2165",
+      "r-2170",
+      "r-2175",
+      "r-2176",
+      "r-2178",
+      "r-2180",
+      "r-2183",
+      "r-2184",
+      "r-2186",
+      "r-2187",
+      "r-2188",
+      "r-2189",
+      "r-2191",
+      "r-2201",
+      "r-2202",
+      "r-2208",
+      "r-2209",
+      "r-2211",
+      "r-2212",
+      "r-2213",
+      "r-2214",
+      "r-2215",
+      "r-2216",
+      "r-2217",
+      "r-2219",
+      "r-2220",
+      "r-2221",
+      "r-2222",
+      "r-2224",
+      "r-2225",
+      "r-2226",
+      "r-2227",
+      "r-2229",
+      "r-2230",
+      "r-2232",
+      "r-2233",
+      "r-2234",
+      "r-2235",
+      "r-2236",
+      "r-2237",
+      "r-2238",
+      "r-2277"
+    ]
+  },
+  "search_prices": {
+    "dishes_on_the_cards": 696,
+    "end_in_0_5_or_9_percent": 92,
+    "the_six": {
+      "dishes_on_the_cards": 45,
+      "with_a_price_on_the_page": 40,
+      "equal": 39
+    },
+    "the_new_restaurants": {
+      "restaurants": 42,
+      "dishes_on_the_cards": 225,
+      "with_a_price_on_the_page": 184,
+      "equal": 141,
+      "card_higher": 25,
+      "card_lower": 18,
+      "pages_from": "2026-02-02T07:16:48Z",
+      "pages_to": "2026-12-04T05:38:49Z"
+    },
+    "first_lists_of_store_pages": {
+      "pages": 92,
+      "dishes": 1087,
+      "same_price_in_the_menu_below": 1087,
+      "another_price_in_the_menu_below": 0,
+      "not_in_the_menu_below": 0
+    }
+  },
+  "card_prices": {
+    "public_sentence": "The four dishes of a restaurant from a list page carry the price that this page prints beside them. The restaurant's own page can print another one: on 165 dishes of 43 restaurants with both pages, 52% were within 5% and 27% more than 10% apart.",
+    "dishes_drawn_with_this_price": 16290,
+    "dishes_on_all_cards": 16290,
+    "restaurants_at_most_a_day_apart": 36,
+    "days_apart_at_most": 26.127,
+    "all": {
+      "dishes": 165,
+      "restaurants": 43,
+      "least": 0.5035,
+      "tenth": 0.9117,
+      "median": 1.0069,
+      "ninetieth": 1.2355,
+      "most": 1.5925,
+      "equal_percent": 6.1,
+      "within_5_percent": 52.1,
+      "within_10_percent": 73.3,
+      "card_lower_percent": 37.6,
+      "card_higher_percent": 56.4
+    },
+    "the_page_asks_for_a_choice": {
+      "dishes": 131,
+      "restaurants": 40,
+      "least": 0.8043,
+      "tenth": 0.9388,
+      "median": 1.0334,
+      "ninetieth": 1.2709,
+      "most": 1.5925,
+      "equal_percent": 3.8,
+      "within_5_percent": 50.4,
+      "within_10_percent": 73.3,
+      "card_lower_percent": 27.5,
+      "card_higher_percent": 68.7
+    },
+    "no_choice": {
+      "dishes": 34,
+      "restaurants": 20,
+      "least": 0.5035,
+      "tenth": 0.7588,
+      "median": 0.9608,
+      "ninetieth": 1,
+      "most": 1.0146,
+      "equal_percent": 14.7,
+      "within_5_percent": 58.8,
+      "within_10_percent": 73.5,
+      "card_lower_percent": 76.5,
+      "card_higher_percent": 8.8
+    },
+    "more_than_10_percent_apart": {
+      "dishes": 44,
+      "of": 165,
+      "percent": 26.7,
+      "restaurants": 22,
+      "card_lower": 14,
+      "card_higher": 30,
+      "card_higher_and_needs_a_choice": 30
+    }
+  },
+  "whole_menu": {
+    "pages": 43,
+    "mean_bytes": 14167,
+    "mean_dishes": 117.3,
+    "form": "id, restaurant_id, name, section, price_cents; compact JSON"
+  },
+  "product_counts": [
+    {"search":"Thai","filters":[],"printed":"1799 results","count":1799,"stores_on_its_first_page":50,"of_them_with_the_word_on_the_card":3,"address":"https://www.doordash.com/search/store/Thai","seen_at":"2026-12-09T03:45:37.291Z","seen_on":"a saved search page, source src-dd-searches-2026-12-08"},
+    {"search":"Noodles","filters":[],"printed":"1671 results","count":1671,"stores_on_its_first_page":50,"of_them_with_the_word_on_the_card":2,"address":"https://www.doordash.com/search/store/Noodles","seen_at":"2026-12-09T03:46:27.773Z","seen_on":"a saved search page, source src-dd-searches-2026-12-08"},
+    {"search":"Mediterranean","filters":[],"printed":"1925 results","count":1925,"stores_on_its_first_page":50,"of_them_with_the_word_on_the_card":12,"address":"https://www.doordash.com/search/store/Mediterranean","seen_at":"2026-12-09T03:47:04.368Z","seen_on":"a saved search page, source src-dd-searches-2026-12-08"},
+    {"search":"Mexican","filters":[],"printed":"2080 results","count":2080,"stores_on_its_first_page":50,"of_them_with_the_word_on_the_card":38,"address":"https://www.doordash.com/search/store/Mexican","seen_at":"2026-12-09T03:47:44.642Z","seen_on":"a saved search page, source src-dd-searches-2026-12-08"},
+    {"search":"Bakery","filters":[],"printed":"1525 results","count":1525,"stores_on_its_first_page":50,"of_them_with_the_word_on_the_card":16,"address":"https://www.doordash.com/search/store/Bakery","seen_at":"2026-12-09T03:48:14.218Z","seen_on":"a saved search page, source src-dd-searches-2026-12-08"},
+    {"search":"Indian","filters":[],"printed":"681 results","count":681,"stores_on_its_first_page":50,"of_them_with_the_word_on_the_card":21,"address":"https://www.doordash.com/search/store/Indian","seen_at":"2026-12-09T03:48:57.274Z","seen_on":"a saved search page, source src-dd-searches-2026-12-08"},
+    {"search":"Pizza","filters":["Over 4.5"],"printed":"44 results","count":44,"address":"https://www.doordash.com/search/store/Pizza?filterQuery-star_rating=4.5","seen_at":"2026-11-30T12:31:59+00:00","seen_on":"the picture evidence/reference/doordash/03-list-rating-filter-desktop.jpg"},
+    {"search":"Pizza","filters":["Over 4.5"],"printed":"52 results","count":52,"address":"https://www.doordash.com/search/store/Pizza?filterQuery-star_rating=4.5","seen_at":"2026-11-30T19:44:59+00:00","seen_on":"the picture evidence/reference/doordash/10-rating-menu-desktop.jpg"},
+    {"search":"Pizza","filters":["Fastest"],"printed":"21 results","count":21,"address":"https://www.doordash.com/search/store/Pizza?filterQuery-eta=true","seen_at":"2026-11-30T19:46:05+00:00","seen_on":"the picture evidence/reference/doordash/12-fastest-desktop-1.jpg"},
+    {"search":"Pizza","filters":["Fastest"],"printed":"14 results","count":14,"address":"https://www.doordash.com/search/store/Pizza?filterQuery-eta=true","seen_at":"2026-11-30T20:09:16+00:00","seen_on":"the picture evidence/reference/doordash/12-fastest-phone-1.jpg"}
+  ],
+  "list_pages_that_print_a_number_of_results": 0,
+  "collected": [
+    {"kind":"restaurant","source_id":"src-dd-searches-2026-12-08","records":336,"by_month":{"2026-12":252,"no date":84}},
+    {"kind":"restaurant","source_id":"src-dd-lists-2026","records":3832,"by_month":{"2026-10":1768,"2026-11":1278,"2026-12":786}},
+    {"kind":"restaurant","source_id":"src-dd-stores-2026","records":156,"by_month":{"2026-01":8,"2026-02":11,"2026-03":11,"2026-04":10,"2026-05":4,"2026-06":30,"2026-07":15,"2026-08":1,"2026-09":6,"2026-10":53,"2026-11":3,"2026-12":4}},
+    {"kind":"dish","source_id":"dataset/menus.json","records":4465,"by_month":{"2025-05":88,"2025-07":285,"2025-10":1249,"2025-11":80,"2025-12":575,"2026-02":590,"2026-03":280,"2026-04":285,"2026-06":76,"2026-12":957}},
+    {"kind":"dish","source_id":"src-dd-searches-2026-12-08","records":707,"by_month":{"2026-12":707}},
+    {"kind":"dish","source_id":"src-dd-lists-2026","records":13305,"by_month":{"2026-10":6261,"2026-11":4240,"2026-12":2804}},
+    {"kind":"dish","source_id":"src-dd-stores-2026","records":14787,"by_month":{"2026-01":658,"2026-02":1070,"2026-03":982,"2026-04":988,"2026-05":675,"2026-06":2026,"2026-07":1078,"2026-08":45,"2026-09":823,"2026-10":5757,"2026-11":360,"2026-12":325}},
+    {"kind":"menu_section","source_id":"dataset/menus.json","records":497,"by_month":{"2025-05":20,"2025-07":35,"2025-10":126,"2025-11":14,"2025-12":57,"2026-02":54,"2026-03":17,"2026-04":39,"2026-06":15,"2026-12":120}},
+    {"kind":"menu_section","source_id":"src-dd-stores-2026","records":1902,"by_month":{"2026-01":89,"2026-02":139,"2026-03":111,"2026-04":134,"2026-05":53,"2026-06":292,"2026-07":167,"2026-08":8,"2026-09":108,"2026-10":703,"2026-11":46,"2026-12":52}},
+    {"kind":"opening_hours","source_id":"dataset/menus.json","records":168,"by_month":{"2025-05":7,"2025-07":7,"2025-10":49,"2025-11":7,"2025-12":14,"2026-02":21,"2026-03":7,"2026-04":7,"2026-06":7,"2026-12":42}},
+    {"kind":"opening_hours","source_id":"src-dd-stores-2026","records":1092,"by_month":{"2026-01":56,"2026-02":77,"2026-03":77,"2026-04":70,"2026-05":28,"2026-06":210,"2026-07":105,"2026-08":7,"2026-09":42,"2026-10":371,"2026-11":21,"2026-12":28}},
+    {"kind":"store_rating","source_id":"dataset/menus.json","records":24,"by_month":{"2025-05":1,"2025-07":1,"2025-10":7,"2025-11":1,"2025-12":2,"2026-02":3,"2026-03":1,"2026-04":1,"2026-06":1,"2026-12":6}},
+    {"kind":"store_rating","source_id":"src-dd-stores-2026","records":151,"by_month":{"2026-01":8,"2026-02":11,"2026-03":11,"2026-04":10,"2026-05":4,"2026-06":27,"2026-07":14,"2026-08":1,"2026-09":6,"2026-10":53,"2026-11":2,"2026-12":4}},
+    {"kind":"service_fee_rate","source_id":"dataset/menus.json","records":23,"by_month":{"2025-05":1,"2025-07":1,"2025-10":7,"2025-11":1,"2025-12":1,"2026-02":3,"2026-03":1,"2026-04":1,"2026-06":1,"2026-12":6}},
+    {"kind":"service_fee_rate","source_id":"src-dd-stores-2026","records":156,"by_month":{"2026-01":8,"2026-02":11,"2026-03":11,"2026-04":10,"2026-05":4,"2026-06":30,"2026-07":15,"2026-08":1,"2026-09":6,"2026-10":53,"2026-11":3,"2026-12":4}},
+    {"kind":"delivery_fee","source_id":"dataset/menus.json","records":24,"by_month":{"2025-05":1,"2025-07":1,"2025-10":7,"2025-11":1,"2025-12":2,"2026-02":3,"2026-03":1,"2026-04":1,"2026-06":1,"2026-12":6}},
+    {"kind":"delivery_fee","source_id":"src-dd-stores-2026","records":156,"by_month":{"2026-01":8,"2026-02":11,"2026-03":11,"2026-04":10,"2026-05":4,"2026-06":30,"2026-07":15,"2026-08":1,"2026-09":6,"2026-10":53,"2026-11":3,"2026-12":4}},
+    {"kind":"tax_rate","source_id":"src-tax-2026","records":21,"by_month":{"no date":21}}
+  ],
+  "store_pages": [
+    {"id":"st-1","store_id":"2363","name":"Pork Store Cafe","city":"San Francisco","archive_address":"https://web.archive.org/web/20261004160123id_/https://www.doordash.com/store/pork-store-cafe-san-francisco-2363/","page_of":"2026-10-04T16:01:23Z","collected_at":"2026-12-24T13:40:18Z","sha256":"658f58c5dd4c79c83e2410022b33b9827333babbc006d4b550d2b78b5f8df4c0","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-2","store_id":"2749","name":"The Cheesecake Factory","city":"Chicago","archive_address":"https://web.archive.org/web/20261006214003id_/https://www.doordash.com/store/the-cheesecake-factory-chicago-2749/","page_of":"2026-10-06T21:40:03Z","collected_at":"2026-12-24T13:40:30Z","sha256":"1b4aee8b363213893924f4c71a025cbd6a161ff9f7dd5f686cc2d06136211ef2","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-3","store_id":"15695","name":"Central Kitchen","city":"Los Angeles","archive_address":"https://web.archive.org/web/20261022185203id_/https://www.doordash.com/store/central-kitchen-los-angeles-15695/","page_of":"2026-10-22T18:52:03Z","collected_at":"2026-12-24T13:40:45Z","sha256":"2d4f23ebe1f664e77e93d52db969944cdc9ece538fe272a85585ccf50644a037","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-4","store_id":"64768","name":"Awash Ethiopian Restaurant","city":"New York","archive_address":"https://web.archive.org/web/20261006205916id_/https://www.doordash.com/store/awash-ethiopian-restaurant-new-york-64768/","page_of":"2026-10-06T20:59:16Z","collected_at":"2026-12-24T13:40:59Z","sha256":"d6e1791928996854b8ececed45dca6fb4f422b9d5c3b6b090aab9ef8b3a318f9","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-5","store_id":"66126","name":"The Cheesecake Factory","city":"Austin","archive_address":"https://web.archive.org/web/20261006185746id_/https://www.doordash.com/store/the-cheesecake-factory-austin-66126/","page_of":"2026-10-06T18:57:46Z","collected_at":"2026-12-24T13:41:11Z","sha256":"f1c57bb208b185bdf8cd3a9a52846df96e88085f238b908aa4a658fd22431230","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-6","store_id":"79270","name":"Pollo Tropical","city":"Miami","archive_address":"https://web.archive.org/web/20261006033245id_/https://www.doordash.com/store/pollo-tropical-miami-79270/","page_of":"2026-10-06T03:32:45Z","collected_at":"2026-12-24T13:41:23Z","sha256":"b8441e1a3e1348286dd8352df397f3743cf0c260b99ad0b77ef225b30232ded1","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-7","store_id":"100352","name":"Dino's Burgers","city":"Los Angeles","archive_address":"https://web.archive.org/web/20261022185215id_/https://www.doordash.com/store/dinos-burgers-los-angeles-100352/","page_of":"2026-10-22T18:52:15Z","collected_at":"2026-12-24T13:41:36Z","sha256":"fa1dd30c0e3d0b4b6fa6fd27b0c7173ac8f91949ad0762e5a168d77b02ab6883","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-8","store_id":"136457","name":"Westville","city":"New York","archive_address":"https://web.archive.org/web/20261006205917id_/https://www.doordash.com/store/westville-new-york-136457/","page_of":"2026-10-06T20:59:17Z","collected_at":"2026-12-24T13:41:49Z","sha256":"a91e996284f38b2e109cdf76d64c3189d3cde02c6c1fafc2b5b464373d1fd569","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-9","store_id":"179585","name":"5 Rabanitos Restaurante and Taqueria","city":"Chicago","archive_address":"https://web.archive.org/web/20261006214002id_/https://www.doordash.com/store/5-rabanitos-restaurante-and-taqueria-chicago-179585/","page_of":"2026-10-06T21:40:02Z","collected_at":"2026-12-24T13:42:02Z","sha256":"7ef9750b97df3b73f316a1c5d895ac9a372148300e56499993401300561c96db","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-10","store_id":"213718","name":"Pakiza Restaurant","city":"Brooklyn","archive_address":"https://web.archive.org/web/20261006213958id_/https://www.doordash.com/store/pakiza-restaurant-brooklyn-213718/","page_of":"2026-10-06T21:39:58Z","collected_at":"2026-12-24T13:42:14Z","sha256":"6aaf188e558ddf72f97edf24a23659a4a2198b0f1db4778d1d11f42366cd4706","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-11","store_id":"214049","name":"Green Lake Express","city":"Brooklyn","archive_address":"https://web.archive.org/web/20261005234831id_/https://www.doordash.com/store/green-lake-express-brooklyn-214049/","page_of":"2026-10-05T23:48:31Z","collected_at":"2026-12-24T13:42:29Z","sha256":"2f8474de0ba75485a247db0a4ed37c29ae807db378f37b4dd4302906c68a7a92","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-12","store_id":"267894","name":"Santo Domingo Restaurant & Cafeteria","city":"Boston","archive_address":"https://web.archive.org/web/20261006232759id_/https://www.doordash.com/store/santo-domingo-restaurant-&-cafeteria-boston-267894/","page_of":"2026-10-06T23:27:59Z","collected_at":"2026-12-24T13:42:41Z","sha256":"fd1610aa5087b9db3b9c7670477b03db4f43d5e6e55f2b90d2fcdc533e1e627a","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-13","store_id":"447207","name":"Stone Korean Restaurant","city":"Seattle","archive_address":"https://web.archive.org/web/20261006033604id_/https://www.doordash.com/store/stone-korean-restaurant-seattle-447207/","page_of":"2026-10-06T03:36:04Z","collected_at":"2026-12-24T13:42:54Z","sha256":"6a935c198f5cb96562ab63c12df6323f56c42a476388a7558c2bcbcb96e1a217","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-14","store_id":"597520","name":"Yami Yami Japanese Restaurant","city":"Atlanta","archive_address":"https://web.archive.org/web/20261006205932id_/https://www.doordash.com/store/yami-yami-japanese-restaurant-atlanta-597520/","page_of":"2026-10-06T20:59:32Z","collected_at":"2026-12-24T13:43:10Z","sha256":"1209e6e5a883f17a8ea06d2544d3a50a9f0ce72604670d8190e7ee8e1db5b8fe","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-15","store_id":"635098","name":"Potbelly Sandwich Works","city":"Houston","archive_address":"https://web.archive.org/web/20261021154533id_/https://www.doordash.com/store/potbelly-sandwich-works-houston-635098/","page_of":"2026-10-21T15:45:33Z","collected_at":"2026-12-24T13:43:22Z","sha256":"3ad7a6de34c05fa34738761c66aae781881a67f8f1565b8c9875e26a9e542aaa","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-16","store_id":"704090","name":"Junior's Restaurant","city":"New York","archive_address":"https://web.archive.org/web/20261006205916id_/https://www.doordash.com/store/juniors-restaurant-new-york-704090/","page_of":"2026-10-06T20:59:16Z","collected_at":"2026-12-24T13:43:40Z","sha256":"be17208628d6c7dd2c7a5f5e03a242f1d61fadb2c251d710703249e290c0b230","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-17","store_id":"783654","name":"Lahori Kabab Restaurant","city":"New York","archive_address":"https://web.archive.org/web/20261006205919id_/https://www.doordash.com/store/lahori-kabab-restaurant-new-york-783654/","page_of":"2026-10-06T20:59:19Z","collected_at":"2026-12-24T13:45:02Z","sha256":"6543eb87a051a6814ad43d25f5a0b54147a3337f9298e7674049604eb8baaa80","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-18","store_id":"915051","name":"DIG INN","city":"Boston","archive_address":"https://web.archive.org/web/20261005220718id_/https://www.doordash.com/store/dig-inn-boston-915051/","page_of":"2026-10-05T22:07:18Z","collected_at":"2026-12-24T13:45:18Z","sha256":"d7261d6c5664af8293da162be2edae35c5de33af889068fa7ec6dd0fa0ec20d0","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-19","store_id":"980337","name":"Bo Bo Kitchen","city":"Brooklyn","archive_address":"https://web.archive.org/web/20261005234832id_/https://www.doordash.com/store/bo-bo-kitchen-brooklyn-980337/","page_of":"2026-10-05T23:48:32Z","collected_at":"2026-12-24T13:45:33Z","sha256":"9d9043bc8085b92332cff628ad2ba5f126d67af856d18858e656d8e371aef2e9","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-20","store_id":"1171110","name":"Trivoli Tavern","city":"Chicago","archive_address":"https://web.archive.org/web/20261006214002id_/https://www.doordash.com/store/trivoli-tavern-chicago-1171110/","page_of":"2026-10-06T21:40:02Z","collected_at":"2026-12-24T13:45:47Z","sha256":"6cd515fdef9396d23c929e435f53357c4386e03ec348c76da59ee56df6455009","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-21","store_id":"1213532","name":"99 Restaurants","city":"Boston","archive_address":"https://web.archive.org/web/20261005220712id_/https://www.doordash.com/store/99-restaurants-boston-1213532/","page_of":"2026-10-05T22:07:12Z","collected_at":"2026-12-24T13:45:58Z","sha256":"0bfaadddfe2442a4ceca411042d11cc1d0620e3969ab612b6ec78782227c7eac","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-22","store_id":"1263363","name":"Jimmy John's","city":"Houston","archive_address":"https://web.archive.org/web/20261021154532id_/https://www.doordash.com/store/jimmy-johns-houston-1263363/","page_of":"2026-10-21T15:45:32Z","collected_at":"2026-12-24T13:46:10Z","sha256":"507d011bbea9a748180efc8a93e666c3fa1dd0050cf2a4afbf8a0faa336f3609","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-23","store_id":"1351833","name":"Sweetgreen","city":"Austin","archive_address":"https://web.archive.org/web/20261006185746id_/https://www.doordash.com/store/sweetgreen-austin-1351833/","page_of":"2026-10-06T18:57:46Z","collected_at":"2026-12-24T13:46:21Z","sha256":"79ba9d886ade5ea059e5d5c8a542708e1d629500b178169a1f168462ef368c71","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-24","store_id":"1696099","name":"AlBacha Restaurant","city":"Seattle","archive_address":"https://web.archive.org/web/20261006033605id_/https://www.doordash.com/store/albacha-restaurant-seattle-1696099/","page_of":"2026-10-06T03:36:05Z","collected_at":"2026-12-24T13:46:36Z","sha256":"f8574a598076c8928474855e5a27a4ac97faab6a0499cb5ee2f5fc54c9433cc5","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-25","store_id":"1801899","name":"Sweetgreen","city":"Miami","archive_address":"https://web.archive.org/web/20261006033340id_/https://www.doordash.com/store/sweetgreen-miami-1801899/","page_of":"2026-10-06T03:33:40Z","collected_at":"2026-12-24T13:46:51Z","sha256":"ebc5316e44534f10d82d5152e4a030de25d66f9d45c859cfb1fcdbf90acdace1","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-26","store_id":"1842881","name":"Local Foods","city":"Austin","archive_address":"https://web.archive.org/web/20261006185745id_/https://www.doordash.com/store/local-foods-austin-1842881/","page_of":"2026-10-06T18:57:45Z","collected_at":"2026-12-24T13:47:02Z","sha256":"64c3279d70fa8ee281bea0707b5058d8b2e9273877dbdefdeb9f2ee80024e1db","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-27","store_id":"23025078","name":"Sweetgreen","city":"Chicago","archive_address":"https://web.archive.org/web/20261006214005id_/https://www.doordash.com/store/sweetgreen-chicago-23025078/","page_of":"2026-10-06T21:40:05Z","collected_at":"2026-12-24T13:47:13Z","sha256":"3da9b255786374443fad2c1be02099efc89ccdd2b55e6c61e9fca80e951c3098","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-28","store_id":"23281751","name":"Sourdough & Co.","city":"Houston","archive_address":"https://web.archive.org/web/20261021154545id_/https://www.doordash.com/store/sourdough-&-co-houston-23281751/","page_of":"2026-10-21T15:45:45Z","collected_at":"2026-12-24T13:47:28Z","sha256":"14640d90aadf6d8b515c80231c7faebcdc7834ab9aae4d05e9054ef939181cc7","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-29","store_id":"23826965","name":"Hattie B's Hot Chicken","city":"Atlanta","archive_address":"https://web.archive.org/web/20261006205934id_/https://www.doordash.com/store/hattie-bs-hot-chicken-atlanta-23826965/","page_of":"2026-10-06T20:59:34Z","collected_at":"2026-12-24T13:47:42Z","sha256":"41c2946c7ab1251a7ee715df69884172ed89dc87c497d7cfada91a93088dc8cc","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-30","store_id":"24339388","name":"Martha’s Restaurant","city":"San Francisco","archive_address":"https://web.archive.org/web/20261004160119id_/https://www.doordash.com/store/martha%E2%80%99s--restaurant-san-francisco-24339388/","page_of":"2026-10-04T16:01:19Z","collected_at":"2026-12-24T13:47:54Z","sha256":"6ff322ca02a891ce28229e184bf603b68ae8ac484ab624724465ea4fd3a5493e","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-31","store_id":"24670670","name":"SanJalisco Restaurant","city":"San Francisco","archive_address":"https://web.archive.org/web/20261004160120id_/https://www.doordash.com/store/sanjalisco-restaurant-san-francisco-24670670/","page_of":"2026-10-04T16:01:20Z","collected_at":"2026-12-24T13:48:05Z","sha256":"b14f5159c1cf12fbe943d94072dc043784f5e556135221b8064facc7f1a4eb91","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-32","store_id":"24710877","name":"Poppy + Rose","city":"Los Angeles","archive_address":"https://web.archive.org/web/20261022185203id_/https://www.doordash.com/store/poppy-+-rose-los-angeles-24710877/","page_of":"2026-10-22T18:52:03Z","collected_at":"2026-12-24T13:48:23Z","sha256":"2ffc4e154fe260de2d407744082d47d6b6702f3f4359a683fc0b5e03774b89f1","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-33","store_id":"25318476","name":"Hammy’s Smash Burgers","city":"Los Angeles","archive_address":"https://web.archive.org/web/20261022185203id_/https://www.doordash.com/store/hammy%E2%80%99s-smash-burgers-los-angeles-25318476/","page_of":"2026-10-22T18:52:03Z","collected_at":"2026-12-24T13:48:38Z","sha256":"157645c2db5474f052d81c35ef9bffc4bde4b5b15b2106509f4be4f20be733f6","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-34","store_id":"25522607","name":"Polvos Mexican Restaurant","city":"Austin","archive_address":"https://web.archive.org/web/20261006185744id_/https://www.doordash.com/store/polvos-mexican-restaurant-austin-25522607/","page_of":"2026-10-06T18:57:44Z","collected_at":"2026-12-24T13:48:52Z","sha256":"04aef2c7f44fdde0be0022d7e8eb105a6889732cbaaa01e379badfe6475d9c8b","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-35","store_id":"26016177","name":"Waverly Kitchen & Bar","city":"Boston","archive_address":"https://web.archive.org/web/20261005220714id_/https://www.doordash.com/store/waverly-kitchen-&-bar-boston-26016177/","page_of":"2026-10-05T22:07:14Z","collected_at":"2026-12-24T13:49:11Z","sha256":"baf42c635b6d27ce9475c79a6851893dcc2274e9d390d7d41491af1bee278af0","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-36","store_id":"27644302","name":"Best Wok No.1","city":"Brooklyn","archive_address":"https://web.archive.org/web/20261005234832id_/https://www.doordash.com/store/best-wok-no1-brooklyn-27644302/","page_of":"2026-10-05T23:48:32Z","collected_at":"2026-12-24T13:49:27Z","sha256":"acca7e3c6e62daa8c089bf25ba337891849c761f7d77229da0798340b0eb8b97","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-37","store_id":"27966734","name":"Cajun Boil","city":"Miami","archive_address":"https://web.archive.org/web/20261006033340id_/https://www.doordash.com/store/cajun-boil-miami-27966734/","page_of":"2026-10-06T03:33:40Z","collected_at":"2026-12-24T13:49:42Z","sha256":"73b1b8174c32d4e9f2f01959f513d7a8e49d1b91349f91bee825026cb0ee51d2","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-38","store_id":"28095584","name":"HoneyHole Sandwiches","city":"Seattle","archive_address":"https://web.archive.org/web/20261006033606id_/https://www.doordash.com/store/honeyhole-sandwiches-seattle-28095584/","page_of":"2026-10-06T03:36:06Z","collected_at":"2026-12-24T13:49:54Z","sha256":"6d2d44fdf707fc29cc9ea4691ac08efad132a74fd4a5f5de5da9e9f751ecf05b","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-39","store_id":"29927904","name":"Ted's Montana Grill","city":"Atlanta","archive_address":"https://web.archive.org/web/20261006205935id_/https://www.doordash.com/store/teds-montana-grill-atlanta-29927904/","page_of":"2026-10-06T20:59:35Z","collected_at":"2026-12-24T13:50:06Z","sha256":"12d34bd8832d1dc2365255398394ee72623799ab9215108cca269fe1467db2b2","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-40","store_id":"31028544","name":"Casa Tua Cucina","city":"Miami","archive_address":"https://web.archive.org/web/20261015210703id_/https://www.doordash.com/store/casa-tua-cucina-miami-31028544/","page_of":"2026-10-15T21:07:03Z","collected_at":"2026-12-24T13:50:26Z","sha256":"0f64ed07c12b94697b833cbd03c78ec0394c136cf0f887ae1c6536450187f4c2","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-41","store_id":"33073519","name":"Big Dave's Cheesesteaks","city":"Atlanta","archive_address":"https://web.archive.org/web/20261006205933id_/https://www.doordash.com/store/big-daves-cheesesteaks-atlanta-33073519/","page_of":"2026-10-06T20:59:33Z","collected_at":"2026-12-24T13:50:42Z","sha256":"a737e8b8fd85fef92ad980a68d694afc27ee2ee0996c2237b9c80150b5ad4bb3","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-42","store_id":"34329495","name":"Five Guys Burgers & Fries","city":"Seattle","archive_address":"https://web.archive.org/web/20261006033604id_/https://www.doordash.com/store/five-guys-burgers-&-fries-seattle-34329495/","page_of":"2026-10-06T03:36:04Z","collected_at":"2026-12-24T13:50:54Z","sha256":"81e004c04bc8b4f63f2b1f04181f0a9dcf73fff801e1bfa0c13eaa0fcc5afb44","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-43","store_id":"34819306","name":"Subway","city":"Houston","archive_address":"https://web.archive.org/web/20261021154533id_/https://www.doordash.com/store/subway-houston-34819306/","page_of":"2026-10-21T15:45:33Z","collected_at":"2026-12-24T13:51:06Z","sha256":"a4018f84c7eb906dbcbf319ad33f066eac8fd579b1ec53072f1db891f3821026","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-44","store_id":"38402033","name":"Heist Restaurant","city":"San Francisco","archive_address":"https://web.archive.org/web/20261004160120id_/https://www.doordash.com/store/heist-restaurant-san-francisco-38402033/","page_of":"2026-10-04T16:01:20Z","collected_at":"2026-12-24T13:51:19Z","sha256":"48857d41678c411ec62a897781d93a565cbc80a1eb55b5ce78f9f5235fadca60","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-45","store_id":"18209","name":"Panda Express","city":"San Francisco","archive_address":"https://web.archive.org/web/20261102010638id_/https://www.doordash.com/store/panda-express-san-francisco-18209/","page_of":"2026-11-02T01:06:38Z","collected_at":"2026-12-24T14:31:19Z","sha256":"3d5f5af0cf07e954508730bcfd59444e840cc9b4d7b20c352941d997c91828c1","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-46","store_id":"390885","name":"Boudin Bakery","city":"San Francisco","archive_address":"https://web.archive.org/web/20261004160128id_/https://www.doordash.com/store/boudin-bakery-san-francisco-390885/","page_of":"2026-10-04T16:01:28Z","collected_at":"2026-12-24T14:31:35Z","sha256":"f5e84e1083881bbaa807b95bc9b86c581d985d83aa921ac0505f7eb93b85e5cd","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-47","store_id":"871877","name":"Denny's","city":"Houston","archive_address":"https://web.archive.org/web/20261021154543id_/https://www.doordash.com/store/dennys-houston-871877/","page_of":"2026-10-21T15:45:43Z","collected_at":"2026-12-24T14:31:51Z","sha256":"6ff17b40380040e345533d8fc63b25d65170210f3c4e4bad4b23fd53361dd145","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-48","store_id":"2875402","name":"B and k Fish Mini Market","city":"Brooklyn","archive_address":"https://web.archive.org/web/20261112001714id_/https://www.doordash.com/store/b-and-k-fish-mini-market-brooklyn-2875402/","page_of":"2026-11-12T00:17:14Z","collected_at":"2026-12-24T14:32:02Z","sha256":"08656b53d49ba1ec47a29ed7724eade7b86afcc25f30ba765d02d6826812c61e","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-49","store_id":"27735880","name":"Maharaja Cuisine of India","city":"Seattle","archive_address":"https://web.archive.org/web/20261214190322id_/https://www.doordash.com/store/maharaja-cuisine-of-india-seattle-27735880/","page_of":"2026-12-14T19:03:22Z","collected_at":"2026-12-24T14:32:21Z","sha256":"88432424825b86e25739c6e879bfc6d3dbaa789d404d1c603eb2d4ce7ee70812","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-50","store_id":"34535131","name":"Sonoratown","city":"Los Angeles","archive_address":"https://web.archive.org/web/20261210234412id_/https://www.doordash.com/store/sonoratown-los-angeles-34535131/","page_of":"2026-12-10T23:44:12Z","collected_at":"2026-12-24T14:32:35Z","sha256":"0492e245193145a8b96bcf5f6fe1a6fce80dcfd11b2dc85fe0a6f70aa3c996c5","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-51","store_id":"34859314","name":"Torizaku","city":"New York","archive_address":"https://web.archive.org/web/20261017214457id_/https://www.doordash.com/store/torizaku-new-york-34859314/","page_of":"2026-10-17T21:44:57Z","collected_at":"2026-12-24T14:32:48Z","sha256":"cd1a9966ce36e888857cf786312ce3c8979ca848e860e419e9057bb2db25b15b","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-52","store_id":"1278150","name":"Thai Noodle House","city":"New York","archive_address":"https://web.archive.org/web/20260601154936id_/https://www.doordash.com/store/thai-noodle-house-new-york-1278150/","page_of":"2026-06-01T15:49:36Z","collected_at":"2026-12-24T19:32:47Z","sha256":"40b253b42d12f69f5e2f82ce23396b409bdd0d7817b89717b359e514ddbb950d","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-53","store_id":"675222","name":"Shanghai Mong","city":"New York","archive_address":"https://web.archive.org/web/20260222054411id_/https://www.doordash.com/store/shanghai-mong-new-york-675222/","page_of":"2026-02-22T05:44:11Z","collected_at":"2026-12-24T19:33:10Z","sha256":"61a0d2dffaa37627c96877c1050306f773331b32d8b130e4a005e39429721e65","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-54","store_id":"23607522","name":"Dim Sum Sam","city":"New York","archive_address":"https://web.archive.org/web/20261018020835id_/https://www.doordash.com/store/dim-sum-sam-new-york-23607522/","page_of":"2026-10-18T02:08:35Z","collected_at":"2026-12-24T19:33:23Z","sha256":"ee29774bf2368e4b187c79714c37fbe93cae197e9ab6592dde2ad14afd1a8f07","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-55","store_id":"42962503","name":"Chubby Bowls","city":"New York","archive_address":"https://web.archive.org/web/20260730224716id_/https://www.doordash.com/store/chubby-bowls-new-york-42962503/","page_of":"2026-07-30T22:47:16Z","collected_at":"2026-12-24T19:34:16Z","sha256":"aa1d29de053957a87fc4b46fec19091b8dc190b70d8b2f4ffa1b70d9cdd2e3a0","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-56","store_id":"34272979","name":"tenjou","city":"New York","archive_address":"https://web.archive.org/web/20260616024437id_/https://www.doordash.com/store/tenjou-new-york-34272979/","page_of":"2026-06-16T02:44:37Z","collected_at":"2026-12-24T19:35:02Z","sha256":"c3191a83eb1219ec8922a3bba74a0ff6ad1b9b0c523d11bd573b01ef2ff73425","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-57","store_id":"32212247","name":"King Wok","city":"New York","archive_address":"https://web.archive.org/web/20260523215247id_/https://www.doordash.com/store/king-wok-new-york-32212247/","page_of":"2026-05-23T21:52:47Z","collected_at":"2026-12-24T19:35:17Z","sha256":"89db8ae431b7abe8060687c57d3ab05df7ac3784aacbf152543bdd49c99c31bd","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-58","store_id":"1302696","name":"K-town Pocha","city":"New York","archive_address":"https://web.archive.org/web/20260616024450id_/https://www.doordash.com/store/k-town-pocha-new-york-1302696/","page_of":"2026-06-16T02:44:50Z","collected_at":"2026-12-24T19:35:32Z","sha256":"c94c185953bcf234d62800c44b57fe50270888228a0e7bcf49f9c94fc16524e8","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-59","store_id":"882114","name":"Taste From Everest","city":"New York","archive_address":"https://web.archive.org/web/20260425214706id_/https://www.doordash.com/store/taste-from-everest-new-york-882114/","page_of":"2026-04-25T21:47:06Z","collected_at":"2026-12-24T19:35:50Z","sha256":"4948c1e0c67cd17b9a5f5b4ba5b235c0fc39e2155b19ceb3642a0df53b30de14","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-60","store_id":"39591509","name":"Talkin Tacos","city":"New York","archive_address":"https://web.archive.org/web/20260601154946id_/https://www.doordash.com/store/talkin-tacos-new-york-39591509/","page_of":"2026-06-01T15:49:46Z","collected_at":"2026-12-24T19:36:04Z","sha256":"0d12f85000f8b40821e2e5ab5fbbd5f6b671b483eda936b6e3103fb95fe963f8","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-61","store_id":"941431","name":"The Halal Guys","city":"New York","archive_address":"https://web.archive.org/web/20260608160040id_/https://www.doordash.com/store/941431?src=yp","page_of":"2026-06-08T16:00:40Z","collected_at":"2026-12-24T19:36:40Z","sha256":"81c29fcf39c67e128ca5b05715539532c5a5440e18cea86145494066ab1ee599","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-62","store_id":"31029799","name":"Taco Vibes Mexican Grill","city":"New York","archive_address":"https://web.archive.org/web/20260311171934id_/https://www.doordash.com/store/taco-vibes-mexican-grill-new-york-31029799/","page_of":"2026-03-11T17:19:34Z","collected_at":"2026-12-24T19:37:42Z","sha256":"48d1da24ead6b11572bd100bc2858ccc8704a0d6c405353e1ed6c0ae790287fb","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-63","store_id":"31396265","name":"Super Burrito","city":"New York","archive_address":"https://web.archive.org/web/20260601154952id_/https://www.doordash.com/store/super-burrito-new-york-31396265/","page_of":"2026-06-01T15:49:52Z","collected_at":"2026-12-24T19:39:00Z","sha256":"04f493a5853d17346139e535b2e8eba9095094746b53a9b8a91b1ce37448d2d0","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-64","store_id":"34892457","name":"Maza Mexican Cuisine","city":"New York","archive_address":"https://web.archive.org/web/20260601154954id_/https://www.doordash.com/store/maza-mexican-cuisine-new-york-34892457/","page_of":"2026-06-01T15:49:54Z","collected_at":"2026-12-24T19:39:13Z","sha256":"1d3b04b926ab169e52ce4e6f6c725e765ea5990e8a80705d0e7dc480eb07a2e5","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-65","store_id":"33461841","name":"Taqueria By El Prieto NYC","city":"New York","archive_address":"https://web.archive.org/web/20260601154956id_/https://www.doordash.com/store/taqueria-by-el-prieto-nyc-new-york-33461841/","page_of":"2026-06-01T15:49:56Z","collected_at":"2026-12-24T19:39:31Z","sha256":"7cde0b6a82aa7103ab3181aa7c0067c529c0ead2e6612c0266cd68013279a838","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-66","store_id":"35059167","name":"maya","city":"New York","archive_address":"https://web.archive.org/web/20260716191502id_/https://www.doordash.com/store/maya-new-york-35059167/","page_of":"2026-07-16T19:15:02Z","collected_at":"2026-12-24T19:39:49Z","sha256":"a4b540109b4abccbd92e807a1143842a00d3c5c79edc792024b8e35cb1e08c27","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-67","store_id":"22337","name":"Kati Roll Company","city":"New York","archive_address":"https://web.archive.org/web/20260206122413id_/https://www.doordash.com/store/22337?src=yp","page_of":"2026-02-06T12:24:13Z","collected_at":"2026-12-24T19:43:53Z","sha256":"35b83511b0e68c6c88cdb8eed35333f1d7f1aecb5fd39a0cee56727f5fd10ef0","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-68","store_id":"50904","name":"Masala Times Greenwich Village","city":"New York","archive_address":"https://web.archive.org/web/20260202071648id_/https://www.doordash.com/store/50904?src=yp","page_of":"2026-02-02T07:16:48Z","collected_at":"2026-12-24T19:44:41Z","sha256":"9542b3d4952143fc8fda6a36474654238665196bd8c0d70f9a9b2d47cb108ba5","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-69","store_id":"1054652","name":"Mui","city":"New York","archive_address":"https://web.archive.org/web/20260616024450id_/https://www.doordash.com/store/mui-new-york-1054652/","page_of":"2026-06-16T02:44:50Z","collected_at":"2026-12-24T19:45:35Z","sha256":"d9128e147c3b5835d4f98609e6dedb5292c076f944cf9e9c64d9614507a7a210","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-70","store_id":"1483817","name":"Kyuramen (Union Square)","city":"New York","archive_address":"https://web.archive.org/web/20260222054415id_/https://www.doordash.com/store/kyuramen-union-square-new-york-1483817/","page_of":"2026-02-22T05:44:15Z","collected_at":"2026-12-24T19:45:50Z","sha256":"e3247ae35d66c8c99179365b8eb6475ee23010909c9e75032a210258e8d228c0","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-71","store_id":"41629671","name":"SILK NOODLE BAR","city":"New York","archive_address":"https://web.archive.org/web/20260730224718id_/https://www.doordash.com/store/silk-noodle-bar-new-york-41629671/","page_of":"2026-07-30T22:47:18Z","collected_at":"2026-12-24T19:46:06Z","sha256":"74bfa15ab52ba5c641f59977ca7645bccb4fd54814e146804a6d501628b07beb","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-72","store_id":"49627","name":"The Kunjip","city":"New York","archive_address":"https://web.archive.org/web/20260616024438id_/https://www.doordash.com/store/the-kunjip-new-york-49627/","page_of":"2026-06-16T02:44:38Z","collected_at":"2026-12-24T19:46:27Z","sha256":"de759f3df871552a49dfab019a43aaf24fd9ca2f5f0a17f544cf54c757b855e3","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-73","store_id":"1889184","name":"STEAMED","city":"New York","archive_address":"https://web.archive.org/web/20260222054411id_/https://www.doordash.com/store/steamed-new-york-1889184/","page_of":"2026-02-22T05:44:11Z","collected_at":"2026-12-24T19:47:01Z","sha256":"bc28647efbdc7e558b10d3d50d1333142065035e82f3edf77abad886150e8a49","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-74","store_id":"41471557","name":"Mexican Cantina Grill","city":"New York","archive_address":"https://web.archive.org/web/20260601154954id_/https://www.doordash.com/store/mexican-cantina-grill-new-york-41471557/","page_of":"2026-06-01T15:49:54Z","collected_at":"2026-12-24T19:48:20Z","sha256":"0587641c3660a282d26b86f784001d29dddc0ca4f27d3c13ffc48fa266a70ebe","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-75","store_id":"24872075","name":"Taquerita Mexican Street Tacos","city":"New York","archive_address":"https://web.archive.org/web/20260601154952id_/https://www.doordash.com/store/taquerita-mexican-street-tacos-new-york-24872075/","page_of":"2026-06-01T15:49:52Z","collected_at":"2026-12-24T19:48:30Z","sha256":"d10e114e164229de4f24daa337f262d5cc888dd653f48a0ab1e42ead8465f2e3","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-76","store_id":"1708640","name":"Kausa","city":"New York","archive_address":"https://web.archive.org/web/20260227172017id_/https://www.doordash.com/store/kausa-new-york-1708640/","page_of":"2026-02-27T17:20:17Z","collected_at":"2026-12-24T19:48:41Z","sha256":"f32f1993098b4bec29f42a6fb8f1f88ca08e3195d03c28e54cd5214161323e3c","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-77","store_id":"31264037","name":"Salt & Straw Craft Made Ice Cream","city":"New York","archive_address":"https://web.archive.org/web/20260730224653id_/https://www.doordash.com/store/salt-&-straw-craft-made-ice-cream-new-york-31264037/","page_of":"2026-07-30T22:46:53Z","collected_at":"2026-12-24T19:49:24Z","sha256":"a0d201156cfcbe24422369aa219ce4c359be3dc068cc1ecaf8613e963837ce18","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-78","store_id":"978430","name":"Mary's Bagel Bar","city":"New York","archive_address":"https://web.archive.org/web/20260518143358id_/https://www.doordash.com/store/marys-bagel-bar-new-york-978430/","page_of":"2026-05-18T14:33:58Z","collected_at":"2026-12-24T19:49:45Z","sha256":"0ab792a56863bfd7f1be8711d66b3fe2da2def30c8ce49e89cf45d9cc0819b02","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-79","store_id":"30524614","name":"Sammy's Halal Food","city":"New York","archive_address":"https://web.archive.org/web/20261018121428id_/https://www.doordash.com/store/sammys-halal-food-new-york-30524614/","page_of":"2026-10-18T12:14:28Z","collected_at":"2026-12-24T19:50:12Z","sha256":"a65c01e4956b2ca65a7944f240ad9278ce6efadf7f7879d2212c67b9c08c9915","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-80","store_id":"36317313","name":"Moonburger","city":"New York","archive_address":"https://web.archive.org/web/20260730224707id_/https://www.doordash.com/store/moonburger-new-york-36317313/","page_of":"2026-07-30T22:47:07Z","collected_at":"2026-12-24T19:50:37Z","sha256":"4a0902b159a305197a4da5fae45406d7ad2a00fbd6ae41a67209a8a0ac39486c","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-81","store_id":"24614298","name":"Phoshime","city":"New York","archive_address":"https://web.archive.org/web/20260306035528id_/https://www.doordash.com/store/phoshime-new-york-24614298/","page_of":"2026-03-06T03:55:28Z","collected_at":"2026-12-24T19:51:49Z","sha256":"2535d19ed5caf546c71e3f1245bd9ed739de94fb7be83771edfb15cfc64dba54","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-82","store_id":"1613865","name":"Planet Taco","city":"New York","archive_address":"https://web.archive.org/web/20260601154955id_/https://www.doordash.com/store/planet-taco-new-york-1613865/","page_of":"2026-06-01T15:49:55Z","collected_at":"2026-12-24T19:52:04Z","sha256":"c1f218cc961dd97b7b7535b02cf967f4159e555ef3b9fa74f4952268f545fa04","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-83","store_id":"964316","name":"Pocha 32","city":"New York","archive_address":"https://web.archive.org/web/20260616024456id_/https://www.doordash.com/store/pocha-32-new-york-964316/","page_of":"2026-06-16T02:44:56Z","collected_at":"2026-12-24T19:53:12Z","sha256":"4e903ff0643809d1902ef0d91a145109723b98b14484c07860ce84ba15695f96","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-84","store_id":"25052226","name":"Poblano Mexican Grill","city":"New York","archive_address":"https://web.archive.org/web/20260601154953id_/https://www.doordash.com/store/poblano-mexican-grill-new-york-25052226/","page_of":"2026-06-01T15:49:53Z","collected_at":"2026-12-24T19:53:36Z","sha256":"1194fd95c948f9be3a773ea0df81e5e164d45341de9e3beef219e014a3dae4a2","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-85","store_id":"25052201","name":"Lucky Mao","city":"New York","archive_address":"https://web.archive.org/web/20260730224723id_/https://www.doordash.com/store/lucky-mao-new-york-25052201/","page_of":"2026-07-30T22:47:23Z","collected_at":"2026-12-24T19:55:04Z","sha256":"43df55fe7858fb5c63d199b698799e0292e4e3db5fd5fbfa8e0c3405e8fd0254","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-86","store_id":"1856530","name":"La Birria De Res Tacos","city":"New York","archive_address":"https://web.archive.org/web/20260601154950id_/https://www.doordash.com/store/la-birria-de-res-tacos-new-york-1856530/","page_of":"2026-06-01T15:49:50Z","collected_at":"2026-12-24T19:55:20Z","sha256":"af0be4f87c66eb8d1c3792c97a732b70ae365553fe0108a2a20dafa3f839c1ee","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-87","store_id":"23810185","name":"Los Tacos Hermanos","city":"New York","archive_address":"https://web.archive.org/web/20260601154946id_/https://www.doordash.com/store/los-tacos-hermanos-new-york-23810185/","page_of":"2026-06-01T15:49:46Z","collected_at":"2026-12-24T19:55:34Z","sha256":"ededd8a52befd4b4fbddc19020f3e55af6f6a3fd482405417e72a7bbc88d8c32","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-88","store_id":"30915345","name":"Layers bakeshop","city":"New York","archive_address":"https://web.archive.org/web/20260608193423id_/https://www.doordash.com/store/layers-bakeshop-new-york-30915345/","page_of":"2026-06-08T19:34:23Z","collected_at":"2026-12-24T19:55:46Z","sha256":"845b4a345de3ee290e3897fcd626cc91d7c5bb3230e596f39e351aff26ac387d","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-89","store_id":"25105848","name":"Lex Grill & Juice Bar","city":"New York","archive_address":"https://web.archive.org/web/20260418100110id_/https://www.doordash.com/store/lex-grill-&amp;-juice-bar-new-york-25105848/","page_of":"2026-04-18T10:01:10Z","collected_at":"2026-12-24T19:56:18Z","sha256":"8d12e99938399e4f9d322f2e26b1059726f641b105b8f58694469ba79756011b","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-90","store_id":"28904","name":"Chirping Chicken","city":"New York","archive_address":"https://web.archive.org/web/20260926060547id_/https://www.doordash.com/store/chirping-chicken-new-york-28904/","page_of":"2026-09-26T06:05:47Z","collected_at":"2026-12-24T19:57:57Z","sha256":"98e6b0fc569fccf65771941e107b71768591f14dcf0a76e6907d50e4c8325027","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-91","store_id":"49843","name":"Chelsea Square Restaurant","city":"New York","archive_address":"https://web.archive.org/web/20260913204244id_/https://www.doordash.com/store/chelsea-square-restaurant-new-york-49843/","page_of":"2026-09-13T20:42:44Z","collected_at":"2026-12-24T19:58:34Z","sha256":"e9346cc2798557204d601376e798979dd1cac65521fa4e52c6a39c8cb30990eb","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-92","store_id":"1449401","name":"Coffee & Stuff","city":"New York","archive_address":"https://web.archive.org/web/20261018020829id_/https://www.doordash.com/store/coffee-&-stuff-new-york-1449401/","page_of":"2026-10-18T02:08:29Z","collected_at":"2026-12-24T19:58:56Z","sha256":"a874012f0ec98f00c67f756bc666638147fbf0bdf28f636d9b5203baff919ab0","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-93","store_id":"36764993","name":"Nimbu - Fresh Modern Indian","city":"New York","archive_address":"https://web.archive.org/web/20261018121428id_/https://www.doordash.com/store/nimbu---fresh-modern-indian-new-york-36764993/","page_of":"2026-10-18T12:14:28Z","collected_at":"2026-12-24T20:00:53Z","sha256":"6c3977f4f52c52ba24d7ff913721a44f7d38b3f10a3d68cd62e2d2a633ddc3ab","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-94","store_id":"25092042","name":"NY Bakery and Desserts","city":"New York","archive_address":"https://web.archive.org/web/20260310063139id_/https://www.doordash.com/store/ny-bakery-and-desserts-new-york-25092042/","page_of":"2026-03-10T06:31:39Z","collected_at":"2026-12-24T20:01:11Z","sha256":"ad23b4b2b66c9fb39c293f7f87840949324454314fa3344646bfdda7651dbe88","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-95","store_id":"30280174","name":"NY Pastry","city":"New York","archive_address":"https://web.archive.org/web/20260218070503id_/https://www.doordash.com/store/ny-pastry-new-york-30280174/","page_of":"2026-02-18T07:05:03Z","collected_at":"2026-12-24T20:01:26Z","sha256":"57e5e2bd62b70eb42e09ed9e07663a641b151800108644d3c3eae7eb9b4d8e25","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-96","store_id":"2860786","name":"I PHO YOU ( 14th Ave )","city":"New York","archive_address":"https://web.archive.org/web/20260616024456id_/https://www.doordash.com/store/i-pho-you--14th-ave--new-york-2860786/","page_of":"2026-06-16T02:44:56Z","collected_at":"2026-12-24T20:02:12Z","sha256":"1e30c5d30a26357c5cf76bb11826c90b7008bfb663d91c112d249a120ef576a9","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-97","store_id":"23141068","name":"Insomnia Cookies","city":"New York","archive_address":"https://web.archive.org/web/20260228001847id_/https://www.doordash.com/store/insomnia-cookies-new-york-23141068/?utm_campaign=gpa","page_of":"2026-02-28T00:18:47Z","collected_at":"2026-12-24T20:02:33Z","sha256":"06070441a8416ee24dffe87b050ca38d60739b3ea2c597c2fed0ed111550adb1","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-98","store_id":"28589","name":"Famous Sichuan","city":"New York","archive_address":"https://web.archive.org/web/20260523215254id_/https://www.doordash.com/store/famous-sichuan-new-york-28589/","page_of":"2026-05-23T21:52:54Z","collected_at":"2026-12-24T20:03:17Z","sha256":"f9c97f3754639e04546ebb1ea657d1a493b7268ad4688ee2440a278e5bb7747a","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-99","store_id":"2880480","name":"Flying Burrito","city":"New York","archive_address":"https://web.archive.org/web/20260601154951id_/https://www.doordash.com/store/flying-burrito-new-york-2880480/","page_of":"2026-06-01T15:49:51Z","collected_at":"2026-12-24T20:03:28Z","sha256":"94130767e46bd26092102012a797613265cfdc692ededaeef604f2566f72d4dc","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-100","store_id":"30630546","name":"fan szechuan","city":"New York","archive_address":"https://web.archive.org/web/20260227114623id_/https://www.doordash.com/store/30630546?src=yp","page_of":"2026-02-27T11:46:23Z","collected_at":"2026-12-24T20:03:56Z","sha256":"91c90cc83d755dbfaeac3c3c37dd2a35c05a468fabee8a2728635a1b1b9bfcaf","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-101","store_id":"24182051","name":"Empire Halal Platter","city":"New York","archive_address":"https://web.archive.org/web/20260306035528id_/https://www.doordash.com/store/empire-halal-platter-new-york-24182051/","page_of":"2026-03-06T03:55:28Z","collected_at":"2026-12-24T20:05:03Z","sha256":"d4098cea6836477deeb90245ae9b7aa938b961fd243624b65eed6ae119617e6f","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-102","store_id":"23058101","name":"Empanada Mama","city":"New York","archive_address":"https://web.archive.org/web/20260913204239id_/https://www.doordash.com/store/empanada-mama-new-york-23058101/","page_of":"2026-09-13T20:42:39Z","collected_at":"2026-12-24T20:05:25Z","sha256":"e47a10c4d56440134720dd175aa77a2276e8545667681d47c6dd67eef6e46cdc","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-103","store_id":"354148","name":"Excellent Dumpling House","city":"New York","archive_address":"https://web.archive.org/web/20260306035529id_/https://www.doordash.com/store/excellent-dumpling-house-new-york-354148/","page_of":"2026-03-06T03:55:29Z","collected_at":"2026-12-24T20:05:43Z","sha256":"2ad80e989667ea8470c72672a1accf2dd764963d5cf68a428ca46ab883a6bc84","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-104","store_id":"1638528","name":"Hearty & Healthy","city":"New York","archive_address":"https://web.archive.org/web/20260706020312id_/https://www.doordash.com/store/hearty-&-healthy-new-york-1638528/","page_of":"2026-07-06T02:03:12Z","collected_at":"2026-12-24T20:06:46Z","sha256":"88a8326f54b92ad87312fd46035fef3095805a8258be50117200736df29e36cb","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-105","store_id":"22957246","name":"Homemade Taqueria","city":"New York","archive_address":"https://web.archive.org/web/20260311171936id_/https://www.doordash.com/store/homemade-taqueria-new-york-22957246/","page_of":"2026-03-11T17:19:36Z","collected_at":"2026-12-24T20:07:01Z","sha256":"daa541afa91582ddbbbefe2a6aac422437a809161a0bcf83f796deb2d3e1fb14","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-106","store_id":"1652593","name":"Hibachi San","city":"New York","archive_address":"https://web.archive.org/web/20260616024438id_/https://www.doordash.com/store/hibachi-san-new-york-1652593/","page_of":"2026-06-16T02:44:38Z","collected_at":"2026-12-24T20:07:19Z","sha256":"0e13bc4a7d77a1f6002c07717923ae05d1842cd48729f46ee8394db2b3af8532","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-107","store_id":"999047","name":"Veselka","city":"New York","archive_address":"https://web.archive.org/web/20260206181809id_/https://www.doordash.com/store/999047?src=yp","page_of":"2026-02-06T18:18:09Z","collected_at":"2026-12-24T20:09:25Z","sha256":"fb0465b9984d6cbe12c89f830ada8368ddf4bb7b2564b3722af150385886e2ea","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-108","store_id":"49436","name":"Bonchon Korean Fried Chicken","city":"New York","archive_address":"https://web.archive.org/web/20260222054410id_/https://www.doordash.com/store/bonchon-korean-fried-chicken-new-york-49436/","page_of":"2026-02-22T05:44:10Z","collected_at":"2026-12-24T20:13:39Z","sha256":"27b9b69b73a48b836fd7ddb461a88eb8220e703a4f5e39308698b43865ceab5c","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-109","store_id":"1895199","name":"Guacamole House","city":"New York","archive_address":"https://web.archive.org/web/20260311171933id_/https://www.doordash.com/store/guacamole-house-new-york-1895199/","page_of":"2026-03-11T17:19:33Z","collected_at":"2026-12-24T20:25:08Z","sha256":"e720b19031d6a021a666896d1ac0162682d587cafef986412fddb43fd1cb4c68","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-110","store_id":"23362","name":"Gammeeok","city":"New York","archive_address":"https://web.archive.org/web/20260310063139id_/https://www.doordash.com/store/gammeeok-new-york-23362/","page_of":"2026-03-10T06:31:39Z","collected_at":"2026-12-24T20:25:43Z","sha256":"69040175ed06cc020702ac917922aaf28ef5ca957fb976848c0c623665ba58e1","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-111","store_id":"2865949","name":"Gelateria Gentile","city":"New York","archive_address":"https://web.archive.org/web/20260730224441id_/https://www.doordash.com/store/gelateria-gentile-new-york-2865949/","page_of":"2026-07-30T22:44:41Z","collected_at":"2026-12-24T20:26:03Z","sha256":"df698eb1f4881b1b5cb5ab7de9c42a95bbd3a868ffdd0882dc1476fe42c8139f","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-112","store_id":"49540","name":"Balade","city":"New York","archive_address":"https://web.archive.org/web/20260608160037id_/https://www.doordash.com/store/49540?src=yp","page_of":"2026-06-08T16:00:37Z","collected_at":"2026-12-24T20:28:47Z","sha256":"f707841ea43edf9025f75353f672b342aa23cc89b62f4ad64e89bfcdab660fd1","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-113","store_id":"974222","name":"Bao Works: Crafted Buns","city":"New York","archive_address":"https://web.archive.org/web/20260616024444id_/https://www.doordash.com/store/bao-works:-crafted-buns-new-york-974222/","page_of":"2026-06-16T02:44:44Z","collected_at":"2026-12-24T20:28:59Z","sha256":"07308fe6b8246a07b3d5b741167f59b5ba1736de0f277c1efac945bf03f30514","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-114","store_id":"221273","name":"Barrow Street Ale House","city":"New York","archive_address":"https://web.archive.org/web/20260706020316id_/https://www.doordash.com/store/barrow-street-ale-house-new-york-221273/","page_of":"2026-07-06T02:03:16Z","collected_at":"2026-12-24T20:29:18Z","sha256":"4a92881136be0d145966a87e144c378007e9fa6ea32142aa96c1579582aa7287","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-115","store_id":"47866070","name":"Rosetta Pizza Restaurant","city":"New York","archive_address":"https://web.archive.org/web/20261114052657id_/https://www.doordash.com/store/rosetta-pizza-restaurant-new-york-47866070/","page_of":"2026-11-14T05:26:57Z","collected_at":"2026-12-24T20:30:39Z","sha256":"0cc95b34a810030f091bd0dd1b3a51aef5b826dec7c770d13ba5b1f929df9a8d","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-116","store_id":"34916338","name":"RAKKA","city":"New York","archive_address":"https://web.archive.org/web/20260108075633id_/https://www.doordash.com/store/34916338?src=yp","page_of":"2026-01-08T07:56:33Z","collected_at":"2026-12-24T20:30:57Z","sha256":"06e11f906194dc0bfea018b5b4e1d6e41020c8c0a65d47b5efcfb1d47046bf93","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-117","store_id":"32782281","name":"Din Tai Fung","city":"New York","archive_address":"https://web.archive.org/web/20261204053849id_/https://www.doordash.com/store/din-tai-fung-new-york-32782281/","page_of":"2026-12-04T05:38:49Z","collected_at":"2026-12-24T20:31:58Z","sha256":"03e5edecc9f4c2381846a94d8a005af87e9949c74707553cda8a55e3ffe9bb5f","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-118","store_id":"27534265","name":"Dos Toros Taqueria","city":"New York","archive_address":"https://web.archive.org/web/20260601154956id_/https://www.doordash.com/store/dos-toros-taqueria-new-york-27534265/","page_of":"2026-06-01T15:49:56Z","collected_at":"2026-12-24T20:33:37Z","sha256":"0b516cc37e9479b78d12d199870bac8985ff29c2c8352c2b2464f281b669d3f5","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-119","store_id":"1361307","name":"Au Za'atar To Go (On 58th St.) Midtown East","city":"New York","archive_address":"https://web.archive.org/web/20260608160039id_/https://www.doordash.com/store/1361307?src=yp","page_of":"2026-06-08T16:00:39Z","collected_at":"2026-12-24T21:00:10Z","sha256":"c7de0296c3fb94642d8d429f78f1e9893eaa33af2ddb9b0f3a55137f4c44d0b9","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-120","store_id":"17870","name":"Au Za'atar To Go (12th St.) East Village","city":"New York","archive_address":"https://web.archive.org/web/20260730224422id_/https://www.doordash.com/store/au-zaatar-to-go-12th-st-east-village-new-york-17870/","page_of":"2026-07-30T22:44:22Z","collected_at":"2026-12-24T21:00:22Z","sha256":"45489afdb92ffc7218870e74fa8ddba4ef60d9642032cdb0e2aa0496f3b48f53","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-121","store_id":"22926474","name":"ANDIAMO PIZZA","city":"New York","archive_address":"https://web.archive.org/web/20260310063136id_/https://www.doordash.com/store/andiamo-pizza-new-york-22926474/","page_of":"2026-03-10T06:31:36Z","collected_at":"2026-12-24T21:00:46Z","sha256":"d099624a3763ae951ee345b57ad83bb91072ac89e452ee0a38e2ab2e3fc7b595","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-122","store_id":"24835100","name":"Yamitsuki Ramen","city":"New York","archive_address":"https://web.archive.org/web/20260616024438id_/https://www.doordash.com/store/yamitsuki-ramen-new-york-24835100/","page_of":"2026-06-16T02:44:38Z","collected_at":"2026-12-24T21:02:19Z","sha256":"677d1b72207a1ab1fba917e468f2c5369589eced77c844521f2bc11153a130d4","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-123","store_id":"24139","name":"BCD Tofu House","city":"New York","archive_address":"https://web.archive.org/web/20260306035528id_/https://www.doordash.com/store/bcd-tofu-house-new-york-24139/","page_of":"2026-03-06T03:55:28Z","collected_at":"2026-12-24T21:31:33Z","sha256":"8e9b0598201eda649392e71e685f78a4cd1f1fa47bd217fca54989d009f11419","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-124","store_id":"31345179","name":"Birria LES","city":"New York","archive_address":"https://web.archive.org/web/20260311171938id_/https://www.doordash.com/store/birria-les-new-york-31345179/","page_of":"2026-03-11T17:19:38Z","collected_at":"2026-12-24T21:31:48Z","sha256":"42c2357b64715e7716a3c7927e2515ee50d9a0a81b6c9a9009584daa52aa8bec","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-125","store_id":"766095","name":"Charm Thai","city":"New York","archive_address":"https://web.archive.org/web/20260106003917id_/https://www.doordash.com/store/charm-thai-new-york-766095/","page_of":"2026-01-06T00:39:17Z","collected_at":"2026-12-24T21:39:20Z","sha256":"f47110666b434f24cb1b93830ca63c726567db229e6ad37824296bbd4dbb7a85","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-126","store_id":"32665217","name":"Dagg Thai Restaurant","city":"New York","archive_address":"https://web.archive.org/web/20260913204229id_/https://www.doordash.com/store/dagg-thai-restaurant-new-york-32665217/","page_of":"2026-09-13T20:42:29Z","collected_at":"2026-12-24T21:44:44Z","sha256":"9edef4a62b863839d70fd7c4cfb1cb0cdf74b542be939f08cc2ae15591a47538","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-127","store_id":"31576901","name":"ELEPHANT EAR THAI EATERY","city":"New York","archive_address":"https://web.archive.org/web/20261011045535id_/https://www.doordash.com/store/elephant-ear-thai-eatery-new-york-31576901/","page_of":"2026-10-11T04:55:35Z","collected_at":"2026-12-24T21:44:59Z","sha256":"68f73560fe11f37140e72a6e5c5875815d0e1876466bb55fb422562d202bb80b","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-128","store_id":"55030","name":"Grata Thai","city":"New York","archive_address":"https://web.archive.org/web/20260425214649id_/https://www.doordash.com/store/grata-thai-new-york-55030/","page_of":"2026-04-25T21:46:49Z","collected_at":"2026-12-24T21:45:16Z","sha256":"6a627a983a5a1309e8ba728395b107dba84d03d62965d7caf4ea78e7585ed023","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-129","store_id":"732992","name":"Happy Thai","city":"New York","archive_address":"https://web.archive.org/web/20260106003914id_/https://www.doordash.com/store/happy-thai-new-york-732992/","page_of":"2026-01-06T00:39:14Z","collected_at":"2026-12-24T21:45:28Z","sha256":"084b0cae50179824f44adfc2444b2ccbe80eda8ae545d7a5ca6e61d5e2733bd1","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-130","store_id":"221049","name":"Little Thai Kitchen","city":"New York","archive_address":"https://web.archive.org/web/20260425214708id_/https://www.doordash.com/store/little-thai-kitchen-new-york-221049/","page_of":"2026-04-25T21:47:08Z","collected_at":"2026-12-24T21:45:40Z","sha256":"9d195dac0d9e517e1ab8a050bb82ea9ba2be627fea88843fe19ca073ab99692c","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-131","store_id":"24417127","name":"Malinee Thai","city":"New York","archive_address":"https://web.archive.org/web/20260106003917id_/https://www.doordash.com/store/malinee-thai-new-york-24417127/","page_of":"2026-01-06T00:39:17Z","collected_at":"2026-12-24T21:45:57Z","sha256":"3923e785c1567dfa42fff8567822f0b5d80e1c429c8562e42c2c9fab76acae05","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-132","store_id":"24067248","name":"Mitr Thai","city":"New York","archive_address":"https://web.archive.org/web/20260425214654id_/https://www.doordash.com/store/mitr-thai-new-york-24067248/","page_of":"2026-04-25T21:46:54Z","collected_at":"2026-12-24T21:46:10Z","sha256":"d57b26a1ff0d469834624d3a0a0c3d844042fc5136c2c9826cbabe9d1f0a8c2e","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-133","store_id":"210222","name":"Raenu Continental Thai Restaurant","city":"New York","archive_address":"https://web.archive.org/web/20260106003915id_/https://www.doordash.com/store/raenu-continental-thai-restaurant-new-york-210222/","page_of":"2026-01-06T00:39:15Z","collected_at":"2026-12-24T21:46:28Z","sha256":"be6b412cdb5b2f7a3794c8523305b603e51532a428a92891bf96001e0692c664","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-134","store_id":"993050","name":"Soothr Thai Noodle Bar","city":"New York","archive_address":"https://web.archive.org/web/20260819095433id_/https://www.doordash.com/store/soothr-thai-noodle-bar-new-york-993050/?utm_campaign=gpa","page_of":"2026-08-19T09:54:33Z","collected_at":"2026-12-24T21:46:41Z","sha256":"da0edc45c9cd71bd59c2308642d11317052ff604918f67a9cc2fd77e363ab12a","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-135","store_id":"463549","name":"SUROSS Thai Bistro","city":"New York","archive_address":"https://web.archive.org/web/20260106003916id_/https://www.doordash.com/store/suross-thai-bistro-new-york-463549/","page_of":"2026-01-06T00:39:16Z","collected_at":"2026-12-24T21:46:55Z","sha256":"1dd87d9c14df4234f534d030e728e6b78493e18cb4ca94aebf53db70ed46c898","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-136","store_id":"597582","name":"Tam Sang Thai Kitchen","city":"New York","archive_address":"https://web.archive.org/web/20260425214659id_/https://www.doordash.com/store/tam-sang-thai-kitchen-new-york-597582/","page_of":"2026-04-25T21:46:59Z","collected_at":"2026-12-24T21:47:13Z","sha256":"ba2fa5fddbdb37a38dc89f8016b641c51a3d1a94db2984c7096b83257554de3c","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-137","store_id":"24887670","name":"Thai Food Near Me","city":"New York","archive_address":"https://web.archive.org/web/20260425214705id_/https://www.doordash.com/store/thai-food-near-me-new-york-24887670/","page_of":"2026-04-25T21:47:05Z","collected_at":"2026-12-24T21:47:28Z","sha256":"d69a8abf3ccfe6096852cdbf4ef15d5e58640343bd6dbb9ab0d0e3c0fff51f68","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-138","store_id":"133694","name":"Thai Villa","city":"New York","archive_address":"https://web.archive.org/web/20261204053851id_/https://www.doordash.com/store/thai-villa-new-york-133694/","page_of":"2026-12-04T05:38:51Z","collected_at":"2026-12-24T21:47:43Z","sha256":"dc6058ea7231a49291c2103be89bdcaa6a08deb4c05a53ef5bf8b331dbf5f841","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-139","store_id":"222073","name":"Wan Waan (Thai Restaurant)","city":"New York","archive_address":"https://web.archive.org/web/20260913204225id_/https://www.doordash.com/store/wan-waan-thai-restaurant-new-york-222073/","page_of":"2026-09-13T20:42:25Z","collected_at":"2026-12-24T21:47:58Z","sha256":"6732dde0fa95c6c8ce67e37a508b3dfbf58e3300d61352add13f76b45afab1b9","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-140","store_id":"222441","name":"Yummy Thai","city":"New York","archive_address":"https://web.archive.org/web/20261017201549id_/https://www.doordash.com/store/yummy-thai-new-york-222441/","page_of":"2026-10-17T20:15:49Z","collected_at":"2026-12-24T21:48:11Z","sha256":"9c84e5043a21c37fc5d95b857a279383947c0526a2cd94d4e733f7453263171f","order_type_shown":"Delivery","service_fee_percent_shown":17},
+    {"id":"st-141","store_id":"691679","name":"Aamber Indian Vegan","city":"New York","archive_address":"https://web.archive.org/web/20260106003912id_/https://www.doordash.com/store/aamber-indian-vegan-new-york-691679/","page_of":"2026-01-06T00:39:12Z","collected_at":"2026-12-24T21:49:51Z","sha256":"07aea962ac7c3ac78af55a9777e705b4e9011c4e95c333223a7f772650c69ca0","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-142","store_id":"28063030","name":"BURP BOWL CAFE","city":"New York","archive_address":"https://web.archive.org/web/20260425214648id_/https://www.doordash.com/store/burp-bowl-cafe-new-york-28063030/","page_of":"2026-04-25T21:46:48Z","collected_at":"2026-12-24T21:51:10Z","sha256":"2678f7732d6b7e3537fa0e8d7cae89351a77108c9f1fccebb51f5b33dd1fb555","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-143","store_id":"25902364","name":"Burp Bowl Cafe","city":"New York","archive_address":"https://web.archive.org/web/20260425214641id_/https://www.doordash.com/store/burp-bowl-cafe-new-york-25902364/","page_of":"2026-04-25T21:46:41Z","collected_at":"2026-12-24T21:51:22Z","sha256":"a05298ac8c4b6538f65a34a2de198d953000bf6e09ff1fbd0cf40c63b2d3f7d8","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-144","store_id":"31129841","name":"BURP BOWL CAFE","city":"New York","archive_address":"https://web.archive.org/web/20260730224710id_/https://www.doordash.com/store/burp-bowl-cafe-new-york-31129841/","page_of":"2026-07-30T22:47:10Z","collected_at":"2026-12-24T21:51:41Z","sha256":"4907dff703fafd4d9ef6a91af3b11d58d17bf7a45b79ad60fa093525566ea806","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-145","store_id":"41931388","name":"El Diez Mexican Bowls by Wonder","city":"New York","archive_address":"https://web.archive.org/web/20260601154957id_/https://www.doordash.com/store/el-diez-mexican-bowls-by-wonder-new-york-41931388/","page_of":"2026-06-01T15:49:57Z","collected_at":"2026-12-24T21:51:55Z","sha256":"53f30c9ecc1f4d453c18ad3e35fa259e832f6b0bffec6f3705badbc6be4d2b5d","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-146","store_id":"33948073","name":"Exquisite Bowls","city":"New York","archive_address":"https://web.archive.org/web/20260629041456id_/https://www.doordash.com/store/exquisite-bowls-new-york-33948073/","page_of":"2026-06-29T04:14:56Z","collected_at":"2026-12-24T21:52:07Z","sha256":"cd7ca080f2c9c1ed562629c670ab8af0d4683eeb7c2abc9902b5f6a69064f1a1","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-147","store_id":"29110299","name":"Fusion Kitchen","city":"New York","archive_address":"https://web.archive.org/web/20260616024450id_/https://www.doordash.com/store/fusion-kitchen-new-york-29110299/","page_of":"2026-06-16T02:44:50Z","collected_at":"2026-12-24T21:52:24Z","sha256":"45dc9631aa6d09ad3ed4dcd57a7b7e704267161abcf1e78e26ab77f06f298be4","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-148","store_id":"1629756","name":"Happiness Ramen","city":"New York","archive_address":"https://web.archive.org/web/20260616024450id_/https://www.doordash.com/store/happiness-ramen-new-york-1629756/","page_of":"2026-06-16T02:44:50Z","collected_at":"2026-12-24T21:52:39Z","sha256":"3e8836dd9407bd8edb3db2106e5d23180c64f7bfad233307ee330ca09ee996c6","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-149","store_id":"24707254","name":"Mama's Vegan","city":"New York","archive_address":"https://web.archive.org/web/20260106003915id_/https://www.doordash.com/store/mamas-vegan-new-york-24707254/","page_of":"2026-01-06T00:39:15Z","collected_at":"2026-12-24T21:52:55Z","sha256":"6815fa917694aba58c2c39c293dd3309c31ca6a5d1ec12063e7be8de843d960b","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-150","store_id":"429494","name":"Playa Bowls","city":"New York","archive_address":"https://web.archive.org/web/20260714121930id_/https://www.doordash.com/store/playa-bowls-new-york-429494/","page_of":"2026-07-14T12:19:30Z","collected_at":"2026-12-24T21:53:05Z","sha256":"6f3b54065096d74ce64687434af50b819e858f744a727bc73c6a5973830d1609","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-151","store_id":"24655698","name":"Playa Bowls","city":"New York","archive_address":"https://web.archive.org/web/20260716191502id_/https://www.doordash.com/store/playa-bowls-new-york-24655698/","page_of":"2026-07-16T19:15:02Z","collected_at":"2026-12-24T21:53:17Z","sha256":"5f2f1e8a6f87af1b94a4fdf3db829c46bef28c23f17170f5a62946c2580ca281","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-152","store_id":"24705740","name":"Playa Bowls","city":"New York","archive_address":"https://web.archive.org/web/20260730224703id_/https://www.doordash.com/store/playa-bowls-new-york-24705740/","page_of":"2026-07-30T22:47:03Z","collected_at":"2026-12-24T21:53:29Z","sha256":"60606fd1759eb6c80afff785c0739c50fc95f77c1181d81985d7cb9ebf9d0a23","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-153","store_id":"221694","name":"Poke Bowl","city":"New York","archive_address":"https://web.archive.org/web/20260518143357id_/https://www.doordash.com/store/poke-bowl-new-york-221694/","page_of":"2026-05-18T14:33:57Z","collected_at":"2026-12-24T21:53:41Z","sha256":"ecb0731169b447b8386e93dd51bd9462c0bb6b52b4d971a9c07be19b329cd12a","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-154","store_id":"24508078","name":"Poke Bowl","city":"New York","archive_address":"https://web.archive.org/web/20260913204232id_/https://www.doordash.com/store/poke-bowl-new-york-24508078/","page_of":"2026-09-13T20:42:32Z","collected_at":"2026-12-24T21:54:07Z","sha256":"6ef44cb05816e6070df3d510ff0f3baa2d2219e22f824a907069def3e582f9b6","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-155","store_id":"24633898","name":"Poke Bowl","city":"New York","archive_address":"https://web.archive.org/web/20260401184504id_/https://www.doordash.com/store/poke-bowl-new-york-24633898/","page_of":"2026-04-01T18:45:04Z","collected_at":"2026-12-24T21:54:21Z","sha256":"05e91687af90fe8b91602827ee69237d7cc5b02f290176880936719c1aaef492","order_type_shown":"Delivery","service_fee_percent_shown":15},
+    {"id":"st-156","store_id":"2616643","name":"Vegan Grill","city":"New York","archive_address":"https://web.archive.org/web/20260706020318id_/https://www.doordash.com/store/vegan-grill-new-york-2616643/","page_of":"2026-07-06T02:03:18Z","collected_at":"2026-12-24T21:55:39Z","sha256":"ffa48a37c503d6e72e679f12920f42d070d50834e180f4c2d548daee726cbadc","order_type_shown":"Delivery","service_fee_percent_shown":15}
+  ],
+  "tax_rates": [
+    {"city":"New York","state":"NY","percent":8.875,"made_of":"one combined rate; the city's page names food and beverages sold by restaurants among what is taxed","one_page_prints_it":true},
+    {"city":"Brooklyn","state":"NY","percent":8.875,"made_of":"the rate of New York City, of which Brooklyn is a part","one_page_prints_it":true},
+    {"city":"Boston","state":"MA","percent":7,"made_of":"6.25% state tax on meals and Boston's 0.75% local option on meals","one_page_prints_it":true},
+    {"city":"Philadelphia","state":"PA","percent":8,"made_of":"6% state tax and 2% city tax","one_page_prints_it":true},
+    {"city":"Chicago","state":"IL","percent":11,"made_of":"10.5% sales tax in Chicago (Cook County), the general rate, under which the state puts food prepared for immediate consumption, and the city's 0.5% Restaurant Tax","one_page_prints_it":false},
+    {"city":"Houston","state":"TX","percent":8.25,"made_of":"one combined rate","one_page_prints_it":true},
+    {"city":"Austin","state":"TX","percent":8.25,"made_of":"one combined rate","one_page_prints_it":true},
+    {"city":"Los Angeles","state":"CA","percent":10.25,"made_of":"one combined rate","one_page_prints_it":true},
+    {"city":"San Francisco","state":"CA","percent":8.625,"made_of":"one combined rate","one_page_prints_it":true},
+    {"city":"Seattle","state":"WA","percent":10.55,"made_of":"one combined rate","one_page_prints_it":true},
+    {"city":"Denver","state":"CO","percent":8,"made_of":"the combined rate of the column Prepared Food and Drink","one_page_prints_it":true},
+    {"city":"Miami","state":"FL","percent":7,"made_of":"6% state tax and Miami-Dade County's 1% surtax","one_page_prints_it":false},
+    {"city":"Atlanta","state":"GA","percent":8.9,"made_of":"one combined rate","one_page_prints_it":true}
+  ],
+  "tax_pages": [
+    {"office":"New York State Department of Taxation and Finance, Publication 718","address":"https://www.tax.ny.gov/pdf/publications/sales/pub718.pdf","collected_at":"2026-12-24T12:53:22Z","sha256":"697364430b70f44db8d6a5b89b743afa97d0ebb2daa0d53a728b8c253aa7d127","effective":"2025-03-01, as the publication prints it","cities":["New York","Brooklyn"]},
+    {"office":"New York City Department of Finance","address":"https://www.nyc.gov/site/finance/business/business-nys-sales-tax.page","collected_at":"2026-12-24T12:48:42Z","sha256":"6336f13a7f1294accec5b40bcdd5d87ddc448f7c2db7b69cb21f974b8821c869","effective":"no date printed","cities":["New York","Brooklyn"]},
+    {"office":"Massachusetts Department of Revenue, Sales Tax on Meals","address":"https://www.mass.gov/guides/sales-tax-on-meals","collected_at":"2026-12-24T12:52:20Z","sha256":"d7a94aaff8c37f11f2c6ae36e72afe9f085b9685d3d03a24f438198415150866","effective":"no date printed","cities":["Boston"]},
+    {"office":"Massachusetts Division of Local Services, local options","address":"https://dls-gw.dor.state.ma.us/reports/rdpage.aspx?rdreport=localoptions.local_options_tax","collected_at":"2026-12-24T12:52:25Z","sha256":"70ca66be852fa9866afe446c1a2056c7ddba9df95a212fcb8d2e976ca265dc60","effective":"2009-10-01 for Boston's 0.75%","cities":["Boston"]},
+    {"office":"City of Boston, local revenue for the budget year 2027","address":"https://www.boston.gov/departments/budget/fy27-local-revenue","collected_at":"2026-12-24T12:52:31Z","sha256":"f80bf06738f92b0438585d64588d4cb30e9e0aa0c204be372a5062f0ee67dae5","effective":"budget year 2027","cities":["Boston"]},
+    {"office":"City of Philadelphia, Sales, Use, and Hotel Occupancy Tax","address":"https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/sales-use-hotel-occupancy-tax/","collected_at":"2026-12-24T12:53:32Z","sha256":"d05ae7292c91e8fd01b5471ab9a6a9c53d4687f19038c0f7568bb80f58b0990d","effective":"no date printed","cities":["Philadelphia"]},
+    {"office":"Pennsylvania Department of Revenue","address":"https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/sales-use-and-hotel-occupancy-tax","collected_at":"2026-12-24T12:50:45Z","sha256":"6abee70d89deeb0b96fdd3cf022fbd0c1d62ac8b37f1bcff5e7cf32017416d50","effective":"no date printed","cities":["Philadelphia"]},
+    {"office":"Illinois Department of Revenue, county and municipality rates","address":"https://tax.illinois.gov/content/dam/soi/en/web/tax/research/taxrates/documents/salestaxrates/ordmache-prior.txt","collected_at":"2026-12-24T12:52:35Z","sha256":"d87a18f4689487d408689d331c9e7e02d75249525dfc7966031265fa2541bb86","effective":"2026-08-01, as the file prints it","cities":["Chicago"]},
+    {"office":"Illinois Department of Revenue, PIO-115","address":"https://tax.illinois.gov/research/publications/pio-115.html","collected_at":"2026-12-24T12:53:36Z","sha256":"284c3d7e0813db063225dc4a9a4b1d1cbe3cb828a81f859c291523313237331b","effective":"no date printed","cities":["Chicago"]},
+    {"office":"City of Chicago, Restaurant Tax (7525)","address":"https://www.chicago.gov/city/en/depts/fin/supp_info/revenue/tax_list/restaurant_tax.html","collected_at":"2026-12-24T12:48:53Z","sha256":"1f585ea1be59213a5c7cac96413f9fb06ce58d3f50499b2d377f3f83aa1a4f1a","effective":"2020-01-01","cities":["Chicago"]},
+    {"office":"Texas Comptroller of Public Accounts, city rates (October 2026)","address":"https://comptroller.texas.gov/taxes/sales/docs/city-rates.pdf","collected_at":"2026-12-24T12:51:41Z","sha256":"475a384e8c0e0d7afcc87017461f7f60ec8a57d690035f346af48133ac9c011a","effective":"2026-10, as the list prints it","cities":["Houston","Austin"]},
+    {"office":"California Department of Tax and Fee Administration, city and county rates","address":"https://cdtfa.ca.gov/taxes-and-fees/rates.aspx","collected_at":"2026-12-24T12:49:03Z","sha256":"a91418a43222d5e494bcdb00af0017e06af5390557a8916d1425ea49414c84ef","effective":"2026-10-01, as the page prints it","cities":["Los Angeles","San Francisco"]},
+    {"office":"Washington State Department of Revenue, local rates","address":"https://dor.wa.gov/sites/default/files/2026-08/Q426_LSU-flyer-by-county.pdf","collected_at":"2026-12-24T12:51:50Z","sha256":"1dea9026d25a53a54448dda29f99b316bc6f9286454468b9df4ce50e7840994a","effective":"2026-10-01 to 2026-12-31, as the list prints it","cities":["Seattle"]},
+    {"office":"City and County of Denver, Treasury, business taxes","address":"https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Department-of-Finance/Our-Divisions/Treasury/Business-Tax-Information","collected_at":"2026-12-24T12:49:24Z","sha256":"5fe4882d59f0ae3b89674d652fb44c144bc0a76f7580eb5e06403c7be16f591b","effective":"no date printed","cities":["Denver"]},
+    {"office":"Florida Department of Revenue, sales tax","address":"https://floridarevenue.com/taxes/taxesfees/Pages/sales_tax.aspx","collected_at":"2026-12-24T12:51:26Z","sha256":"144b6056d453ac30a3e07cdcf8e2f1937bd6c413ee65304522aebfed4d7960a7","effective":"no date printed","cities":["Miami"]},
+    {"office":"Florida Department of Revenue, DR-15DSS","address":"https://floridarevenue.com/Forms_library/current/dr15dss_26.pdf","collected_at":"2026-12-24T12:51:21Z","sha256":"cd0d923b384764afe5f026a0f7270074971f31f809412c4e251cf2bdfd37a5df","effective":"calendar year 2026; the two halves since 1992-01-01 and 2003-01-01","cities":["Miami"]},
+    {"office":"Georgia Department of Revenue, rate chart","address":"https://dor.georgia.gov/document/document/general-rate-chart-effective-october-1-2026-through-december-31-2026/download","collected_at":"2026-12-24T12:51:45Z","sha256":"c3f2d09531c3e458735bf5dfded8125c3700c9e8035ada594ceb096dba7f5a35","effective":"2026-10-01, as the chart prints it","cities":["Atlanta"]}
+  ]
+}

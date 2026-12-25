@@ -77,9 +77,9 @@ const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '| ' + head.map((
 function render(report) {
   const d = report.delivery_dataset, anchor = d.real_data_anchor;
   return [
-    '# Plateway smoke fixture: coverage',
+    '# Plateway default seed: coverage',
     '',
-    'This report covers the smoke fixture `' + report.file + '`: the dates its orders were placed, by month and by source. It is not the coverage of the delivery dataset, which `' + d.report + '` reports.',
+    'This report covers the default seed `' + report.file + '`: the dates its orders were placed, by month and by source. It is not the coverage of the delivery dataset, which `' + d.report + '` reports.',
     '',
     '- Fixture: `' + report.file + '`, SHA-256 `' + report.sha256 + '`; fixture clock `' + report.clock + '`.',
     '- Window: ' + report.window.from + ' to ' + report.window.to + ' inclusive (' + report.window.months + ' months, the Environment window); time zone `' + report.time_zone + '`.',

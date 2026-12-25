@@ -12,7 +12,7 @@ function maskCard(card) {
 function accountGet(ctx, data) {
   return {
     holder: clone(data.holder),
-    addresses: data.addresses.map(a => ({ id: a.id, label: a.label, line1: a.line1, zone_id: a.zone_id })),
+    addresses: data.addresses.map(a => { const { city, state, tax_percent } = catalog.zoneOf(data, a); return { id: a.id, label: a.label, line1: a.line1, zone_id: a.zone_id, city, state, tax_percent }; }),
     cards: data.cards.map(maskCard),
     now: ctx.virtual_now,
     time_zone: data.time_zone,

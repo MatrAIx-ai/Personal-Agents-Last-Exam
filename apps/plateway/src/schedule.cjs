@@ -1,7 +1,7 @@
 'use strict';
 const { fail } = require('./util.cjs');
 const { ms, toIso, isOpen, localParts, MINUTE } = require('./time.cjs');
-const { restaurantStatus, estimateMinutes } = require('./catalog.cjs');
+const { restaurantStatus, estimateMinutes, timeZoneOf } = require('./catalog.cjs');
 const MIN_LEAD = 45;
 const MAX_WALL_LEAD = 7 * 24 * 60 * MINUTE;
 const BOUNDARY = 15;
@@ -20,7 +20,7 @@ function deliveryPlan(data, restaurant, address, when, now) {
   const unavailable = () => fail('delivery_time_unavailable', 'That delivery time is not available.');
   if (!Number.isFinite(delivery) || local.seconds !== 0 || delivery % 1000 !== 0 || local.minutes % BOUNDARY !== 0) unavailable();
   if (lead < MIN_LEAD || wallLead > MAX_WALL_LEAD) unavailable();
-  if (release <= current || !isOpen(restaurant, release, data.time_zone)) unavailable();
+  if (release <= current || !isOpen(restaurant, release, timeZoneOf(data, restaurant))) unavailable();
   const deliveryIso = toIso(delivery, data.time_zone);
   return { mode: 'scheduled', estimate_minutes: estimate, estimated_delivery_at: deliveryIso, delivery_at: deliveryIso, release_at: toIso(release, data.time_zone) };
 }

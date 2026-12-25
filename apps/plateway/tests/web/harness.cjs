@@ -12,6 +12,7 @@ const { Client } = require(path.join(root, 'runtime/client.cjs'));
 const { digestTree } = require(path.join(root, 'runtime/verify.cjs'));
 const { createRuntime } = require(path.join(root, 'runtime/core/runtime.cjs'));
 const CALL = /\/api\/call$/;
+const STRIP = /\/list-\d{3}\.jpg$/;
 const FIXTURE = { seed_id: 'plateway-minimal-1', orders: 60, version: { epoch: 1, revision: 0 } };
 const unfinished = new Set();
 
@@ -69,13 +70,13 @@ async function session(browser, { app, stateDir, run, profile, timezoneId, local
       cdp = await context.newCDPSession(page);
       const follow = (event, run) => cdp.on('Network.' + event, details => { if (replies.has(details.requestId)) run(replies.get(details.requestId), details); });
       cdp.on('Network.requestWillBeSent', ({ requestId, type, request }) => {
-        if (type === 'Image') replies.set(requestId, { url: request.url, sent: moment += 1, cached: false, response: null, finished: null, sha256: null });
+        if (type === 'Image' || type === 'Fetch' && STRIP.test(request.url)) replies.set(requestId, { url: request.url, sent: moment += 1, cached: false, response: null, finished: null, sha256: null });
       });
       follow('requestServedFromCache', reply => { reply.cached = true; });
       follow('responseReceived', (reply, { response }) => { reply.response = response; });
       follow('loadingFinished', (reply, { requestId }) => {
         reply.finished = moment += 1;
-        reply.sha256 = cdp.send('Network.getResponseBody', { requestId }).then(({ body, base64Encoded }) => crypto.createHash('sha256').update(body, base64Encoded ? 'base64' : 'utf8').digest('hex'), () => null);
+        if (!STRIP.test(reply.url)) reply.sha256 = cdp.send('Network.getResponseBody', { requestId }).then(({ body, base64Encoded }) => crypto.createHash('sha256').update(Buffer.from(body, base64Encoded ? 'base64' : 'utf8')).digest('hex'), () => null);
       });
       cdp.on('Runtime.bindingCalled', ({ name, payload }) => {
         if (name !== '__imageEvent') return;
@@ -86,9 +87,11 @@ async function session(browser, { app, stateDir, run, profile, timezoneId, local
       await cdp.send('Runtime.enable');
       await cdp.send('Runtime.addBinding', { name: '__imageEvent' });
       await page.addInitScript(() => {
-        const source = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), keys = new WeakMap(), tell = globalThis.__imageEvent;
+        const source = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), { blob } = Response.prototype, keys = new WeakMap(), tell = globalThis.__imageEvent;
         let last = 0;
         globalThis.__imageKey = image => keys.get(image) ?? null;
+        globalThis.__blobs = new Map();
+        Response.prototype.blob = async function () { const data = await blob.call(this); globalThis.__blobs.set(this.url, data); return data; };
         Object.defineProperty(HTMLImageElement.prototype, 'src', { ...source, set(url) {
           const key = performance.timeOrigin + ' ' + (last += 1);
           keys.set(this, key);
@@ -104,13 +107,36 @@ async function session(browser, { app, stateDir, run, profile, timezoneId, local
         await route.fulfill({ response, body: await response.text() + '\nglobalThis.__plateway = () => S;' });
       });
     },
+    async cells() {
+      const served = new Set([...replies.values()].filter(reply => STRIP.test(reply.url) && reply.finished && fromHost(reply)).map(reply => reply.url));
+      const found = await page.evaluate(async () => {
+        const read = (picture, y) => {
+          const pen = new OffscreenCanvas(105, 70).getContext('2d', { willReadFrequently: true });
+          pen.imageSmoothingQuality = 'high';
+          pen.drawImage(picture, 0, y, 420, 280, 0, 0, 105, 70);
+          return pen.getImageData(0, 0, 105, 70).data;
+        };
+        const sheets = globalThis.__sheets ??= new Map();
+        for (const [url, data] of globalThis.__blobs) if (!sheets.has(url)) {
+          const strip = await createImageBitmap(data), hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await data.arrayBuffer()));
+          sheets.set(url, { sha256: [...hash].map(byte => byte.toString(16).padStart(2, '0')).join(''), cells: [0, 1, 2, 3, 4].map(cell => read(strip, 288 * cell + 4)) });
+        }
+        const far = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length, all = [...sheets].flatMap(([url, { sha256, cells }]) => cells.map((pixels, cell) => ({ url, sha256, cell, pixels })));
+        return [...new Map([...document.querySelectorAll('img[data-photo-id][src^="blob:"]')].map(image => [image.src, image]))].map(([source, image]) => {
+          const own = read(image, 0), [best, next] = all.map(({ pixels, ...strip }) => ({ ...strip, off: far(own, pixels) })).sort((a, b) => a.off - b.off);
+          return [source, { ...best, clear: image.naturalWidth === 420 && image.naturalHeight === 280 && best?.off < 4 && !(next?.off < 3 * best.off) }];
+        });
+      });
+      return new Map(found.map(([source, { url, cell, sha256, clear }]) => [source, clear && served.has(url) ? { file: path.basename(url), cell, sha256 } : { file: null, cell: null, sha256: null }]));
+    },
     async photos() {
       const visible = await page.locator('img[data-photo-id]:visible').evaluateAll(list => Promise.all(list.filter(image => image.checkVisibility({ opacityProperty: true })).map(async image => {
         const decoded = await image.decode().then(() => true, () => false);
         return { key: globalThis.__imageKey(image), id: image.dataset.photoId, url: image.currentSrc, decoded };
       })));
       if (visible.length) await cdp.send('Runtime.evaluate', { expression: '0' });
-      return Promise.all(visible.map(async ({ key, id, url, decoded }) => ({ id, url, sha256: await hashOf(key, url), decoded })));
+      const cut = visible.some(({ url }) => url.startsWith('blob:')) ? await s.cells() : new Map();
+      return Promise.all(visible.map(async ({ key, id, url, decoded }) => ({ id, url, decoded, ...cut.get(url) ?? { file: path.basename(new URL(url).pathname), sha256: await hashOf(key, url) } })));
     },
     async open(ready) { await page.goto(host.accessUrl); await page.locator(ready).first().waitFor(); await s.idle(); },
     async idle() { await page.locator('#app[aria-busy=false]').waitFor(); },
@@ -287,7 +313,7 @@ async function runWebAcceptance({ app, appDir, steps, restricted, groups = [], t
   unfinished.add(report);
   process.on('exit', () => { if (unfinished.has(report)) process.exitCode ||= 1; });
   const runs = [app + '-web', ...(restricted ? [app + '-web-restricted'] : []), ...groups.map(group => app + '-web-' + group.id)];
-  const runGroup = async ({ id, steps, context }) => {
+  const runGroup = async ({ id, steps, seed, context }) => {
     const run = app + '-web-' + id, result = report.groups[id] = { passed: false, checks: [] }, groupCheck = check(result.checks);
     let g;
     try {
@@ -295,6 +321,7 @@ async function runWebAcceptance({ app, appDir, steps, restricted, groups = [], t
       g = await session(browser, { app, stateDir, run, profile: 'sandbox', timezoneId, locale, registry, report, contextOptions: context });
       const { snapshot: { data }, version } = await g.infra.call('env.snapshot');
       groupCheck('Group ' + id + ': the run starts from the unchanged fixture', data.seed_id === FIXTURE.seed_id && data.orders.length === FIXTURE.orders && version.epoch === FIXTURE.version.epoch && version.revision === FIXTURE.version.revision);
+      if (seed) await g.loadSeed({ ...seed, request_id: 'web-' + id + '-seed' });
       await steps({ ...g, check: groupCheck, report });
       groupCheck('No JavaScript errors and no console or CSP errors beyond the induced network failures', g.errors.length === 0 && g.unexpectedConsole().length === 0);
       result.passed = true;

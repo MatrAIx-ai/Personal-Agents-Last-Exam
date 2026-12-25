@@ -6,13 +6,15 @@ const { placed } = require('./flows.cjs');
 const { ms, toIso } = require('../src/time.cjs');
 const { hasDueTimers, dueTimers } = require('../src/timers.cjs');
 const tools = require('../tools.json');
-const minimal = require('../fixtures/minimal.json');
+const { lighter, shorter } = require('./seeds.cjs');
+const { listed, onSale, groupsOf, popularId } = require('../src/catalog.cjs');
+const minimal = shorter(lighter(require('../fixtures/minimal.json')));
 const { initial_time: NOW } = require('../fixtures/clock.json');
 
 const shift = (iso, milliseconds) => toIso(ms(iso) + milliseconds, minimal.time_zone);
 const CHECKOUT = { address_id: 'a-1', card_id: 'c-1', when: { mode: 'asap' }, tip_cents: 200 };
 function everyRead(data) {
-  const dishes = [...new Set([data.dishes.find(d => d.listed), data.dishes.find(d => !d.listed), data.dishes.find(d => d.option_groups.length), data.dishes.find(d => !d.available)].filter(Boolean).map(d => d.id))];
+  const dishes = [...new Set([...[data.dishes.find(listed), data.dishes.find(d => !listed(d)), data.dishes.find(d => groupsOf(d).length), data.dishes.find(d => !onSale(d))].filter(Boolean).map(d => d.id), ...data.restaurants.filter(r => r.popular).slice(0, 1).map(r => popularId(r, 0))])];
   return [
     ['plateway.account.get', {}], ['plateway.cart.get', {}], ['plateway.checkout.preview', CHECKOUT],
     ...data.addresses.flatMap(a => [['plateway.restaurants.search', { address_id: a.id }], ['plateway.restaurants.search', { address_id: a.id, text: 'rice' }]]),

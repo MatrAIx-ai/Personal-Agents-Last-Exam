@@ -4,15 +4,24 @@ const lib = require('./lib.cjs');
 
 const CHANGE_MINUTES = 6 * 60;
 const RULE = 'A value that two consecutive observations of a restaurant show differently is taken to change on the day halfway between the two observation dates (the earlier of the two middle days when the gap is an odd number of days), and never on or before the earlier observation\'s own date, so for observations on adjacent days on the later day, at 06:00 New York time; before a restaurant\'s first observation its first observed values are carried back.';
-const MATCH = 'A row of an archived copy and a dish of the 2026-12-08 page are the same dish when the matching pairs them, one to one: every row and every December dish is used at most once. The first pass pairs a December dish, in the page\'s own order, with the first unused row of the same section and the same name; the second pairs each dish still unpaired with the first unused row of the same name in any section. Names are compared as the pages themselves print them, before the restaurant, brand and person names are replaced, so two dishes whose names are equal only because the same replacement was applied to both are not paired: the one case the copies show is a cola that two pages name differently. A near rename, where the two names differ by a word or by one mark of punctuation, is left unpaired as well. A row no December dish is paired with is a dish the archived copy lists and the December page does not; a December dish no row is paired with is a dish that copy does not list.';
+const MATCH = 'A row of an archived copy and a dish of the 2026-12-08 page are the same dish when the matching pairs them, one to one: every row and every December dish is used at most once. The first pass pairs a December dish, in the page\'s own order, with the first unused row of the same section and the same name; the second pairs each dish still unpaired with the first unused row of the same name in any section. Names are compared as the pages print them, without regard to capitals, the kind of quotation mark and extra white space. A near rename, where the two names differ by a word or by one mark of punctuation, is left unpaired. A row no December dish is paired with is a dish the archived copy lists and the December page does not; a December dish no row is paired with is a dish that copy does not list.';
 
 const dayNumber = date => { const [y, m, d] = date.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
 const dateOf = n => new Date(n * 86400000).toISOString().slice(0, 10);
 const middle = (a, b) => dateOf(Math.max(dayNumber(a) + 1, Math.floor((dayNumber(a) + dayNumber(b)) / 2)));
 const changeAt = (a, b) => lib.localIso(middle(a, b), CHANGE_MINUTES);
+const LISTS = 'src-dd-lists-2026', SEARCHES = 'src-dd-searches-2026-12-08', STORES = 'src-dd-stores-2026';
+const collectedPages = (places, collection) => new Map([[LISTS, places.pages], [SEARCHES, places.searches], [STORES, collection.store_pages]].flatMap(([source_id, list]) => list.map(p => [p.id, { source_id, ...p }])));
+const RATE_CITY = 'New York';
+function rateChange(pages, before, after) {
+  const shown = percent => pages.filter(p => p.city === RATE_CITY && p.service_fee_percent_shown === percent).sort((a, b) => Date.parse(a.page_of) - Date.parse(b.page_of)).map(p => ({ date: lib.localDate(p.page_of), name: p.name }));
+  const last = shown(before).at(-1), first = shown(after)[0];
+  return last && first && last.date < first.date ? { last, first, day: middle(last.date, first.date) } : null;
+}
 const norm = text => (text || '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-const PRICE_NOT_SHOWN = 'price: no price shown', PRICE_FROM_OFFER = 'price: shown as a two-for offer', PRICE_FROM_PICKUP = 'price: seen only with Pickup chosen';
+const PRICE_NOT_SHOWN = 'price: no price shown', PRICE_FROM_OFFER = 'price: shown as a two-for offer', PRICE_FROM_PICKUP = 'price: seen only with Pickup chosen', PRICE_WITH_PLUS = 'price: shown with a plus';
+const shownWithPlus = row => (row.notes || []).some(n => n.startsWith(PRICE_WITH_PLUS));
 const SAYS_FREE = /^free\b/i;
 function priceClass(row) {
   const notes = row.notes || [];
@@ -190,4 +199,4 @@ function context(menus, ids) {
   };
 }
 
-module.exports = { CHANGE_MINUTES, RULE, MATCH, DAY_KEYS, priceClass, unpriced, DERIVED, priceStanding, STANDINGS, middle, changeAt, rowKeys, withdrawn, timeline, governing, context, hourChanges, ratingChanges, rowChanges, weekHours };
+module.exports = { CHANGE_MINUTES, RULE, MATCH, DAY_KEYS, shownWithPlus, priceClass, unpriced, DERIVED, priceStanding, STANDINGS, middle, changeAt, LISTS, SEARCHES, STORES, collectedPages, rateChange, rowKeys, withdrawn, timeline, governing, context, hourChanges, ratingChanges, rowChanges, weekHours };

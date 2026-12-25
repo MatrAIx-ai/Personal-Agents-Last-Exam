@@ -1,19 +1,20 @@
 'use strict';
 const { fail, textLength, nextId } = require('./util.cjs');
-const { dishOf, listedDishOf, listed } = require('./catalog.cjs');
+const { dishOf, listedDishOf, listed, onSale, groupsOf } = require('./catalog.cjs');
 const LABEL_LIMIT = 40;
 const CART_LIMIT = 50;
 
 function selectOptions(dish, optionIds) {
-  const byId = new Map(dish.option_groups.flatMap(g => g.options.map(o => [o.id, { group: g, option: o }])));
+  const groups = groupsOf(dish);
+  const byId = new Map(groups.flatMap(g => g.options.map(o => [o.id, { group: g, option: o }])));
   for (const id of optionIds) if (!byId.has(id)) fail('invalid_option', 'Option ' + id + ' is not offered for ' + dish.name + '.');
-  for (const g of dish.option_groups) {
+  for (const g of groups) {
     const chosen = optionIds.filter(id => byId.get(id).group === g).length;
     if (chosen < g.min || chosen > g.max || (g.required && chosen === 0)) {
       fail('invalid_option', g.name + ' needs between ' + g.min + ' and ' + g.max + ' selections.');
     }
   }
-  return dish.option_groups.flatMap(g => g.options.filter(o => optionIds.includes(o.id)));
+  return groups.flatMap(g => g.options.filter(o => optionIds.includes(o.id)));
 }
 function checkLabel(label) {
   if (label !== undefined && label !== null && textLength(label) > LABEL_LIMIT) {
@@ -27,7 +28,7 @@ function priceLine(data, line) {
   return {
     id: line.id, item_id: dish.id, name: dish.name,
     options: options.map(o => ({ id: o.id, name: o.name, price_delta_cents: o.price_delta_cents })),
-    quantity: line.quantity, label: line.label ?? null, unit_price_cents: unit, subtotal_cents: unit * line.quantity, available: dish.available && listed(dish),
+    quantity: line.quantity, label: line.label ?? null, unit_price_cents: unit, subtotal_cents: unit * line.quantity, available: onSale(dish) && listed(dish),
   };
 }
 function view(data) {
@@ -43,7 +44,7 @@ function addItem(ctx, data, args) {
   if (data.cart.restaurant_id && data.cart.restaurant_id !== dish.restaurant_id) {
     fail('different_restaurant', 'The cart holds dishes from another restaurant.');
   }
-  if (!dish.available) fail('item_unavailable', dish.name + ' is unavailable.');
+  if (!onSale(dish)) fail('item_unavailable', dish.name + ' is unavailable.');
   selectOptions(dish, args.option_ids);
   checkLabel(args.label);
   if (data.cart.lines.length >= CART_LIMIT) fail('invalid_arguments', 'The cart holds at most ' + CART_LIMIT + ' lines.');

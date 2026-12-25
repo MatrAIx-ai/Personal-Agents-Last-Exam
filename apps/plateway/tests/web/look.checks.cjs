@@ -1,11 +1,7 @@
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
-const { fixture, policies, same, byId, SIZES, refreshOf } = require('./shared.cjs');
+const { light, fixture, policies, recorded, isRecorded, unpictured, same, byId, SIZES, refreshOf, chipsOf, titled } = require('./shared.cjs');
 const { toIso } = require('../../src/time.cjs');
 
-const { photos } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../gui/photos/PHOTOS.json'), 'utf8'));
-const recorded = new Map(photos.map(record => [record.kind + ':' + record.id, record]));
 const dishPhoto = (line, restaurantId) => { const record = recorded.get('dish:' + line.item_id); return record && record.name === line.name && record.restaurant_id === restaurantId && !(record.not_with_options || []).some(id => line.options.some(option => option.id === id)) ? 'dish:' + line.item_id : null; };
 
 async function steps(t) {
@@ -58,7 +54,7 @@ async function steps(t) {
           return { empty: !!empty?.checkVisibility() && empty.querySelector('h3')?.textContent, ids: more ? [...more.querySelectorAll(':scope > [data-restaurant-id]')].map(node => node.dataset.restaurantId) : [], below: !!more && !!empty && more.getBoundingClientRect().top > empty.getBoundingClientRect().bottom,
             heading: more?.closest('section')?.querySelector('h3')?.textContent ?? null, cards: more ? [...more.querySelectorAll(':scope > [data-restaurant-id]')].map(card) : [] };
         });
-        note(shown.empty === 'No restaurants found', all.length > 0 && same(shown.ids, all), shown.below, typeof shown.heading === 'string' && shown.heading.startsWith('Restaurants that deliver to '), calls.some(args => args.text === word && args.address_id === address), calls.some(args => same(args, { address_id: address })));
+        note(shown.empty === 'No restaurants found', all.length > 0 && same(shown.ids, all), shown.below, typeof shown.heading === 'string' && shown.heading.startsWith('Restaurants that deliver to '), calls.some(args => args.text === word && args.address_id === address), t.sent('plateway.restaurants.search').some(call => same(call.arguments, { address_id: address, facets: true, limit: 20 })));
         await search.fill('');
         await t.settled();
         const plain = await page.locator('[data-list=restaurants] > [data-restaurant-id]').evaluateAll(nodes => nodes.map(node => [node.localName, node.className.replace(' off', ''), [...node.children].map(child => child.localName + (child.className ? '.' + child.className : '')).join()]));
@@ -110,10 +106,9 @@ async function steps(t) {
   });
 
   await item('On Home, the active order and each Reorder card show the photo of the order’s first dish that is not removed, and when that dish has no photo a placeholder of the same size with the restaurant’s cuisine icon on the colour of its cuisine chip, never another dish’s photo', async note => {
-    const unpictured = structuredClone(fixture), taco = byId(unpictured.orders, 'o-11'), burrito = byId(unpictured.orders, 'o-8').lines[0];
-    taco.lines.reverse();
-    Object.assign(burrito, { item_id: 'mi-20', name: byId(fixture.dishes, 'mi-20').name, options: [] });
-    for (const [width, height] of SIZES) for (const [data, pictures] of [[fixture, ['dish:mi-23', 'dish:mi-8', 'dish:mi-31', 'dish:mi-21']], [unpictured, [null, 'dish:mi-8', 'dish:mi-31', null]]]) {
+    const plain = structuredClone(fixture), { id: item_id, name } = unpictured('r-4');
+    for (const id of ['o-11', 'o-8']) Object.assign(byId(plain.orders, id).lines[0], { item_id, name, options: [] });
+    for (const [width, height] of SIZES) for (const [data, pictures] of [[fixture, ['dish:mi-23', 'dish:mi-8', 'dish:mi-31', 'dish:mi-21']], [plain, [null, 'dish:mi-8', 'dish:mi-31', null]]]) {
       const bare = ['o-11', 'o-10', 'o-9', 'o-8'].filter((_, i) => pictures[i] === null);
       await size(width, height);
       await visit('#/restaurants', data);
@@ -148,7 +143,7 @@ async function steps(t) {
       for (const tile of tiles.filter(one => one.cuisine !== null)) note(tile.cuisine === await cuisineOf(tile.id), tile.chip, tile.hidden === 'true', tile.text === '');
       note(same(tiles[0].size, width > 760 ? [132, 100] : [72, 56]), cards.length === 3 && cards.every(tile => same(tile.size, cards[0].size)) && cards[0].size[0] > 200);
       const repeated = await page.evaluate(() => { const ids = [...document.querySelectorAll('[data-home] img[data-photo-id]')].map(node => node.dataset.photoId); return ids.length === new Set(ids).size; });
-      note(repeated, (await t.photos()).every(photo => photo.decoded && photo.sha256 === recorded.get(photo.id)?.sha256));
+      note(repeated, (await t.photos()).every(isRecorded));
     }
   });
 
@@ -183,14 +178,14 @@ async function steps(t) {
     }
   });
 
-  await item('Each cuisine chip carries its own small drawing, one per cuisine and one for All cuisines, hidden from assistive technology, at both widths', async note => {
+  await item('Each cuisine chip carries a small drawing, All cuisines its own and related cuisines the same one, hidden from assistive technology, at both widths', async note => {
     for (const [width, height] of SIZES) {
       await size(width, height);
       await visit('#/restaurants');
-      const cuisines = [...new Set((await agent('restaurants.search', { address_id: 'a-1' })).restaurants.flatMap(r => r.cuisines))].sort();
+      const cuisines = chipsOf((await agent('restaurants.search', { address_id: 'a-1' })).restaurants);
       const chips = await page.locator('[data-cuisine]').evaluateAll(nodes => nodes.map(node => { const svg = node.querySelector('svg'), box = svg?.getBoundingClientRect(); return [node.dataset.cuisine, svg?.dataset.art ?? null, svg?.getAttribute('aria-hidden'), svg ? svg.innerHTML : '', svg ? svg.querySelectorAll('[fill]:not([fill=none])').length : 0, box ? [Math.round(box.width), Math.round(box.height)] : null, node.textContent.trim()]; }));
-      note(same(chips.map(chip => chip[0]), ['', ...cuisines]), chips.every(chip => chip[1] === (chip[0] || 'all') && chip[2] === 'true' && chip[4] > 0 && same(chip[5], [24, 24])), new Set(chips.map(chip => chip[3])).size === chips.length,
-        same(chips.map(chip => chip[6]), ['All cuisines', ...cuisines.map(c => c[0].toUpperCase() + c.slice(1))]));
+      note(same(chips.map(chip => chip[0]), ['', ...cuisines]), chips.every(chip => !!chip[1] && (chip[1] === 'all') === (chip[0] === '') && chip[2] === 'true' && chip[4] > 0 && same(chip[5], [24, 24])), new Set(chips.map(chip => chip[3])).size === new Set(chips.map(chip => chip[1])).size && ['chinese', 'mexican', 'american'].every(cuisine => chips.some(chip => chip[0] === cuisine && chip[1] === cuisine)),
+        same(chips.map(chip => chip[6]), ['All cuisines', ...cuisines.map(titled)]));
       const name = await page.locator('[data-cuisine="' + cuisines[0] + '"]').evaluate(node => node.textContent.trim());
       note(await page.getByRole('button', { name, exact: true }).count() === 1);
     }
@@ -233,58 +228,83 @@ async function steps(t) {
     }
   });
 
+  await item('A dish that can be opened has a round + drawn on its photo, or at the end of a card without one, in both forms of the menu; a sold-out dish has none', async note => {
+    const plus = async card => {
+      const [x, y] = await card.evaluate(node => {
+        node.scrollIntoView({ block: 'center' });
+        const image = node.querySelector('img'), box = (image ?? node).getBoundingClientRect(), [right, bottom] = image ? [10, 10] : [14, 12];
+        return [box.right - right - 34, box.bottom - bottom - 34];
+      });
+      const picture = await page.screenshot({ clip: { x, y, width: 34, height: 34 } });
+      return page.evaluate(async bytes => {
+        const context = new OffscreenCanvas(34, 34).getContext('2d');
+        context.drawImage(await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' })), 0, 0);
+        const { data: middle } = context.getImageData(16, 16, 3, 3);
+        return Math.min(...middle) < 60 && [[9, 9], [25, 9], [9, 25], [25, 25]].every(([left, top]) => [...context.getImageData(left, top, 1, 1).data].every(value => value > 250));
+      }, [...picture]);
+    };
+    for (const [width, height] of SIZES) {
+      await size(width, height);
+      for (const [id, form] of [['r-1', '.photos'], ['r-101', ':not(.photos)']]) {
+        await visit('#/restaurants/' + id);
+        const cards = page.locator('.menu' + form + '>button.dish:not(.out)');
+        note(await plus(cards.filter({ has: page.locator('img') }).first()));
+        if (form !== '.photos') note(await plus(cards.filter({ hasNot: page.locator('img') }).first()));
+      }
+      await visit('#/restaurants/' + byId(fixture.dishes, 'mi-12').restaurant_id);
+      note(await cardOf('mi-12').evaluate(node => getComputedStyle(node, '::after').content) === 'none');
+    }
+  });
+
   await item('A dish without a description shows none on its card and in its window, and the menu’s own search does not find it by words the App never shows; every other dish shows the App’s description', async note => {
     for (const [width, height] of SIZES) {
       await size(width, height);
       for (const id of ['r-1', 'r-2', 'r-6']) {
         await visit('#/restaurants/' + id);
-        const { menu } = await agent('restaurants.get', { restaurant_id: id }), bare = menu.filter(record => record.description === PLACEHOLDER);
+        const { menu } = await agent('restaurants.get', { restaurant_id: id }), bare = menu.filter(record => record.description === null);
         const cards = await page.locator('[data-list=menu] [data-item-id]').evaluateAll(nodes => nodes.map(node => [node.dataset.itemId, node.querySelector('.dish-about')?.textContent ?? null]));
-        const wanted = new Map(menu.map(record => [record.id, record.description === PLACEHOLDER ? null : record.description]));
+        const wanted = new Map(menu.map(record => [record.id, record.description]));
         note(bare.length > 0, cards.length === menu.length && cards.every(([dish, about]) => wanted.get(dish) === about), !(await page.locator('main').innerText()).includes(PLACEHOLDER));
         await page.getByRole('searchbox', { name: 'Search ' + byId(fixture.restaurants, id).name, exact: true }).fill('no description on the menu');
         await frames();
         note(await page.locator('[data-list=menu] [data-item-id]').evaluateAll(nodes => nodes.every(node => !node.checkVisibility())), await page.locator('[data-menu-none]').isVisible());
         await page.getByRole('button', { name: 'Clear search', exact: true }).click();
         await openDish(bare[0].id);
-        note(!(await page.locator('.window[open]').innerText()).includes(PLACEHOLDER), await page.locator('.window [data-window-heading] + p').innerText().then(text => text.startsWith('Allergens: ')));
+        note(!(await page.locator('.window[open]').innerText()).includes(PLACEHOLDER), await page.locator('.window [data-window-heading] ~ p:not(.credit)').first().innerText().then(text => text.startsWith('Allergens: ')));
       }
     }
   });
 
-  await item('A photo is not shown with an option it does not fit: the chicken curry leaves the window when Tofu or Shrimp is chosen and returns with Chicken, a cart line and an order line with one of the two have no photo, and Home draws the placeholder for such an order', async note => {
-    const [chicken, tofu, shrimp] = byId(fixture.dishes, 'mi-2').option_groups[1].options.map(option => option.id), spice = byId(fixture.dishes, 'mi-2').option_groups[0].options[0].id;
-    const key = 'dish:mi-2', earlier = ['o-7', 'o-8', 'o-9', 'o-10'], lineOf = (id, protein) => ({ id, item_id: 'mi-2', option_ids: [spice, protein], quantity: 1, label: null });
+  await item('A photo is not shown with an option it does not fit: the beef noodle soup leaves the window when Egg or Thin rice is chosen and returns with Wide rice, a cart line and an order line with one of the two have no photo, and Home draws the placeholder for such an order', async note => {
+    const { option_groups: [{ options }] } = byId(fixture.dishes, 'mi-8'), [egg, thin, wide] = options.map(option => option.id), soup = byId(fixture.orders, 'o-10').lines[0].id;
+    const key = 'dish:mi-8', lineOf = (id, noodles) => ({ id, item_id: 'mi-8', option_ids: [noodles], quantity: 1, label: null });
     const seed = option => {
-      const data = structuredClone(fixture);
-      data.orders = data.orders.filter(order => !earlier.includes(order.id));
-      data.notices = data.notices.filter(notice => !earlier.includes(notice.order_id));
-      const line = byId(data.orders, 'o-6').lines[0], choice = byId(fixture.dishes, 'mi-2').option_groups[1].options.find(one => one.id === option);
-      if (option === chicken) line.options[1] = { id: choice.id, name: choice.name, price_delta_cents: choice.price_delta_cents };
-      data.cart = { restaurant_id: 'r-1', lines: [lineOf('ol-x1', chicken), lineOf('ol-x2', tofu), lineOf('ol-x3', shrimp)] };
+      const data = structuredClone(fixture), { id, name, price_delta_cents } = options.find(one => one.id === option);
+      byId(data.orders, 'o-10').lines[0].options = [{ id, name, price_delta_cents }];
+      data.cart = { restaurant_id: 'r-2', lines: [lineOf('ol-x1', wide), lineOf('ol-x2', egg), lineOf('ol-x3', thin)] };
       return data;
     };
     for (const [width, height] of SIZES) {
       await size(width, height);
-      for (const [option, shown] of [[tofu, null], [chicken, key]]) {
+      for (const [option, shown] of [[egg, null], [wide, key]]) {
         await visit('#/restaurants', seed(option));
-        const card = await page.locator('[data-again-order=o-6]').evaluate(node => [node.querySelector(':scope > img')?.dataset.photoId ?? null, node.querySelector(':scope > [data-no-photo]')?.dataset.noPhoto ?? null]);
-        note(same(card, [shown, shown ? null : 'thai']));
-        await visit('#/orders/o-6', seed(option));
-        note(same(await page.locator('[data-order-line=ol-12]').evaluate(node => [...node.querySelectorAll('img')].map(image => image.dataset.photoId)), shown ? [shown] : []));
+        const card = await page.locator('[data-again-order=o-10]').evaluate(node => [node.querySelector(':scope > img')?.dataset.photoId ?? null, node.querySelector(':scope > [data-no-photo]')?.dataset.noPhoto ?? null]);
+        note(same(card, [shown, shown ? null : 'chinese']));
+        await visit('#/orders/o-10', seed(option));
+        note(same(await page.locator('[data-order-line="' + soup + '"]').evaluate(node => [...node.querySelectorAll('img')].map(image => image.dataset.photoId)), shown ? [shown] : []));
       }
       await page.locator('[data-action=open-cart]').click();
       await page.locator('.window[open] .record[data-line-id]').first().waitFor();
       note(same(await page.locator('.window .record[data-line-id]').evaluateAll(nodes => nodes.map(node => [node.dataset.lineId, node.querySelector('img')?.dataset.photoId ?? null])), [['ol-x1', key], ['ol-x2', null], ['ol-x3', null]]));
       await cross.click();
-      await visit('#/restaurants/r-1');
-      note(await cardOf('mi-2').locator('img').getAttribute('data-photo-id') === key);
-      await openDish('mi-2');
+      await visit('#/restaurants/r-2');
+      note(await cardOf('mi-8').locator('img').getAttribute('data-photo-id') === key);
+      await openDish('mi-8');
       const picture = () => page.locator('.window article[data-dish] > img').evaluateAll(images => images.map(image => image.dataset.photoId)), steps = [await picture()];
-      for (const option of [tofu, shrimp, chicken, tofu]) { await page.locator('.window [data-option=' + option + ']').check(); await frames(); steps.push(await picture()); }
+      for (const option of [egg, thin, wide, egg]) { await page.locator('.window [data-option=' + option + ']').check(); await frames(); steps.push(await picture()); }
       await refresh.evaluate(node => node.click());
       await t.settled();
-      note(same(steps, [[key], [], [], [key], []]), await page.locator('.window [data-option=' + tofu + ']').isChecked(), same(await picture(), []));
+      note(same(steps, [[key], [], [], [key], []]), await page.locator('.window [data-option=' + egg + ']').isChecked(), same(await picture(), []));
     }
   });
 
@@ -292,8 +312,8 @@ async function steps(t) {
     for (const width of [1280, 761, 760, 390]) {
       await size(width, 844);
       await visit('#/account');
-      const seen = await page.evaluate(() => [...document.querySelectorAll('footer p, .detail p')].filter(node => node.textContent.includes('four exceptions')).map(node => [node.checkVisibility(), !!node.closest('footer'), node.textContent]));
-      note(seen.length === 2 && seen[0][2] === seen[1][2], same(seen.map(([visible, footer]) => [visible, footer]).sort(), [[width > 760, true], [width <= 760, false]].sort()), seen[0][2].includes('six dishes have invented prices for part of the time (seven changes)') && seen[0][2].endsWith('Other prices before a store’s first page are carried back from it.'), seen[0][2].includes('Its restaurant names, allergens, options, orders and people are invented.'));
+      const seen = await page.evaluate(() => [...document.querySelectorAll('footer p, .detail p')].filter(node => node.textContent.includes('three exceptions')).map(node => [node.checkVisibility(), !!node.closest('footer'), node.textContent]));
+      note(seen.length === 2 && seen[0][2] === seen[1][2], same(seen.map(([visible, footer]) => [visible, footer]).sort(), [[width > 760, true], [width <= 760, false]].sort()), seen[0][2].includes('seventeen dishes were priced at some point only in a two-for offer') && seen[0][2].includes('Prices before a store’s first page are carried back from it.'), seen[0][2].includes('its orders, people, allergen notes, sold-out marks and pauses are invented'));
       if (width <= 760) note(await page.evaluate(() => { const node = [...document.querySelectorAll('.detail p')].at(-1); node.scrollIntoView({ block: 'end' }); const box = node.getBoundingClientRect(); return box.bottom <= document.querySelector('nav').getBoundingClientRect().top && document.documentElement.scrollWidth <= innerWidth; }));
     }
   });
@@ -301,4 +321,4 @@ async function steps(t) {
   for (const [name, passed] of results) check(name, passed);
 }
 
-module.exports = { id: 'look', steps };
+module.exports = { id: 'look', steps, seed: light };

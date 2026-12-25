@@ -1,14 +1,14 @@
 {
   "schema": "plateway.gui-evidence.v3",
-  "captured_on": "2026-12-13",
+  "captured_on": "2026-12-25",
   "command": "node apps/plateway/evidence/tools/gui.cjs",
   "rendering": "Chromium launched with --disable-gpu --num-raster-threads=1 --disable-partial-raster so repeated captures rasterize the same pixels",
   "request_ids": "The page draws its request IDs from crypto.randomUUID; the capture replaces that function in the page with a counter kept in sessionStorage, in the UUID format the page expects (00000000-0000-4000-8000-000000000001, …), so IDs are stable between runs. The GUI source is unchanged.",
   "app": "plateway",
   "app_version": "1.0.0",
   "app_load_digest": {
-    "sha256": "b4a1dbd8041ff5e34d7f1e62c73b4269ee8a20ff510b5878c891f9bdab7cbb09",
-    "files": 89,
+    "sha256": "e573b305ee34ebeea5009567b327bbf56086c24d1f87b336f5823bb83c7bb5bc",
+    "files": 1273,
     "includes": [
       "app.json",
       "contribution",
@@ -100,7 +100,7 @@
   "start_virtual_time": "2026-11-18T09:00:00-08:00",
   "inspector": "Infra MCP client on the same run (env.snapshot), as in tests/web.browser.cjs",
   "second_agent": "A separate Agent MCP client on the same run, for independent reads and writes through the public business tools",
-  "checks_passed": 265,
+  "checks_passed": 281,
   "recorder_probes": [
     {
       "probe": "outside-step page read",
@@ -182,9 +182,9 @@
     },
     {
       "probe": "call after the last sequence",
-      "does": "Inside a step the second Agent client empties the cart, adds one Tom Yum Soup and asks for a checkout preview; after the last sequence closes the page sends the same preview, which succeeds",
+      "does": "Inside a step the second Agent client empties the cart, adds one Elote and asks for a checkout preview; after the last sequence closes the page sends the same preview, which succeeds",
       "stopped_with": "Recorder error: plateway.checkout.preview (page preview) dispatched after the last sequence closed",
-      "recorded_reply": "HTTP 200, status ok with a token and a total for one Tom Yum Soup, identical to the App's answer to the same preview through the second Agent client"
+      "recorded_reply": "HTTP 200, status ok with a token and a total for one Elote, identical to the App's answer to the same preview through the second Agent client"
     },
     {
       "probe": "second Agent close fails once",
@@ -468,7 +468,7 @@
     },
     {
       "probe": "committed call that is changed on its way",
-      "does": "The page adds one Tom Yum Soup, but a route sends the App a quantity of 3, and the reply is lost after the commit",
+      "does": "The page adds one Elote, but a route sends the App a quantity of 3, and the reply is lost after the commit",
       "stopped_with": "Recorder error: declared failure probe:plateway.cart.add_item#1 was seen as committed, but the App's records of its request_id do not agree"
     },
     {
@@ -720,8 +720,8 @@
       "http": 403
     }
   },
-  "screenshots": 484,
-  "image_files": 377,
-  "duplicate_images_removed": 107,
-  "steps": 249
+  "screenshots": 833,
+  "image_files": 432,
+  "duplicate_images_removed": 401,
+  "steps": 265
 }

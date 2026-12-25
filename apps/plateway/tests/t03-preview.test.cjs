@@ -16,21 +16,21 @@ const asap = { mode: 'asap' };
 const at = iso => ({ mode: 'scheduled', delivery_at: iso });
 const preview = (f, args) => f.call('plateway.checkout.preview', { address_id: 'a-1', card_id: 'c-1', when: asap, tip_cents: 200, ...args });
 
-test('T03 preview totals: lines, fees, 8% tax per line, the published service fee of the day, tip and total, rounded half up', () => {
+test('T03 preview totals: lines, fees, 8% tax on the dishes and the service fee, the service fee of the day, tip and total, rounded half up', () => {
   const out = preview(twoPadThai(), {});
   assert.equal(out.status, 'ok');
   assert.deepEqual(out.lines.map(l => [l.subtotal_cents, l.tax_cents]), [[607, 49], [607, 49]]);
-  assert.deepEqual(out.fees, { delivery_cents: 299, service_cents: 206, small_order_cents: 0 });
-  assert.deepEqual([out.subtotal_cents, out.tax_cents, out.tip_cents, out.total_cents], [1214, 98, 200, 2017]);
+  assert.deepEqual(out.fees, { delivery_cents: 299, service_cents: 255 });
+  assert.deepEqual([out.subtotal_cents, out.tax_cents, out.tip_cents, out.total_cents], [1214, 118, 200, 2086]);
   assert.deepEqual([out.mode, out.estimate_minutes, out.estimated_delivery_at, out.release_at], ['asap', 35, '2026-12-04T12:05:00-05:00', null]);
   assert.match(out.token, /^[0-9a-f]{64}$/);
 });
 
-test('T03 the small-order fee applies just below $12.00 and not at $12.00', () => {
+test('T03 a small order pays the smallest service fee and no other fee', () => {
   const below = withCart([['mi-2', []]], s => { s.dishes[1].price_cents = 1199; return s; });
-  assert.equal(preview(below, {}).fees.small_order_cents, 249);
-  const at12 = withCart([['mi-2', []]], s => { s.dishes[1].price_cents = 1200; return s; });
-  assert.equal(preview(at12, {}).fees.small_order_cents, 0);
+  assert.deepEqual(preview(below, {}).fees, { delivery_cents: 299, service_cents: 255 });
+  const above = withCart([['mi-2', []]], s => { s.dishes[1].price_cents = 1600; return s; });
+  assert.deepEqual(preview(above, {}).fees, { delivery_cents: 299, service_cents: 272 });
 });
 
 test('T03 checks run in order and return no token', () => {
@@ -80,18 +80,18 @@ test('T03 the token is stable for the same inputs, ignores an ASAP clock move an
 
 test('T03 a scheduled preview made before the service rate changes is stale from that instant on, and the page drops it at the same instant', () => {
   const { SERVICE_PERCENT_FROM } = require('../src/pricing.cjs');
-  const start = '2026-09-04T05:30:00-04:00', noon = { address_id: 'a-1', card_id: 'c-1', when: at('2026-09-04T12:00:00-04:00'), tip_cents: 200 };
+  const start = '2026-09-19T05:30:00-04:00', noon = { address_id: 'a-1', card_id: 'c-1', when: at('2026-09-19T12:00:00-04:00'), tip_cents: 200 };
   const f = fixture({ seed: baseSeed(), now: start });
-  f.call('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-1'], quantity: 1 });
+  f.call('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-1'], quantity: 4 });
   const before = preview(f, noon);
-  assert.deepEqual([before.status, before.fees.service_cents], ['ok', 91]);
-  f.setNow('2026-09-04T05:59:59-04:00');
+  assert.deepEqual([before.status, before.fees.service_cents], ['ok', 364]);
+  f.setNow('2026-09-19T05:59:59-04:00');
   assert.equal(preview(f, noon).token, before.token, 'the clock alone changes nothing');
   f.setNow(SERVICE_PERCENT_FROM);
   const refused = f.call('plateway.orders.place', { ...noon, token: before.token });
   assert.equal(refused.status, 'stale_preview');
   const after = preview(f, noon);
-  assert.deepEqual([after.status, after.fees.service_cents, after.total_cents - before.total_cents], ['ok', 103, 12]);
+  assert.deepEqual([after.status, after.fees.service_cents, after.total_cents - before.total_cents], ['ok', 413, 53]);
   assert.equal(f.call('plateway.orders.place', { ...noon, token: after.token }).status, 'committed');
   const page = /^const RATE_CHANGE=Date\.parse\('([^']+)'\);$/m.exec(require('node:fs').readFileSync(require('node:path').join(__dirname, '../gui/src/app.js'), 'utf8'));
   assert.ok(page, 'the page names the instant');

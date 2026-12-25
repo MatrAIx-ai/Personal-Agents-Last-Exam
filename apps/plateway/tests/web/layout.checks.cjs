@@ -1,11 +1,14 @@
 'use strict';
-const { fixture, policies, same, byId, shared, problem, pick: choose, refreshOf } = require('./shared.cjs');
+const fs = require('node:fs');
+const path = require('node:path');
+const { light, fixture, policies, same, byId, shared, problem, pick: choose, refreshOf } = require('./shared.cjs');
 
 const words = (length, word) => { let text = ''; while (text.length < length) text += (text ? ' ' : '') + word; return text.slice(0, length).trimEnd().padEnd(length, 'W'); };
 const LONG = { r1: words(60, 'MWMWMWMWM'), r2: words(60, 'WMWMWMWM'), r4: words(60, 'MMWWMMWW'), d1: words(60, 'MMWWMMWWM'), d8: words(60, 'WWMMWWMM'), label: words(40, 'MWMWMWMWM'), option: words(80, 'WMWMWMWMWM') };
 const SIZES = [[1280, 900], [1024, 768], [761, 900], [760, 900], [640, 450], [390, 844], [360, 740], [320, 568], [844, 390], [1280, 500]];
 const PHONES = [[390, 844], [360, 740], [320, 568]];
 const LOW = [[844, 390], [1280, 500], [390, 500], [320, 568]];
+const CREDITS = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../gui/photos/CREDITS.json'), 'utf8')), FEW = { ...CREDITS, restaurants: CREDITS.restaurants.slice(0, 4).map(r => ({ ...r, photos: r.photos.slice(0, 8) })) };
 const later = (iso, hours) => new Date(Date.parse(iso) + hours * 3600000).toISOString();
 
 function long() {
@@ -48,7 +51,7 @@ function fits() {
     const text = [...node.childNodes].some(child => child.nodeType === 3 && child.data.trim()), control = node.matches('button, select, input, textarea, summary');
     const box = node.getBoundingClientRect();
     if (!text && !control || box.width < 2 || box.height < 2) continue;
-    if (!node.closest('.chips, .again, .store-bar') && (box.left < -0.5 || box.right > innerWidth + 0.5)) bad.push('outside ' + name(node));
+    if (!node.closest('.chips, .again, .store-bar, .days') && (box.left < -0.5 || box.right > innerWidth + 0.5)) bad.push('outside ' + name(node));
     for (let parent = node.parentElement; parent && parent.id !== 'app'; parent = parent.parentElement) {
       const style = getComputedStyle(parent), edge = parent.getBoundingClientRect();
       if (style.overflowX === 'visible' && style.overflowY === 'visible' || /auto|scroll/.test(style.overflowX + style.overflowY)) continue;
@@ -105,7 +108,7 @@ function heading() {
 
 function reachable() {
   const dialog = document.querySelector('.window[open]'), scope = dialog ?? document, groups = new Set();
-  return [...scope.querySelectorAll('button, select, input, textarea, summary')].filter(node => {
+  return [...scope.querySelectorAll('a[href], button, select, input, textarea, summary')].filter(node => {
     if (!node.checkVisibility() || node.disabled || node.closest('[inert]') || node.tabIndex < 0) return false;
     if (node.type !== 'radio') return true;
     if (groups.has(node.name)) return false;
@@ -135,18 +138,20 @@ async function steps(t) {
     await page.locator('nav').getByRole('button', { name, exact: true }).click();
     await t.settled();
   };
-  const pick = async (selector, shows) => { await page.locator(selector).click(); await page.locator(shows).waitFor(); await t.settled(); };
+  const pick = async (selector, shows, state = 'visible') => { await page.locator(selector).click(); await page.locator(shows).first().waitFor({ state }); await t.settled(); };
   const press = async selector => { await page.locator(selector).focus(); await page.keyboard.press('Enter'); await t.settled(); };
   const open = {
     home: () => nav('Restaurants'),
     restaurant: async () => { await nav('Restaurants'); await pick('[data-restaurant-id=r-1]', 'article[data-restaurant=r-1]'); },
     dish: async () => { await open.restaurant(); await pick('[data-item-id=mi-1]', '.window[open] [data-dish=mi-1]'); },
     cart: async () => { await nav('Restaurants'); await pick('[data-action=open-cart]', '.window[open] [data-list=cart]'); await pick('[data-action=edit-line][data-line-id=ol-long]', '[data-action=save-line]'); },
-    checkout: async () => { await nav('Restaurants'); await pick('[data-action=open-cart]', '.window[open] [data-list=cart]'); await pick('[data-action=go-to-checkout]', '[data-view=checkout]'); await pick('[data-action=preview]', '[data-action=place-order]'); },
+    checkout: async () => { await nav('Restaurants'); await pick('[data-action=open-cart]', '.window[open] [data-list=cart]'); await pick('[data-action=go-to-checkout]', '[data-view=checkout]'); await pick('[data-field=when-asap]', '.schedule[hidden]', 'attached'); await pick('[data-action=preview]', '[data-action=place-order]'); },
+    schedule: async () => { await open.checkout(); await pick('[data-field=when-scheduled]', '[data-slot]:checked'); },
     orders: () => nav('Orders'),
     order: async () => { await nav('Orders'); await pick('[data-order-id=o-10]', 'article[data-order=o-10]'); await pick('[data-action=report-issue]', '[data-action=send-report]'); },
     active: async () => { await nav('Orders'); await pick('[data-order-id=o-11]', 'article[data-order=o-11]'); },
-    account: () => nav('Account')
+    account: () => nav('Account'),
+    credits: async () => { await nav('Account'); await pick('[data-action=photo-credits]', '[data-credit]'); }
   };
   const top = async () => {
     const inside = await page.evaluate(() => {
@@ -165,6 +170,7 @@ async function steps(t) {
   const focus = () => page.evaluate(() => { const node = document.activeElement, { dataset } = node; return [dataset.action ?? (dataset.windowHeading ? 'window heading' : dataset.pageHeading ? 'page heading' : node.localName), node.matches(':focus-visible') && globalThis.__seen(null)]; });
 
   await page.addInitScript({ content: [fits, fullyShown, stop, heading, reachable, seen].map(fn => 'globalThis.__' + fn.name + ' = ' + fn + ';').join('\n') });
+  await page.route('**/CREDITS.json', route => route.fulfill({ json: FEW }));
   t.allowConsole(/net::ERR_FAILED/);
   await t.open('[data-list=restaurants]');
   await seed();
@@ -294,7 +300,7 @@ async function steps(t) {
   await press('[data-again-order=o-10] [data-action=clear-cart]');
   await t.release();
   note('once', await page.locator('[data-again-order=o-10] [data-code=connection_lost]').isVisible());
-  note('once', said(await heard(() => page.locator('.toolbar input[type=search]').fill('Masa')), DROPPED).length === 0, !(await page.locator('main').innerText()).includes(DROPPED));
+  note('once', said(await heard(() => page.locator('.toolbar input[type=search]').fill('Maya')), DROPPED).length === 0, !(await page.locator('main').innerText()).includes(DROPPED));
   await page.locator('.toolbar input[type=search]').fill('');
   await t.settled();
   await nav('Orders');
@@ -383,9 +389,9 @@ async function steps(t) {
   }));
 
   for (const [key, count, name] of [
-    ['widths', 90, 'At 1280, 1024, 761, 760, 640 (200 % of 1280 × 900), 390, 360 and 320 px and in low windows, with 60-character names, a 40-character label and a long address, no page, dish window or cart scrolls sideways, cuts off a text or control, or breaks a word inside'],
+    ['widths', 110, 'At 1280, 1024, 761, 760, 640 (200 % of 1280 × 900), 390, 360 and 320 px and in low windows, with 60-character names, a 40-character label and a long address, no page, dish window, cart or schedule scrolls sideways, cuts off a text or control, or breaks a word inside'],
     ['long', 54, 'With 60-character restaurant and dish names, an 80-character option, a 40-character label and a long address, each takes more than one line at 390, 360 and 320 px and is shown in full, with no ellipsis or hidden overflow'],
-    ['keyboard', 90, 'By keyboard, at every width and in low windows, with long texts, every control of every page, the dish window and the cart is reached, shows its focus and is in view and not covered when it has focus'],
+    ['keyboard', 110, 'By keyboard, at every width and in low windows, with long texts, every control of every page, the dish window, the cart and the schedule is reached, shows its focus and is in view and not covered when it has focus'],
     ['again', 12, 'By keyboard at 640, 390, 360 and 320 px, each control in the Reorder row on Home is completely in view, also its outline; after Clear cart in the last card, the button keeps focus with the card’s message in view if nothing could be cleared, and the message gets focus if the cart was cleared'],
     ['low', 27, 'In low windows, also after a change to a low size, a lost add or cart change leaves the focused control and its message in view and not covered, and Shift+Tab reaches Retry, which is then in view'],
     ['reopen', 8, 'A dish window opened again in a low window starts where a first opening does, whatever its earlier scroll position, with focus on its heading in view'],
@@ -397,4 +403,4 @@ async function steps(t) {
   ]) check(name, results[key]?.length === count && results[key].every(value => value === true));
 }
 
-module.exports = { id: 'layout', steps };
+module.exports = { id: 'layout', steps, seed: light };

@@ -1,14 +1,15 @@
 'use strict';
 const fs = require('node:fs');
 const { fixture } = require('../tests/harness.cjs');
-const { REGULARS, PLACEHOLDER, dishesOf } = require('../dev/catalogue.cjs');
+const { REGULARS, dishesOf } = require('../dev/catalogue.cjs');
+const { dishRecord, listed, onSale, groupsOf } = require('../src/catalog.cjs');
 const observed = require('./observed.cjs');
 const { ms, toIso, isOpen, MINUTE } = require('../src/time.cjs');
 const lib = require('./lib.cjs');
 const feedback = require('./feedback.cjs');
 const { ZONE, FIRST, LAST, START, END, REFERENCE, HOLDER, FILES, SEED_IDS, localIso, addDays, weekday, localDate, months } = lib;
 
-const SEED = 20250101;
+const SEED = 20250106;
 const VERSION = '1';
 const HOME = 'a-1', OFFICE = 'a-2';
 const AWAY = [['2025-07-12', '2025-07-20'], ['2026-04-20', '2026-04-23'], ['2026-08-08', '2026-08-16']];
@@ -30,15 +31,9 @@ const PREFERENCES = {
 const FAVORITES = new Set(['mi-1', 'mi-2', 'mi-9', 'mi-11', 'mi-13', 'mi-19', 'mi-20', 'mi-22', 'mi-26', 'mi-28', 'mi-30', 'mi-31', 'mi-33']);
 const TIPS = { lunch: [200, 250, 300, 300, 350], dinner: [300, 400, 500, 500, 600, 700], brunch: [200, 300, 300, 400], late: [400, 500, 500, 600] };
 const LABELS = { home: ['For Sam', 'Sam', 'For Alex', 'Alex', 'Kids', 'Grandma', 'Guest', 'Lunch tomorrow'], office: ['For Priya', 'Priya', 'Mina', 'For Dev', 'Carlos'] };
-const SYNTHETIC_PRICE_CHANGES = [
-  ['2026-06-01', 'mi-25', 650, 690], ['2026-06-01', 'mi-28', 950, 990], ['2026-06-01', 'mi-30', 475, 500],
-  ['2026-09-08', 'mi-13', 2295, 2395], ['2026-09-08', 'mi-14', 1525, 1595],
-  ['2026-12-10', 'mi-13', 2395, 2495], ['2026-12-10', 'mi-26', 1090, 1150],
-];
 const MENUS = lib.read('dataset/menus.json');
-const OBSERVED = observed.context(MENUS, dishesOf(MENUS).map(d => d.id));
-const OBSERVED_PRICE_CHANGES = OBSERVED.changes;
-const PRICE_CHANGES = [...SYNTHETIC_PRICE_CHANGES, ...OBSERVED_PRICE_CHANGES].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+const OBSERVED = observed.context(MENUS, dishesOf(MENUS, lib.read('dataset/options.json')).map(d => d.id));
+const PRICE_CHANGES = [...OBSERVED.changes].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 const SYNTHETIC_AVAILABILITY = [
   ['2025-10-18', '17:30', 'mi-15', false], ['2025-10-19', '10:45', 'mi-15', true],
   ['2025-12-12', '12:40', 'mi-35', false], ['2025-12-13', '10:30', 'mi-35', true],
@@ -49,7 +44,7 @@ const AVAILABILITY = [...SYNTHETIC_AVAILABILITY].sort((a, b) => a[0] < b[0] ? -1
 const OBSERVED_LISTING = OBSERVED.flips;
 const OBSERVED_HOURS = OBSERVED.hours;
 const OBSERVED_RATINGS = OBSERVED.ratings;
-const OBSERVED_DESCRIPTIONS = OBSERVED.descriptions.map(([date, item, was, now]) => [date, item, was ?? PLACEHOLDER, now ?? PLACEHOLDER]);
+const OBSERVED_DESCRIPTIONS = OBSERVED.descriptions.map(([date, item, was, now]) => [date, item, was ?? null, now ?? null]);
 const OBSERVED_SECTIONS = OBSERVED.sections;
 const OBSERVED_NAMES = OBSERVED.names;
 const PAUSES = [
@@ -172,12 +167,12 @@ function baseSeed(reference) {
   for (const [, id, before] of OBSERVED_HOURS) if (!timed.has(id)) { timed.add(id); base.restaurants.find(r => r.id === id).hours = structuredClone(before); }
   const rated = new Set();
   for (const [, id, before] of OBSERVED_RATINGS) if (!rated.has(id)) { rated.add(id); base.restaurants.find(r => r.id === id).rating = before ? { ...before } : null; }
-  for (const r of base.restaurants) Object.assign(r, { paused: false, pause_reason: null });
+  base.dishes = base.dishes.map(dishRecord);
   return base;
 }
 
 function simulate() {
-  const reference = lib.read('fixtures/minimal.json');
+  const { whole: reference, cards } = lib.setAside(lib.read('fixtures/minimal.json'));
   const base = baseSeed(reference);
   const f = fixture({ seed: base, now: START });
   const steps = [];
@@ -216,7 +211,7 @@ function simulate() {
   const cancel = (at, id) => holder(at, 'plateway.orders.cancel.confirm', { order_id: id });
 
   function chooseLines(data, rid, kind, r, address, at) {
-    const menu = data.dishes.filter(d => d.restaurant_id === rid && d.listed !== false && d.available && Object.hasOwn(REGULARS, d.id) && OBSERVED.orderable(d.id, at));
+    const menu = data.dishes.filter(d => d.restaurant_id === rid && listed(d) && onSale(d) && Object.hasOwn(REGULARS, d.id) && OBSERVED.orderable(d.id, at));
     const draw = (list, n) => {
       const pool = [...list], out = [];
       while (out.length < n && pool.length) { const d = r.weighted(pool.map(x => [x, FAVORITES.has(x.id) ? 3 : 1])); out.push(d); pool.splice(pool.indexOf(d), 1); }
@@ -231,7 +226,7 @@ function simulate() {
     if (!picks.length) picks = draw(menu, 1);
     const labels = address === OFFICE ? LABELS.office : LABELS.home;
     return picks.map((d, i) => {
-      const option_ids = d.option_groups.flatMap(g => {
+      const option_ids = groupsOf(d).flatMap(g => {
         if (!g.required && !(g.max >= 1 && r.chance(0.25))) return [];
         const pool = [...g.options], chosen = [];
         while (chosen.length < Math.max(g.min, 1) && pool.length) { const o = r.weighted(pool.map((x, k) => [x, k === 0 ? 3 : 1])); chosen.push(o.id); pool.splice(pool.indexOf(o), 1); }
@@ -379,7 +374,7 @@ function simulate() {
   }
   const end = stored();
   end.seed_id = SEED_IDS.full;
-  return { base, end, steps, reference };
+  return { base, end, steps, reference, cards };
 }
 
 function check(base, log, end, reference) {
@@ -402,8 +397,6 @@ function check(base, log, end, reference) {
   expect(common.length === 0, 'no receipt label is on more than a third of the labelled lines: ' + common.join(', '));
   const repeated = feedback.repeated(end);
   expect(repeated.length === 0, 'no kind of rating text is used more than ' + feedback.MAX_REPEAT + ' times (' + feedback.MAX_NEGATIVE + ' for one or two stars) and no rating text more than ' + feedback.MAX_TEXT + ' times: ' + repeated.join(', '));
-  const owners = new Set(OBSERVED.earlier);
-  expect(SYNTHETIC_PRICE_CHANGES.every(([, id]) => !owners.has(reference.dishes.find(d => d.id === id).restaurant_id)), 'no synthetic price change on a restaurant with an earlier observation');
   const unlisted = end.orders.flatMap(o => o.lines.filter(l => !OBSERVED.orderable(l.item_id, o.placed_at)).map(l => o.id + ' ' + l.item_id));
   expect(unlisted.length === 0, 'no order has a dish before the observed menus list it: ' + unlisted.join(', '));
   const atReference = lib.replay(base, log.steps, REFERENCE).data;
@@ -412,11 +405,12 @@ function check(base, log, end, reference) {
 }
 
 function build() {
-  const { base, end, steps, reference } = simulate();
+  const { base, end, steps, reference, cards } = simulate();
   const log = { schema: 'plateway.delivery-replay.v1', dataset_id: SEED_IDS.full, generator: { tool: 'dataset/generate.cjs', version: VERSION, seed: SEED }, time_zone: ZONE, starts_at: START, ends_at: END, reference_clock: REFERENCE, base: FILES.base, end_state: FILES.full, steps };
   const problems = check(base, log, end, reference);
   if (problems.length) throw Error(problems.join('\n'));
-  return { [FILES.base]: lib.pretty(base), [FILES.replay]: lib.replayText(log), [FILES.full]: lib.pretty(end), stats: { orders: end.orders.length, notices: end.notices.length, steps: steps.length } };
+  const text = seed => lib.seedText(lib.putBack(seed, cards));
+  return { [FILES.base]: text(base), [FILES.replay]: lib.replayText(log), [FILES.full]: text(end), stats: { orders: end.orders.length, notices: end.notices.length, steps: steps.length } };
 }
 
 function main() {
@@ -433,4 +427,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, SEED, VERSION, AWAY, NO_DELIVERY, HOLIDAYS, PRICE_CHANGES, SYNTHETIC_PRICE_CHANGES, OBSERVED_PRICE_CHANGES, OBSERVED, AVAILABILITY, SYNTHETIC_AVAILABILITY, OBSERVED_LISTING, OBSERVED_HOURS, OBSERVED_RATINGS, OBSERVED_DESCRIPTIONS, OBSERVED_SECTIONS, OBSERVED_NAMES, PAUSES, catalog };
+module.exports = { build, SEED, VERSION, AWAY, NO_DELIVERY, HOLIDAYS, PRICE_CHANGES, OBSERVED, AVAILABILITY, SYNTHETIC_AVAILABILITY, OBSERVED_LISTING, OBSERVED_HOURS, OBSERVED_RATINGS, OBSERVED_DESCRIPTIONS, OBSERVED_SECTIONS, OBSERVED_NAMES, PAUSES, catalog };

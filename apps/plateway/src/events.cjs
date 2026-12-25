@@ -4,6 +4,7 @@ const { ms, toIso } = require('./time.cjs');
 const { applyDueTimers } = require('./timers.cjs');
 const { appendNotice } = require('./notices.cjs');
 const { cancelFull, removeLine, notBeforeHistory } = require('./orders.cjs');
+const { findDish, dishRecord, restaurantRecord } = require('./catalog.cjs');
 
 const known = (list, id, what) => list.find(x => x.id === id) || fail('invalid_event', 'Unknown ' + what + ' ' + id + '.');
 function step(order, at, status, note) {
@@ -50,26 +51,28 @@ const ORDER_EVENTS = {
   },
 };
 
-const CATALOG_EVENTS = {
-  'restaurant.status_changed': (data, p) => {
-    const restaurant = data.restaurants.find(r => r.id === p.restaurant_id);
-    restaurant.paused = p.status === 'paused';
-    restaurant.pause_reason = restaurant.paused ? p.reason || null : null;
-  },
-  'restaurant.hours_changed': (data, p) => { data.restaurants.find(r => r.id === p.restaurant_id).hours = structuredClone(p.hours); },
-  'restaurant.rating_changed': (data, p) => { data.restaurants.find(r => r.id === p.restaurant_id).rating = p.rating ? { ...p.rating } : null; },
-  'menu_item.availability_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).available = p.available; },
-  'menu_item.price_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).price_cents = p.price_cents; },
-  'menu_item.listing_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).listed = p.listed; },
-  'menu_item.description_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).description = p.description; },
-  'menu_item.section_changed': (data, p) => { data.dishes.find(d => d.id === p.item_id).section = p.section; },
-  'menu_item.renamed': (data, p) => { data.dishes.find(d => d.id === p.item_id).name = p.name; },
+const RESTAURANT_EVENTS = {
+  'restaurant.status_changed': p => ({ paused: p.status === 'paused', pause_reason: p.status === 'paused' ? p.reason || null : null }),
+  'restaurant.hours_changed': p => ({ hours: structuredClone(p.hours) }),
+  'restaurant.rating_changed': p => ({ rating: p.rating ? { ...p.rating } : null }),
 };
+const DISH_EVENTS = {
+  'menu_item.availability_changed': p => ({ available: p.available }),
+  'menu_item.price_changed': p => ({ price_cents: p.price_cents }),
+  'menu_item.listing_changed': p => ({ listed: p.listed }),
+  'menu_item.description_changed': p => ({ description: p.description }),
+  'menu_item.section_changed': p => ({ section: p.section }),
+  'menu_item.renamed': p => ({ name: p.name }),
+};
+function write(list, record) {
+  const at = list.findIndex(x => x.id === record.id);
+  list[at < 0 ? list.length : at] = record;
+}
 
 function applyEvent(ctx, data, event) {
-  const p = event.payload, handler = CATALOG_EVENTS[event.operation];
-  if (handler && event.operation.startsWith('restaurant.')) known(data.restaurants, p.restaurant_id, 'restaurant');
-  else if (handler) known(data.dishes, p.item_id, 'dish');
+  const p = event.payload, shop = RESTAURANT_EVENTS[event.operation], dish = DISH_EVENTS[event.operation];
+  if (shop) known(data.restaurants, p.restaurant_id, 'restaurant');
+  else if (dish) findDish(data, p.item_id) || fail('invalid_event', 'Unknown dish ' + p.item_id + '.');
   else if (ORDER_EVENTS[event.operation]) {
     const order = known(data.orders, p.order_id, 'order');
     if (event.operation === 'order.item_unavailable') known(order.lines, p.line_id, 'line');
@@ -77,7 +80,8 @@ function applyEvent(ctx, data, event) {
   }
   else fail('invalid_event', 'Unsupported operation.');
   applyDueTimers(data, event.at);
-  if (handler) handler(data, p);
+  if (shop) write(data.restaurants, restaurantRecord({ ...data.restaurants.find(r => r.id === p.restaurant_id), ...shop(p) }));
+  else if (dish) write(data.dishes, dishRecord({ ...findDish(data, p.item_id), ...dish(p) }));
   else ORDER_EVENTS[event.operation](data, data.orders.find(o => o.id === p.order_id), event);
   return data;
 }

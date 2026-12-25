@@ -9,8 +9,8 @@ const { createRecorder } = require('./recorder.cjs');
 const PREVIEW = 'plateway.checkout.preview';
 const PREVIEW_ARGS = { address_id: 'a-1', card_id: 'c-1', when: { mode: 'asap' }, tip_cents: 0 };
 const ADD = 'plateway.cart.add_item';
-const SOUP = { item_id: 'mi-3', option_ids: [], quantity: 1 };
-const NO_SPICE = { item_id: 'mi-1', option_ids: [], quantity: 1 };
+const ELOTE = { item_id: 'mi-23', option_ids: [], quantity: 1 };
+const NO_FLAVOR = { item_id: 'mi-441', option_ids: [], quantity: 1 };
 const GET_ORDER = 'plateway.orders.get';
 const DISCOVERY = 'GET /api/tools';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -152,7 +152,7 @@ const untilDispatched = async (R, label, count) => { for (let i = 0; find(R, lab
 const AFTER_LAST = 'dispatched after the last sequence closed';
 const RATE = 'plateway.orders.rate';
 const truthy = async () => true;
-const addArgs = async (R, id, item = SOUP) => ({ ...item, expected_version: await R.version(), request_id: 'probe-' + id });
+const addArgs = async (R, id, item = ELOTE) => ({ ...item, expected_version: await R.version(), request_id: 'probe-' + id });
 const addItem = async ({ page, R }, id, item) => pageCall(page, ADD, await addArgs(R, id, item));
 const recordStep = async R => { let kept = null; await R.step({ check: truthy, record: x => { kept = x; } }); return kept; };
 const DROPPED = ', started in probe step 1, failed before any reply: net::ERR_FAILED';
@@ -269,7 +269,7 @@ const PROBES = [
       await R.begin('probe');
       const v = await R.version();
       let recorded = false;
-      const stopped_with = await stops(() => R.step({ check: async () => { await pageCall(page, 'plateway.cart.add_item', { item_id: 'mi-3', option_ids: [], quantity: 1, expected_version: v, request_id: 'probe-during-check' }); return true; }, record: () => { recorded = true; } }),
+      const stopped_with = await stops(() => R.step({ check: async () => { await pageCall(page, 'plateway.cart.add_item', { item_id: 'mi-23', option_ids: [], quantity: 1, expected_version: v, request_id: 'probe-during-check' }); return true; }, record: () => { recorded = true; } }),
         'Recorder error: probe step 1: the App\'s version changed between the step\'s check and its freeze');
       assert.equal(one(R, 'plateway.cart.add_item (page write)', 'probe step 1').entry.result.status, 'committed');
       assert.equal(recorded, false);
@@ -283,7 +283,7 @@ const PROBES = [
       await R.begin('probe');
       const v = await R.version();
       let recorded = false;
-      const stopped_with = await stops(() => R.step({ check: truthy, prepare: async () => { await page.waitForTimeout(100); await pageCall(page, 'plateway.cart.add_item', { item_id: 'mi-3', option_ids: [], quantity: 1, expected_version: v, request_id: 'probe-during-prepare' }); }, record: () => { recorded = true; } }),
+      const stopped_with = await stops(() => R.step({ check: truthy, prepare: async () => { await page.waitForTimeout(100); await pageCall(page, 'plateway.cart.add_item', { item_id: 'mi-23', option_ids: [], quantity: 1, expected_version: v, request_id: 'probe-during-prepare' }); }, record: () => { recorded = true; } }),
         'Recorder error: plateway.cart.add_item (page write) dispatched after probe step 1 was frozen');
       assert.equal(recorded, false);
       return { stopped_with, step_recorded: false };
@@ -298,7 +298,7 @@ const PROBES = [
       let kept = null;
       const stopped_with = await stops(() => R.step({ check: truthy, record: x => { kept = x; }, capture: async () => {
         await page.screenshot({ path: path.join(shots, 'probe.png') });
-        await pageCall(page, 'plateway.cart.add_item', { item_id: 'mi-3', option_ids: [], quantity: 1, expected_version: v, request_id: 'probe-late-write' });
+        await pageCall(page, 'plateway.cart.add_item', { item_id: 'mi-23', option_ids: [], quantity: 1, expected_version: v, request_id: 'probe-late-write' });
       } }), 'Recorder error: plateway.cart.add_item (page write) dispatched after probe step 1 was frozen');
       assert.ok(!kept.calls.some(c => c.kind === 'write'), 'The late write counted toward the step');
       assert.deepEqual(kept.version, v, 'The step version moved with the late write');
@@ -359,11 +359,11 @@ const PROBES = [
   },
   {
     probe: 'call after the last sequence',
-    does: 'Inside a step the second Agent client empties the cart, adds one Tom Yum Soup and asks for a checkout preview; after the last sequence closes the page sends the same preview, which succeeds',
+    does: 'Inside a step the second Agent client empties the cart, adds one Elote and asks for a checkout preview; after the last sequence closes the page sends the same preview, which succeeds',
     run: async ({ page, R }) => {
       await R.begin('probe');
       for (const line of (await R.agentRead('plateway.cart.get', {})).lines) await R.agentWrite('plateway.cart.remove_item', { line_id: line.id });
-      assert.equal((await R.agentWrite('plateway.cart.add_item', { item_id: 'mi-3', option_ids: [], quantity: 1 })).status, 'committed');
+      assert.equal((await R.agentWrite('plateway.cart.add_item', { item_id: 'mi-23', option_ids: [], quantity: 1 })).status, 'committed');
       let expected = null;
       await R.step({ check: async () => { expected = await R.agentRead(PREVIEW, PREVIEW_ARGS); return true; } });
       assert.equal(expected.status, 'ok', 'The preview the probe compares against is not a real one');
@@ -375,7 +375,7 @@ const PROBES = [
       const rec = one(R, PREVIEW + ' (page preview)', 'no active step');
       assert.equal(rec.entry.result.status, 'ok');
       assert.deepEqual({ http: rec.entry.http, result: rec.entry.result }, { http: 200, result: expected }, 'The recorded reply is not the App\'s exact answer');
-      return { stopped_with, recorded_reply: 'HTTP 200, status ok with a token and a total for one Tom Yum Soup, identical to the App\'s answer to the same preview through the second Agent client' };
+      return { stopped_with, recorded_reply: 'HTTP 200, status ok with a token and a total for one Elote, identical to the App\'s answer to the same preview through the second Agent client' };
     }
   },
   {
@@ -492,7 +492,7 @@ const PROBES = [
         await route.abort('failed');
       });
       R.expectFailures([declared(ADD, 'before-send', 'not sent', { forwarded: () => null, intercepted: () => dropped.at(-1) ?? null })]);
-      const args = { ...SOUP, expected_version: await R.version(), request_id: 'probe-second-failure' };
+      const args = { ...ELOTE, expected_version: await R.version(), request_id: 'probe-second-failure' };
       await pageCall(page, ADD, args);
       await pageCall(page, ADD, args);
       const stopped_with = await stops(() => recordStep(R), 'Recorder error: ' + ADD_DROPPED);
@@ -531,7 +531,7 @@ const PROBES = [
     run: async t => {
       await t.R.begin('probe');
       t.R.expectFailures([declared(ADD, 'after-refusal', 'refused:item_unavailable', await inject(t, ADD, { send: true }))]);
-      await addItem(t, 'other-outcome', NO_SPICE);
+      await addItem(t, 'other-outcome', NO_FLAVOR);
       return { stopped_with: await stops(() => recordStep(t.R), 'Recorder error: declared failure probe:plateway.cart.add_item#1 expected refused:item_unavailable, saw refused:invalid_option') };
     }
   },
@@ -573,7 +573,7 @@ const PROBES = [
   },
   ...[
     ['reads', GET_ORDER, 'plateway.orders.get (page read)', async () => ({ order_id: 'o-10' })],
-    ['writes', ADD, 'plateway.cart.add_item (page write)', async R => ({ ...SOUP, expected_version: await R.version(), request_id: 'probe-identical' })]
+    ['writes', ADD, 'plateway.cart.add_item (page write)', async R => ({ ...ELOTE, expected_version: await R.version(), request_id: 'probe-identical' })]
   ].map(([what, name, label, argumentsOf]) => ({
     probe: 'failure declared for the first of two identical ' + what,
     does: 'The page sends ' + name + ' twice with the same arguments; the first request, whose failure is declared, succeeds, and the second one is dropped',
@@ -667,8 +667,8 @@ const PROBES = [
     run: async t => {
       const { page, R } = t;
       await R.begin('probe');
-      await page.locator('[data-restaurant-id=r-1]').click();
-      await page.locator('[data-item-id=mi-3]').click();
+      await page.locator('[data-restaurant-id=r-4]').click();
+      await page.locator('[data-item-id=mi-23]').click();
       await page.locator('[data-action=add-to-cart]').waitFor();
       await settled(page);
       const lost = await inject(t, ADD, { send: true });
@@ -695,10 +695,10 @@ const PROBES = [
       await t.R.begin('probe');
       const expected = [];
       for (const [point, outcome, http, status, changes, options, item] of [
-        ['before-send', 'not sent', null, null, 0, {}, SOUP],
-        ['after-commit', 'committed', null, 'committed', 1, { send: true }, SOUP],
-        ['after-refusal', 'refused:invalid_option', null, 'invalid_option', 0, { send: true }, NO_SPICE],
-        ['host-error', 'committed', 400, 'committed', 1, { send: true, end: hostError }, SOUP],
+        ['before-send', 'not sent', null, null, 0, {}, ELOTE],
+        ['after-commit', 'committed', null, 'committed', 1, { send: true }, ELOTE],
+        ['after-refusal', 'refused:invalid_option', null, 'invalid_option', 0, { send: true }, NO_FLAVOR],
+        ['host-error', 'committed', 400, 'committed', 1, { send: true, end: hostError }, ELOTE],
         ['discovery', 'none', null, null, 0, {}, null]
       ]) {
         const failure = { ...declared(item ? ADD : DISCOVERY, point, outcome, await inject(t, item ? ADD : DISCOVERY, options)), key: 'probe:' + point };
@@ -765,24 +765,24 @@ const PROBES = [
     ['refused call seen as not sent', 'The App refuses an add and the reply is lost, but forwarded() is null', ADD_1 + 'was seen as not sent' + DISAGREES, async t => {
       const lost = await inject(t, ADD, { send: true });
       t.R.expectFailures([declared(ADD, 'before-send', 'not sent', { ...lost, forwarded: () => null })]);
-      await addItem(t, 'hidden-refusal', NO_SPICE);
+      await addItem(t, 'hidden-refusal', NO_FLAVOR);
       assert.equal(lost.forwarded().status, 'invalid_option');
     }],
     ['unsent call seen as refused', 'An add is dropped before it is sent, but forwarded() returns the refusal of the add before it', ADD_1 + 'was seen as refused:invalid_option' + DISAGREES, async t => {
-      const earlier = await addItem(t, 'earlier-refusal', NO_SPICE), drop = await inject(t, ADD);
+      const earlier = await addItem(t, 'earlier-refusal', NO_FLAVOR), drop = await inject(t, ADD);
       t.R.expectFailures([declared(ADD, 'after-refusal', 'refused:invalid_option', { ...drop, forwarded: () => earlier.body })]);
-      await addItem(t, 'never-refused', NO_SPICE);
+      await addItem(t, 'never-refused', NO_FLAVOR);
       assert.deepEqual([earlier.body.status, drop.forwarded()], ['invalid_option', null]);
     }],
     ['refused call with an older refusal', 'The App refuses an add, changes, and refuses another add; that reply is lost, but forwarded() returns the first refusal', ADD_1 + 'was seen as refused:invalid_option' + DISAGREES, async t => {
-      const older = await addItem(t, 'older-refusal', NO_SPICE);
+      const older = await addItem(t, 'older-refusal', NO_FLAVOR);
       assert.equal((await addItem(t, 'between-refusals')).body.status, 'committed');
       const lost = await inject(t, ADD, { send: true });
       t.R.expectFailures([declared(ADD, 'after-refusal', 'refused:invalid_option', { ...lost, forwarded: () => older.body })]);
-      await addItem(t, 'newer-refusal', NO_SPICE);
+      await addItem(t, 'newer-refusal', NO_FLAVOR);
       assert.equal(lost.forwarded().status, older.body.status);
     }],
-    ['committed call that is changed on its way', 'The page adds one Tom Yum Soup, but a route sends the App a quantity of 3, and the reply is lost after the commit', ADD_1 + 'was seen as committed' + DISAGREES, async t => {
+    ['committed call that is changed on its way', 'The page adds one Elote, but a route sends the App a quantity of 3, and the reply is lost after the commit', ADD_1 + 'was seen as committed' + DISAGREES, async t => {
       const args = await addArgs(t.R, 'changed-call'), lost = await inject(t, ADD, { send: { postData: JSON.stringify({ name: ADD, arguments: { ...args, quantity: 3 } }) } });
       t.R.expectFailures([declared(ADD, 'after-commit', 'committed', lost)]);
       await pageCall(t.page, ADD, args);
@@ -791,45 +791,45 @@ const PROBES = [
     }],
     ['unsent call with the reply to another client', 'The second Agent client commits an add; the page sends the same call with the same request ID, which is dropped before it is sent, but forwarded() returns a copy of the Agent\'s reply', ADD_1 + 'was seen as committed' + DISAGREES, async t => {
       await restart(t, 'env.reset', {});
-      const reply = await t.R.agentWrite(ADD, SOUP), drop = await inject(t, ADD);
+      const reply = await t.R.agentWrite(ADD, ELOTE), drop = await inject(t, ADD);
       t.R.expectFailures([declared(ADD, 'after-commit', 'committed', { ...drop, forwarded: () => structuredClone(reply) })]);
       await pageCall(t.page, ADD, one(t.R, ADD + ' (second Agent write)').entry.arguments);
       assert.deepEqual([reply.status, drop.forwarded()], ['committed', null]);
     }],
     ['refused call with the same refusal from before a reset', 'The App is reset and refuses an add; it is reset again and refuses another add with the same code and at the same revision; that reply is lost, but forwarded() returns the first refusal', ADD_1 + 'was seen as refused:invalid_option' + DISAGREES, async t => {
       await restart(t, 'env.reset', {});
-      const old = await addItem(t, 'older-epoch', NO_SPICE);
+      const old = await addItem(t, 'older-epoch', NO_FLAVOR);
       await restart(t, 'env.reset', {});
       const lost = await inject(t, ADD, { send: true });
       t.R.expectFailures([declared(ADD, 'after-refusal', 'refused:invalid_option', { ...lost, forwarded: () => old.body })]);
-      await addItem(t, 'newer-epoch', NO_SPICE);
+      await addItem(t, 'newer-epoch', NO_FLAVOR);
       assert.deepEqual([lost.forwarded().status, lost.forwarded().version], [old.body.status, { ...old.body.version, epoch: old.body.version.epoch + 1 }]);
     }],
     ['unsent call with a refusal from before a reset', 'The App refuses an add and is reset; another add is dropped before it is sent, but forwarded() returns the old refusal', ADD_1 + 'was seen as refused:invalid_option' + DISAGREES, async t => {
-      const old = await addItem(t, 'before-the-reset', NO_SPICE);
+      const old = await addItem(t, 'before-the-reset', NO_FLAVOR);
       await restart(t, 'env.reset', {});
       const drop = await inject(t, ADD);
       t.R.expectFailures([declared(ADD, 'after-refusal', 'refused:invalid_option', { ...drop, forwarded: () => old.body })]);
-      await addItem(t, 'after-the-reset', NO_SPICE);
+      await addItem(t, 'after-the-reset', NO_FLAVOR);
       assert.deepEqual([old.body.status, drop.forwarded()], ['invalid_option', null]);
     }],
     ['one reply for two declared failures', 'The App refuses two adds at the same version and with the same code, and both replies are lost; both declarations use the forwarded() of the first one', 'declared failure probe:plateway.cart.add_item#2 has the forwarded reply of another declared failure', async t => {
       const first = await inject(t, ADD, { send: true });
       t.R.expectFailures([declared(ADD, 'after-refusal', 'refused:invalid_option', first)]);
-      await addItem(t, 'first-refusal', NO_SPICE);
+      await addItem(t, 'first-refusal', NO_FLAVOR);
       const second = await inject(t, ADD, { send: true });
       t.R.expectFailures([{ ...declared(ADD, 'after-refusal', 'refused:invalid_option', { ...second, forwarded: first.forwarded }), key: 'probe:plateway.cart.add_item#2' }]);
-      await addItem(t, 'second-refusal', NO_SPICE);
+      await addItem(t, 'second-refusal', NO_FLAVOR);
       assert.deepEqual([second.forwarded().status, second.forwarded().version], [first.forwarded().status, first.forwarded().version]);
     }],
     ['one reply for declared failures in two steps', 'The App refuses two adds at the same version and with the same code, each in its own step, and both replies are lost; both declarations use the forwarded() of the first one', ADD_1 + 'has the forwarded reply of another declared failure', async t => {
       const first = await inject(t, ADD, { send: true });
       t.R.expectFailures([declared(ADD, 'after-refusal', 'refused:invalid_option', first)]);
-      await addItem(t, 'first-step', NO_SPICE);
+      await addItem(t, 'first-step', NO_FLAVOR);
       assert.equal((await recordStep(t.R)).failures.length, 1);
       const second = await inject(t, ADD, { send: true });
       t.R.expectFailures([declared(ADD, 'after-refusal', 'refused:invalid_option', { ...second, forwarded: first.forwarded })]);
-      await addItem(t, 'second-step', NO_SPICE);
+      await addItem(t, 'second-step', NO_FLAVOR);
       assert.deepEqual([second.forwarded().status, second.forwarded().version], [first.forwarded().status, first.forwarded().version]);
     }],
     ['one reply for two declared reads', 'The page reads two orders, and both calls get HTTP 400 after the App has answered; both declarations use the forwarded() of the first one', 'declared failure probe:plateway.orders.get#2 has the forwarded reply of another declared failure', async t => {
@@ -877,7 +877,7 @@ const PROBES = [
     ['write without a request_id', 'The App refuses an add without a request_id, and the reply is lost, as declared', ADD_1 + 'cannot be checked: its request has no request_id', async t => {
       const lost = await inject(t, ADD, { send: true });
       t.R.expectFailures([declared(ADD, 'after-refusal', 'refused:invalid_arguments', lost)]);
-      await pageCall(t.page, ADD, { ...SOUP, expected_version: await t.R.version() });
+      await pageCall(t.page, ADD, { ...ELOTE, expected_version: await t.R.version() });
       assert.equal(lost.forwarded().status, 'invalid_arguments');
     }],
     ...[
@@ -918,7 +918,7 @@ const PROBES = [
       args = await addArgs(R, 'retry-lost');
       await record(await lose(args, 'before-send', 'not sent', {}));
       await record(await lose(args, 'after-commit', 'committed', { send: true }));
-      args = await addArgs(R, 'retry-refused', NO_SPICE);
+      args = await addArgs(R, 'retry-refused', NO_FLAVOR);
       failures = await lose(args, 'after-refusal', 'refused:invalid_option', { send: true });
       assert.equal((await pageCall(page, ADD, args)).body.status, 'invalid_option');
       await record(failures);
@@ -944,11 +944,11 @@ const PROBES = [
       };
       const refused = async (args, code) => assert.equal((await pageCall(page, ADD, args)).body.status, code);
       await R.begin('probe');
-      const first = await addArgs(R, 'order-1', NO_SPICE);
+      const first = await addArgs(R, 'order-1', NO_FLAVOR);
       await refused(first, 'invalid_option');
       assert.equal((await addItem(t, 'order-commit')).body.status, 'committed');
       await lose(first, 'stale_version');
-      const second = await addArgs(R, 'order-2', NO_SPICE), { epoch, revision } = second.expected_version;
+      const second = await addArgs(R, 'order-2', NO_FLAVOR), { epoch, revision } = second.expected_version;
       await refused({ ...second, expected_version: { epoch, revision: revision - 1 } }, 'stale_version');
       await refused(second, 'invalid_option');
       await lose(second, 'invalid_option');

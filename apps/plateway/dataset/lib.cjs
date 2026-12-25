@@ -71,20 +71,25 @@ function apply(data, step) {
     return plugin.handleTool(ctx, data, step.tool, args).data;
   } catch (e) { throw Error('Replay step ' + step.id + ' (' + (step.tool || step.operation) + ' at ' + step.at + ') failed: ' + e.message); }
 }
+const setAside = seed => ({ whole: { ...seed, restaurants: seed.restaurants.filter(r => !r.popular) }, cards: seed.restaurants.filter(r => r.popular) });
+const putBack = (seed, cards) => ({ ...seed, restaurants: [...seed.restaurants, ...cards] });
 function replay(base, steps, until, { check = false } = {}) {
   const limit = until === undefined ? Infinity : ms(until);
-  const data = structuredClone(base);
+  const { whole, cards } = setAside(structuredClone(base));
   let applied = 0;
   for (const step of steps) {
     if (ms(step.at) >= limit) break;
-    apply(data, step);
+    apply(whole, step);
     applied++;
-    if (check) validate(data, step.at);
+    if (check) validate(whole, step.at);
   }
-  return { data, applied };
+  return { data: putBack(whole, cards), applied };
 }
 
 const pretty = value => JSON.stringify(value, null, 2) + '\n';
+const ROWS = ['restaurants', 'dishes', 'orders', 'notices'];
+const rowText = rows => rows.length ? '[\n' + rows.map(row => '    ' + JSON.stringify(row)).join(',\n') + '\n  ]' : '[]';
+const seedText = seed => '{\n' + Object.entries(seed).map(([key, value]) => '  ' + JSON.stringify(key) + ': ' + (ROWS.includes(key) ? rowText(value) : JSON.stringify(value, null, 2).replace(/\n/g, '\n  '))).join(',\n') + '\n}\n';
 function replayText(log) {
   const { steps, ...head } = log;
   return JSON.stringify(head, null, 2).slice(0, -2) + ',\n  "steps": [\n' + steps.map(s => '    ' + JSON.stringify(s)).join(',\n') + '\n  ]\n}\n';
@@ -120,5 +125,5 @@ function summarize(seed) {
 module.exports = {
   ROOT, ZONE, FIRST, LAST, START, END, FILES, SEED_IDS, RUN, HOLDER, BINDING, REFERENCE,
   read, file, load, sha256, pad, localDate, addDays, weekday, localIso, instant, months,
-  validate, apply, replay, envelope, eventId, pretty, replayText, dated, summarize,
+  validate, apply, setAside, putBack, replay, envelope, eventId, pretty, seedText, replayText, dated, summarize,
 };

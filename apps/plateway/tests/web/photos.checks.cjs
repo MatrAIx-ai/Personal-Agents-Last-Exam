@@ -1,5 +1,5 @@
 'use strict';
-const { refreshOf, pick, valueOf } = require('./shared.cjs');
+const { light, fixture: every, wholeMenu, refreshOf, pick, valueOf, offered, groupsOf, labelText } = require('./shared.cjs');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -8,8 +8,9 @@ const path = require('node:path');
 
 const appDir = path.resolve(__dirname, '../..');
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
-const { photos, gaps } = read('gui/photos/PHOTOS.json');
-const fixture = read('fixtures/minimal.json');
+const record = read('gui/photos/PHOTOS.json'), { strips } = record;
+const fixture = { ...every, restaurants: every.restaurants.filter(wholeMenu) }, own = new Set([...fixture.restaurants, ...fixture.dishes].map(({ id }) => id));
+const [photos, gaps] = [record.photos, record.gaps].map(list => list.filter(({ id }) => own.has(id)));
 const policies = read('fixtures/policies.json');
 
 const SCRIPT = '**/app.js';
@@ -27,15 +28,21 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const keyOf = ({ kind, id }) => kind + ':' + id;
 const byId = (records, id) => records.find(record => record.id === id);
 const recorded = new Map(photos.map(record => [keyOf(record), record]));
+const short = (() => {
+  const used = new Set(fixture.orders.flatMap(order => order.lines.map(line => line.item_id))), listed = fixture.dishes.filter(record => record.listed !== false);
+  const some = new Set(fixture.restaurants.flatMap(({ id }) => [true, false].flatMap(has => listed.filter(record => record.restaurant_id === id && recorded.has('dish:' + record.id) === has).slice(0, 4))));
+  return { ...fixture, dishes: fixture.dishes.filter(record => used.has(record.id) || some.has(record)) };
+})();
 const photoOf = (kind, { id, name, restaurant_id, cuisines, options = [] }) => {
   const record = recorded.get(kind + ':' + id);
   return record && record.name === name && (kind === 'dish' ? record.restaurant_id === restaurant_id : same(record.cuisines, cuisines)) && !(record.not_with_options || []).some(option => options.some(chosen => chosen.id === option)) ? keyOf(record) : null;
 };
 
 const serves = (id, { zone_id }) => byId(fixture.restaurants, id).zones.some(zone => zone.zone_id === zone_id);
-const simple = ({ id }) => byId(fixture.dishes, id).available && byId(fixture.dishes, id).option_groups.every(group => !group.required);
-const dishesAt = id => photos.filter(record => record.kind === 'dish' && record.restaurant_id === id);
-const gapsAt = id => fixture.dishes.filter(record => record.restaurant_id === id && !recorded.has('dish:' + record.id));
+const menuOf = id => short.dishes.filter(record => record.restaurant_id === id && record.listed !== false);
+const simple = ({ id }) => offered(byId(short.dishes, id)) && groupsOf(byId(short.dishes, id)).every(group => !group.required);
+const dishesAt = id => photos.filter(record => record.kind === 'dish' && menuOf(id).some(dish => dish.id === record.id));
+const gapsAt = id => menuOf(id).filter(record => !recorded.has('dish:' + record.id));
 const onMenu = key => (key.startsWith('dish:') ? byId(fixture.dishes, key.slice(5)).listed !== false : true);
 
 function subjects() {
@@ -45,7 +52,7 @@ function subjects() {
   const other = near.find(record => record !== restaurant);
   const dish = dishesAt(restaurant.id).find(simple);
   const twin = dishesAt(restaurant.id).find(record => record !== dish);
-  const spare = fixture.dishes.find(record => record.restaurant_id === restaurant.id && ![dish.id, twin.id].includes(record.id) && simple(record));
+  const spare = menuOf(restaurant.id).find(record => ![dish.id, twin.id].includes(record.id) && simple(record));
   const orders = fixture.orders.filter(record => record.status === 'delivered' && record.lines.length > 2 && record.lines.every(line => !line.removed && !line.report));
   const cartShop = near.find(record => gapsAt(record.id).some(simple)), openShop = near.find(record => record !== cartShop);
   const mix = orders.find(record => ![cartShop.id, openShop.id].includes(record.restaurant_id) && dishesAt(record.restaurant_id).length > 1 && gapsAt(record.restaurant_id).length > 0);
@@ -60,10 +67,12 @@ async function watch(page) {
   return violations;
 }
 
-const photoLine = (text, key) => {
-  const found = text.split('\n').filter(line => line.startsWith('"' + key + '":'));
-  assert.equal(found.length, 1, 'app.js has one line for ' + key);
-  return found[0];
+const withoutPhoto = (text, { kind, id, restaurant_id }) => {
+  const own = kind === 'dish' ? restaurant_id : id, found = text.split('\n').filter(line => line.startsWith('"' + own + '":'));
+  assert.equal(found.length, 1, 'app.js has one line for ' + own);
+  const [line] = found, rest = kind === 'dish' ? line.replace(new RegExp(' ' + id + ':[^ "]+'), '') : '';
+  assert.notEqual(rest, line, 'the line of ' + own + ' names ' + id);
+  return text.replace(rest ? line : line + '\n', () => rest);
 };
 const get = (url, target) => new Promise((resolve, reject) => {
   const { hostname, port } = new URL(url);
@@ -192,7 +201,7 @@ async function steps(t) {
     const past = { ...structuredClone(order), restaurant_id: restaurant.id };
     for (const line of past.lines) Object.assign(line, { item_id: dish.id, name: dish.name, options: [] });
     const lines = [{ id: 'ol-cart', item_id: dish.id, option_ids: [], quantity: 1, label: UNSAFE }];
-    return { ...structuredClone(fixture), cart: { restaurant_id: restaurant.id, lines }, orders: [past], notices: [] };
+    return { ...structuredClone(short), cart: { restaurant_id: restaurant.id, lines }, orders: [past], notices: [] };
   };
   const changed = change => { const data = base(); change(data); return data; };
   const dishKey = keyOf(dish), shopKey = keyOf(restaurant);
@@ -264,6 +273,9 @@ async function steps(t) {
   check('Every listed gap that is on a menu has a row without an image, and nothing else does', gaps.length > 0 && same([...without].sort(), gaps.map(keyOf).filter(onMenu).sort()) && recorded.size + gaps.length === fixture.restaurants.length + fixture.dishes.length);
   for (let i = 0; i < 3; i += 1) { await refresh(); await photosOnPage(); }
   check('Each photo keeps its own URL on the Host, without a query, also when the page is drawn again', urls.size === recorded.size && [...urls].every(([key, set]) => same([...set], [urlOf(key)])) && same(requested(), [...recorded.keys()].map(urlOf).sort()));
+  const asked = imageRequests.length, kept = (await photosOnPage()).length;
+  for (let i = 0; i < 2; i += 1) await refresh();
+  check('When the page is drawn again, it keeps the photos that it has loaded and asks the Host for none of them again', kept > 0 && (await photosOnPage()).length === kept && imageRequests.length === asked);
   quiet('All photos');
   await nav('Restaurants');
   await deliverTo(home);
@@ -277,7 +289,7 @@ async function steps(t) {
   await page.keyboard.press('Tab');
   check('Photos have an empty alt and a source on the Host and cannot take focus, so Tab goes from one row to the next', look.length > 0 && look.every(Boolean) && firstRow !== undefined && await page.evaluate(() => document.activeElement.dataset.restaurantId) === secondRow);
 
-  const mixed = structuredClone(fixture), [first, second] = dishesAt(mix.restaurant_id), mixedDishes = [first, gapsAt(mix.restaurant_id)[0], second];
+  const mixed = structuredClone(short), [first, second] = dishesAt(mix.restaurant_id), mixedDishes = [first, gapsAt(mix.restaurant_id)[0], second];
   mixed.cart = { restaurant_id: cartShop.id, lines: [{ id: 'ol-cart', item_id: dishesAt(cartShop.id).find(simple).id, option_ids: [], quantity: 2, label: UNSAFE }, { id: 'ol-gap', item_id: gapsAt(cartShop.id).find(simple).id, option_ids: [], quantity: 1, label: null }] };
   byId(mixed.orders, mix.id).lines.forEach((line, i) => Object.assign(line, { item_id: mixedDishes[i % 3].id, name: mixedDishes[i % 3].name, options: [] }));
   await load(mixed);
@@ -331,7 +343,7 @@ async function steps(t) {
       && images.every(([key, url]) => shown.some(p => p.id === key && p.url === url && p.decoded && p.sha256 === recorded.get(key)?.sha256)) };
   };
   await load(base());
-  const gap = fixture.dishes.find(record => !recorded.has('dish:' + record.id) && serves(record.restaurant_id, home));
+  const gap = short.dishes.find(record => record.listed !== false && !recorded.has('dish:' + record.id) && serves(record.restaurant_id, home));
   const windows = [await inWindow(dish.id, restaurant.id), await inWindow(gap.id, gap.restaurant_id)];
   check('The dish window adds exactly the recorded photo of its dish to the page, decoded and with its recorded hash, or none for a dish without one, and removes it when it closes', windows.every(({ exact }) => exact) && same(windows.map(({ keys }) => keys), [[dishKey], []]));
   const changedWindows = [];
@@ -385,7 +397,7 @@ async function steps(t) {
     await load(changed(change));
     const cart = await see('cart'), past = await see('order'), menu = await see('menu', id), now = await see('list'), text = await page.locator('[data-restaurant-id="' + id + '"] [data-cuisines]').textContent();
     check('A restaurant with ' + what + ' has no photo, while the other restaurants keep theirs', shown && [cart, past, menu, now].every(place => place.exact)
-      && same(now.seen.filter(([rowId]) => rowId === id), [[id, name, null]]) && text === list.join(', ') && photosAt(now.seen).filter(Boolean).length === photosAt(listStart).filter(Boolean).length - 1 && photosAt(now.seen).some(Boolean)
+      && same(now.seen.filter(([rowId]) => rowId === id), [[id, name, null]]) && text === labelText({ cuisines: list }) && photosAt(now.seen).filter(Boolean).length === photosAt(listStart).filter(Boolean).length - 1 && photosAt(now.seen).some(Boolean)
       && same(photosAt(menu.seen, dish.id), [id === restaurant.id ? dishKey : null])
       && [shopKey, 'restaurant:' + id].every(key => [cart, past, menu, now].every(place => !place.ids.includes(key))));
   }
@@ -408,7 +420,7 @@ async function steps(t) {
     && same([before, after].map(({ menu, cart }) => [photosAt(menu.seen, dish.id), cart.seen[0][1], cart.seen[0][2]]), [[[dishKey], dish.name, dishKey], [[null], 'Something else', null]]));
   quiet('New cart lines');
 
-  const marked = structuredClone(fixture), pairs = ['report', 'removed'].map(mark => {
+  const marked = structuredClone(short), pairs = ['report', 'removed'].map(mark => {
     const past = marked.orders.find(record => dishesAt(record.restaurant_id).length && record.lines.some(line => line[mark])), [own] = dishesAt(past.restaurant_id);
     for (const line of past.lines) if (line[mark]) Object.assign(line, { item_id: own.id, name: own.name, options: [] });
     return [past, mark, { report: 'Reported ', removed: 'Removed: ' }[mark]];
@@ -470,7 +482,7 @@ async function steps(t) {
       ['constructor', exactDish], ['__proto__', exactDish], [undefined, exactDish], [null, exactDish]
     ];
     const inexact = text => [' ' + text, text + ' ', text.replace(' ', '  '), text.replace(' ', '\u00a0'), text.replace('K', '\u212a')].filter(other => other !== text);
-    const near = records.flatMap(({ kind, ...record }) => [...inexact(record.name).map(name => [kind, { ...record, name }]), ...(record.cuisines ?? []).flatMap((cuisine, i) => inexact(cuisine).map(other => [kind, { ...record, cuisines: record.cuisines.with(i, other) }]))]);
+    const near = records.flatMap(({ kind, ...record }) => [...inexact(record.name).map(name => [kind, { ...record, name }]), ...(record.cuisines ?? []).flatMap((cuisine, i) => inexact(cuisine).map(other => [kind, { ...record, cuisines: record.cuisines.map((own, at) => at === i ? other : own) }]))]);
     const image = photo('dish', { ...exactDish, price_cents: 1, cuisines: ['x'] }), again = photo('dish', exactDish);
     return {
       wrong: none.filter(([kind, ref]) => outcome(kind, ref) !== 'none').length, tried: none.length,
@@ -498,7 +510,7 @@ async function steps(t) {
   const subject = { list: [shopKey, '[data-restaurant-id="' + restaurant.id + '"]'], menu: [dishKey, '[data-item-id="' + dish.id + '"]'], cart: [dishKey, PLACES.cart.rows], order: [dishKey, PLACES.order.rows], checkout: [dishKey, PLACES.checkout.rows] };
   const plain = {};
   for (const [key, places] of [[shopKey, ['list']], [dishKey, ['menu', 'cart', 'order', 'checkout']]]) {
-    await serve(text => text.replace(photoLine(text, key) + '\n', () => ''));
+    await serve(text => withoutPhoto(text, recorded.get(key)));
     for (const place of places) {
       await visit(place);
       await photosOnPage();
@@ -582,7 +594,7 @@ async function steps(t) {
     }
     return pages;
   };
-  const silent = await spoken(text => text.split('\n').filter(line => !/^"(?:restaurant|dish):/.test(line)).join('\n')), withPhotos = await spoken(text => text);
+  const silent = await spoken(text => text.split('\n').filter(line => !/^"r-\d+":"/.test(line)).join('\n')), withPhotos = await spoken(text => text);
   for (const [name, some] of [['Photos change no accessible name, role or order in any of the four places', list => list.slice(0, 4)], ['Photos change no accessible name, role or order in the cart over Checkout', list => list.slice(4)]]) {
     check(name, withPhotos.length === 5 && some(withPhotos).every(({ photos: count, text }) => count > 0 && !/- img\b/.test(text)) && some(silent).every(({ photos: count }) => count === 0) && same(some(silent).map(({ text }) => text), some(withPhotos).map(({ text }) => text)));
   }
@@ -605,15 +617,15 @@ async function steps(t) {
     const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
     return list.map(row => {
       const outer = row.getBoundingClientRect(), parent = row.parentElement.getBoundingClientRect(), image = row.querySelector('img')?.getBoundingClientRect(), texts = [], walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) { const range = document.createRange(); range.selectNodeContents(walker.currentNode); texts.push(...range.getClientRects()); }
-      const parts = [...texts, ...[...row.querySelectorAll('button')].map(button => button.getBoundingClientRect())], nodes = [row, ...row.querySelectorAll('*:not(img)')];
+      while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('.dish-about')) { const range = document.createRange(); range.selectNodeContents(walker.currentNode); texts.push(...range.getClientRects()); }
+      const cut = [...row.querySelectorAll('.dish-about')], parts = [...texts, ...[...cut, ...row.querySelectorAll('button')].map(node => node.getBoundingClientRect())], nodes = [row, ...row.querySelectorAll('*:not(img, .dish-about, [data-no-photo], [data-no-photo] *)')];
       const { paddingBottom, borderBottomWidth } = getComputedStyle(row), bottom = Math.max(...[...row.children].map(child => child.getBoundingClientRect().bottom));
       return {
         photo: !!image, lines: new Set(texts.map(box => Math.round(box.top))).size,
         first: !row.querySelector('img') || (() => { const before = new Range(); before.setStart(row, 0); before.setEndBefore(row.querySelector('img')); return before.toString() === ''; })(),
         beside: !image || texts[0].left >= image.right && texts[0].top < image.bottom,
         full: Math.abs(outer.bottom - bottom - parseFloat(paddingBottom) - parseFloat(borderBottomWidth)) < 0.6,
-        fits: texts.length > 0 && [...row.children].every(child => child.localName === 'img' || child.textContent.trim() !== '') && outer.left >= parent.left - 0.5 && outer.right <= parent.right + 0.5 && parts.every(box => inside(box, outer) && (!image || apart(box, image))) && (!image || inside(image, outer) && image.width > 0 && image.height > 0)
+        fits: texts.length > 0 && [...row.children].every(child => child.matches('img, [data-no-photo]') || child.textContent.trim() !== '') && cut.every(node => node.textContent.length > 0 && node.getBoundingClientRect().height <= 2 * parseFloat(getComputedStyle(node).lineHeight) + 1) && outer.left >= parent.left - 0.5 && outer.right <= parent.right + 0.5 && parts.every(box => inside(box, outer) && (!image || apart(box, image))) && (!image || inside(image, outer) && image.width > 0 && image.height > 0)
           && nodes.every(node => { const style = getComputedStyle(node); return style.overflowX === 'visible' && style.overflowY === 'visible' && style.textOverflow === 'clip' && style.webkitLineClamp === 'none' && (!node.clientWidth || node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1); })
       };
     });
@@ -634,38 +646,42 @@ async function steps(t) {
     }
     await visit('list');
     styles.push(await style());
-    check('At ' + width + ' px (' + styles.length + ' of 3), long texts are complete and never cover a photo, and no row has an empty element, in any of the four places; cart and order lines have their text beside the photo and no empty space at the end; and the page does not scroll sideways', fits && wideScroll.length === 4 && wideScroll.every(value => value === false));
+    check('At ' + width + ' px (' + styles.length + ' of 3), long texts are complete, but for the description on a dish card, which ends after two lines, and never cover a photo, and no row has an empty element, in any of the four places; cart and order lines have their text beside the photo and no empty space at the end; and the page does not scroll sideways', fits && wideScroll.length === 4 && wideScroll.every(value => value === false));
   }
   check('Over Checkout at 1280, 390 and 1280 px, long texts in the cart are complete beside the photo and never cover it, the photo comes first in the page, no row has an empty element or empty space at the end, and nothing scrolls sideways', columnFits.length === 12 && columnFits.every(Boolean));
   check('In cart and order lines, the photo comes before all the text in the page', firsts.length >= 6 && firsts.every(Boolean));
   check('The size of a photo changes from 1280 to 390 px and changes back', styles.length === 3 && !same(styles[0], styles[1]) && same(styles[0], styles[2]));
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  const unlike = selector => page.locator(selector).evaluateAll(list => {
+  const FRAME = { background: 'rgb(255, 255, 255)', boxShadow: '0px 0px 0px 1px' }, PHONE = { inner: '12px 10px 8px', plus: 52 };
+  const unlike = (selector, frame, phone) => page.locator(selector).evaluateAll((list, [frame, phone]) => {
+    const framed = row => !frame || Object.entries(frame).every(([name, value]) => getComputedStyle(row)[name].includes(value));
     const styles = ['padding', 'margin', 'border', 'borderRadius', 'background', 'boxShadow', 'opacity', 'visibility', 'font', 'letterSpacing', 'textAlign', 'textDecoration', 'textTransform', 'color', 'cursor'];
-    const look = node => styles.map(name => getComputedStyle(node)[name]).join(' | ');
-    const texts = row => [...row.querySelectorAll('*')].filter(node => !node.matches('img, img *') && node.textContent.trim() !== '').map(node => node.className + ' ' + look(node));
+    const look = (node, own = {}) => styles.filter(name => !(name in own)).map(name => getComputedStyle(node)[name]).join(' | ');
+    const texts = (row, own = () => ({})) => [...row.querySelectorAll('*')].filter(node => !node.matches('img, img *') && node.textContent.trim() !== '').map(node => node.className + ' ' + look(node, own(node)));
     const withPhoto = list.filter(row => row.querySelector('img')), plain = list.filter(row => !row.querySelector('img'));
-    const known = new Set(withPhoto.flatMap(texts));
+    const stacked = row => !!phone && getComputedStyle(row).flexDirection === 'column', unpadded = node => node.matches('.dish-text') ? { padding: '' } : {};
+    const known = new Set(withPhoto.flatMap(row => [...texts(row), ...texts(row, unpadded)]));
+    const plus = row => stacked(row) && getComputedStyle(row, '::after').content !== 'none' ? phone.plus : 0;
     const wrong = plain.filter(row => {
       const box = row.getBoundingClientRect(), style = getComputedStyle(row), [first, ...others] = [...row.children].map(child => child.getBoundingClientRect());
       const left = box.left + parseFloat(style.paddingLeft), width = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      return look(row) !== look(withPhoto[0]) || texts(row).some(text => !known.has(text)) || [first, ...others].some(part => Math.abs(part.left - left) > 0.6 || part.width > width + 0.6)
-        || Math.abs(first.top - box.top - parseFloat(style.paddingTop)) > 0.6 || Math.abs(box.bottom - Math.max(...[...row.children].map(child => child.getBoundingClientRect().bottom)) - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth)) > 0.6;
+      return look(row, frame) !== look(withPhoto[0], frame) || !framed(row) || (stacked(row) ? texts(row, unpadded) : texts(row)).some(text => !known.has(text)) || stacked(row) && getComputedStyle(row.querySelector('.dish-text')).padding !== phone.inner || [first, ...others].some(part => Math.abs(part.left - left) > 0.6 || part.width > width + 0.6)
+        || Math.abs(first.top - box.top - parseFloat(style.paddingTop)) > 0.6 || Math.abs(box.bottom - Math.max(...[...row.children].map(child => child.getBoundingClientRect().bottom)) - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth) - plus(row)) > 0.6;
     });
-    return { plain: plain.length, withPhoto: withPhoto.length, wrong: wrong.length };
-  });
+    return { plain: plain.length, withPhoto: withPhoto.length, stacked: plain.filter(stacked).length, wrong: wrong.length };
+  }, [frame, phone]);
   const plainRows = [], plainColumn = [];
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     for (const place of [...FOUR, 'checkout']) {
       await visit(place);
       await page.mouse.move(1, 1);
-      (place === 'checkout' ? plainColumn : plainRows).push(await unlike(PLACES[place].rows));
+      (place === 'checkout' ? plainColumn : plainRows).push(await unlike(PLACES[place].rows, place === 'menu' ? FRAME : undefined, place === 'menu' && width === 390 ? PHONE : undefined));
     }
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  check('In all four places at both widths, rows without a photo have the same styles as rows with one, no empty space for a photo and no other empty space', plainRows.length === 8 && plainRows.every(({ plain, withPhoto, wrong }) => plain > 0 && withPhoto > 0 && wrong === 0));
+  check('In all four places at both widths, rows without a photo have the same styles as rows with one, but for the thin frame of a dish card and, in the two columns at 390 px, its inner space and the + below its text, no empty space for a photo and no other empty space', plainRows.length === 8 && plainRows.every(({ plain, withPhoto, wrong }) => plain > 0 && withPhoto > 0 && wrong === 0) && plainRows[5].stacked > 0);
   check('In the cart over Checkout at both widths, the same applies', plainColumn.length === 2 && plainColumn.every(({ plain, withPhoto, wrong }) => plain > 0 && withPhoto > 0 && wrong === 0));
   await visit('list');
 
@@ -695,11 +711,11 @@ async function steps(t) {
   check('The style sheet has only plain rules, alone or inside @media: no nested rules and no other at-rules', sheets.selectors.length > 1 && sheets.others === 0);
   quiet('Widths and styles');
 
-  const sent = await Promise.all(photos.map(async ({ file, sha256 }) => {
+  const sent = await Promise.all([...photos, ...strips].map(async ({ file, sha256 }) => {
     const { status, type, body } = await get(t.host.url, '/' + file);
     return status === 200 && type === 'image/jpeg' && body.equals(fs.readFileSync(path.join(appDir, 'gui/photos', file))) && crypto.createHash('sha256').update(body).digest('hex') === sha256;
   }));
-  check('Without the access link, the URL of each photo gives exactly its recorded file, as image/jpeg', sent.length === recorded.size && sent.every(Boolean));
+  check('Without the access link, the URL of each photo, and of each strip of the listed restaurants’ photos, gives exactly its recorded file, as image/jpeg', sent.length === recorded.size + strips.length && strips.length > 0 && sent.every(Boolean));
   const others = ['/' + dish.file + '?v=1', '/gui/photos/' + dish.file, '/photos/' + dish.file, '/src/app.js', '/gui/src/app.js', '/../src/app.js', '/%2e%2e/src/app.js', '/..%2fsrc%2fapp.js', '/..%5csrc%5capp.js', '/../../app.json', '/app.json', '/fixtures/minimal.json'];
   const refused = await Promise.all(others.map(async target => (await get(t.host.url, target)).status));
   check('Without the access link, the Host refuses a photo URL with a query and every path to the source code, the fixtures or the App file', same(refused, [403, ...others.slice(1).map(() => 401)]));
@@ -713,4 +729,4 @@ async function steps(t) {
   check('The page requests nothing from outside its Host', requests.length > 0 && requests.every(url => url.startsWith(t.host.url + '/')));
 }
 
-module.exports = { id: 'photos', steps };
+module.exports = { id: 'photos', steps, seed: { ...light, data: fixture } };

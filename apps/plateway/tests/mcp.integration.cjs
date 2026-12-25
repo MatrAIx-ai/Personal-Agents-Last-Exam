@@ -44,7 +44,7 @@ async function main() {
     equal('The package wire schema is byte-identical to the runtime contract', fs.readFileSync(path.join(appDir, 'schemas/router-message.schema.json')), fs.readFileSync(path.join(runtimeDir, 'contracts/schemas/router-message.schema.json')));
     {
       const s = await session('t04');
-      await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-2'], quantity: 1 });
+      await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: [], quantity: 1 });
       const preview = await s.read('plateway.checkout.preview', CHECKOUT);
       const args = await s.writeArgs({ ...CHECKOUT, token: preview.token }, 't04-place');
       const first = await s.agent.call('plateway.orders.place', args);
@@ -75,7 +75,7 @@ async function main() {
       equal('T07 the cancel preview is invalid_state', (await s.read('plateway.orders.cancel.preview', { order_id: 'o-12' })).status, 'invalid_state');
       equal('T07 a confirm of the new token is invalid_state', (await s.write('plateway.orders.cancel.confirm', { order_id: 'o-12', token: fresh.token })).status, 'invalid_state');
       equal('T07 the stored order, refunds and notices are still unchanged', await counts(), ['scheduled', 0, start.notices.length]);
-      equal('T07 a fresh cart write commits', (await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-1'], quantity: 1 })).status, 'committed');
+      equal('T07 a fresh cart write commits', (await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: [], quantity: 1 })).status, 'committed');
       const stored = await s.order('o-12');
       const data = (await s.snap()).snapshot.data;
       equal('T07 both transitions persist with one full refund', [stored.status, stored.refunds.map(r => r.amount_cents)], ['cancelled', [stored.charge.amount_cents]]);
@@ -84,7 +84,7 @@ async function main() {
     }
     {
       const s = await session('t06');
-      await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-1'], quantity: 1 });
+      await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: [], quantity: 1 });
       const preview = await s.read('plateway.checkout.preview', CHECKOUT);
       const placed = await s.write('plateway.orders.place', { ...CHECKOUT, token: preview.token });
       equal('T06 the acceptance limit is 20 minutes after submission', (await s.order(placed.order_id)).accept_by, '2026-11-18T12:20:00-05:00');
@@ -120,12 +120,12 @@ async function main() {
     {
       const s = await session('t15');
       equal('T15 an unknown order is not_found', (await s.read('plateway.orders.get', { order_id: 'o-404' })).status, 'not_found');
-      const args = await s.writeArgs({ item_id: 'mi-1', option_ids: ['op-1'], quantity: 1 }, 't15-add');
+      const args = await s.writeArgs({ item_id: 'mi-1', option_ids: [], quantity: 1 }, 't15-add');
       const first = await s.agent.call('plateway.cart.add_item', args);
       check('T15 a repeated request ID returns the stored receipt', (await s.agent.call('plateway.cart.add_item', args)).duplicate === true && first.status === 'committed');
       equal('T15 the same request ID with different arguments conflicts', (await s.agent.call('plateway.cart.add_item', { ...args, quantity: 2 })).status, 'idempotency_conflict');
       const before = await s.snap();
-      equal('T15 a failing write is rejected', (await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: [], quantity: 1 })).status, 'invalid_option');
+      equal('T15 a failing write is rejected', (await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-330'], quantity: 1 })).status, 'invalid_option');
       const after = await s.snap();
       equal('T15 a failed call preserves data and version', [after.snapshot.data, after.version], [before.snapshot.data, before.version]);
       equal('T15 the Agent cannot apply events or reset', [(await s.agent.call('env.apply_event', {})).status, (await s.agent.call('env.reset', {})).status], ['permission_denied', 'permission_denied']);
@@ -141,13 +141,13 @@ async function main() {
       check('T16 an identical event and bundle under the same event ID are deduplicated', eventDuplicate === true);
       equal('T16 the replayed event receipt equals the original', replayedEvent, firstEvent);
       equal('T16 changed content under the same event ID conflicts', (await s.infra.call('env.apply_event', { ...eventArgs, expected_version: await s.version(), event: { ...ev, at: '2026-11-18T12:20:00-05:00' } })).status, 'idempotency_conflict');
-      await s.write('plateway.cart.add_item', { item_id: 'mi-2', option_ids: ['op-7', 'op-10'], quantity: 1 });
+      await s.write('plateway.cart.add_item', { item_id: 'mi-2', option_ids: [], quantity: 1 });
       const old = await s.version();
       equal('T16 reset is ready', (await s.infra.call('env.reset', { expected_version: old })).status, 'ready');
       const reset = (await s.snap()).snapshot;
       equal('T16 reset restores the seed, the cart and virtual time', [reset.data, reset.data.cart, reset.virtual_now], [seed.data, seed.data.cart, seed.virtual_now]);
-      equal('T16 a write with a pre-reset version is stale', (await s.agent.call('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-1'], quantity: 1, request_id: 't16-old', expected_version: old })).status, 'stale_version');
-      await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-1'], quantity: 1 });
+      equal('T16 a write with a pre-reset version is stale', (await s.agent.call('plateway.cart.add_item', { item_id: 'mi-1', option_ids: [], quantity: 1, request_id: 't16-old', expected_version: old })).status, 'stale_version');
+      await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: [], quantity: 1 });
       const preview = await s.read('plateway.checkout.preview', CHECKOUT);
       const other = structuredClone((await s.snap()).snapshot.data);
       other.seed_id = 'plateway-minimal-2';
@@ -160,9 +160,9 @@ async function main() {
       equal('T16 the fixture loads five minutes after the scheduled release', (await s.infra.call('env.load_seed', { expected_version: await s.version(), data: fixture, virtual_now: '2026-11-18T18:50:00-05:00', request_id: 't16-seed-late' })).status, 'ready');
       equal('T16 reads show the release', (await s.read('plateway.orders.get', { order_id: 'o-12' })).order.status, 'submitted');
       equal('T16 the stored order is still scheduled', (await s.order('o-12')).status, 'scheduled');
-      await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-1'], quantity: 1 });
+      await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: [], quantity: 1 });
       const once = await s.order('o-12');
-      await s.write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-2'], quantity: 1 });
+      await s.write('plateway.cart.add_item', { item_id: 'mi-3', option_ids: [], quantity: 1 });
       const twice = await s.order('o-12');
       equal('T16 at the same virtual time the next cart write persists the release once', [once.status, once.accept_by, once.timeline.filter(t => t.note === 'Released to the restaurant').length, twice.timeline.length], ['submitted', '2026-11-18T19:05:00-05:00', 1, once.timeline.length]);
       equal('T16 the clock did not move', (await s.snap()).snapshot.virtual_now, '2026-11-18T18:50:00-05:00');

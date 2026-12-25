@@ -1,15 +1,15 @@
 'use strict';
-const { fixture, policies, same, byId, money, pictured, near, simple, without, status, problem, working, saved, duplicate, WAIT, SIZES, shared, refreshOf } = require('./shared.cjs');
+const { light, fixture, policies, same, byId, money, pictured, near, offered, groupsOf, simple, without, status, problem, working, saved, duplicate, WAIT, SIZES, shared, refreshOf } = require('./shared.cjs');
 
 const several = group => group.required && group.max > 1;
-const dish = fixture.dishes.find(record => near(record) && record.available && !pictured(record) && record.option_groups.some(several));
-const choice = dish.option_groups.find(several);
+const dish = fixture.dishes.find(record => near(record) && offered(record) && !pictured(record) && groupsOf(record).some(several));
+const choice = groupsOf(dish).find(several);
 const atShop = fixture.dishes.filter(record => record.restaurant_id === dish.restaurant_id && record.id !== dish.id && simple(record) && pictured(record));
-const paid = record => record.option_groups.flatMap(group => group.options).find(option => option.price_delta_cents > 0);
-const extra = atShop.find(paid) ?? fixture.dishes.find(record => record.restaurant_id === dish.restaurant_id && record.id !== dish.id && simple(record) && paid(record)), plain = atShop.find(record => record.option_groups.length === 0);
+const paid = record => groupsOf(record).flatMap(group => group.options).find(option => option.price_delta_cents > 0);
+const extra = atShop.find(paid) ?? fixture.dishes.find(record => record.restaurant_id === dish.restaurant_id && record.id !== dish.id && simple(record) && paid(record)), plain = atShop.find(record => groupsOf(record).length === 0);
 const distant = fixture.dishes.find(record => record.restaurant_id !== dish.restaurant_id && near(record) && simple(record));
 const shop = byId(fixture.restaurants, dish.restaurant_id);
-const past = fixture.orders.filter(order => order.status === 'delivered' && order.lines.length > 1 && order.lines.every(line => !line.removed && byId(fixture.dishes, line.item_id).available)).at(-1);
+const past = fixture.orders.filter(order => order.status === 'delivered' && order.lines.length > 1 && order.lines.every(line => !line.removed && offered(byId(fixture.dishes, line.item_id)))).at(-1);
 const [ADD, UPDATE, REMOVE, PLACE] = ['cart.add_item', 'cart.update_item', 'cart.remove_item', 'orders.place'].map(name => 'plateway.' + name);
 const CLOSED = 'Plateway did not apply the earlier request to ', DENIED = 'The cart is not allowed by the current policy.';
 
@@ -253,6 +253,7 @@ async function steps(t) {
 
     await start();
     if ((await look()).edit) await page.locator('.window [data-action=cancel-edit]').click();
+    await reload();
     let failing = await t.failRead(call => call.name === 'plateway.menu_items.get' && call.arguments.item_id === dish.id);
     await control('edit-line').click();
     await page.locator('.window #status[data-error=true]').waitFor();
@@ -585,4 +586,4 @@ async function steps(t) {
   ]) check(name, results[key].length === count && results[key].every(Boolean));
 }
 
-module.exports = { id: 'cart', steps };
+module.exports = { id: 'cart', steps, seed: light };

@@ -3,7 +3,7 @@ const { ms, localParts, MINUTE } = require('../src/time.cjs');
 
 const RATINGS = [
   [5, 'hot_on_time', ['on_time', 'hot']], [5, 'as_ordered', 'as_ordered'], [4, 'little_late', 'a_little_late'], [4, 'packaging'], [5, null], [4, null], [5, null],
-  [5, 'courier', 'quick'], [4, 'portions'], [5, 'usual', 'usual'], [4, 'spice', 'spice'], [3, 'late', 'late'],
+  [5, 'courier', 'quick'], [4, 'portions'], [5, 'usual', 'usual'], [3, 'late', 'late'],
   [5, 'evening', 'evening'], [4, null], [5, 'household', 'household'], [3, null], [4, 'value'], [5, 'early', 'early'],
   [4, 'fresh'], [3, 'cold_sides', 'sides'], [5, 'enjoyed'], [4, 'salty'], [5, 'still_warm', 'hot'],
   [4, 'neat'], [2, 'lukewarm', 'hot'], [5, 'quick_lunch', 'quick_lunch'], [4, 'smaller', 'repeat_dish'],
@@ -12,7 +12,7 @@ const LOW = [[2, 'missing', 'missing'], [3, 'missing_refunded', 'missing_refunde
 
 const TEXTS = {
   hot_on_time: [
-    ['Tacos showed up hot and right when the app said, with plenty of guacamole on top.', ['has:mi-19', 'opt:op-34']],
+    ['Tacos showed up hot and right when the app said, with chips and guacamole on the side.', ['has:mi-19', 'has:mi-22']],
     ['Right on time and still hot. The burrito was packed and the chips were salty in a good way.', ['has:mi-20', 'has:mi-22']],
     ['Late-night beef noodle soup, steaming and on time. Exactly what I needed.', ['late_night', 'has:mi-8']],
     ['Lunch was here on the dot. Elote still warm, tacos great.', ['lunch', 'has:mi-23', 'has:mi-19']],
@@ -22,8 +22,8 @@ const TEXTS = {
   as_ordered: [
     ['Two berry chia puddings and two butter croissants, exactly what I ordered. The berries were still fresh.', ['two:mi-29', 'two:mi-25']],
     ['Order was spot on. Pistachio croissants were fresh and the berries on the chia pudding were sweet.', ['two:mi-28', 'has:mi-29']],
-    ['Everything was right, and they did not hold back on the heat when I picked hot for the pad thai.', ['has:mi-1', 'opt:op-3']],
-    ['Bacon on both sandwiches like I asked, and nothing missing.', ['two:mi-26', 'opt:op-40']],
+    ['Everything was right, and the pad thai came with plenty of crushed peanuts.', ['has:mi-1']],
+    ['Both egg salad sandwiches were in the bag, and nothing was missing.', ['two:mi-26']],
     ['Exactly what I ordered, every item accounted for.'],
     ['Every item was right. Great service.'],
   ],
@@ -33,7 +33,7 @@ const TEXTS = {
   ],
   packaging: [
     ['Burrito was great, but the foil had torn and it got messy at my desk.', ['office', 'has:mi-20']],
-    ['The smoked salmon sandwiches were tasty. One lemonade lid had popped off in the bag.', ['two:mi-26', 'opt:op-41', 'has:mi-30']],
+    ['The egg salad sandwiches were tasty. One lemonade lid had popped off in the bag.', ['two:mi-26', 'has:mi-30']],
     ['Biryani was excellent, though the butter chicken container leaked a little into the bag.', ['has:mi-35', 'has:mi-31']],
     ['Both iced coffees had leaked into the bag, which was a shame because the food was lovely.', ['two:mi-6']],
     ['Tasty, but the packaging could be sturdier.'],
@@ -44,7 +44,7 @@ const TEXTS = {
     ['The courier was friendly and fast.'],
   ],
   portions: [
-    ['Plenty of extra tofu in the pad thai, and the curry alone was enough for two.', ['has:mi-1', 'opt:op-6', 'has:mi-2']],
+    ['Plenty of pad thai, and the curry alone was enough for two.', ['has:mi-1', 'has:mi-2']],
     ['Big portions. Between the burrito, tacos and quesadilla we had leftovers for lunch the next day.', ['has:mi-20', 'has:mi-19', 'has:mi-21']],
     ['It came later than estimated, but the pad thai was big enough to keep me going all afternoon.', ['late', 'lunch', 'has:mi-1']],
     ['Generous portions, we had leftovers.'],
@@ -57,19 +57,15 @@ const TEXTS = {
     ['One of our regular spots and it never lets us down.'],
     ['We order here a lot and it is always good.'],
   ],
-  spice: [
-    ['They got the spice level exactly right.'],
-    ['Just the right amount of heat.'],
-  ],
   late: [
     ['Well past the estimate, and the beef noodle soup had cooled a little. The dumplings were still good.', ['has:mi-8', 'has:mi-9']],
     ['Arrived well after the estimate.'],
     ['The food was fine, but the wait was longer than promised.'],
   ],
   evening: [
-    ['A great night in. The pan-fried dumplings were crisp on the bottom and the Szechuan wontons had real heat.', ['has:mi-9', 'opt:op-19', 'has:mi-7', 'opt:op-16']],
+    ['A great night in. The dumplings were just right and the Szechuan wontons had real heat.', ['has:mi-9', 'has:mi-7']],
     ['The ube pudding was the best part of a quiet dinner at home, and both bowls of tom yum disappeared fast.', ['home', 'has:mi-5', 'two:mi-3']],
-    ['Vegetable dumplings and a shrimp Malaysian curry after a long day. Just right.', ['has:mi-4', 'has:mi-2', 'opt:op-12']],
+    ['Vegetable dumplings and a Malaysian curry after a long day. Just right.', ['has:mi-4', 'has:mi-2']],
     ['The Greek salad was crunchy, the hummus smooth, and there was plenty to share over a slow dinner.', ['has:mi-17', 'has:mi-16']],
     ['Easy dinner at the end of the day, and it all hit the spot.'],
     ['Nice relaxed evening meal.'],
@@ -106,7 +102,7 @@ const TEXTS = {
     ['The beef in the noodle soup was so tender, and the kung po chicken had a good kick.', ['has:mi-8', 'has:mi-11']],
     ['Flaky croissant and a fresh lemonade. Lovely start to the morning.', ['morning', 'has:mi-25', 'has:mi-30']],
     ['Loved the quesadilla. So much cheese.', ['has:mi-21']],
-    ['Salsa verde on the chicken tacos is so good. Ordering these again soon.', ['has:mi-19', 'opt:op-30']],
+    ['The chicken tacos are so good. Ordering these again soon.', ['has:mi-19']],
     ['Really good meal, no complaints at all.'],
     ['Everything tasted great.'],
   ],
@@ -114,15 +110,15 @@ const TEXTS = {
     ['The chole was a bit salty for me, but the butter chicken was excellent.', ['has:mi-32', 'has:mi-31']],
     ['The garlic vegetables were on the salty side. The dumplings made up for it.', ['has:mi-12', 'has:mi-9']],
     ['Pad thai was a touch salty this time. The curry was spot on.', ['has:mi-1', 'has:mi-2']],
-    ['The chips were really salty, but the habanero salsa on the tacos was fantastic.', ['has:mi-22', 'has:mi-19', 'opt:op-32']],
+    ['The chips were really salty, but the chicken tacos were fantastic.', ['has:mi-22', 'has:mi-19']],
     ['A little too much salt, otherwise great.'],
     ['Good meal, though one dish was on the salty side.'],
   ],
   still_warm: [
     ['The tom yum was still steaming when I opened it at my desk.', ['office', 'has:mi-3']],
     ['The samosas were still warm and crisp.', ['has:mi-34']],
-    ['Malaysian curry was still hot, and the tofu had soaked up the sauce nicely.', ['has:mi-2', 'opt:op-11']],
-    ['The house platter held its heat, and the garlic sauce was great. Baklava was a nice finish.', ['has:mi-13', 'opt:op-23', 'has:mi-18']],
+    ['Malaysian curry was still hot, and the rice had soaked up the sauce nicely.', ['has:mi-2']],
+    ['The platter held its heat, and the baklava was a nice finish.', ['has:mi-13', 'has:mi-18']],
     ['Everything was still warm when it got here.'],
     ['Food arrived nice and hot.'],
   ],
@@ -130,7 +126,7 @@ const TEXTS = {
     ['Took a little longer than expected, but the pistachio croissants arrived without a crumb out of place.', ['late', 'two:mi-28']],
     ['Guacamole and salsa were sealed tight and nothing spilled. The elote was good too.', ['has:mi-22', 'has:mi-23']],
     ['Packed neatly, and the hummus did not leak at all.', ['has:mi-16']],
-    ['Not a drop of the lemonade spilled, and the mozzarella sandwich with extra cheese was fresh.', ['has:mi-30', 'has:mi-27', 'opt:op-43']],
+    ['Not a drop of the lemonade spilled, and the mozzarella sandwich was fresh.', ['has:mi-30', 'has:mi-27']],
     ['Packed with care, nothing spilled.'],
     ['Neatly packed and everything in good shape.'],
     ['Well packed, and every lid stayed on.'],
@@ -177,9 +173,9 @@ const TEXTS = {
 
 const HOT = {
   'mi-1': 'Pad Thai', 'mi-2': 'Malaysian Curry', 'mi-3': 'Tom Yum Soup', 'mi-7': 'Szechuan Wonton W.shrimp&Pork', 'mi-8': 'Beef Stew Noodle Soup', 'mi-9': 'Pork & Chive Dumpling',
-  'mi-10': 'Scallion Pancake', 'mi-11': 'Kung Po Chicken', 'mi-12': 'Sauteed Chinese Seasonal Vegetable With Fresh Garlic', 'mi-13': 'House Platter', 'mi-14': 'Pita', 'mi-15': "I'll Have the Salmon.",
+  'mi-10': 'Scallion Pancake', 'mi-11': 'Kung Po Chicken', 'mi-12': 'Sauteed Chinese Seasonal Vegetable With Fresh Garlic', 'mi-13': 'TGP Platter', 'mi-14': 'Pita', 'mi-15': "I'll Have the Salmon.",
   'mi-19': 'Specialty Chicken Taco', 'mi-20': 'Regular Burrito', 'mi-21': 'Cheese Quesadilla', 'mi-23': 'Elote',
-  'mi-31': 'Butter Chicken', 'mi-32': 'Chole Punjabi', 'mi-33': 'Garlic Naan', 'mi-34': 'Samosa', 'mi-35': 'Lamb Biryani',
+  'mi-31': 'Malai Marke Butter Chicken', 'mi-32': 'Chole Punjabi', 'mi-33': 'Garlic Naan', 'mi-34': 'Samosa', 'mi-35': 'Lamb Biryani',
   'mi-37': 'Pad See Ew', 'mi-38': 'Spiced Pepper Wings', 'mi-39': 'Wonton Noodle Soup', 'mi-40': 'Ma Po Tofu', 'mi-42': 'Vegetarian Hot And Sour Soup', 'mi-44': 'Enchilada Platter',
   'mi-45': 'Rice', 'mi-47': 'Saag Paneer', 'mi-48': 'Onion Pakora',
 };
@@ -199,7 +195,6 @@ const CLAIMS = {
   as_ordered: c => !c.changed,
   usual: c => c.earlier >= 3,
   repeat_dish: c => c.repeat,
-  spice: c => c.spice,
   household: c => c.home && c.household,
   evening: c => c.evening,
   sides: c => c.hotSide && c.live > 1,
@@ -246,7 +241,6 @@ function context(seed, order, ratedAt) {
   const promised = order.mode === 'scheduled' ? ms(order.delivery_at) : ms(order.placed_at) + (rest.prep_minutes + travel) * MINUTE;
   const before = (o, t) => o.id !== order.id && o.restaurant_id === order.restaurant_id && o.delivered_at && ms(o.delivered_at) < t;
   const items = new Set(order.lines.map(l => l.item_id));
-  const dishes = new Map(seed.dishes.map(d => [d.id, d]));
   const delivered = localParts(ms(order.delivered_at), seed.time_zone).minutes;
   const arrived = order.lines.filter(l => !l.removed && !l.report);
   const quantities = new Map();
@@ -264,7 +258,6 @@ function context(seed, order, ratedAt) {
     changed: order.lines.some(l => l.removed || l.report),
     earlier: seed.orders.filter(o => before(o, ms(ratedAt))).length,
     repeat: seed.orders.some(o => before(o, ms(order.placed_at)) && o.lines.some(l => items.has(l.item_id))),
-    spice: order.lines.some(l => l.options.some(x => dishes.get(l.item_id).option_groups.some(g => /spice/i.test(g.name) && g.options.some(o => o.id === x.id)))),
     household: order.lines.some(l => HOUSEHOLD.includes(l.label)),
     hot: order.lines.some(l => !l.removed && HOT[l.item_id]),
     hotSide: order.lines.some(l => !l.removed && HOT_SIDES[l.item_id]),

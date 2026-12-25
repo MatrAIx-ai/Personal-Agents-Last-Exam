@@ -1,7 +1,8 @@
 'use strict';
 const { fail, textLength } = require('./util.cjs');
-const { totals } = require('./pricing.cjs');
-const { ms } = require('./time.cjs');
+const { totals, taxOn } = require('./pricing.cjs');
+const { groupsOf, allDishes, popularId } = require('./catalog.cjs');
+const { ms, localParts } = require('./time.cjs');
 const APP = 'plateway';
 const ACCEPT_LIMIT_MS = 20 * 60000;
 const LINE_REASON = { line_reported: 'report', line_unavailable: 'unavailable', line_removed_at_release: 'release' };
@@ -16,12 +17,21 @@ function unique(items, what) {
   return new Map(items.map(i => [i.id, i]));
 }
 function checkOptions(dish, optionIds, where) {
-  const known = new Set(dish.option_groups.flatMap(g => g.options.map(o => o.id)));
+  const known = new Set(groupsOf(dish).flatMap(g => g.options.map(o => o.id)));
   for (const id of optionIds) if (!known.has(id)) invalid(where + ' names option ' + id + ' not on dish ' + dish.id + '.');
 }
 
+function checkPopular(restaurant, held) {
+  if (!restaurant.popular) return;
+  if (!/^r-\d+$/.test(restaurant.id)) invalid('Restaurant ' + restaurant.id + ' has popular items, so its ID must be r- and a number.');
+  restaurant.popular.forEach(([name, price, ...plus], i) => {
+    const dish = held.get(popularId(restaurant, i));
+    if (typeof name !== 'string' || !name || name.length > 240 || !Number.isInteger(price) || price < 0 || price > 1000000 || plus.length && plus[0] !== '+') invalid('Restaurant ' + restaurant.id + ' has a popular item that is not a name and a price.');
+    if (dish && dish.restaurant_id !== restaurant.id) invalid('Dish ' + dish.id + ' stands for a popular item of ' + restaurant.id + ' but names another restaurant.');
+  });
+}
 function checkZone(zone) {
-  try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); } catch { invalid('Unknown time zone ' + zone + '.'); }
+  try { localParts(0, zone); } catch { invalid('Unknown time zone ' + zone + '.'); }
 }
 function checkStatusFields(o) {
   const need = (field, what) => { if (o[field] === null) invalid('Order ' + o.id + ' is ' + o.status + ' but has no ' + what + '.'); };
@@ -116,8 +126,12 @@ function validateSeed(ctx, data) {
   if (data.holder.person_id !== data.owner_person_id) invalid('The account holder must be the bound owner.');
   checkZone(data.time_zone);
   const zones = unique(data.zones, 'zone');
+  for (const z of data.zones) if (z.time_zone !== undefined) checkZone(z.time_zone);
+  for (const z of data.zones) if (Math.round(z.tax_percent * 1000) / 1000 !== z.tax_percent) invalid('Zone ' + z.id + ' has a tax rate with more than three decimals.');
   const restaurants = unique(data.restaurants, 'restaurant');
-  const dishes = unique(data.dishes, 'dish');
+  const held = unique(data.dishes, 'dish');
+  for (const r of data.restaurants) checkPopular(r, held);
+  const dishes = new Map(allDishes(data).map(d => [d.id, d]));
   unique(data.addresses, 'address');
   unique(data.cards, 'card');
   unique(data.orders, 'order');
@@ -129,11 +143,15 @@ function validateSeed(ctx, data) {
   const cards = new Map(data.cards.map(c => [c.id, c]));
   for (const a of data.addresses) if (!zones.has(a.zone_id)) invalid('Address ' + a.id + ' names an unknown zone.');
   for (const r of data.restaurants) for (const z of r.zones) if (!zones.has(z.zone_id)) invalid('Restaurant ' + r.id + ' names an unknown zone.');
+  for (const r of data.restaurants) if (new Set(r.zones.map(z => zones.get(z.zone_id).time_zone || data.time_zone)).size > 1) invalid('Restaurant ' + r.id + ' has zones in more than one time zone.');
   for (const d of data.dishes) {
     if (!restaurants.has(d.restaurant_id)) invalid('Dish ' + d.id + ' names an unknown restaurant.');
-    for (const g of d.option_groups) if (g.min > g.max || (g.required && g.min < 1) || g.min > g.options.length) invalid('Option group ' + g.id + ' has inconsistent limits.');
-    const groupIds = d.option_groups.map(g => g.id), optionIds = d.option_groups.flatMap(g => g.options.map(x => x.id));
+    const groups = groupsOf(d);
+    for (const g of groups) if (g.min > g.max || (g.required && g.min < 1) || g.min > g.options.length) invalid('Option group ' + g.id + ' has inconsistent limits.');
+    const groupIds = groups.map(g => g.id), optionIds = groups.flatMap(g => g.options.map(x => x.id));
     if (new Set(groupIds).size !== groupIds.length || new Set(optionIds).size !== optionIds.length) invalid('Dish ' + d.id + ' repeats an option or group ID.');
+    const priced = d.price_with_plus && groups.flatMap(g => g.options).find(o => o.price_delta_cents);
+    if (priced) invalid('Dish ' + d.id + ' has a price with a plus, which says that no price is known for its options, but option ' + priced.id + ' has one.');
   }
   if (data.cart.lines.length) {
     if (!restaurants.has(data.cart.restaurant_id)) invalid('The cart names an unknown restaurant.');
@@ -158,11 +176,12 @@ function validateSeed(ctx, data) {
       const unit = line.unit_price_cents;
       if (line.subtotal_cents !== unit * line.quantity) invalid('Order line ' + line.id + ' subtotal does not recompute.');
     }
-    const t = totals(o.lines, o.fees.delivery_cents, o.tip_cents, o.placed_at);
+    const zone = zones.get(addresses.get(o.address_id).zone_id);
+    const t = totals(o.lines, o.fees.delivery_cents, o.tip_cents, o.placed_at, zone);
     const booked = { subtotal_cents: o.subtotal_cents, tax_cents: o.tax_cents, service_cents: o.fees.service_cents,
-      small_order_cents: o.fees.small_order_cents, delivery_cents: o.fees.delivery_cents, tip_cents: o.tip_cents, total_cents: o.total_cents };
+      delivery_cents: o.fees.delivery_cents, tip_cents: o.tip_cents, total_cents: o.total_cents };
     if (JSON.stringify(t) !== JSON.stringify(booked) || o.charge.amount_cents !== o.total_cents) invalid('Order ' + o.id + ' charge does not equal its recomputed total.');
-    for (const line of o.lines) if (line.tax_cents !== totals([line], 0, 0, o.placed_at).tax_cents) invalid('Order line ' + line.id + ' tax does not recompute.');
+    for (const line of o.lines) if (line.tax_cents !== taxOn(line.subtotal_cents, zone.tax_percent)) invalid('Order line ' + line.id + ' tax does not recompute.');
     if (o.refunds.reduce((s, r) => s + r.amount_cents, 0) > o.charge.amount_cents) invalid('Order ' + o.id + ' refunds exceed its charge.');
     checkStatusFields(o);
     checkRefundLines(o);
@@ -175,7 +194,7 @@ function validateSeed(ctx, data) {
     if (overLimit(n.title, 200) || overLimit(n.body, 20000)) invalid('Notice ' + n.id + ' is over the message limits.');
   }
 }
-const records = data => [...data.restaurants, ...data.dishes, ...data.orders];
+const records = data => [...data.restaurants, ...allDishes(data), ...data.orders];
 const objects = data => records(data).map(r => r.id);
 const references = () => [];
 module.exports = { validateSeed, records, objects, references };

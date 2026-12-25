@@ -82,45 +82,53 @@ test('each count the documents quote is tied to a generated figure, and every ki
   assert.deepEqual([...new Set(COUNTS.map(([key]) => key))].filter(key => !held.has(key)), []);
 });
 
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const STYLES = { '': n => n.toLocaleString('en-US'), word: n => WORDS[n], Word: n => WORDS[n][0].toUpperCase() + WORDS[n].slice(1) };
+const fill = (text, now, wrong) => text.replace(/\{(?:(word|Word):)?(!?)([a-z_]+)\}/g, (all, style = '', chosen, key) => STYLES[style](wrong && chosen ? now[key] + 1 : now[key]));
+
 test('a wrong event, photo, price, order, copy or fee count is found, in digits and in words', () => {
   const now = figures();
-  for (const [file, before, after, problem] of [
-    ['apps/plateway/README.md', now.price_observed.toLocaleString('en-US') + ' observed, ' + now.price_derived + ' derived', now.price_observed.toLocaleString('en-US') + ' observed, 4 derived', 'price_derived is 5, not 4'],
-    ['apps/plateway/README.md', '37 of the 1,203 dishes) are illustrative', '37 of the 1,162 dishes) are illustrative', 'dishes is 1,203, not 1,162'],
-    ['apps/plateway/evidence/README.md', '37 of the 1,203 dishes, illustrative', '37 of the 1,162 dishes, illustrative', 'dishes is 1,203, not 1,162'],
-    ['apps/plateway/README.md', 'seventeen of the eighteen archived copies', 'sixteen of the eighteen archived copies', 'copies_with_rate is 17, not sixteen'],
-    ['apps/plateway/README.md', '39 prices stand only on a page with Pickup chosen', '33 prices stand only on a page with Pickup chosen', 'pickup_prices is 39, not 33'],
-    ['docs/validation/plateway-v1.0.0.md', 'Eight December prices are printed with a plus', 'Seven December prices are printed with a plus', 'plus_prices is 8, not Seven'],
-    ['docs/validation/plateway-v1.0.0.md', '203 dish-months from a two-for offer and 183 from', '203 dish-months from a two-for offer and 180 from', 'pickup_months is 183, not 180'],
-    ['apps/plateway/README.md', now.fixture_generated + ' orders (45 delivered, 2 rejected', now.fixture_generated + ' orders (45 delivered, 6 rejected', 'history_rejected is 2, not 6'],
-    ['apps/plateway/README.md', 'Four dishes have no printed price', 'Three dishes have no printed price', 'unpriced is 4, not Three'],
-    ['apps/plateway/README.md', 'eighteen archived copies', 'fifteen archived copies', 'copies is 18, not fifteen'],
-    ['docs/validation/plateway-v1.0.0.md', now.fee_stores + ' stores carry a fee text', '331 stores carry a fee text', 'fee_stores is 330, not 331'],
-    ['apps/plateway/gui/README.md', 'The ' + now.photos + ' photos (6 restaurants at 1260 x 840, ' + now.dish_photos + ' dishes', 'The ' + now.photos + ' photos (6 restaurants at 1260 x 840, 40 dishes', 'dish_photos is 37, not 40'],
-    ['apps/plateway/contribution/dataset.json', now.fixture_generated + ' orders (45 delivered', '45 orders (45 delivered', 'fixture_generated is 48, not 45'],
-    ['docs/validation/plateway-v1.0.0.md', 'all ' + now.fixture_orders + ' orders, including', 'all 57 orders, including', 'fixture_orders is 60, not 57'],
-    ['docs/validation/plateway-v1.0.0.md', '(48 synthetic orders to July', '(45 synthetic orders to July', 'fixture_generated is 48, not 45'],
-    ['docs/validation/plateway-v1.0.0.md', 'two rejections by restaurants', 'six rejections by restaurants', 'history_rejected is 2, not six'],
-    ['docs/validation/plateway-v1.0.0.md', 'eighteen archived copies, of sixteen dates', 'eighteen archived copies, of eighteen dates', 'copy_dates is 16, not eighteen'],
-    ['docs/validation/plateway-v1.0.0.md', now.shown_prices + ' of ' + now.shown_dishes + ' prices are real', '957 of 957 prices are real', 'shown_prices is 946, not 957'],
-    ['docs/validation/plateway-v1.0.0.md', now.shown_descriptions + ' of ' + now.shown_dishes + ' descriptions are real', '957 of 957 descriptions are real', 'shown_descriptions is 878, not 957'],
-    ['apps/plateway/README.md', 'the account has 183 orders', 'the account has 184 orders', 'orders_now is 183, not 184'],
-    ['apps/plateway/README.md', '5 restaurant pauses and 5 reopenings', '10 restaurant pauses and 5 reopenings', 'paused is 5, not 10'],
-    ['apps/plateway/contribution/dataset.json', '4 to 12 orders in every month', '4 to 10 orders in every month', 'month_high is 12, not 10'],
-    ['apps/plateway/gui/src/app.js', 'six dishes have invented prices for part of the time (seven changes)', 'five dishes have invented prices for part of the time (seven changes)', 'changed_by_hand is 6, not five'],
-    ['docs/validation/plateway-v1.0.0.md', now.hours_changes + ' events over ' + now.hours_days, '2 events over ' + now.hours_days, 'hours_changes is 5, not 2'],
-    ['docs/validation/plateway-v1.0.0.md', '27 copies were fetched in all', '26 copies were fetched in all', 'copies_fetched is 27, not 26'],
-    ['docs/validation/plateway-v1.0.0.md', 'Nine were read and not used', 'Eight were read and not used', 'copies_not_used is 9, not Eight'],
-    ['docs/validation/plateway-v1.0.0.md', 'each of the 246 dishes that only a copy lists', 'each of the 205 dishes that only a copy lists', 'withdrawn_dishes is 246, not 205'],
-    ['apps/plateway/README.md', '246 dishes that an archived copy', '205 dishes that an archived copy', 'withdrawn_dishes is 246, not 205'],
-    ['apps/plateway/README.md', "253 when the replay log's", "252 when the replay log's", 'dates_with_log is 253, not 252'],
-    ['docs/validation/plateway-v1.0.0.md', 'no Mail history for its 618 notices', 'no Mail history for its 619 notices', 'notices is 618, not 619'],
+  for (const [file, text] of [
+    ['apps/plateway/README.md', '{price_observed} observed, where both observations of the dish print its price, and {!price_derived} derived'],
+    ['apps/plateway/README.md', 'representative seed: {fixture_records} records, which are {restaurants} restaurants, {!dishes} dishes of whole menus, {card_dishes} dishes of the other restaurants and {fixture_orders} orders'],
+    ['apps/plateway/README.md', 'representative seed: {!fixture_records} records, which are {restaurants} restaurants'],
+    ['apps/plateway/README.md', 'dishes on their menus have one, and each of the {!card_restaurants} other restaurants has one'],
+    ['apps/plateway/README.md', 'the {!card_gaps} other dishes of the listed restaurants'],
+    ['apps/plateway/README.md', '{!list_cards} cards of {list_stores} stores'],
+    ['apps/plateway/evidence/README.md', 'The catalog now has {!dishes} dishes'],
+    ['apps/plateway/README.md', '{word:!copies_with_rate} of the {word:copies} archived copies'],
+    ['apps/plateway/README.md', '{!pickup_prices} prices stand only on a page with Pickup chosen'],
+    ['docs/validation/plateway-v1.0.0.md', '{word:!plus_prices} prices are printed with a plus, {word:plus_on_cards} of them for dishes of a listed restaurant'],
+    ['docs/validation/plateway-v1.0.0.md', '{derived_months} dish-months from a two-for offer and {!pickup_months} from'],
+    ['apps/plateway/README.md', '{fixture_generated} orders ({history_delivered} delivered, {!history_rejected} rejected'],
+    ['apps/plateway/README.md', '{Word:!unpriced} dishes have no printed price'],
+    ['docs/validation/plateway-v1.0.0.md', '{word:!copies} archived copies'],
+    ['docs/validation/plateway-v1.0.0.md', '{!fee_stores} stores carry a fee text'],
+    ['apps/plateway/gui/README.md', 'The {!photos} photos are files in'],
+    ['apps/plateway/contribution/dataset.json', '{photos} photos: {wide_photos} wide ones for the restaurants with a whole menu, {!menu_photos} of dishes'],
+    ['apps/plateway/contribution/dataset.json', '{!fixture_generated} orders ({history_delivered} delivered'],
+    ['docs/validation/plateway-v1.0.0.md', 'all {!fixture_orders} orders, including'],
+    ['docs/validation/plateway-v1.0.0.md', '{!fixture_generated} synthetic orders to July'],
+    ['docs/validation/plateway-v1.0.0.md', '{fixture_orders} orders ({fixture_generated} generated, {!fixture_authored} authored)'],
+    ['docs/validation/plateway-v1.0.0.md', '{!shown_prices} of {shown_dishes} prices are real'],
+    ['docs/validation/plateway-v1.0.0.md', '{!shown_descriptions} of {shown_dishes} descriptions are real'],
+    ['apps/plateway/README.md', 'the account has {!orders_now} orders'],
+    ['apps/plateway/README.md', '{!paused} restaurant pauses and {reopened} reopenings'],
+    ['apps/plateway/contribution/dataset.json', '{month_low} to {!month_high} orders in every month'],
+    ['apps/plateway/gui/src/app.js', '{word:!unpriced} dishes had no printed price'],
+    ['docs/validation/plateway-v1.0.0.md', '{!hours_changes} hours changes'],
+    ['docs/validation/plateway-v1.0.0.md', '{!copies_fetched} copies were fetched in all'],
+    ['docs/validation/plateway-v1.0.0.md', '{word:!copies_not_used} were read and not used'],
+    ['docs/validation/plateway-v1.0.0.md', '{!withdrawn_dishes} dishes that only an archived copy'],
+    ['apps/plateway/README.md', '{!withdrawn_dishes} more dishes stand on archived copies of'],
+    ['apps/plateway/README.md', "{!dates_with_log} when the replay log's"],
+    ['docs/validation/plateway-v1.0.0.md', 'no Mail history for its {!notices} notices'],
   ]) {
-    const doc = path.join(root, file), kept = fs.readFileSync(doc, 'utf8');
+    const doc = path.join(root, file), kept = fs.readFileSync(doc, 'utf8'), before = fill(text, now), [, style = '', key] = /\{(?:(word|Word):)?!([a-z_]+)\}/.exec(text);
     assert.ok(kept.includes(before), file + ' says ' + before);
     try {
-      put(doc, kept.replace(before, after));
-      assert.deepEqual(countProblems().map(one => one.slice(one.indexOf(': ') + 2)), [problem]);
+      put(doc, kept.replace(before, fill(text, now, true)));
+      assert.deepEqual(countProblems().map(one => one.slice(one.indexOf(': ') + 2)), [key + ' is ' + STYLES[''](now[key]) + ', not ' + STYLES[style](now[key] + 1)]);
     } finally { put(doc, kept); }
   }
   assert.deepEqual(countProblems(), []);
@@ -131,7 +139,7 @@ test('every document gives the delivery-fee sentence of the coverage report word
   for (const file of ['apps/plateway/app.json', 'apps/plateway/dataset/COVERAGE.md', 'apps/plateway/evidence/README.md', 'docs/validation/plateway-v1.0.0.md']) {
     const doc = path.join(root, file), kept = fs.readFileSync(doc, 'utf8');
     try {
-      put(doc, kept.replace('so a standard fee can\'t be read from the saved sessions', 'so no standard fee is published'));
+      put(doc, kept.replace('so the App charges none. Other stores do show a fee', 'so the App charges none. No store shows a fee'));
       assert.deepEqual(feeProblems().map(one => one.slice(0, file.length + 2)), [file + ': ']);
     } finally { put(doc, kept); }
   }
@@ -165,8 +173,8 @@ test('every document and record of the evidence gives the App load digest and th
   assert.deepEqual(digestProblems(), []);
   for (const [file, change, problem] of [
     ['apps/plateway/evidence/layout/README.md', text => text.replace(/(load digest `)[0-9a-f]{4}/, '$10000'), ': the App load digest is `'],
-    ['apps/plateway/evidence/README.md', text => text.replace(/the \d+ files Core and the Host load/, 'the 1 files Core and the Host load'), ' files, not 1'],
-    ['apps/plateway/evidence/gui/README.md', text => text.replace(/over \d+ files/, 'over 1 files'), ' files, not 1'],
+    ['apps/plateway/evidence/README.md', text => text.replace(/the [\d,]+ files Core and the Host load/, 'the 1 files Core and the Host load'), ' files, not 1'],
+    ['apps/plateway/evidence/gui/README.md', text => text.replace(/over [\d,]+ files/, 'over 1 files'), ' files, not 1'],
     [RECORD, text => text.replace(/("app_load_digest": \{\s*"sha256": ")[0-9a-f]{4}/, '$10000'), ': the App load digest is `'],
     ['apps/plateway/evidence/mail/README.md', text => text.replace('App load digest', 'App digest'), ': gives no App load digest'],
   ]) {

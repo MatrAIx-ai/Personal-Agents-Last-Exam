@@ -1,6 +1,6 @@
 'use strict';
 const { ms, isOpen, toIso, MINUTE } = require('./time.cjs');
-const { listed } = require('./catalog.cjs');
+const { findDish, listed, onSale, timeZoneOf } = require('./catalog.cjs');
 const { cancelFull, removeLine, ACCEPT_LIMIT_MINUTES } = require('./orders.cjs');
 
 const orderNumber = id => Number(id.replace(/^\D+-/, '')) || 0;
@@ -21,10 +21,9 @@ function hasDueTimers(data, now) {
 
 function release(data, order, at) {
   const restaurant = data.restaurants.find(r => r.id === order.restaurant_id);
-  if (restaurant.paused || !isOpen(restaurant, ms(at), data.time_zone)) return cancelFull(data, order, at, 'closed_at_release');
-  const dishes = new Map(data.dishes.map(d => [d.id, d]));
+  if (restaurant.paused || !isOpen(restaurant, ms(at), timeZoneOf(data, restaurant))) return cancelFull(data, order, at, 'closed_at_release');
   const live = order.lines.filter(l => !l.removed);
-  const sellable = line => { const dish = dishes.get(line.item_id); return dish.available && listed(dish); };
+  const sellable = line => { const dish = findDish(data, line.item_id); return onSale(dish) && listed(dish); };
   const unavailable = live.filter(l => !sellable(l));
   if (unavailable.length === live.length) return cancelFull(data, order, at, 'unavailable_at_release');
   for (const line of unavailable) removeLine(data, order, line, at, 'release');

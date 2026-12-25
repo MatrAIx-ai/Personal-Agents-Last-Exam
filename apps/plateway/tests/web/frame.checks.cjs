@@ -4,17 +4,17 @@ const path = require('node:path');
 
 const appDir = path.resolve(__dirname, '../..');
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
-const fixture = read('fixtures/minimal.json');
 const policies = read('fixtures/policies.json');
 const { photos } = read('gui/photos/PHOTOS.json');
-const { pick, valueOf, refreshOf } = require('./shared.cjs');
+const { light, fixture, pick, valueOf, refreshOf, offered, groupsOf, tipping, placeText, chipsOf } = require('./shared.cjs');
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const byId = (records, id) => records.find(record => record.id === id);
-const simple = ({ kind, id }) => kind === 'dish' && byId(fixture.dishes, id).available && byId(fixture.dishes, id).option_groups.every(group => !group.required);
+const simple = ({ kind, id }) => kind === 'dish' && offered(byId(fixture.dishes, id)) && groupsOf(byId(fixture.dishes, id)).every(group => !group.required);
 const near = ({ restaurant_id }) => byId(fixture.restaurants, restaurant_id).zones.some(zone => zone.zone_id === fixture.addresses[0].zone_id);
 const serving = ({ restaurant_id }) => { const shop = byId(fixture.restaurants, restaurant_id); return !shop.paused && shop.hours.wed.some(([from, to]) => from <= '12:00' && (to > '12:00' || to < from)); };
-const dish = photos.find(record => simple(record) && near(record) && serving(record) && byId(fixture.restaurants, record.restaurant_id).zones.length > 1);
+const chips = chipsOf(fixture.restaurants.filter(({ id }) => near({ restaurant_id: id })));
+const dish = photos.find(record => simple(record) && near(record) && serving(record) && byId(fixture.restaurants, record.restaurant_id).zones.length > 1 && chips.includes(byId(fixture.restaurants, record.restaurant_id).cuisines[0]));
 const shop = byId(fixture.restaurants, dish.restaurant_id);
 const order = fixture.orders.filter(record => record.status === 'delivered' && record.lines.some(line => photos.some(photo => photo.kind === 'dish' && photo.id === line.item_id && photo.name === line.name))).at(-1);
 const WIDTHS = [1280, 390];
@@ -74,7 +74,7 @@ async function steps(t) {
   await page.exposeFunction('__violation', text => { violations.push(text); });
   await page.addInitScript(selectors => {
     addEventListener('securitypolicyviolation', e => globalThis.__violation(e.effectiveDirective));
-    const { replaceChildren } = Element.prototype, { json } = Response.prototype, { fetch } = globalThis;
+    const { replaceChildren } = Element.prototype, { json, blob } = Response.prototype, { fetch } = globalThis;
     Element.prototype.replaceChildren = function (...nodes) {
       replaceChildren.apply(this, nodes);
       if (this.id === 'app') globalThis.__client ??= selectors.map(selector => this.querySelector(selector));
@@ -82,7 +82,7 @@ async function steps(t) {
     globalThis.__asked = globalThis.__answered = 0;
     const answered = () => setTimeout(() => { globalThis.__answered += 1; });
     globalThis.fetch = async (...args) => { globalThis.__asked += 1; try { return await fetch(...args); } catch (e) { answered(); throw e; } };
-    Response.prototype.json = async function () { try { return await json.call(this); } finally { answered(); } };
+    for (const [name, read] of Object.entries({ json, blob })) Response.prototype[name] = async function () { try { return await read.call(this); } finally { answered(); } };
     const source = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
     Object.defineProperty(HTMLImageElement.prototype, 'src', { ...source, set(url) { if (globalThis.__late) globalThis.__late.push(() => source.set.call(this, url)); else source.set.call(this, url); } });
   }, CLIENT);
@@ -200,7 +200,7 @@ async function steps(t) {
       const tree = (await page.locator('body').ariaSnapshot()).split('\n').map(line => line.trim()), levels = tree.flatMap(line => line.match(/^- heading .*\[level=(\d)\]/)?.[1] ?? []).map(Number);
       if (!(levels[0] === 1 && levels.indexOf(1, 1) === -1 && levels.every((level, i) => i === 0 || level <= levels[i - 1] + 1) && typeof (await where()).heading === 'string')) bad.headings.push(label);
       if (!['- banner:', '- main:', '- navigation "Plateway navigation":'].every((start, i) => tree.filter(line => line === start).length === (i === 2 && name === 'checkout' ? 0 : 1))) bad.landmarks.push(label);
-      if (tree.some(line => /^- (button|combobox|searchbox|textbox|radio|checkbox)(?! ")/.test(line))) bad.names.push(label);
+      if (tree.some(line => /^- (button|combobox|searchbox|textbox|radio|checkbox)\b(?! ")/.test(line))) bad.names.push(label);
       const current = await page.locator('[aria-current=page]:visible').evaluateAll(list => list.map(node => node.dataset.section ?? node.dataset.action));
       if (!same(current, { checkout: [], restaurant: ['restaurants'], order: ['orders'] }[name] ?? [name])) bad.current.push(label);
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth)) bad.wide.push(label);
@@ -236,7 +236,7 @@ async function steps(t) {
   check('At 390 px, every control is at least 40 px high on every page', bad.small.length === 0);
   check('By keyboard, every control on every page is visible and not covered when it has focus, at both widths; nothing covers the end of a page; and focus in the top bar or menu does not scroll it', bad.covered.length === 0);
   check('Every control shows its focus, and the top bar and menu come before the page', bad.stops.length === 0);
-  const menu = ['Restaurants', 'Orders', 'Account'], deliver = 'Deliver to: ' + fixture.addresses[0].label + ' — ' + fixture.addresses[0].line1, bars = { 1280: ['Search', deliver, 'Cart (2)', 'Refresh', ...menu], 390: ['Refresh', deliver, 'Search', 'Cart (2)', ...menu] };
+  const menu = ['Restaurants', 'Orders', 'Account'], deliver = 'Deliver to: ' + fixture.addresses[0].label + ' — ' + placeText(fixture.addresses[0]), bars = { 1280: ['Search', deliver, 'Cart (2)', 'Refresh', ...menu], 390: ['Refresh', deliver, 'Search', 'Cart (2)', ...menu] };
   check('Tab follows the order on screen in the top bar and menu at both widths, and Checkout has only its way back and Refresh', orders.length === 12 && orders.every(([label, names]) => same(names, label.startsWith('checkout') ? ['Back to ' + shop.name, 'Refresh'] : bars[label.split(' ')[1]])));
   check('Every page has one banner, main and h1, its own heading and no skipped level; the menu is a landmark except on Checkout; and every control has a name', bad.headings.length === 0 && bad.landmarks.length === 0 && bad.names.length === 0);
   check('Exactly the menu item or cart button of the current page has aria-current, and nothing does on Checkout', bad.current.length === 0);
@@ -267,6 +267,7 @@ async function steps(t) {
     if (name === 'restaurant') await row('item', dish.id).click();
     if (name === 'cart' && !await page.locator('[data-action=save-line]').isVisible()) await page.locator('[data-action=edit-line]').click();
     if (name === 'order') await page.locator('[data-action=rate-order]').click();
+    if (name === 'checkout') await page.locator('[data-tip=other]').check();
     await page.locator(field).waitFor();
     await t.settled();
     await page.locator(field).fill(change);
@@ -310,7 +311,7 @@ async function steps(t) {
 
   const returns = [];
   for (const width of WIDTHS) {
-    for (const [kind, text] of [['restaurant', 'e'], ['order', 'masa']]) {
+    for (const [kind, text] of [['restaurant', 'e'], ['order', 'maya']]) {
       await size(width, 420);
       await open[kind + 's']();
       await type(text);
@@ -339,7 +340,7 @@ async function steps(t) {
     }
     await open.restaurants();
     await page.locator('[data-cuisine="' + shop.cuisines[0] + '"]').click();
-    await page.locator('[data-delivery-note]', { hasText: 'matching' }).waitFor();
+    await page.locator('[data-delivery-note]', { hasText: ' of the ' }).waitFor();
     await t.settled();
     await choose('restaurant', shop.id);
     await cart.click();
@@ -421,17 +422,17 @@ async function steps(t) {
     for (const kind of ['restaurant', 'order']) {
       await open[kind]();
       await search.focus();
-      await page.keyboard.type('masa');
+      await page.keyboard.type('maya');
       await page.waitForFunction(part => document.querySelector(part)?.checkVisibility(), PARTS[kind + 's']);
       await t.settled();
       const box = await search.boundingBox();
-      searched.push((width === 390 ? same([box.x, box.width], [16, 358]) : box.width > 600) && (await where()).page === kind + 's' && await focused(search) && await search.inputValue() === 'masa' && (await page.locator('main [data-' + kind + '-id]').allInnerTexts()).every(text => text.includes('Masa Verde')));
+      searched.push((width === 390 ? same([box.x, box.width], [16, 358]) : box.width > 600) && (await where()).page === kind + 's' && await focused(search) && await search.inputValue() === 'maya' && (await page.locator('main [data-' + kind + '-id]').allInnerTexts()).every(text => text.includes('Maya Taqueria')));
       await type('');
     }
   }
   check('Typing in the search box on a restaurant or an order shows the results at both widths; the box keeps focus and, on a phone, fills its row', searched.length === 4 && searched.every(Boolean));
 
-  const truth = [], note = page.locator('[data-delivery-note]'), home = fixture.addresses[0], far = fixture.addresses.at(-1);
+  const truth = [], note = page.locator('[data-delivery-note]'), home = fixture.addresses[0], far = fixture.addresses.find(({ zone_id }) => !fixture.restaurants.some(({ zones }) => zones.some(zone => zone.zone_id === zone_id)));
   const shownNow = async () => [await valueOf(address), ...await note.allInnerTexts()];
   const failing = async (match, action) => {
     const reads = await t.failRead(match);
@@ -449,7 +450,7 @@ async function steps(t) {
   truth.push(await shownNow());
   await recover();
   truth.push(await shownNow());
-  recover = await failing(call => call.name === 'plateway.restaurants.search' && 'text' in call.arguments, () => search.fill('masa'));
+  recover = await failing(call => call.name === 'plateway.restaurants.search' && 'text' in call.arguments, () => search.fill('maya'));
   await drawAgain();
   truth.push(await shownNow());
   await search.fill('');
@@ -465,7 +466,7 @@ async function steps(t) {
   const mixed = [];
   for (const [kind, tool, id] of [['restaurant', 'restaurants.get', others[0].id], ['order', 'orders.get', order.id]]) {
     await open[kind + 's']();
-    recover = await failing(call => call.name === 'plateway.' + tool && call.arguments[kind + '_id'] === id, () => row(kind, id).click());
+    recover = await failing(call => call.name === 'plateway.' + tool && call.arguments[kind + '_id'] === id, async () => { await load(base(), policies, 'unread-' + kind); await row(kind, id).click(); });
     const failed = await where(), onRow = await row(kind, id).evaluateAll(([node]) => !!node && node === document.activeElement);
     await drawAgain();
     const again = await where();
@@ -559,7 +560,7 @@ async function steps(t) {
   }
   check('On every page with photos at both widths, photos that arrive late have their size from the start and move nothing on the page', still.length === 12 && still.every(Boolean));
   check('There was no CSP violation in the whole group, and after the access link the address kept its path, had no query and only ever showed a page route', violations.length === 0 && addresses.length > 1
-    && addresses.slice(1).every(url => { const at = new URL(url); return at.origin === t.host.url && at.pathname === '/' && at.search === '' && /^(#\/((restaurants|orders)(\/[A-Za-z0-9][A-Za-z0-9_.:-]{0,99})?(\?[^#]*)?|account|checkout))?$/.test(at.hash); }));
+    && addresses.slice(1).every(url => { const at = new URL(url); return at.origin === t.host.url && at.pathname === '/' && at.search === '' && /^(#\/((restaurants|orders)(\/[A-Za-z0-9][A-Za-z0-9_.:-]{0,99})?(\?[^#]*)?|account|checkout|credits))?$/.test(at.hash); }));
 }
 
-module.exports = { id: 'frame', steps };
+module.exports = { id: 'frame', steps, seed: light };

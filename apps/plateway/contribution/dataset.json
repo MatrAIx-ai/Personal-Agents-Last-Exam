@@ -2,35 +2,44 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "plateway-minimal",
   "version": "1.0.0",
-  "description": "Plateway fixture for one account holder: six restaurants under invented names whose menus (957 dishes in named sections, with prices and the facts of their descriptions, whose text is rewritten) were observed on one delivery area's public store pages on 2026-12-08, with the order hours and ratings those pages showed, 246 further dishes that archived copies of four of those pages list and the 2026-12-08 pages no longer do, the earlier prices and dish sets of those four restaurants from the 18 copies, and synthetic option groups, allergen declarations, fees and preparation times; in the task timeline (2026) ten past orders, one in-progress order and one scheduled order; before it, a generated order history from 2025-01-01. Every restaurant keeps the order hours its own page showed, so no restaurant is closed on a weekday. Every account, order and person record is synthetic. For package validation and examples; not an evaluation task. The full-window delivery dataset for evaluation, 2025-01-01 to 2026-12-31, is the source delivery-dataset in dataset/; it is not loaded as the package fixture.",
+  "description": "Plateway fixture for one account holder, with 2,134 restaurants in 13 cities under the names, addresses and brands that DoorDash publishes. Six in New York have their whole menu: 957 dishes in named sections, with prices, hours and ratings as their public store pages showed them on 2026-12-08 and descriptions in this package's own words; 246 further dishes that archived copies of four of those pages list and the 2026-12-08 pages no longer do; and the earlier prices and dish sets of those four from the 18 copies. The other 2,128 have up to four dishes each. 2,036 are known from their cards on archived copies of DoorDash's public list pages and 69 more of New York from their cards on six search pages of 2026-12-08; 23 of New York are known from their own archived store page alone. These pages give the address, cuisines, price level, rating, minutes and dishes with their prices, and for 141 restaurants the opening hours. The service fee is 15% of the dishes everywhere before 2026-09-19, and from then on 17% in New York and Brooklyn and 15% in the other cities. The pages of each city print these percentages, with two exceptions: the day is the App's, halfway between the newest page with 15% and the oldest with 17%, and no current page of Philadelphia and Denver was found. The tax rate is the city's published one, and the choices of a dish are the ones its printed words name; a size or a pack named without a price is not offered. The delivery fee is $0: every saved page and card of these restaurants prints “$0 delivery fee” to a visitor who is not signed in (the store pages and the search results add “first order”), so the App charges none. Other stores do show a fee: cards of searches near another address read from $0.49 to $4.99, and the saved checkout of another store, signed in, shows $0.49. Allergen notes, sold-out marks, delivery zones, preparation times, the account holder, addresses, cards, and every order, report, refund, notice and rating given by the account holder are synthetic: in the task timeline (2026) ten past orders, one in-progress order and one scheduled order; before it, a generated order history from 2025-01-07 to 2026-07-23. For package validation and examples; not an evaluation task. The full-window delivery dataset for evaluation, 2025-01-01 to 2026-12-31, is the source delivery-dataset in dataset/; it is not loaded as the package fixture. Revised scope, agreed on the pull request on 24 December 2026 after the review of 17 December (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/111#issuecomment-8031494467), which changes the approved plan's six restaurants and its synthetic charges: charges, prices and options are the ones the source gives, and whatever stays synthetic is labelled so; DoorDash's pages say that a small-order fee may apply but print no amount or threshold, and the saved checkout of a $5.29 cart charges none, so the App charges none; restaurants number in the thousands, across several cities, cuisines, ratings and price levels, with at least five per filter value and DoorDash's own count beside it where one is available, from Internet Archive copies of its pages, fetched one request at a time (11 tries that the archive refused as busy were sent again), and from six searches saved by hand on 8 December 2026.",
   "record_source_ids": [
     "authored",
     "generated-history",
-    "observed-menus",
-    "archived-menu-r-1-2025-05-14",
-    "archived-menu-r-6-2025-07-11",
-    "archived-menu-r-4-2025-10-17",
-    "archived-menu-r-2-2025-10-18",
-    "archived-menu-r-2-2025-10-19",
-    "archived-menu-r-6-2025-10-19",
-    "archived-menu-r-2-2025-10-20",
-    "archived-menu-r-4-2025-10-24",
-    "archived-menu-r-4-2025-10-28",
-    "archived-menu-r-4-2025-11-01",
-    "archived-menu-r-6-2025-12-20",
-    "archived-menu-r-2-2025-12-24",
-    "archived-menu-r-2-2026-02-07",
-    "archived-menu-r-1-2026-02-22",
-    "archived-menu-r-2-2026-02-22",
-    "archived-menu-r-2-2026-03-06",
-    "archived-menu-r-6-2026-04-25",
-    "archived-menu-r-4-2026-06-01"
+    "src-r1-2026-12-08",
+    "src-r2-2026-12-08",
+    "src-r3-2026-12-08",
+    "src-r4-2026-12-08",
+    "src-r5-2026-12-08",
+    "src-r6-2026-12-08",
+    "src-r1-2025-05-14",
+    "src-r6-2025-07-11",
+    "src-r4-2025-10-17",
+    "src-r2-2025-10-18",
+    "src-r2-2025-10-19",
+    "src-r6-2025-10-19",
+    "src-r2-2025-10-20",
+    "src-r4-2025-10-24",
+    "src-r4-2025-10-28",
+    "src-r4-2025-11-01",
+    "src-r6-2025-12-20",
+    "src-r2-2025-12-24",
+    "src-r2-2026-02-07",
+    "src-r1-2026-02-22",
+    "src-r2-2026-02-22",
+    "src-r2-2026-03-06",
+    "src-r6-2026-04-25",
+    "src-r4-2026-06-01",
+    "src-dd-lists-2026",
+    "src-dd-stores-2026",
+    "src-tax-2026",
+    "src-dd-searches-2026-12-08"
   ],
   "sources": [
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Synthetic records of the task timeline (2026) authored for this package with AI assistance, checked by dev/check-fixture.cjs and reviewed by the contributor: the account holder, addresses, cards, zones, the twelve orders o-1 to o-12 and their notices, and the synthetic fields of the catalog (restaurant names, cuisines, fees, preparation times and zones; dish IDs, option groups, allergen declarations and availability), which dev/catalogue.cjs lays over the observed menus. No external collection.",
+      "description": "Synthetic records of the task timeline (2026) authored for this package with AI assistance, checked by dev/check-fixture.cjs and reviewed by the contributor: the account holder, addresses, cards, the App's delivery zones, the twelve orders o-1 to o-12 and their notices, the preparation times, and what the App adds to a dish of a whole menu (its ID, the allergen note and the sold-out mark), which dev/catalogue.cjs lays over the observed menus. No external collection.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -46,7 +55,7 @@
     {
       "source_id": "generated-history",
       "kind": "synthetic",
-      "description": "Synthetic order history from 2025-01-10 to 2026-07-18: 48 orders (45 delivered, 2 rejected by restaurants and 1 cancelled by the account holder, with receipts, refunds, reported lines and ratings) and their notices, with IDs in a separate h series such as o-h1 and n-h1, outside the runtime counters. Produced deterministically by dev/generate-history.cjs, which replays the package's own tools and events (cart, checkout preview and place, accept, pick up, deliver, reject, cancel, report, rate) with a fixed seed, so every record is one the App itself wrote. Each order goes to Office on weekday lunchtimes and to Home otherwise, from a restaurant that delivers there and is open, at varied times, ASAP, on either of the two cards valid at the time, with dishes the observed menus list at that date and at the price the observed or synthetic price changes give then (dataset/observed.cjs); reports and ratings follow within a few hours of delivery; rating texts, receipt labels and rejection reasons are constants in the script. Checked by dev/check-fixture.cjs, which also regenerates it byte for byte.",
+      "description": "Synthetic order history from 2025-01-07 to 2026-07-23: 48 orders (42 delivered, 2 rejected by restaurants and 4 cancelled by the account holder, with receipts, refunds, reported lines and ratings) and their notices, with IDs in a separate h series such as o-h1 and n-h1, outside the runtime counters. Produced deterministically by dev/generate-history.cjs, which replays the package's own tools and events (cart, checkout preview and place, accept, pick up, deliver, reject, cancel, report, rate) with a fixed seed, so every record is one the App itself wrote. Each order goes to Office on weekday lunchtimes and to Home otherwise, from a restaurant that delivers there and is open, at varied times, ASAP, on either of the two cards valid at the time, with dishes the observed menus list at that date and at the price the observed price changes give then (dataset/observed.cjs); reports and ratings follow within a few hours of delivery; rating texts, receipt labels and rejection reasons are constants in the script. Checked by dev/check-fixture.cjs, which also regenerates it byte for byte.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -55,19 +64,19 @@
         "method": "script",
         "tool": "dev/generate-history.cjs",
         "tool_version": "1",
-        "seed": "2027",
+        "seed": "2048",
         "parameters": {
           "from": "2025-01",
           "to": "2026-07",
           "orders_per_month": "1-3",
-          "seed": "2027"
+          "seed": "2048"
         }
       }
     },
     {
       "source_id": "delivery-dataset",
       "kind": "synthetic",
-      "description": "Synthetic full-window delivery dataset from 2025-01-01 to 2026-12-31 (America/New_York) generated for this package; it reuses the account holder, addresses, cards, zones and catalog of the fixture (the catalog's menus observed on 2026-12-08, source observed-menus, with the earlier prices and dish sets of r-1, r-2, r-4, r-6 from 18 archived copies of their pages, sources archived-menu-r-1-2025-05-14, archived-menu-r-6-2025-07-11, archived-menu-r-4-2025-10-17, archived-menu-r-2-2025-10-18, archived-menu-r-2-2025-10-19, archived-menu-r-6-2025-10-19, archived-menu-r-2-2025-10-20, archived-menu-r-4-2025-10-24, archived-menu-r-4-2025-10-28, archived-menu-r-4-2025-11-01, archived-menu-r-6-2025-12-20, archived-menu-r-2-2025-12-24, archived-menu-r-2-2026-02-07, archived-menu-r-1-2026-02-22, archived-menu-r-2-2026-02-22, archived-menu-r-2-2026-03-06, archived-menu-r-6-2026-04-25, archived-menu-r-4-2026-06-01) and generates every order, line, refund, rating, report and notice; every order, line, refund, rating, report, notice and step is synthetic and none was collected or observed, including those dated at or after the fixture clock 2026-11-18T12:00:00-05:00. dataset/generate.cjs replays the package's own tools as the account holder (cart edits, checkout preview and place, as soon as possible and scheduled, cancel, report, rate) and its events as Infra (accept, reject, unavailable line, delay, pick up, deliver; menu price, listing, section, name, description and availability changes; restaurant hours and rating changes; restaurant pauses) with a fixed seed, checking after every step the changed rows against the seed schema and the whole state with validateSeed, so every record is one the App itself wrote. It writes dataset/base.json (the account and catalog at 2025-01-01T00:00:00-05:00, with the earlier menu prices), dataset/replay.json (every committed step with its time) and dataset/full.json (the state at 2027-01-01T00:00:00-05:00), and regenerates them byte for byte with --check. At the fixture clock the account and catalog equal the fixture's; the orders are their own sequence (o-1, ol-1, rf-1, n-1, ...) and do not include the fixture's orders: the fixture's o-1 to o-12 are different orders, and the proposal's example events name fixture IDs. dataset/as-of.cjs selects the records dated before a first-session instant; dataset/coverage.cjs writes dataset/COVERAGE.json and dataset/COVERAGE.md. The 1077 menu price changes are 1065 observed, 5 derived and 7 synthetic. The first two kinds are the differences between two neighbouring observations of the same dish, among the 2026-12-08 pages and the 18 archived copies of r-1, r-2, r-4, r-6, dated by the change-date rule in dataset/observed.cjs (the day halfway between the two observations, and the later day when they are neighbours, at 06:00); the date itself is inferred, not observed. A change is observed when both observations print the price, and derived when one of them shows only a two-for offer, from which the single price is derived, or was seen with Pickup chosen and no page with Delivery chosen shows its price. The synthetic ones are on the two restaurants with no earlier copy, and so are the prices before them. The 526 listing changes are observed in the same way: a dish an observation lists and the next does not leaves the menu at the change date between them, and a dish the next observation lists and that one does not joins it there, so the App's menu on each copy's own date is exactly that copy's dish set. The 752 description changes, the 289 section changes, the 3 renames, the 5 hours changes and the 17 rating changes are dated by the same rule. The 8 availability changes, which sell a dish out and bring it back, are synthetic scenario events: no page or copy marks any dish sold out. dataset/base.json holds each dish at the price and availability of the earliest observation of its restaurant. dataset/COVERAGE.md reports the real share by record kind and month, and the observed and the inferred values apart.",
+      "description": "Synthetic full-window delivery dataset from 2025-01-01 to 2026-12-31 (America/New_York) generated for this package; it reuses the account holder, addresses, cards, zones and catalog of the fixture (the restaurants and their dishes from the pages named in the other sources) and generates every order, line, refund, rating, report and notice; every one of these records and every step is synthetic and none was collected or observed, including those dated at or after the fixture clock 2026-11-18T12:00:00-05:00. dataset/generate.cjs replays the package's own tools as the account holder (cart edits, checkout preview and place, as soon as possible and scheduled, cancel, report, rate) and its events as Infra (accept, reject, unavailable line, delay, pick up, deliver; menu price, listing, section, name, description and availability changes; restaurant hours and rating changes; restaurant pauses) with a fixed seed, checking after every step the changed rows against the seed schema and the whole state with validateSeed, so every record is one the App itself wrote. The listed restaurants, which have no whole menu, take no part in these steps: they are set aside during the replay and stand unchanged in every seed. It writes dataset/base.json (the account and catalog at 2025-01-01T00:00:00-05:00, with the earlier menu prices), dataset/replay.json (every committed step with its time) and dataset/full.json (the state at 2027-01-01T00:00:00-05:00), and regenerates them byte for byte with --check. At the fixture clock the account and catalog equal the fixture's; the orders are their own sequence (o-1, ol-1, rf-1, n-1, ...) and do not include the fixture's orders: the fixture's o-1 to o-12 are different orders, and the proposal's example events name fixture IDs. dataset/as-of.cjs selects the records dated before a first-session instant; dataset/coverage.cjs writes dataset/COVERAGE.json and dataset/COVERAGE.md. The 1,070 menu price changes are the differences between two neighbouring observations of the same dish, among the 2026-12-08 pages and the 18 archived copies of r-1, r-2, r-4, r-6, dated by the change-date rule in dataset/observed.cjs (the day halfway between the two observations, and the later day when they are neighbours, at 06:00); the date itself is inferred, not observed. 1,065 are observed, because both observations print the price; 5 are derived, because one of them shows only a two-for offer, from which the single price is derived, or was seen with Pickup chosen and no page with Delivery chosen shows its price. The two restaurants with no earlier copy keep their prices of 2026-12-08 for the whole window. The 526 listing changes are observed in the same way: a dish an observation lists and the next does not leaves the menu at the change date between them, and a dish the next observation lists and that one does not joins it there, so the App's menu on each copy's own date is exactly that copy's dish set. The 751 description changes, the 296 section changes, the 3 renames, the 5 hours changes and the 17 rating changes are dated by the same rule. The 8 availability changes, which sell a dish out and bring it back, are synthetic scenario events: no page or copy marks any dish sold out. dataset/base.json holds each dish at the price and availability of the earliest observation of its restaurant. dataset/COVERAGE.md reports the real share by record kind and month, and the observed and the inferred values apart.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -76,16 +85,16 @@
         "method": "script",
         "tool": "dataset/generate.cjs",
         "tool_version": "1",
-        "seed": "20250101",
+        "seed": "20250106",
         "parameters": {
           "from": "2025-01-01",
           "to": "2026-12-31",
           "time_zone": "America/New_York",
-          "seed": "20250101",
+          "seed": "20250106",
           "orders_per_month": "4 to 12 orders in every month, the result of a weekly plan of one to three orders (two in most weeks, four in one), more in winter and December, fewer in summer; none while the account holder is away (2025-07-12 to 2025-07-20, 2026-04-20 to 2026-04-23, 2026-08-08 to 2026-08-16) or on Thanksgiving",
           "occasions": "weekday lunch to Office; dinner, weekend brunch and late night to Home; scheduled dinners and next-morning breakfasts",
           "outcomes": "of as-soon-as-possible orders about 2.5% rejected, 1% not accepted in time, 4% cancelled by the account holder; of accepted orders about 12% delayed and 4% with an unavailable line; of delivered orders about 6% with a reported line and 40% rated",
-          "catalog_changes": "1077 menu price changes (1065 observed, 5 derived and 7 synthetic), 526 listing changes, 752 description changes, 289 section changes, 3 renames, 5 hours changes and 17 rating changes, all observed between two neighbouring observations, 8 synthetic availability changes, 5 restaurant pauses and 5 reopenings on fixed dates",
+          "catalog_changes": "1,070 menu price changes (1,065 observed, 5 derived), 526 listing changes, 751 description changes, 296 section changes, 3 renames, 5 hours changes and 17 rating changes, all between two neighbouring observations; 8 synthetic availability changes, 5 synthetic restaurant pauses and 5 reopenings on fixed dates",
           "base": "dataset/base.json",
           "replay": "dataset/replay.json",
           "end_state": "dataset/full.json",
@@ -95,273 +104,391 @@
       }
     },
     {
-      "source_id": "observed-menus",
+      "source_id": "src-r1-2026-12-08",
       "kind": "collected",
-      "description": "The six restaurants' menus (sections, dish names, prices, and descriptions with their text rewritten) and the ratings, order hours and published service-fee rate their public store pages showed on 2026-12-08 in one delivery area, America/New_York, recorded in dataset/menus.json with restaurant, brand and person names replaced. Pairing: r-1 to r-6 keep the App's invented names; each record in dataset/menus.json cites its saved page by an opaque reference (\"sources\") with the time it was collected, and no public file of the package holds a page address. The store's popularity section and its repeats were dropped; one page shows no rating at all (\"0 ratings\"), so that restaurant is unrated in the App and ranks last under Rating; preparation times stay synthetic because the pages show only a delivery estimate; and the small-order fee and the tax stay synthetic because no page publishes an amount or a rate for them. The delivery fee is synthetic: signed out, the page of each of the six stores and its cards in the search lists read “$0 delivery fee, first order”; the home-feed cards of Hearth & Crumb and Saffron Lane read “$0 delivery fee” without naming an offer, against those stores' own pages; and no store is shown with a fee other than $0, so a standard fee can't be read from the saved sessions. dataset/COVERAGE.md lists, for each restaurant, which fields are real, synthetic or mixed, and the SHA-256 of the private HTTP archive. This changes the approved plan's \"N/A: no crawling or copied menus\" and its hand-written \"about 36 dishes\" at the maintainer's 2026-12-08 review; the raw pages and the archived copies stay off the repository. The data report in evidence/data shows small masked excerpts of them as evidence, one for each record its check draws (three at most): the part of one saved page that the record was read from, with store names, addresses, logos and photos covered, beside the stored record. An excerpt can show a description in the page's own wording; the dataset records hold a text rewritten from its facts, and only a bare fact, such as a size, can read the same.",
-      "uri": "dataset/menus.json",
-      "license": "No licence stated on the store pages; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
+      "description": "r-1, Little Mint: Thai Kitchen: its public DoorDash store page as saved on 2026-12-08 (America/New_York): the whole menu (58 dishes in 15 sections), address, price level, hours, rating and the printed service-fee rate, in dataset/menus.json. SHA-256 of the HTTP archive of all six store pages e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449, of the store page's own HTML inside that archive f7514181f0e302036a4fdb4d207f16e260e305d1631985d86ad3f4d0004d4799. The raw page stays off the repository.",
+      "uri": "https://www.doordash.com/store/little-mint:-thai-kitchen-new-york-1469628/104700394/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
       "usage": "review_required",
       "collection": {
-        "method": "Saved by hand in a signed-out session with the delivery address set, as an HTTP archive (no crawler); menu read from the page's structured data and its page data; names replaced; the city name and the logo designs that one store's gift and holiday rows describe left out; Chinese text that repeats the English left out of eight descriptions; every description then rewritten in this package's own words, with its facts kept; reviews not read.",
+        "method": "Saved by hand in a signed-out session with the delivery address set, as an HTTP archive (no crawler); read from the page's own data; the popularity section, which repeats dishes, dropped; reviews not read.",
+        "collected_at": "2026-12-08T22:53:06-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r2-2026-12-08",
+      "kind": "collected",
+      "description": "r-2, Dim Sum Palace: its public DoorDash store page as saved on 2026-12-08 (America/New_York): the whole menu (242 dishes in 16 sections), address, price level, hours, rating and the printed service-fee rate, in dataset/menus.json. SHA-256 of the HTTP archive of all six store pages e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449, of the store page's own HTML inside that archive cbee5657fa4c0c4fabce56ee9a80e32c5ffd4623199201349995589d7718ff5b. The raw page stays off the repository.",
+      "uri": "https://www.doordash.com/store/dim-sum-palace-new-york-2326476/86672601/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "Saved by hand in a signed-out session with the delivery address set, as an HTTP archive (no crawler); read from the page's own data; the popularity section, which repeats dishes, dropped; reviews not read.",
+        "collected_at": "2026-12-08T22:56:09-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r3-2026-12-08",
+      "kind": "collected",
+      "description": "r-3, The Gyro Project: its public DoorDash store page as saved on 2026-12-08 (America/New_York): the whole menu (65 dishes in 10 sections), address, price level, hours, rating and the printed service-fee rate, in dataset/menus.json. SHA-256 of the HTTP archive of all six store pages e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449, of the store page's own HTML inside that archive 5b0a3d038400798c3d6e080fe0547755fb2adf42699f33827081a179f01378c2. The raw page stays off the repository.",
+      "uri": "https://www.doordash.com/store/the-gyro-project-new-york-39588645/97636555/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "Saved by hand in a signed-out session with the delivery address set, as an HTTP archive (no crawler); read from the page's own data; the popularity section, which repeats dishes, dropped; reviews not read.",
+        "collected_at": "2026-12-08T22:56:43-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r4-2026-12-08",
+      "kind": "collected",
+      "description": "r-4, Maya Taqueria: its public DoorDash store page as saved on 2026-12-08 (America/New_York): the whole menu (85 dishes in 18 sections), address, price level, hours, rating and the printed service-fee rate, in dataset/menus.json. SHA-256 of the HTTP archive of all six store pages e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449, of the store page's own HTML inside that archive dc1fe7ac9d0b6959365f895f442ad5d7bceec41e3477c1324e979cd3ea223255. The raw page stays off the repository.",
+      "uri": "https://www.doordash.com/store/24807364/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "Saved by hand in a signed-out session with the delivery address set, as an HTTP archive (no crawler); read from the page's own data; the popularity section, which repeats dishes, dropped; reviews not read.",
+        "collected_at": "2026-12-08T22:57:14-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r5-2026-12-08",
+      "kind": "collected",
+      "description": "r-5, NY Bakery and Desserts: its public DoorDash store page as saved on 2026-12-08 (America/New_York): the whole menu (181 dishes in 15 sections), address, price level, hours, rating and the printed service-fee rate, in dataset/menus.json. SHA-256 of the HTTP archive of all six store pages e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449, of the store page's own HTML inside that archive 6d1744ed13e752f5165d6d22db514fe3aa3cf80d9e4100eadf19fa9144b813c0. The raw page stays off the repository.",
+      "uri": "https://www.doordash.com/store/ny-bakery-and-desserts-new-york-33983143/128089546/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "Saved by hand in a signed-out session with the delivery address set, as an HTTP archive (no crawler); read from the page's own data; the popularity section, which repeats dishes, dropped; reviews not read.",
+        "collected_at": "2026-12-08T22:57:29-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r6-2026-12-08",
+      "kind": "collected",
+      "description": "r-6, Dhaba Indian Cuisine: its public DoorDash store page as saved on 2026-12-08 (America/New_York): the whole menu (326 dishes in 46 sections), address, price level, hours, rating and the printed service-fee rate, in dataset/menus.json. SHA-256 of the HTTP archive of all six store pages e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449, of the store page's own HTML inside that archive f6e2a649371f7c8a8a37c904c6b9156895d7061217b60e4465b1f39957529e4c. The raw page stays off the repository.",
+      "uri": "https://www.doordash.com/store/dhaba-indian-cuisine-new-york-10927/121207642/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "Saved by hand in a signed-out session with the delivery address set, as an HTTP archive (no crawler); read from the page's own data; the popularity section, which repeats dishes, dropped; reviews not read.",
         "collected_at": "2026-12-08T22:57:44-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r1-2025-05-14",
+      "kind": "collected",
+      "description": "r-1, Little Mint: Thai Kitchen: the Internet Archive's copy of its store page of 2025-05-14, seen with Delivery chosen: 88 dishes in 20 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 439cbe1e51620977adac125202c796df454a5a87cf437f05ef4d1a25b84a2fbb. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20250514062203/https://www.doordash.com/store/little-mint:-thai-kitchen-new-york-1469628/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T01:18:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r6-2025-07-11",
+      "kind": "collected",
+      "description": "r-6, Dhaba Indian Cuisine: the Internet Archive's copy of its store page of 2025-07-11, seen with Delivery chosen: 285 dishes in 35 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 9c6251f993b7a7518b8c911f25c404e79c4818662167850a9e2204b3b2518e01. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20250712013559/https://www.doordash.com/store/dhaba-indian-cuisine-new-york-10927/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r4-2025-10-17",
+      "kind": "collected",
+      "description": "r-4, Maya Taqueria: the Internet Archive's copy of its store page of 2025-10-17, seen with Delivery chosen: 80 dishes in 14 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 4843b770a43be6603e34a205d2982e5a4744b523c3dcf8a4177983a8c844ea6b. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251017083023/https://www.doordash.com/store/maya-taqueria-new-york-24807364/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r2-2025-10-18",
+      "kind": "collected",
+      "description": "r-2, Dim Sum Palace: the Internet Archive's copy of its store page of 2025-10-18, seen with Delivery chosen: 244 dishes in 16 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 3e65383e1cc585420cab282c1e266a0c7504ad749237be4eca4cab54ec3ca50e. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251018105438/https://www.doordash.com/store/2326476?src=yp",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T01:19:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r2-2025-10-19",
+      "kind": "collected",
+      "description": "r-2, Dim Sum Palace: the Internet Archive's copy of its store page of 2025-10-19, seen with Pickup chosen: 244 dishes in 16 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 32c0dc9ed895bb6a83e2cecae7a9498e18625af6c5eb6d4a595430ad2d720d1b. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251020012533/https://www.doordash.com/store/2326476?src=yp&pickup=true&tracking_id=3f15c0a3-aef2-40d3-9414-4a3204e08df0",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T01:20:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r6-2025-10-19",
+      "kind": "collected",
+      "description": "r-6, Dhaba Indian Cuisine: the Internet Archive's copy of its store page of 2025-10-19, seen with Delivery chosen: 278 dishes in 36 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored cc0b9c81d35a8cea44f24652a9a0f06bbf54625aed143a64be15e2d39f66ead9. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251020015757/https://www.doordash.com/store/10927?src=yp",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T23:46:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r2-2025-10-20",
+      "kind": "collected",
+      "description": "r-2, Dim Sum Palace: the Internet Archive's copy of its store page of 2025-10-20, seen with Pickup chosen: 243 dishes in 16 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored d56c341ae0064d54069a2c74b8aa27b3e8459f7f3ae61161fc94a9023b69fc81. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251020114110/https://www.doordash.com/store/2326476?src=yp&pickup=true&tracking_id=56d37afd-2c96-4197-82d4-2b59e27154fa",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T23:53:46+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r4-2025-10-24",
+      "kind": "collected",
+      "description": "r-4, Maya Taqueria: the Internet Archive's copy of its store page of 2025-10-24, seen with Delivery chosen: 80 dishes in 14 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored b31f9e1fe8ed5105191843bfb76d6b8fcf8673e68d369cc2aff2c7eb1f87d4f4. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251025034353/https://www.doordash.com/store/24807364?src=yp",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T02:42:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r4-2025-10-28",
+      "kind": "collected",
+      "description": "r-4, Maya Taqueria: the Internet Archive's copy of its store page of 2025-10-28, seen with Pickup chosen: 80 dishes in 14 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 2acb80a5e5a477735584fb47d14168568054ce5b9210fbe100cb911e1b48eb2d. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251028143630/https://www.doordash.com/store/24807364?src=yp&pickup=true&tracking_id=5fdc306b-b65e-4a1d-9417-3b1d89a69fb1",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T02:43:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r4-2025-11-01",
+      "kind": "collected",
+      "description": "r-4, Maya Taqueria: the Internet Archive's copy of its store page of 2025-11-01, seen with Pickup chosen: 80 dishes in 14 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored dd2cd303be718b01b25d4f3fb32421c3fd206d741c03fce26cfaf79f0b07869a. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251102033314/https://www.doordash.com/store/24807364?src=yp&pickup=true&tracking_id=461dd948-48a7-437b-ab8b-84c6efc04d31",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T02:43:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r6-2025-12-20",
+      "kind": "collected",
+      "description": "r-6, Dhaba Indian Cuisine: the Internet Archive's copy of its store page of 2025-12-20, seen with Delivery chosen: 304 dishes in 41 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 5cf66bb5d5a463c09a011358ba5c93bdc84af909d01fcee839a26c3691af1eae. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251220095111/https://www.doordash.com/store/10927?src=yp",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T23:50:01+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r2-2025-12-24",
+      "kind": "collected",
+      "description": "r-2, Dim Sum Palace: the Internet Archive's copy of its store page of 2025-12-24, seen with Delivery chosen: 271 dishes in 16 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 85313548a0457e0573b18e8d59982fa81ad11c2163036c3dcedb13c355397729. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20251225012614/https://www.doordash.com/store/2326476?src=yp",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T01:20:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r2-2026-02-07",
+      "kind": "collected",
+      "description": "r-2, Dim Sum Palace: the Internet Archive's copy of its store page of 2026-02-07, seen with Delivery chosen: 248 dishes in 16 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 41620f3b3ed969ffbfaf21dc4e013b7ef642af6df2e9e5e805b2d329ba129903. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20260207153349/https://www.doordash.com/store/2326476?src=yp",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T01:21:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r1-2026-02-22",
+      "kind": "collected",
+      "description": "r-1, Little Mint: Thai Kitchen: the Internet Archive's copy of its store page of 2026-02-22, seen with Delivery chosen: 94 dishes in 22 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored af91315680e1d44a778aed203836b3a215252978b01112b1d2c3cd689c36976a. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20260222054411/https://www.doordash.com/store/little-mint:-thai-kitchen-new-york-1469628/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T01:19:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r2-2026-02-22",
+      "kind": "collected",
+      "description": "r-2, Dim Sum Palace: the Internet Archive's copy of its store page of 2026-02-22, seen with Delivery chosen: 248 dishes in 16 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 9ad55e87e0613e1bdddc340b10af1066d8873600acd27773e2e3c6cfa91f3737. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20260222054408/https://www.doordash.com/store/dim-sum-palace-new-york-2326476/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r2-2026-03-06",
+      "kind": "collected",
+      "description": "r-2, Dim Sum Palace: the Internet Archive's copy of its store page of 2026-03-06, seen with Pickup chosen: 280 dishes in 17 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored f96a14502afc0037c310c267c3aab9f5497c716179054e2952edc584aed9067c. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20260306182259/https://www.doordash.com/store/2326476?src=yp&pickup=true&utm_source_id=4af33fd5-1f0f-40f3-9840-d9e2acfc3dc8",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-12T01:21:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r6-2026-04-25",
+      "kind": "collected",
+      "description": "r-6, Dhaba Indian Cuisine: the Internet Archive's copy of its store page of 2026-04-25, seen with Delivery chosen: 285 dishes in 39 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored 7ec097a9cf0eebff610a6e4b8ee6cd4f7fe844716f4952bdbbec91195f63fbb1. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20260425214653/https://www.doordash.com/store/dhaba-indian-cuisine-new-york-10927/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-r4-2026-06-01",
+      "kind": "collected",
+      "description": "r-4, Maya Taqueria: the Internet Archive's copy of its store page of 2026-06-01, seen with Delivery chosen: 76 dishes in 15 sections, hours and rating, under \"earlier\" in dataset/menus.json. It gives the dishes and prices of this restaurant at that date; a change between two observations is dated halfway between them (dataset/observed.cjs, dataset/COVERAGE.md). SHA-256 of the raw copy as stored d5eef7fcb81b30af3ad14846ccf3a57ec942ee2f81e693169dfe4a44420a4971. The raw copy stays off the repository.",
+      "uri": "https://web.archive.org/web/20260601154944/https://www.doordash.com/store/maya-taqueria-new-york-24807364/",
+      "license": "No licence stated on the store pages; only menu facts reused (names, sections, prices, hours, ratings, fees); descriptions rewritten in this package's own words; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "One raw copy fetched from the Internet Archive (no crawler); read from the page's own data; the popularity section dropped; reviews not read.",
+        "collected_at": "2026-12-09T00:33:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-dd-lists-2026",
+      "kind": "collected",
+      "description": "DoorDash's public list pages of 13 cities and their cuisines, as the Internet Archive kept them: 101 pages. 100 of them, on copies of 2026-10-03 to 2026-12-22 (UTC), hold 4,714 cards of 3,832 stores; the request for the other one was answered with a copy of 2025-05-16 that holds no card. They give 2,036 restaurants, r-101 to r-2152: name, street, city, cuisines, price level, rating, minutes and up to four dishes with their prices. dataset/restaurants.json lists every page with its address, its time and its SHA-256, and for every restaurant its page and its place there; dataset/COVERAGE.md says how the restaurants were chosen.",
+      "uri": "https://www.doordash.com/food-delivery/",
+      "license": "The pages print \"© 2026 DoorDash\" and name no licence; only facts are reused (names, addresses, labels, ratings, prices), no description, picture or review; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "Copies of public pages, fetched from the Internet Archive one at a time with a pause, without an account; 3 tries that the archive refused as busy were sent again; read from the page's own data; the reviews were not read.",
+        "collected_at": "2026-12-24T12:05:19Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-dd-stores-2026",
+      "kind": "collected",
+      "description": "156 store pages of restaurants, as the Internet Archive kept them, of 2026-01-06 to 2026-12-14 (UTC). They give each city's service-fee percentage and the two days between which New York's changed; the opening hours of 141 restaurants that have no whole menu; the street of the 69 restaurants of the searches and, for 27 of them, the four dishes with their prices; everything but the minutes of 23 more restaurants of New York; and the prices with which the prices of the list cards are compared. dataset/collection.json lists every page with its address, its time and its SHA-256, and dataset/restaurants.json says which page gives what.",
+      "uri": "https://www.doordash.com/store/",
+      "license": "The pages print \"© 2026 DoorDash\" and name no licence; only facts are reused (names, addresses, labels, ratings, prices), no description, picture or review; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "Copies of public pages, fetched from the Internet Archive one at a time with a pause, without an account; 8 tries that the archive refused as busy were sent again; read from the page's own data; the reviews were not read.",
+        "collected_at": "2026-12-24T21:55:39Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-tax-2026",
+      "kind": "collected",
+      "description": "17 pages and tables of state and city revenue offices, which give each city's sales-tax rate on prepared food. dataset/CHARGES.md names the pages of every city; dataset/collection.json has their addresses, times and SHA-256.",
+      "uri": "dataset/collection.json",
+      "license": "Not looked up; only the published rate is reused, no page or table is in the package; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "Downloaded from the office's own site, one page at a time.",
+        "collected_at": "2026-12-24T12:53:36Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "src-dd-searches-2026-12-08",
+      "kind": "collected",
+      "description": "Six DoorDash searches (Thai, Noodles, Mediterranean, Mexican, Bakery, Indian) near one address in New York on the evening of 2026-12-08. They give the name, cuisines, price level, rating and minutes of 69 restaurants of New York, r-2153 and up, and for 42 of them four dishes with their prices; and DoorDash's own number of results, which stands beside the App's in dataset/COVERAGE.md.",
+      "uri": "https://www.doordash.com/search/store/",
+      "license": "The pages print \"© 2026 DoorDash\" and name no licence; only facts are reused (names, addresses, labels, ratings, prices), no description, picture or review; pending review",
+      "usage": "review_required",
+      "collection": {
+        "method": "Saved by hand in a signed-out session with a delivery address set, as an HTTP archive (no crawler).",
+        "collected_at": "2026-12-09T03:48:57.274Z"
       },
       "generation": null
     },
     {
       "source_id": "gui-photos",
       "kind": "collected",
-      "description": "Illustrative photos of food and drink for the page's dishes and restaurants, from Wikimedia Commons and Openverse. Each photo from Commons was dedicated to the public domain by its author; each photo from Openverse is published under CC0. gui/photos/PHOTOS.json gives the source, author, licence, file hashes and changes of each photo, and the reason for each dish without a photo; gui/photos/NOTICE.md gives the credits. The restaurant names are invented and no photo shows the food of the stores whose menus they carry; a dish has a photo only if the photo shows that dish, and the twelve photos that showed dishes the observed menus don't have were removed with their credits. The photos are not dataset records, assets or App state: the Host serves them as files, dev/photos.cjs writes the data that decides which photo is shown into gui/src/app.js, and the business tests check that the files, their records, the credits and this data agree.",
+      "description": "Illustrative photos of food and drink for the page's dishes and restaurants, from Wikimedia Commons and Openverse. 2,928 photos: 6 wide ones for the restaurants with a whole menu, 794 of dishes on these menus, and 2,128 for the restaurants without a whole menu, each of one of the restaurant's four dishes, five photos to a file. A photo was chosen because it shows the kind of dish that the dish's name gives; none comes from DoorDash, and only a few, mostly of chains, show the food of the restaurant beside them. gui/photos/PHOTOS.json gives the source page, author, licence, hashes and changes of each photo, and the reason for each dish or restaurant without one; gui/photos/NOTICE.md and the page \"Photo credits\" give the credits. The photos are not dataset records, assets or App state: the Host serves them as files, dev/photos.cjs writes the data that decides which photo is shown into gui/src/app.js, and the business tests check that the files, their records, the credits and this data agree.",
       "uri": "gui/photos/PHOTOS.json",
-      "license": "CC0-1.0 or author public-domain dedication, per photo",
+      "license": "CC0, public domain, CC BY or CC BY-SA, per photo",
       "usage": "permitted",
       "collection": {
-        "method": "The photos were found by searching Wikimedia Commons and the Openverse API and downloaded one at a time. For a photo from Commons, the licence was confirmed on the linked revision of its file page; for a photo from Openverse, the licence fields of its Openverse record are the evidence, and the provider's own page was not read.",
-        "collected_at": "2026-12-12T01:31:51.000Z"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-1-2025-05-14",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-1's public store page as it stood on 2025-05-14 (saved page src-r1-2025-05-14), retrieved on 2026-12-12; SHA-256 of the raw copy as stored 439cbe1e51620977adac125202c796df454a5a87cf437f05ef4d1a25b84a2fbb. Its menu (88 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-1's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-02-22 observation, then that observation's price, and a dish it lists that the 2026-02-22 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is stored as the archive served it and stays off the repository.",
-      "uri": "dataset/menus.json#src-r1-2025-05-14",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T01:18:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-6-2025-07-11",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-6's public store page as it stood on 2025-07-11 (saved page src-r6-2025-07-11), retrieved on 2026-12-09; SHA-256 of the raw copy as stored 9c6251f993b7a7518b8c911f25c404e79c4818662167850a9e2204b3b2518e01. Its menu (285 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-6's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2025-10-19 observation, then that observation's price, and a dish it lists that the 2025-10-19 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is stored as the archive served it and stays off the repository.",
-      "uri": "dataset/menus.json#src-r6-2025-07-11",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler); menu read from the page's own page data, popularity section dropped, names replaced, reviews not read; the copy's structured-data dishes checked against it.",
-        "collected_at": "2026-12-09T00:33:00-05:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-4-2025-10-17",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-4's public store page as it stood on 2025-10-17 (saved page src-r4-2025-10-17), retrieved on 2026-12-09; SHA-256 of the raw copy as stored 4843b770a43be6603e34a205d2982e5a4744b523c3dcf8a4177983a8c844ea6b. Its menu (80 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-4's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2025-10-24 observation, then that observation's price, and a dish it lists that the 2025-10-24 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is stored as the archive served it and stays off the repository.",
-      "uri": "dataset/menus.json#src-r4-2025-10-17",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler); menu read from the page's own page data, popularity section dropped, names replaced, reviews not read; the copy's structured-data dishes checked against it.",
-        "collected_at": "2026-12-09T00:33:00-05:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-2-2025-10-18",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-2's public store page as it stood on 2025-10-18 (saved page src-r2-2025-10-18), retrieved on 2026-12-12; SHA-256 of the raw copy as stored 3e65383e1cc585420cab282c1e266a0c7504ad749237be4eca4cab54ec3ca50e. Its menu (244 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-2's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2025-10-19 observation, then that observation's price, and a dish it lists that the 2025-10-19 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r2-2025-10-18",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T01:19:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-2-2025-10-19",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-2's public store page as it stood on 2025-10-19 (saved page src-r2-2025-10-19), retrieved on 2026-12-12; SHA-256 of the raw copy as stored 32c0dc9ed895bb6a83e2cecae7a9498e18625af6c5eb6d4a595430ad2d720d1b. Its menu (244 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-2's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2025-10-20 observation, then that observation's price, and a dish it lists that the 2025-10-20 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r2-2025-10-19",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T01:20:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-6-2025-10-19",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-6's public store page as it stood on 2025-10-19 (saved page src-r6-2025-10-19), retrieved on 2026-12-12; SHA-256 of the raw copy as stored cc0b9c81d35a8cea44f24652a9a0f06bbf54625aed143a64be15e2d39f66ead9. Its menu (278 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-6's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2025-12-20 observation, then that observation's price, and a dish it lists that the 2025-12-20 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r6-2025-10-19",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the last index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T23:46:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-2-2025-10-20",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-2's public store page as it stood on 2025-10-20 (saved page src-r2-2025-10-20), retrieved on 2026-12-12; SHA-256 of the raw copy as stored d56c341ae0064d54069a2c74b8aa27b3e8459f7f3ae61161fc94a9023b69fc81. Its menu (243 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-2's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2025-12-24 observation, then that observation's price, and a dish it lists that the 2025-12-24 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r2-2025-10-20",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the last index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T23:53:46+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-4-2025-10-24",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-4's public store page as it stood on 2025-10-24 (saved page src-r4-2025-10-24), retrieved on 2026-12-12; SHA-256 of the raw copy as stored b31f9e1fe8ed5105191843bfb76d6b8fcf8673e68d369cc2aff2c7eb1f87d4f4. Its menu (80 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-4's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2025-10-28 observation, then that observation's price, and a dish it lists that the 2025-10-28 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r4-2025-10-24",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T02:42:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-4-2025-10-28",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-4's public store page as it stood on 2025-10-28 (saved page src-r4-2025-10-28), retrieved on 2026-12-12; SHA-256 of the raw copy as stored 2acb80a5e5a477735584fb47d14168568054ce5b9210fbe100cb911e1b48eb2d. Its menu (80 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-4's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2025-11-01 observation, then that observation's price, and a dish it lists that the 2025-11-01 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r4-2025-10-28",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T02:43:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-4-2025-11-01",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-4's public store page as it stood on 2025-11-01 (saved page src-r4-2025-11-01), retrieved on 2026-12-12; SHA-256 of the raw copy as stored dd2cd303be718b01b25d4f3fb32421c3fd206d741c03fce26cfaf79f0b07869a. Its menu (80 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-4's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-06-01 observation, then that observation's price, and a dish it lists that the 2026-06-01 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r4-2025-11-01",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T02:43:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-6-2025-12-20",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-6's public store page as it stood on 2025-12-20 (saved page src-r6-2025-12-20), retrieved on 2026-12-12; SHA-256 of the raw copy as stored 5cf66bb5d5a463c09a011358ba5c93bdc84af909d01fcee839a26c3691af1eae. Its menu (304 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-6's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-04-25 observation, then that observation's price, and a dish it lists that the 2026-04-25 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r6-2025-12-20",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the last index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T23:50:01+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-2-2025-12-24",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-2's public store page as it stood on 2025-12-24 (saved page src-r2-2025-12-24), retrieved on 2026-12-12; SHA-256 of the raw copy as stored 85313548a0457e0573b18e8d59982fa81ad11c2163036c3dcedb13c355397729. Its menu (271 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-2's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-02-07 observation, then that observation's price, and a dish it lists that the 2026-02-07 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r2-2025-12-24",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T01:20:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-2-2026-02-07",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-2's public store page as it stood on 2026-02-07 (saved page src-r2-2026-02-07), retrieved on 2026-12-12; SHA-256 of the raw copy as stored 41620f3b3ed969ffbfaf21dc4e013b7ef642af6df2e9e5e805b2d329ba129903. Its menu (248 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-2's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-02-22 observation, then that observation's price, and a dish it lists that the 2026-02-22 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r2-2026-02-07",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T01:21:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-1-2026-02-22",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-1's public store page as it stood on 2026-02-22 (saved page src-r1-2026-02-22), retrieved on 2026-12-12; SHA-256 of the raw copy as stored af91315680e1d44a778aed203836b3a215252978b01112b1d2c3cd689c36976a. Its menu (94 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-1's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-12-08 observation, then that observation's price, and a dish it lists that the 2026-12-08 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r1-2026-02-22",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T01:19:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-2-2026-02-22",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-2's public store page as it stood on 2026-02-22 (saved page src-r2-2026-02-22), retrieved on 2026-12-09; SHA-256 of the raw copy as stored 9ad55e87e0613e1bdddc340b10af1066d8873600acd27773e2e3c6cfa91f3737. Its menu (248 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-2's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-03-06 observation, then that observation's price, and a dish it lists that the 2026-03-06 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r2-2026-02-22",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler); menu read from the page's own page data, popularity section dropped, names replaced, reviews not read; the copy's structured-data dishes checked against it.",
-        "collected_at": "2026-12-09T00:33:00-05:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-2-2026-03-06",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-2's public store page as it stood on 2026-03-06 (saved page src-r2-2026-03-06), retrieved on 2026-12-12; SHA-256 of the raw copy as stored f96a14502afc0037c310c267c3aab9f5497c716179054e2952edc584aed9067c. Its menu (280 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-2's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-12-08 observation, then that observation's price, and a dish it lists that the 2026-12-08 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r2-2026-03-06",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler) in the second index search; menu read from the page's own page data, popularity section dropped, names replaced, reviews not read.",
-        "collected_at": "2026-12-12T01:21:00+00:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-6-2026-04-25",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-6's public store page as it stood on 2026-04-25 (saved page src-r6-2026-04-25), retrieved on 2026-12-09; SHA-256 of the raw copy as stored 7ec097a9cf0eebff610a6e4b8ee6cd4f7fe844716f4952bdbbec91195f63fbb1. Its menu (285 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-6's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-12-08 observation, then that observation's price, and a dish it lists that the 2026-12-08 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r6-2026-04-25",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler); menu read from the page's own page data, popularity section dropped, names replaced, reviews not read; the copy's structured-data dishes checked against it.",
-        "collected_at": "2026-12-09T00:33:00-05:00"
-      },
-      "generation": null
-    },
-    {
-      "source_id": "archived-menu-r-4-2026-06-01",
-      "kind": "collected",
-      "description": "An Internet Archive copy of r-4's public store page as it stood on 2026-06-01 (saved page src-r4-2026-06-01), retrieved on 2026-12-09; SHA-256 of the raw copy as stored d5eef7fcb81b30af3ad14846ccf3a57ec942ee2f81e693169dfe4a44420a4971. Its menu (76 dishes, read like the 2026-12-08 page, names replaced) is recorded under \"earlier\" in dataset/menus.json and gives r-4's prices and dish set from this date: the price of a dish it lists holds until the date the change-date rule gives between this copy and the 2026-12-08 observation, then that observation's price, and a dish it lists that the 2026-12-08 observation does not leaves the menu at that same date (dataset/observed.cjs, dataset/COVERAGE.md). The raw copy is gzip-compressed as the archive stored it and is decompressed in memory; it stays off the repository.",
-      "uri": "dataset/menus.json#src-r4-2026-06-01",
-      "license": "No licence stated on the store page; only menu facts reused, under replaced names; descriptions rewritten in this package's own words; pending review",
-      "usage": "review_required",
-      "collection": {
-        "method": "Raw snapshot retrieved from the Internet Archive (no crawler); menu read from the page's own page data, popularity section dropped, names replaced, reviews not read; the copy's structured-data dishes checked against it.",
-        "collected_at": "2026-12-09T00:33:00-05:00"
+        "method": "The first 43 photos were found by searching Wikimedia Commons and the Openverse API on 3 and 12 December 2026 and downloaded one at a time; for a photo from Openverse, the licence fields of its Openverse record are the evidence, and the provider's own page was not read. The others were taken from Wikimedia Commons on 24 and 25 December 2026 through its public interface, one request at a time: candidates by category and file name, chosen by eye from contact sheets, with the author and the licence that the interface gives for the linked revision of the file page.",
+        "collected_at": "2026-12-25T05:35:22.000Z"
       },
       "generation": null
     }
   ],
   "transformations": [
-    "dataset/menus.json was read from the private HTTP archive (SHA-256 e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449) by a private script: popularity sections dropped, restaurant, brand and person names replaced, 6 section names and 1 description shortened to fit the seed schema, Chinese text that repeats the English left out of 8 descriptions, a sentence about the page's picture out of 6, the city name and the logo designs that the gift and holiday rows of r-5 describe left out of its names and descriptions, and prices shown as offers recorded as single prices (notes on each dish). Every description was then written anew in this package's own words from the facts of the collected one: ingredients, sides, choices, counts, sizes, cooking, spice level, dietary words and warnings (\"text_policy\" in dataset/menus.json). Names, sections, prices and dates stay as collected, apart from the replacements named here, and only a text that is nothing but a bare fact, such as a size, a count, \"Vegan.\" or a drink with its volume, can read the same as the page's.",
-    "The \"earlier\" part of dataset/menus.json was read by the same private script from 18 raw Internet Archive copies of four of the store pages, retrieved on 2026-12-09 and 2026-12-12 (saved pages src-r1-2025-05-14 SHA-256 439cbe1e51620977adac125202c796df454a5a87cf437f05ef4d1a25b84a2fbb; src-r6-2025-07-11 SHA-256 9c6251f993b7a7518b8c911f25c404e79c4818662167850a9e2204b3b2518e01; src-r4-2025-10-17 SHA-256 4843b770a43be6603e34a205d2982e5a4744b523c3dcf8a4177983a8c844ea6b; src-r2-2025-10-18 SHA-256 3e65383e1cc585420cab282c1e266a0c7504ad749237be4eca4cab54ec3ca50e; src-r2-2025-10-19 SHA-256 32c0dc9ed895bb6a83e2cecae7a9498e18625af6c5eb6d4a595430ad2d720d1b; src-r6-2025-10-19 SHA-256 cc0b9c81d35a8cea44f24652a9a0f06bbf54625aed143a64be15e2d39f66ead9; src-r2-2025-10-20 SHA-256 d56c341ae0064d54069a2c74b8aa27b3e8459f7f3ae61161fc94a9023b69fc81; src-r4-2025-10-24 SHA-256 b31f9e1fe8ed5105191843bfb76d6b8fcf8673e68d369cc2aff2c7eb1f87d4f4; src-r4-2025-10-28 SHA-256 2acb80a5e5a477735584fb47d14168568054ce5b9210fbe100cb911e1b48eb2d; src-r4-2025-11-01 SHA-256 dd2cd303be718b01b25d4f3fb32421c3fd206d741c03fce26cfaf79f0b07869a; src-r6-2025-12-20 SHA-256 5cf66bb5d5a463c09a011358ba5c93bdc84af909d01fcee839a26c3691af1eae; src-r2-2025-12-24 SHA-256 85313548a0457e0573b18e8d59982fa81ad11c2163036c3dcedb13c355397729; src-r2-2026-02-07 SHA-256 41620f3b3ed969ffbfaf21dc4e013b7ef642af6df2e9e5e805b2d329ba129903; src-r1-2026-02-22 SHA-256 af91315680e1d44a778aed203836b3a215252978b01112b1d2c3cd689c36976a; src-r2-2026-02-22 SHA-256 9ad55e87e0613e1bdddc340b10af1066d8873600acd27773e2e3c6cfa91f3737; src-r2-2026-03-06 SHA-256 f96a14502afc0037c310c267c3aab9f5497c716179054e2952edc584aed9067c; src-r6-2026-04-25 SHA-256 7ec097a9cf0eebff610a6e4b8ee6cd4f7fe844716f4952bdbbec91195f63fbb1; src-r4-2026-06-01 SHA-256 d5eef7fcb81b30af3ad14846ccf3a57ec942ee2f81e693169dfe4a44420a4971), fifteen of them gzip-compressed as the archive stores them and decompressed in memory, the other three stored as the archive served them, with the same drops and replacements, the descriptions rewritten in the same way, and with the 3 section names longer than 40 characters shortened to fit the seed schema; each row is paired, one to one, with the 2026-12-08 dish of the same section and name, or of the same name in another section, comparing the names the pages themselves print, before the replacement.",
-    "dev/catalogue.cjs lays the synthetic fields over dataset/menus.json to write the restaurants and dishes of fixtures/minimal.json, adds a catalogue row for each of the 246 dishes an archived copy lists that the 2026-12-08 menu no longer has, and reprices the authored orders at the prices dataset/observed.cjs and the synthetic price changes give on their dates."
+    "dataset/menus.json was read from the private HTTP archive of the six store pages (SHA-256 e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449) and from 18 raw Internet Archive copies of four of them, by a private script: popularity sections dropped; names, streets, sections, brands and prices kept as printed; Chinese text that repeats the English left out of eight descriptions, and a sentence about the page's picture out of six; prices shown as offers recorded as single prices (notes on each dish). Every description was then written anew in this package's own words from the facts of the collected one (\"text_policy\" in dataset/menus.json), and only a text that is nothing but a bare fact, such as a size, a count, \"Vegan.\" or a drink with its volume, can read the same as the page's. Each row of a copy is paired, one to one, with the 2026-12-08 dish of the same section and name, or of the same name in another section.",
+    "dataset/options.json holds the choices that the printed name or description of a dish names, read by hand from all 957 dishes; a choice costs extra only where the same page prints the other pack as a dish with its own price.",
+    "dataset/restaurants.json was read from the cards of the list pages and of the searches and from store pages by a private script. Every collected store that meets the written conditions is in it, with no quota and no choice by hand (dataset/collection.json, \"selection\" and \"more_of_new_york\"). Cuisines are the card's labels in lower case, near-doubles joined and labels that name no food dropped; where the card prints other words, they stand beside them as \"labels\". The card prints one number of minutes; half of it is preparation and the rest travel. A store page prints no minutes: the median of the New York cards, 36 minutes, stands there.",
+    "dev/catalogue.cjs writes the restaurants, zones and dishes of fixtures/minimal.json from these files: it adds the choices, the allergen notes and the sold-out marks, adds a catalogue row for each of the 246 dishes an archived copy lists that the 2026-12-08 menu no longer has, and reprices the authored orders at the prices dataset/observed.cjs gives on their dates."
   ],
   "expected_counts": {
-    "records": 1269,
+    "records": 11905,
     "assets": 0
   },
   "quality_policy": {

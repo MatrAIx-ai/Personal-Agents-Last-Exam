@@ -58,10 +58,11 @@ function figures() {
   const menus = read('dataset/menus.json');
   const comments = read('dataset/full.json').orders.flatMap(o => o.rating && o.rating.text ? [o.rating.text] : []);
   const withdrawn = require(path.join(appDir, 'dataset/observed.cjs')).withdrawn(menus).list;
-  const photos = read('gui/photos/PHOTOS.json'), minimal = read('fixtures/minimal.json');
-  const pictured = photos.photos.filter(p => p.kind === 'dish');
-  const off = new Set(minimal.dishes.filter(d => !d.listed).map(d => d.id)), orders = minimal.orders.filter(o => o.id.startsWith('o-h'));
-  const { prices_not_shown: unpriced, prices_derived: derived, earlier_prices: prices, hours_over_time: hours, descriptions_over_time: descriptions, fees } = coverage.catalog;
+  const photos = read('gui/photos/PHOTOS.json'), minimal = read('fixtures/minimal.json'), collection = read('dataset/collection.json');
+  const wide = photos.photos.filter(p => p.kind === 'restaurant'), onCards = photos.photos.filter(p => 'cell' in p), unpictured = photos.gaps.filter(g => /without a picture\.$/.test(g.reason));
+  const cards = minimal.restaurants.filter(r => r.popular), groups = minimal.dishes.flatMap(d => d.option_groups || []), options = groups.flatMap(g => g.options), noted = minimal.dishes.filter(d => d.allergens && (d.allergens.contains.length || d.allergens.may_contain.length));
+  const off = new Set(minimal.dishes.filter(d => d.listed === false).map(d => d.id)), orders = minimal.orders.filter(o => o.id.startsWith('o-h'));
+  const { prices_not_shown: unpriced, prices_derived: derived, earlier_prices: prices, fees } = coverage.catalog;
   const fee = fees.delivery_fee_record, now = new Set(derived.dishes.filter(d => d.shown_on === coverage.catalog.represented_date).map(d => d.item_id));
   const perMonth = coverage.monthly.map(m => m.orders);
   const shown = key => coverage.real_share.shown.by_kind.find(k => k.key === key).collection_month;
@@ -94,10 +95,9 @@ function figures() {
     hours_changes: ops['restaurant.hours_changed'],
     rating_changes: ops['restaurant.rating_changed'],
     availability_changes: ops['menu_item.availability_changed'],
-    status_changes: ops['restaurant.status_changed'],
     dishes: menus.dishes.length + withdrawn.length,
     listed_dishes: menus.dishes.length,
-    start_dishes: read('dataset/base.json').dishes.filter(d => d.listed).length,
+    start_dishes: read('dataset/base.json').dishes.filter(d => d.listed !== false).length,
     comments: comments.length,
     wordings: new Set(comments).size,
     withdrawn_dishes: withdrawn.length,
@@ -105,8 +105,7 @@ function figures() {
     copies_not_used: coverage.catalog.earlier_observations.not_used.length,
     copies_fetched: menus.earlier.length + coverage.catalog.earlier_observations.not_used.length,
     copies_with_rate: menus.earlier.filter(copy => copy.service_fee_shown).length,
-    copy_dates: new Set(menus.earlier.map(copy => copy.represented_date)).size,
-    orders_now: ordersAt('2026-11-18T13:00:00-05:00'),
+    orders_now: ordersAt('2026-11-24T12:30:00-05:00'),
     paused: replay.steps.filter(s => s.operation === 'restaurant.status_changed' && s.payload.status === 'paused').length,
     reopened: replay.steps.filter(s => s.operation === 'restaurant.status_changed' && s.payload.status === 'open').length,
     month_low: Math.min(...perMonth), month_high: Math.max(...perMonth),
@@ -114,30 +113,45 @@ function figures() {
     orders: kinds.order,
     price_observed: prices.observed_changes,
     price_derived: prices.derived_changes,
-    price_synthetic: prices.synthetic_changes,
-    hours_days: hours.restaurant_days,
-    to_placeholder: descriptions.to_the_placeholder,
     history_delivered: orders.filter(o => o.status === 'delivered').length,
     history_rejected: orders.filter(o => o.cancellation && o.cancellation.reason === 'rejected').length,
     history_cancelled: orders.filter(o => o.cancellation && o.cancellation.reason === 'account_holder').length,
-    history_notices: minimal.notices.filter(n => n.id.startsWith('n-h')).length,
     photos: photos.photos.length,
-    restaurant_photos: photos.photos.length - pictured.length,
-    dish_photos: pictured.length,
-    listed_dish_photos: pictured.filter(p => !off.has(p.id)).length,
-    listed_photo_gaps: photos.gaps.filter(g => !off.has(g.id)).length,
-    photo_gaps: photos.gaps.length,
+    wide_photos: wide.length,
+    menu_photos: photos.photos.length - wide.length - onCards.length,
+    card_photos: onCards.length,
+    photo_gaps: photos.gaps.filter(g => g.kind !== 'card_dishes').length,
+    card_gaps: photos.gaps.find(g => g.kind === 'card_dishes').count,
+    dishes_on_sale: menus.dishes.length + cards.reduce((sum, r) => sum + r.popular.length, 0),
+    dishes_with_photo: photos.photos.length - wide.length,
+    gaps_off_menu: photos.gaps.filter(g => off.has(g.id)).length,
+    gaps_no_picture: unpictured.length,
+    gaps_dishes: photos.gaps.filter(g => g.kind === 'dish' && !off.has(g.id) && !unpictured.includes(g)).length,
+    fixture_records: read('contribution/dataset.json').expected_counts.records,
+    restaurants: minimal.restaurants.length,
+    cities: new Set(minimal.restaurants.map(r => r.city)).size,
+    card_restaurants: cards.length,
+    card_dishes: cards.reduce((sum, r) => sum + r.popular.length, 0),
+    list_pages: collection.sources.find(s => s.source_id === 'src-dd-lists-2026').pages_with_cards,
+    list_cards: collection.selection.cards,
+    list_stores: collection.selection.stores,
+    choosing_dishes: minimal.dishes.filter(d => (d.option_groups || []).length).length,
+    choice_groups: groups.length,
+    choices: options.length,
+    paid_choices: options.filter(o => o.price_delta_cents).length,
+    noted_dishes: noted.length,
+    may_contain_dishes: noted.filter(d => d.allergens.may_contain.length).length,
     unpriced: unpriced.count,
     unpriced_free: unpriced.dishes.filter(d => d.available).length,
     unpriced_refused: unpriced.dishes.filter(d => !d.available).length,
     derived_dishes: derived.distinct_dishes,
     derived_now: now.size,
     derived_earlier: derived.distinct_dishes - now.size,
-    changed_by_hand: new Set(require(path.join(appDir, 'dataset/generate.cjs')).SYNTHETIC_PRICE_CHANGES.map(([, id]) => id)).size,
     derived_months: coverage.real_share.window.catalog_values.derived - coverage.real_share.derived_pickup_only,
     pickup_months: coverage.real_share.derived_pickup_only,
     pickup_prices: coverage.catalog.prices_pickup_only.count,
     plus_prices: coverage.catalog.prices_with_a_plus.count,
+    plus_on_cards: coverage.catalog.prices_with_a_plus.on_the_cards,
     fee_stores: fee.stores_with_a_fee_on_a_card,
     fee_first_order: fee.first_order_offer.stores,
     fee_zero: fee.zero_fee.stores,
@@ -148,15 +162,13 @@ function figures() {
 const COUNTS = [
   ['replay_steps', /([\d,]*\d) dated steps/g],
   ['replay_steps', /replay log's ([\d,]*\d) steps/g],
-  ['replay_steps', /replay log of ([\d,]*\d) steps/g],
   ['replay_infra_events', /and ([\d,]*\d) Infra events/g],
   ['replay_tool_calls', /([\d,]*\d) tool calls by the account holder/g],
   ['records', /([\d,]*\d) dated records/g],
   ['distinct_dates', /loaded into the App on \*{0,2}([\d,]*\d)\*{0,2} distinct dates/g],
-  ['fixture_dates', /on ([\d,]*\d) distinct dates, [\d,]*\d generated and/g],
-  ['fixture_generated', /on [\d,]*\d distinct dates, ([\d,]*\d) generated and/g],
-  ['fixture_authored', /on [\d,]*\d distinct dates, [\d,]*\d generated and ([\d,]*\d) authored/g],
   ['fixture_orders', /([\d,]*\d) orders \([\d,]*\d generated, [\d,]*\d authored\)/g],
+  ['fixture_generated', /[\d,]*\d orders \(([\d,]*\d) generated, [\d,]*\d authored\)/g],
+  ['fixture_authored', /[\d,]*\d orders \([\d,]*\d generated, ([\d,]*\d) authored\)/g],
   ['images', /([\d,]*\d) images in [\d,]*\d files/g],
   ['image_files', /[\d,]*\d images in ([\d,]*\d) files/g],
   ['gui_sequences', /lists ([\d,]*\d) sequences/g],
@@ -166,8 +178,6 @@ const COUNTS = [
   ['gui_checks', /([\d,]*\d) checks passed in the capture run/g],
   ['replay_infra_events', /and ([\d,]*\d) Infra events \(accept/g],
   ['price_changes', /([\d,]*\d) menu price changes/g],
-  ['price_changes', /Of the ([\d,]*\d) menu price changes/g],
-  ['price_changes', /Of the ([\d,]*\d) `menu_item\.price_changed` steps/g],
   ['listing_changes', /([\d,]*\d) listing changes/g],
   ['listing_changes', /The ([\d,]*\d) listing changes are observed/g],
   ['description_changes', /([\d,]*\d) description changes/g],
@@ -175,42 +185,38 @@ const COUNTS = [
   ['hours_changes', /([\d,]*\d) hours changes/g],
   ['rating_changes', /([\d,]*\d) rating changes/g],
   ['availability_changes', /([\d,]*\d) synthetic availability changes/g],
-  ['status_changes', /([\d,]*\d) restaurant status changes/g],
   ['start_dishes', /([\d,]*\d) of the ([\d,]*\d) dishes are on the menu at that instant/g],
   ['fixture_dates', /authored\) on ([\d,]*\d) distinct dates/g],
-  ['history_notices', /and ([\d,]*\d) notices\. The delivery dataset/g],
   ['comments', /([\d,]*\d) comments use [\d,]*\d wordings/g],
   ['wordings', /[\d,]*\d comments use ([\d,]*\d) wordings/g],
-  ['comments', /([\d,]*\d) rating comments with/g],
-  ['wordings', /rating comments with ([\d,]*\d) wordings/g],
   ['dishes', /[\d,]*\d of the ([\d,]*\d) dishes are on the menu at that instant/g],
-  ['dishes', /\(([\d,]*\d) dish records in all/g],
   ['withdrawn_dishes', /([\d,]*\d) further dishes that archived copies/g],
   ['copies', /from the ([\d,]*\d) copies/g],
   ['copies', /the ([\d,]*\d) archived copies of/g],
-  ['copies', /from ([\d,]*\d) archived copies of their pages/g],
 ];
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const N = '([\\d,]*\\d|' + WORDS.map(word => '[' + word[0].toUpperCase() + word[0] + ']' + word.slice(1)).join('|') + ')';
 const phrase = (keys, text) => keys.map((key, at) => [key, new RegExp('(?<![\\w,.-])' + text.split('#').map((part, i, all) => part + (i === all.length - 1 ? '' : i === at ? N : N.replace('(', '(?:'))).join('') + '(?!\\w)', 'g')]);
 COUNTS.push(
-  ...phrase(['price_observed', 'price_derived', 'price_synthetic'], '# observed, # derived and # synthetic'),
-  ...phrase(['hours_changes', 'hours_days'], '# events over # restaurant-weekdays'),
-  ...phrase(['rating_changes'], '# events, one at each'),
-  ...phrase(['description_changes', 'to_placeholder'], '# events; # of them to the placeholder'),
+  ...phrase(['price_observed', 'price_derived'], '# observed(?:, where both observations of the dish print its price,)? and # derived'),
+  ...phrase(['price_observed', 'price_derived'], '# are observed, because both observations print the price; # are derived'),
   ...phrase(['renames'], '# renames'),
   ...phrase(['orders', 'order_lines', 'refunds', 'ratings', 'line_reports', 'notices'], '# orders with # lines, # refunds, # ratings, # reported lines and # notices'),
   ...phrase(['fixture_generated', 'history_delivered', 'history_rejected', 'history_cancelled'], '# orders \\(# delivered, # rejected(?: by restaurants)?(?: and|,) # cancelled'),
-  ...phrase(['fixture_generated'], '# generated history orders'),
-  ...phrase(['photos', 'restaurant_photos', 'dish_photos'], '# (?:illustrative CC0 or public-domain-dedicated )?photos (?:remain )?\\((?:all )?# restaurants(?: at \\d+ x \\d+)?(?: and|,) #(?: of the [\\d,]+)? dishes'),
-  ...phrase(['restaurant_photos', 'dish_photos'], '[Pp]hotos of all # restaurants and # of the [\\d,]+ dishes'),
-  ...phrase(['dishes'], '(?<=\\d of the )# dishes(?:\\) are illustrative|, illustrative)'),
-  ...phrase(['dishes'], '# mixed dish records'),
+  ...phrase(['photos'], 'The # photos are (?:illustrative|files in)'),
+  ...phrase(['wide_photos', 'menu_photos', 'listed_dishes', 'card_restaurants'], 'All # restaurants with a whole menu have a wide photo, # of the # dishes on their menus have one, and each of the # other restaurants has one'),
+  ...phrase(['wide_photos', 'menu_photos'], 'The # restaurants with a whole menu have a wide photo of \\d+ x \\d+, and # of their dishes a file'),
+  ...phrase(['photos', 'wide_photos', 'menu_photos', 'card_photos'], '# photos: # wide ones for the restaurants with a whole menu, # of dishes on these menus, and # for the restaurants without a whole menu'),
+  ...phrase(['dishes_on_sale', 'dishes_with_photo'], 'Of the # dishes on sale, # have a photo'),
+  ...phrase(['photo_gaps', 'gaps_off_menu', 'gaps_no_picture', 'gaps_dishes'], 'each of the # dishes of the whole menus without one \\(# are off the menu, # DoorDash shows without a picture, and for # no free photo'),
+  ...phrase(['card_gaps'], 'the # other dishes of the listed restaurants'),
+  ...phrase(['fixture_records', 'restaurants', 'dishes', 'card_dishes', 'fixture_orders'], 'representative seed: # records, which are # restaurants, # dishes of whole menus, # dishes of the other restaurants and # orders'),
+  ...phrase(['restaurants', 'cities'], '# restaurants in # cities'),
+  ...phrase(['list_pages', 'list_cards', 'list_stores'], '# pages show # cards of # stores'),
+  ...phrase(['choosing_dishes', 'choices', 'choice_groups'], '# dishes have choices, # options in # groups'),
+  ...phrase(['paid_choices'], 'page prints the price \\(# options\\)'),
+  ...phrase(['noted_dishes', 'may_contain_dishes'], 'allergen notes on # dishes of the whole menus, from the nine major US food allergens, # of them'),
   ...phrase(['dishes'], '[Tt]he catalog(?:ue)? now has # dishes'),
-  ...phrase(['dishes'], '# dishes (?:in menus of|: the # observed menus)'),
-  ...phrase(['listed_dish_photos', 'listed_dishes'], '# of (?:the )?# dishes have a photo'),
-  ...phrase(['listed_photo_gaps', 'listed_dishes'], '# of the # dishes have no photo'),
-  ...phrase(['photo_gaps'], '(?<!of the )# dishes (?:show only their text|have no photo|without a photo)'),
   ...phrase(['unpriced'], '# dishes (?:(?:carry|had|have|show) no (?:printed )?price|a page shows without a price)'),
   ...phrase(['unpriced_free', 'unpriced_refused'], '# (?:are listed as|stay) free,? and # cannot be ordered'),
   ...phrase(['derived_dishes'], '# dishes (?:had|have|show|a page prices|were priced at some point) only (?:a|in a) two-for offer'),
@@ -218,28 +224,20 @@ COUNTS.push(
   ...phrase(['derived_months', 'pickup_months'], '# dish-months from a two-for offer and # from a page with Pickup chosen'),
   ...phrase(['pickup_prices'], '# (?:dishes )?only with Pickup chosen'),
   ...phrase(['pickup_prices'], '# prices (?:stand|that stand) only on a page with Pickup chosen'),
-  ...phrase(['plus_prices'], '# December prices (?:are|stand) (?:printed )?with a plus'),
-  ...phrase(['price_synthetic', 'changed_by_hand'], '# (?:synthetic )?price changes of # dishes'),
-  ...phrase(['changed_by_hand', 'price_synthetic'], '# dishes have invented prices for part of the time \\(# changes\\)'),
+  ...phrase(['plus_prices', 'plus_on_cards'], '# prices are printed with a plus, # of them for dishes of a listed restaurant'),
   ...phrase(['copies'], '# (?:Internet Archive|archived) copies'),
-  ...phrase(['copies'], '# copies in all'),
   ...phrase(['copies'], '# raw Internet Archive copies'),
-  ...phrase(['copies'], '# `archived-menu-`'),
-  ...phrase(['copy_dates'], 'at (?:all )?# archived dates'),
-  ...phrase(['copies', 'copy_dates'], '# archived copies, of # dates'),
   ...phrase(['copies_with_rate'], '(?<!every )# of the [a-z]+ archived copies'),
   ...phrase(['copies_fetched'], '# copies were fetched in all'),
   ...phrase(['copies_not_used'], '# were read and not used'),
   ...phrase(['withdrawn_dishes'], '# (?:dishes (?:more )?)?that (?:only )?an archived copy'),
+  ...phrase(['withdrawn_dishes'], '# (?:more|further) dishes (?:stand on|that) archived copies of'),
   ...phrase(['withdrawn_dishes'], '(?:[Tt]hose|each of the) # dishes (?:are catalogue rows|that only a copy lists|an archived copy lists)'),
-  ...phrase(['withdrawn_dishes'], '# more withdrawn before them'),
   ...phrase(['dates_with_log'], '# (?:when|with) the replay log'),
   ...phrase(['notices'], '[Nn]o Mail history for (?:the|its) # notices'),
-  ...phrase(['dishes', 'listed_dishes'], '# dishes: (?:the )?# (?:of|on)'),
   ...phrase(['fixture_orders'], 'all # orders, including'),
   ...phrase(['fixture_generated'], '# synthetic orders to July'),
-  ...phrase(['history_rejected', 'history_cancelled'], '# rejections by restaurants, # cancellations? by the account holder'),
-  ...phrase(['orders_now'], 'At 13:00 on 18 November 2026 the account has # orders'),
+  ...phrase(['orders_now'], 'At 12:30 on 24 November 2026 the account has # orders'),
   ...phrase(['paused', 'reopened'], '# restaurant pauses and # reopenings'),
   ...phrase(['month_low', 'month_high'], '# to # orders in (?:every|each) month'),
   ...phrase(['shown_prices', 'shown_dishes'], '# of # prices are real'),
@@ -353,12 +351,12 @@ function recordFigures() {
     [K + 'dishes']: now.dishes, [K + 'december_dishes']: now.listed_dishes, [K + 'withdrawn_dishes']: now.withdrawn_dishes,
     [K + 'earlier_observations']: catalog.earlier_observations.copies.map(copy => Object.fromEntries(COPY_FIELDS.map(key => [key, copy[key]]))),
     [K + 'change_date_rule']: catalog.earlier_observations.rule, [K + 'match']: catalog.earlier_observations.match,
-    [K + 'price_changes']: { total: catalog.earlier_prices.changes, observed: now.price_observed, derived: now.price_derived, synthetic: now.price_synthetic, between_distant_observations: catalog.earlier_observations.between_distant_observations },
+    [K + 'price_changes']: { total: catalog.earlier_prices.changes, observed: now.price_observed, derived: now.price_derived, between_distant_observations: catalog.earlier_observations.between_distant_observations },
     [K + 'menu_over_time.steps']: now.listing_changes, [K + 'menu_over_time.synthetic_sold_out_steps']: catalog.menu_over_time.synthetic_sold_out_steps,
     [K + 'other_changes']: { descriptions: now.description_changes, sections: now.section_changes, names: now.renames, hours: now.hours_changes, store_ratings: now.rating_changes },
     [K + 'prices_not_shown']: { dishes: now.unpriced, free: now.unpriced_free, refused: now.unpriced_refused },
     [K + 'prices_derived']: { dishes: now.derived_dishes, on_the_december_pages: now.derived_now, in_earlier_copies_only: now.derived_earlier, dish_months: now.derived_months },
-    [K + 'prices_seen_only_with_pickup_chosen']: { prices: now.pickup_prices, dish_months: now.pickup_months }, [K + 'prices_with_a_plus']: { december_dishes: now.plus_prices },
+    [K + 'prices_seen_only_with_pickup_chosen']: { prices: now.pickup_prices, dish_months: now.pickup_months }, [K + 'prices_with_a_plus']: { dishes: now.plus_prices, of_listed_restaurants: now.plus_on_cards },
     [K + 'delivery_fee_record']: catalog.fees.delivery_fee_record,
     [S + 'rule']: share.rule, [S + 'catalog_values_observed_or_inferred_percent']: months('observed_or_inferred'), [S + 'catalog_values_observed_percent']: months('observed'), [S + 'catalog_values_assumed_percent']: months('assumed'),
     [S + 'window']: { observed: whole.observed, inferred: whole.inferred, assumed: whole.assumed, derived: whole.derived, observed_or_inferred: whole.observed_or_inferred, counted: whole.total, observed_percent: percent(whole.observed, whole.total), inferred_percent: percent(whole.inferred, whole.total), observed_or_inferred_percent: percent(whole.observed_or_inferred, whole.total) },
@@ -488,7 +486,7 @@ function seedProblems() {
 }
 
 const DIGEST_DOCS = ['README.md', 'gui/README.md', 'gui/run.json', 'mail/README.md', 'mail/demo.json', 'dataset-pages/README.md', 'dataset-pages/pages.json', 'layout/README.md'].map(file => 'apps/plateway/evidence/' + file).concat(['docs/validation/plateway-v1.0.0.md', RECORD]);
-const LOAD_DIGEST = /load[ _]digest\W{0,20}(?:sha256\W{0,6})?([0-9a-f]{64})(?:\W{0,12}files\W{0,4}(\d+)|`? over (\d+) files|[^|\n]{0,300}? the (\d+) files Core and the Host load)?/gi;
+const LOAD_DIGEST = /load[ _]digest\W{0,20}(?:sha256\W{0,6})?([0-9a-f]{64})(?:\W{0,12}files\W{0,4}(\d+)|`? over ([\d,]*\d) files|[^|\n]{0,300}? the ([\d,]*\d) files Core and the Host load)?/gi;
 
 function digestProblems() {
   const now = runtimeDigest(appDir), out = [];
@@ -498,7 +496,7 @@ function digestProblems() {
     for (const [, digest, ...counts] of quoted) {
       if (digest !== now.sha256) out.push(file + ': the App load digest is `' + now.sha256.slice(0, 12) + '…`, not `' + digest.slice(0, 12) + '…`');
       const files = counts.find(Boolean);
-      if (files && Number(files) !== now.files) out.push(file + ': the App load digest covers ' + now.files + ' files, not ' + files);
+      if (files && Number(files.replace(/,/g, '')) !== now.files) out.push(file + ': the App load digest covers ' + now.files + ' files, not ' + files);
     }
   }
   return out;

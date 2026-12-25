@@ -31,8 +31,14 @@ function equal(a, b) {
   return Object.getPrototypeOf(a) === Object.getPrototypeOf(b) && keys.length === others.length && (!Array.isArray(a) || a.length === b.length) && keys.every((key, i) => key === others[i] && equal(a[key], b[key]));
 }
 
+const follow = (next, before, changed) => Object.fromEntries(Object.entries(next).map(([key, value]) => {
+  if (!LISTS.includes(key)) return [key, copy(value)];
+  const fresh = new Set(changed[key]);
+  return [key, value.map((row, i) => fresh.has(row) ? copy(row) : before[key][i])];
+}));
+
 function fixture({ seed, now, binding } = {}) {
-  let data = copy(seed ?? require('../fixtures/minimal.json'));
+  let data = copy(seed ?? require('../fixtures/minimal.json')), spare = null;
   const ctx = {
     app_id: APP, run_id: 'unit', role: 'agent',
     virtual_now: now ?? (seed ? TEST_CLOCK : require('../fixtures/clock.json').initial_time),
@@ -44,6 +50,7 @@ function fixture({ seed, now, binding } = {}) {
     if (valid) for (const key of LISTS) if (Array.isArray(candidate[key])) parts[key] = candidate[key].filter((row, i) => !equal(row, valid[key][i]));
     assert.ok(seedValid(parts), 'seed schema');
     plugin.validateSeed(ctx, candidate);
+    return parts;
   };
   check(data);
   const attempt = fn => {
@@ -52,6 +59,12 @@ function fixture({ seed, now, binding } = {}) {
       throw e;
     }
   };
+  const lend = run => {
+    const lent = spare ?? copy(data);
+    spare = null;
+    try { return run(lent); } catch (e) { if (e && e.code && equal(lent, data)) spare = lent; throw e; }
+  };
+  const commit = next => { spare = follow(next, data, check(next, data)); data = next; revision++; };
   return {
     ctx,
     data: () => copy(data),
@@ -65,15 +78,14 @@ function fixture({ seed, now, binding } = {}) {
       assert.ok(tool, 'known tool ' + name);
       const full = tool.read_only ? args : { request_id: 'unit-' + (++requests), expected_version: { epoch: 1, revision }, ...args };
       if (!input.get(name)(full)) return { status: 'invalid_arguments', message: 'input schema' };
-      return attempt(() => {
-        const out = plugin.handleTool(ctx, copy(data), name, structuredClone(full));
-        if (tool.read_only) assert.ok(equal(out.data, data), 'read changed data: ' + name);
-        else check(out.data, data);
-        const result = { ...out.result, status: tool.read_only ? 'ok' : 'committed', app_id: APP, version: { epoch: 1, revision: tool.read_only ? revision : revision + 1 } };
+      return attempt(() => lend(state => {
+        const out = plugin.handleTool(ctx, state, name, structuredClone(full));
+        const result = copy({ ...out.result, status: tool.read_only ? 'ok' : 'committed', app_id: APP, version: { epoch: 1, revision: tool.read_only ? revision : revision + 1 } });
         assert.ok(output.get(name)(result), 'output schema: ' + name);
-        if (!tool.read_only) { data = out.data; revision++; }
+        if (!tool.read_only) commit(out.data);
+        else { assert.ok(equal(out.data, data), 'read changed data: ' + name); if (out.data === state) spare = state; }
         return result;
-      });
+      }));
     },
     event(envelope) {
       assert.ok(eventValid(envelope), 'event schema');
@@ -81,10 +93,7 @@ function fixture({ seed, now, binding } = {}) {
       ctx.virtual_now = envelope.at;
       return attempt(() => {
         try {
-          const next = plugin.applyEvent({ ...ctx, role: 'infra' }, copy(data), structuredClone(envelope));
-          check(next, data);
-          data = next; revision++;
-          return { status: 'committed', event_id: envelope.event_id };
+          return lend(state => { commit(plugin.applyEvent({ ...ctx, role: 'infra' }, state, structuredClone(envelope))); return { status: 'committed', event_id: envelope.event_id }; });
         } catch (e) { ctx.virtual_now = saved; throw e; }
       });
     },

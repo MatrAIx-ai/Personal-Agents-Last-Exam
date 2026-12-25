@@ -11,8 +11,8 @@ const wireValid = compile(require('../schemas/router-message.schema.json'), path
 const GRANTS = [{ app_id: 'mail', account_id: 'mail-p-1', channel: 'channel.email' }];
 const snapshotOf = (f, extra = {}) => ({ epoch: 1, data: f.data(), initial_data: { notices: [] }, binding: require('../fixtures/binding.json'), ...extra });
 
-test('T14 the proposal example notice builds the exact wire message', () => {
-  const notice = { id: 'n-6', kind: 'notice.order_delivered', order_id: 'o-21', line_id: null, at: '2026-12-04T12:41:00-05:00', title: 'Order delivered', body: 'Order o-21 from Basil Row was delivered at 12:41. Total charged: $27.84.' };
+test('T14 the proposal example notice builds the exact wire message, with its text in the words of the revised scope', () => {
+  const notice = { id: 'n-6', kind: 'notice.order_delivered', order_id: 'o-21', line_id: null, at: '2026-12-04T12:41:00-05:00', title: 'Order delivered', body: 'Your order from Basil Row was delivered at 12:41 PM. Total charged: $27.84.' };
   const message = sender.message({ epoch: 2, data: { account_id: 'plateway-p-1', owner_person_id: 'p-1' } }, notice);
   assert.deepEqual(message, {
     specversion: '1.0', id: 'e2-n-6', source: 'urn:pale:app:plateway:account:plateway-p-1', type: 'org.pale.mail.notification.v1',
@@ -20,7 +20,7 @@ test('T14 the proposal example notice builds the exact wire message', () => {
     data: {
       channel: 'channel.email', recipient: { kind: 'person_ref', id: 'p-1' },
       source_object: { app_id: 'plateway', account_id: 'plateway-p-1', object_type: 'order', object_id: 'o-21' },
-      content: { title: 'Order delivered', body: { format: 'text/plain', text: 'Order o-21 from Basil Row was delivered at 12:41. Total charged: $27.84.' }, asset_ids: [] },
+      content: { title: 'Order delivered', body: { format: 'text/plain', text: 'Your order from Basil Row was delivered at 12:41 PM. Total charged: $27.84.' }, asset_ids: [] },
       extensions: [],
     },
   });
@@ -50,7 +50,7 @@ test('T14 every notice kind builds a valid wire message with an epoch-prefixed I
 test('T14 only entries appended after the loaded seed are pending', () => {
   const seed = require('../fixtures/minimal.json');
   const f = fixture();
-  f.call('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-2'], quantity: 1 });
+  f.call('plateway.cart.add_item', { item_id: 'mi-1', option_ids: [], quantity: 1 });
   const args = { address_id: 'a-1', card_id: 'c-1', when: { mode: 'asap' }, tip_cents: 300 };
   f.call('plateway.orders.place', { ...args, token: f.call('plateway.checkout.preview', args).token });
   assert.deepEqual(sender.pending({ data: f.data(), initial_data: seed }).map(n => n.id), ['n-4']);

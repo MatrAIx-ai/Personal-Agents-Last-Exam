@@ -106,7 +106,7 @@ async function main(root, opened) {
     const write = async (name, args) => agent.call(name, { ...args, request_id: run + '-' + (++n), expected_version: await version() });
     const event = async (operation, at, payload) => infra.call('env.apply_event', { expected_version: await version(), event: { event_id: run + '-e' + (++n), at, operation, payload } });
     const order = async () => {
-      await write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: ['op-2'], quantity: 1 });
+      await write('plateway.cart.add_item', { item_id: 'mi-1', option_ids: [], quantity: 1 });
       const preview = await agent.call('plateway.checkout.preview', CHECKOUT);
       return write('plateway.orders.place', { ...CHECKOUT, token: preview.token });
     };
@@ -180,7 +180,7 @@ async function main(root, opened) {
     };
     const committed = async r => { assert.equal(r.status, 'committed', JSON.stringify(r)); return r.status; };
     const steps = [];
-    const a = await place([['mi-1', ['op-2']], ['mi-3', []], ['mi-4', []]]);
+    const a = await place([['mi-1', []], ['mi-3', []], ['mi-4', []]]);
     const linesOf = async id => (await p.snapshot()).data.orders.find(o => o.id === id).lines;
     const [, soup, rolls] = await linesOf(a);
     steps.push(['order.accepted', await committed(await p.event('order.accepted', '2026-11-18T12:04:00-05:00', { order_id: a }))]);

@@ -4,12 +4,13 @@ const path = require('node:path');
 const { fixture } = require('../tests/harness.cjs');
 const plugin = require('../plugin.cjs');
 const { toIso } = require('../src/time.cjs');
+const { onSale, groupsOf } = require('../src/catalog.cjs');
 const feedback = require('../dataset/feedback.cjs');
 const { REGULARS } = require('./catalogue.cjs');
-const { localIso } = require('../dataset/lib.cjs');
+const { localIso, setAside, seedText } = require('../dataset/lib.cjs');
 
 const FILE = path.join(__dirname, '../fixtures/minimal.json');
-const SEED = 2027, FROM = [2025, 1], TO = [2026, 7];
+const SEED = 2048, FROM = [2025, 1], TO = [2026, 7];
 const HISTORY = /-h\d+$/;
 const LIVE_ID = /\b(o|ol|rf|n)-(\d+)\b/g;
 let state = SEED;
@@ -118,7 +119,7 @@ function simulate(base) {
       const weekday = DAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()];
       let placedAt = null, preview = null, args = null, restaurant = null;
       for (const base of shuffled(TIMES)) {
-        const minutes = Number(base.slice(0, 2)) * 60 + Number(base.slice(3)) + 5 * rnd(6);
+        const minutes = Number(base.slice(0, 2)) * 60 + Number(base.slice(3)) + rnd(30);
         const hhmm = pad(Math.floor(minutes / 60)) + ':' + pad(minutes % 60);
         const at = local(y, m, day, hhmm);
         const workdayLunch = !['sat', 'sun'].includes(weekday) && hhmm < '15:00';
@@ -126,12 +127,12 @@ function simulate(base) {
         const choices = data.restaurants.filter(r => r.hours[weekday].length && r.zones.some(z => z.zone_id === address.zone_id));
         if (!choices.length || Date.parse(at) <= Date.parse(f.ctx.virtual_now)) continue;
         restaurant = pick(choices);
-        const dishes = data.dishes.filter(x => x.restaurant_id === restaurant.id && x.available && Object.hasOwn(REGULARS, x.id) && OBSERVED.orderable(x.id, at));
+        const dishes = data.dishes.filter(x => x.restaurant_id === restaurant.id && onSale(x) && Object.hasOwn(REGULARS, x.id) && OBSERVED.orderable(x.id, at));
         call(at, 'plateway.cart.get', {});
         const cart = f.data().cart;
         for (const line of cart.lines) call(at, 'plateway.cart.remove_item', { line_id: line.id });
         for (const dish of shuffled(dishes).slice(0, 1 + rnd(3))) {
-          const options = dish.option_groups.flatMap(g => shuffled(g.options).slice(0, g.required ? g.min : rnd(3) === 0 ? 1 : 0).map(o => o.id));
+          const options = groupsOf(dish).flatMap(g => shuffled(g.options).slice(0, g.required ? g.min : rnd(3) === 0 ? 1 : 0).map(o => o.id));
           call(at, 'plateway.cart.add_item', { item_id: dish.id, option_ids: options, quantity: 1 + (rnd(4) === 0 ? 1 : 0), label: rnd(6) === 0 ? nextLabel(address.label) : null });
         }
         args = { address_id: address.id, card_id: rnd(3) === 0 ? 'c-3' : 'c-1', when: { mode: 'asap' }, tip_cents: pick([0, 200, 300, 300, 400, 500]) };
@@ -188,8 +189,6 @@ function relabel(generated) {
     n.id = id(n.id);
     n.order_id = id(n.order_id);
     if (n.line_id) n.line_id = id(n.line_id);
-    n.title = text(n.title);
-    n.body = text(n.body);
   }
   return generated;
 }
@@ -199,7 +198,7 @@ function build(current) {
   LABEL_TURN.Home = 0;
   LABEL_TURN.Office = 0;
   const base = authored(current);
-  const history = relabel(simulate(base));
+  const history = relabel(simulate(setAside(base).whole));
   return { out: { ...base, orders: [...history.orders, ...base.orders], notices: [...history.notices, ...base.notices] }, history };
 }
 
@@ -209,12 +208,12 @@ function main() {
   const binding = JSON.parse(fs.readFileSync(path.join(__dirname, '../fixtures/binding.json'), 'utf8'));
   plugin.validateSeed({ app_id: 'plateway', virtual_now: JSON.parse(fs.readFileSync(path.join(__dirname, '../fixtures/clock.json'), 'utf8')).initial_time, binding }, out);
   if (process.argv.includes('--check')) {
-    const same = JSON.stringify(out, null, 2) + '\n' === fs.readFileSync(FILE, 'utf8');
+    const same = seedText(out) === fs.readFileSync(FILE, 'utf8');
     console.log(same ? 'fixture history is up to date' : 'fixture history differs from the generator output');
     process.exitCode = same ? 0 : 1;
     return;
   }
-  fs.writeFileSync(FILE, JSON.stringify(out, null, 2) + '\n');
+  fs.writeFileSync(FILE, seedText(out));
   console.log(JSON.stringify({ generated_orders: history.orders.length, generated_notices: history.notices.length, first: history.orders[0].placed_at, last: history.orders[history.orders.length - 1].placed_at }));
 }
 
