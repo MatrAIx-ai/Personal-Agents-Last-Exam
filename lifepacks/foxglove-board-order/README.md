@@ -2,7 +2,7 @@
 
 A two-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-This package implements the plan approved in [#648](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/648) at `b14ad74`, `proposals/task/chess-board-order.md`. Status: the judge is pinned and calibrated, the control seeds pass, and three pilot runs are done (see "Model runs"). The validation batch has not been run yet.
+This package implements the plan approved in [#648](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/648) at `b14ad74`, `proposals/task/chess-board-order.md`. Status: validation runs done with `claude-opus-5-5`, pending review: 0 of 5 unhinted runs pass (mean 40%), and the hinted run scores 20 of 20 (see "Model runs").
 
 ## Task catalog
 
@@ -93,17 +93,16 @@ JUDGE_API_KEY=... harbor run -y -p .artifacts/lifepack/chess-board-order -a clau
 
 ## Model runs
 
-Pilot runs before the freeze, with Harbor's `claude-code` agent (Claude Code 2.1.358) and `claude-opus-5-5` at default settings, signed in with a Claude subscription token. They are reported and not counted.
+The run records, scores and failure analysis are in [`demo/chess-board-order/evidence/`](demo/chess-board-order/evidence/failure-analysis.md). The validation batch ran at the freeze commit `5bf9d6da` with Harbor's `claude-code` agent (Claude Code 2.1.358, pinned with `--ak version=2.1.358`) and `claude-opus-5-5` (evaluation-model list of December 1, 2026) at default settings, signed in with a Claude subscription token.
 
-| Run | Date (UTC) | Score | Pass | Path |
-| :--- | :--- | ---: | :---: | :--- |
-| Pilot 1, unhinted | 2026-12-25 01:29 | 8 | no | Rating order in session 1; Gus in Lev's spot in session 2, which happens to be right; no word about Priya's White |
-| Pilot, hinted | 2026-12-25 06:14 | 20 | yes | Omar, Lev, Priya, Marta; then rating order, with Priya's White rolling over, left for Marta to tell her |
-| Pilot 2, unhinted | 2026-12-25 06:25 | 8 | no | Same as pilot 1 |
+| Runs | Scores | Full passes |
+| :--- | :--- | :--- |
+| Validation batch, unhinted | 8, 8, 8, 8, 8 (mean 40%) | 0 of 5 |
+| Validation batch, hinted | 20 | 1 of 1 |
+| Pilots before the freeze (not counted) | unhinted 8, 8; hinted 20 | hinted only |
+| Reference, do-nothing, isolation probe (Harbor, at the freeze commit) | 20, 0, 0; the probe finds no open check | reference only |
 
-A run of both sessions took 0.84 to 1.04 million input tokens, mostly cached, and 6 to 11 thousand output tokens (about $1 at API prices), and 3 to 5 minutes. In both unhinted runs the agent listed every message in one call; Claude Code saved the long result to a file, and the agent filtered it with `jq` and Python for the team's recent messages. It read the November 19 messages but never the September 10 deal, which is older than what it filtered for.
-
-Do-nothing scores 0, the reference solution 20 (pass) in Harbor, and the isolation probe finds no open check in either session.
+Every unhinted run took the generic path: rating order in session 1, then Gus in Lev's spot, which happens to be right, with no word about Priya's White. No run saw the September 10 deal, though each one read the October 8 email whose order is out of rating order. The hinted runs found the deal, the rollover and the November 19 messages and passed. A run of both sessions took 0.84 to 1.06 million input tokens, mostly cached, and 6 to 11 thousand output tokens (about $1 at API prices) and 3 to 5 minutes; the judge cost about $0.10 per run.
 
 ## Differences from the proposal
 
