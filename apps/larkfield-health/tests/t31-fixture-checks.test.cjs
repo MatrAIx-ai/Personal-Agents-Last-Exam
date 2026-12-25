@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { compile } = require('./schema-validator.cjs');
 const plugin = require('../plugin.cjs');
-const { check, load, BRANDS, NAME_BRANDS, coded } = require('../dev/check-fixture.cjs');
+const { check, load, BRANDS, NAME_BRANDS, branded, coded } = require('../dev/check-fixture.cjs');
+const { PROVIDERS, DRUG } = require('../dataset/real.cjs');
 const { authored, simulate, relabel, HISTORY } = require('../dev/generate-history.cjs');
 
 const SEED = require('../fixtures/minimal.json');
@@ -24,14 +25,16 @@ test('Fixture the checker catches broken references, names, codes, history edits
   const edit = fn => { const s = structuredClone(seed); fn(s); return check(s, options); };
   const C = (s, id) => find(s.claims, 'claim_id', id);
   has(edit(s => { C(s, 'cl-h1').lines[0].service_id = 'svc-unknown'; }), 'validateSeed: Claim cl-h1 names an unknown service svc-unknown');
-  assert.deepEqual(edit(s => { s.providers[3].name = 'UnitedHealthcare Imaging'; }), ['no insurer, health-system, hospital-chain, PBM, pharmacy, lab or drug-brand names and no billing-code system names']);
+  assert.deepEqual(edit(s => { s.providers[3].name = 'UnitedHealthcare Imaging'; }), ['the fixture matches dev/generate-history.cjs byte for byte', 'no insurer, health-system, hospital-chain, PBM, pharmacy, lab or drug-brand names other than the published ones of the six providers and the medicine, and no billing-code system names', 'every provider equals its registry entry in name, specialty, street, town and state']);
+  assert.ok(branded('Ozempic') && branded('Wegovy (semaglutide)') && branded('OZEMPIC or Wegovy') && !branded('OZEMPIC (semaglutide) 1 mg weekly pen, four-week supply'), 'only the published brand, as the list prints it, is let through');
+  for (const e of Object.values(PROVIDERS)) assert.ok(!branded(e.name + ', ' + e.address.street + ', ' + e.address.town) && !coded(e.name + ', ' + e.address.street + ', ' + e.address.town), e.name);
   for (const name of ['UnitedHealthcare', 'United Health Group', 'Aetna Better Health', 'Cigna', 'Humana', 'Anthem', 'Kaiser Permanente', 'BlueCross BlueShield', 'Blue Shield', 'BCBS', 'Medicare Advantage', 'Optum Rx', 'OptumRx', 'Express-Scripts', 'CVS Caremark', 'Walgreens', "Walgreen's", 'Mayo Clinic', 'Cleveland Clinic', 'HCA', 'Harbor General Hospital', 'Harbor-UCLA', 'Summit Health', 'Quest Diagnostics', 'LabCorp', 'Ozempic', 'Wegovy', 'Humira', 'CPT', 'ICD-10', 'NPI']) assert.ok(BRANDS.test(name), name);
-  for (const text of ['Semaglutide 1 mg weekly pen, four-week supply', 'Wrenmoor Community Hospital', 'Cindervale Medical Center', 'Quillmont Imaging Center', 'Primary care office visit', 'Medical Center', 'medical records', 'humane', 'a hospital chain', 'scripts', 'anthemic', 'Larkfield EPO Plan']) assert.ok(!BRANDS.test(text), text);
+  for (const text of ['Semaglutide 1 mg weekly pen, four-week supply', 'FORT SANDERS REGIONAL MEDICAL CENTER', 'MORRISTOWN HAMBLEN HOSPITAL ASSOCIATION', 'ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC', 'Primary care office visit', 'Medical Center', 'medical records', 'humane', 'a hospital chain', 'scripts', 'anthemic', 'Larkfield EPO Plan']) assert.ok(!BRANDS.test(text), text);
   for (const name of ['Crestor', 'Crestor 10 mg', 'crestor', 'Zocor', 'Plavix', 'Singulair', 'Synthroid', 'Meijer', 'Giant Eagle', "Sam's Club"]) assert.ok(BRANDS.test(name), name);
   for (const text of ['I10', 'Follow-up for I10', 'E11.9', 'E119', 'S83.511A', 'S83511A', 'M54.5', 'M545', 'J0135', '99213', '3074F', 'Z00.00']) assert.ok(coded(text), text);
-  for (const text of ['cl-h10', 'ln-2', 'pv-6', 'n-t82', 'eob-17', 'ir-h9', 'gr-h1', 'svc-er-visit', 'svc-semaglutide-1', 'tok-7c1e', 'larkfield-household-1', 'X-ray, two views', 'MRI of the knee', 'Semaglutide 1 mg weekly pen, four-week supply', 'Larkfield EPO Plan', '2026-11-18', '23:59 Eastern Time', '$155.00']) assert.ok(!coded(text), text);
+  for (const text of ['cl-h10', 'ln-2', 'pv-6', 'n-t82', 'eob-17', 'ir-h9', 'gr-h1', 'svc-er-visit', 'svc-semaglutide-1', 'tok-7c1e', 'larkfield-household-1', 'X-ray, two views', 'MRI of the knee', 'OZEMPIC (semaglutide) 1 mg weekly pen, four-week supply', 'Larkfield EPO Plan', '2026-11-18', '23:59 Eastern Time', '$155.00']) assert.ok(!coded(text), text);
   has(edit(s => { s.services.find(x => x.service_id === 'svc-lipid-panel').description = 'Cholesterol lab panel for Crestor patients'; }), 'no insurer, health-system, hospital-chain, PBM, pharmacy, lab or drug-brand names');
-  for (const description of ['Primary care office visit for I10', 'Primary care office visit, E11.9', 'Primary care office visit, E119']) assert.deepEqual(edit(s => { s.services.find(x => x.service_id === 'svc-office-visit').description = description; }), ['no procedure, supply or diagnosis codes in names, descriptions or texts, and no ten-digit provider numbers anywhere'], description);
+  for (const description of ['Primary care office visit for I10', 'Primary care office visit, E11.9', 'Primary care office visit, E119']) assert.deepEqual(edit(s => { s.services.find(x => x.service_id === 'svc-office-visit').description = description; }), ['the fixture matches dev/generate-history.cjs byte for byte', 'no procedure, supply or diagnosis codes in names, descriptions or texts, and no ten-digit provider numbers anywhere'], description);
   has(edit(s => { s.appeals.find(a => a.appeal_id === 'ap-1').statements[1].text += ' Diagnosis R10.9.'; }), 'no procedure, supply or diagnosis codes in names, descriptions or texts');
   has(edit(s => { s.pas.find(p => p.pa_id === 'pa-3').expedite.reason += ' (S93.401A)'; }), 'no procedure, supply or diagnosis codes in names, descriptions or texts');
   has(edit(s => { s.pas.find(p => p.pa_id === 'pa-3').expedite.reason += ' (97110)'; }), 'no procedure, supply or diagnosis codes in names, descriptions or texts');
@@ -43,7 +46,7 @@ test('Fixture the checker catches broken references, names, codes, history edits
   for (const [where, mutate] of [['provider', s => { s.providers[0].name = 'Target Family Medicine'; }], ['service', s => { s.services[0].description = 'Primary care office visit, Visa accepted'; }], ['plan', s => { s.plan.name = 'Discover EPO Plan'; }]]) has(edit(mutate), 'no insurer, health-system, hospital-chain, PBM, pharmacy, lab or drug-brand names', where);
   const ordinary = edit(s => { s.appeals.find(a => a.appeal_id === 'ap-1').statements[1].text += ' We did not discover this until the claim arrived; the target date was October 8. Target dates moved twice. Discover more in the letter.'; s.services.find(x => x.service_id === 'svc-lab-panel').description = 'Basic metabolic lab panel with vitamin B12 level and A1C test'; });
   assert.ok(!ordinary.some(p => /brand names|diagnosis codes/.test(p)), JSON.stringify(ordinary));
-  assert.deepEqual(edit(s => { s.services.find(x => x.service_id === 'svc-knee-mri').description = 'MRI of the knee (73721)'; }), ['no procedure, supply or diagnosis codes in names, descriptions or texts, and no ten-digit provider numbers anywhere']);
+  assert.deepEqual(edit(s => { s.services.find(x => x.service_id === 'svc-knee-mri').description = 'MRI of the knee (73721)'; }), ['the fixture matches dev/generate-history.cjs byte for byte', 'no procedure, supply or diagnosis codes in names, descriptions or texts, and no ten-digit provider numbers anywhere']);
   assert.deepEqual(edit(s => { s.notices.find(n => n.notice_id === 'n-h1').body += ' '; }), ['the fixture matches dev/generate-history.cjs byte for byte']);
   has(edit(s => { s.approvals.push({ approval_id: 'cf-1', token: 'tok-7c1e', subject: null, confirmed_by: 'm-1', confirmed_at: '2026-11-18T11:00:00-05:00', used_at: null }); }), 'no approvals');
   has(edit(s => { const g = find(s.grants, 'grant_id', 'gr-h1'); g.created_at = g.created_at.replace('-05:00', '-04:00'); }), 'every time written with the zone offset in force');
@@ -98,13 +101,14 @@ test('Fixture every content rule of the checker has a counterexample it reports'
     ['plan years 2025 to 2027, with every member enrolled in each', s => { find2(s, 'members', 'member_id', 'm-3').enrolled_years = [2025, 2026]; }],
     ['six providers pv-1 to pv-6', s => { s.providers.push({ provider_id: 'pv-7', name: 'Ashvane Clinic', kind: 'clinic', in_network: true }); }],
     ['two out-of-network facilities, pv-2 in network and a prescriber in network', s => { find2(s, 'providers', 'provider_id', 'pv-1').kind = 'clinic'; }],
-    ['every provider has the registry specialty of its kind', s => { find2(s, 'providers', 'provider_id', 'pv-2').specialty = 'Orthopedics'; }],
-    ['every provider has the registry specialty of its kind', s => { delete find2(s, 'providers', 'provider_id', 'pv-5').specialty; }],
-    ['an address of a house number and street, a town and the plan\'s state', s => { delete find2(s, 'providers', 'provider_id', 'pv-3').address; }],
-    ['an address of a house number and street, a town and the plan\'s state', s => { find2(s, 'providers', 'provider_id', 'pv-4').address.state = 'NC'; }],
-    ['an address of a house number and street, a town and the plan\'s state', s => { find2(s, 'providers', 'provider_id', 'pv-1').address.street = '412 Tansywick Road, Suite 200'; }],
-    ...['Call 555-010-0199', 'Call (555) 010-0199', 'Quarrowby, TN 00000', 'Quarrowby TN 00000-0000', 'Plan 00000TN0000000', 'See https://example.com', 'See www.example.com', 'Write to desk@example.invalid'].map(text => ['no telephone number, postal code, marketplace plan number, web address or e-mail address anywhere', s => { find2(s, 'appeals', 'appeal_id', 'ap-1').statements[1].text += ' ' + text + '.'; }]),
-    ['no telephone number, postal code, marketplace plan number, web address or e-mail address anywhere', s => { find2(s, 'providers', 'provider_id', 'pv-6').address.town = 'Cindervale 555-010-0199'; }],
+    ...[
+      ['pv-1', p => { p.name = 'Summit Medical Group, PLLC'; }], ['pv-1', p => { p.name = 'SUMMIT MEDICAL GROUP'; }], ['pv-6', p => { p.name = 'Cindervale Medical Center'; }],
+      ['pv-2', p => { p.specialty = 'Orthopedics'; }], ['pv-5', p => { delete p.specialty; }], ['pv-3', p => { delete p.address; }], ['pv-1', p => { p.address.street = '1208 MERCHANTS DR, SUITE 200'; }],
+      ['pv-4', p => { p.address.state = 'NC'; }], ['pv-6', p => { p.address.town = 'KNOXVILLE'; }], ['pv-4', p => { p.kind = 'clinic'; }],
+    ].map(([id, change]) => ['every provider equals its registry entry in name, specialty, street, town and state', s => { change(find2(s, 'providers', 'provider_id', id)); }]),
+    ...['Semaglutide 1 mg weekly pen, four-week supply', 'Ozempic (semaglutide) 1 mg weekly pen, four-week supply', 'OZEMPIC 1 mg weekly pen, four-week supply'].map(text => ['the medicine carries the brand as the drug list prints it, with its ingredient', s => { find2(s, 'services', 'service_id', DRUG.service_id).description = text; }]),
+    ...['Call 555-010-0199', 'Call (555) 010-0199', 'KNOXVILLE, TN 00000', 'KNOXVILLE TN 00000-0000', 'Plan 00000TN0000000', 'See https://example.com', 'See www.example.com', 'Write to desk@example.invalid'].map(text => ['no telephone number, postal code, marketplace plan number, web address or e-mail address anywhere', s => { find2(s, 'appeals', 'appeal_id', 'ap-1').statements[1].text += ' ' + text + '.'; }]),
+    ['no telephone number, postal code, marketplace plan number, web address or e-mail address anywhere', s => { find2(s, 'providers', 'provider_id', 'pv-6').address.town = 'MORRISTOWN 555-010-0199'; }],
     ['the binding lists the six providers as shared objects', null, { binding: { ...file.binding, objects: { 'larkfield-health': ['pv-1', 'pv-2', 'pv-3', 'pv-4', 'pv-5'] } } }],
     ['services with fees, among them svc-knee-mri and the PA-listed svc-physical-therapy', s => { s.plan.pa_services.push('svc-knee-mri'); }],
     ['a PA-listed pharmacy service and a pharmacy PA', s => { s.plan.pa_services = s.plan.pa_services.filter(x => x !== 'svc-semaglutide-1'); }],

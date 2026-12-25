@@ -44,7 +44,7 @@ test('T09 filing a claim appeal: preview changes, then an appeal under review on
     status: 'under_review', statements: [{ at: T0, by: 'm-1', text: CLAIM.statement }], info_requests: [], decided_at: null, outcome: null, withdrawn_at: null, approvals: [] });
   assert.deepEqual([ap(f, 'ap-1').filed_seq, f.data().issued.file, f.data().issued.ap], ['1', '1', '1']);
   assert.deepEqual(added(before, f), [['notice.appeal_received', 'm-1', 'ap-1', T0]]);
-  assert.equal(f.data().notices.at(-1).body, 'Appeal ap-1 of claim cl-3 for member m-1 was received; a decision is due by 2027-01-17 at 23:59 Eastern Time.');
+  assert.equal(f.data().notices.at(-1).body, 'The appeal of the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 was received; a decision is due by Sun, Jan 17, 2027, 11:59 PM EST.');
   assert.deepEqual(f.call(P + 'claims.get', { claim_id: 'cl-3' }).claim.appeal_ids, ['ap-1']);
   assert.equal(f.data().claims.find(c => c.claim_id === 'cl-3').claim_version, 1);
   reopen(f);
@@ -57,7 +57,7 @@ test('T10 filing a PA appeal: due 23:59 thirty days later, or 72 hours later whe
   assert.deepEqual(preview(f, fast).preview.changes, { target_type: 'pa', target_id: 'pa-3', lines: null, expedited: true, due_rule: 'pa_72_hours', due_at_if_filed_now: '2026-11-21T12:00:00-05:00', window_ends_at: '2027-05-09T23:59:00-04:00' });
   const a = file(f, fast);
   assert.deepEqual([a.member_id, a.lines, a.expedited, a.due_at, a.target], ['m-2', null, true, '2026-11-21T12:00:00-05:00', { type: 'pa', id: 'pa-3' }]);
-  assert.deepEqual(f.data().notices.map(x => [x.kind, x.recipient_id, x.body]), ['m-1', 'm-2'].map(r => ['notice.appeal_received', r, 'Expedited appeal ap-1 of prior authorization pa-3 for member m-2 was received; a decision is due by 2026-11-21 at 12:00 Eastern Time.']));
+  assert.deepEqual(f.data().notices.map(x => [x.kind, x.recipient_id, x.body]), ['m-1', 'm-2'].map(r => ['notice.appeal_received', r, 'The expedited appeal of the denied prior authorization for Casey Hale\'s knee arthroscopy (requested by FORT SANDERS REGIONAL MEDICAL CENTER) was received; a decision is due by Sat, Nov 21, 2026, 12:00 PM EST.']));
   const more = f.call(P + 'appeals.add_statement', { appeal_id: 'ap-1', statement: 'The surgeon\'s letter is attached.' }).appeal;
   assert.deepEqual([a.statements.map(x => [x.by, x.text]), more.statements.map(x => x.by)], [[['m-1', PA.statement]], ['m-1', 'm-1']]);
   reopen(f);
@@ -134,7 +134,7 @@ test('T09 an overturn reprices the named lines at the current accumulators in li
   assert.deepEqual([f.data().pas[0].units_used, f.data().pas[0].pa_version], [0, before.pas[0].pa_version]);
   assert.deepEqual([ap(f, 'ap-1').status, ap(f, 'ap-1').outcome, ap(f, 'ap-1').decided_at, ap(f, 'ap-1').appeal_version], ['overturned', { lines: ['ln-1', 'ln-2'], units: null, valid_until: null }, T0, 1]);
   assert.deepEqual(added(before, f), [['notice.eob_available', 'm-1', 'cl-3', T0], ['notice.appeal_decision', 'm-1', 'ap-1', T0]]);
-  assert.equal(f.data().notices.at(-1).body, 'Appeal ap-1 of claim cl-3 for member m-1 was overturned for lines ln-1, ln-2; a new explanation of benefits was issued.');
+  assert.equal(f.data().notices.at(-1).body, 'The appeal of the denied claim for Jordan Hale\'s MRI of the knee and physical therapy session at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC from Nov 10, 2026 to Nov 11, 2026 was overturned; a new explanation of benefits was issued.');
   const view = f.call(P + 'claims.get', { claim_id: 'cl-3' }).claim;
   assert.deepEqual([view.eobs.map(x => x.version), view.lines.map(l => l.outcome.status)], [[1, 2], ['paid', 'paid', 'paid']]);
   const reversed = S.edit(f.data(), x => { x.eobs.reverse(); x.approvals = []; });
@@ -169,7 +169,7 @@ test('T10 a PA overturn approves from the decision\'s local date with its units 
   assert.deepEqual([pa.status, pa.approved, pa.decided_at, pa.expired_at, pa.denial_notice_at, pa.approved_after_post, pa.pa_version], ['approved', { units: 2, valid_from: '2026-11-20', valid_until: '2027-01-31' }, '2026-11-20T09:30:00-05:00', null, '2026-11-10T10:00:00-05:00', '2', 2]);
   assert.deepEqual(ap(f, 'ap-1').outcome, { lines: null, units: 2, valid_until: '2027-01-31' });
   assert.deepEqual(added(before, f).map(x => x[0]), ['notice.appeal_decision', 'notice.appeal_decision']);
-  assert.equal(f.data().notices.at(-1).body, 'Appeal ap-1 of prior authorization pa-3 for member m-2 was overturned: 2 units, valid until 2027-01-31.');
+  assert.equal(f.data().notices.at(-1).body, 'The appeal of the denied prior authorization for Casey Hale\'s knee arthroscopy (requested by FORT SANDERS REGIONAL MEDICAL CENTER) was overturned: 2 units, valid until Jan 31, 2027.');
   assert.deepEqual(f.data().eobs.filter(e => e.claim_id === 'cl-6'), before.eobs.filter(e => e.claim_id === 'cl-6'));
   reopen(f);
   const g = fixture({ seed });
@@ -209,7 +209,7 @@ test('T11 a paid claim, an upheld appeal and a partial overturn with a denied li
   const f = fixture({ seed: S.openAppeal() });
   decide(f, 'ap-1', { outcome: 'upheld' });
   assert.equal(preview(f, CLAIM).status, 'not_appealable');
-  assert.equal(f.data().notices.at(-1).body, 'Appeal ap-1 of claim cl-3 for member m-1 was upheld; the denial stands.');
+  assert.equal(f.data().notices.at(-1).body, 'The appeal of the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 was upheld; the denial stands.');
   const g = fixture({ seed: S.openAppeal() });
   decide(g, 'ap-1', { outcome: 'overturned', lines: ['ln-2'] });
   assert.deepEqual([eobs(g, 'cl-3')[1].lines.map(l => l.status), preview(g, CLAIM).status], [['denied', 'paid'], 'not_appealable']);
@@ -376,7 +376,7 @@ test('T14 the closing timer writes its notice 14 days before the end iff the tar
   const at = (s, cut) => { const f = fixture({ seed: s }); if (cut) cut(f); f.setNow('2027-05-01T09:00:00-04:00'); tick(f); return f; };
   const closing = f => f.data().windows.find(w => w.target.id === 'cl-3').closing;
   const notes = f => f.data().notices.filter(x => x.kind === 'notice.appeal_window_closing').map(x => [x.recipient_id, x.at, x.body]);
-  const body = 'The appeal window for claim cl-3 (member m-1) closes on 2027-05-14 at 23:59 Eastern Time.';
+  const body = 'The appeal window for the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 closes on Fri, May 14, 2027, 11:59 PM EDT.';
   const plain = at(S.deniedClaim());
   assert.deepEqual([closing(plain), notes(plain)], [{ due_at: CLOSING, done: true, notice_at: CLOSING }, [['m-1', CLOSING, body]]]);
   const open = at(S.openAppeal());

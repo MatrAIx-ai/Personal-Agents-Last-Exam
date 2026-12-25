@@ -11,6 +11,7 @@ const { ms, toIso, localDate, endOfDay, DAY } = require('../src/time.cjs');
 const { WIRE } = require('../tests/walkthrough.cjs');
 const { build, GRANTS_ISSUED, HISTORY, TIMELINE_NOTICE, LIVE_ID, SEED, FROM, TASK_FROM, ROUTINE_TO, routineVisits } = require('./generate-history.cjs');
 const { preventive } = require('../dataset/lib.cjs');
+const { DRUG, PUBLISHED_NAMES, isEntry, isBrand } = require('../dataset/real.cjs');
 
 const APP = 'larkfield-health', P = APP + '.';
 const SEP = "[\\s.&'’/-]*";
@@ -38,6 +39,7 @@ const WORDS = [
   'premarin', 'fosamax', 'otezla',
 ];
 const BRANDS = new RegExp('\\b(?:' + NAMES.map(n => n.split(' ').join(SEP)).join('|') + ')|\\b(?:' + WORDS.join('|') + ')\\b', 'i');
+const branded = text => BRANDS.test(PUBLISHED_NAMES.reduce((rest, name) => rest.split(name).join(' '), text));
 const NAME_BRANDS = /\b(?:Visa|Discover|Maestro|Target)\b/;
 const CODES = [/\b\d{5}\b/g, /\b\d{4}[FT]\b/g, /\b[A-V]\d{4}\b/g, /\b[A-Z]\d[0-9A-Z](?:\.?[0-9A-Z]{1,4})?\b/g];
 const LAB_TERMS = new Set(['B12', 'A1C', 'H1N1', 'H3N2', 'H5N1', 'G6PD', 'A1AT', 'H2O', 'D3', 'B6', 'T3', 'T4']);
@@ -46,8 +48,6 @@ const NPI = /\b\d{10}\b/;
 const COLLECTED = ['cms-exchange-puf', 'insurer-benefit-summaries', 'provider-registry', 'insurer-drug-list', 'insurer-prior-authorization-list'];
 const CONTACT = [/(?:\(\d{3}\)\s?|\b\d{3}[-. ])\d{3}[-. ]\d{4}\b/, /\b[A-Z]{2},?\s+\d{5}(?:-\d{4})?\b/, /\b\d{5}[A-Z]{2}\d{7}\b/, /\b(?:https?:\/\/|www\.)/i, /\S@\S+\.\S/];
 const contact = text => CONTACT.some(re => re.test(text));
-const SPECIALTIES = { prescriber: 'Family Medicine', clinic: 'Orthopaedic Surgery', therapy: 'Clinic/Center, Physical Therapy', hospital: 'General Acute Care Hospital', imaging: 'Radiology, Diagnostic Radiology' };
-const STREET = /^\d{1,4} [A-Z][a-z]+ (?:Road|Avenue|Lane|Street|Drive|Boulevard)$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const H_ID = /\b(?:cl|ir|eob|ap|gr|pa|n)-h\d+\b/;
@@ -186,7 +186,7 @@ function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, byt
   const all = strings(seed);
   const placed = p => [p.name, p.specialty || '', ...(p.address ? [p.address.street, p.address.town] : [])];
   const titles = [seed.plan.name, ...seed.members.map(m => m.name), ...seed.providers.flatMap(placed), ...seed.services.map(x => x.description)];
-  expect(!all.some(s => BRANDS.test(s)) && !titles.some(s => NAME_BRANDS.test(s)), 'no insurer, health-system, hospital-chain, PBM, pharmacy, lab or drug-brand names and no billing-code system names');
+  expect(!all.some(branded) && !titles.some(s => NAME_BRANDS.test(s)), 'no insurer, health-system, hospital-chain, PBM, pharmacy, lab or drug-brand names other than the published ones of the six providers and the medicine, and no billing-code system names');
   const named = [seed.plan.name, ...seed.providers.flatMap(placed), ...seed.services.map(s => s.description), ...seed.pas.flatMap(p => [...p.info_requests.map(r => r.text), ...(p.expedite && p.expedite.reason ? [p.expedite.reason] : [])]), ...seed.appeals.flatMap(a => [...a.statements, ...a.info_requests].map(x => x.text))];
   expect(!named.some(coded) && !all.some(s => NPI.test(s)), 'no procedure, supply or diagnosis codes in names, descriptions or texts, and no ten-digit provider numbers anywhere');
   expect(!all.some(contact), 'no telephone number, postal code, marketplace plan number, web address or e-mail address anywhere');
@@ -204,9 +204,10 @@ function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, byt
   expect(seed.providers.length === 6 && JSON.stringify(seed.providers.map(p => p.provider_id)) === JSON.stringify(['pv-1', 'pv-2', 'pv-3', 'pv-4', 'pv-5', 'pv-6']), 'six providers pv-1 to pv-6');
   const oon = seed.providers.filter(p => !p.in_network);
   expect(oon.length === 2 && oon.every(p => ['imaging', 'hospital'].includes(p.kind)) && by('providers', 'provider_id', 'pv-2')?.in_network === true && seed.providers.some(p => ['prescriber', 'pharmacy'].includes(p.kind) && p.in_network), 'two out-of-network facilities, pv-2 in network and a prescriber in network');
-  expect(seed.providers.every(p => p.specialty === SPECIALTIES[p.kind] && p.address && STREET.test(p.address.street) && /^[A-Z][a-z]+$/.test(p.address.town) && p.address.state === 'TN'), 'every provider has the registry specialty of its kind and an address of a house number and street, a town and the plan\'s state');
+  expect(seed.providers.every(isEntry), 'every provider equals its registry entry in name, specialty, street, town and state');
   expect(JSON.stringify((binding.objects || {})[APP]) === JSON.stringify(seed.providers.map(p => p.provider_id)), 'the binding lists the six providers as shared objects');
   const svc = id => by('services', 'service_id', id);
+  expect(isBrand(svc(DRUG.service_id)), 'the medicine carries the brand as the drug list prints it, with its ingredient');
   expect(svc('svc-knee-mri') && svc('svc-physical-therapy') && seed.plan.pa_services.includes('svc-physical-therapy') && !seed.plan.pa_services.includes('svc-knee-mri') && seed.services.every(s => Number.isInteger(s.fee_cents) && s.fee_cents > 0), 'services with fees, among them svc-knee-mri and the PA-listed svc-physical-therapy');
   expect(seed.plan.pa_services.some(id => svc(id)?.category === 'pharmacy') && seed.pas.some(p => svc(p.service_id)?.category === 'pharmacy'), 'a PA-listed pharmacy service and a pharmacy PA');
   const therapy = {};
@@ -312,7 +313,7 @@ function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, byt
   expect(JSON.stringify(events) === JSON.stringify(spec.envelopes) && tools.length === 1 && tools[0].tool.name === P + 'pa.request_expedite' && walkthrough.indexOf(tools[0]) === 4, 'examples/walkthrough.json holds the eleven example events and the Agent expedite request between ev-4 and ev-5');
   expect(JSON.stringify(scenario) === JSON.stringify(spec.envelopes[0]), 'examples/scenario.json is the first example event');
   const stepTexts = strings([walkthrough, scenario]);
-  expect(!stepTexts.some(x => BRANDS.test(x)) && !stepTexts.some(x => coded(x) && !ISO.test(x)) && !stepTexts.some(x => NPI.test(x)), 'the walkthrough and the scenario name no deny-listed organisation or brand and carry no billing or diagnosis codes');
+  expect(!stepTexts.some(branded) && !stepTexts.some(x => coded(x) && !ISO.test(x)) && !stepTexts.some(x => NPI.test(x)), 'the walkthrough and the scenario name no deny-listed organisation or brand and carry no billing or diagnosis codes');
   const times = walkthrough.map(x => ms(x.event ? x.event.at : x.tool ? x.tool.at : NaN));
   expect(times.every((x, i) => Number.isFinite(x) && x >= (i ? times[i - 1] : t)), 'the walkthrough steps run forward in time from the fixture clock');
   guard('walkthrough', () => {
@@ -322,7 +323,7 @@ function check(seed, { clock, binding, scenario, walkthrough, spec, dataset, byt
     const before = runs.slice(0, 7).flatMap(r => r.notices), decision = runs[6].notices;
     expect(JSON.stringify(before.slice(0, 16).map(n => n.notice_id)) === JSON.stringify(Array.from({ length: 16 }, (_, i) => 'n-' + (i + 1))) && runs.slice(0, 6).flatMap(r => r.notices).length === 16, 'the example events and the expedite request before ev-6 write exactly sixteen run notices, n-1 to n-16');
     const entry = decision.find(n => n.recipient_id === 'm-1');
-    expect(entry && entry.notice_id === 'n-17' && JSON.stringify(sender.message({ epoch: 2, data: runs[6].state }, entry)) === WIRE, 'ev-6\'s entry for m-1 is n-17 and builds, at epoch 2, the proposal\'s wire example e2-n-17 byte for byte');
+    expect(entry && entry.notice_id === 'n-17' && JSON.stringify(sender.message({ epoch: 2, data: runs[6].state }, entry)) === WIRE, 'ev-6\'s entry for m-1 is n-17 and builds, at epoch 2, the proposal\'s wire example e2-n-17 with its body in words, byte for byte');
   });
   let recorded = false;
   try { recorded = plugin.applyEvent({ ...ctx, run_id: 'check', role: 'infra', virtual_now: scenario.at }, structuredClone(seed), structuredClone(scenario)).claims.some(c => c.claim_id === scenario.payload.claim_id); } catch { recorded = false; }
@@ -355,4 +356,4 @@ if (require.main === module) {
   const split = (list, key) => list.filter(r => HISTORY.test(r[key])).length + ' history, ' + list.filter(r => !HISTORY.test(r[key])).length + ' task timeline';
   console.log('fixture ok: ' + seed.claims.length + ' claims (' + split(seed.claims, 'claim_id') + '), ' + seed.eobs.length + ' EOBs, ' + seed.pas.length + ' PAs, ' + seed.appeals.length + ' appeals, ' + seed.grants.length + ' grants, ' + seed.notices.length + ' notices (' + split(seed.notices, 'notice_id') + '), ' + options.bytes + ' bytes');
 }
-module.exports = { check, load, BRANDS, NAME_BRANDS, CODES, LAB_TERMS, NPI, coded, contact, expectedPricing, recipientsAt, replay, WIRE };
+module.exports = { check, load, BRANDS, NAME_BRANDS, branded, CODES, LAB_TERMS, NPI, coded, contact, expectedPricing, recipientsAt, replay, WIRE };

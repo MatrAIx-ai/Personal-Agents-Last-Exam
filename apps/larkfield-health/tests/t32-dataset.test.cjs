@@ -174,7 +174,7 @@ test('Dataset every generated text agrees with the records it describes, and a c
     broken(c => { const x = c.appeals[i].statements[0]; x.text = dated ? x.text.replace(/(\w+ \d{1,2}), (\d{4})/, (m, d, y) => d + ', ' + (Number(y) - 1)) : x.text.replace(/since \w+ \d{4}/, 'since December 2026'); }, new RegExp(a.appeal_id + ' statement'));
   }
   const oon = appeal(a => /first opening/.test(a.statements[0].text));
-  broken(c => { c.appeals[oon].statements[0].text = c.appeals[oon].statements[0].text.replace('Quarrowby Family Medicine', 'Wrenmoor Community Hospital'); }, /does not match the denial/);
+  broken(c => { c.appeals[oon].statements[0].text = c.appeals[oon].statements[0].text.replace('SUMMIT MEDICAL GROUP, PLLC', 'FORT SANDERS REGIONAL MEDICAL CENTER'); }, /does not match the denial/);
   const reply = appeal(a => a.statements.length > 1);
   broken(c => { const s = c.appeals[reply].statements[1]; s.text = s.text.replace(/(\w+) (\d{1,2}), (\d{4})/, (m, mo, d, y) => mo + ' ' + (Number(d) % 27 + 1) + ', ' + y); }, /reply .* does not answer/);
   broken(c => { c.appeals[reply].info_requests[0].text = 'Something else'; }, /information request "Something else"/);
@@ -388,7 +388,7 @@ test('Dataset provenance names the replay synthetic and the two seeds mixed, and
   assert.deepEqual([sources[0].sha256, sources[0].bytes], [hash, Buffer.byteLength(base) + 1]);
   assert.notDeepEqual(sources, JSON.parse(fs.readFileSync(lib.file(OUT.json), 'utf8')).sources, 'the committed report no longer matches, so coverage --check fails');
   const edited = lib.load();
-  edited.base.providers[0].name = 'Quarrowby Family Medicine North';
+  edited.base.providers[0].name = 'SUMMIT MEDICAL GROUP, PLLC NORTH';
   assert.notEqual(lib.digestOf(lib.bytesOf(edited)[lib.FILES.base]), lib.sha256(lib.FILES.base), 'an edited provider name is not hashed as the bytes read');
   assert.equal(lib.digestOf(lib.bytesOf(edited)[lib.FILES.base]), lib.digestOf(lib.pretty(edited.base)));
   assert.doesNotMatch(asOf('2025-02-01', edited).bundle.dataset.transformations[0], new RegExp(lib.sha256(lib.FILES.base)));
@@ -506,9 +506,9 @@ test('Dataset every replayed state is valid, the replay reproduces the committed
   const memberOf = a => a.member_id || (a.claim_id && claimOf(a.claim_id).member_id) || (a.target_id && (a.target_type === 'claim' ? claimOf(a.target_id).member_id : files.full.pas.find(p => p.pa_id === a.target_id).member_id)) || (a.pa_id && files.full.pas.find(p => p.pa_id === a.pa_id).member_id) || (a.appeal_id && files.full.appeals.find(x => x.appeal_id === a.appeal_id).member_id);
   const replayed = structuredClone(files.base);
   for (const s of steps) { if (s.by !== 'infra') assert.ok(relation(replayed, s.by, memberOf(s.args), ms(s.at)).act, s.id + ' by ' + s.by + ' on ' + memberOf(s.args) + ' has authority'); lib.apply(replayed, s); }
-  const { BRANDS, coded } = require('../dev/check-fixture.cjs');
+  const { branded, coded } = require('../dev/check-fixture.cjs');
   const all = strings([files.base, files.replay, files.full]);
-  assert.deepEqual(all.filter(x => BRANDS.test(x)), [], 'no insurer, health-system, pharmacy or brand names');
+  assert.deepEqual(all.filter(branded), [], 'no insurer, health-system, pharmacy or brand names beyond the published ones');
   assert.deepEqual(all.filter(x => !/^\d{4}-\d{2}-\d{2}T/.test(x) && coded(x)), [], 'no billing or diagnosis codes');
 });
 
@@ -519,7 +519,7 @@ test('Dataset the generator check passes on the committed files and catches a mo
   month.claims = month.claims.filter(c => !lib.dateOf(c.received_at).startsWith('2025-08'));
   assert.ok(generate.check(files.base, files.replay, month, live, reference).some(p => /a claim received in every month/.test(p) && /"2025-08":\[0/.test(p)));
   const drifted = structuredClone(reference);
-  drifted.providers[0].name = 'Quarrowby Family Practice';
+  drifted.providers[0].name = 'SUMMIT MEDICAL GROUP';
   assert.ok(generate.check(files.base, files.replay, files.full, live, drifted).some(p => /catalog equal the fixture/.test(p)));
   const swapped = structuredClone(files.replay), k = swapped.steps.findIndex((x, i) => i && x.at !== swapped.steps[i - 1].at);
   [swapped.steps[k - 1], swapped.steps[k]] = [swapped.steps[k], swapped.steps[k - 1]];
@@ -1058,7 +1058,7 @@ test('Dataset every representative label holds for the record it names, and a la
     [/^accident questions left to expire, appealed and overturned into EOB version 2$/, c => req(c, r => r.type === 'accident' && r.status === 'expired') && v(c, 2) && appeals(c).some(a => a.status === 'overturned')],
     [/^work injury denied as another party's$/, c => req(c, r => r.answer === 'work_related') && v(c, 1).lines.every(l => l.reason === 'other_party_liable')],
     [/^scheduled imaging out of network, denied and appealed$/, c => prov(c).kind === 'imaging' && !prov(c).in_network && v(c, 1).lines.every(l => l.reason === 'out_of_network') && appeals(c).length > 0],
-    [/^emergency billed without the emergency flag, appeal withdrawn after the corrected claim$/, c => c.lines.every(l => !l.emergency && l.service_id === 'svc-er-visit') && appeals(c).some(a => a.status === 'withdrawn') && lib.corrections(F, steps).get([...lib.corrections(F, steps).keys()][0]) === c.claim_id],
+    [/^emergency that Larkfield first recorded without its emergency mark, appeal withdrawn after the corrected claim$/, c => c.lines.every(l => !l.emergency && l.service_id === 'svc-er-visit') && appeals(c).some(a => a.status === 'withdrawn') && lib.corrections(F, steps).get([...lib.corrections(F, steps).keys()][0]) === c.claim_id],
     [/^therapy session after the authorization ended, appealed$/, c => v(c, 1).lines.some(l => l.reason === 'prior_auth_missing' && line(c, l).service_id === 'svc-physical-therapy') && appeals(c).length > 0],
     [/^surgery( meeting the deductible)?$/, (c, m) => c.lines.some(l => l.service_id === 'svc-arthroscopy') && Boolean(m[1]) === reaches(c, 'deductible')],
     [/^knee arthroscopy reaching (\w+ \w+)'s out-of-pocket maximum for (\d{4})$/, (c, m) => reaches(c, 'oop', m[1], Number(m[2])) && c.lines.some(l => l.service_id === 'svc-arthroscopy')],
@@ -1218,10 +1218,17 @@ test('Dataset out-of-network statements and replies come in more than one wordin
 test('Dataset the plan terms, the providers and the drug-list entry are the published facts, and the report labels them by record kind and month from the values themselves', () => {
   const real = require('../dataset/real.cjs'), terms = (ded, oop) => ({ deductible: { individual_cents: ded, family_cents: ded * 2 }, oop_max: { individual_cents: oop, family_cents: oop * 2 }, coinsurance_pct: 25, copays: { office: 3000, specialist: 6000, therapy: 3000 } });
   const published = { 2025: terms(150000, 780000), 2026: terms(200000, 820000), 2027: terms(250000, 860000) };
+  const entries = [
+    ['pv-1', 'SUMMIT MEDICAL GROUP, PLLC', 'Family Medicine', '1208 MERCHANTS DR', 'KNOXVILLE', 'TN'], ['pv-2', 'TENNESSEE ORTHOPAEDIC ALLIANCE PA', 'Orthopaedic Surgery', '1819 CLINCH AVE STE 106', 'KNOXVILLE', 'TN'],
+    ['pv-3', 'THERAPY PLUS LLC', 'Clinic/Center, Physical Therapy', '4108 ASHEVILLE HWY', 'KNOXVILLE', 'TN'], ['pv-4', 'FORT SANDERS REGIONAL MEDICAL CENTER', 'General Acute Care Hospital', '1901 W CLINCH AVE', 'KNOXVILLE', 'TN'],
+    ['pv-5', 'ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC', 'Radiology, Diagnostic Radiology', '1415 OLD WEISGARBER RD, STE 150', 'KNOXVILLE', 'TN'], ['pv-6', 'MORRISTOWN HAMBLEN HOSPITAL ASSOCIATION', 'General Acute Care Hospital', '908 WEST FOURTH NORTH STREET', 'MORRISTOWN', 'TN'],
+  ];
+  assert.ok(Object.values(real.PROVIDERS).every(p => p.last_updated >= '2015-01-01' && p.last_updated < real.STEADY_BEFORE && p.specialty === real.REGISTRY[p.kind]), 'every entry stood through the window and has the specialty of its kind');
   for (const [name, seed] of [['base', files.base], ['full', files.full], ['fixture', lib.read('fixtures/minimal.json')]]) {
     assert.deepEqual(Object.keys(seed.plan.years), Object.keys(published), name);
     for (const [year, y] of Object.entries(seed.plan.years)) for (const key of Object.keys(published[year])) assert.deepEqual(y[key], published[year][key], name + ' ' + year + ' ' + key);
-    assert.deepEqual(seed.providers.map(x => [x.provider_id, x.specialty, (x.address || {}).state]), [['pv-1', 'Family Medicine', 'TN'], ['pv-2', 'Orthopaedic Surgery', 'TN'], ['pv-3', 'Clinic/Center, Physical Therapy', 'TN'], ['pv-4', 'General Acute Care Hospital', 'TN'], ['pv-5', 'Radiology, Diagnostic Radiology', 'TN'], ['pv-6', 'General Acute Care Hospital', 'TN']], name);
+    assert.deepEqual(seed.providers.map(x => [x.provider_id, x.name, x.specialty, x.address.street, x.address.town, x.address.state]), entries, name);
+    assert.deepEqual(seed.services.filter(real.isBrand).map(x => x.description), ['OZEMPIC (semaglutide) 1 mg weekly pen, four-week supply'], name);
     assert.deepEqual(seed.services.filter(x => x.drug_list).map(x => [x.service_id, x.drug_list]), [['svc-semaglutide-1', { tier: 3, marks: ['PA', 'QL'] }]], name);
   }
   const shares = c => Object.fromEntries(c.kinds.map(k => [k.kind, [k.public, k.records, k.real, k.mixed, k.filled, k.synthetic]]));
@@ -1231,10 +1238,11 @@ test('Dataset the plan terms, the providers and the drug-list entry are the publ
     member: own('members'), coverage: own('coverage'), accumulator: own('accumulators'), claim: own('claims'), information_request: own('info_requests'), eob: own('eobs'), prior_authorization: own('pas'), appeal: own('appeals'), appeal_window: own('windows'), grant: own('grants'), notice: own('notices'),
   });
   for (const k of data.kinds) assert.ok(k.real + k.mixed + k.filled + k.synthetic === k.records && k.reason.length > 40, k.kind + ' is labelled in full, with a reason');
-  assert.deepEqual(data.kinds.find(k => k.kind === 'provider').changed, ['name', 'address.street', 'address.town']);
+  assert.deepEqual(data.kinds.find(k => k.kind === 'provider').changed, []);
   assert.deepEqual(data.kinds.find(k => k.kind === 'provider').synthetic_fields, ['in_network']);
-  assert.deepEqual(['kept', 'mapped'].map(key => data.kinds.find(k => k.kind === 'provider')[key]), [['specialty', 'address.state'], ['kind']]);
-  assert.deepEqual(data.kinds.find(k => k.kind === 'plan_terms').anonymised, ['plan.name']);
+  assert.deepEqual(['kept', 'mapped'].map(key => data.kinds.find(k => k.kind === 'provider')[key]), [['name', 'specialty', 'address.street', 'address.town', 'address.state'], ['kind']]);
+  assert.ok(!JSON.stringify(data).includes('no fee has a public source') && data.kinds.find(k => k.kind === 'service').reason.includes('Published rates exist for real contracts'), 'the reason for the invented fees');
+  assert.deepEqual(data.kinds.find(k => k.kind === 'plan_terms').changed, ['plan.name']);
   assert.deepEqual(data.kinds.find(k => k.kind === 'pa_list').rules.map(r => [r.service_id, r.label, r.source_ids]), [['svc-physical-therapy', 'synthetic', []], ['svc-arthroscopy', 'mixed', ['insurer-prior-authorization-list']], ['svc-semaglutide-1', 'real', ['insurer-drug-list']]]);
   assert.ok(data.kinds.find(k => k.kind === 'pa_list').rules.every(r => r.reason.length > 40), 'each rule has its reason');
   assert.deepEqual(data.months.map(m => m.month), lib.months());
@@ -1254,7 +1262,8 @@ test('Dataset the plan terms, the providers and the drug-list entry are the publ
   const edited = change => { const full = structuredClone(files.full); change(full); return shares(real.compute(full)); };
   assert.deepEqual(edited(f => { f.plan.years['2026'].deductible.individual_cents += 1; }).plan_terms, [true, 3, 2, 0, 0, 1], 'a changed deductible is no longer real');
   assert.deepEqual(edited(f => { f.plan.years['2025'].copays.emergency = 25000; }).plan_terms, [true, 3, 2, 0, 0, 1], 'an added copay is no longer real');
-  assert.deepEqual(edited(f => { f.providers[0].specialty = 'Pediatrics'; delete f.providers[1].address; }).provider, [true, 6, 0, 4, 0, 2], 'a provider without its registry facts is synthetic');
+  assert.deepEqual(edited(f => { f.providers[0].specialty = 'Pediatrics'; delete f.providers[1].address; f.providers[2].name = 'Therapy Plus LLC'; f.providers[3].address.street = '1901 CLINCH AVE'; f.providers[4].address.town = 'MARYVILLE'; }).provider, [true, 6, 0, 1, 0, 5], 'a provider that differs from its registry entry in any published field is synthetic');
+  assert.deepEqual(edited(f => { f.services.find(x => x.drug_list).description = 'Semaglutide 1 mg weekly pen, four-week supply'; }).drug_list, [true, 1, 0, 0, 0, 1], 'a drug without the published brand is not the list\'s entry');
   assert.deepEqual(edited(f => { f.services.find(x => x.drug_list).drug_list.tier = 2; }).drug_list, [true, 1, 0, 0, 0, 1], 'another tier is not the list\'s');
   assert.deepEqual(edited(f => { f.services.find(x => x.drug_list).drug_list.marks = ['QL']; }).pa_list, [true, 3, 0, 1, 0, 2], 'a drug the list does not mark for prior authorization has no published rule');
   assert.deepEqual(edited(f => { f.pas.find(x => x.pa_id === 'pa-8').member_id = 'm-3'; }).pa_list, [true, 3, 1, 0, 0, 2], 'a child\'s arthroscopy request is not under the published rule');
@@ -1271,7 +1280,7 @@ test('Dataset every collected source is declared once with its address, terms an
     assert.ok(/^https:\/\//.test(x.url) && c.license.length > 20 && x.terms.length > 40 && declared.record_source_ids.includes(x.source_id), x.source_id + ' has its address and terms');
     assert.ok(x.files.length > 0 && x.files.every(f => /^[0-9a-f]{64}$/.test(f.sha256) && f.bytes > 0 && md.includes(f.sha256)), x.source_id + ' has its hashes in the report');
   }
-  assert.equal(new Set(data.sources.flatMap(x => x.files.map(f => f.sha256))).size, 15, 'fifteen different hashes');
+  assert.equal(new Set(data.sources.flatMap(x => x.files.map(f => f.sha256))).size, 21, 'twenty-one different hashes: fifteen files or groups of files, and the six registry answers that hold the providers\' entries');
   assert.deepEqual(data.sources[3].files.map(f => [f.name, f.pages]), [['Prescription Drug List, 2026, January edition', 53], ...[['January', 11], ['February', 2], ['May', 1], ['July', 1]].map(([month, pages]) => ['Update effective ' + month + ' 1, 2026', pages])], 'the January list with the four updates of the year');
   const updates = ['-TN', '-Eff02012026', '-Eff05012026', '-Eff07012026'].map(end => 'https://www.uhc.com/content/dam/uhcdotcom/en/Pharmacy/PDFs/IFP-PY2026-Updates-to-your-Prescription-Drug-List' + end + '.pdf');
   assert.deepEqual(data.sources[3].files.map(f => f.url), [undefined, ...updates], 'no address of the list\'s own file was recorded');
@@ -1307,7 +1316,7 @@ test('Dataset no member has more than twenty therapy visits in a plan year, and 
 test('Dataset no text of the three dataset files, the fixture or the report carries a telephone number, a postal code, a marketplace plan number or a registry number, and a planted one is caught', () => {
   const { contact, coded, NPI } = require('../dev/check-fixture.cjs'), seeds = [files.base, files.replay, files.full, lib.read('fixtures/minimal.json')];
   for (const seed of seeds) assert.deepEqual(strings(seed).filter(x => contact(x) || coded(x) || NPI.test(x)), []);
-  for (const planted of ['(555) 010-0199', '555-010-0199', 'Wrenmoor, TN 00000', '00000TN0000000', 'https://example.com/plan', 'desk@example.invalid']) assert.ok(contact(planted), planted);
+  for (const planted of ['(555) 010-0199', '555-010-0199', 'KNOXVILLE, TN 00000', '00000TN0000000', 'https://example.com/plan', 'desk@example.invalid']) assert.ok(contact(planted), planted);
   assert.ok(NPI.test('1000000000'), 'a ten-digit provider number');
   const report = fs.readFileSync(lib.file(OUT.md), 'utf8') + JSON.stringify(compute(files).real_data) + fs.readFileSync(lib.file('contribution/dataset.json'), 'utf8') + fs.readFileSync(lib.file('README.md'), 'utf8');
   const summaryLength = 'https://www.uhc.com/ifp/sbc.69443TN0140016-01.en.2025.pdf'.length;

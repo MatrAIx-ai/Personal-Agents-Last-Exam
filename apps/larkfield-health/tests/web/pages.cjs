@@ -76,7 +76,7 @@ async function pageChecks(t) {
       data: { ...data, approvals: [] },
       ask: Object.fromEntries(['cl-s1', 'cl-o1'].map(id => [id, data.info_requests.find(r => r.claim_id === id && r.type === 'accident').info_request_id])),
       appeal: Object.fromEntries(['pa-s2', 'pa-o2'].map(id => [id, data.appeals.find(a => a.target.id === id).appeal_id])),
-      casey: new RegExp('Casey|Semaglutide 1 mg|data-(?:accumulator|member-row|grants-of)="m-2"|option value="m-2">Casey|(?<![a-z0-9])(?:' + ids.join('|') + ')(?![a-z0-9])', 'i')
+      casey: new RegExp('Casey|OZEMPIC \\(semaglutide\\) 1 mg|data-(?:accumulator|member-row|grants-of)="m-2"|option value="m-2">Casey|(?<![a-z0-9])(?:' + ids.join('|') + ')(?![a-z0-9])', 'i')
     };
   };
   const policies = (drop = [], constraints = {}) => {
@@ -382,7 +382,7 @@ async function pageChecks(t) {
     await begin('statement');
     await during('statement', { answer: 'lost', knows: false });
     const first = await look();
-    if (!first.banner.includes('add a statement to the appeal on the prior authorization for Semaglutide 1 mg weekly pen') || first.retry !== 1) problems.push('the banner with unchanged access does not name the request or has no Retry');
+    if (!first.banner.includes('add a statement to the appeal on the prior authorization for OZEMPIC (semaglutide) 1 mg weekly pen') || first.retry !== 1) problems.push('the banner with unchanged access does not name the request or has no Retry');
     await revoke();
     await failedRefresh('members.list', 2);
     problems.push(...await inspect('a banner when access ends and the refresh fails', lost));
@@ -946,7 +946,7 @@ async function pageChecks(t) {
     await open('appeal', 'ap-3');
     await $('[data-form="statement:ap-3"] [data-field=statement]').fill('Another change.');
     await click('add-statement');
-    if (!(await look()).alerts.some(a => a[0] === 'unanswered' && a[1].includes('Semaglutide 1 mg'))) problems.push('a change while another one is unanswered: it shows ' + JSON.stringify((await look()).alerts));
+    if (!(await look()).alerts.some(a => a[0] === 'unanswered' && a[1].includes('OZEMPIC (semaglutide) 1 mg'))) problems.push('a change while another one is unanswered: it shows ' + JSON.stringify((await look()).alerts));
     await revoke();
     await failedRefresh('grants.list');
     problems.push(...await inspect('a change while another one is unanswered, then access ended', { secret: stage.casey, banner: UNSURE.gone }));
@@ -1025,7 +1025,7 @@ async function pageChecks(t) {
       if (everything.test(again.all) || secret.test(again.all)) problems.push('members.list ' + name + ': a reload shows something');
     }
     for (const [part, tool, empty, text] of [
-      ['claims', 'claims.list', ['claims'], /Cindervale|Quillmont|Kestrel|cl-/], ['pas', 'pa.list', ['pas'], /data-pa=|pa-5|pa-s1|Semaglutide 1 mg/], ['appeals', 'appeals.list', ['appeals'], /statement:|withdraw:|data-appeal=/],
+      ['claims', 'claims.list', ['claims'], /MORRISTOWN|RADIOLOGISTS|ORTHOPAEDIC|cl-/], ['pas', 'pa.list', ['pas'], /data-pa=|pa-5|pa-s1|OZEMPIC \(semaglutide\) 1 mg/], ['appeals', 'appeals.list', ['appeals'], /statement:|withdraw:|data-appeal=/],
       ['grants', 'grants.list', ['grants'], /data-grant-state/], ['plans', 'plan.get', ['amounts', 'plans', 'family'], /\$8,200\.00|data-coverage/]
     ]) for (const how of ['left out of a successful list', 'denied by Larkfield', 'new data and policy']) {
       const before = await ready();
@@ -1039,7 +1039,7 @@ async function pageChecks(t) {
       await release();
     }
     for (const [tool, kind, id, facts] of [
-      ['claims.list', 'appeal', 'ap-3', /Fernhollow|Physical therapy session|Line \d|data-target/], ['pa.list', 'appeal', stage.appeal['pa-s2'], /Semaglutide|Quarrowby|data-target/],
+      ['claims.list', 'appeal', 'ap-3', /THERAPY PLUS|Physical therapy session|Line \d|data-target/], ['pa.list', 'appeal', stage.appeal['pa-s2'], /OZEMPIC|SUMMIT MEDICAL|data-target/],
       ['appeals.list', 'claim', 'cl-14', /Under review|Filed [A-Z]/], ['appeals.list', 'pa', 'pa-s2', /Under review|Filed [A-Z]/]
     ]) for (const how of ['left out of a successful list', 'denied by Larkfield']) {
       await start();
@@ -1105,7 +1105,7 @@ async function pageChecks(t) {
     hidden = [L('claims.list'), L('claims.get'), L(tool)];
     letGo();
     await $('[role=alert][data-code=not_permitted]').waitFor({ timeout: 8000 }).catch(() => problems.push(where + ': a preview whose tool ended does not say so'));
-    await watch(/Fernhollow|Quarrowby|waiting for answers/);
+    await watch(/THERAPY PLUS|SUMMIT MEDICAL|waiting for answers/);
     reading.free();
     await t.settled();
     await page.unroute('**/api/call', early);
@@ -1840,9 +1840,9 @@ async function pageChecks(t) {
     }
     await $('[data-field=member-filter]').selectOption('');
     await t.idle();
-    await search('kestrel');
+    await search('orthopaedic');
     await t.idle();
-    problems.push(...await listCounts('search “kestrel”', '', 'kestrel'));
+    problems.push(...await listCounts('search “orthopaedic”', '', 'orthopaedic'));
     await search('');
     await t.idle();
     await revoke();
@@ -2026,12 +2026,12 @@ async function pageChecks(t) {
     await start();
     await nav('home');
     if (await $('.toolbar input[type=search]').isHidden()) say('Home has no search box');
-    for (const text of ['semaglutide', 'kestrel', 'riley', 'zzzz']) {
+    for (const text of ['semaglutide', 'orthopaedic', 'riley', 'zzzz']) {
       await search(text);
       await t.idle();
       await compare('“' + text + '”', text);
     }
-    for (const [text, member] of [['semaglutide', 'm-1'], ['kestrel', 'm-3'], ['hale', CASEY]]) {
+    for (const [text, member] of [['semaglutide', 'm-1'], ['orthopaedic', 'm-3'], ['hale', CASEY]]) {
       await search(text);
       await t.idle();
       await $('[data-field=member-filter]').selectOption(member);

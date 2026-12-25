@@ -573,12 +573,12 @@ function workflows(t) {
   ] };
 
   const w4 = { id: 'w4-appeals', title: 'W4 Appeals', summary: 'Statements on Riley’s appeal ap-3, its withdrawal and a refiling across a reload.', steps: [
-    { title: 'A Host refusal is a plain error', action: 'Menu → Appeals → the Fernhollow appeal → Add statement; the Host answers 403 “Invalid request token”', expected: 'A plain session error, no “Waiting for Larkfield”, nothing stored', focus: '[data-form="statement:ap-3"]',
+    { title: 'A Host refusal is a plain error', action: 'Menu → Appeals → the THERAPY PLUS appeal → Add statement; the Host answers 403 “Invalid request token”', expected: 'A plain session error, no “Waiting for Larkfield”, nothing stored', focus: '[data-form="statement:ap-3"]',
       run: async () => {
         await h.nav('Appeals');
         await h.pick('appeal', 'ap-3');
         const title = await h.text('[data-appeal=ap-3] h2');
-        check('The appeal’s heading names its target in words, not by ID', !ID_TEXT.test(title) && title.startsWith('Appeal on the Fernhollow Physical Therapy claim'));
+        check('The appeal’s heading names its target in words, not by ID', !ID_TEXT.test(title) && title.startsWith('Appeal on the THERAPY PLUS LLC claim'));
         const statements = (await h.find('appeals', 'appeal_id', 'ap-3')).statements.length;
         await h.form('statement:ap-3').locator('[data-field=statement]').fill('A statement the Host refuses.');
         await h.answer(p => p.name === L('appeals.add_statement'), 403, { error: 'Invalid request token' });
@@ -732,7 +732,7 @@ function workflows(t) {
         await h.flash('Appeal withdrawn');
         check('Withdrawing ap-3 commits it as withdrawn', (await h.find('appeals', 'appeal_id', 'ap-3')).status === 'withdrawn');
       } },
-    { title: 'Refile across a reload', action: 'Menu → Claims → Fernhollow claim → statement one → Preview → Infra approves → reload; statement two → Preview; statement one → Preview → Confirm', expected: 'The untracked approval listed; a changed statement waits; the same statement reuses its approval and files: the receipt, then the new appeal under review beside the withdrawn one on the claim', focus: '[data-appeals="claim:cl-14"]',
+    { title: 'Refile across a reload', action: 'Menu → Claims → the THERAPY PLUS claim → statement one → Preview → Infra approves → reload; statement two → Preview; statement one → Preview → Confirm', expected: 'The untracked approval listed; a changed statement waits; the same statement reuses its approval and files: the receipt, then the new appeal under review beside the withdrawn one on the claim', focus: '[data-appeals="claim:cl-14"]',
       run: async () => {
         const kc = 'file:claim:cl-14';
         await h.nav('Claims');
@@ -1526,7 +1526,7 @@ function restrictedRun(t) {
         await h.pick('claim', 'cl-13');
         check('Under the full policy the accident questions on cl-13 can be answered', await h.form('info:ir-11').locator('[data-field=answer]').count() === 3);
       } },
-    { title: 'A statement answered by a Host timeout', action: 'Menu → Appeals → the Fernhollow appeal → Add statement; the Host answers 400 “MCP request timed out” after the commit', expected: '“Waiting for Larkfield” with Retry', focus: '[aria-label="Waiting for Larkfield"]',
+    { title: 'A statement answered by a Host timeout', action: 'Menu → Appeals → the THERAPY PLUS appeal → Add statement; the Host answers 400 “MCP request timed out” after the commit', expected: '“Waiting for Larkfield” with Retry', focus: '[aria-label="Waiting for Larkfield"]',
       run: async () => {
         await h.nav('Appeals');
         await h.pick('appeal', 'ap-3');

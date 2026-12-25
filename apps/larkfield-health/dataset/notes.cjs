@@ -1,10 +1,11 @@
 'use strict';
 const { ms, localDate, addDays } = require('../src/time.cjs');
+const { lowerFirst } = require('../src/util.cjs');
 
 const TRIPS = [
   { from: '2025-07-12', to: '2025-07-20', people: ['m-1', 'm-2', 'm-3'], what: 'family summer trip' },
-  { from: '2025-12-27', to: '2026-01-03', people: ['m-1', 'm-2', 'm-3'], what: 'winter visit to family near Cindervale' },
-  { from: '2026-07-18', to: '2026-07-26', people: ['m-1', 'm-2', 'm-3'], what: 'family summer trip near Cindervale' },
+  { from: '2025-12-27', to: '2026-01-03', people: ['m-1', 'm-2', 'm-3'], what: 'winter visit to family near Morristown' },
+  { from: '2026-07-18', to: '2026-07-26', people: ['m-1', 'm-2', 'm-3'], what: 'family summer trip near Morristown' },
 ];
 const OFFICE_CLOSED = new Set([
   '2025-01-01', '2025-01-20', '2025-02-17', '2025-05-26', '2025-06-19', '2025-07-04', '2025-09-01', '2025-10-13', '2025-11-11', '2025-11-27', '2025-12-24', '2025-12-25',
@@ -22,13 +23,12 @@ const DATE = '((?:' + MONTHS.join('|') + ') \\d{1,2}, \\d{4})';
 const MONTH = '((?:' + MONTHS.join('|') + ') \\d{4})';
 const parsed = text => { const m = /^(\w+) (\d{1,2}), (\d{4})$/.exec(text); return m && MONTHS.includes(m[1]) ? m[3] + '-' + String(MONTHS.indexOf(m[1]) + 1).padStart(2, '0') + '-' + m[2].padStart(2, '0') : null; };
 const NAMES = { 'm-1': 'Jordan', 'm-2': 'Casey', 'm-3': 'Riley' };
-const lowerFirst = text => (/^[A-Z][A-Z-]/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
 
 const PA_REQUESTS = {
   'svc-physical-therapy': 'Notes from the initial evaluation',
   'svc-arthroscopy': 'The MRI report and the notes from the physical therapy so far',
   'svc-arthroscopy-first': 'The MRI report and the surgeon\'s notes',
-  'svc-semaglutide-1': 'Chart notes with the weight history and the treatments tried before',
+  'svc-semaglutide-1': 'Chart notes with the diagnosis of type 2 diabetes and the medicines tried before',
 };
 const APPEAL_REQUESTS = {
   out_of_network: service => 'The order from the doctor who requested the ' + lowerFirst(service),
@@ -37,8 +37,8 @@ const APPEAL_REQUESTS = {
 };
 const REPLIES = {
   out_of_network: (orderer, date, provider, variant = 0) => (variant ? orderer + '\'s order from the visit on ' + spoken(date) + ' gives three weeks for the scan, and ' + provider + ' had the only appointment inside that time.' : 'The order from ' + orderer + ', written at the visit on ' + spoken(date) + ', asks for the scan within three weeks; ' + provider + ' was the first place that could do it in time.'),
-  prior_auth_missing: (provider, from, to, until) => provider + ' moved the session of ' + spoken(from) + ' to ' + spoken(to) + '; the authorization ended on ' + spoken(until) + '.',
-  pa: (provider, date) => 'At the visit on ' + spoken(date) + ' the doctor at ' + provider + ' recorded the diet program and the two medicines I tried before.',
+  prior_auth_missing: (provider, from, to, until) => 'We asked ' + provider + ' to move the session of ' + spoken(from) + ' to ' + spoken(to) + '; the authorization ended on ' + spoken(until) + '.',
+  pa: (provider, date) => 'At the visit on ' + spoken(date) + ' the doctor at ' + provider + ' recorded my type 2 diabetes and the two medicines I tried before.',
 };
 const CAUSES = {
   home: 'it happened at home and was an accident',
@@ -49,12 +49,12 @@ const CAUSES = {
 const whatOf = lines => lines.map(l => 'the ' + lowerFirst(l.service) + ' on ' + spoken(l.date)).join(' and ');
 const several = (lines, one, many) => (lines.length > 1 ? many : one);
 const STATEMENTS = {
-  out_of_network: f => (f.variant ? 'At the visit on ' + spoken(f.ordered) + ' the doctor at ' + f.orderer + ' asked for the scan within three weeks; ' + f.provider + ' could do it soonest: ' + whatOf(f.lines) + '. We were not told it was out of network and ask you to cover it at the in-network level.' : f.orderer + ' ordered the scan at the visit on ' + spoken(f.ordered) + ', and ' + f.provider + ' had the first opening: ' + whatOf(f.lines) + '. Nobody told us it was out of network. Please cover it at the in-network level.'),
+  out_of_network: f => (f.variant ? 'At the visit on ' + spoken(f.ordered) + ' the doctor at ' + f.orderer + ' asked for the scan within three weeks; ' + f.provider + ' could do it soonest: ' + whatOf(f.lines) + '. We did not know it was out of network and ask you to cover it at the in-network level.' : f.orderer + ' ordered the scan at the visit on ' + spoken(f.ordered) + ', and ' + f.provider + ' had the first opening: ' + whatOf(f.lines) + '. We did not know it was out of network. Please cover it at the in-network level.'),
   emergency: f => NAMES[f.member] + ' was seen in the emergency department at ' + f.provider + ' while we were away from home: ' + whatOf(f.lines) + '. It was an emergency visit, so please cover it at the in-network level.',
   missing_accident: f => 'We missed the accident ' + several(f.lines, 'question', 'questions') + ' for ' + whatOf(f.lines) + ' at ' + f.provider + '; ' + CAUSES[f.cause] + '. Please process ' + several(f.lines, 'the line', 'these lines') + '.',
   missing_coverage: f => 'We missed the other-coverage ' + several(f.lines, 'question', 'questions') + ' for ' + whatOf(f.lines) + ' at ' + f.provider + '; ' + NAMES[f.member] + ' has no other coverage for ' + f.lines[0].date.slice(0, 4) + '. Please process ' + several(f.lines, 'the line', 'these lines') + '.',
-  prior_auth_missing: f => 'The therapy session on ' + spoken(f.date) + ' was moved from ' + spoken(f.from) + ' because the clinic rescheduled it; the authorization for the course still had sessions left. Please cover it as part of the approved course.',
-  pa_semaglutide: f => 'I have followed the diet program and tried two other medicines since ' + f.since + '. The doctor at ' + f.provider + ' recommends this treatment. Please approve it.',
+  prior_auth_missing: f => 'The therapy session on ' + spoken(f.date) + ' was moved from ' + spoken(f.from) + ' at our request; the authorization for the course still had sessions left. Please cover it as part of the approved course.',
+  pa_semaglutide: f => 'I have type 2 diabetes and have tried two other medicines since ' + f.since + '. The doctor at ' + f.provider + ' prescribed this one. Please approve it.',
   pa_arthroscopy: f => 'My knee locks and I cannot straighten it. The surgeon at ' + f.provider + ' saw me on ' + spoken(f.seen) + ' and wants to operate as soon as possible. Please approve the surgery urgently.',
 };
 const EXPEDITES = {
@@ -63,14 +63,14 @@ const EXPEDITES = {
 };
 const esc = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const SHAPES = {
-  out_of_network: new RegExp('^(.+) ordered the scan at the visit on ' + DATE + ', and (.+?) had the first opening: (.+)\\. Nobody told us it was out of network\\. Please cover it at the in-network level\\.$'),
-  out_of_network_soonest: new RegExp('^At the visit on ' + DATE + ' the doctor at (.+?) asked for the scan within three weeks; (.+?) could do it soonest: (.+)\\. We were not told it was out of network and ask you to cover it at the in-network level\\.$'),
-  prior_auth_missing: new RegExp('^The therapy session on ' + DATE + ' was moved from ' + DATE + ' because the clinic rescheduled it; the authorization for the course still had sessions left\\. Please cover it as part of the approved course\\.$'),
-  pa_semaglutide: new RegExp('^I have followed the diet program and tried two other medicines since ' + MONTH + '\\. The doctor at (.+) recommends this treatment\\. Please approve it\\.$'),
+  out_of_network: new RegExp('^(.+) ordered the scan at the visit on ' + DATE + ', and (.+?) had the first opening: (.+)\\. We did not know it was out of network\\. Please cover it at the in-network level\\.$'),
+  out_of_network_soonest: new RegExp('^At the visit on ' + DATE + ' the doctor at (.+?) asked for the scan within three weeks; (.+?) could do it soonest: (.+)\\. We did not know it was out of network and ask you to cover it at the in-network level\\.$'),
+  prior_auth_missing: new RegExp('^The therapy session on ' + DATE + ' was moved from ' + DATE + ' at our request; the authorization for the course still had sessions left\\. Please cover it as part of the approved course\\.$'),
+  pa_semaglutide: new RegExp('^I have type 2 diabetes and have tried two other medicines since ' + MONTH + '\\. The doctor at (.+) prescribed this one\\. Please approve it\\.$'),
   pa_arthroscopy: new RegExp('^My knee locks and I cannot straighten it\\. The surgeon at (.+) saw me on ' + DATE + ' and wants to operate as soon as possible\\. Please approve the surgery urgently\\.$'),
   reply_order: new RegExp('^The order from (.+), written at the visit on ' + DATE + ', asks for the scan within three weeks; (.+) was the first place that could do it in time\\.$'),
-  reply_schedule: new RegExp('^(.+) moved the session of ' + DATE + ' to ' + DATE + '; the authorization ended on ' + DATE + '\\.$'),
-  reply_chart: new RegExp('^At the visit on ' + DATE + ' the doctor at (.+) recorded the diet program and the two medicines I tried before\\.$'),
+  reply_schedule: new RegExp('^We asked (.+) to move the session of ' + DATE + ' to ' + DATE + '; the authorization ended on ' + DATE + '\\.$'),
+  reply_chart: new RegExp('^At the visit on ' + DATE + ' the doctor at (.+) recorded my type 2 diabetes and the two medicines I tried before\\.$'),
   expedite_surgery: new RegExp('^My knee locks and the surgeon at (.+) wants to operate within days; the surgeon saw me on ' + DATE + '\\.$'),
   expedite_therapy: new RegExp('^(\\w+)\'s season continues on ' + DATE + ' and the orthopedist wants therapy to start now\\.$'),
 };

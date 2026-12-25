@@ -11,57 +11,65 @@
   "kinds": [
     {
       "kind": "plan_terms",
+      "public_fields": [
+        "deductible.individual_cents",
+        "deductible.family_cents",
+        "oop_max.individual_cents",
+        "oop_max.family_cents",
+        "coinsurance_pct",
+        "copays.office",
+        "copays.specialist",
+        "copays.therapy"
+      ],
+      "identifying_fields": [],
       "path": "plan.years",
       "id_field": "record_id",
       "date_field": "year_starts",
-      "identifying_fields": [
-        "plan_id",
-        "plan_name",
-        "insurer",
-        "product_id",
-        "network_id",
-        "urls"
-      ],
       "public": true,
       "time_sensitive": false
     },
     {
       "kind": "provider",
+      "public_fields": [
+        "name",
+        "specialty",
+        "address.street",
+        "address.town",
+        "address.state"
+      ],
+      "identifying_fields": [
+        "official"
+      ],
       "path": "providers",
       "id_field": "provider_id",
       "date_field": null,
       "distribution_fields": [
         "specialty"
       ],
-      "identifying_fields": [
-        "name",
-        "official",
-        "phone",
-        "street",
-        "town",
-        "postal_code",
-        "registry_number",
-        "urls"
-      ],
       "public": true,
       "time_sensitive": false
     },
     {
       "kind": "drug_list",
+      "public_fields": [
+        "brand",
+        "tier",
+        "marks"
+      ],
+      "identifying_fields": [],
       "path": "drug_list",
       "id_field": "record_id",
       "date_field": null,
       "distribution_fields": [
         "tier"
       ],
-      "identifying_fields": [
-        "brand"
-      ],
       "public": true,
       "time_sensitive": false
     },
     {
       "kind": "service",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "services",
       "id_field": "service_id",
       "date_field": null,
@@ -69,14 +77,13 @@
         "description"
       ],
       "text_policy": "rewritten",
-      "identifying_fields": [
-        "plan_id"
-      ],
       "public": true,
       "time_sensitive": false
     },
     {
       "kind": "pa_list",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "plan.pa_services",
       "id_field": "record_id",
       "date_field": null,
@@ -85,6 +92,8 @@
     },
     {
       "kind": "member",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "members",
       "id_field": "member_id",
       "date_field": null,
@@ -97,6 +106,8 @@
     },
     {
       "kind": "coverage",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "coverage",
       "id_field": "record_id",
       "date_field": null,
@@ -105,6 +116,8 @@
     },
     {
       "kind": "accumulator",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "accumulators",
       "id_field": "record_id",
       "date_field": null,
@@ -113,6 +126,8 @@
     },
     {
       "kind": "claim",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "claims",
       "id_field": "claim_id",
       "date_field": "received_at",
@@ -121,6 +136,8 @@
     },
     {
       "kind": "information_request",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "info_requests",
       "id_field": "info_request_id",
       "date_field": "opened_at",
@@ -129,6 +146,8 @@
     },
     {
       "kind": "eob",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "eobs",
       "id_field": "eob_id",
       "date_field": "issued_at",
@@ -137,6 +156,8 @@
     },
     {
       "kind": "prior_authorization",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "pas",
       "id_field": "pa_id",
       "date_field": "submitted_at",
@@ -145,6 +166,8 @@
     },
     {
       "kind": "appeal",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "appeals",
       "id_field": "appeal_id",
       "date_field": "filed_at",
@@ -153,6 +176,8 @@
     },
     {
       "kind": "appeal_window",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "windows",
       "id_field": "record_id",
       "date_field": "notice_at",
@@ -161,6 +186,8 @@
     },
     {
       "kind": "grant",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "grants",
       "id_field": "grant_id",
       "date_field": "created_at",
@@ -169,6 +196,8 @@
     },
     {
       "kind": "notice",
+      "public_fields": [],
+      "identifying_fields": [],
       "path": "notices",
       "id_field": "notice_id",
       "date_field": "at",
@@ -176,7 +205,7 @@
       "reason": "A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected."
     }
   ],
-  "selection": "Plan terms: the one EPO of the reference product's insurer in the household's state that is offered in 2025, 2026 and 2027 with flat copays for primary care, specialist and therapy visits in each year; its first network tier, unchanged. Providers: for each of the App's six, the first entry of its specialty (for the second hospital the second entry) in the plan's state and the towns queried, among the entries last updated before 2025-01-01, sorted by the SHA-256 of a fixed salt and the registry number. Drug list: the one entry of the App's prior-authorization drug. Prior-authorization rules: the App's three services, each looked up in the published lists. Services: the App's own fourteen, written for this package. Both seeds hold the same public records. The counts at each step are in dataset/COVERAGE.md.",
+  "selection": "Plan terms: the one EPO of the reference product's insurer in the household's state that is offered in 2025, 2026 and 2027 with flat copays for primary care, specialist and therapy visits in each year; its first network tier, unchanged. Providers: six entries of the registry, each copied as printed, by the rule written in dataset/COVERAGE.md: active organisations last updated from 2015 to 2024 whose primary taxonomy is the one of a kind the App needs, without those whose name holds the last name of their registered official or a doctor's title, and those whose name states another kind; the five kinds from the one town queried that has them all with the most entries, the second hospital from another town; within a kind the first by the SHA-256 of a fixed salt and the registry number. Drug list: the one entry of the App's prior-authorization drug, OZEMPIC. Prior-authorization rules: the App's three services, each looked up in the published lists. Services: the App's own fourteen, written for this package. Both seeds hold the same public records. The counts at each step are in dataset/COVERAGE.md.",
   "product_counts": [
     {
       "kind": "plan_terms",
@@ -196,7 +225,7 @@
     "myuhc.com"
   ],
   "pictures": {
-    "policy": "No record holds a picture. The pictures in evidence/data/examples show drawn records beside their source, masked; they are evidence, not data.",
+    "policy": "No record holds a picture. The pictures in evidence/data/examples show drawn records beside their saved source, with the business facts visible and a registry entry's official and mailing address covered; they are evidence, not data.",
     "licence": null
   },
   "note": "Written by evidence/tools/real-data.cjs. The two files in evidence/data/seeds hold the delivered seeds with every record kind as a list; evidence/data/record-kinds.md says what differs. Sources are declared in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by collect_stats.py on the contributor's machine.",
@@ -362,24 +391,11 @@
     }
   },
   "leak_scan": {
-    "run_at": "2026-12-13",
-    "terms": 7233,
+    "run_at": "2026-12-25",
+    "terms": 369,
     "hits": 0,
     "covers": [
-      "brand",
-      "insurer",
-      "name",
-      "network_id",
-      "official",
-      "phone",
-      "plan_id",
-      "plan_name",
-      "postal_code",
-      "product_id",
-      "registry_number",
-      "street",
-      "town",
-      "urls"
+      "official"
     ]
   }
 }

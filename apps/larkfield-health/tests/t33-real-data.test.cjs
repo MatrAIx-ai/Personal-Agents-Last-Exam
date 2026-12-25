@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const tool = require('../evidence/tools/real-data.cjs');
+const { PROVIDERS } = require('../dataset/real.cjs');
 const { contact, coded, NPI } = require('../dev/check-fixture.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -25,7 +26,7 @@ test('Real data each view file turns back into its delivered seed, value by valu
     const view = read(source.view), seed = read(source.from);
     assert.deepEqual(tool.seedOf(view), seed, source.view);
     assert.deepEqual([view.derived_from, view.derived_sha256], [source.from, crypto.createHash('sha256').update(fs.readFileSync(path.join(root, source.from))).digest('hex')]);
-    for (const change of [v => { v.plan.years[0].copays.therapy++; }, v => { v.drug_list[0].tier = 2; }, v => { v.notices.pop(); }, v => { v.providers[0].specialty = 'Pediatrics'; }, v => { v.windows[0].extra = 1; }]) {
+    for (const change of [v => { v.plan.years[0].copays.therapy++; }, v => { v.drug_list[0].tier = 2; }, v => { v.notices.pop(); }, v => { v.providers[0].specialty = 'Pediatrics'; }, v => { v.providers[0].name = 'SUMMIT MEDICAL GROUP'; }, v => { v.drug_list[0].brand = 'RYBELSUS'; }, v => { v.windows[0].extra = 1; }]) {
       const broken = structuredClone(view);
       change(broken);
       assert.notDeepEqual(tool.seedOf(broken), seed);
@@ -54,11 +55,22 @@ test('Real data every record of both seeds has one label, no label is left over,
   }
 });
 
+test('Real data every kind lists its public and its identifying fields: the published ones by their exact path, and of the registry only the official as identifying', () => {
+  const published = {
+    plan_terms: ['deductible.individual_cents', 'deductible.family_cents', 'oop_max.individual_cents', 'oop_max.family_cents', 'coinsurance_pct', 'copays.office', 'copays.specialist', 'copays.therapy'],
+    provider: ['name', 'specialty', 'address.street', 'address.town', 'address.state'], drug_list: ['brand', 'tier', 'marks'],
+  };
+  assert.deepEqual(manifest.kinds.map(k => [k.kind, k.public_fields, k.identifying_fields]), Object.keys(tool.SHAPE).map(k => [k, published[k] || [], k === 'provider' ? ['official'] : []]));
+  for (const k of manifest.kinds) for (const s of built.seeds) for (const row of tool.dig(s.view, tool.SHAPE[k.kind].path)) for (const field of k.public_fields) assert.notEqual(tool.dig(row, field), undefined, k.kind + ' ' + field);
+  for (const [id, p] of Object.entries(PROVIDERS)) assert.deepEqual([labels[id].page_sha256, labels[id].kept, labels[id].fields], [p.page.sha256, published.provider, ['kind', 'in_network']], id + ' names the registry answer that holds its entry, what is the entry\'s and what is not');
+});
+
 test('Real data a record that is no longer the published one loses its label', () => {
   const after = change => { const seeds = structuredClone(built.seeds); seeds.forEach(s => { change(s.seed); s.view = tool.viewOf(s.seed, s.source); }); return id => tool.labelsOf(seeds, cov).get(id).label; };
   assert.equal(after(() => {})('plan-2026'), 'real');
   assert.equal(after(s => { s.plan.years['2026'].deductible.individual_cents++; })('plan-2026'), 'synthetic');
-  assert.equal(after(s => { s.providers[0].specialty = 'Pediatrics'; })('pv-1'), 'synthetic');
+  for (const change of [p => { p.specialty = 'Pediatrics'; }, p => { p.name = 'SUMMIT MEDICAL GROUP'; }, p => { p.address.street = '1208 MERCHANTS DRIVE'; }, p => { p.address.town = 'MARYVILLE'; }]) assert.equal(after(s => change(s.providers[0]))('pv-1'), 'synthetic');
+  assert.equal(after(s => { s.services.find(x => x.drug_list).description = 'Semaglutide 1 mg weekly pen, four-week supply'; })('drug-list-svc-semaglutide-1'), 'synthetic');
   assert.equal(after(s => { s.services.find(x => x.drug_list).drug_list.tier = 2; })('drug-list-svc-semaglutide-1'), 'synthetic');
   assert.equal(after(s => { s.services.find(x => x.drug_list).drug_list.marks = ['QL']; })('pa-rule-svc-semaglutide-1'), 'synthetic');
   assert.equal(after(s => { s.plan.pa_services.push('svc-knee-mri'); })('pa-rule-svc-knee-mri'), 'synthetic');
@@ -79,7 +91,8 @@ test('Real data the stored report passes, counts these labels and has a picture 
   assert.match(md, /## Evidence checks\n\nPASS\s*$/);
   assert.ok(page.startsWith('<!') && Object.keys(tool.SHAPE).every(k => page.includes(k)));
   assert.equal(manifest.leak_scan.hits, 0);
-  assert.ok(manifest.leak_scan.terms > 7000, 'the scan searched the collected names, numbers and addresses');
+  assert.deepEqual(manifest.leak_scan.covers, ['official']);
+  assert.ok(manifest.leak_scan.terms > 300, 'the scan searched the names of the registry entries\' officials');
 });
 
 test('Real data no file of the report carries a telephone number, a postal code, a plan number, a registry number or a local path', () => {

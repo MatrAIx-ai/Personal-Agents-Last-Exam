@@ -22,9 +22,9 @@ function household() {
       { member_id: 'm-2', name: 'Casey Hale', relation: 'spouse', birth_date: '1986-09-02', is_minor: false, guardian_ids: [], enrolled_years: [...YEARS] },
       { member_id: 'm-3', name: 'Riley Hale', relation: 'child', birth_date: '2015-05-20', is_minor: true, guardian_ids: ['m-1', 'm-2'], enrolled_years: [...YEARS] }],
     providers: [
-      { provider_id: 'pv-1', name: 'Quarrowby Family Medicine', kind: 'prescriber', in_network: true }, { provider_id: 'pv-2', name: 'Kestrel Valley Orthopedics', kind: 'imaging', in_network: true },
-      { provider_id: 'pv-3', name: 'Fernhollow Physical Therapy', kind: 'therapy', in_network: true }, { provider_id: 'pv-4', name: 'Wrenmoor Community Hospital', kind: 'hospital', in_network: true },
-      { provider_id: 'pv-5', name: 'Quillmont Imaging Center', kind: 'imaging', in_network: false }, { provider_id: 'pv-6', name: 'Cindervale Medical Center', kind: 'hospital', in_network: false }],
+      { provider_id: 'pv-1', name: 'SUMMIT MEDICAL GROUP, PLLC', kind: 'prescriber', in_network: true }, { provider_id: 'pv-2', name: 'TENNESSEE ORTHOPAEDIC ALLIANCE PA', kind: 'imaging', in_network: true },
+      { provider_id: 'pv-3', name: 'THERAPY PLUS LLC', kind: 'therapy', in_network: true }, { provider_id: 'pv-4', name: 'FORT SANDERS REGIONAL MEDICAL CENTER', kind: 'hospital', in_network: true },
+      { provider_id: 'pv-5', name: 'ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC', kind: 'imaging', in_network: false }, { provider_id: 'pv-6', name: 'MORRISTOWN HAMBLEN HOSPITAL ASSOCIATION', kind: 'hospital', in_network: false }],
     services: [
       { service_id: 'svc-office-visit', description: 'Primary care office visit', category: 'office', fee_cents: 18000 }, { service_id: 'svc-specialist-visit', description: 'Specialist office visit', category: 'specialist', fee_cents: 30000 },
       { service_id: 'svc-knee-mri', description: 'MRI of the knee', category: 'imaging', fee_cents: 150000 }, { service_id: 'svc-physical-therapy', description: 'Physical therapy session', category: 'therapy', fee_cents: 15000 },

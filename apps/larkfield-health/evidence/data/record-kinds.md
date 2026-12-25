@@ -1,6 +1,6 @@
 # Record kinds: Larkfield Health Plan, mirroring the UnitedHealthcare member app
 
-Collected: 2026-12-12. Seeds: `fixtures/minimal.json` (the task fixture, which the pages, the layout pairs and the workflow pictures show, clock 2026-11-18T12:00:00-05:00) and `dataset/full.json` (the delivery dataset, the whole window; a Task loads a selection of it, clock 2027-01-01T00:00:00-05:00). Window: 2025-01-01 to 2026-12-31. Counting time zone: America/New_York.
+Collected: 2026-12-12. Seeds: `fixtures/minimal.json` (the default seed, which the pages, the layout pairs and the workflow pictures show, clock 2026-11-18T12:00:00-05:00) and `dataset/full.json` (the delivery dataset, the whole window; a Task loads a selection of it, clock 2027-01-01T00:00:00-05:00). Window: 2025-01-01 to 2026-12-31. Counting time zone: America/New_York.
 
 This page, `real-data.json`, `labels.json` and the two files in `seeds/` are written by `evidence/tools/real-data.cjs` from the delivered seeds and `dataset/COVERAGE.json`. The result of the check is in [real-data-report.html](real-data-report.html) and [real-data-report.md](real-data-report.md). The coverage of the window, the source files with their addresses and hashes, and the share by month are in [dataset/COVERAGE.md](../../dataset/COVERAGE.md).
 
@@ -9,7 +9,7 @@ This page, `real-data.json`, `labels.json` and the two files in `seeds/` are wri
 | plan_terms | yes | no | `cms-exchange-puf`, https://www.cms.gov/marketplace/resources/data/public-use-files; `insurer-benefit-summaries`, https://www.uhc.com/ifp/ | 42 | 3 in each seed | 6 / 0 / 0 / 0 |  |
 | provider | yes | no | `provider-registry`, https://npiregistry.cms.hhs.gov/ | 679 | 6 in each seed | 0 / 12 / 0 / 0 |  |
 | drug_list | yes | no | `insurer-drug-list`, https://www.uhc.com/member-resources/pharmacy-benefits/prescription-drug-lists/individual-exchange | 2,045 | 1 in each seed | 2 / 0 / 0 / 0 |  |
-| service | yes | no | `cms-exchange-puf`, https://www.cms.gov/marketplace/resources/data/public-use-files | 203 | 14 in each seed | 0 / 0 / 0 / 28 | Plain descriptions and invented fees; no fee has a public source. Negotiated rates are published only in bulk files keyed by billing codes and provider numbers, which the package may not hold, and no published price ties a fee to this fictional plan and these providers. |
+| service | yes | no | `cms-exchange-puf`, https://www.cms.gov/marketplace/resources/data/public-use-files | 203 | 14 in each seed | 0 / 0 / 0 / 28 | Plain descriptions and invented fees. Published rates exist for real contracts, such as Medicare's fee schedules, a hospital's price file or an insurer's negotiated-rate files. Larkfield's contracts are invented, so its fees are too, as the review of December 12, 2026 accepts. In svc-semaglutide-1 the brand is the drug list's; the 1 mg pen and the four-week supply are the App's own detail. |
 | pa_list | yes | no | `insurer-prior-authorization-list`, https://www.uhcprovider.com/content/dam/provider/docs/public/prior-auth/exchanges/UHC-Exchange-Plans-Advance-Notification-PA-Eff-12-1-26.pdf; `insurer-drug-list`, https://www.uhc.com/member-resources/pharmacy-benefits/prescription-drug-lists/individual-exchange | 55 | 3 in each seed | 2 / 2 / 0 / 2 | Therapy: The insurer's requirements in force from December 1, 2026 were searched from the first page to the last: none of their categories and entries is physical, occupational or other outpatient therapy, so no source supports this rule. The App keeps it because the approved proposal's example event requests a prior authorization for therapy. |
 | member | no | no |  |  | 3 in each seed | 0 / 0 / 0 / 6 | A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected. |
 | coverage | no | no |  |  | 9 in each seed | 0 / 0 / 0 / 18 | A member's own record: protected health information that a plan shows only in a signed-in member account, so none can be collected. |
@@ -32,13 +32,13 @@ Both seeds hold the same plan, providers, services, drug-list entry and rules, s
 | `plan-2025` | real | Deductible, out-of-pocket maximum, coinsurance and copays of 2025 | None in the record. The plan's name in the App is invented. |
 | `plan-2026` | real | Deductible, out-of-pocket maximum, coinsurance and copays of 2026 | None in the record. The plan's name in the App is invented. |
 | `plan-2027` | real | Deductible, out-of-pocket maximum, coinsurance and copays of 2027 | None in the record. The plan's name in the App is invented. |
-| `pv-1` | mixed | Specialty and state | Name, street and town invented; `kind` mapped by the App; `in_network` synthetic |
-| `pv-2` | mixed | Specialty and state | Name, street and town invented; `kind` mapped by the App; `in_network` synthetic |
-| `pv-3` | mixed | Specialty and state | Name, street and town invented; `kind` mapped by the App; `in_network` synthetic |
-| `pv-4` | mixed | Specialty and state | Name, street and town invented; `kind` mapped by the App; `in_network` synthetic |
-| `pv-5` | mixed | Specialty and state | Name, street and town invented; `kind` mapped by the App; `in_network` synthetic |
-| `pv-6` | mixed | Specialty and state | Name, street and town invented; `kind` mapped by the App; `in_network` synthetic |
-| `drug-list-svc-semaglutide-1` | real | Tier and marks | None in the record. The App names the ingredient; the 1 mg pen is the App's own detail. |
+| `pv-1` | mixed | Name, specialty, street, town and state | `kind` mapped by the App; `in_network` invented |
+| `pv-2` | mixed | Name, specialty, street, town and state | `kind` mapped by the App; `in_network` invented |
+| `pv-3` | mixed | Name, specialty, street, town and state | `kind` mapped by the App; `in_network` invented |
+| `pv-4` | mixed | Name, specialty, street, town and state | `kind` mapped by the App; `in_network` invented |
+| `pv-5` | mixed | Name, specialty, street, town and state | `kind` mapped by the App; `in_network` invented |
+| `pv-6` | mixed | Name, specialty, street, town and state | `kind` mapped by the App; `in_network` invented |
+| `drug-list-svc-semaglutide-1` | real | Brand, tier and marks | None in the record. The App adds the ingredient in brackets; the 1 mg pen and the four-week supply are its own detail. |
 | `pa-rule-svc-physical-therapy` | synthetic | Nothing | The rule: no published list names outpatient therapy |
 | `pa-rule-svc-arthroscopy` | mixed | That the service needs prior authorization | The age condition: 18 and older for most procedures of the entry, all those of the knee among them; the App's rule looks at no age |
 | `pa-rule-svc-semaglutide-1` | real | That the service needs prior authorization | None in the record |
@@ -57,7 +57,7 @@ Both seeds hold the same plan, providers, services, drug-list entry and rules, s
 | service | 2025-01 to 2026-12: 14 synthetic |
 | pa_list | 2025-01 to 2025-12: 2 filled, 1 synthetic; 2026-01 to 2026-11: 1 real, 1 filled, 1 synthetic; 2026-12: 1 real, 1 mixed, 1 synthetic |
 
-- `page_sha256` is the hash of the collected file. For the providers it is the one hash over all 30 registry answers that the coverage report also gives, because the hash of a single answer can be found again by repeating the query for each town and would lead to the town. A map from each of the six providers to its registry entry, the answer it came from and the entry's date of last update is kept on the contributor's machine and can be given to a reviewer.
+- `page_sha256` is the hash of the collected file; for a provider, of the registry answer that holds its entry. Each entry can be looked up in the registry by its name, street and town.
 
 ## Local collection
 
@@ -79,13 +79,13 @@ What counts as one record:
 
 The month is the record's own start (a plan year), otherwise the month of collection. These files are 40 of the 44 in the coverage report; the other 4 are the updates of the drug list, which were read to see that none names the App's drug. The raw files stay on the contributor's machine.
 
-How the seeds' records were chosen from the local collection: Plan terms: the one EPO of the reference product's insurer in the household's state that is offered in 2025, 2026 and 2027 with flat copays for primary care, specialist and therapy visits in each year; its first network tier, unchanged. Providers: for each of the App's six, the first entry of its specialty (for the second hospital the second entry) in the plan's state and the towns queried, among the entries last updated before 2025-01-01, sorted by the SHA-256 of a fixed salt and the registry number. Drug list: the one entry of the App's prior-authorization drug. Prior-authorization rules: the App's three services, each looked up in the published lists. Services: the App's own fourteen, written for this package. Both seeds hold the same public records. The counts at each step are in dataset/COVERAGE.md.
+How the seeds' records were chosen from the local collection: Plan terms: the one EPO of the reference product's insurer in the household's state that is offered in 2025, 2026 and 2027 with flat copays for primary care, specialist and therapy visits in each year; its first network tier, unchanged. Providers: six entries of the registry, each copied as printed, by the rule written in dataset/COVERAGE.md: active organisations last updated from 2015 to 2024 whose primary taxonomy is the one of a kind the App needs, without those whose name holds the last name of their registered official or a doctor's title, and those whose name states another kind; the five kinds from the one town queried that has them all with the most entries, the second hospital from another town; within a kind the first by the SHA-256 of a fixed salt and the registry number. Drug list: the one entry of the App's prior-authorization drug, OZEMPIC. Prior-authorization rules: the App's three services, each looked up in the published lists. Services: the App's own fourteen, written for this package. Both seeds hold the same public records. The counts at each step are in dataset/COVERAGE.md.
 
 The product's own count: 40 plans in the CMS files for the same question (Plan Attributes files of 2025, 2026 and 2027: the insurer's medical plans for individuals in the household's state, standard on-Exchange variant; 2026-12-12), all of them collected. The registry gives at most 200 results for a query, and one of the 30 queries reached that limit, so it states no total for the providers. The two lists of the insurer state no number of entries.
 
 ## Advisory notes and exceptions
 
-- service, 0% real or mixed: descriptions and fees are synthetic, as the maintainer accepted for services without a public source. Plain descriptions and invented fees; no fee has a public source. Negotiated rates are published only in bulk files keyed by billing codes and provider numbers, which the package may not hold, and no published price ties a fee to this fictional plan and these providers. The kind stays marked public, so the share in the report's heading counts these records against the dataset.
+- service, 0% real or mixed: descriptions and fees are synthetic. Plain descriptions and invented fees. Published rates exist for real contracts, such as Medicare's fee schedules, a hospital's price file or an insurer's negotiated-rate files. Larkfield's contracts are invented, so its fees are too, as the review of December 12, 2026 accepts. In svc-semaglutide-1 the brand is the drug list's; the 1 mg pen and the four-week supply are the App's own detail. The kind stays marked public, so the share in the report's heading counts these records against the dataset.
 - pa_list, 67% real or mixed: three rules, of which one has no source. The approved proposal names the therapy authorization in an example event, so the rule stays, labelled synthetic.
 - provider.specialty, 36% away from the local collection: the six providers are one per role the household needs and a second hospital, not a sample of the directory.
 - drug_list.tier, 83% away from the local collection: the App lists one drug, the one that needs prior authorization.
@@ -93,10 +93,10 @@ The product's own count: 40 plans in the CMS files for the same question (Plan A
 
 ## Drawn examples
 
-The check draws up to three records from the hash of `labels.json`. Both seeds hold the same public records, so one record can be drawn twice and then has one picture. Each picture shows the saved original beside the stored record; names, numbers and codes are covered.
+The check draws up to three records from the hash of `labels.json`. Both seeds hold the same public records, so one record can be drawn twice and then has one picture. Each picture shows the saved original beside the stored record. The business facts stay visible. Covered are the official and the mailing address of a registry entry, and the procedure codes of the insurer's requirements, a licensed code set that the App does not use.
 
-- [`drug-list-svc-semaglutide-1`](examples/drug-list-svc-semaglutide-1.png), real, from `insurer-drug-list`. `contribution/dataset.json` says that no page picture of this source is copied: that is how the dataset uses it, which copies facts only and holds no picture. This report shows one masked crop of the page, the table heading and one row, as evidence.
-- [`plan-2027`](examples/plan-2027.png), real, from `cms-exchange-puf`.
+- [`pa-rule-svc-arthroscopy`](examples/pa-rule-svc-arthroscopy.png), mixed, from `insurer-prior-authorization-list`. `contribution/dataset.json` says that no page picture of this source is copied: that is how the dataset uses it, which copies facts only and holds no picture. This report shows one crop of the page, the table heading and one row, as evidence.
+- [`pv-3`](examples/pv-3.png), mixed, from `provider-registry`.
 - [`pv-5`](examples/pv-5.png), mixed, from `provider-registry`.
 
 ## Why the check reads the files in `seeds/`

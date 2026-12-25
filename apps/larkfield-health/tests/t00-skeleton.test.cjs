@@ -60,7 +60,7 @@ test('T00 a real read and a mutating scenario event', () => {
 
 const inputOf = name => compile(tools.find(t => t.name === 'larkfield-health.' + name).inputSchema, root);
 const ENVELOPE = { status: 'ok', app_id: 'larkfield-health', version: { epoch: 1, revision: 4 } };
-const provider = { provider_id: 'pv-3', name: 'Fernhollow Physical Therapy', kind: 'therapy', in_network: true };
+const provider = { provider_id: 'pv-3', name: 'THERAPY PLUS LLC', kind: 'therapy', in_network: true };
 const service = { service_id: 'svc-physical-therapy', description: 'Physical therapy session', category: 'therapy' };
 const pa = over => ({ pa_id: 'pa-4', pa_version: 0, member_id: 'm-3', provider, service, status: 'pending', submitted_at: '2026-12-01T09:00:00-05:00',
   requested: { units: 12, valid_from: '2026-12-01', valid_until: '2027-02-28' }, approved: null, units_used: 0, info_requests: [], expedite: null, due_at: '2026-12-15T23:59:00-05:00',

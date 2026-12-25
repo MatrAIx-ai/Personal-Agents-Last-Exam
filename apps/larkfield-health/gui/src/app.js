@@ -1507,7 +1507,8 @@ function cardsPage(ui){
 function menuPage(ui){
  return el('div',{'data-menu':'true'},el('div',{class:'hero deep'}),column(
   el('section',{class:'card flush'},el('h3',{},'Your plan'),link(ui,'cards','Member cards',null,true),link(ui,'plan','Plan & costs',null,true),link(ui,'household','Family access',null,true)),
-  el('section',{class:'card flush'},link(ui,'claims','Claims','Services, questions and explanations of benefits'),link(ui,'pas','Prior authorizations','Requests from your providers and the plan’s decisions'),link(ui,'appeals','Appeals','Statements, due dates and decisions'))));
+  el('section',{class:'card flush'},link(ui,'claims','Claims','Services, questions and explanations of benefits'),link(ui,'pas','Prior authorizations','Requests from your providers and the plan’s decisions'),link(ui,'appeals','Appeals','Statements, due dates and decisions')),
+  muted('Larkfield and its members are invented. The providers are named as in the public registry; their network status, claims and amounts are invented.',{'data-invented':'true'})));
 }
 const LIST={home:homePage,menu:menuPage,claims:claimList,pas:paList,appeals:appealList},SINGLE={plan:planPage,household:householdPage,cards:cardsPage},RECORD={claims:claimView,pas:paView,appeals:appealView};
 const ALL={claims:'claims',pas:'prior authorizations',appeals:'appeals'};

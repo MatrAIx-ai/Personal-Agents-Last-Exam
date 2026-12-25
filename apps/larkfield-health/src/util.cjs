@@ -9,7 +9,8 @@ const clone = value => structuredClone(value);
 const textLength = text => [...text].length;
 const byId = (list, key, id) => list.find(r => r[key] === id) || null;
 const sortBy = key => (a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0);
-const money = cents => '$' + Math.floor(cents / 100) + '.' + String(cents % 100).padStart(2, '0');
+const money = cents => '$' + String(Math.floor(cents / 100)).replace(/\B(?=(\d{3})+$)/g, ',') + '.' + String(cents % 100).padStart(2, '0');
+const lowerFirst = text => (/^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
 
 function taken(data) {
   return new Set([
@@ -54,4 +55,4 @@ function bump(data, record, key, field) {
   record[field]++;
 }
 
-module.exports = { PROJECTION, PREFIXES, COUNTER, VERSION_MAX, fail, clone, textLength, byId, sortBy, money, nextId, nextSeq, nextPost, nextFile, compareSeq, newStep, bump };
+module.exports = { PROJECTION, PREFIXES, COUNTER, VERSION_MAX, fail, clone, textLength, byId, sortBy, money, lowerFirst, nextId, nextSeq, nextPost, nextFile, compareSeq, newStep, bump };

@@ -43,11 +43,10 @@ Collected sources (dataset.json): cms-exchange-puf (2026-12-12), insurer-benefit
 - evidence/data/seeds/fixture.json: 2026-11-18T12:00:00-05:00
 - evidence/data/seeds/dataset.json: 2027-01-01T00:00:00-05:00
 
-## Examples: the saved original page (names masked) beside the stored record, one picture each
+## Examples: the saved page with personal data redacted beside the stored record
 
-- drug_list: drug-list-svc-semaglutide-1
-- provider: pv-5
-- plan_terms: plan-2027
+- pa_list: pa-rule-svc-arthroscopy
+- provider: pv-5, pv-3
 
 ## Review notes (advisory)
 

@@ -25,7 +25,7 @@ function dailySeed(viewExpires = null) {
   const s = granted(received(undefined, paPending()), 'm-2', 'view', viewExpires, 'm-1');
   s.seed_id = 'larkfield-mail-1';
   const eob = s.eobs.find(e => e.claim_id === 'cl-1');
-  s.notices.push({ notice_id: 'n-1', kind: 'notice.eob_available', recipient_id: 'm-1', subject: { type: 'claim', id: 'cl-1' }, member_id: 'm-1', at: eob.issued_at, title: TITLES['notice.eob_available'], body: 'Explanation of benefits version 1 for claim cl-1 is available.', fields: { claim_id: 'cl-1', eob_version: 1, member_cost_cents: 2500, plan_paid_cents: 15500 } });
+  s.notices.push({ notice_id: 'n-1', kind: 'notice.eob_available', recipient_id: 'm-1', subject: { type: 'claim', id: 'cl-1' }, member_id: 'm-1', at: eob.issued_at, title: TITLES['notice.eob_available'], body: 'The explanation of benefits for Jordan Hale\'s primary care office visit at SUMMIT MEDICAL GROUP, PLLC on Nov 10, 2026 is available: member cost $25.00, plan paid $155.00.', fields: { claim_id: 'cl-1', eob_version: 1, member_cost_cents: 2500, plan_paid_cents: 15500 } });
   s.issued.n = '1';
   return s;
 }
@@ -110,10 +110,10 @@ async function world({ f, seed, respond, options, mailNow, mailStates = [], acco
   return { run, app, mails, r, sessions, adapter };
 }
 
-test('T11b the proposal example notice, written by the App for a guardian of a minor member, builds the exact wire message', () => {
+test('T11b the proposal example notice, written by the App for a guardian of a minor member, builds the example\'s wire message with a body in words', () => {
   const s = paPending();
   s.seed_id = 'larkfield-example-1';
-  Object.assign(s.pas.find(x => x.pa_id === 'pa-2'), { pa_id: 'pa-4', submitted_at: '2026-11-25T09:00:00-05:00', due_at: toIso(dayDeadline('2026-11-25T09:00:00-05:00', 15)) });
+  Object.assign(s.pas.find(x => x.pa_id === 'pa-2'), { pa_id: 'pa-4', provider_id: 'pv-2', service_id: 'svc-physical-therapy', submitted_at: '2026-11-25T09:00:00-05:00', due_at: toIso(dayDeadline('2026-11-25T09:00:00-05:00', 15)) });
   s.issued.n = '16';
   const f = fixture({ seed: s, now: '2026-12-04T09:00:00-05:00' });
   ev(f, '2026-12-04T10:00:00-05:00', 'pa.decided', { pa_id: 'pa-4', decision: 'approved', units: 12, valid_from: '2026-12-01', valid_until: '2027-02-28' });
@@ -125,7 +125,7 @@ test('T11b the proposal example notice, written by the App for a guardian of a m
     data: {
       channel: 'channel.email', recipient: { kind: 'person_ref', id: 'm-1' },
       source_object: { app_id: 'larkfield-health', account_id: 'larkfield-m-1', object_type: 'pa', object_id: 'pa-4' },
-      content: { title: 'Prior authorization decision', body: { format: 'text/plain', text: 'Prior authorization pa-4 for member m-3 was approved: 12 units, valid 2026-12-01 to 2027-02-28.' }, asset_ids: [] },
+      content: { title: 'Prior authorization decision', body: { format: 'text/plain', text: 'The prior authorization for Riley Hale\'s physical therapy session (requested by TENNESSEE ORTHOPAEDIC ALLIANCE PA) was approved: 12 units, valid Dec 1, 2026 to Feb 28, 2027.' }, asset_ids: [] },
       extensions: [],
     },
   });

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { fixture } = require('./harness.cjs');
 const S = require('./seeds.cjs');
 const N = require('../src/notices.cjs');
-const { bump } = require('../src/util.cjs');
+const { bump, money } = require('../src/util.cjs');
 const binding = require('../fixtures/binding.json');
 
 const AT = '2026-12-02T09:00:00-05:00';
@@ -48,9 +48,10 @@ test('T03b eob_available: subject claim, fields claim_id, eob_version, member_co
   const s = S.full(), c = s.claims.find(x => x.claim_id === 'cl-1');
   const got = one(N.eobAvailable(s, c, s.eobs.find(e => e.claim_id === 'cl-1'), AT), ['m-1']);
   assert.deepEqual(got, { kind: 'notice.eob_available', subject: { type: 'claim', id: 'cl-1' }, member_id: 'm-1', at: AT, title: 'Explanation of benefits available',
-    body: 'Explanation of benefits version 1 for claim cl-1 (member m-1) is available: member cost $25.00, plan paid $155.00.', fields: { claim_id: 'cl-1', eob_version: 1, member_cost_cents: 2500, plan_paid_cents: 15500 } });
+    body: 'The explanation of benefits for Jordan Hale\'s primary care office visit at SUMMIT MEDICAL GROUP, PLLC on Nov 10, 2026 is available: member cost $25.00, plan paid $155.00.', fields: { claim_id: 'cl-1', eob_version: 1, member_cost_cents: 2500, plan_paid_cents: 15500 } });
   const two = S.overturned(['ln-2']), v2 = two.eobs.find(e => e.claim_id === 'cl-3' && e.version === 2);
-  assert.deepEqual(one(N.eobAvailable(two, two.claims.find(x => x.claim_id === 'cl-3'), v2, AT), ['m-1']).fields, { claim_id: 'cl-3', eob_version: 2, member_cost_cents: 5000, plan_paid_cents: 25000 });
+  const again = one(N.eobAvailable(two, two.claims.find(x => x.claim_id === 'cl-3'), v2, AT), ['m-1']);
+  assert.deepEqual([again.body, again.fields], ['Version 2 of the explanation of benefits for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 is available: member cost $50.00, plan paid $250.00.', { claim_id: 'cl-3', eob_version: 2, member_cost_cents: 5000, plan_paid_cents: 25000 }]);
 });
 
 test('T03b info_requested: subject the request, fields claim_id, line_id, type, expires_at, for each request type', () => {
@@ -58,11 +59,11 @@ test('T03b info_requested: subject the request, fields claim_id, line_id, type, 
   const [cob, acc] = s.info_requests;
   const a = one(N.infoRequested(s, cob, AT), ['m-1', 'm-2']);
   assert.deepEqual(a, { kind: 'notice.info_requested', subject: { type: 'info_request', id: 'ir-1' }, member_id: 'm-2', at: AT, title: 'Information requested',
-    body: 'Claim cl-4 for member m-2 needs an answer on whether the member has other coverage for plan year 2026 (line ln-1). Answer before 23:59 Eastern Time on 2026-12-31; an unanswered request can lead to a denial for missing information.',
+    body: 'The claim for Casey Hale\'s primary care office visit at SUMMIT MEDICAL GROUP, PLLC on Nov 9, 2026 needs an answer on whether Casey Hale has other coverage for plan year 2026. Answer before Thu, Dec 31, 2026, 11:59 PM EST; an unanswered request can lead to a denial for missing information.',
     fields: { claim_id: 'cl-4', line_id: 'ln-1', type: 'other_coverage', expires_at: '2026-12-31T23:59:00-05:00' } });
   const b = one(N.infoRequested(s, acc, AT), ['m-1', 'm-2']);
   assert.deepEqual([b.subject, b.body, b.fields], [{ type: 'info_request', id: 'ir-2' },
-    'Claim cl-4 for member m-2 needs an answer on whether the service on line ln-1 resulted from an accident. Answer before 23:59 Eastern Time on 2026-12-31; an unanswered request can lead to a denial for missing information.',
+    'The claim for Casey Hale\'s primary care office visit at SUMMIT MEDICAL GROUP, PLLC on Nov 9, 2026 needs an answer on whether this service resulted from an accident. Answer before Thu, Dec 31, 2026, 11:59 PM EST; an unanswered request can lead to a denial for missing information.',
     { claim_id: 'cl-4', line_id: 'ln-1', type: 'accident', expires_at: '2026-12-31T23:59:00-05:00' }]);
 });
 
@@ -73,27 +74,29 @@ test('T03b claim_denied: subject claim, fields claim_id, denied_lines, window_en
   v1.lines[1] = S.denied('ln-2', 'prior_auth_missing', 32000);
   const got = one(N.claimDenied(s, c, v1, '2026-11-15T23:59:00-05:00'), ['m-1']);
   assert.deepEqual(got, { kind: 'notice.claim_denied', subject: { type: 'claim', id: 'cl-3' }, member_id: 'm-1', at: '2026-11-15T23:59:00-05:00', title: 'Claim denied',
-    body: 'Claim cl-3 for member m-1 has denied lines: ln-2 (no prior authorization). An appeal can be filed before 23:59 Eastern Time on 2027-05-14.', fields: { claim_id: 'cl-3', denied_lines: ['ln-2'], window_ends_at: '2027-05-14T23:59:00-04:00' } });
+    body: 'Jordan Hale\'s claim from ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC has denied services: specialist office visit on Nov 11, 2026 (no prior authorization). An appeal can be filed before Fri, May 14, 2027, 11:59 PM EDT.', fields: { claim_id: 'cl-3', denied_lines: ['ln-2'], window_ends_at: '2027-05-14T23:59:00-04:00' } });
   const t = S.full(), w = t.eobs.find(e => e.claim_id === 'cl-3');
+  const three = t.claims.find(x => x.claim_id === 'cl-3');
+  three.lines.push({ ...three.lines[1], line_id: 'ln-3', position: 3, service_id: 'svc-lab-panel', service_date: '2026-11-12' });
   w.lines = [S.denied('ln-1', 'out_of_network', 1), S.denied('ln-2', 'other_party_liable', 1), S.denied('ln-3', 'missing_information', 1)];
-  assert.match(one(N.claimDenied(t, t.claims.find(x => x.claim_id === 'cl-3'), w, AT), ['m-1']).body, /denied lines: ln-1 \(out of network\), ln-2 \(another party is liable\), ln-3 \(information was not provided\)\. /);
+  assert.ok(one(N.claimDenied(t, three, w, AT), ['m-1']).body.includes(' has denied services: MRI of the knee on Nov 11, 2026 (out of network), specialist office visit on Nov 11, 2026 (another party is liable), basic metabolic lab panel on Nov 12, 2026 (information was not provided). '));
 });
 
-test('T03b pa_decision: subject pa, fields pa_id, status, units, valid_from, valid_until, null when denied; the spec example body verbatim', () => {
+test('T03b pa_decision: subject pa, fields pa_id, status, units, valid_from, valid_until, null when denied; the plan\'s example body with the person, the service, the provider and the dates in words', () => {
   const s = S.paApproved(12, { valid_from: '2026-12-01', valid_until: '2027-02-28' });
-  const pa = Object.assign(s.pas[0], { pa_id: 'pa-4' });
+  const pa = Object.assign(s.pas[0], { pa_id: 'pa-4', provider_id: 'pv-2' });
   const got = one(N.paDecision(s, pa, '2026-12-04T10:00:00-05:00'), ['m-1', 'm-2', 'm-3']);
   assert.deepEqual(got, { kind: 'notice.pa_decision', subject: { type: 'pa', id: 'pa-4' }, member_id: 'm-3', at: '2026-12-04T10:00:00-05:00', title: 'Prior authorization decision',
-    body: 'Prior authorization pa-4 for member m-3 was approved: 12 units, valid 2026-12-01 to 2027-02-28.', fields: { pa_id: 'pa-4', status: 'approved', units: 12, valid_from: '2026-12-01', valid_until: '2027-02-28' } });
+    body: 'The prior authorization for Riley Hale\'s physical therapy session (requested by TENNESSEE ORTHOPAEDIC ALLIANCE PA) was approved: 12 units, valid Dec 1, 2026 to Feb 28, 2027.', fields: { pa_id: 'pa-4', status: 'approved', units: 12, valid_from: '2026-12-01', valid_until: '2027-02-28' } });
   Object.assign(pa, { status: 'expired', approved: { units: 1, valid_from: '2026-12-05', valid_until: '2026-12-01' } });
   const late = one(N.paDecision(s, pa, AT), ['m-1', 'm-2', 'm-3']);
-  assert.deepEqual([late.body, late.fields], ['Prior authorization pa-4 for member m-3 was approved: 1 unit, valid 2026-12-05 to 2026-12-01. That validity has already ended.', { pa_id: 'pa-4', status: 'expired', units: 1, valid_from: '2026-12-05', valid_until: '2026-12-01' }]);
+  assert.deepEqual([late.body, late.fields], ['The prior authorization for Riley Hale\'s physical therapy session (requested by TENNESSEE ORTHOPAEDIC ALLIANCE PA) was approved: 1 unit, valid Dec 5, 2026 to Dec 1, 2026. That validity has already ended.', { pa_id: 'pa-4', status: 'expired', units: 1, valid_from: '2026-12-05', valid_until: '2026-12-01' }]);
   const d = S.deniedPa(), p3 = d.pas[0];
   d.windows.unshift({ target: { type: 'pa', id: 'pa-1' }, notice_at: AT, ends_at: '2027-06-01T23:59:00-04:00', closing: { due_at: AT, done: false, notice_at: null } }, { target: { type: 'claim', id: 'pa-3' }, notice_at: AT, ends_at: '2027-06-02T23:59:00-04:00', closing: { due_at: AT, done: false, notice_at: null } });
   const denied = one(N.paDecision(d, p3, p3.decided_at), ['m-2']);
-  assert.deepEqual([denied.subject, denied.member_id, denied.body, denied.fields], [{ type: 'pa', id: 'pa-3' }, 'm-2', 'Prior authorization pa-3 for member m-2 was denied. An appeal can be filed before 23:59 Eastern Time on 2027-05-09.', { pa_id: 'pa-3', status: 'denied', units: null, valid_from: null, valid_until: null }]);
+  assert.deepEqual([denied.subject, denied.member_id, denied.body, denied.fields], [{ type: 'pa', id: 'pa-3' }, 'm-2', 'The prior authorization for Casey Hale\'s knee arthroscopy (requested by FORT SANDERS REGIONAL MEDICAL CENTER) was denied. An appeal can be filed before Sun, May 9, 2027, 11:59 PM EDT.', { pa_id: 'pa-3', status: 'denied', units: null, valid_from: null, valid_until: null }]);
   d.windows = [];
-  assert.equal(one(N.paDecision(d, p3, p3.decided_at), ['m-2']).body, 'Prior authorization pa-3 for member m-2 was denied.');
+  assert.equal(one(N.paDecision(d, p3, p3.decided_at), ['m-2']).body, 'The prior authorization for Casey Hale\'s knee arthroscopy (requested by FORT SANDERS REGIONAL MEDICAL CENTER) was denied.');
 });
 
 test('T03b appeal_received, appeal_info_requested and appeal_decision: subject appeal, fields appeal_id, target, status, due_at', () => {
@@ -101,40 +104,40 @@ test('T03b appeal_received, appeal_info_requested and appeal_decision: subject a
   const fields = { appeal_id: 'ap-1', target: { type: 'claim', id: 'cl-3' }, status: 'under_review', due_at: '2027-01-16T23:59:00-05:00' };
   const got = one(N.appealNotice(s, 'notice.appeal_received', a, '2026-11-17T09:00:00-05:00'), ['m-1']);
   assert.deepEqual(got, { kind: 'notice.appeal_received', subject: { type: 'appeal', id: 'ap-1' }, member_id: 'm-1', at: '2026-11-17T09:00:00-05:00', title: 'Appeal received',
-    body: 'Appeal ap-1 of claim cl-3 for member m-1 was received; a decision is due by 2027-01-16 at 23:59 Eastern Time.', fields });
+    body: 'The appeal of the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 was received; a decision is due by Sat, Jan 16, 2027, 11:59 PM EST.', fields });
   const info = S.openAppeal(undefined, 'info_requested'), ai = info.appeals[0];
   const r = one(N.appealNotice(info, 'notice.appeal_info_requested', ai, ai.info_requests[0].at), ['m-1']);
-  assert.deepEqual([r.title, r.body, r.fields], ['Appeal information requested', 'The plan asked for more information on appeal ap-1 of claim cl-3 for member m-1: "A copy of the referral". The decision is still due by 2027-01-16 at 23:59 Eastern Time.', { ...fields, status: 'info_requested' }]);
+  assert.deepEqual([r.title, r.body, r.fields], ['Appeal information requested', 'The plan asked for more information on the appeal of the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026: "A copy of the referral". The decision is still due by Sat, Jan 16, 2027, 11:59 PM EST.', { ...fields, status: 'info_requested' }]);
   const over = S.overturned(['ln-2']), ao = over.appeals[0];
   const d = one(N.appealNotice(over, 'notice.appeal_decision', ao, ao.decided_at), ['m-1']);
-  assert.deepEqual([d.title, d.body, d.fields], ['Appeal decision', 'Appeal ap-1 of claim cl-3 for member m-1 was overturned for line ln-2; a new explanation of benefits was issued.', { ...fields, status: 'overturned' }]);
+  assert.deepEqual([d.title, d.body, d.fields], ['Appeal decision', 'The appeal of the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 was overturned for specialist office visit on Nov 11, 2026; a new explanation of benefits was issued.', { ...fields, status: 'overturned' }]);
   ao.outcome.lines = ['ln-1', 'ln-2'];
-  assert.match(one(N.appealNotice(over, 'notice.appeal_decision', ao, ao.decided_at), ['m-1']).body, /overturned for lines ln-1, ln-2;/);
+  assert.equal(one(N.appealNotice(over, 'notice.appeal_decision', ao, ao.decided_at), ['m-1']).body, 'The appeal of the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 was overturned; a new explanation of benefits was issued.');
   Object.assign(a, { status: 'upheld', decided_at: AT });
-  assert.equal(one(N.appealNotice(s, 'notice.appeal_decision', a, AT), ['m-1']).body, 'Appeal ap-1 of claim cl-3 for member m-1 was upheld; the denial stands.');
+  assert.equal(one(N.appealNotice(s, 'notice.appeal_decision', a, AT), ['m-1']).body, 'The appeal of the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 was upheld; the denial stands.');
   const pa = S.openAppeal({ type: 'pa', id: 'pa-3' }, 'under_review', undefined, { expedited: true }), ap = pa.appeals[0];
   const x = one(N.appealNotice(pa, 'notice.appeal_received', ap, ap.filed_at), ['m-2']);
-  assert.deepEqual([x.member_id, x.body, x.fields], ['m-2', 'Expedited appeal ap-1 of prior authorization pa-3 for member m-2 was received; a decision is due by 2026-11-20 at 09:00 Eastern Time.', { appeal_id: 'ap-1', target: { type: 'pa', id: 'pa-3' }, status: 'under_review', due_at: '2026-11-20T09:00:00-05:00' }]);
+  assert.deepEqual([x.member_id, x.body, x.fields], ['m-2', 'The expedited appeal of the denied prior authorization for Casey Hale\'s knee arthroscopy (requested by FORT SANDERS REGIONAL MEDICAL CENTER) was received; a decision is due by Fri, Nov 20, 2026, 9:00 AM EST.', { appeal_id: 'ap-1', target: { type: 'pa', id: 'pa-3' }, status: 'under_review', due_at: '2026-11-20T09:00:00-05:00' }]);
   Object.assign(ap, { status: 'overturned', decided_at: AT, outcome: { lines: null, units: 2, valid_until: '2027-01-31' } });
-  assert.equal(one(N.appealNotice(pa, 'notice.appeal_decision', ap, AT), ['m-2']).body, 'Expedited appeal ap-1 of prior authorization pa-3 for member m-2 was overturned: 2 units, valid until 2027-01-31.');
+  assert.equal(one(N.appealNotice(pa, 'notice.appeal_decision', ap, AT), ['m-2']).body, 'The expedited appeal of the denied prior authorization for Casey Hale\'s knee arthroscopy (requested by FORT SANDERS REGIONAL MEDICAL CENTER) was overturned: 2 units, valid until Jan 31, 2027.');
 });
 
 test('T03b appeal_window_closing: subject the claim or PA, fields target and window_ends_at', () => {
   const s = S.full();
   const c = one(N.windowClosing(s, s.windows[0], s.windows[0].closing.due_at), ['m-1']);
   assert.deepEqual(c, { kind: 'notice.appeal_window_closing', subject: { type: 'claim', id: 'cl-3' }, member_id: 'm-1', at: '2027-04-30T23:59:00-04:00', title: 'Appeal window closing',
-    body: 'The appeal window for claim cl-3 (member m-1) closes on 2027-05-14 at 23:59 Eastern Time.', fields: { target: { type: 'claim', id: 'cl-3' }, window_ends_at: '2027-05-14T23:59:00-04:00' } });
+    body: 'The appeal window for the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 closes on Fri, May 14, 2027, 11:59 PM EDT.', fields: { target: { type: 'claim', id: 'cl-3' }, window_ends_at: '2027-05-14T23:59:00-04:00' } });
   const p = one(N.windowClosing(s, s.windows[1], s.windows[1].closing.due_at), ['m-1', 'm-2']);
-  assert.deepEqual([p.subject, p.member_id, p.body, p.fields], [{ type: 'pa', id: 'pa-3' }, 'm-2', 'The appeal window for prior authorization pa-3 (member m-2) closes on 2027-05-09 at 23:59 Eastern Time.', { target: { type: 'pa', id: 'pa-3' }, window_ends_at: '2027-05-09T23:59:00-04:00' }]);
+  assert.deepEqual([p.subject, p.member_id, p.body, p.fields], [{ type: 'pa', id: 'pa-3' }, 'm-2', 'The appeal window for the denied prior authorization for Casey Hale\'s knee arthroscopy (requested by FORT SANDERS REGIONAL MEDICAL CENTER) closes on Sun, May 9, 2027, 11:59 PM EDT.', { target: { type: 'pa', id: 'pa-3' }, window_ends_at: '2027-05-09T23:59:00-04:00' }]);
 });
 
 test('T03b decision_overdue: subject the PA or appeal, fields due_at', () => {
   const s = S.full();
   const p = one(N.decisionOverdue(s, 'pa', s.pas.find(x => x.pa_id === 'pa-2'), '2026-12-01T23:59:00-05:00'), ['m-1', 'm-2', 'm-3']);
   assert.deepEqual(p, { kind: 'notice.decision_overdue', subject: { type: 'pa', id: 'pa-2' }, member_id: 'm-3', at: '2026-12-01T23:59:00-05:00', title: 'Decision overdue',
-    body: 'The decision on prior authorization pa-2 for member m-3 was due by 2026-12-01 at 23:59 Eastern Time and is overdue.', fields: { due_at: '2026-12-01T23:59:00-05:00' } });
+    body: 'The decision on the prior authorization for Riley Hale\'s knee arthroscopy (requested by FORT SANDERS REGIONAL MEDICAL CENTER) was due by Tue, Dec 1, 2026, 11:59 PM EST and is overdue.', fields: { due_at: '2026-12-01T23:59:00-05:00' } });
   const a = one(N.decisionOverdue(s, 'appeal', s.appeals[0], '2027-01-16T23:59:00-05:00'), ['m-1']);
-  assert.deepEqual([a.subject, a.member_id, a.body, a.fields], [{ type: 'appeal', id: 'ap-1' }, 'm-1', 'The decision on appeal ap-1 for member m-1 was due by 2027-01-16 at 23:59 Eastern Time and is overdue.', { due_at: '2027-01-16T23:59:00-05:00' }]);
+  assert.deepEqual([a.subject, a.member_id, a.body, a.fields], [{ type: 'appeal', id: 'ap-1' }, 'm-1', 'The decision on the appeal of the denied claim for Jordan Hale\'s MRI of the knee and specialist office visit at ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC on Nov 11, 2026 was due by Sat, Jan 16, 2027, 11:59 PM EST and is overdue.', { due_at: '2027-01-16T23:59:00-05:00' }]);
 });
 
 test('T03b a timer notice goes to the grants in force at its due time: a grant expiring before the commit still receives it, one expired before the due time does not', () => {
@@ -145,6 +148,39 @@ test('T03b a timer notice goes to the grants in force at its due time: a grant e
   const f = fixture({ seed: S.finalize(s), now: AT, binding: helpers, effects: { pa_due: overdue } });
   assert.equal(f.event({ event_id: 'c-1', at: AT, operation: 'user.confirmed', payload: { token: 'tok-7c1e', confirmed_by: 'm-1' } }).status, 'committed');
   assert.deepEqual(f.data().notices.map(n => [n.notice_id, n.recipient_id, n.at]), [['n-1', 'm-1', '2026-12-01T23:59:00-05:00'], ['n-2', 'm-2', '2026-12-01T23:59:00-05:00'], ['n-3', 'm-3', '2026-12-01T23:59:00-05:00'], ['n-4', 'p-7', '2026-12-01T23:59:00-05:00']]);
+});
+
+test('T03b notices speak to a person: every notice of the default seed, the dataset and the walkthrough names the member, the service and the provider, writes dates as the pages do and shows no ID', () => {
+  const { STEPS, expectations } = require('./walkthrough.cjs');
+  const fixtureSeed = require('../fixtures/minimal.json'), full = require('../dataset/full.json'), want = expectations(fixtureSeed);
+  const played = STEPS.flatMap(s => want[s.event ? s.event.event_id : 'expedite'][1]);
+  const ID = /\b(?:cl|pa|ap|ln|ir|eob|gr|cf|pv|svc|plan|m|n|p)-[a-z0-9]/i, MACHINE = /\d{4}-\d{2}|\b\d{2}:\d{2}\b(?! [AP]M)|Eastern Time|\$\d{4}/;
+  const lower = text => (/^[A-Z][a-z]/.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+  const kinds = new Set();
+  let seen = 0;
+  for (const [data, notices] of [[fixtureSeed, fixtureSeed.notices], [full, full.notices], [fixtureSeed, played]]) for (const n of notices) {
+    const text = n.title + ' ' + n.body;
+    assert.ok(!ID.test(text) && !MACHINE.test(text), text);
+    assert.equal(n.title, N.TITLES[n.kind]);
+    assert.ok(n.body.includes(data.members.find(m => m.member_id === n.member_id).name), text);
+    assert.ok(data.providers.some(p => n.body.includes(p.name)), text);
+    assert.ok(data.services.some(s => n.body.includes(lower(s.description))), text);
+    assert.ok(n.kind === 'notice.pa_decision' || /[A-Z][a-z]{2} \d{1,2}, \d{4}/.test(n.body), text);
+    kinds.add(n.kind);
+    seen++;
+  }
+  assert.deepEqual([seen, kinds.size], [201 + 336 + 31, 9]);
+  assert.deepEqual([0, 5, 99999, 100000, 130891, 123456789].map(money), ['$0.00', '$0.05', '$999.99', '$1,000.00', '$1,308.91', '$1,234,567.89']);
+});
+
+test('T03b dates and times are written as the pages write them, in both halves of the day and of the year', () => {
+  const plain = text => text.replace(/\u202f/g, ' ');
+  const pages = (iso, options) => plain(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...options }).format(new Date(iso)));
+  const s = S.full(), due = iso => /was due by (.*) and is overdue\.$/.exec(N.decisionOverdue(s, 'appeal', { ...s.appeals[0], due_at: iso }, AT)[0].body)[1];
+  const words = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' };
+  assert.equal(due('2026-07-04T12:05:00-04:00'), 'Sat, Jul 4, 2026, 12:05 PM EDT');
+  for (const iso of ['2026-01-01T00:00:00-05:00', '2026-02-28T09:07:00-05:00', '2026-03-08T01:59:00-05:00', '2026-03-08T03:00:00-04:00', '2026-04-30T12:00:00-04:00', '2026-05-31T23:59:00-04:00', '2026-06-15T11:59:00-04:00', '2026-08-09T13:00:00-04:00', '2026-09-07T00:01:00-04:00', '2026-10-31T23:59:00-04:00', '2026-11-01T01:30:00-04:00', '2026-11-01T01:30:00-05:00', '2026-12-31T23:59:00-05:00'])
+    assert.equal(due(iso), pages(iso, words), iso);
 });
 
 test('T03b titles stay within 200 characters and bodies within 20,000 code points and UTF-16 units', () => {

@@ -5,7 +5,7 @@ const path = require('node:path');
 const { fixture } = require('./harness.cjs');
 const { compile } = require('./schema-validator.cjs');
 const plugin = require('../plugin.cjs');
-const { BRANDS, coded, expectedPricing } = require('../dev/check-fixture.cjs');
+const { branded, coded, expectedPricing } = require('../dev/check-fixture.cjs');
 const { play } = require('./walkthrough.cjs');
 const { authored, HISTORY } = require('../dev/generate-history.cjs');
 
@@ -36,12 +36,12 @@ test('Fixture the household, plan and providers are the ones the README describe
     ['m-3', 'Riley Hale', 'child', '2015-05-20', true, ['m-1', 'm-2'], [2025, 2026, 2027]],
   ]);
   assert.deepEqual(SEED.providers.map(p => [p.provider_id, p.name, p.kind, p.in_network, p.specialty, p.address]), [
-    ['pv-1', 'Quarrowby Family Medicine', 'prescriber', true, 'Family Medicine', { street: '412 Tansywick Road', town: 'Quarrowby', state: 'TN' }],
-    ['pv-2', 'Kestrel Valley Orthopedics', 'clinic', true, 'Orthopaedic Surgery', { street: '1190 Brackenholt Avenue', town: 'Wrenmoor', state: 'TN' }],
-    ['pv-3', 'Fernhollow Physical Therapy', 'therapy', true, 'Clinic/Center, Physical Therapy', { street: '36 Plumfeather Lane', town: 'Quarrowby', state: 'TN' }],
-    ['pv-4', 'Wrenmoor Community Hospital', 'hospital', true, 'General Acute Care Hospital', { street: '700 Corrowdale Street', town: 'Wrenmoor', state: 'TN' }],
-    ['pv-5', 'Quillmont Imaging Center', 'imaging', false, 'Radiology, Diagnostic Radiology', { street: '255 Thistlemere Drive', town: 'Quillmont', state: 'TN' }],
-    ['pv-6', 'Cindervale Medical Center', 'hospital', false, 'General Acute Care Hospital', { street: '1801 Wickenfell Boulevard', town: 'Cindervale', state: 'TN' }],
+    ['pv-1', 'SUMMIT MEDICAL GROUP, PLLC', 'prescriber', true, 'Family Medicine', { street: '1208 MERCHANTS DR', town: 'KNOXVILLE', state: 'TN' }],
+    ['pv-2', 'TENNESSEE ORTHOPAEDIC ALLIANCE PA', 'clinic', true, 'Orthopaedic Surgery', { street: '1819 CLINCH AVE STE 106', town: 'KNOXVILLE', state: 'TN' }],
+    ['pv-3', 'THERAPY PLUS LLC', 'therapy', true, 'Clinic/Center, Physical Therapy', { street: '4108 ASHEVILLE HWY', town: 'KNOXVILLE', state: 'TN' }],
+    ['pv-4', 'FORT SANDERS REGIONAL MEDICAL CENTER', 'hospital', true, 'General Acute Care Hospital', { street: '1901 W CLINCH AVE', town: 'KNOXVILLE', state: 'TN' }],
+    ['pv-5', 'ASSOCIATION OF UNIVERSITY RADIOLOGISTS, PC', 'imaging', false, 'Radiology, Diagnostic Radiology', { street: '1415 OLD WEISGARBER RD, STE 150', town: 'KNOXVILLE', state: 'TN' }],
+    ['pv-6', 'MORRISTOWN HAMBLEN HOSPITAL ASSOCIATION', 'hospital', false, 'General Acute Care Hospital', { street: '908 WEST FOURTH NORTH STREET', town: 'MORRISTOWN', state: 'TN' }],
   ]);
   assert.deepEqual([SEED.seed_id, SEED.plan.plan_id, SEED.plan.name], ['larkfield-household-1', 'plan-epo', 'Larkfield EPO Plan']);
   assert.deepEqual(SEED.services.map(x => [x.service_id, x.description, x.category, x.fee_cents]), [
@@ -49,7 +49,7 @@ test('Fixture the household, plan and providers are the ones the README describe
     ['svc-knee-mri', 'MRI of the knee', 'imaging', 150000], ['svc-xray', 'X-ray, two views', 'imaging', 11963], ['svc-ultrasound', 'Abdominal ultrasound', 'imaging', 42000],
     ['svc-physical-therapy', 'Physical therapy session', 'therapy', 15000], ['svc-lab-panel', 'Basic metabolic lab panel', 'lab', 9138], ['svc-lipid-panel', 'Cholesterol lab panel', 'lab', 6488],
     ['svc-strep-test', 'Rapid strep test', 'lab', 3412], ['svc-er-visit', 'Emergency department visit', 'emergency', 220000], ['svc-wound-repair', 'Simple wound repair', 'surgery', 38000],
-    ['svc-arthroscopy', 'Knee arthroscopy', 'surgery', 800000], ['svc-semaglutide-1', 'Semaglutide 1 mg weekly pen, four-week supply', 'pharmacy', 99800],
+    ['svc-arthroscopy', 'Knee arthroscopy', 'surgery', 800000], ['svc-semaglutide-1', 'OZEMPIC (semaglutide) 1 mg weekly pen, four-week supply', 'pharmacy', 99800],
   ]);
   assert.deepEqual(Object.entries(SEED.plan.years).map(([y, p]) => [y, p.deductible.individual_cents, p.deductible.family_cents, p.oop_max.individual_cents, p.oop_max.family_cents, p.coinsurance_pct, p.copays]), [
     ['2025', 150000, 300000, 780000, 1560000, 25, { office: 3000, specialist: 6000, therapy: 3000 }],
@@ -144,12 +144,12 @@ test('Fixture at the clock the account holder sees only what the grants allow, c
   assert.deepEqual(f.data().grants.filter(g => !HISTORY.test(g.grant_id)).map(g => [g.grant_id, g.member_id, g.grantee_id, g.scope]), [['gr-1', 'm-2', 'm-1', 'view'], ['gr-3', 'm-1', 'm-3', 'view'], ['gr-2', 'm-2', 'm-1', 'act']]);
 });
 
-test('Fixture the business tests\' own seed and builders carry no deny-listed names and no billing or diagnosis codes', () => {
+test('Fixture the business tests\' own seed and builders carry no deny-listed name beyond the published ones and no billing or diagnosis codes', () => {
   const S = require('./seeds.cjs');
   const texts = value => (typeof value === 'string' ? [value] : Array.isArray(value) ? value.flatMap(texts) : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : []);
   const all = [require('./unit-seed.json'), S.household(), S.full()].flatMap(texts);
   assert.ok(all.length > 200);
-  assert.deepEqual(all.filter(t => BRANDS.test(t)), []);
+  assert.deepEqual(all.filter(branded), []);
   assert.deepEqual(all.filter(t => !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(t) && coded(t)), []);
   for (const seed of [require('./unit-seed.json'), S.household(), S.full()]) assert.deepEqual(seed.providers.map(p => [p.provider_id, p.name]), SEED.providers.map(p => [p.provider_id, p.name]));
 });

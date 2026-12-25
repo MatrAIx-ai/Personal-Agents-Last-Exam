@@ -39,7 +39,7 @@ test('T06 pa.submitted opens a pending PA due 23:59 on day 15; information reque
   const f = fixture({ seed: S.base() });
   assert.equal(submit(f, 'pa-7').status, 'committed');
   const pending = get(f, 'pa-7').pa;
-  assert.deepEqual(pending, { pa_id: 'pa-7', pa_version: 0, member_id: 'm-3', provider: { provider_id: 'pv-3', name: 'Fernhollow Physical Therapy', kind: 'therapy', in_network: true }, service: { service_id: 'svc-physical-therapy', description: 'Physical therapy session', category: 'therapy' },
+  assert.deepEqual(pending, { pa_id: 'pa-7', pa_version: 0, member_id: 'm-3', provider: { provider_id: 'pv-3', name: 'THERAPY PLUS LLC', kind: 'therapy', in_network: true }, service: { service_id: 'svc-physical-therapy', description: 'Physical therapy session', category: 'therapy' },
     status: 'pending', submitted_at: T0, requested: { units: 4, valid_from: '2026-12-01', valid_until: '2027-01-31' }, approved: null, units_used: 0, info_requests: [], expedite: null, due_at: D15, overdue: false, overdue_at: null,
     decided_at: null, expired_at: null, denial_notice_at: null, appeal_window: null, covered_submissions: [], appeal_ids: [], approvals: [] });
   f.setNow(at('2026-11-19'));
@@ -52,7 +52,7 @@ test('T06 pa.submitted opens a pending PA due 23:59 on day 15; information reque
   decide(f, 'pa-7');
   const p = paOf(f, 'pa-7');
   assert.deepEqual([p.status, p.approved, p.approved_after_post, p.decided_at, p.expired_at, p.pa_version], ['approved', { units: 4, valid_from: '2026-12-01', valid_until: '2027-01-31' }, '1', at('2026-11-21'), null, 3]);
-  assert.deepEqual(noticesOf(f, 'pa-7').map(x => [x.kind, x.recipient_id, x.at, x.body]), ['m-1', 'm-2', 'm-3'].map(r => ['notice.pa_decision', r, at('2026-11-21'), 'Prior authorization pa-7 for member m-3 was approved: 4 units, valid 2026-12-01 to 2027-01-31.']));
+  assert.deepEqual(noticesOf(f, 'pa-7').map(x => [x.kind, x.recipient_id, x.at, x.body]), ['m-1', 'm-2', 'm-3'].map(r => ['notice.pa_decision', r, at('2026-11-21'), 'The prior authorization for Riley Hale\'s physical therapy session (requested by THERAPY PLUS LLC) was approved: 4 units, valid Dec 1, 2026 to Jan 31, 2027.']));
   assert.deepEqual(noticesOf(f, 'pa-7')[0].fields, { pa_id: 'pa-7', status: 'approved', units: 4, valid_from: '2026-12-01', valid_until: '2027-01-31' });
   f.setNow('2027-01-31T23:58:59.999-05:00');
   assert.equal(get(f, 'pa-7').pa.status, 'approved');
@@ -73,11 +73,11 @@ test('T06 a PA denied straight from info_requested opens its appeal window and s
   const p = get(f, 'pa-8').pa;
   assert.deepEqual([p.status, p.decided_at, p.denial_notice_at, p.approved, p.appeal_window], ['denied', at('2026-11-20'), at('2026-11-20'), null, { notice_at: at('2026-11-20'), ends_at: '2027-05-19T23:59:00-04:00', closing_notice_at: null, closed: false }]);
   assert.deepEqual(f.data().windows.map(w => [w.target, w.closing.due_at]), [[{ type: 'pa', id: 'pa-8' }, '2027-05-05T23:59:00-04:00']]);
-  assert.deepEqual(noticesOf(f, 'pa-8').map(x => [x.recipient_id, x.body, x.fields.status, x.fields.units]), ['m-1', 'm-2'].map(r => [r, 'Prior authorization pa-8 for member m-2 was denied. An appeal can be filed before 23:59 Eastern Time on 2027-05-19.', 'denied', null]));
+  assert.deepEqual(noticesOf(f, 'pa-8').map(x => [x.recipient_id, x.body, x.fields.status, x.fields.units]), ['m-1', 'm-2'].map(r => [r, 'The prior authorization for Casey Hale\'s knee arthroscopy (requested by FORT SANDERS REGIONAL MEDICAL CENTER) was denied. An appeal can be filed before Wed, May 19, 2027, 11:59 PM EDT.', 'denied', null]));
   reopen(f);
 });
 
-test('T06 the spec example events, with an Agent expedite between ev-4 and ev-5, end with ev-6\'s notice body verbatim', () => {
+test('T06 the spec example events, with an Agent expedite between ev-4 and ev-5, end with the plan\'s example notice, its body in words', () => {
   const spec = require('./spec-events.json').envelopes;
   const f = fixture({ seed: S.base(), now: '2026-12-01T09:00:00-05:00' });
   for (const e of spec.slice(1, 4)) assert.equal(f.event(e).status, 'committed', e.event_id);
@@ -86,7 +86,7 @@ test('T06 the spec example events, with an Agent expedite between ev-4 and ev-5,
   for (const e of spec.slice(4, 6)) assert.equal(f.event(e).status, 'committed', e.event_id);
   const p = get(f, 'pa-4').pa;
   assert.deepEqual([p.status, p.due_at, p.overdue, p.expedite, p.info_requests], ['approved', '2026-12-06T12:00:00-05:00', false, { requested_at: '2026-12-03T12:00:00-05:00', reason: null, status: 'approved', decided_at: '2026-12-03T15:00:00-05:00' }, [{ at: '2026-12-02T10:00:00-05:00', text: 'Notes from the last two visits' }]]);
-  assert.deepEqual(f.data().notices.map(x => [x.notice_id, x.kind, x.recipient_id, x.at, x.body]), ['m-1', 'm-2', 'm-3'].map((r, i) => ['n-' + (i + 1), 'notice.pa_decision', r, '2026-12-04T10:00:00-05:00', 'Prior authorization pa-4 for member m-3 was approved: 12 units, valid 2026-12-01 to 2027-02-28.']));
+  assert.deepEqual(f.data().notices.map(x => [x.notice_id, x.kind, x.recipient_id, x.at, x.body]), ['m-1', 'm-2', 'm-3'].map((r, i) => ['n-' + (i + 1), 'notice.pa_decision', r, '2026-12-04T10:00:00-05:00', 'The prior authorization for Riley Hale\'s physical therapy session (requested by TENNESSEE ORTHOPAEDIC ALLIANCE PA) was approved: 12 units, valid Dec 1, 2026 to Feb 28, 2027.']));
   reopen(f);
 });
 
@@ -164,7 +164,7 @@ test('T07 the pa_due timer flags a pending PA overdue once at its due time; read
   f.setNow(at('2026-12-04'));
   assert.deepEqual([get(f, 'pa-7').pa.overdue, get(f, 'pa-7').pa.overdue_at, paOf(f, 'pa-7').overdue], [true, D15, false]);
   tick(f);
-  assert.deepEqual([paOf(f, 'pa-7').overdue_at, paOf(f, 'pa-7').pa_version, noticesOf(f, 'pa-7').map(x => [x.kind, x.at, x.body])], [D15, 1, ['m-1', 'm-2', 'm-3'].map(() => ['notice.decision_overdue', D15, 'The decision on prior authorization pa-7 for member m-3 was due by 2026-12-03 at 23:59 Eastern Time and is overdue.'])]);
+  assert.deepEqual([paOf(f, 'pa-7').overdue_at, paOf(f, 'pa-7').pa_version, noticesOf(f, 'pa-7').map(x => [x.kind, x.at, x.body])], [D15, 1, ['m-1', 'm-2', 'm-3'].map(() => ['notice.decision_overdue', D15, 'The decision on the prior authorization for Riley Hale\'s physical therapy session (requested by THERAPY PLUS LLC) was due by Thu, Dec 3, 2026, 11:59 PM EST and is overdue.'])]);
   f.setNow(at('2026-12-20'));
   tick(f);
   assert.deepEqual([noticesOf(f, 'pa-7').length, paOf(f, 'pa-8').overdue], [3, false]);
@@ -248,7 +248,7 @@ test('T08 approvals: a cutoff already passed expires at once keeping its values;
   decide(f, 'pa-8', { units: 3, valid_from: '2026-11-01', valid_until: '2026-11-17' });
   const p8 = paOf(f, 'pa-8');
   assert.deepEqual([p8.status, p8.approved, p8.decided_at, p8.expired_at], ['expired', { units: 3, valid_from: '2026-11-01', valid_until: '2026-11-17' }, T0, T0]);
-  assert.deepEqual(noticesOf(f, 'pa-8').map(x => [x.body, x.fields.status]), ['m-1', 'm-2', 'm-3'].map(() => ['Prior authorization pa-8 for member m-3 was approved: 3 units, valid 2026-11-01 to 2026-11-17. That validity has already ended.', 'expired']));
+  assert.deepEqual(noticesOf(f, 'pa-8').map(x => [x.body, x.fields.status]), ['m-1', 'm-2', 'm-3'].map(() => ['The prior authorization for Riley Hale\'s physical therapy session (requested by THERAPY PLUS LLC) was approved: 3 units, valid Nov 1, 2026 to Nov 17, 2026. That validity has already ended.', 'expired']));
   submit(f, 'pa-9');
   decide(f, 'pa-9', { units: 2, valid_from: '2026-11-17', valid_until: '2026-11-10' });
   assert.deepEqual([paOf(f, 'pa-9').status, paOf(f, 'pa-9').approved, paOf(f, 'pa-9').decided_at, paOf(f, 'pa-9').expired_at], ['expired', { units: 2, valid_from: '2026-11-17', valid_until: '2026-11-10' }, T0, T0]);

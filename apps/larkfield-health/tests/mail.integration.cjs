@@ -36,7 +36,7 @@ const omit = (o, key) => { const { [key]: gone, ...rest } = o; return rest; };
 function withHistory(s, seedId) {
   s.seed_id = seedId;
   const eob = s.eobs.find(e => e.claim_id === 'cl-1');
-  s.notices.push({ notice_id: 'n-1', kind: 'notice.eob_available', recipient_id: 'm-1', subject: { type: 'claim', id: 'cl-1' }, member_id: 'm-1', at: eob.issued_at, title: TITLES['notice.eob_available'], body: 'Explanation of benefits version 1 for claim cl-1 is available.', fields: { claim_id: 'cl-1', eob_version: 1, member_cost_cents: 2500, plan_paid_cents: 15500 } });
+  s.notices.push({ notice_id: 'n-1', kind: 'notice.eob_available', recipient_id: 'm-1', subject: { type: 'claim', id: 'cl-1' }, member_id: 'm-1', at: eob.issued_at, title: TITLES['notice.eob_available'], body: 'The explanation of benefits for Jordan Hale\'s primary care office visit at SUMMIT MEDICAL GROUP, PLLC on Nov 10, 2026 is available: member cost $25.00, plan paid $155.00.', fields: { claim_id: 'cl-1', eob_version: 1, member_cost_cents: 2500, plan_paid_cents: 15500 } });
   s.issued.n = '1';
   return s;
 }
