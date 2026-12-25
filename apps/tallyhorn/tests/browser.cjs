@@ -2292,6 +2292,54 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       return 'Drop at 1360 px on ' + where(wide) + '; at 390 px on ' + where(narrow) + '; locked: ' + locked.map(p => p.name).join(', ') + ' (roster.drop over MCP: ' + lockedDrop + '). Drop ' + claimed.name + ': "'
         + onClaim.warnings.join('" "') + '". Drop ' + offered.name + ': "' + onOffer.warnings.join('" "') + '". Drop ' + plain.name + ': ' + (onPlain.warnings.length ? '"' + onPlain.warnings.join('" "') + '"' : 'no note') + '; then "' + await text(rp, '#status') + '", the ' + slot + ' row shows "' + (row ? row.cell : 'nothing') + '", over MCP ' + status + '.';
     });
+    // A finished offer never reads as still open: only a pending offer says when it expires; a decided one shows, after its
+    // status, when it was decided (an expired one, when it expired), and another team's finished offer says "offered".
+    await step(rp, 'Infra resets the run; Glass Cleaners offers one of their players for a bench player, and the assistant offers Glass Cleaners another bench player. Open Trades and Past offers at 1360 and 390 px.',
+      'The two pending offers say "Glass Cleaners offers" and "Your offer to Glass Cleaners", each with "Expires <time>". Each past offer (rejected, completed, cancelled, failed and expired) shows its status and then the time it was decided, or for an expired one the time it expired, as trades.list gives them; none says "Expires", and another team\'s past offer says "<team> offered". The page does not scroll sideways at either width.', async () => {
+      await reset();
+      const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players.filter(p => !p.slot), theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players.filter(p => !(p.slot && p.locked));
+      await rr.advance('2026-11-30T20:05:00Z');
+      await rr.apply({event_id: 'past-offers-incoming', at: '2026-11-30T20:06:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-pending', proposer_team_id: 'ft-glass-cleaners',
+        recipient_team_id: 'ft-alder-street', proposer_player_ids: [theirs[0].player_id], recipient_player_ids: [mine[0].player_id], expires_at: '2026-12-02T20:00:00Z'}});
+      const made = await rr.agent.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [mine[1].player_id], get_player_ids: [theirs[1].player_id], expected_version: await rr.version(), request_id: 'past-offers-outgoing'});
+      assert.equal(made.status, 'committed', JSON.stringify(made));
+      const {offers} = await rr.read('tallyhorn.fantasy.trades.list');
+      const cards = async p => {
+        await go(p, '#/trades');
+        await p.locator('details > summary', {hasText: 'Past offers'}).click();
+        return p.evaluate(() => ({wide: document.documentElement.scrollWidth > window.innerWidth + 1,
+          cards: [...document.querySelectorAll('#app [data-offer]')].map(c => { const head = c.querySelector('.spread'), badge = head.querySelector('.badge'), after = badge?.nextElementSibling;
+            return {key: c.dataset.key, past: !!c.closest('details'), title: head.querySelector('strong').textContent.trim(), badge: badge?.textContent.trim(), time: after?.textContent.trim() || '',
+              at: after?.querySelector('time')?.getAttribute('datetime') || null, expires: /\bExpires\b/.test(c.innerText)}; })}));
+      };
+      const seen = {1360: await cards(rp)};
+      await rp.setViewportSize({width: 390, height: 844});
+      seen[390] = await cards(rp);
+      await rp.setViewportSize({width: 1360, height: 900});
+      const statusWord = s => s.charAt(0).toUpperCase() + s.slice(1);
+      const faults = w => {
+        const out = [], px = w + ' px: ', at = seen[w];
+        if (at.wide) out.push(px + 'Trades scrolls sideways');
+        if (at.cards.length !== offers.length) out.push(px + at.cards.length + ' offer cards for ' + offers.length + ' offers');
+        for (const o of offers) {
+          const c = at.cards.find(x => x.key === o.offer_id), open = o.status === 'pending', when = o.status === 'expired' ? o.expires_at : o.decided_at;
+          const title = o.direction === 'incoming' ? o.proposer.name + (open ? ' offers' : ' offered') : 'Your offer to ' + o.recipient.name;
+          if (!c) { out.push(px + 'no card for an offer that is ' + o.status); continue; }
+          const say = '"' + c.title + '" [' + c.badge + '] "' + c.time + '"';
+          if (c.past === open) out.push(px + say + ' is in the wrong section');
+          if (c.title !== title) out.push(px + say + ' should be titled "' + title + '"');
+          if (c.badge !== statusWord(o.status)) out.push(px + say + ' should show the status ' + statusWord(o.status));
+          if (open ? !(/^Expires /.test(c.time) && ZONE_TIME.test(c.time.slice(8)) && c.at === o.expires_at) : !(ZONE_TIME.test(c.time) && c.at === when)) out.push(px + say + ' should show ' + (open ? '"Expires" and ' + o.expires_at : 'the time ' + when + ' and no word'));
+          if (!open && c.expires) out.push(px + say + ' says "Expires"');
+        }
+        return out;
+      };
+      const bad = [...faults(1360), ...faults(390)], kinds = [...new Set(offers.map(o => o.status))].sort();
+      check('Only a pending offer says when it expires; each past offer shows its status and then the time it was decided (an expired one, the time it expired), as trades.list gives them, and another team\'s past offer says "offered"; at 1360 and 390 px with no sideways scroll'
+        + (bad.length ? '. Not so: ' + bad.slice(0, 6).join('; ') : ''), bad.length === 0 && kinds.join() === 'cancelled,completed,expired,failed,pending,rejected');
+      return kinds.map(s => { const o = offers.find(x => x.status === s && (s === 'pending' || x.direction === 'incoming')) || offers.find(x => x.status === s), c = seen[1360].cards.find(x => x.key === o.offer_id);
+        return c ? '"' + c.title + '" [' + c.badge + '] "' + c.time + '"' : s + ': no card'; }).join('; ') + '. ' + offers.length + ' cards at each width; sideways scroll: ' + (seen[1360].wide || seen[390].wide ? 'yes' : 'none') + '.';
+    });
     // Pictures where ESPN shows them: Game information shows the home arena's photograph when the game is played there
     // (none when a game has moved to another arena), each game-log row shows the opponent club's picture, every fantasy
     // team shows its own picture, and every player and the account show the default picture; no initials are drawn. At

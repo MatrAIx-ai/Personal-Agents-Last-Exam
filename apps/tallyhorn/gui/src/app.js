@@ -1627,7 +1627,13 @@ async function showTrades(r) {
   const partnerOk = !r.args[0] || r.args[0] === 'offer' || fl.teams.some(t => !t.own && t.fantasy_team_id === r.args[0]);
   // Each card shows what the trade does to both rosters: the players you get and give, the players you drop with it (named
   // in the offer, or chosen when you accepted) and those the other team drops, whether it is pending, done or failed. A
-  // failed trade says why.
+  // failed trade says why. Another team's offer reads "offers" while it is pending and "offered" after.
+  // Only a pending offer says when it expires. A decided one shows, after its status, when it was decided, and an expired
+  // one when it expired, so a past offer never reads as still open.
+  const offerTime = o => {
+    const at = o.status === 'pending' || o.status === 'expired' ? o.expires_at : o.decided_at;
+    return at ? el('small', {class: 'muted', 'data-offer-time': o.status === 'pending' ? 'expires' : o.status}, ...(o.status === 'pending' ? ['Expires ', timeEl(at)] : [timeEl(at)])) : null;
+  };
   const offerCard = o => {
     const incoming = o.direction === 'incoming', other = incoming ? o.proposer : o.recipient;
     const yourDrops = incoming ? o.recipient_drops : o.proposer_drops, theirDrops = incoming ? o.proposer_drops : o.recipient_drops;
@@ -1635,7 +1641,8 @@ async function showTrades(r) {
       + ' accepted, but the trade failed: ' + (TRADE_FAILED[o.failure_reason] || 'it could not be completed') + '.') : null;
     return el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status, 'data-key': o.offer_id,
     ...(o.offer_id === focus ? {'data-focus': '', tabindex: '-1'} : {})},
-    el('div', {class: 'spread'}, el('strong', {class: 'teamline'}, teamTile(other, 24), incoming ? o.proposer.name + ' offers' : 'Your offer to ' + o.recipient.name), el('span', {class: 'row'}, statusBadge(o.status), el('small', {class: 'muted'}, 'Expires ', timeEl(o.expires_at)))),
+    el('div', {class: 'spread'}, el('strong', {class: 'teamline'}, teamTile(other, 24), incoming ? o.proposer.name + (o.status === 'pending' ? ' offers' : ' offered') : 'Your offer to ' + o.recipient.name),
+      el('span', {class: 'row'}, statusBadge(o.status), offerTime(o))),
     o.note ? el('p', {class: 'muted'}, '“' + o.note + '”') : null,
     failed,
     el('div', {class: 'sides'}, gives(incoming ? o.proposer_gives : o.recipient_gives, 'You get'), gives(incoming ? o.recipient_gives : o.proposer_gives, 'You give'),
