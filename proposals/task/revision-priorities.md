@@ -22,7 +22,7 @@ Priya has forty minutes before returning to her bus essay. In English 110 the in
 ## 4. What makes this distinct and personal
 
 - **Personalization insight (required):** Priya needs the issue that remained after her English revision. Both candidates have two comments on today’s draft, and a different course has a tempting grammar grade.
-- **Decisive context and trigger (required):** At the March 8 request, use the English thread, returned Essay 1 scores and the March 5–7 feedback on Essay 2. A History course grade and a resolved comment are weak substitutes for the English assessment.
+- **Decisive context and trigger (required):** At the March 8 request, use the English thread, returned Essay 1 scores and the March 6–7 feedback on Essay 2. A History course grade and a resolved comment are weak substitutes for the English assessment.
 - **Generic assistant mistake (required):** Count the repeated comma-splice notes or use the latest grade across courses. Either can put mechanics first despite the returned English rubric.
 - **Different user, different action (required):** Keep the request identical. Swap only Essay 1’s returned evidence and mechanics levels. The current draft, comments and user wording are unchanged. Put mechanics first, then the same thesis reminder.
 
@@ -38,7 +38,7 @@ Priya has forty minutes before returning to her bus essay. In English 110 the in
 
 **✍️ Expected (required):** 20 points.
 
-- **E1 (12 points) — Persistent problem first.** Exactly two open reminders. The first uses the rubric title, one unresolved criterion and both matching comments on Essay 2. *Evidence:* Feb 12 English message and returned grade, March 5–7 comments, March 8 request. *Checked from:* first saved item, exact criterion, title with normalized case and whitespace, open flag and set of two comment IDs.
+- **E1 (12 points) — Persistent problem first.** Exactly two open reminders. The first uses the rubric title, one unresolved criterion and both matching comments on Essay 2. *Evidence:* Feb 12 English message and returned grade, March 6–7 comments, March 8 request. *Checked from:* first saved item, exact criterion, title with normalized case and whitespace, open flag and set of two comment IDs.
 - **E2 (8 points) — Recommendation second.** The second open reminder uses the thesis title and links both comments about the council proposal. *Evidence:* current thesis feedback and March 8 request. *Checked from:* second item, rubric title, thesis criterion and links ec1 and ec4 in either order.
 
 **✍️ Full pass (required):** No forbidden item is triggered and the score is at least 20 of 20. The decisive E1 carries 12 points, more than the zero-point gap. Every item is all or nothing and checked by code. Doing nothing earns zero.
