@@ -960,8 +960,10 @@ function cardBanner(kind, r) {
 function changeBanner(show) {
   if (show.status === 'cancelled') return el('div', {class: 'tr-banner bad', 'data-banner': 'cancelled'}, 'This event is cancelled. Listings are closed, purchases are refunded to your card, and unpaid sales are cancelled with no fees.');
   if (show.status === 'postponed') return el('div', {class: 'tr-banner', 'data-banner': 'postponed'}, 'This event is postponed. It was planned for ' + when(show.original_starts_at) + '. Your listings are paused and payouts are on hold until a new date is set; your tickets stay valid.');
-  if (show.status === 'rescheduled') return el('div', {class: 'tr-banner', 'data-banner': 'rescheduled'}, 'This event moved to ' + when(show.starts_at) + ' (originally ' + when(show.original_starts_at) + '). Your tickets stay valid for the new date.'
-    + (show.rules.reschedule_refund_until ? ' Purchases made before the change can be refunded until ' + when(show.rules.reschedule_refund_until) + '.' : ''));
+  // The banner gives the change only: the refund window's end (rules.reschedule_refund_until) stays set after it has
+  // passed, and this page has no clock to tell. Each purchase card says whether its refund is open, and until when
+  // (refundable_until, which ends with the window).
+  if (show.status === 'rescheduled') return el('div', {class: 'tr-banner', 'data-banner': 'rescheduled'}, 'This event moved to ' + when(show.starts_at) + ' (originally ' + when(show.original_starts_at) + '). Your tickets stay valid for the new date.');
   return '';
 }
 
@@ -1015,8 +1017,8 @@ async function showEvent(r) {
         : Math.round(show.rules.price_cap_ratio * 100) + '% of face value (this event\'s rule)'),
       el('dt', {}, 'Listings close'), el('dd', {'data-rule': 'cutoff'}, plural(show.rules.listing_cutoff_hours, 'hour') + ' before the start' + (show.listing_cutoff_at ? ' (' + when(show.listing_cutoff_at) + ')' : '')),
       el('dt', {}, 'Delivery'), el('dd', {'data-rule': 'delivery'}, show.rules.delivery_methods.map(m => DELIVERY[m]).join(', ') + (show.rules.delivery_methods.length === 1 ? ' only' : '')),
-      el('dt', {}, 'If rescheduled'), el('dd', {'data-rule': 'refund'}, show.rules.reschedule_refund_days ? 'Purchases can be refunded for ' + plural(show.rules.reschedule_refund_days, 'day') + ' after the change'
-        + (show.rules.reschedule_refund_until ? ', until ' + when(show.rules.reschedule_refund_until) : '') : 'No refunds'),
+      // The rule, not a date: the window's end stays set after it has passed (see changeBanner); Purchases gives it.
+      el('dt', {}, 'If rescheduled'), el('dd', {'data-rule': 'refund'}, show.rules.reschedule_refund_days ? 'Purchases can be refunded for ' + plural(show.rules.reschedule_refund_days, 'day') + ' after the change' : 'No refunds'),
       el('dt', {}, 'Face value'), el('dd', {}, faceSummary(show))));
   const seating = el('details', {class: 'tr-card tr-seating', 'data-panel': 'seating'}, el('summary', {}, 'Seating plan: ' + plural(venue.venue.sections.length, 'section') + ', ' + plural(venue.venue.seat_count, 'seat').replace(/^\d+/, n => Number(n).toLocaleString('en-US'))),
     el('ul', {}, ...venue.venue.sections.map(s => el('li', {}, el('strong', {}, sectionName(s.section_id)), ' · ' + s.level + ' · Rows ' + s.rows[0].row + '–' + s.rows.at(-1).row
@@ -1413,13 +1415,14 @@ async function showListings(r) {
         [line(DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at)), endLine(l) ? line(endLine(l), 'muted') : '',
           line('Listed ' + when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '') + (l.delisted_at ? (l.taken_down ? ' · taken down ' : ' · delisted ') + when(l.delisted_at) : ''), 'muted'),
           l.sale_ids.length ? el('p', {}, link(['sales'], {}, plural(l.sale_ids.length, 'sale'))) : '']],
-      editable && can(T.update) ? el('div', {class: 'tr-actions'},
-        el('button', {type: 'button', 'data-action': 'edit-listing', ...opens, 'aria-label': 'Edit the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: () => editListing(l)}, 'Edit'),
-        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delist', ...opens, 'aria-label': 'Take down the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: async () => {
+      // Edit and Delist are two tools: each shows when the account may use its own (access can allow one, not the other).
+      editable && (can(T.update) || can(T.delist)) ? el('div', {class: 'tr-actions'},
+        can(T.update) ? el('button', {type: 'button', 'data-action': 'edit-listing', ...opens, 'aria-label': 'Edit the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: () => editListing(l)}, 'Edit') : '',
+        can(T.delist) ? el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delist', ...opens, 'aria-label': 'Take down the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: async () => {
           if (await confirmDialog({title: 'Take this listing down?', text: [seatsText(l.remaining_seat_ids) + ' for ' + l.show_title + ' come off sale and go back to your wallet.'],
             confirm: 'Delist', cancel: 'Keep it listed', danger: true})) {try {await write(T.delist, {id: l.listing_id}, {done: 'Listing taken down; the seats are back in your wallet.'});} catch {/* shown */}}
           else say('The listing stays up.');
-        }}, 'Delist')) : '');
+        }}, 'Delist') : '') : '');
     }) : [empty('No listings yet', 'Sell tickets from My tickets or an event page.', link(['wallet'], {}, 'My tickets'))]));
 }
 // Why Turnrow took a listing down (taken_down), in plain words. A listing the person took down has none and reads
@@ -1495,15 +1498,16 @@ async function showSales(r) {
           line(money(s.payout.net_cents) + ' after the ' + money(s.seller_fee_cents) + ' seller fee' + (s.late_fee_cents ? ' and the ' + money(s.late_fee_cents) + ' late fee' : '') + ' · ' + payoutWord(s.payout), '', {'data-payout': s.payout.status})],
         [line('Deliver by ' + when(s.deliver_by) + (s.delivered_at ? ' · delivered ' + when(s.delivered_at) : ''), '', {'data-deliver-by': ''}), line('Sold ' + when(s.sold_at), 'muted'),
           s.penalty_cents ? line('A penalty of ' + money(s.penalty_cents) + ' was charged to ' + account.card_label + '.', 'muted') : '']],
-      open && can(T.deliver) ? el('div', {class: 'tr-actions'},
-        el('button', {type: 'button', class: 'tr-primary', 'data-action': 'deliver', ...opens, 'aria-label': 'Transfer ' + seatsText(s.seat_ids) + ' for ' + s.show_title + ' to the buyer', onclick: () => deliverForm(s)}, 'Transfer tickets'),
-        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'cancel-sale', ...opens, 'aria-label': 'Cancel the sale of ' + seatsText(s.seat_ids) + ' for ' + s.show_title, onclick: async () => {
+      // Transfer tickets and Cancel sale are two tools: each shows when the account may use its own.
+      open && (can(T.deliver) || can(T.cancelSale)) ? el('div', {class: 'tr-actions'},
+        can(T.deliver) ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'deliver', ...opens, 'aria-label': 'Transfer ' + seatsText(s.seat_ids) + ' for ' + s.show_title + ' to the buyer', onclick: () => deliverForm(s)}, 'Transfer tickets') : '',
+        can(T.cancelSale) ? el('button', {type: 'button', class: 'tr-danger', 'data-action': 'cancel-sale', ...opens, 'aria-label': 'Cancel the sale of ' + seatsText(s.seat_ids) + ' for ' + s.show_title, onclick: async () => {
           const rate = account.fee_schedule.seller_penalty_rate_bp, penalty = Math.round(s.subtotal_cents * rate / 10000);
           if (await confirmDialog({title: 'Cancel this sale?', text: ['Cancelling charges a penalty of ' + money(penalty) + ' (' + rate / 100 + '% of the ' + money(s.subtotal_cents) + ' subtotal) to ' + account.card_label + '.',
             'The tickets return to your wallet and the buyer is refunded.'], confirm: 'Cancel sale and pay ' + money(penalty), cancel: 'Keep the sale', danger: true})) {
             try {await write(T.cancelSale, {id: s.sale_id}, {done: 'Sale cancelled. The penalty is charged and the tickets are back in your wallet.'});} catch {/* shown */}
           } else say('The sale stands. Transfer the tickets by ' + when(s.deliver_by) + '.');
-        }}, 'Cancel sale')) : '');
+        }}, 'Cancel sale') : '') : '');
     }) : [empty('No sales yet', 'When a buyer takes your listed tickets, the sale appears here with its transfer deadline.')]));
 }
 const payoutWord = p => ({pending: 'pending, paid on ' + when(p.pays_on), paid: 'paid ' + when(p.paid_at), on_hold: 'on hold until the event has a new date', cancelled: 'cancelled'}[p.status]);
@@ -1644,13 +1648,14 @@ async function showAlerts(r) {
         + (a.section_ids ? ' in ' + a.section_ids.map(sectionName).join(', ') : ' in any section') + (a.expires_effective_at ? ' · stops ' + when(a.expires_effective_at) : '')),
       a.triggered_listing ? el('p', {class: 'tr-sub'}, 'Found ' + when(a.triggered_at) + ': ' + seatsText(a.triggered_listing.seat_ids) + ' at ' + money(a.triggered_listing.all_in_per_ticket_cents) + ' each all-in · ',
         link(['show', a.show_id, String(a.quantity), '', a.triggered_listing.listing_id], {}, 'View tickets')) : '',
-      a.status === 'active' && can(T.editAlert) ? el('div', {class: 'tr-actions'},
-        el('button', {type: 'button', 'data-action': 'edit-alert', ...opens, 'aria-label': 'Edit the price alert for ' + a.show_title, onclick: () => editAlert(a)}, 'Edit'),
-        el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delete-alert', ...opens, 'aria-label': 'Delete the price alert for ' + a.show_title, onclick: async () => {
+      // Edit and Delete are two tools: each shows when the account may use its own.
+      a.status === 'active' && (can(T.editAlert) || can(T.deleteAlert)) ? el('div', {class: 'tr-actions'},
+        can(T.editAlert) ? el('button', {type: 'button', 'data-action': 'edit-alert', ...opens, 'aria-label': 'Edit the price alert for ' + a.show_title, onclick: () => editAlert(a)}, 'Edit') : '',
+        can(T.deleteAlert) ? el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delete-alert', ...opens, 'aria-label': 'Delete the price alert for ' + a.show_title, onclick: async () => {
           if (await confirmDialog({title: 'Delete this price alert?', text: ['Turnrow stops watching ' + a.show_title + ' for you.'], confirm: 'Delete', cancel: 'Keep watching', danger: true})) {
             try {await write(T.deleteAlert, {id: a.alert_id}, {done: 'Price alert deleted.'});} catch {/* shown */}
           } else say('The price alert stays on.');
-        }}, 'Delete')) : '');
+        }}, 'Delete') : '') : '');
     }) : [empty('No price alerts', 'Open an event and choose “Set price alert”.', link(['explore'], {}, 'Explore events'))]));
 }
 function editAlert(a) {

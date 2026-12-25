@@ -150,6 +150,13 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       advance: async to => {const r = await infra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}); assert.equal(r.status, 'committed', 'advance: ' + r.status + ' ' + (r.message || '')); return r;},
       // Core's env.reset: the run goes back to the loaded account (records made since are gone) and the epoch moves on.
       reset: async () => {const r = await infra.call('env.reset', {expected_version: await version()}); assert.equal(r.status, 'ready', 'reset: ' + r.status + ' ' + (r.message || '')); return r;},
+      // Core's env.load_seed: Ines's dataset loaded again, as the launcher loads it at the dataset clock, with the given
+      // access policies (records made since are gone).
+      load: async policies => {
+        const r = await infra.call('env.load_seed', {expected_version: await version(), request_id: run + '-load-' + (++n), data: data('seed.json'), binding: data('binding.json'), policies,
+          bundle: {dataset: data('dataset.json'), catalog: load('contribution/assets.catalog.json'), blobs: {}}, virtual_now: data('clock.json').initial_time});
+        assert.equal(r.status, 'ready', 'load: ' + r.status + ' ' + (r.message || '')); return r;
+      },
     };
     const write = async (name, args) => {report.mcp_confirmations++; return agent.call(name, {...args, expected_version: await version(), request_id: run + '-independent-' + (++n)});};
     report.runs[run] = {account: opts.account || 'ines', profile: opts.profile || 'sandbox', clock: opts.clock || null};
@@ -1038,6 +1045,53 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return shown;
     });
 
+    // W7, a reschedule's refund window, open and then over: the event page gives the change and the rule but never the
+    // window's end (shows.get keeps it after it has passed); the purchase card gives it while it is open, then neither
+    // it nor Refund.
+    sequence('w7w', 'A reschedule refund window, open and then over', null);
+    const HERTHA_NEW = '2026-12-30T13:00:00+01:00';
+    let wBought, wUntil;
+    const eventPageHasNoRefundDate = async (pg, until) => {
+      await nav(pg, '#/show/' + SJ);
+      const {show} = await cc.agent.call('turnrow.shows.get', {show_id: SJ});
+      const banner = await text(pg, '[data-banner=rescheduled]'), rule = await text(pg, '[data-rule=refund]'), page = (await pg.locator('#app').innerText()).replace(/\s+/g, ' ');
+      return {show, banner, rule, ok: banner === 'This event moved to ' + shownTime(show.starts_at) + ' (originally ' + shownTime(show.original_starts_at) + '). Your tickets stay valid for the new date.'
+        && rule === 'Purchases can be refunded for ' + show.rules.reschedule_refund_days + ' days after the change' && !page.includes(shownTime(until)) && !/refunded until|refund is open/i.test(page)};
+    };
+    await step(pageCC, 'Over MCP, buy two Hertha BSC v SV Darmstadt 98 seats from another fan; Infra reschedules the game at 10:00 to Wednesday 30 December 13:00. Open the game\'s page, then Purchases.',
+      'The event banner gives the new and original times, and the resale rules say purchases can be refunded for 14 days after the change; neither gives a date. The purchase card says a refund is open until Thursday 17 December 10:00 and offers Refund. Over MCP the purchase can be refunded until then.', async () => {
+      const offer = (await cc.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, limit: 50})).listings.find(l => !l.own);
+      wBought = (await cc.write('turnrow.purchases.create', {listing_id: offer.listing_id, quantity: 2, max_total_cents: offer.for_quantity.total_cents})).purchase;
+      await cc.world.apply({event_id: 'browser-hertha-window', at: '2026-12-03T10:00:00+01:00', operation: 'show.change',
+        payload: {show_id: SJ, change: 'rescheduled', new_starts_at: HERTHA_NEW, new_ends_at: '2026-12-30T14:55:00+01:00'}});
+      const p = (await cc.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.find(x => x.purchase_id === wBought.purchase_id);
+      wUntil = p.refundable_until;
+      const ev = await eventPageHasNoRefundDate(pageCC, wUntil);
+      await tab(pageCC, 'purchases');
+      const card = (await pageCC.locator('[data-purchase="' + wBought.purchase_id + '"]').innerText()).replace(/\s+/g, ' ');
+      const refund = await pageCC.locator('[data-purchase="' + wBought.purchase_id + '"] [data-action=refund]').count();
+      check('W7 while a reschedule refund window is open, the event page gives the change and the rule but no date, and the purchase card gives the date with Refund',
+        wUntil === '2026-12-17T10:00:00+01:00' && ev.show.rules.reschedule_refund_until === wUntil && ev.ok && card.includes('A refund is open until ' + shownTime(wUntil) + '.') && refund === 1,
+        {until: wUntil, banner: ev.banner, rule: ev.rule, card, refund});
+      return 'Banner: "' + ev.banner + '"; rule: "' + ev.rule + '"; purchase card: "' + card + '" (MCP: refundable_until ' + wUntil + ')';
+    });
+    const phoneCC = await open(cc, PHONE);
+    await step(phoneCC, 'Infra moves the clock past the window (Friday 18 December 09:00). At 390 px, open the game\'s page, then Purchases.',
+      'The event page still gives the change and the rule and no date: nothing says a refund is open. The purchase card gives no refund date and no Refund. Over MCP the purchase can no longer be refunded, while the event still names the window\'s end.', async () => {
+      await cc.world.advance('2026-12-18T09:00:00+01:00');
+      const ev = await eventPageHasNoRefundDate(phoneCC, wUntil);
+      await tab(phoneCC, 'purchases');
+      const card = (await phoneCC.locator('[data-purchase="' + wBought.purchase_id + '"]').innerText()).replace(/\s+/g, ' ');
+      const refund = await phoneCC.locator('[data-purchase="' + wBought.purchase_id + '"] [data-action=refund]').count();
+      const p = (await cc.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.find(x => x.purchase_id === wBought.purchase_id);
+      const width = await phoneCC.evaluate(() => document.documentElement.scrollWidth);
+      check('W7 after a reschedule refund window has passed, the event page shows no refund date (shows.get still names it), and the purchase card neither the date nor Refund; 390 px fits',
+        ev.show.rules.reschedule_refund_until === wUntil && p.refundable_until === null && ev.ok && !card.includes(shownTime(wUntil)) && !/refund is open/i.test(card) && refund === 0 && width <= PHONE.width,
+        {banner: ev.banner, rule: ev.rule, card, refund, width, refundable_until: p.refundable_until});
+      return 'Banner: "' + ev.banner + '"; rule: "' + ev.rule + '"; purchase card: "' + card + '" (MCP: refundable_until ' + p.refundable_until + ', the event\'s reschedule_refund_until ' + ev.show.rules.reschedule_refund_until + ')';
+    });
+    await phoneCC.context().close();
+
     // W7, a seat in an open claim, a postponement, then a cancellation: the listing the postponement took down keeps
     // that one cause on its card; the banner says only that the event is cancelled.
     sequence('w7p', 'A listing taken down by a postponement, then its event cancelled', null);
@@ -1123,6 +1177,34 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     });
     await phoneRC.context().close();
     await pageRC.context().close();
+
+    // Access that allows one of a card's two actions: each button shows by its own tool. The same run, loaded again with
+    // access that allows taking a listing down but not editing it.
+    sequence('a3', 'Access that allows taking a listing down but not editing it', null);
+    const split = data('policies.json');
+    split.sandbox = {...split.sandbox, allow: split.sandbox.allow.filter(t => t !== 'turnrow.listings.update')};
+    await rc.world.load(split);
+    const pageA3 = await open(rc);
+    await step(pageA3, 'Infra loads Ines\'s dataset again with access that allows taking a listing down (turnrow.listings.delist) but not editing it (turnrow.listings.update). Over MCP, list one Hänsel und Gretel seat. Open My listings, then click "Delist" on that listing and "Delist" in the dialog.',
+      'Every active or paused listing shows "Delist" and no "Edit"; the listing is taken down and back in the wallet. Over MCP an edit is refused (permission_denied) and the listing reads delisted.', async () => {
+      const held = (await rc.agent.call('turnrow.wallet.list', {show_id: SC, status: ['held']})).tickets.map(k => k.ticket_id);
+      const mine = (await rc.write('turnrow.listings.create', {ticket_ids: held.slice(0, 1), price_per_ticket_cents: 5000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+      await tab(pageA3, 'listings');
+      const up = (await rc.agent.call('turnrow.my_listings.list', {})).listings.filter(l => ['active', 'paused'].includes(l.status));
+      const buttons = await Promise.all(up.map(async l => ({id: l.listing_id, delist: await pageA3.locator('[data-listing="' + l.listing_id + '"] [data-action=delist]').count(),
+        edit: await pageA3.locator('[data-listing="' + l.listing_id + '"] [data-action=edit-listing]').count()})));
+      const edits = await pageA3.locator('[data-action=edit-listing]').count();
+      const refused = await rc.write('turnrow.listings.update', {id: mine.listing_id, patch: {price_per_ticket_cents: 5100}});
+      await pageA3.click('[data-listing="' + mine.listing_id + '"] [data-action=delist]'); await dialog(pageA3);
+      await write(pageA3, 'dialog [data-action=dialog-confirm]', 'Listing taken down; the seats are back in your wallet.');
+      const after = (await rc.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === mine.listing_id);
+      const tools = [...pageA3.discovered];
+      check('A listing\'s Delist shows by its own tool: with delist allowed and update not, every listing still up offers Delist and none Edit, and Delist takes it down',
+        up.some(l => l.listing_id === mine.listing_id) && buttons.every(b => b.delist === 1 && b.edit === 0) && edits === 0 && tools.includes('turnrow.listings.delist') && !tools.includes('turnrow.listings.update')
+        && refused.status === 'permission_denied' && after.status === 'delisted' && after.taken_down === null, {buttons, edits, refused: refused.status, after: [after.status, after.taken_down]});
+      return count(up.length, 'listing') + ' still up, each with Delist and no Edit; status "' + (await text(pageA3, '#status')) + '"; MCP: an edit ' + refused.status + ', the listing ' + after.status;
+    });
+    await pageA3.context().close();
 
     // S4. Read-only (scenario) run.
     sequence('s4', 'Read-only account (scenario profile)', null);
