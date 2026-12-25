@@ -110,6 +110,12 @@ async function main() {
       shots.push({file, step, route: await p.evaluate(() => location.pathname + location.search), width: size.width, full_page: full, pairs_with: pairs, after_check: checks.at(-1) || null});
     };
     const shot = (file, step, options) => shotOn(page, file, step, options);
+    // Every matching picture has arrived and decoded (a missing file has no natural width).
+    const loadedOn = async (p, sel) => {
+      await p.waitForFunction(q => [...document.querySelectorAll(q)].every(i => i.complete), sel);
+      return p.locator(sel).evaluateAll(n => n.length > 0 && n.every(i => i.naturalWidth > 0));
+    };
+    const loaded = sel => loadedOn(page, sel);
     // Presses "Show more" until a paged list shows every row.
     const showAllOn = async (p, name) => { while (await p.locator(`[data-more="${name}"]`).count()) await p.locator(`[data-more="${name}"]`).click(); };
     const showAll = name => showAllOn(page, name);
@@ -203,9 +209,9 @@ async function main() {
     ok('the group page has About, Events, Members and Discussions tabs, with About current',
       JSON.stringify(await page.locator('[data-tab]').evaluateAll(n => n.map(x => x.dataset.tab))) === '["about","events","members","discussions"]' &&
       await page.locator('[data-tab=about]').getAttribute('aria-current') === 'page');
-    ok('the Organizers card lists every organizer and host groups.get returns, each with an initials avatar',
+    ok('the Organizers card lists every organizer and host groups.get returns, each with a photo avatar',
       (await Promise.all(block.hosts.map(async h => (await text('[data-section=organizers]')).includes(h.display_name)))).every(Boolean) &&
-      await page.locator('[data-section=organizers] [data-organizer] [data-avatar]').count() === block.hosts.length);
+      await page.locator('[data-section=organizers] [data-organizer] img[data-avatar]').count() === block.hosts.length);
     ok('the main actions (Write a post, Create an event, Leave group) are buttons, not bare links',
       await page.locator('.st-tab-actions [data-link=compose].st-btn').count() === 1 && await page.locator('.st-tab-actions [data-link=new-event].st-btn').count() === 1 &&
       await page.locator('.st-tab-actions button[data-action=leave]').count() === 1);
@@ -260,7 +266,7 @@ async function main() {
       JSON.stringify(shownThreads.map(t => t.top)) === JSON.stringify([...tops].reverse().map(p => p.id)));
     ok('each thread shows its post first and its replies indented below it, oldest reply first', shownThreads.every(t => t.first === t.top &&
       JSON.stringify(t.replies) === JSON.stringify(posts.filter(p => p.parent_id === t.top).map(p => p.id))) && shownThreads.some(t => t.replies.length > 0));
-    ok('every post has its author\'s initials avatar', await page.locator('[data-list=threads] [data-post-id] > [data-avatar]').count() === posts.length);
+    ok('every post has its author\'s photo avatar', await page.locator('[data-list=threads] [data-post-id] > img[data-avatar]').count() === posts.length);
     const editable = await page.locator('[data-edit]').evaluateAll(n => n.map(x => x.dataset.edit));
     ok('Edit appears on no other member\'s post (the user\'s only post here is a locked announcement)', editable.every(id => posts.find(p => p.id === id).author.member_id === ME));
     await noIds('the Discussions tab');
@@ -283,9 +289,10 @@ async function main() {
     await go('/group/g-block/members');
     await page.locator('[data-members] [data-member-id]').first().waitFor();
     const members = (await tool('members.search', {group_id: 'g-block', query: ''})).members;
-    ok('the Members tab shows a card with an initials avatar for each member members.search returns', await page.locator('[data-members] [data-member-id]').count() === members.length &&
-      await page.locator('[data-members] [data-member-id] > [data-avatar]').count() === members.length &&
-      (await page.locator('[data-members] [data-avatar]').allInnerTexts()).every(t => /^[\p{L}\p{N}?]{1,3}$/u.test(t.trim())));
+    ok('the Members tab shows a card with a photo avatar for each member members.search returns, and no two members share a picture', await page.locator('[data-members] [data-member-id]').count() === members.length &&
+      await page.locator('[data-members] [data-member-id] > img[data-avatar]').count() === members.length &&
+      new Set(await page.locator('[data-members] img[data-avatar]').evaluateAll(n => n.map(x => x.getAttribute('src')))).size === members.length &&
+      await loaded('[data-members] img[data-avatar]'));
     // Wren Adeyemi (m-027) is Birdie offline: the binding has the everyday name, the directory the display name.
     const wren = (await data()).members.find(m => m.id === 'm-027');
     const everyday = JSON.parse(fs.readFileSync(path.join(app, 'fixtures/binding.json'))).people.find(x => x.person_id === wren.person_id).name.split(' ')[0];
@@ -336,11 +343,25 @@ async function main() {
       (await text('h1[data-event-title]')).trim() === e121.title && (await text('[data-hosted-by]')).includes('Hosted by') &&
       (await Promise.all(e121.hosts.map(async h => (await text('[data-hosted-by]')).includes(h.display_name)))).every(Boolean) &&
       (await text('[data-section=details]')).includes(e121.description) && (await text('[data-section=when-where]')).includes(e121.venue));
-    ok('the attendee area shows an initials avatar and the answer for every guest events.get returns', e121.guests.length > 0 &&
-      await page.locator('[data-guests] [data-guest]').count() === e121.guests.length && await page.locator('[data-guests] [data-guest] [data-avatar]').count() === e121.guests.length);
+    ok('the attendee area shows a photo avatar and the answer for every guest events.get returns', e121.guests.length > 0 &&
+      await page.locator('[data-guests] [data-guest]').count() === e121.guests.length && await page.locator('[data-guests] [data-guest] img[data-avatar]').count() === e121.guests.length &&
+      await loaded('[data-guests] img[data-avatar], [data-hosted-by] img[data-avatar]'));
     await noIds('the event page');
-    await shot('09-event-page.png', 'Event page before RSVP: title, Hosted by, details, attendees with initials avatars, the time and place card, and the attend bar with a primary Attend button',
+    await shot('09-event-page.png', 'Event page before RSVP: title, Hosted by, details, attendees with photo avatars, the time and place card, and the attend bar with a primary Attend button',
       {full: true, pairs: ['reference/meetup-event-page.png', 'reference/meetup-signed-in-01-event.png']});
+    // The place on a map: real places have one, made-up places (this event's gym) have none.
+    ok('an event at a made-up place shows its name and no map', await page.locator('[data-section=when-where] [data-event-where]').count() === 1 && await page.locator('[data-venue-map]').count() === 0);
+    for (const id of ['e-0101', 'e-0083']) {
+      await go('/event/' + id);
+      const venue = (await tool('events.get', {event_id: id})).event.venue;
+      ok(`the event page of ${id} shows a map of ${venue} under the place, loaded, with a pin and the map's credit`,
+        await page.locator('[data-section=when-where] [data-venue-map]').getAttribute('data-venue-map') === venue && await loaded('[data-venue-map] img') &&
+        (await page.locator('[data-venue-map] img').getAttribute('alt')).includes(venue) && await page.locator('[data-venue-map] .st-map-pin').isVisible() &&
+        /U\.S\. Geological Survey/.test(await text('[data-venue-map] figcaption')));
+      if (id === 'e-0101') await shot('09b-event-page-map.png', `Event page at a real place (${venue}): the time and place card with the map of the place under its name, and photo avatars for the hosts and attendees`,
+        {full: true, pairs: ['reference/meetup-event-page.png']});
+    }
+    await go('/event/e-0121');
     await page.locator('[data-action=open-rsvp]').click();
     const guestsBox = page.locator('[data-form=rsvp] [data-field=guests]'), childrenBox = page.locator('[data-form=rsvp] [data-field=children]');
     const startGuests = Number(await guestsBox.inputValue());
@@ -566,22 +587,22 @@ async function main() {
       (await Promise.all(theirs.my_slots.map(async id => (await text('[data-their-slots]')).includes(theirs.slots.find(x => x.id === id).label)))).every(Boolean));
     await shot('29-view-as-sheet.png', 'View-as on the sheet: the other member sees the sheet now, with their slots after the swap', {focus: '[data-section=view-as]'});
 
-    // 8. Profile and help. The avatar follows the display name, whatever its style.
+    // 8. Profile and help. The avatar goes with the member, not with the display name.
     await go('/profile');
     const shownName = await page.locator('[data-form=profile] [data-field=display_name]').inputValue();
     await page.locator('[data-form=profile] [data-field=display_name]').fill('  ');
     before = digest(await data());
     await page.locator('[data-action=save-profile]').click();
     ok('an empty display name is refused on the page in page wording and writes nothing', /^invalid_input: Enter a display name\./.test(await formError()) && digest(await data()) === before);
-    const styles = [['dana of maple st \u{1F33B}', 'DO'], ['dana', 'D'], ['DO', 'DO'], ['Dana Okafor-Reyes', 'DO'], ['\u{1F33B}', '?']];
-    const initialsShown = [];
-    for (const [name] of styles) {
+    const avatarBefore = await page.locator('[data-signed-in] summary img[data-avatar]').getAttribute('src');
+    const names = ['dana of maple st \u{1F33B}', 'DO', '\u{1F33B}'], kept = [];
+    for (const name of names) {
       await page.locator('[data-form=profile] [data-field=display_name]').fill(name);
       await page.locator('[data-action=save-profile]').click();
       await flash(/Profile saved/);
-      initialsShown.push((await text('[data-signed-in] summary [data-avatar]')).trim());
+      kept.push(await page.locator('[data-signed-in] summary img[data-avatar]').getAttribute('src'));
     }
-    ok('initials avatars cope with lowercase names, a single nickname, a short all-caps name, a full name and an emoji', JSON.stringify(initialsShown) === JSON.stringify(styles.map(x => x[1])));
+    ok('a member keeps the same avatar on every page and after a name change (lowercase, all caps, an emoji only)', Boolean(avatarBefore) && kept.every(x => x === avatarBefore));
     await page.locator('[data-form=profile] [data-field=display_name]').fill(shownName);
     await page.locator('[data-form=profile] [data-field=bio]').fill('Two kids at Maple St School. I host the block cleanups and the coffee urn.');
     await page.locator('[data-action=save-profile]').click();
@@ -682,21 +703,6 @@ async function main() {
       return Math.min(...[...document.querySelectorAll('.st-muted, .st-meta, .kicker, #status, .toolbar button, .st-person small, .st-whenwhere small')].filter(e => e.getBoundingClientRect().width).map(e => ratio(getComputedStyle(e).color)));
     });
     ok(`muted text has a contrast of at least 4.5:1 (lowest ${contrast.toFixed(2)})`, contrast >= 4.5);
-    // The dark initials on each of the eight pastel avatar colours.
-    const avatarContrast = await page.evaluate(() => {
-      const lum = c => { const [r, g, b] = c.match(/\d+/g).slice(0, 3).map(Number).map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-      const probe = document.createElement('span');
-      document.body.append(probe);
-      const out = [];
-      for (let i = 0; i < 8; i++) {
-        probe.className = 'st-avatar st-hue-' + i;
-        const [a, b] = [lum(getComputedStyle(probe).backgroundColor), lum(getComputedStyle(probe).color)].sort((x, y) => y - x);
-        out.push((a + 0.05) / (b + 0.05));
-      }
-      probe.remove();
-      return Math.min(...out);
-    });
-    ok(`initials on every avatar colour have a contrast of at least 4.5:1 (lowest ${avatarContrast.toFixed(2)})`, avatarContrast >= 4.5);
     await page.setViewportSize({width: 390, height: 844});
     for (const hash of ['/group/g-block', '/group/g-block/events', '/group/g-block/discussions', '/your-events', '/event/e-0140', '/sheet/s-0022', '/compose/g-block']) {
       await go(hash);

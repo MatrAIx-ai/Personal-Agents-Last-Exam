@@ -445,6 +445,44 @@ test('photos: every file is listed in PROVENANCE.md with an allowed license, and
   }
 });
 
+// The lists in gui/src/avatars-and-maps.js, and the rows of one folder in PROVENANCE.md.
+const pictureLists = () => {
+  const text = fs.readFileSync(path.join(__dirname, '../gui/src/avatars-and-maps.js'), 'utf8');
+  return {avatars: JSON.parse(/AVATARS = (\[[^;]*\]);/.exec(text)[1]), maps: JSON.parse(/VENUE_MAPS = (\{[^;]*\});/.exec(text)[1])};
+};
+const provenanceRows = folder => fs.readFileSync(path.join(__dirname, '../gui/img/PROVENANCE.md'), 'utf8').split('\n')
+  .filter(l => l.startsWith(`| ${folder}/`)).map(l => l.split(' | ').map(c => c.replace(/^\| |\s*\|$/g, '')));
+
+test('avatars: every file is a CC0 photo listed in PROVENANCE.md, and no two members of a fixture share one', () => {
+  const dir = path.join(__dirname, '../gui/img/avatars'), files = fs.readdirSync(dir).sort(), {avatars} = pictureLists(), rows = provenanceRows('avatars');
+  assert.deepEqual(avatars.map(n => n + '.jpg').sort(), files);
+  assert.deepEqual(rows.map(r => r[0].replace('avatars/', '')).sort(), files);
+  for (const [file, page, author, license] of rows) {
+    assert.match(page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, file);
+    assert.ok(author, `${file} has an author`);
+    assert.equal(license, 'CC0', file);
+  }
+  for (const f of require('../fixtures/index.json').fixtures) {
+    const ids = JSON.parse(fs.readFileSync(path.join(__dirname, '..', f.seed), 'utf8')).members.map(m => /^m-(\d+)$/.exec(m.id)[1]);
+    assert.equal(new Set(ids.map(n => (Number(n) - 1) % avatars.length)).size, ids.length, f.key);
+  }
+});
+
+test('maps: every real place has a map from the USGS National Map, listed in PROVENANCE.md, and no other place has one', () => {
+  const dir = path.join(__dirname, '../gui/img/maps'), files = fs.readdirSync(dir).sort(), {maps} = pictureLists(), rows = provenanceRows('maps');
+  const venues = fs.readdirSync(path.join(__dirname, '../fixtures/provenance'))
+    .flatMap(f => JSON.parse(fs.readFileSync(path.join(__dirname, '../fixtures/provenance', f), 'utf8')).venues);
+  assert.deepEqual(Object.keys(maps).sort(), [...new Set(venues.filter(([, l]) => l.label === 'real').map(([v]) => v))].sort());
+  assert.deepEqual(Object.values(maps).map(n => n + '.png').sort(), files);
+  assert.deepEqual(rows.map(r => [r[1], r[0].replace(/^maps\/|\.png$/g, '')]).sort(), Object.entries(maps).sort());
+  for (const [file, , point, license, url] of rows) {
+    assert.match(point, /^-?\d+\.\d+, -?\d+\.\d+$/, file);
+    assert.equal(license, 'Public domain', file);
+    assert.match(url, /^https:\/\/basemap\.nationalmap\.gov\/arcgis\/rest\/services\/USGSTopo\/MapServer\/export\?bbox=/, file);
+    assert.ok(fs.statSync(path.join(dir, file.replace('maps/', ''))).size < 200 * 1024, `${file} is under 200 KB`);
+  }
+});
+
 test('photos: the picture map is current, no photo repeats on neighbouring cards and none is used more than 4 times per fixture', () => {
   const PM = require('../scripts/picture-map.cjs');
   const all = PM.fixtures(), map = {};

@@ -6,10 +6,13 @@ Stoopside's business pages for the shared Web Host (`runtime/web/server.cjs`), d
 | :--- | :--- |
 | `index.html` | the entry page; the Host returns it for every route address (`spa: true`) |
 | `src/app.js` | routes (History API), page rendering and every tool call |
-| `src/pictures.js` | which photo a group or event gets (from the generated `src/picture-map.js`), and the event topics |
+| `src/pictures.js` | which photo a group or event gets (from the generated `src/picture-map.js`), a member's avatar, the map of a place, and the event topics |
+| `src/avatars-and-maps.js` | the avatar photos in order, and the map file of each real place |
 | `style.css` | all styling (the Host allows no inline styles or scripts) |
 | `favicon.svg`, `img/logo.svg`, `img/icons/` | the mark, logo and icons, drawn for Stoopside |
 | `img/photos/` | photos from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA); source, author, license and changes for each in `img/PROVENANCE.md` |
+| `img/avatars/` | member avatars: CC0 photos of pets, plants, places and things from Wikimedia Commons, no people |
+| `img/maps/` | maps of the real places, exported from the USGS National Map (public domain) |
 
 From the repository root:
 
@@ -30,7 +33,7 @@ The layout follows Meetup's pages; `evidence/layout/` has the measured compariso
 - **Event** (`/event/<id>`): title, hosts, group, details, attendees, sign-up sheets and posts on the left; the event picture, the time and place card and Your RSVP on the right; more events as cards; an attend bar at the bottom with the primary button (Attend, Claim your place, Reconfirm or Edit attendance) that opens the RSVP form with its steppers, preview and confirm.
 - **Change, composer, sheet, profile, help**: each on its own address, with the same preview, confirm and receipt steps.
 
-Members are initials avatars in eight pastel colours, picked from the member's ID so a member has the same colour on every page. Record IDs (`e-0121`, `m-027`, `pv-0001`, a notice ID) are never printed: they are in the address and in `data-` attributes, where the browser checks read them.
+Members have photo avatars (pets, plants, places and things, never a person), picked by the member's ID, so a member has the same picture on every page and no two members of a fixture share one. The time and place card shows a map with a pin when the event is at a real place. Record IDs (`e-0121`, `m-027`, `pv-0001`, a notice ID) are never printed: they are in the address and in `data-` attributes, where the browser checks read them.
 
 The pages hold no business state: every value shown is a Stoopside tool result, and a reload reads again. Times are in the group's IANA time zone with the name in force on that date; previews are sentences with Confirm and Cancel; a receipt stays on the page after a confirm and after a reload of that page; errors stay next to their form; delete and leave ask first; controls the profile or the user's role cannot use are hidden (the tools still enforce every rule).
 

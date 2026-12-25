@@ -1,11 +1,11 @@
 import {el} from '/shared/client.js';
-import {groupPicture, eventPicture, categoryOf, groupCategory, CATEGORIES, categoryIcon} from './pictures.js';
+import {groupPicture, eventPicture, avatarPicture, venueMap, categoryOf, groupCategory, CATEGORIES, categoryIcon} from './pictures.js';
 // Stoopside business pages. Every value shown comes from a Stoopside tool
 // result over the Host's fixed Agent MCP connection; the page keeps no
 // business state of its own. Business rules are applied by the tools: the page
 // only formats their results and hides controls that the current profile does
 // not list, or that the user's role in the group shown by the tools cannot use.
-// Pictures (group and event photos, initials avatars) are
+// Pictures (group and event photos, member avatars, venue maps) are
 // presentation only; see gui/img/PROVENANCE.md.
 //
 // Pages (path routes, History API; the Host serves index.html for each):
@@ -177,22 +177,11 @@ function homePlace() {
 }
 
 // ---- Avatars --------------------------------------------------------------------------------
-// People are a circle with their initials on one of eight soft colours picked
-// from their ID (as Meetup draws members without a photo); no photos of people.
-function hue(id) {
-  let h = (0x811c9dc5 ^ 14) >>> 0;
-  for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
-  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; h ^= h >>> 15;
-  return 'st-hue-' + ((h >>> 0) % 8);
-}
-// "Dana O." gives DO, "Wren Adeyemi" WA, "fitz" F, "CB" CB, "Rosie 🌹" R.
-function initials(name) {
-  const words = String(name).normalize('NFKD').split(/\s+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
-  if (!words.length) return '?';
-  if (words.length === 1) return /^\p{Lu}{2,3}$/u.test(words[0]) ? words[0] : words[0][0].toUpperCase();
-  return (words[0][0] + words[1][0]).toUpperCase();
-}
-const avatar = (m, size = '') => el('span', {class: `st-avatar ${size} ${hue(m.member_id)}`, 'aria-hidden': 'true', 'data-avatar': m.member_id}, initials(m.display_name));
+// People are a round picture, as on Meetup. The tools carry no member photos, so
+// the page picks one of the avatar photos in gui/img/avatars by member ID: pets,
+// plants and things, never a person. The name is always next to it, so the
+// picture itself is decorative.
+const avatar = (m, size = '') => avatarPicture(m.member_id, `st-avatar ${size}`);
 const avatars = (list, size = 'sm') => el('span', {class: 'st-avatars'}, ...list.slice(0, 3).map(m => avatar(m, size)));
 const person = (m, note, attrs = {}) => el('li', {class: 'st-person', ...attrs}, avatar(m), el('span', {}, el('strong', {}, nameOf(m)), note ? el('small', {}, note) : null));
 const cover = (g, size = '') => el('span', {class: 'st-cover ' + size, 'data-cover': g.id}, groupPicture(g));
@@ -933,6 +922,7 @@ async function eventPage(id) {
   const whenWhere = el('section', {class: 'st-side st-whenwhere', 'data-section': 'when-where'},
     el('div', {class: 'st-row'}, el('span', {class: 'st-icon-cal', 'aria-hidden': 'true'}), el('div', {}, el('strong', {'data-event-when': ''}, span(e.start, e.end)), el('small', {}, zoneLong(start)))),
     el('div', {class: 'st-row'}, el('span', {class: 'st-icon-pin', 'aria-hidden': 'true'}), el('div', {}, el('strong', {'data-event-where': ''}, e.venue), el('small', {}, g ? g.name : ''))),
+    venueMap(e.venue),
     el('div', {class: 'st-row'}, el('span', {class: 'st-icon-people', 'aria-hidden': 'true'}), el('div', {'data-event-places': ''}, `${e.places_taken} of ${e.capacity} places taken${e.waitlist_count ? `, ${e.waitlist_count} on the waitlist` : ''}`,
       el('small', {}, e.guest_limit ? `Up to ${plural(e.guest_limit, 'guest')} per RSVP. Children take places but are not capped.` : 'No guests. Children take places but are not capped.'))),
     el('div', {class: 'st-row'}, el('span', {class: 'st-icon-clock', 'aria-hidden': 'true'}), el('small', {}, `RSVPs open ${when(e.rsvp_open)} and close ${when(e.rsvp_close)}.`)));
