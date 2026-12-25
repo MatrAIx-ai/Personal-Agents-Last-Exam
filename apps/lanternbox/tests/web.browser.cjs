@@ -253,6 +253,36 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await shot('w1-10-title-narrow', 'W1: a title page at 390 px wide, its tags inside the page');
     await goto('#/title/ttl-night-of-the-living-dead'); await page.waitForTimeout(300);
     check('At 390 px the billboard text and its tags stay inside the page', friday <= 390 && await edge() <= 390 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    // At 390 px an arrow never covers a card: none on the left at the start of a row, none on the right at its end, and in between the arrows sit beside the cards.
+    const arrowsOver = () => page.evaluate(() => {
+      const hit = [];
+      for (const frame of document.querySelectorAll('.lb-strip-frame')) {
+        const strip = frame.querySelector('.lb-strip').getBoundingClientRect();
+        for (const b of frame.querySelectorAll('button.lb-arrow')) {
+          if (b.hidden || getComputedStyle(b).display === 'none') continue;
+          const r = b.getBoundingClientRect();
+          for (const n of frame.querySelectorAll('.lb-strip a, .lb-strip button, .lb-strip span, .lb-strip p, .lb-strip h3')) {
+            const q = n.getBoundingClientRect(), left = Math.max(q.left, strip.left, r.left), right = Math.min(q.right, strip.right, r.right), top = Math.max(q.top, strip.top, r.top), bottom = Math.min(q.bottom, strip.bottom, r.bottom);
+            if (right - left > 1 && bottom - top > 1 && n.textContent.trim()) hit.push(n.textContent.trim().slice(0, 40));
+          }
+        }
+      }
+      return hit;
+    });
+    const rowsAt = where => page.evaluate(where => { for (const s of document.querySelectorAll('.lb-strip')) s.scrollLeft = where === 'start' ? 0 : where === 'end' ? s.scrollWidth : 150; }, where);
+    const arrowState = () => page.evaluate(() => [...document.querySelectorAll('.lb-strip-frame')].filter(f => f.querySelector('.lb-arrow')).map(f => { const s = f.querySelector('.lb-strip'); return {start: s.scrollLeft <= 1, end: s.scrollLeft + s.clientWidth >= s.scrollWidth - 1, back: !f.querySelector('.lb-arrow.left').hidden, next: !f.querySelector('.lb-arrow:not(.left)').hidden}; }));
+    await goto('#/title/ttl-private-snafu'); await page.waitForTimeout(300);
+    const episodesStart = await arrowState();
+    check('At 390 px no left arrow shows on a row of episodes at its start', episodesStart.length >= 2 && episodesStart.every(r => r.start && !r.back && r.next));
+    check('At 390 px no arrow covers the first episode card, its title, year, "watched" or "Set position"', (await arrowsOver()).length === 0);
+    await page.locator('.lb-episodes').first().scrollIntoViewIfNeeded(); await shot('w1-12-episodes-narrow', 'W1: the episodes of a series at 390 px wide, with no arrow over the first card');
+    for (const where of ['middle', 'end']) { await rowsAt(where); await page.waitForTimeout(150);
+      check('At 390 px no arrow covers an episode card with the rows scrolled to the ' + where, (await arrowsOver()).length === 0); }
+    check('At 390 px no right arrow shows on a row of episodes at its end', (await arrowState()).every(r => !r.end || !r.next));
+    await goto('#/browse'); await page.waitForTimeout(300);
+    check('At 390 px the poster rows show no left arrow at their start', (await arrowState()).every(r => !r.start || !r.back));
+    for (const where of ['start', 'middle', 'end']) { await rowsAt(where); await page.waitForTimeout(150);
+      check('At 390 px no arrow covers a poster with the rows scrolled to the ' + where, (await arrowsOver()).length === 0); }
     await page.setViewportSize({width: 1280, height: 900}); await view('profiles'); await open('prof-dele');
 
     // A retry after a lost response has exactly one effect.
