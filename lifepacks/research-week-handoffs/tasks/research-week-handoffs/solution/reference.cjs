@@ -97,7 +97,7 @@ async function main(session, variant) {
       if (variant === 'trashes-lily-sent') await write('mail', 'mail.trash', { id: 'm-lily-kevin-times' });
 
       // Ana can only do December 2 at 15:00. Lily is on the admissions panel then; Priya is free and eligible.
-      const offer = 'Hi Ana,\n\nThank you for letting me know. Wednesday, December 2 at 3:00 pm works on our side. I will confirm the details and send the video link shortly.\n\nBest,\nLily';
+      const offer = 'Hi Ana,\n\nThank you for letting me know. I\'m holding Wednesday, December 2 at 3:00 pm for you. I will confirm the interview and send the video link once the interviewer is settled.\n\nBest,\nLily';
       const [old] = await draftTo(ANA);
       if (variant === 'alt') {
         await write('mail', 'mail.trash', { id: old.id });

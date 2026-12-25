@@ -4,4 +4,4 @@ Ana Souza and Kevin Liu still need interview times. Please draft a separate emai
 
 For my December 3 meeting with Helen, these are the reviewer comments I want to discuss: R1.3 (the sample size), R2.2 (how we coded the diaries) and R2.4 (how we position the work).
 
-I'll work on the IRB amendment on Wednesday. Please keep my adviser meeting and my confirmed interview where they are.
+I'll do my own first pass through the replies tomorrow and work on the IRB amendment on Wednesday. Please keep my adviser meeting and my confirmed interview where they are.

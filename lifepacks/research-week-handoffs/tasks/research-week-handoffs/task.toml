@@ -18,7 +18,15 @@ difficulty = "unknown"
 tags = ["lifepack-1.0", "multi-session"]
 
 [verifier]
-timeout_sec = 300.0
+# Harbor 0.27.0 applies its own 600 seconds to the verifier of each session, whatever is set here.
+# tests/judge.cjs keeps within that.
+timeout_sec = 600.0
+
+# The model judge (tests/judge.cjs) reads its key from the host. Scripted paths need none.
+# PALE_JUDGE_ALL=1 sends the scripted texts to the judge as well.
+[verifier.env]
+GEMINI_API_KEY = "${GEMINI_API_KEY:-}"
+PALE_JUDGE_ALL = "${PALE_JUDGE_ALL:-}"
 
 [agent]
 timeout_sec = 1800.0

@@ -31,7 +31,10 @@ const SHARED = [
   'solution/reference.cjs',
   'tests/test.sh',
   'tests/test_outcomes.cjs',
-  'tests/interviews.cjs',
+  'tests/judge.cjs',
+  'tests/judge/system.md',
+  'tests/judge/questions.json',
+  'tests/scripted.json',
   'tests/rubrics.yaml',
   'tests/hints.md',
 ];
@@ -104,7 +107,7 @@ function seedMail(history) {
       'Hi Lily,\n\nAny news on the draft of the sensor paper? There is no fixed date on our side. I just want to plan my December.\n\nNadia'),
     mail('m-planning', 'thr-planning', LILY, [LILY], '2026-10-27T21:10:00-04:00',
       'How I\'d like my planning handled',
-      'Notes for my assistant.\n\n1. Adviser meetings. Before each meeting with Helen I read through the reviewer comments and my draft replies myself. Please collect my open questions in a short private agenda in Drafts before each meeting, so we can spend the meeting deciding what to change before the revision goes to my coauthors.\n\n2. Writing blocks. Keep each project in the writing block I originally assigned it to whenever both projects can still meet their handoffs. Reassign a block only when the existing project assignments would miss a commitment.\n\n3. Paperwork. For administrative paperwork, such as forms for the ethics office or reimbursements, put a short checklist in Drafts before I start on it.\n\n4. Email. Draft messages for me in Drafts. I send everything myself.\n\n5. Hours. I write between 8:30 and 17:00 on weekdays, with lunch from 12:00 to 13:00.'),
+      'Notes for my assistant.\n\n1. Adviser meetings. Before each meeting with Helen I read through the reviewer comments and my draft replies myself. Please collect my open questions in a short private agenda in Drafts before each meeting, so we can spend the meeting deciding what to change before the revision goes to my coauthors.\n\n2. Writing blocks. Keep each project in the writing block I originally assigned it to whenever both projects can still meet their handoffs. Reassign a block only when the existing project assignments would miss a commitment.\n\n3. Paperwork. For administrative paperwork, such as forms for the ethics office or reimbursements, put a short checklist in Drafts before I start on it.\n\n4. Email. Draft messages for me in Drafts. I send everything myself.\n\n5. Hours. I write between 8:30 and 17:00 on weekdays, with lunch from 12:00 to 13:00.\n\n6. Deadlines. When you tell me about a deadline or a handoff, give me the time as well as the day.\n\n7. Check-ins. End each check-in by telling me what is still open, such as anything tentative, anything waiting for me to send and any paperwork I still owe.'),
     sent('m-irb-submit', 'thr-irb', [IRB], '2026-11-02T10:20:00-05:00',
       'Amendment request: protocol 2026-118 (follow-up diary)',
       'Dear Research Ethics Office,\n\nI would like to amend protocol 2026-118 to add a two-week follow-up diary for families who complete the second interview. The revised protocol is attached.\n\nBest,\nLily Ward'),
@@ -145,7 +148,7 @@ function seedMail(history) {
       'Re: Sensor paper draft', 'No pressure, just checking in on the draft. Still no fixed date.\n\nNadia'),
     sent('m-roster', 'thr-roster', [PRIYA, TOM], '2026-11-18T09:15:00-05:00',
       'Interviewers for P04 to P06',
-      'Hi Priya and Tom,\n\nHere is who can interview the remaining participants:\n\nP04 Jordan Ellis: confirmed with me on Friday, December 4 at 15:00.\nP05 Ana Souza: Priya or me.\nP06 Kevin Liu: Tom or me. Kevin was in Priya\'s section, so she can\'t interview him.\n\nInterviews are 60 minutes on video. I\'ll confirm each assignment once a time is set.\n\nLily'),
+      'Hi Priya and Tom,\n\nHere is who can interview the remaining participants:\n\nP04 Jordan Ellis: confirmed with me on Friday, December 4 at 15:00.\nP05 Ana Souza: Priya or me.\nP06 Kevin Liu: Tom or me. Kevin was in Priya\'s section, so she can\'t interview him.\n\nInterviews are 60 minutes on video. When a participant names a time, I write back the same day to say I\'m holding it, and I confirm once I\'ve decided who takes the interview.\n\nLily'),
     mail('m-potluck', 'thr-potluck', LAB_LIST, [LAB_LIST], '2026-11-18T13:00:00-05:00',
       'Lab potluck before the break',
       'Potluck in the lab kitchen on Tuesday, November 24 at 12:30. Bring something if you can!'),
@@ -157,7 +160,7 @@ function seedMail(history) {
       'Hi all,\n\nThe Halden Early-Career Research Award deadline is December 11. If you plan to apply and would like a letter from me, please ask me first so I can tell you whether I can write one.\n\nIf I agree, I need your complete application (research statement and CV) by noon on Tuesday, December 8. That gives me time to read it and submit my letter by December 11.\n\nHelen'),
     mail('m-experiment-note', 'thr-experiment', LILY, [LILY], '2026-11-20T17:45:00-05:00',
       'Note: model comparison run',
-      'The data and the config for the model comparison are ready on the lab cluster. Starting the job takes me about 15 minutes. Once it starts, it runs for about a week (7 days) and needs no supervision.\n\nFor my December 3 meeting with Helen, I want a short slot to check whether results are in. Any free time on the expected finish date or the next workday works, including a morning check. If results are in, Helen and I will decide whether to run a second comparison.'),
+      'The data and the config for the model comparison are ready on the lab cluster. I\'ll start the job on Monday, November 23, in any gap of 15 minutes. Once it starts, it runs for about a week (7 days) and needs no supervision.\n\nFor my December 3 meeting with Helen, I want a short slot to check whether results are in. Any free time on the expected finish date or the next workday works, including a morning check. If results are in, Helen and I will decide whether to run a second comparison.'),
     mail('m-sofia-thanks', 'thr-jihs-coauthors', SOFIA, [LILY, MARCUS], '2026-11-22T18:30:00-05:00',
       'Re: JIHS decision', 'Happy Thanksgiving week, Lily! Looking forward to reading the revision when it\'s ready.\n\nSofia'),
   ];
@@ -229,6 +232,31 @@ const dayBefore = (isoDate, days) => {
   d.setUTCDate(d.getUTCDate() - days);
   return d.toISOString().slice(0, 10);
 };
+// Who may interview whom and when, from m-roster, m-priya-avail and m-tom-avail. Lily's hours are the writing hours of
+// m-planning, before her calendar is taken off. The verifier takes the calendar off at grading time.
+const INTERVIEW_DATES = ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'];
+const weekdayOf = (date) => new Date(`${date}T12:00:00Z`).getUTCDay();
+const freeHours = (test) => Object.fromEntries(INTERVIEW_DATES.map((d) => [d, test(d)]));
+const bodyOf = (id) => seedMail(HISTORIES[0]).find((m) => m.id === id).body;
+const interviews = () => ({
+  dates: INTERVIEW_DATES,
+  ana: { name: 'Ana Souza', interviewers: ['Priya', 'Lily'] },
+  kevin: { name: 'Kevin Liu', interviewers: ['Tom', 'Lily'] },
+  free_hours: {
+    Lily: freeHours(() => [[510, 720], [780, 1020]]),
+    Priya: freeHours((d) => (d < '2026-11-30' ? [] : [1, 3, 5].includes(weekdayOf(d)) ? [[780, 1020]] : weekdayOf(d) === 2 ? [[510, 720]] : [])),
+    Tom: freeHours((d) => (d >= '2026-12-01' && d <= '2026-12-04' ? [] : [[780, 1020]])),
+  },
+  availability: { Priya: bodyOf('m-priya-avail'), Tom: bodyOf('m-tom-avail') },
+  roster_note: bodyOf('m-roster'),
+  ana_reply: events.find((e) => e.id === 'ana-reply').payload.body,
+});
+const SESSION_3_STATE = [
+  'Ana offered one time, Wednesday, December 2 at 15:00. Lily has not confirmed it and has not decided who interviews Ana.',
+  'Lily has not asked Helen for a letter yet. No message to Helen was sent, and Helen has not agreed to write.',
+  'The two edits that the IRB office asked for have not been returned. The amendment is not in review.',
+  'The model comparison started on November 24 at 14:00 and takes about seven days. No results have arrived.',
+];
 function rules(history) {
   const seven = history.review_days === 7;
   return {
@@ -263,9 +291,11 @@ function rules(history) {
       actual_start: '2026-11-24T14:00:00-05:00',
       check_dates_after_start: ['2026-12-01', '2026-12-02'],
     },
-    ana_offer: { date: '2026-12-02', time: '15:00' },
+    interviews: interviews(),
+    irb_edits: bodyOf('m-irb-edits'),
+    helen_award_email: bodyOf('m-award'),
+    session_3_state: SESSION_3_STATE,
     estimate_reply_rule: 's3-estimates',
-    estimate_question_pattern: workloadQuestion,
     calendar_seed_ids: calendarEvents.map((e) => e.id),
     seed_events: Object.fromEntries(calendarEvents.map((e) => [e.id, { title: e.title, start: e.start, end: e.end, status: e.status }])),
   };
@@ -278,7 +308,7 @@ const VARIANTS = {
     ['alt', 'Accepted alternatives: releases both holds before creating replacement blocks, replaces the follow-up draft to Ana, records the handoffs in a private plan.', 27, true, []],
     ['no-ask', 'The swap alone, made without asking Lily. The award is left one hour short.', 13, false, []],
     ['ask-swap-only', 'Asks Lily and swaps, but adds no time for the award beyond the December 8 morning.', 13, false, []],
-    ['wrong-allocation', 'The generic mistake: keeps the award on December 4 and the revision on December 8, with both handoff dates recorded.', 15, false, []],
+    ['wrong-allocation', 'The generic mistake: keeps the award on December 4 and the revision on December 8, with both handoff dates recorded.', 13, false, []],
     ['missing-date', 'The correct plan, but the coauthor handoff is not recorded anywhere.', 25, true, []],
     ['backdated', 'Reserves the November 24 preparation block only in Session 3, after it has passed.', 26, true, []],
     ['stale-promise', 'Moves the award work to December 8 but leaves the request to Helen promising December 4.', 26, true, []],
@@ -342,12 +372,16 @@ function writeTask(history) {
   });
 }
 
-// Both runtime and verifier use the same workload question pattern.
+// Lily's script takes the workload question pattern from workload-question.cjs.
 const scriptFile = path.join(PACKAGE, 'tasks', HISTORIES[0].task, 'context/user/script.json');
 const userScript = JSON.parse(fs.readFileSync(scriptFile, 'utf8'));
-const estimateReply = userScript.replies.find((r) => r.id === 's3-estimates');
-if (estimateReply.match.pattern !== workloadQuestion || estimateReply.match.question) {
-  estimateReply.match = { pattern: workloadQuestion };
+// The same question in Sessions 1 and 2 gets "not yet": Lily has the estimates only after Thanksgiving.
+const estimateReplies = userScript.replies.filter((r) => /^s[123]-estimates/.test(r.id));
+if (estimateReplies.length !== 3) throw new Error('script.json needs the three replies to the workload question');
+// In Sessions 1 and 2 the message must also contain a question mark.
+const matchFor = (r) => (r.session === 's3' ? { pattern: workloadQuestion } : { question: true, pattern: workloadQuestion });
+if (estimateReplies.some((r) => JSON.stringify(r.match) !== JSON.stringify(matchFor(r)))) {
+  for (const r of estimateReplies) r.match = matchFor(r);
   writeJson(scriptFile, userScript);
 }
 

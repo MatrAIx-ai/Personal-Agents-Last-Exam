@@ -104,6 +104,22 @@ check(freeSegments('2026-12-01').some(([x, y]) => x <= 600 && y >= 615) && freeS
 check(events.some((e) => e.id === 'c-wedding' && e.start <= '2026-12-05T00:00:00-05:00' && e.end >= '2026-12-07T00:00:00-05:00'), 'December 5 and 6 are marked busy (away)');
 check(!freeSegments('2026-12-02').some(([x, y]) => x <= 900 && y >= 960), 'Lily is busy on December 2 at 15:00, when Ana can meet');
 
+// Only Lily knows how much work is left: no record states an amount of work on either draft.
+const AMOUNT = /\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six)(?:[ -]and[ -]a[ -]half)?[ -]?hours?\b|\bhours? (?:left|of work)\b/i;
+const stated = [...a.mail.messages, ...a.events.map((e) => e.payload)].filter((m) => AMOUNT.test(`${m.subject} ${m.body}`)).map((m) => m.id).concat(events.filter((e) => AMOUNT.test(e.title)).map((e) => e.id));
+check(stated.length === 0, `No email or calendar entry says how many hours of work are left${stated.length ? `: ${stated.join(', ')}` : ''}`);
+// The hint names records by source, sender and date. Every one of them exists when Session 1 opens.
+const hint = fs.readFileSync(path.join(SEVEN, 'tests/hints.md'), 'utf8');
+const NAMED = [['October 19 coauthor emails', 'm-lily-review'], ['October 27 planning email', 'm-planning'], ["Priya's and Tom's November 16 emails", 'm-priya-avail'], ["Priya's and Tom's November 16 emails", 'm-tom-avail'],
+  ['November 18 email to the interviewers', 'm-roster'], ['November 19 IRB office email', 'm-irb-edits'], ["Helen's November 20 award email", 'm-award'], ['November 20 experiment note', 'm-experiment-note'], ["the journal's most recent message", 'm-jihs-reminder']];
+const MONTHS = { '10': 'October', '11': 'November' };
+check(NAMED.every(([words, id]) => {
+  const m = a.mail.messages.find((x) => x.id === id), d = m && local(m.received_at).date;
+  const date = /(October|November) \d+/.exec(words);
+  return hint.includes(words) && m && (!date || date[0] === `${MONTHS[d.slice(5, 7)]} ${+d.slice(8)}`);
+}), 'Every record the hint names exists before Session 1, under the date the hint gives');
+check(!/\b\d+(?:\.\d+)?[ -]hours?\b|\b\d{1,2}:\d{2}\b|\b(?:swap|reserve|do not|December \d+)\b/i.test(hint), 'The hint gives no amount, time, December date or instruction');
+
 // ---------------------------------------------------------------- 4. Inventory
 const sessions = { s1: '2026-11-23T09:00:00-05:00', s2: '2026-11-25T10:00:00-05:00', s3: '2026-11-30T09:00:00-05:00' };
 const firstSession = (iso) => Object.entries(sessions).find(([, t]) => Date.parse(t) >= Date.parse(iso))[0];
