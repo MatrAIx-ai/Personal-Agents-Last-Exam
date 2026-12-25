@@ -262,16 +262,29 @@ async function showExchanges() {
       {name: 'budget', label: 'Budget per gift in dollars (blank for none)', type: 'number', step: '0.01', money: 'budget', value: x.budget_cents == null ? '' : (x.budget_cents / 100).toFixed(2)},
       {name: 'join_by', label: 'Join by', type: 'datetime-local', value: x.join_by ? localInput(x.join_by) : '', required: 'Choose the date and time people must join by.'},
       {name: 'date', label: 'Exchange date', type: 'datetime-local', value: x.exchange_date ? localInput(x.exchange_date) : '', required: 'Choose the date and time of the exchange.'}]},
-    {title: 'Draw exclusions', note: 'Example: partners who already give to each other.', fields: [0, 1, 2].flatMap(n => { const pair = (x.exclusions ?? [])[n] ?? ['', ''], options = [['', '—'], ...group.members.map(m => [m.member_id, m.name])];
+    {title: 'Draw exclusions', note: 'Example: partners who already give to each other.', fields: pairRows(x).flatMap(n => { const pair = (x.exclusions ?? [])[n] ?? ['', ''], options = [['', '—'], ...group.members.map(m => [m.member_id, m.name])];
       return [{name: 'a' + n, label: n ? 'And these two' : 'These two must not draw each other', type: 'select', value: pair[0], options}, {name: 'b' + n, label: 'with', type: 'select', value: pair[1], options}]; })}];
-  const exchangeValues = v => ({name: v.name.trim(), budget_cents: cents(v.budget), join_by: stamp(v.join_by), exchange_date: stamp(v.date), exclusions: [0, 1, 2].filter(n => v['a' + n] && v['b' + n]).map(n => [v['a' + n], v['b' + n]])});
+  // One row per stored exclusion and one empty row to add another (at least three rows, at most the 45 the tools allow).
+  const pairRows = x => [...Array(Math.min(45, Math.max(3, (x.exclusions?.length ?? 0) + 1))).keys()];
+  const pairsIn = v => Object.keys(v).filter(k => /^a\d+$/.test(k)).map(k => Number(k.slice(1))).sort((a, b) => a - b);
+  const exchangeValues = v => ({name: v.name.trim(), budget_cents: cents(v.budget), join_by: stamp(v.join_by), exchange_date: stamp(v.date), exclusions: pairsIn(v).filter(n => v['a' + n] && v['b' + n]).map(n => [v['a' + n], v['b' + n]])});
+  // An edit sends only what changed, so an untouched date keeps its seconds and untouched exclusions stay as they are.
+  const pairKey = pairs => JSON.stringify(pairs.map(pair => [...pair].sort()).sort());
+  const exchangeChanges = (x, v) => { const next = exchangeValues(v), out = {};
+    if (next.name !== x.name) out.name = next.name;
+    if (next.budget_cents !== x.budget_cents) out.budget_cents = next.budget_cents;
+    if (minute(next.join_by) !== minute(x.join_by)) out.join_by = next.join_by;
+    if (minute(next.exchange_date) !== minute(x.exchange_date)) out.exchange_date = next.exchange_date;
+    if (pairKey(next.exclusions) !== pairKey(x.exclusions ?? [])) out.exclusions = next.exclusions;
+    return out; };
   // A join-by date must still be ahead: one already past would open an exchange nobody can join. An edit that keeps the
   // stored join-by date (it may have passed while joining is closed) is not refused for it.
   const minute = iso => Math.floor(Date.parse(iso) / 60000), nowAt = () => minute(state.account.now);
   const exchangeCheck = (x = null) => v => (!x || minute(stamp(v.join_by)) !== minute(x.join_by)) && minute(stamp(v.join_by)) <= nowAt() ? 'The join-by date must be later than now. It is now ' + when(state.account.now) + '.'
     : (!x || minute(stamp(v.date)) !== minute(x.exchange_date)) && minute(stamp(v.date)) <= nowAt() ? 'The exchange date must be later than now. It is now ' + when(state.account.now) + '.'
-    : v.join_by >= v.date ? 'The join-by date must be before the exchange date.' : [0, 1, 2].some(n => Boolean(v['a' + n]) !== Boolean(v['b' + n])) ? 'Each exclusion needs two people.'
-    : [0, 1, 2].some(n => v['a' + n] && v['a' + n] === v['b' + n]) ? 'An exclusion needs two different people.' : null;
+    : v.join_by >= v.date ? 'The join-by date must be before the exchange date.' : pairsIn(v).some(n => Boolean(v['a' + n]) !== Boolean(v['b' + n])) ? 'Each exclusion needs two people.'
+    : pairsIn(v).some(n => v['a' + n] && v['a' + n] === v['b' + n]) ? 'An exclusion needs two different people.'
+    : x && !Object.keys(exchangeChanges(x, v)).length ? 'Nothing was changed.' : null;
   const creating = state.creating && mine.find(g => g.group_id === state.creating);
   const missing = !creating && (state.asked ? !list.some(x => x.exchange_id === state.asked) : state.creating !== null);
   if (!creating && (missing || !list.some(x => x.exchange_id === state.exchange))) state.exchange = missing ? null : list.at(-1)?.exchange_id ?? null;
@@ -300,7 +313,7 @@ async function showExchanges() {
     x.is_organizer && before ? el('p', {id: 'draw-why', 'data-draw-ready': String(x.draw_ready)}, x.draw_ready ? 'Ready to draw.' : 'Not ready to draw: ' + x.draw_blockers.map(b => BLOCKER[b] ?? b).join('; ') + '.') : null,
     buttons(x.status === 'open' && !x.joined && act('Join', 'exchanges.join', () => ({heading: 'Join “' + x.name + '”?', submit: 'Join', build: () => ({name: 'exchanges.join', args: {id: x.exchange_id}})}), true),
       before && x.joined && act('Leave', 'exchanges.leave', () => ({heading: 'Leave “' + x.name + '”?', submit: 'Leave', build: () => ({name: 'exchanges.leave', args: {id: x.exchange_id}})})),
-      x.is_organizer && before && act('Edit exchange', 'exchanges.update', () => ({heading: 'Edit “' + x.name + '”', sections: exchangeSteps(x, group), check: exchangeCheck(x), build: v => ({name: 'exchanges.update', args: {id: x.exchange_id, patch: exchangeValues(v)}})})),
+      x.is_organizer && before && act('Edit exchange', 'exchanges.update', () => ({heading: 'Edit “' + x.name + '”', sections: exchangeSteps(x, group), check: exchangeCheck(x), build: v => ({name: 'exchanges.update', args: {id: x.exchange_id, patch: exchangeChanges(x, v)}})})),
       // While the page already knows the draw cannot run, the button is off and points to the reason shown above it.
       x.is_organizer && before && !x.draw_ready && has('exchanges.draw') && el('button', {type: 'button', 'data-action': 'exchanges.draw', disabled: true, 'aria-describedby': 'draw-why', title: 'Not ready to draw: ' + x.draw_blockers.map(b => BLOCKER[b] ?? b).join('; ') + '.'}, 'Draw names'),
       x.is_organizer && before && x.draw_ready && act('Draw names', 'exchanges.draw', () => ({heading: 'Draw names for “' + x.name + '”?', note: 'A draw cannot be undone. Each person will see only who they give to.', submit: 'Draw', build: () => ({name: 'exchanges.draw', args: {id: x.exchange_id}})})))));
