@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Marta's messages in the team chat from September 10 and November 5, 2026, the whole team chat from November 19, 2026, the league handbook and the rating list in Files.
