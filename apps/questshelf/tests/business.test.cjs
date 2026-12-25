@@ -772,3 +772,86 @@ test('friend vote events cannot repeat a game or predate the poll', () => {
   const poll = app.call('questshelf.poll.list', {}).polls.find(p => p.poll_id === 'poll-friday-coop');
   assert.ok(!poll.votes.some(v => v.voter_id === 'friend-alex'), 'refused events record no vote');
 });
+
+test('recommend.rank include_excluded lists every ruled-out game with its reasons, dropped-game reasons included', () => {
+  const app = createHarness();
+  const rank = extra => app.call('questshelf.recommend.rank', { pool: 'backlog', limit: 20, ...extra });
+  assert.equal('excluded' in rank({}), false, 'the default answer keeps its shape');
+  const before = rank({ include_excluded: true });
+  assert.ok(before.recommendations.some(r => r.game_id === 'game-baldurs-gate-3'));
+  assert.ok(!before.excluded.some(e => e.game_id === 'game-baldurs-gate-3'));
+
+  const undo = app.call('questshelf.shelf.list', {}).shelves.find(s => s.game_id === 'game-balatro');
+  app.call('questshelf.shelf.upsert', { game_id: 'game-balatro', status: 'dropped', drop_reasons: ['too_long'] });
+  const after = rank({ include_excluded: true });
+  const why = Object.fromEntries(after.excluded.map(e => [e.game_id, e.reasons]));
+  assert.deepEqual(why['game-baldurs-gate-3'], [{ kind: 'avoid_reason', reason: 'too_long', in_preferences: false, dropped_game_ids: ['game-balatro'] }]);
+  assert.ok(why['game-monster-hunter-wilds'], 'another game over 20 h is ruled out as well');
+  assert.ok(why['game-balatro'].some(r => r.kind === 'dropped' && r.drop_reasons.includes('too_long')), 'the dropped game itself is listed');
+  const ranked = new Set(after.recommendations.map(r => r.game_id));
+  assert.ok(after.excluded.every(e => !ranked.has(e.game_id)));
+  // Every open backlog game is either ranked or explained.
+  const backlog = app.call('questshelf.shelf.list', {}).shelves.filter(s => s.status === 'backlog').map(s => s.game_id);
+  assert.deepEqual(backlog.filter(id => !ranked.has(id) && !why[id]), []);
+
+  app.call('questshelf.shelf.upsert', { game_id: 'game-balatro', status: undo.status });
+  const undone = rank({ include_excluded: true });
+  assert.deepEqual(undone.excluded, before.excluded);
+  assert.deepEqual(undone.recommendations.map(r => r.game_id), before.recommendations.map(r => r.game_id));
+});
+
+test('text of only spaces is refused as a poll title and stored as no note or tag', () => {
+  const app = createHarness();
+  const write = (tool, args) => app.call('questshelf.' + tool, args);
+  const poll = () => app.call('questshelf.poll.list', {}).polls.find(p => p.status === 'open');
+  const open = poll();
+  assert.throws(() => write('poll.update', { poll_id: open.poll_id, title: '   ' }), /Please enter a poll title\./);
+  assert.equal(poll().title, open.title);
+  write('poll.close', { poll_id: open.poll_id });
+  assert.throws(() => write('poll.create', { title: ' \t ', candidate_game_ids: open.candidate_game_ids, invited_friend_ids: open.invited_friend_ids }), /Please enter a poll title\./);
+  write('poll.create', { title: 'Next one', candidate_game_ids: open.candidate_game_ids, invited_friend_ids: open.invited_friend_ids });
+  const next = poll();
+  write('poll.vote', { poll_id: next.poll_id, selected_game_ids: [next.candidate_game_ids[0]], note: '   ' });
+  assert.equal(poll().votes[0].note, '');
+  app.applyEvent({ event_id: 'evt-blank-note', at: '2026-12-11T17:00:00-08:00', operation: 'questshelf.poll.friend_vote', payload: { poll_id: next.poll_id, friend_id: next.invited_friend_ids[0], selected_game_ids: [next.candidate_game_ids[0]], note: '   ' } });
+  assert.deepEqual(poll().votes.map(v => v.note), ['', '']);
+  write('shelf.upsert', { game_id: 'game-dredge', status: 'playing', hours_logged: 1, note: '  ' });
+  const entry = app.call('questshelf.shelf.list', {}).shelves.find(s => s.game_id === 'game-dredge');
+  assert.equal(entry.note, '');
+  assert.equal(entry.play_history.at(-1).note, '');
+  write('preferences.update', { muted_tags: ['  ', 'cozy'] });
+  assert.deepEqual(app.call('questshelf.preferences.get', {}).preferences.muted_tags, ['cozy']);
+});
+
+test('a new poll beside an ended, unclosed poll is refused with the missing step', () => {
+  const app = createHarness();
+  const open = app.call('questshelf.poll.list', {}).polls.find(p => p.status === 'open');
+  const create = () => app.call('questshelf.poll.create', { title: 'Next one', candidate_game_ids: open.candidate_game_ids, invited_friend_ids: open.invited_friend_ids });
+  assert.throws(() => create(), e => e.code === 'conflict' && !/has ended/.test(e.message));
+  app.advanceTime(new Date(Date.parse(open.closes_at) + 60000).toISOString());
+  assert.throws(() => create(), e => e.code === 'conflict' && /has ended, but that poll is not closed yet\. Close it before/.test(e.message));
+});
+
+test('texts in every seed are plain text, without HTML entities', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const f of ['fixtures/minimal.json', 'fixtures/seed-casual.json', 'datasets/eval-2025-2026/seed.json']) {
+    const found = fs.readFileSync(path.resolve(__dirname, '..', f), 'utf8').match(/&(?:[a-z]+|#\d+|#x[0-9a-f]+);/gi);
+    assert.equal(found, null, f);
+  }
+});
+
+test('the page asks the tool for the excluded list, shows whole 2:3 covers and shows errors of undrawn pages', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const read = f => fs.readFileSync(path.resolve(__dirname, '../gui', f), 'utf8');
+  const js = read('src/app.js');
+  assert.match(js, /include_excluded: true/);
+  assert.match(js, /if \(!statusEl\.isConnected\)/);
+  const css = read('style.css');
+  assert.match(css, /\n\.cover-img-wrap \{[^}]*aspect-ratio: 2 \/ 3;/);
+  for (const [, sel, body] of css.matchAll(/\n([^\n{}]*(?:cover-img-wrap|poster-box|cand-card|rec-card)[^\n{}]*) \{([^}]*)\}/g)) {
+    const w = body.match(/(?:^|\s)width: (\d+)px/), h = body.match(/(?:^|\s)height: (\d+)px/);
+    if (h) assert.ok(w && w[1] * 3 === h[1] * 2, sel + ' cuts the cover');
+  }
+});

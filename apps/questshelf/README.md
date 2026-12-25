@@ -41,6 +41,7 @@ All 36 core game records carry explicit `provenance` fields (`record_origin: "re
 3. **Structured-fields-only ranking & reversible drop feedback (`questshelf.recommend.rank`, `shelf.upsert`):**
    - Ranking uses only structured JSON fields (never image pixels or `visual-cues.eval.json`), preserving Example 1's multimodal trap on `game-amnesia-the-bunker` (marked `record_origin: "mixed"` with `horror`/`first_person` withheld from structured tags and spoiler news omitted, while its cover clearly depicts a dark first-person horror bunker).
    - Active avoid reasons are computed dynamically as the union of `preferences.avoid_reasons` and `drop_reasons` on currently `dropped` shelves (`src/model.cjs`); restoring a dropped game clears its `drop_reasons` and restores the original ranking.
+   - `include_excluded: true` adds an `excluded` list: every game of the pool ruled out by these rules, with the reasons (not interested, dropped, avoid reason and the dropped games it comes from, muted tags). The Recommended page shows this list. Without the option the answer is unchanged.
    - Completed games contribute positive `likedTags` only when `rating >= 8.0`.
    - `completed` → `backlog` rejects atomically (`invalid_state`, including via `completed → playing → backlog`); `hours_logged` is monotonically non-decreasing; `play_history` enforces a 100-entry rolling cap per shelf.
 4. **Strict per-operation event payload validation:** `schemas/events.schema.json` and `src/events.cjs` reject unknown fields, out-of-range `hud_font_pt` (`6..36`), and invalid types atomically.
@@ -64,6 +65,10 @@ npm run test:mcp
 
 # 4. GUI Web Host boundary tests
 node --test tests/gui.test.cjs
+
+#    Headless-Chrome click-through of both seeds (needs google-chrome and Node.js 22+;
+#    rewrites evidence/gui-clickthrough.json)
+npm run clickthrough
 
 # 5. Start interactive Web GUI via PALE Business Web Host (from repo root)
 node runtime/web/server.cjs --app questshelf --registry apps/questshelf/questshelf.registry.json --run questshelf-demo --profile sandbox

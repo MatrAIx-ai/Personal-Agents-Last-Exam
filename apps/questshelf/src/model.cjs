@@ -23,6 +23,39 @@ function activeAvoidReasons(data) {
   return set;
 }
 
+// What each avoid reason (from the preferences or from a dropped game) rules out.
+// "other" is free feedback and rules nothing out.
+const AVOID_RULES = {
+  first_person_motion_sickness: g => g.tags.includes('first_person'),
+  horror: g => g.tags.includes('horror'),
+  excessive_grind: g => g.tags.includes('excessive_grind'),
+  tiny_ui_text: g => g.tags.includes('tiny_ui_text') || g.hud_font_pt < 12,
+  too_long: g => g.playtime_hours.main > 20,
+  no_offline_mode: g => !g.offline_ok,
+};
+
+// Why the owner's feedback keeps a game out of the recommendations; empty when nothing does.
+function exclusionReasons(data, game, shelf) {
+  const prefs = data.preferences;
+  const out = [];
+  if ((prefs.not_interested || []).includes(game.id)) out.push({ kind: 'not_interested' });
+  const own = shelf && shelf.status === 'dropped' ? shelf.drop_reasons || [] : null;
+  if (own) out.push({ kind: 'dropped', drop_reasons: copy(own) });
+  for (const [reason, matches] of Object.entries(AVOID_RULES)) {
+    if ((own && own.includes(reason)) || !matches(game)) continue;
+    const inPreferences = (prefs.avoid_reasons || []).includes(reason);
+    const droppedIds = data.shelves
+      .filter(s => s.status === 'dropped' && (s.drop_reasons || []).includes(reason))
+      .map(s => s.game_id);
+    if (inPreferences || droppedIds.length) {
+      out.push({ kind: 'avoid_reason', reason, in_preferences: inPreferences, dropped_game_ids: droppedIds });
+    }
+  }
+  const muted = game.tags.filter(t => (prefs.muted_tags || []).includes(t));
+  if (muted.length) out.push({ kind: 'muted_tags', tags: muted });
+  return out;
+}
+
 function canCrossPlayWithFriend(game, userPlatforms, friendOwnedPlatforms) {
   if ((game.coop_max_players || 1) < 2) return false;
   for (const up of userPlatforms) {
@@ -161,7 +194,7 @@ module.exports = {
   fail,
   copy,
   shelfMap,
-  activeAvoidReasons,
+  activeAvoidReasons, exclusionReasons,
   canCrossPlayWithFriend,
   validateSeed,
   records: data => data.games,

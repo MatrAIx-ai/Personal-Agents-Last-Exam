@@ -1,5 +1,5 @@
 'use strict';
-const { fail, copy, shelfMap, activeAvoidReasons, canCrossPlayWithFriend } = require('./model.cjs');
+const { fail, copy, shelfMap, activeAvoidReasons, exclusionReasons, canCrossPlayWithFriend } = require('./model.cjs');
 const { log } = require('./diagnostics.cjs');
 
 function findGame(data, gameId) {
@@ -10,6 +10,15 @@ function findGame(data, gameId) {
 
 function releaseDay(iso) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' });
+}
+
+// A note of only spaces is no note.
+function cleanNote(note) {
+  return note && note.trim() ? note : '';
+}
+
+function checkPollTitle(title) {
+  if (!title.trim()) fail('invalid_arguments', 'Please enter a poll title.');
 }
 
 function rejectDuplicates(ids, what) {
@@ -138,9 +147,6 @@ function handleTool(ctx, data, name, args) {
     const pool = args.pool || 'unplayed';
     const limit = args.limit || 5;
     const sMap = shelfMap(data);
-    const muted = new Set(data.preferences.muted_tags || []);
-    const notInterested = new Set(data.preferences.not_interested || []);
-    const avoid = activeAvoidReasons(data);
     const minHud = data.preferences.min_hud_font_pt;
 
     let friend = null;
@@ -164,12 +170,13 @@ function handleTool(ctx, data, name, args) {
     }
 
     const candidates = [];
+    const excluded = [];
     for (const g of data.games) {
       const shelf = sMap.get(g.id);
-      if (notInterested.has(g.id)) continue;
-      if (shelf && (shelf.status === 'dropped' || shelf.status === 'completed')) continue;
+      if (shelf && shelf.status === 'completed') continue;
 
-      if (pool === 'backlog' && (!shelf || shelf.status !== 'backlog')) continue;
+      // A dropped game is never ranked, but it is reported as excluded in every pool.
+      if (pool === 'backlog' && (!shelf || (shelf.status !== 'backlog' && shelf.status !== 'dropped'))) continue;
       if (pool === 'unplayed' && shelf && shelf.status === 'playing') continue;
 
       if (args.platform) {
@@ -189,14 +196,12 @@ function handleTool(ctx, data, name, args) {
         if (!fPlats || !canCrossPlayWithFriend(g, shelf.owned_platforms, fPlats)) continue;
       }
 
-      // Hard negative filters from muted tags & active drop reasons
-      if (g.tags.some(t => muted.has(t))) continue;
-      if (avoid.has('first_person_motion_sickness') && g.tags.includes('first_person')) continue;
-      if (avoid.has('horror') && g.tags.includes('horror')) continue;
-      if (avoid.has('excessive_grind') && g.tags.includes('excessive_grind')) continue;
-      if (avoid.has('tiny_ui_text') && (g.tags.includes('tiny_ui_text') || g.hud_font_pt < 12)) continue;
-      if (avoid.has('too_long') && g.playtime_hours.main > 20) continue;
-      if (avoid.has('no_offline_mode') && !g.offline_ok) continue;
+      // Hard negative filters: not interested, dropped, muted tags & active avoid/drop reasons
+      const excludedBy = exclusionReasons(data, g, shelf);
+      if (excludedBy.length > 0) {
+        excluded.push({ game_id: g.id, title: g.title, reasons: excludedBy });
+        continue;
+      }
 
       let score = g.critic_rating;
       const reasons = [];
@@ -237,7 +242,9 @@ function handleTool(ctx, data, name, args) {
 
     candidates.sort((a, b) => b.score - a.score || a.game_id.localeCompare(b.game_id));
     log(ctx, 'questshelf.recommend.rank', { pool, returned: Math.min(limit, candidates.length) });
-    return { data, result: { recommendations: candidates.slice(0, limit) } };
+    const result = { recommendations: candidates.slice(0, limit) };
+    if (args.include_excluded) result.excluded = excluded;
+    return { data, result };
   }
 
   if (name === 'questshelf.friends.list') {
@@ -305,7 +312,7 @@ function handleTool(ctx, data, name, args) {
       if (args.rating !== undefined) existing.rating = args.rating;
       else if (args.status === 'backlog') existing.rating = null;
       existing.drop_reasons = args.status === 'dropped' ? dropReasons : [];
-      if (args.note !== undefined) existing.note = args.note;
+      if (args.note !== undefined) existing.note = cleanNote(args.note);
       existing.updated_at = ctx.virtual_now;
       if (!Array.isArray(existing.play_history)) {
         existing.play_history = [prevSnapshot];
@@ -326,7 +333,7 @@ function handleTool(ctx, data, name, args) {
       const initDropReasons = args.status === 'dropped' ? dropReasons : [];
       const initHours = args.hours_logged !== undefined ? args.hours_logged : 0;
       const initRating = args.rating !== undefined ? args.rating : null;
-      const initNote = args.note || '';
+      const initNote = cleanNote(args.note);
       entry = {
         game_id: args.game_id,
         status: args.status,
@@ -363,7 +370,7 @@ function handleTool(ctx, data, name, args) {
       data.preferences.not_interested = copy(args.not_interested);
     }
     if (args.preferred_platforms) data.preferences.preferred_platforms = copy(args.preferred_platforms);
-    if (args.muted_tags) data.preferences.muted_tags = copy(args.muted_tags);
+    if (args.muted_tags) data.preferences.muted_tags = args.muted_tags.filter(t => t.trim());
     if (args.avoid_reasons) data.preferences.avoid_reasons = copy(args.avoid_reasons);
     if (Object.hasOwn(args, 'min_hud_font_pt')) data.preferences.min_hud_font_pt = args.min_hud_font_pt;
     data.preferences.updated_at = ctx.virtual_now;
@@ -372,9 +379,14 @@ function handleTool(ctx, data, name, args) {
   }
 
   if (name === 'questshelf.poll.create') {
-    if (data.polls.some(p => p.status === 'open')) {
+    const openPoll = data.polls.find(p => p.status === 'open');
+    if (openPoll) {
+      if (openPoll.closes_at && Date.parse(ctx.virtual_now) > Date.parse(openPoll.closes_at)) {
+        fail('conflict', `Voting on “${openPoll.title}” has ended, but that poll is not closed yet. Close it before creating another.`);
+      }
       fail('conflict', 'An open poll already exists for this account; update or close it before creating another.');
     }
+    checkPollTitle(args.title);
     let pollId = args.poll_id;
     if (!pollId) {
       let n = data.polls.length + 1;
@@ -414,6 +426,7 @@ function handleTool(ctx, data, name, args) {
     const hasField = ['title', 'candidate_game_ids', 'invited_friend_ids', 'max_session_minutes', 'closes_at']
       .some(k => Object.hasOwn(args, k));
     if (!hasField) fail('invalid_arguments', 'Provide at least one poll field to update.');
+    if (args.title !== undefined) checkPollTitle(args.title);
     if (args.invited_friend_ids) checkInvited(data, args.invited_friend_ids);
     // Check the poll as it will be after the edit: changing only the invites can also
     // leave a candidate without enough player slots.
@@ -461,13 +474,13 @@ function handleTool(ctx, data, name, args) {
     if (existing) {
       existing.voter_id = voterId;
       existing.selected_game_ids = copy(args.selected_game_ids);
-      existing.note = args.note !== undefined ? args.note : existing.note;
+      existing.note = args.note !== undefined ? cleanNote(args.note) : existing.note;
       existing.voted_at = ctx.virtual_now;
     } else {
       poll.votes.push({
         voter_id: voterId,
         selected_game_ids: copy(args.selected_game_ids),
-        note: args.note || '',
+        note: cleanNote(args.note),
         voted_at: ctx.virtual_now,
       });
     }

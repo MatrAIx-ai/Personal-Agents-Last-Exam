@@ -130,13 +130,13 @@ function applyEvent(ctx, data, event) {
     const existing = poll.votes.find(v => v.voter_id === friend.friend_id);
     if (existing) {
       existing.selected_game_ids = copy(payload.selected_game_ids);
-      existing.note = payload.note || '';
+      existing.note = payload.note && payload.note.trim() ? payload.note : '';
       existing.voted_at = at;
     } else {
       poll.votes.push({
         voter_id: friend.friend_id,
         selected_game_ids: copy(payload.selected_game_ids),
-        note: payload.note || '',
+        note: payload.note && payload.note.trim() ? payload.note : '',
         voted_at: at,
       });
     }

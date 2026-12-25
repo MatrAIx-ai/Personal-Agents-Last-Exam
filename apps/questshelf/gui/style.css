@@ -226,9 +226,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-color: var(--pink);
   transform: translateY(-2px);
 }
+/* Covers are 2:3 portraits; the box has the same shape, so titles are not cut off. */
 .cover-img-wrap {
   width: 100%;
-  height: 196px;
+  aspect-ratio: 2 / 3;
   background: #111318;
   display: flex;
   align-items: center;
@@ -365,14 +366,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: var(--radius);
   overflow: hidden;
 }
-.game-poster-box .cover-img-wrap {
-  height: 360px;
-}
 .game-poster-box img {
-  width: 100%;
-  height: 360px;
-  object-fit: cover;
-  object-position: center top;
   display: block;
   cursor: pointer;
 }
@@ -577,7 +571,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .cand-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 12px;
   margin: 12px 0 18px;
 }
@@ -588,15 +582,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   overflow: hidden;
   display: flex;
   flex-direction: column;
-}
-.cand-card .cover-img-wrap {
-  height: 150px;
-}
-.cand-card img {
-  width: 100%;
-  height: 150px;
-  object-fit: cover;
-  object-position: center top;
 }
 .cand-card-body {
   padding: 10px;
@@ -617,12 +602,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: var(--radius);
   overflow: hidden;
   display: flex;
-  flex-direction: column;
 }
-.rec-card img {
-  width: 100%;
-  height: 130px;
-  object-fit: cover;
+.rec-card .cover-img-wrap {
+  flex: 0 0 112px;
+  width: 112px;
+  height: 168px;
 }
 .rec-card-body {
   padding: 12px;
@@ -630,6 +614,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex-direction: column;
   gap: 6px;
   flex: 1 1 auto;
+  min-width: 0;
 }
 
 /* ─── Dialogs & Forms ──────────────────────────────────────────────────── */
@@ -710,7 +695,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; color: #ffffff; }
   .game-left-col { min-height: 0; }
   .hltb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .journal-row { grid-template-columns: 1fr; gap: 8px; }
-  .cand-grid, .rec-grid { grid-template-columns: 1fr; }
+  .rec-grid { grid-template-columns: 1fr; }
 }
 .check-list {
   max-height: 220px;
@@ -729,7 +714,7 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; color: #ffffff; }
   font-weight: 400;
   cursor: pointer;
 }
-.check-row[hidden] { display: none; }
+.check-row[hidden], .section-bar[hidden] { display: none; }
 .check-row small { grid-column: 2; color: var(--muted, #9aa4b2); font-size: 12px; }
 .check-row:hover { background: rgba(255, 255, 255, 0.04); }
 .check-row:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }

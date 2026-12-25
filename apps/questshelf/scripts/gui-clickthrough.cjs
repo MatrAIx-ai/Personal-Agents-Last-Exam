@@ -1,0 +1,266 @@
+'use strict';
+// Headless-Chrome click-through of QuestShelf as a user, on the default seed and on the full
+// 2025-2026 evaluation seed, at 1280x900 and 390x844. What the pages say is compared with what the
+// Agent tools return. Writes evidence/gui-clickthrough.json.
+// Run from the repository root: node apps/questshelf/scripts/gui-clickthrough.cjs [screenshot folder]
+// Needs Google Chrome on PATH (google-chrome) and Node 22 or newer (built-in WebSocket).
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+const { spawn } = require('node:child_process');
+const APP = path.resolve(__dirname, '..'), RT = path.resolve(APP, '../../runtime');
+const SHOTS = process.argv[2] || null;
+const { prepare } = require(path.join(RT, 'prepare.cjs'));
+const { Client } = require(path.join(RT, 'client.cjs'));
+const { start } = require(path.join(RT, 'web/server.cjs'));
+const json = f => JSON.parse(fs.readFileSync(path.join(APP, f), 'utf8'));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const Q = JSON.stringify;
+const results = [];
+const check = (name, ok, detail = '') => { results.push({ name, ok: Boolean(ok), detail: String(detail).slice(0, 300) }); console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail !== '' ? ' :: ' + String(detail).slice(0, 300) : '')); };
+const same = (a, b) => Q(a) === Q(b);
+
+async function openApp(seed) {
+  const prep = prepare(APP), stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'questshelf-click-')), run = 'questshelf-click';
+  const opened = [() => prep.cleanup()];
+  let chrome, prof, seq = 0;
+  const close = async () => {
+    if (chrome) { const gone = new Promise(r => chrome.once('exit', r)); chrome.kill(); await Promise.race([gone, sleep(3000)]); }
+    for (const f of opened.reverse()) await f();
+    for (const d of [stateDir, prof]) if (d) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
+  try {
+    const infra = new Client('questshelf', 'infra', run, stateDir, 'click-infra', { registry: prep.registry });
+    opened.push(() => infra.close());
+    await infra.initialize();
+    const snapshot = () => infra.call('env.snapshot');
+    await infra.call('env.reset', { expected_version: (await snapshot()).version, profile: 'sandbox' });
+    if (seed === 'eval') {
+      const dir = 'datasets/eval-2025-2026/';
+      const loaded = await infra.call('env.load_seed', { expected_version: (await snapshot()).version, request_id: 'click-load', virtual_now: json(dir + 'clock.json').initial_time, data: json(dir + 'seed.json') });
+      check('eval: the evaluation seed loads', loaded.status === 'ready', loaded.status + ' ' + (loaded.message || ''));
+    }
+    const host = await start({ app: 'questshelf', registry: prep.registry, stateDir, run, profile: 'sandbox' });
+    opened.push(() => host.close());
+    const agent = new Client('questshelf', 'agent', run, stateDir, 'click-agent', { registry: prep.registry });
+    opened.push(() => agent.close());
+    await agent.initialize();
+    const version = async () => (await snapshot()).version;
+
+    prof = fs.mkdtempSync(path.join(os.tmpdir(), 'questshelf-chrome-'));
+    chrome = spawn('google-chrome', ['--headless=new', '--disable-gpu', '--remote-debugging-port=0', '--user-data-dir=' + prof, 'about:blank'], { stdio: 'ignore' });
+    const portFile = path.join(prof, 'DevToolsActivePort');
+    for (let i = 0; i < 150 && !fs.existsSync(portFile); i++) await sleep(100);
+    const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
+    const tabs = await (await fetch('http://127.0.0.1:' + port + '/json')).json();
+    const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+    opened.push(() => ws.close());
+    let id = 0; const pending = new Map(), errors = [];
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.id) { pending.get(m.id)?.(m); pending.delete(m.id); }
+      else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+      else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value || a.description).join(' '));
+    };
+    const send = (method, params = {}) => new Promise(r => { pending.set(++id, r); ws.send(Q({ id, method, params })); });
+    const ev = async expression => {
+      const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+      if (r.result?.exceptionDetails) throw Error(Q(r.result.exceptionDetails).slice(0, 400));
+      return r.result?.result?.value;
+    };
+    await send('Runtime.enable'); await send('Page.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__n=0;const f=window.fetch;window.fetch=async(...a)=>{window.__n++;try{return await f(...a)}finally{window.__n--}}' });
+    const size = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+    const ready = async () => { for (let i = 0, q = 0; i < 500 && q < 8; i++) { await sleep(30); q = await ev('window.__n===0&&document.readyState==="complete"').catch(() => false) ? q + 1 : 0; } };
+    const go = async p => { await send('Page.navigate', { url: host.url + p }); await sleep(120); await ready(); };
+    // The visible button or link with this text, inside the open dialog when there is one.
+    const click = async (label, times = 1) => {
+      const p = await ev(`(()=>{const top=document.querySelector('dialog[open]')||document;const e=[...top.querySelectorAll('button,a')].filter(e=>e.getClientRects().length).find(e=>e.innerText.trim()===${Q(label)});if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+      if (!p) throw Error('no visible control "' + label + '"');
+      for (let i = 1; i <= times; i++) for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: i });
+      await sleep(80); await ready();
+    };
+    const field = f => `document.querySelector('dialog[open] [data-field="${f}"]')`;
+    const type = async (f, text) => { await ev(`${field(f)}.focus();${field(f)}.select()`); await send('Input.insertText', { text }); };
+    const pick = (f, ...values) => ev(`(()=>{const s=${field(f)};for(const o of s.options)o.selected=${Q(values)}.includes(o.value);s.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+    const picked = f => ev(`[...${field(f)}.selectedOptions].map(o=>o.value)`);
+    const text = (sel = 'main') => ev(`[...document.querySelectorAll(${Q(sel)})].map(e=>e.innerText).join('\\n')`);
+    await size(1280, 900);
+    await send('Page.navigate', { url: host.accessUrl }); await sleep(400); await ready();
+    return {
+      ev, go, click, field, type, pick, picked, text, size, errors, close,
+      dialogOpen: () => ev(`!!document.querySelector('dialog[open]')`),
+      formError: () => text('.form-error'),
+      call: (name, args = {}) => agent.call('questshelf.' + name, args),
+      write: async (name, args) => agent.call('questshelf.' + name, { ...args, expected_version: await version(), request_id: 'click-w' + ++seq }),
+      event: async (operation, payload, at) => infra.call('env.apply_event', { expected_version: await version(), event: { event_id: 'click-ev-' + ++seq, at, operation: 'questshelf.' + operation, payload } }),
+      advance: async virtual_now => infra.call('env.advance_time', { expected_version: await version(), request_id: 'click-t' + ++seq, virtual_now }),
+      shot: async name => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.result.data, 'base64')); },
+    };
+  } catch (e) { await close(); throw e; }
+}
+
+// Cards of one grid without a loaded cover that fills an uncut 2:3 box.
+const badCovers = sel => `[...document.querySelectorAll(${Q(sel)})].filter(c=>{const b=c.querySelector('.cover-img-wrap').getBoundingClientRect(),i=c.querySelector('.cover-img-wrap img');if(!i||!i.naturalWidth)return true;const r=i.getBoundingClientRect();return Math.abs(r.width-b.width)>2||Math.abs(r.height-b.height)>2||Math.abs(r.width/r.height-2/3)>0.02}).map(c=>c.innerText.split('\\n')[0])`;
+const excludedOnPage = `[...document.querySelectorAll('.journal-list .panel-card strong')].map(e=>e.innerText)`;
+
+async function covers(w, label, url, sel) {
+  for (const [width, height] of [[1280, 900], [390, 844]]) {
+    await w.size(width, height); await w.go(url);
+    const n = await w.ev(`document.querySelectorAll(${Q(sel)}).length`), bad = await w.ev(badCovers(sel));
+    check(`${label} at ${width} px: every card shows its whole cover`, n > 0 && bad.length === 0, n + ' cards' + (bad.length ? ', bad: ' + bad.join(', ') : ''));
+  }
+  await w.size(1280, 900);
+}
+
+async function phonePages(w, seed, pages) {
+  await w.size(390, 844);
+  for (const p of pages) {
+    await w.go(p);
+    const wide = await w.ev('document.documentElement.scrollWidth'), broken = await w.ev(`[...document.images].filter(i=>i.complete&&!i.naturalWidth).length`);
+    check(`${seed}: ${p} at 390 px has no sideways scroll and no broken picture`, wide <= 390 && broken === 0, wide + ' px, ' + broken + ' broken');
+  }
+  await w.size(1280, 900);
+}
+
+async function defaultSeed(w) {
+  await covers(w, 'default: Home', '/', '.cover-card');
+  await covers(w, 'default: library', '/library', '.cover-card');
+  await covers(w, 'default: game page', '/games/game-balatro', '.game-poster-box');
+  await covers(w, 'default: Recommended, my backlog', '/recommended', '.rec-card');
+  await covers(w, 'default: Recommended, full catalog', '/recommended?pool=catalog', '.rec-card');
+  await covers(w, 'default: poll candidates', '/polls', '.cand-card');
+  for (const [name, url] of [['01-home-cover-grid', '/'], ['02-game-detail-hltb', '/games/game-hades-ii'], ['04-play-log-journal', '/journal'], ['05-recommendations', '/recommended'], ['07-friends-and-poll-live', '/polls']]) { await w.go(url); await w.shot(name); }
+
+  // The excluded list is the one the ranking uses, also for games ruled out by a dropped game's reasons.
+  const excludedNow = async () => {
+    const r = await w.call('recommend.rank', { pool: 'backlog', limit: 12, include_excluded: true });
+    await w.go('/recommended');
+    const page = await w.ev(excludedOnPage), ranked = await w.ev(`[...document.querySelectorAll('.rec-card strong')].map(e=>e.innerText)`);
+    return { page, agrees: same(page, r.excluded.map(e => e.title)) && same(ranked, r.recommendations.map(e => e.title)), overlap: ranked.filter(t => page.includes(t)) };
+  };
+  const before = await excludedNow();
+  check('the excluded list and the ranking agree with the Agent tool', before.agrees && !before.overlap.length, before.page.join(', '));
+  await w.go('/games/game-balatro'); await w.click('Log hours / update shelf');
+  await w.pick('status', 'dropped'); await w.pick('drop_reasons', 'too_long'); await w.click('Save shelf entry', 2);
+  check('dropping a game with a play history saves once', !await w.dialogOpen() && /Drop reasons:\s*too long/i.test(await w.text('.shelf-box')), await w.text('#status'));
+  const dropped = await excludedNow();
+  check('games ruled out by a dropped game are listed as excluded', dropped.agrees && !dropped.overlap.length && ["Baldur's Gate 3", 'Monster Hunter Wilds', 'Balatro'].every(t => dropped.page.includes(t)), dropped.page.join(', '));
+  const why = await w.ev(`[...document.querySelectorAll('.journal-list .panel-card')].find(e=>e.innerText.startsWith("Baldur's Gate 3"))?.innerText||''`);
+  check('the reason names the dropped game', /too long/.test(why) && /you dropped Balatro/.test(why), why.replace(/\n/g, ' | '));
+  const setStatus = async st => { await w.go('/games/game-balatro'); await w.click('Log hours / update shelf'); await w.pick('status', st); };
+  await setStatus('playing'); await w.click('Save shelf entry');
+  check('taking a drop back saves without clearing the drop reasons by hand', !await w.dialogOpen(), await w.formError());
+  const undone = await excludedNow();
+  check('after taking it back the excluded list is as before', undone.agrees && same(undone.page, before.page), undone.page.join(', '));
+  await setStatus('dropped'); await w.pick('drop_reasons', 'too_long'); await w.click('Save shelf entry');
+  check('dropping it again excludes the same games again', same((await excludedNow()).page, dropped.page));
+  await setStatus('playing'); await w.click('Save shelf entry');
+
+  // Shelf dialog: values written over MCP, notes of only spaces, and an out-of-date page.
+  const shelf = async id => (await w.call('shelf.list')).shelves.find(s => s.game_id === id);
+  await w.write('shelf.upsert', { game_id: 'game-dredge', status: 'playing', hours_logged: 1.25, rating: 8.25, note: '   ' });
+  check('a note of only spaces is stored as no note', (await shelf('game-dredge')).note === '');
+  await w.go('/journal'); const jr = await w.ev(`document.querySelector('.journal-row-note').innerText`);
+  await w.go('/games/game-dredge'); const gr = await w.ev(`document.querySelector('.game-feed-row .journal-row-note').innerText`);
+  check('an entry without a note reads the same in the play log and on the game page', jr.length > 5 && gr.startsWith(jr), jr + ' / ' + gr);
+  await w.click('Log hours / update shelf'); await w.type('note', 'Kept while out of date');
+  await w.write('preferences.update', { min_hud_font_pt: 12 });
+  await w.click('Save shelf entry');
+  check('a save from an out-of-date page is refused in words and keeps the typed text', /changed in another session/.test(await w.formError()) && await w.ev(w.field('note') + '.value') === 'Kept while out of date', await w.formError());
+  await w.click('Cancel'); await w.click('Refresh'); await w.click('Log hours / update shelf'); await w.click('Save shelf entry');
+  const saved = await shelf('game-dredge');
+  check('1.25 hours and a rating of 8.25 can be saved from the page', !await w.dialogOpen() && saved.hours_logged === 1.25 && saved.rating === 8.25);
+
+  // Polls: vote again, edit without changes, blank titles.
+  const poll = async id => (await w.call('poll.list')).polls.find(p => p.poll_id === id);
+  const open = (await w.call('poll.list')).polls.find(p => p.status === 'open');
+  const mine = p => p.votes.find(v => !p.invited_friend_ids.includes(v.voter_id));
+  await w.go('/polls'); await w.click('Cast vote');
+  check('the vote dialog starts from the vote already cast', same((await w.picked('selected_game_ids')).sort(), mine(open).selected_game_ids.slice().sort()) && await w.ev(w.field('note') + '.value') === mine(open).note);
+  await w.click('Submit vote', 2);
+  const voted = await poll(open.poll_id);
+  check('voting again keeps the note and does not add a vote', mine(voted).note === mine(open).note && voted.votes.length === open.votes.length);
+  await w.click('Edit poll'); await w.click('Save poll changes');
+  check('saving a poll without changes keeps the game order', same((await poll(open.poll_id)).candidate_game_ids, open.candidate_game_ids));
+  await w.click('Edit poll'); await w.type('title', '   '); await w.click('Save poll changes');
+  const pageSays = await w.formError(), mcpSays = await w.write('poll.update', { poll_id: open.poll_id, title: '   ' });
+  check('a title of only spaces is refused alike on the page and over MCP', mcpSays.status === 'invalid_arguments' && pageSays === mcpSays.message, pageSays);
+  await w.click('Cancel');
+
+  // Events: a friend buys a game on a second platform; the voting time runs out.
+  const now = '2026-12-11T17:00:00-08:00';
+  const friends = (await w.call('friends.list')).friends, games = (await w.call('catalog.search')).items;
+  let twice;
+  for (const f of friends) for (const o of f.owned_games) {
+    const g = games.find(x => x.id === o.game_id), platform = f.platforms.find(p => p !== o.platform && g.platforms.includes(p));
+    if (platform && !twice) twice = { f, g, platform };
+  }
+  const added = await w.event('friend.library_update', { friend_id: twice.f.friend_id, game_id: twice.g.id, platform: twice.platform, action: 'add' }, now);
+  await w.go('/polls');
+  const row = await w.ev(`[...document.querySelectorAll('.friend-row')].find(e=>e.innerText.includes(${Q(twice.f.name)})).innerText`);
+  check('a game a friend owns on two platforms is one game in the directory', added.status === 'committed' && row.split(twice.g.title).length === 2 && row.includes(new Set(twice.f.owned_games.map(o => o.game_id)).size + ' owned game'), row);
+  await w.advance(new Date(Date.parse(open.closes_at) + 60000).toISOString());
+  await w.go('/');
+  check('Home says that voting has ended', (await w.text()).includes('Voting on “' + open.title + '” has ended. Close the poll to see the winner.'));
+  const newPoll = async title => { await w.click('New game-night poll'); await w.type('title', title); await w.ev(`document.querySelector('dialog[open] .check-row input').click()`); await w.click('Create poll', 2); };
+  await newPoll('Next week');
+  check('a new poll is refused with the step that is missing', /has ended, but that poll is not closed yet/.test(await w.formError()), await w.formError());
+  await w.click('Cancel'); await w.go('/polls');
+  check('after the deadline voting is no longer offered', !/Cast vote|Edit poll/.test(await w.text()) && /Voting ended/.test(await w.text()));
+  await w.click('Close poll'); await w.click('Close poll & tally winner', 2);
+  const closed = await poll(open.poll_id), names = closed.winner_game_ids.map(g => games.find(x => x.id === g).title);
+  check('closing names the winner the Agent tool gives', closed.status === 'closed' && (await w.text()).includes('Winner: ' + names.join(' & ')), names.join(' & '));
+  await newPoll('Nobody came');
+  const made = (await w.call('poll.list')).polls.filter(p => p.title === 'Nobody came');
+  check('a double click creates one poll', made.length === 1, made.length + ' polls');
+  await w.click('Close poll'); await w.click('Close poll & tally winner');
+  check('a poll closed without votes says so', (await w.text()).includes('Nobody voted on this poll, so it has no winner.'));
+  await w.go('/recommended?platform=unknown');
+  check('a page that cannot be loaded says so and leads back', /This page could not be shown/.test(await w.text()) && /Back to Home/.test(await w.text()), (await w.text()).replace(/\n+/g, ' | '));
+  await phonePages(w, 'default', ['/', '/library', '/journal', '/polls', '/recommended', '/games/game-celeste']);
+  check('default: no page errors', w.errors.length === 0, w.errors.slice(0, 2).join(' / '));
+}
+
+async function evalSeed(w) {
+  await covers(w, 'eval: Recommended, my backlog', '/recommended', '.rec-card');
+  await covers(w, 'eval: Recommended, full catalog', '/recommended?pool=catalog', '.rec-card');
+  await covers(w, 'eval: poll candidates', '/polls', '.cand-card');
+  const { excluded } = await w.call('recommend.rank', { pool: 'catalog', limit: 12, include_excluded: true });
+  await w.go('/recommended?pool=catalog');
+  const first = (await w.ev(excludedOnPage)).length;
+  await w.click('Show all ' + excluded.length + ' excluded games');
+  check('every excluded game can be shown', first === 20 && same(await w.ev(excludedOnPage), excluded.map(e => e.title)), first + ' at first, then ' + excluded.length);
+
+  const wanted = (await w.call('shelf.list')).shelves.reduce((n, s) => n + s.play_history.length, 0);
+  const rows = `document.querySelectorAll('.journal-row').length`;
+  await w.go('/journal');
+  const start60 = await w.ev(rows), says = await w.text('.section-bar small');
+  while (await w.ev(`[...document.querySelectorAll('main button')].some(b=>b.innerText==='Show older entries'&&b.getClientRects().length)`)) await w.click('Show older entries');
+  check('the play log says how much it shows and older entries can be opened', start60 === 60 && says.includes('60 of ' + wanted) && await w.ev(rows) === wanted, says + ' Then ' + await w.ev(rows));
+  check('older entries show their covers', await w.ev(`[...document.querySelectorAll('.journal-thumb')].filter(e=>!e.querySelector('img')).length`) === 0);
+
+  const found = () => w.ev(`Number(document.querySelector('.status-row span').innerText.match(/\\d+/)[0])`);
+  const all = (await w.call('catalog.search')).items;
+  await w.go('/library?q=first%20person');
+  check('a tag can be searched the way the page writes it', await found() >= all.filter(g => g.tags.includes('first_person')).length, await found() + ' games');
+  const differ = [];
+  for (const [status, platform] of [['backlog', 'ps5'], ['playing', 'pc'], ['completed', 'switch'], ['dropped', 'handheld']]) {
+    const n = (await w.call('catalog.search', { shelf_status: status, platform })).items.length;
+    await w.go('/library?status=' + status + '&platform=' + platform);
+    if (await found() !== n) differ.push(status + ' ' + platform + ': page ' + await found() + ', tool ' + n);
+  }
+  check('shelf and platform filters together find as many games as the Agent tool', differ.length === 0, differ.join('; ') || '4 combinations');
+  await phonePages(w, 'eval', ['/', '/library', '/journal', '/polls', '/recommended?pool=catalog', '/games/game-celeste']);
+  check('eval: no page errors', w.errors.length === 0, w.errors.slice(0, 2).join(' / '));
+}
+
+(async () => {
+  for (const [seed, steps] of [['default', defaultSeed], ['eval', evalSeed]]) {
+    const w = await openApp(seed);
+    try { await steps(w); } finally { await w.close(); }
+  }
+  const failed = results.filter(r => !r.ok).length;
+  fs.writeFileSync(path.join(APP, 'evidence/gui-clickthrough.json'), JSON.stringify({ tested_at: new Date().toISOString(), checks: results }, null, 2) + '\n');
+  console.log(results.length - failed + ' of ' + results.length + ' checks passed');
+  process.exitCode = failed ? 1 : 0;
+})().catch(e => { console.error(e); process.exit(1); });
