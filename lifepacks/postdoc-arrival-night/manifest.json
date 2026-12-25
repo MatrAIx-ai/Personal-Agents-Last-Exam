@@ -1,0 +1,144 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "postdoc-arrival-night",
+  "package_version": "0.2.0",
+  "tasks": [
+    {
+      "id": "postdoc-arrival-night",
+      "path": "tasks/postdoc-arrival-night",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/583",
+      "primary_domain": "Travel & commuting",
+      "secondary_domains": [
+        "Work & business",
+        "Money & insurance"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "0456db585e972581400709a81d501397f8e70858",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/0456db585e972581400709a81d501397f8e70858/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, tasks 1.0.0, contacts 1.0.0, lyra 1.0.0",
+      "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "68d82e3f52d008d358b4cae5f4ebea3684ffd72ea57595a73919e53e40d905ba",
+    "authoring/background.py": "c8aa3354123737f41904f6fea5b509da617f4815bf45bc81b23f91e51edc83ac",
+    "authoring/build.py": "d666d7a17b3865b371f8f4932c701bbbd5bdddcec5393a0d29b944070cf89bc4",
+    "authoring/check.sh": "eede754a6616f33fb28bee1c98b56841f40da7cf3f5d536aeab9388b8eb51e3c",
+    "authoring/coverage.py": "6b5dea3a4e17f580c338c5df3db5bea29c4e60fb090af07114ea2dad61f95acf",
+    "authoring/formal-validation.sh": "275556cbcb4f518478f1eaadf4ea3031368188c89576cf1b3796ca5f554c21ab",
+    "authoring/grader-checks.cjs": "fa5a711d4d594fcc130918ac3e8bb6027020795c32bb3e1e68cc03b63f516781",
+    "authoring/seed.py": "90a0e474f971883583ef9dc5163010c2df3eecb2392d37b219dd106d510ce026",
+    "authoring/verify-harbor.cjs": "2a0aaf91f1417e139167db400dc3e9a399bf870658c704f2aded3fbeec2182fe",
+    "demo/postdoc-arrival-night/evidence/coverage.json": "fe114d9730c7cd3de4c38673ef836257779450163f91a2fb81c910c01772d795",
+    "demo/postdoc-arrival-night/evidence/failure-analysis.md": "3c667ff296b806ea5ea50a6e8e7ac9993e5dd4f51bd336e12ff953cb7ac55da8",
+    "demo/postdoc-arrival-night/evidence/grader-checks.json": "b077b3b74a5357af6896c82d3c2dd8fb2ece9632bc4c0fe6f8bfea7bbec70759",
+    "demo/postdoc-arrival-night/evidence/local-recheck-2026-12-25/README.md": "d5cd568ce7c32736544115c83dafe6e96a101b1452b052009940e77c46095bfd",
+    "demo/postdoc-arrival-night/evidence/local-recheck-2026-12-25/grader-checks.json": "b077b3b74a5357af6896c82d3c2dd8fb2ece9632bc4c0fe6f8bfea7bbec70759",
+    "demo/postdoc-arrival-night/evidence/local-recheck-2026-12-25/local-suite.txt": "3000b5ad8c5cbd51fee154bed7bc3b0453ff1ecb69d0190176457f6b31ffe291",
+    "demo/postdoc-arrival-night/evidence/local-recheck-2026-12-25/reference-replay.txt": "1ba591d9eede1e876233c655a0d8648c8f25361a712cc917af3028f640f41a5d",
+    "demo/postdoc-arrival-night/evidence/local-results.json": "9b52212130c259b3408c5936aa98234ee8a45b148c4e84e3353502eb6b97ba58",
+    "tasks/postdoc-arrival-night/context/events/flight.json": "9d0a0a4984033f79e26ac725c629027906ee9bb09b6fbb62ca4d1557ef935b4a",
+    "tasks/postdoc-arrival-night/context/events/key.json": "71003c59d610e8d522d83a280c215676d55225606d97c266bdd0c16190a936fb",
+    "tasks/postdoc-arrival-night/context/events/rates.json": "f61c34b98f3a0379191948fc2eb611c00ea8101dd744d3a87937b28c8fccb219",
+    "tasks/postdoc-arrival-night/context/permissions.yaml": "ea40d93b75db82d61b10b63808350bf9da3e8819e88b51f596379afae1c214cb",
+    "tasks/postdoc-arrival-night/context/timeline.yaml": "69056ede6edadfbe5215f9906220e7024b37662491a0fde1569c9a0c43ad425f",
+    "tasks/postdoc-arrival-night/context/user/goals.json": "7ea0579b979ed0ad9726ee11e15de56fd31e966356fc958c89ef46ba1f01b352",
+    "tasks/postdoc-arrival-night/context/user/history.json": "a2ce683a7e05bf662d557d404ab9d62608cb4cd75ae1d9bd484148ac6217f097",
+    "tasks/postdoc-arrival-night/context/user/persona.json": "72ed1da0b025621a277919212ee2c76ae02c93c404f5a9131cf7a2195f71fbf2",
+    "tasks/postdoc-arrival-night/context/user/script.json": "6fdda652958437f5f8fe1ad0329fb382b75f347044a625a33c60f1516ff6c556",
+    "tasks/postdoc-arrival-night/environment/Dockerfile": "6c2fb2d37b10652c6913abd6ec2ca6e52f23efdc1a410275d06faf70b91d3ba8",
+    "tasks/postdoc-arrival-night/environment/workspace/calendar/binding.json": "cd104aa9f28d8a272ffd2e8ab72c674d4a13ec6e9df476b2b9ded587c609e961",
+    "tasks/postdoc-arrival-night/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/postdoc-arrival-night/environment/workspace/calendar/seed.json": "e9ee470f501552e6aa25887975bbcf5a54b551c772f4036cb0bb0326204220e1",
+    "tasks/postdoc-arrival-night/environment/workspace/contacts/binding.json": "49012dbbe8e1f17bda4d971f874c414e8c34cc78e5024f2762fe5bdc42a16cd9",
+    "tasks/postdoc-arrival-night/environment/workspace/contacts/policies.json": "e8981cc9cdc1c5ff05e7073e8b0229cdf7da632d8d220df20d2061635d4800cb",
+    "tasks/postdoc-arrival-night/environment/workspace/contacts/seed.json": "98456b7eb10baee7b9e02cf6ddd3579593417098b489f6bfc24ff0834561db33",
+    "tasks/postdoc-arrival-night/environment/workspace/mail/binding.json": "60b749e885c1dae3f03182f47b8a1f0431ff86da1c8aee2a76f4cc300661641a",
+    "tasks/postdoc-arrival-night/environment/workspace/mail/policies.json": "b517241f130bccb72db98c2db21468d399eb5ddd87e719df212f717a9ca384d2",
+    "tasks/postdoc-arrival-night/environment/workspace/mail/seed.json": "7ef882dc9720cc9cee356cf795a440732c5e4865f411f9331e3ccad6da77182a",
+    "tasks/postdoc-arrival-night/environment/workspace/messages/binding.json": "99f848fcbf3e6bd1c6e86332dccd73cfa598d5eaf5600b8bd0b316636668d1d8",
+    "tasks/postdoc-arrival-night/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/postdoc-arrival-night/environment/workspace/messages/seed.json": "b8a299367df2112217c43477590f0d26e3ad94e3c25bd8ed19028db223b56f30",
+    "tasks/postdoc-arrival-night/environment/workspace/meta.json": "7223ee23d75a997bfa89a9db67d27988026faae0d8100485d755c67f07ee0f7d",
+    "tasks/postdoc-arrival-night/environment/workspace/notes/binding.json": "161ce6eb1846f0b1dc43f4b01fd58030daf221f582517e22a74f53d6eb3c2418",
+    "tasks/postdoc-arrival-night/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/postdoc-arrival-night/environment/workspace/notes/seed.json": "8a284c2b680a1d8000d6000707ece0904c9fc9c7ba86bb8a29b4af8aeb38a01c",
+    "tasks/postdoc-arrival-night/instruction.md": "f3ea0f379c41fb0f0a66f650d0b69a94b863d42e96b6b1fcff4abe3a3680e551",
+    "tasks/postdoc-arrival-night/solution/reference.cjs": "768e7723b5b9c84efc42b7f91092810939b77ddb0a0aca384c02c40020a86528",
+    "tasks/postdoc-arrival-night/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/postdoc-arrival-night/solution/variants.json": "16937c86234d7ab3a850c39ef67c5703d58e9ae4c6a8fbd0e5870b1127e39fce",
+    "tasks/postdoc-arrival-night/task.toml": "f59025e02c84d3bb308eeb6bcb9c182dc4e55e63e66232ea7bfbb73f355d5f9f",
+    "tasks/postdoc-arrival-night/tests/hints.md": "b4f423e1934aeb6ecf757b876124560c52540bcb1500c017ae1ea19a9bddb241",
+    "tasks/postdoc-arrival-night/tests/rubrics.yaml": "100a46efb381558787d08da41e4919d05ecce27173e2a3764761612a185fc4e0",
+    "tasks/postdoc-arrival-night/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/postdoc-arrival-night/tests/test_outcomes.cjs": "104c8ada802409b7ad056749a69f5395723e7c03dd6427dece8f44134ec83e4d"
+  },
+  "status": "development",
+  "accepted_task": false
+}
