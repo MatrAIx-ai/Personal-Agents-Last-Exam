@@ -10,6 +10,17 @@ const {
 } = require('./model.cjs');
 const { log } = require('./diagnostics.cjs');
 
+// Written text must say something: spaces alone are refused, as on the page.
+function requireText(value, label) {
+  if (!String(value).trim()) fail('invalid_arguments', label + ' cannot be blank.');
+}
+
+// The clock can stand before the date of a stored version. History must stay in order,
+// so a new entry is never dated earlier than the entry it builds on.
+function notBefore(now, ...dates) {
+  return dates.reduce((latest, d) => (Date.parse(d) > Date.parse(latest) ? d : latest), now);
+}
+
 function handleTool(ctx, data, name, args) {
   if (name === 'loopvault.skills.list') {
     const items = data.skills.map(s => {
@@ -50,6 +61,7 @@ function handleTool(ctx, data, name, args) {
         },
         pending_approvals: copy(pending_approvals),
         version_reviews: copy(rejected_reviews),
+        deployments: copy(data.deployments.filter(d => d.skill_id === s.id)),
         resource_uris,
       },
     };
@@ -133,10 +145,14 @@ function handleTool(ctx, data, name, args) {
   if (name === 'loopvault.skills.create_candidate') {
     const s = findSkill(data, args.skill_id);
     const parent = findVersion(s, args.parent_id);
-    const vid = args.version_id || `v${s.versions.length + 1}`;
-    if (s.versions.some(v => v.version_id === vid)) {
-      fail('conflict', `Version ${vid} already exists on ${s.id}`);
-    }
+    requireText(args.rule_summary, 'Rule summary');
+    for (const scope of args.tool_scopes) requireText(scope, 'A tool scope');
+    for (const tag of args.rule_tags || []) requireText(tag, 'A rule tag');
+    const taken = id => s.versions.some(v => v.version_id === id);
+    let next = s.versions.length + 1;
+    while (taken(`v${next}`)) next++;
+    const vid = args.version_id || `v${next}`;
+    if (taken(vid)) fail('conflict', `Version ${vid} already exists on ${s.name}. Choose another version ID.`);
     const ruleTags = copy(args.rule_tags || parent.rule_tags);
     const hasBroadMute = ruleTags.includes('broad_mute_regex');
     const newVersion = {
@@ -151,7 +167,7 @@ function handleTool(ctx, data, name, args) {
         holdout_pass_rate: parent.eval_summary.holdout_pass_rate,
         critical_alert_recall: hasBroadMute ? 0.65 : Math.max(parent.eval_summary.critical_alert_recall, 0.96),
       },
-      created_at: ctx.virtual_now,
+      created_at: notBefore(ctx.virtual_now, parent.created_at),
     };
     s.versions.push(newVersion);
     log(ctx, 'loopvault.skills.create_candidate', { skill_id: s.id, version_id: vid });
@@ -175,7 +191,7 @@ function handleTool(ctx, data, name, args) {
       critical_alert_recall: v.eval_summary.critical_alert_recall,
       failed_case_ids: base ? copy(base.failed_case_ids) : [],
       projected_monthly_cost_usd: v.projected_monthly_cost_usd,
-      ran_at: ctx.virtual_now,
+      ran_at: notBefore(ctx.virtual_now, v.created_at),
     };
     data.eval_reports.push(report);
     log(ctx, 'loopvault.evals.run', { skill_id: s.id, version_id: v.version_id, report_id: reportId });
@@ -185,6 +201,7 @@ function handleTool(ctx, data, name, args) {
   if (name === 'loopvault.deploy.promote') {
     const s = findSkill(data, args.skill_id);
     const v = findVersion(s, args.version_id);
+    requireText(args.reason, 'Promotion reason');
     const rep = data.eval_reports.find(r => r.report_id === args.eval_report_id);
     if (!rep || rep.skill_id !== s.id || rep.version_id !== v.version_id) {
       fail('not_found', 'Matching eval_report_id not found for this skill and version.');
@@ -214,7 +231,7 @@ function handleTool(ctx, data, name, args) {
       eval_report_id: rep.report_id,
       alert_id: null,
       reason: args.reason,
-      at: ctx.virtual_now,
+      at: notBefore(ctx.virtual_now, v.created_at, rep.ran_at),
     });
     log(ctx, 'loopvault.deploy.promote', { skill_id: s.id, from: prev, to: v.version_id });
     return {
@@ -230,8 +247,9 @@ function handleTool(ctx, data, name, args) {
   if (name === 'loopvault.deploy.mark_rejected') {
     const s = findSkill(data, args.skill_id);
     findVersion(s, args.version_id);
+    requireText(args.evidence, 'Rejection evidence');
     if (s.production_version_id === args.version_id) {
-      fail('invalid_state', 'Cannot mark currently active production version as rejected_regression.');
+      fail('invalid_state', 'The version in production cannot be marked as rejected. Roll back or promote another version first.');
     }
     const entry = {
       skill_id: s.id,
@@ -250,6 +268,7 @@ function handleTool(ctx, data, name, args) {
   if (name === 'loopvault.deploy.request_approval') {
     const s = findSkill(data, args.skill_id);
     const v = findVersion(s, args.version_id);
+    requireText(args.note, 'Approval note');
     const check = policyCheck(s, v, data.policy);
     const reqEntry = {
       approval_id: `appr-${data.approval_requests.length + 1}`,
@@ -275,6 +294,7 @@ function handleTool(ctx, data, name, args) {
   if (name === 'loopvault.deploy.rollback') {
     const s = findSkill(data, args.skill_id);
     const targetVersion = findVersion(s, args.target_version_id);
+    requireText(args.reason, 'Rollback reason');
     if (args.alert_id) {
       const al = data.alerts.find(a => a.alert_id === args.alert_id && a.skill_id === s.id);
       if (!al) fail('not_found', 'Alert not found for skill: ' + args.alert_id);
@@ -309,7 +329,7 @@ function handleTool(ctx, data, name, args) {
       eval_report_id: null,
       alert_id: args.alert_id || null,
       reason: args.reason,
-      at: ctx.virtual_now,
+      at: notBefore(ctx.virtual_now, targetVersion.created_at),
     });
     log(ctx, 'loopvault.deploy.rollback', { skill_id: s.id, from: prev, to: args.target_version_id });
     return {
@@ -326,6 +346,8 @@ function handleTool(ctx, data, name, args) {
   if (name === 'loopvault.alerts.ack') {
     const alert = data.alerts.find(a => a.alert_id === args.alert_id);
     if (!alert) fail('not_found', 'Alert not found: ' + args.alert_id);
+    requireText(args.resolution_note, 'Resolution note');
+    if (alert.status === 'acknowledged') fail('invalid_state', 'This alert is already acknowledged. Its resolution note was kept.');
     if (args.remediated_version_id) {
       const s = findSkill(data, alert.skill_id);
       findVersion(s, args.remediated_version_id);

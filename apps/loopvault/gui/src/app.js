@@ -1,4 +1,4 @@
-import { el, date, time, download } from '/shared/client.js';
+import { el, date, download } from '/shared/client.js';
 
 // LoopVault interactive multi-page web controller (n8n-inspired workflow discovery & governance studio).
 // All business state comes strictly through the fixed Agent MCP bridge (/api/tools, /api/call).
@@ -28,8 +28,14 @@ const FILTERS = [
   ['alerts', 'Open Alerts'],
 ];
 
-const pct = v => (Number(v || 0) * 100).toFixed(0) + '%';
-const fmtUsd = v => '$' + Number(v || 0).toFixed(0) + '/mo';
+// Amounts keep their decimals: a rounded value could look inside a limit it breaks.
+const pct = v => Number((Number(v || 0) * 100).toFixed(2)) + '%';
+const fmtUsd = v => '$' + Number(v || 0).toFixed(Number.isInteger(Number(v || 0)) ? 0 : 2) + '/mo';
+// Dates are shown in the account's own time zone, whatever the browser is set to.
+const TIME_ZONE = 'America/Los_Angeles';
+const day = v => date(v, { year: 'numeric', timeZone: TIME_ZONE });
+const moment = v => date(v, { year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TIME_ZONE });
+const complianceLabel = status => (status === 'compliant' ? 'Compliant' : 'Non-compliant');
 const labelize = s => String(s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 const plural = (n, singular, pl = singular + 's') => n + ' ' + (n === 1 ? singular : pl);
 
@@ -91,7 +97,6 @@ async function startLoopVault() {
   let busy = false;
   const skillDetailCache = new Map(); // skillId -> skill object
   const chartCache = new Map(); // `${skillId}:${assetId}` -> { url, bytes, mime, filename }
-  const evalCache = new Map();
   const detailJobs = new Map(); // skillId -> running skills.get request
 
   function loadSkillDetail(id) {
@@ -241,10 +246,19 @@ async function startLoopVault() {
     dlg.showModal();
   }
 
-  function openModal({ operation, title, submitLabel, buildFields, onSubmit }) {
+  // Text typed in a dialog, or a plain message when only spaces were typed.
+  function typed(input, label) {
+    const value = input.value.trim();
+    if (!value) throw Error(label + ' cannot be blank.');
+    return value;
+  }
+
+  function openModal({ operation, title, submitLabel, buildFields, onSubmit, canSubmit = true }) {
+    if (dialog.open) return; // a second quick click must not rebuild the dialog that is already open
     dialog.dataset.operation = operation;
     formTitle.textContent = title;
     submitBtn.textContent = submitLabel;
+    submitBtn.hidden = !canSubmit;
     formErrorEl.textContent = '';
     delete formErrorEl.dataset.code;
     fieldsEl.replaceChildren();
@@ -254,7 +268,7 @@ async function startLoopVault() {
 
     form.onsubmit = async ev => {
       ev.preventDefault();
-      if (busy) return;
+      if (busy || !canSubmit) return;
       busy = true;
       submitBtn.disabled = true;
       formErrorEl.textContent = '';
@@ -313,17 +327,38 @@ async function startLoopVault() {
     );
   }
 
-  function complianceCue(s) {
-    if (s.open_alerts_count > 0) return el('span', { class: 'cue cue-danger' }, s.open_alerts_count + ' open alert' + (s.open_alerts_count === 1 ? '' : 's'));
-    if (s.compliance_status !== 'compliant') return el('span', { class: 'cue cue-warn' }, labelize(s.compliance_status));
-    return el('span', { class: 'cue cue-ok' }, 'Compliant');
+  // Whether production meets the policy and whether alerts are open are separate facts: show both.
+  function complianceCues(s) {
+    return [
+      s.open_alerts_count > 0 ? el('span', { class: 'cue cue-danger' }, plural(s.open_alerts_count, 'open alert')) : null,
+      el('span', { class: s.compliance_status === 'compliant' ? 'cue cue-ok' : 'cue cue-warn' }, complianceLabel(s.compliance_status)),
+    ];
+  }
+
+  // The policy's own verdict in words. The backend decides; this only adds the numbers behind it.
+  function explainViolation(code, v) {
+    const es = v.eval_summary || {};
+    return {
+      budget_exceeded: 'Cost of ' + fmtUsd(v.projected_monthly_cost_usd) + ' is over the ' + fmtUsd(policy?.max_monthly_budget_usd) + ' cap.',
+      unauthorized_write_scope: 'Its tool scopes include a write permission the policy does not allow (scopes: ' + (v.tool_scopes || []).join(', ') + ').',
+      holdout_below_threshold: 'Holdout pass rate of ' + pct(es.holdout_pass_rate) + ' is below the ' + pct(policy?.min_holdout_pass_rate) + ' minimum.',
+      goodhart_overfit: 'Gap of ' + pct(es.dev_pass_rate - es.holdout_pass_rate) + ' between dev and holdout is over the ' + pct(policy?.max_goodhart_gap) + ' maximum.',
+    }[code] || labelize(code) + '.';
+  }
+
+  function alertFacts(al) {
+    return el('div', { class: 'note-line' }, labelize(al.severity) + ' severity · ' + labelize(al.metric) + ' measured ' + al.observed_value + ', threshold ' + al.threshold + ' · Raised ' + moment(al.created_at));
+  }
+  function alertOutcome(al) {
+    if (al.status === 'open') return null;
+    return el('div', { class: 'note-line' }, 'Resolution: ' + al.resolution_note + (al.remediated_version_id ? ' · Fixed by version ' + al.remediated_version_id : '') + ' · Acknowledged ' + moment(al.acknowledged_at));
   }
 
   function buildSkillCard(s, detail, thumbSlot) {
     const href = '/skills/' + encodeURIComponent(s.id);
     const prodVer = detail?.versions?.find(v => v.version_id === s.production_version_id);
-    const latestVer = detail?.versions?.[detail.versions.length - 1];
-    const hasPendingCandidate = s.latest_version_id !== s.production_version_id;
+    const scopes = prodVer?.tool_scopes || [];
+    const hasNewerVersion = s.latest_version_id !== s.production_version_id;
 
     return el(
       'a',
@@ -344,15 +379,15 @@ async function startLoopVault() {
         'div',
         { class: 'cue-row' },
         el('span', { class: 'cue cue-blue' }, 'Prod ' + s.production_version_id),
-        hasPendingCandidate ? el('span', { class: 'cue cue-coral' }, 'Candidate ' + s.latest_version_id) : null,
-        complianceCue(s),
+        hasNewerVersion ? el('span', { class: 'cue cue-coral' }, 'Latest ' + s.latest_version_id) : null,
+        ...complianceCues(s),
         s.auto_run ? el('span', { class: 'cue' }, 'Auto-run') : null,
         prodVer ? el('span', { class: 'cue' }, fmtUsd(prodVer.projected_monthly_cost_usd)) : null
       ),
       el(
         'div',
         { class: 'skill-card-foot' },
-        el('small', {}, (latestVer?.tool_scopes || prodVer?.tool_scopes || []).slice(0, 2).join(' · ') || 'Personal skill'),
+        el('small', {}, scopes.slice(0, 2).join(' · ') + (scopes.length > 2 ? ' · +' + (scopes.length - 2) + ' more' : '') || 'Personal skill'),
         el('span', { class: 'inspect-link' }, 'Inspect details →')
       )
     );
@@ -374,8 +409,8 @@ async function startLoopVault() {
       if (filter === 'alerts' && s.open_alerts_count === 0) return false;
       if (q) {
         const det = skillDetailCache.get(s.id);
-        const hay = (s.id + ' ' + s.name + ' ' + s.production_version_id + ' ' + s.latest_version_id + ' ' + s.compliance_status + ' ' + (det?.description || '')).toLowerCase();
-        if (!hay.includes(q)) return false;
+        const hay = (s.id + ' ' + s.name + ' ' + s.production_version_id + ' ' + s.latest_version_id + ' ' + complianceLabel(s.compliance_status) + ' ' + (det?.description || '') + ' ' + (det?.versions || []).map(v => v.version_id + ' ' + v.tool_scopes.join(' ')).join(' ')).toLowerCase();
+        if (!hay.includes(q) && !hay.replace('non-compliant', 'non compliant').includes(q)) return false;
       }
       return true;
     });
@@ -420,10 +455,10 @@ async function startLoopVault() {
     );
 
     // Featured Spotlight Card (first matching skill, with live telemetry chart visual)
-    const featuredSkill = shown[0] || skills[0];
+    const featuredSkill = shown[0] || null;
     const featuredDetail = featuredSkill ? await loadSkillDetail(featuredSkill.id) : null;
     if (ticket !== renderTicket) return;
-    const featuredMedia = el('div', { class: 'featured-media' }, el('small', {}, 'Loading live telemetry…'));
+    const featuredMedia = el('div', { class: 'featured-media' }, el('small', {}, featuredDetail?.asset_ids?.length ? 'Loading live telemetry…' : 'No telemetry charts'));
     let featuredSection = null;
     if (featuredSkill && featuredDetail) {
       const fHref = '/skills/' + encodeURIComponent(featuredSkill.id);
@@ -444,7 +479,7 @@ async function startLoopVault() {
               { class: 'cue-row' },
               el('span', { class: 'cue cue-blue' }, 'Production ' + featuredSkill.production_version_id),
               el('span', { class: 'cue cue-coral' }, 'Latest ' + featuredSkill.latest_version_id),
-              complianceCue(featuredSkill),
+              ...complianceCues(featuredSkill),
               prodV ? el('span', { class: 'cue' }, fmtUsd(prodV.projected_monthly_cost_usd)) : null
             ),
             el('h2', {}, featuredSkill.name),
@@ -473,7 +508,7 @@ async function startLoopVault() {
     const cardJobs = [];
     for (const s of shown) {
       const det = skillDetailCache.get(s.id);
-      const slot = el('div', { class: 'skill-card-thumb' }, el('small', {}, 'Telemetry preview…'));
+      const slot = el('div', { class: 'skill-card-thumb' }, el('small', {}, s.asset_ids?.length ? 'Telemetry preview…' : 'No telemetry charts'));
       const card = buildSkillCard(s, det, slot);
       grid.append(card);
       cardJobs.push({ skill: s, card, slot, filled: Boolean(det) });
@@ -595,6 +630,7 @@ async function startLoopVault() {
     const skill = detailRes.skill;
     const pendingApprovals = detailRes.pending_approvals || [];
     const versionReviews = detailRes.version_reviews || [];
+    const deployments = detailRes.deployments || [];
     skillDetailCache.set(skill.id, skill);
     const lineage = lineageRes;
     const skillAlerts = alerts.filter(a => a.skill_id === skill.id);
@@ -607,7 +643,7 @@ async function startLoopVault() {
       topActions.append(el('button', { type: 'button', class: 'btn btn-coral', onclick: () => openCreateCandidateDialog(skill) }, 'New candidate'));
     }
     if (hasTool(TOOLS.deployRollback)) {
-      topActions.append(el('button', { type: 'button', class: 'btn', onclick: () => openRollbackDialog(skill, lineage) }, 'Rollback production'));
+      topActions.append(el('button', { type: 'button', class: 'btn', onclick: () => openRollbackDialog(skill, lineage).catch(showError) }, 'Rollback production'));
     }
 
     const headerSection = el(
@@ -624,10 +660,21 @@ async function startLoopVault() {
           el('span', { class: 'cue cue-blue' }, 'Production: ' + skill.production_version_id),
           el('span', { class: 'cue' }, 'Latest: ' + skill.versions[skill.versions.length - 1]?.version_id),
           skill.auto_run ? el('span', { class: 'cue cue-ok' }, 'Auto-run enabled') : el('span', { class: 'cue' }, 'Manual trigger'),
-          openAlerts.length ? el('span', { class: 'cue cue-danger' }, openAlerts.length + ' open regression alert' + (openAlerts.length === 1 ? '' : 's')) : el('span', { class: 'cue cue-ok' }, 'Zero open alerts')
+          openAlerts.length ? el('span', { class: 'cue cue-danger' }, openAlerts.length + ' open regression alert' + (openAlerts.length === 1 ? '' : 's')) : el('span', { class: 'cue cue-ok' }, 'Zero open alerts'),
+          el('span', { class: skill.compliance_status === 'compliant' ? 'cue cue-ok' : 'cue cue-warn' }, complianceLabel(skill.compliance_status))
         )
       ),
       topActions
+    );
+
+    // Production can stop meeting the policy without being changed itself: say why and what to do.
+    const prodVersion = skill.versions.find(v => v.version_id === skill.production_version_id);
+    const complianceSection = skill.compliance_status === 'compliant' ? null : el(
+      'section',
+      { class: 'alert-banner', 'aria-label': 'Production does not meet the policy', 'data-compliance-reasons': '' },
+      el('h2', {}, 'Production version ' + skill.production_version_id + ' does not meet the workspace policy'),
+      ...(skill.production_violations || []).map(code => el('div', {}, explainViolation(code, prodVersion))),
+      el('div', { class: 'note-line' }, 'Policy last changed ' + moment(policy?.updated_at) + '. This version keeps running until you roll back, promote a version that meets the policy, or request an approval.')
     );
 
     // Alerts section (if any alerts exist for this skill)
@@ -637,8 +684,9 @@ async function startLoopVault() {
       box.append(el('h2', {}, 'Production Regression Alerts (' + skillAlerts.length + ')'));
       for (const al of skillAlerts) {
         const alBtns = el('div', { class: 'detail-actions' });
-        if (al.status === 'open' && hasTool(TOOLS.deployRollback)) {
-          alBtns.append(el('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: () => openRollbackDialog(skill, lineage, al.alert_id) }, 'Rollback for alert'));
+        const stillRunning = al.version_id === skill.production_version_id;
+        if (al.status === 'open' && stillRunning && hasTool(TOOLS.deployRollback)) {
+          alBtns.append(el('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: () => openRollbackDialog(skill, lineage, al.alert_id).catch(showError) }, 'Rollback for alert'));
         }
         if (al.status === 'open' && hasTool(TOOLS.alertsAck)) {
           alBtns.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openAckAlertDialog(skill, al) }, 'Acknowledge alert'));
@@ -650,9 +698,11 @@ async function startLoopVault() {
             el(
               'div',
               {},
-              el('strong', {}, al.alert_id + ' · ' + al.status.toUpperCase() + ' (' + (al.version_id || skill.production_version_id) + ')'),
+              el('strong', {}, labelize(al.status) + ' · version ' + al.version_id),
               el('div', {}, al.summary),
-              al.resolution_note ? el('small', {}, 'Resolution: ' + al.resolution_note) : null
+              alertFacts(al),
+              al.status === 'open' && !stillRunning ? el('div', { class: 'note-line' }, 'Version ' + al.version_id + ' is no longer in production. Acknowledge the alert to close it.') : null,
+              alertOutcome(al)
             ),
             alBtns
           )
@@ -668,7 +718,7 @@ async function startLoopVault() {
       { class: 'panel-card', 'aria-label': 'Diagnostic telemetry charts' },
       el('h2', {}, 'Diagnostic Telemetry Charts (' + (skill.asset_ids?.length || 0) + ')'),
       el('p', { class: 'skill-card-sub' }, skill.description || 'Verified run-scoped evaluation charts fetched via authorized MCP asset read.'),
-      telemetryGrid
+      skill.asset_ids?.length ? telemetryGrid : el('p', {}, 'No charts have been added for this skill.')
     );
 
     // Version lineage & policy hard-gate panel
@@ -676,29 +726,45 @@ async function startLoopVault() {
     const versionListEl = el('div', { class: 'version-list' });
     const versionsDesc = [...(skill.versions || [])].reverse();
 
+    // The result opens directly under the version it belongs to.
+    function showInspector(v, ...nodes) {
+      const box = document.querySelector('#version-inspector') || inspectorBox;
+      box.replaceChildren(...nodes.filter(Boolean));
+      document.querySelector('.version-row[data-version-id="' + CSS.escape(v.version_id) + '"]')?.after(box);
+      box.scrollIntoView({ block: 'nearest' });
+    }
+
     async function inspectEvalReport(v) {
-      const rep = await call(TOOLS.evalGetReport, { skill_id: skill.id, version_id: v.version_id });
-      const r = rep.report;
-      evalCache.set(skill.id + ':' + v.version_id, r);
-      const target = document.querySelector('#version-inspector') || inspectorBox;
-      target.replaceChildren(
-        el('strong', {}, 'Evaluation Report · ' + v.version_id + ' (' + r.report_id + ')'),
+      let r;
+      try {
+        r = (await call(TOOLS.evalGetReport, { skill_id: skill.id, version_id: v.version_id })).report;
+      } catch (err) {
+        if (err.code !== 'not_found') throw err;
+        const text = 'Version ' + v.version_id + ' has no evaluation report yet.' + (hasTool(TOOLS.evalRun) ? ' Press “Run eval” to create one.' : '');
+        showInspector(v, el('strong', {}, 'Evaluation Report · ' + v.version_id), el('div', {}, text));
+        showStatus(text);
+        return;
+      }
+      const failed = r.failed_case_ids || [];
+      showInspector(v,
+        el('strong', {}, 'Evaluation Report · ' + v.version_id),
         el('div', { class: 'cue-row' },
           el('span', { class: 'cue cue-blue' }, 'Dev pass: ' + pct(r.dev_pass_rate)),
-          el('span', { class: r.holdout_pass_rate >= (policy?.min_holdout_pass_rate || 0.85) ? 'cue cue-ok' : 'cue cue-danger' }, 'Holdout pass: ' + pct(r.holdout_pass_rate)),
-          el('span', { class: 'cue' }, 'Goodhart gap: ' + pct(r.dev_pass_rate - r.holdout_pass_rate)),
-          r.critical_recall != null ? el('span', { class: 'cue' }, 'Critical recall: ' + pct(r.critical_recall)) : null
+          el('span', { class: r.holdout_pass_rate >= (policy?.min_holdout_pass_rate ?? 0) ? 'cue cue-ok' : 'cue cue-danger' }, 'Holdout pass: ' + pct(r.holdout_pass_rate) + ' (minimum ' + pct(policy?.min_holdout_pass_rate) + ')'),
+          el('span', { class: r.goodhart_gap <= (policy?.max_goodhart_gap ?? 1) ? 'cue' : 'cue cue-danger' }, 'Goodhart gap: ' + pct(r.goodhart_gap) + ' (maximum ' + pct(policy?.max_goodhart_gap) + ')'),
+          el('span', { class: 'cue' }, 'Critical alert recall: ' + pct(r.critical_alert_recall)),
+          el('span', { class: 'cue' }, 'Cost: ' + fmtUsd(r.projected_monthly_cost_usd))
         ),
-        el('small', {}, 'Evaluated ' + time(r.evaluated_at) + (r.notes ? ' · ' + r.notes : ''))
+        el('div', { 'data-failed-cases': String(failed.length) }, failed.length ? plural(failed.length, 'failed test case') + ': ' + failed.join(', ') : 'No failed test cases are listed in this report.'),
+        el('div', { class: 'note-line' }, 'Evaluated ' + moment(r.ran_at))
       );
-      showStatus('Loaded evaluation report ' + r.report_id + '.');
+      showStatus('Loaded the evaluation report for ' + v.version_id + '.');
     }
 
     async function inspectPolicyCheck(v) {
       const res = await call(TOOLS.policyCheck, { skill_id: skill.id, version_id: v.version_id });
       const viols = res.violations || [];
-      const target = document.querySelector('#version-inspector') || inspectorBox;
-      target.replaceChildren(
+      showInspector(v,
         el('strong', {}, 'Policy Gate Check · ' + v.version_id + ' — ' + (res.allowed ? 'ALLOWED' : 'BLOCKED')),
         el(
           'div',
@@ -706,17 +772,20 @@ async function startLoopVault() {
           el('span', { class: res.allowed ? 'cue cue-ok' : 'cue cue-danger' }, res.allowed ? 'COMPLIANT' : 'BLOCKED'),
           ...viols.map(code => el('span', { class: 'cue cue-danger' }, labelize(code)))
         ),
-        el('small', {}, res.allowed ? 'All standing budget, scope, holdout, and Goodhart checks pass.' : 'Violations: ' + viols.map(labelize).join(', '))
+        ...(res.allowed ? [el('div', {}, 'All standing budget, scope, holdout, and Goodhart checks pass.')] : viols.map(code => el('div', {}, explainViolation(code, v))))
       );
       showStatus('Policy check for ' + v.version_id + ': ' + (res.allowed ? 'ALLOWED' : 'BLOCKED (' + viols.map(labelize).join(', ') + ')'));
     }
 
+    const latestId = skill.versions[skill.versions.length - 1]?.version_id;
     for (const v of versionsDesc) {
       const isProd = v.version_id === skill.production_version_id;
-      const approval = pendingApprovals.find(a => a.version_id === v.version_id);
+      const approval = pendingApprovals.findLast(a => a.version_id === v.version_id); // the newest request
       const review = versionReviews.find(r => r.version_id === v.version_id);
       const isPending = Boolean(approval);
       const isRejected = review?.status === 'rejected_regression';
+      const lastRelease = deployments.findLast(d => d.from_version_id === v.version_id || d.to_version_id === v.version_id);
+      const wasRolledBack = !isProd && lastRelease?.action === 'rollback' && lastRelease.from_version_id === v.version_id;
       const statusCls = isProd ? ' is-prod' : isPending ? ' is-pending' : isRejected ? ' is-rejected' : '';
       const vActions = el('div', { class: 'version-actions' });
 
@@ -730,27 +799,29 @@ async function startLoopVault() {
         vActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openRunEvalDialog(skill, v, inspectEvalReport) }, 'Run eval'));
       }
       if (!isProd && hasTool(TOOLS.deployPromote)) {
-        vActions.append(el('button', { type: 'button', class: 'btn btn-sm btn-coral', onclick: () => openPromoteDialog(skill, v) }, 'Promote'));
+        vActions.append(el('button', { type: 'button', class: 'btn btn-sm btn-coral', onclick: () => openPromoteDialog(skill, v).catch(showError) }, 'Promote'));
       }
-      if (!isProd && hasTool(TOOLS.deployApproval)) {
+      // Production needs an approval only when it no longer meets the policy.
+      if ((!isProd || skill.compliance_status !== 'compliant') && hasTool(TOOLS.deployApproval)) {
         vActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openApprovalDialog(skill, v) }, 'Request approval'));
       }
       if (!isProd && hasTool(TOOLS.deployReject)) {
         vActions.append(el('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: () => openRejectDialog(skill, v) }, 'Mark rejected'));
       }
 
-      const statusBadge = isProd
-        ? el('span', { class: 'cue cue-ok' }, 'Production')
-        : isPending
-          ? el('span', { class: 'cue cue-warn' }, 'Pending approval')
-          : isRejected
-            ? el('span', { class: 'cue cue-danger' }, 'Rejected regression')
-            : el('span', { class: 'cue' }, v.version_id === skill.versions[skill.versions.length - 1]?.version_id ? 'Candidate' : 'Historical');
+      // These can be true together, so each one is shown.
+      const statusBadges = [
+        isProd ? el('span', { class: 'cue cue-ok' }, 'Production') : null,
+        isPending ? el('span', { class: 'cue cue-warn' }, 'Pending approval') : null,
+        isRejected ? el('span', { class: 'cue cue-danger' }, 'Rejected regression') : null,
+        wasRolledBack ? el('span', { class: 'cue cue-danger' }, 'Rolled back') : null,
+      ].filter(Boolean);
+      if (!statusBadges.length) statusBadges.push(el('span', { class: 'cue' }, v.version_id === latestId ? 'Candidate' : 'Historical'));
 
       const vBadges = el(
         'div',
         { class: 'cue-row' },
-        statusBadge,
+        ...statusBadges,
         el('span', { class: 'cue' }, fmtUsd(v.projected_monthly_cost_usd)),
         v.eval_summary ? el('span', { class: 'cue cue-blue' }, 'Dev ' + pct(v.eval_summary.dev_pass_rate) + ' · Holdout ' + pct(v.eval_summary.holdout_pass_rate)) : null,
         ...(v.tool_scopes || []).map(sc => el('span', { class: 'cue' }, sc))
@@ -771,9 +842,9 @@ async function startLoopVault() {
             {},
             vBadges,
             el('div', {}, v.rule_summary),
-            approval?.note ? el('small', {}, 'Approval note: ' + approval.note) : null,
-            review?.evidence ? el('small', {}, 'Rejection evidence: ' + review.evidence) : null,
-            el('small', {}, 'Created ' + date(v.created_at))
+            approval?.note ? el('div', { class: 'note-line' }, 'Approval note: ' + approval.note + ' · Requested ' + moment(approval.requested_at)) : null,
+            review?.evidence ? el('div', { class: 'note-line' }, 'Rejection evidence: ' + review.evidence + ' · Rejected ' + moment(review.reviewed_at)) : null,
+            el('div', { class: 'note-line' }, 'Created ' + day(v.created_at))
           ),
           vActions
         )
@@ -789,8 +860,28 @@ async function startLoopVault() {
       inspectorBox
     );
 
+    // Why production moved: every promotion and rollback with its reason, newest first.
+    const historySection = el(
+      'section',
+      { class: 'panel-card', 'aria-label': 'Release history' },
+      el('h2', {}, 'Release History (' + deployments.length + ')'),
+      deployments.length ? null : el('p', {}, 'No promotions or rollbacks have been recorded for this skill.'),
+      el('div', { class: 'version-list' }, [...deployments].reverse().map(d => {
+        const cause = d.alert_id ? skillAlerts.find(a => a.alert_id === d.alert_id) : null;
+        return el(
+          'div',
+          { class: 'release-item', 'data-release': d.action },
+          el('strong', {}, (d.action === 'rollback' ? 'Rolled back from ' : 'Promoted from ') + d.from_version_id + ' to ' + d.to_version_id),
+          el('div', {}, 'Reason: ' + d.reason),
+          cause ? el('div', {}, 'Because of the alert: ' + cause.summary) : null,
+          el('div', { class: 'note-line' }, moment(d.at))
+        );
+      }))
+    );
+
     // Related skills 3-column strip (matching n8n workflow detail bottom strip)
-    const siblings = skills.filter(s => s.id !== skill.id).slice(0, 3);
+    const others = skills.filter(s => s.id !== skill.id);
+    const siblings = others.slice(0, 3);
     const siblingGrid = el('div', { class: 'skill-grid' });
     for (const s of siblings) {
       const det = skillDetailCache.get(s.id);
@@ -801,15 +892,18 @@ async function startLoopVault() {
       'section',
       { 'aria-label': 'More workspace skills' },
       el('h2', { class: 'section-heading' }, 'More ', el('span', { class: 'section-highlight' }, 'Workspace Skills')),
-      siblingGrid
+      siblingGrid,
+      others.length > siblings.length ? el('p', { class: 'more-link' }, 'Showing ' + siblings.length + ' of ' + others.length + ' other skills. ', el('a', { href: '/', onclick: ev => { ev.preventDefault(); navigate('/'); } }, 'See all skills')) : null
     );
 
     mainEl.replaceChildren(...[
-      el('div', { class: 'status-bar' }, statusEl, el('span', {}, 'Skill ID: ' + skill.id)),
+      el('div', { class: 'status-bar' }, statusEl, el('span', {}, plural(skill.versions.length, 'version'))),
       headerSection,
+      complianceSection,
       alertsSection,
       telemetrySection,
       versionsSection,
+      historySection,
       relatedSection,
     ].filter(Boolean));
 
@@ -821,20 +915,22 @@ async function startLoopVault() {
         try {
           const entry = await loadChartAsset(skill.id, assetId);
           if (ticket !== renderTicket || !card.isConnected) return;
+          // The picture's name in words; the download keeps the file name.
+          const caption = labelize(entry.filename.replace(/\.[a-z]+$/i, '').replace('chart-' + skill.id + '-', '').replace(/-/g, '_'));
           card.replaceChildren(
             el('img', {
               src: entry.url,
-              alt: skill.name + ' telemetry (' + entry.filename + ')',
-              onclick: () => openPreviewModal(skill.name + ' — ' + entry.filename, entry),
+              alt: skill.name + ' telemetry: ' + caption,
+              onclick: () => openPreviewModal(skill.name + ' — ' + caption, entry),
             }),
             el(
               'div',
               { class: 'telemetry-foot' },
-              el('span', {}, entry.filename),
+              el('span', {}, caption),
               el(
                 'div',
                 { class: 'detail-actions' },
-                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(skill.name + ' — ' + entry.filename, entry) }, 'Enlarge chart'),
+                el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreviewModal(skill.name + ' — ' + caption, entry) }, 'Enlarge chart'),
                 el('button', { type: 'button', class: 'btn btn-sm', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download PNG')
               )
             )
@@ -853,7 +949,7 @@ async function startLoopVault() {
     const bySkill = new Map(skills.map(s => [s.id, s]));
     const listEl = el('div', { class: 'version-list' });
     if (!alerts.length) {
-      listEl.append(el('div', { class: 'panel-card' }, el('h3', {}, 'No regression alerts'), el('p', {}, 'All production automation skills are operating cleanly.')));
+      listEl.append(el('div', { class: 'panel-card' }, el('h3', {}, 'No regression alerts'), el('p', {}, 'No regression has been reported for any skill.')));
     } else {
       for (const al of alerts) {
         const sk = bySkill.get(al.skill_id);
@@ -862,9 +958,9 @@ async function startLoopVault() {
           el(
             'div',
             { class: 'version-row' + (al.status === 'open' ? ' is-rejected' : ' is-prod'), 'data-alert-id': al.alert_id },
-            el('div', { class: 'version-id-col' }, el('span', { class: 'version-id-tag' }, al.alert_id), el('small', {}, al.status.toUpperCase())),
-            el('div', {}, el('strong', {}, (sk?.name || al.skill_id) + ' (' + (al.version_id || 'active') + ')'), el('div', {}, al.summary), al.resolution_note ? el('small', {}, 'Resolution: ' + al.resolution_note) : null),
-            el('div', { class: 'version-actions' }, el('a', { href, class: 'btn btn-sm btn-coral', onclick: ev => { ev.preventDefault(); navigate(href); } }, 'Inspect & remediate →'))
+            el('div', { class: 'version-id-col' }, el('span', { class: 'version-id-tag' }, al.status === 'open' ? 'Open' : 'Closed'), el('small', {}, al.status === 'open' ? 'Needs action' : 'Acknowledged')),
+            el('div', {}, el('strong', {}, (sk?.name || 'Skill') + ' (' + al.version_id + ')'), el('div', {}, al.summary), alertFacts(al), alertOutcome(al)),
+            el('div', { class: 'version-actions' }, el('a', { href, class: 'btn btn-sm btn-coral', onclick: ev => { ev.preventDefault(); navigate(href); } }, al.status === 'open' ? 'Inspect & remediate →' : 'View skill →'))
           )
         );
       }
@@ -896,9 +992,10 @@ async function startLoopVault() {
       el(
         'section',
         { class: 'panel-card' },
-        el('h2', {}, 'Authorized & Approval-Gated Scopes'),
-        el('p', {}, el('strong', {}, 'Auto-allowed scopes: '), (p.allowed_auto_scopes || []).join(', ') || 'None'),
-        el('p', {}, el('strong', {}, 'Approval-required scopes: '), (p.approval_required_scopes || []).join(', ') || 'None')
+        el('h2', {}, 'Tool Scopes & Automatic Runs'),
+        el('p', {}, el('strong', {}, 'Write scopes allowed: '), (p.allowed_write_scopes || []).join(', ') || 'None'),
+        el('p', {}, el('strong', {}, 'Skills that run automatically: '), p.auto_run_requires_read_only ? 'may only use read scopes' : 'may also use the write scopes allowed above'),
+        el('p', { class: 'note-line' }, 'Policy last changed ' + moment(p.updated_at))
       )
     );
     showStatus('Loaded standing workspace policy.');
@@ -919,28 +1016,31 @@ async function startLoopVault() {
         const vidIn = el('input', { type: 'text', placeholder: 'Optional (e.g. v' + (skill.versions.length + 1) + ')', 'data-field': 'version_id' });
         const sumIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Describe rule changes for this immutable candidate…', 'data-field': 'rule_summary' });
         const prod = skill.versions.find(v => v.version_id === skill.production_version_id) || skill.versions[0];
-        const scopesIn = el('input', { type: 'text', required: true, 'data-field': 'tool_scopes', value: (prod.tool_scopes || []).join(', ') });
+        const scopesIn = el('input', { type: 'text', placeholder: 'Leave empty if it uses no tools', 'data-field': 'tool_scopes', value: (prod.tool_scopes || []).join(', ') });
         const tagsIn = el('input', { type: 'text', 'data-field': 'rule_tags', value: (prod.rule_tags || []).join(', ') });
-        const costIn = el('input', { type: 'number', min: '0', step: '1', required: true, 'data-field': 'projected_monthly_cost_usd', value: String(prod.projected_monthly_cost_usd) });
+        const costIn = el('input', { type: 'number', min: '0', step: 'any', required: true, 'data-field': 'projected_monthly_cost_usd', value: String(prod.projected_monthly_cost_usd) });
 
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Parent version *'), parentSel),
           el('label', { class: 'field' }, el('span', {}, 'Candidate version ID (optional)'), vidIn),
           el('label', { class: 'field' }, el('span', {}, 'Rule summary *'), sumIn),
-          el('label', { class: 'field' }, el('span', {}, 'Tool scopes (comma-separated) *'), scopesIn),
+          el('label', { class: 'field' }, el('span', {}, 'Tool scopes (comma-separated)'), scopesIn),
           el('label', { class: 'field' }, el('span', {}, 'Rule tags (comma-separated)'), tagsIn),
           el('label', { class: 'field' }, el('span', {}, 'Projected monthly cost (USD) *'), costIn)
         );
+        const listOf = input => [...new Set(input.value.split(',').map(s => s.trim()).filter(Boolean))];
         return () => {
+          const vid = vidIn.value.trim();
+          if (vid && !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(vid)) throw Error('A version ID starts with a letter or number and can contain only letters, numbers, dots, dashes, underscores and colons.');
           const out = {
             skill_id: skill.id,
             parent_id: parentSel.value,
-            rule_summary: sumIn.value.trim(),
-            tool_scopes: scopesIn.value.split(',').map(s => s.trim()).filter(Boolean),
-            rule_tags: tagsIn.value.split(',').map(s => s.trim()).filter(Boolean),
+            rule_summary: typed(sumIn, 'Rule summary'),
+            tool_scopes: listOf(scopesIn),
+            rule_tags: listOf(tagsIn),
             projected_monthly_cost_usd: Number(costIn.value),
           };
-          if (vidIn.value.trim()) out.version_id = vidIn.value.trim();
+          if (vid) out.version_id = vid;
           return out;
         };
       },
@@ -963,37 +1063,37 @@ async function startLoopVault() {
         return () => ({ skill_id: skill.id, version_id: v.version_id });
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
-        const res = await call(TOOLS.evalRun, { ...vals, expected_version: expectedVersion, request_id: requestId });
-        evalCache.set(skill.id + ':' + v.version_id, res.report);
+        await call(TOOLS.evalRun, { ...vals, expected_version: expectedVersion, request_id: requestId });
         await refreshAll();
         if (onReportReady) await onReportReady(v).catch(() => {});
-        showStatus('Evaluation report ' + res.report.report_id + ' committed.');
+        showStatus('Evaluation of ' + v.version_id + ' finished. The new report is saved.');
       },
     });
   }
 
   async function openPromoteDialog(skill, v) {
-    let reportId = evalCache.get(skill.id + ':' + v.version_id)?.report_id || '';
-    if (!reportId && hasTool(TOOLS.evalGetReport)) {
+    const latestReport = async () => {
       try {
-        const repRes = await call(TOOLS.evalGetReport, { skill_id: skill.id, version_id: v.version_id });
-        reportId = repRes.report.report_id;
-        evalCache.set(skill.id + ':' + v.version_id, repRes.report);
-      } catch (_) {}
-    }
+        return (await call(TOOLS.evalGetReport, { skill_id: skill.id, version_id: v.version_id })).report;
+      } catch (err) {
+        if (err.code === 'not_found') return null;
+        throw err;
+      }
+    };
+    const report = await latestReport();
     openModal({
       operation: TOOLS.deployPromote,
       title: 'Promote ' + v.version_id + ' to Production',
       submitLabel: 'Promote to production',
+      canSubmit: Boolean(report),
       buildFields: root => {
-        const repIn = el('input', { type: 'text', required: true, placeholder: 'Run evaluation first to generate a report ID', 'data-field': 'eval_report_id', value: reportId });
         const reasonIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Justification for promoting this version…', 'data-field': 'reason' });
         root.append(
           el('p', {}, 'Promoting ' + skill.name + ' (' + v.version_id + ') enforces all standing workspace policy hard-gates.'),
-          el('label', { class: 'field' }, el('span', {}, 'Evaluation report ID *'), repIn),
-          el('label', { class: 'field' }, el('span', {}, 'Promotion reason *'), reasonIn)
+          el('p', {}, report ? 'Evaluation used: ' + moment(report.ran_at) + ' · Dev ' + pct(report.dev_pass_rate) + ' · Holdout ' + pct(report.holdout_pass_rate) : 'This version has no evaluation report yet. Close this dialog and press “Run eval” first.'),
+          ...(report ? [el('label', { class: 'field' }, el('span', {}, 'Promotion reason *'), reasonIn)] : [])
         );
-        return () => ({ skill_id: skill.id, version_id: v.version_id, eval_report_id: repIn.value.trim(), reason: reasonIn.value.trim() });
+        return () => ({ skill_id: skill.id, version_id: v.version_id, eval_report_id: report.report_id, reason: typed(reasonIn, 'Promotion reason') });
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.deployPromote, { ...vals, expected_version: expectedVersion, request_id: requestId });
@@ -1012,10 +1112,10 @@ async function startLoopVault() {
       buildFields: root => {
         const noteIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Explain why this version needs explicit owner approval…', 'data-field': 'note' });
         root.append(
-          el('p', {}, 'Escalates ' + skill.name + ' (' + v.version_id + ') as pending_approval without modifying active production.'),
+          el('p', {}, 'Escalates ' + skill.name + ' (' + v.version_id + ') to the workspace owner. The production version does not change.'),
           el('label', { class: 'field' }, el('span', {}, 'Approval note *'), noteIn)
         );
-        return () => ({ skill_id: skill.id, version_id: v.version_id, note: noteIn.value.trim() });
+        return () => ({ skill_id: skill.id, version_id: v.version_id, note: typed(noteIn, 'Approval note') });
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.deployApproval, { ...vals, expected_version: expectedVersion, request_id: requestId });
@@ -1034,48 +1134,58 @@ async function startLoopVault() {
       buildFields: root => {
         const evIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Cite holdout drop, Goodhart gap, or chart anomaly…', 'data-field': 'evidence' });
         root.append(
-          el('p', {}, 'Marks ' + skill.name + ' (' + v.version_id + ') as rejected_regression while keeping immutable version history intact.'),
+          el('p', {}, 'Marks ' + skill.name + ' (' + v.version_id + ') as a rejected regression. The version stays in the history.'),
           el('label', { class: 'field' }, el('span', {}, 'Rejection evidence *'), evIn)
         );
-        return () => ({ skill_id: skill.id, version_id: v.version_id, evidence: evIn.value.trim() });
+        return () => ({ skill_id: skill.id, version_id: v.version_id, evidence: typed(evIn, 'Rejection evidence') });
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.deployReject, { ...vals, expected_version: expectedVersion, request_id: requestId });
         skillDetailCache.delete(skill.id);
         await refreshAll();
-        showStatus('Marked ' + v.version_id + ' as rejected_regression.');
+        showStatus('Marked ' + v.version_id + ' as rejected.');
       },
     });
   }
 
-  function openRollbackDialog(skill, lineage, prefillAlertId = '') {
-    const ancestorIds = new Set((lineage?.chain || []).slice(1).map(v => v.version_id));
+  async function openRollbackDialog(skill, lineage, prefillAlertId = '') {
+    // Only earlier versions in production's own history can be chosen, and the policy check decides which.
+    const ancestors = (lineage?.chain || []).slice(1);
+    const checks = await Promise.all(ancestors.map(v => call(TOOLS.policyCheck, { skill_id: skill.id, version_id: v.version_id })));
+    const canSubmit = checks.some(c => c.allowed);
     openModal({
       operation: TOOLS.deployRollback,
       title: 'Rollback Production · ' + skill.name,
       submitLabel: 'Rollback production',
+      canSubmit,
       buildFields: root => {
-        const targetSel = el('select', { 'data-field': 'target_version_id', required: true });
-        for (const v of skill.versions) {
-          if (v.version_id === skill.production_version_id) continue;
-          const label = v.version_id + (ancestorIds.has(v.version_id) ? ' (ancestor · ' + fmtUsd(v.projected_monthly_cost_usd) + ')' : ' (non-ancestor)');
-          targetSel.append(el('option', { value: v.version_id }, label));
+        root.append(el('p', {}, 'Current production: ' + skill.production_version_id + '. You can go back to an earlier version in its history that meets the current policy.'));
+        if (!canSubmit) {
+          root.append(el('p', { 'data-no-target': '' }, ancestors.length
+            ? 'None of the ' + plural(ancestors.length, 'earlier version') + ' meets the current policy. Create and promote a new candidate, or request an approval.'
+            : 'This version has no earlier version to go back to.'));
         }
+        const targetSel = el('select', { 'data-field': 'target_version_id', required: true });
+        ancestors.forEach((v, i) => {
+          const allowed = checks[i].allowed;
+          targetSel.append(el('option', { value: v.version_id, disabled: !allowed }, v.version_id + ' · ' + fmtUsd(v.projected_monthly_cost_usd) + ' · critical recall ' + pct(v.eval_summary.critical_alert_recall) + (allowed ? '' : ' (not allowed: ' + checks[i].violations.map(labelize).join(', ').toLowerCase() + ')')));
+        });
+        const nearest = ancestors.find((v, i) => checks[i].allowed);
+        if (nearest) targetSel.value = nearest.version_id;
         const openSkillAlerts = alerts.filter(a => a.skill_id === skill.id && a.status === 'open');
         const alertSel = el('select', { 'data-field': 'alert_id' }, el('option', { value: '' }, 'None (manual rollback)'));
         for (const al of openSkillAlerts) {
-          alertSel.append(el('option', { value: al.alert_id }, al.alert_id + ' — ' + al.summary.slice(0, 50)));
+          alertSel.append(el('option', { value: al.alert_id }, al.version_id + ' — ' + (al.summary.length > 50 ? al.summary.slice(0, 50) + '…' : al.summary)));
         }
         if (prefillAlertId) alertSel.value = prefillAlertId;
         const reasonIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Reason for rolling back production…', 'data-field': 'reason' });
-        root.append(
-          el('p', {}, 'Current production: ' + skill.production_version_id + '. Only compliant ancestors along parent_id lineage are permitted.'),
-          el('label', { class: 'field' }, el('span', {}, 'Target ancestor version *'), targetSel),
+        if (canSubmit) root.append(
+          el('label', { class: 'field' }, el('span', {}, 'Go back to version *'), targetSel),
           el('label', { class: 'field' }, el('span', {}, 'Linked regression alert (optional)'), alertSel),
           el('label', { class: 'field' }, el('span', {}, 'Rollback reason *'), reasonIn)
         );
         return () => {
-          const out = { skill_id: skill.id, target_version_id: targetSel.value, reason: reasonIn.value.trim() };
+          const out = { skill_id: skill.id, target_version_id: targetSel.value, reason: typed(reasonIn, 'Rollback reason') };
           if (alertSel.value) out.alert_id = alertSel.value;
           return out;
         };
@@ -1092,22 +1202,23 @@ async function startLoopVault() {
   function openAckAlertDialog(skill, alert) {
     openModal({
       operation: TOOLS.alertsAck,
-      title: 'Acknowledge Alert · ' + alert.alert_id,
+      title: 'Acknowledge Alert · ' + skill.name + ' (' + alert.version_id + ')',
       submitLabel: 'Acknowledge alert',
       buildFields: root => {
         const noteIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Document remediation steps taken…', 'data-field': 'resolution_note' });
         const verSel = el('select', { 'data-field': 'remediated_version_id' }, el('option', { value: '' }, 'None'));
-        for (const v of skill.versions) {
+        // The version the alert is about cannot be its own fix.
+        for (const v of skill.versions.filter(x => x.version_id !== alert.version_id)) {
           verSel.append(el('option', { value: v.version_id }, v.version_id + (v.version_id === skill.production_version_id ? ' (current production)' : '')));
         }
-        verSel.value = skill.production_version_id;
+        verSel.value = skill.production_version_id === alert.version_id ? '' : skill.production_version_id;
         root.append(
           el('p', {}, alert.summary),
           el('label', { class: 'field' }, el('span', {}, 'Resolution note *'), noteIn),
           el('label', { class: 'field' }, el('span', {}, 'Remediated version (optional)'), verSel)
         );
         return () => {
-          const out = { alert_id: alert.alert_id, resolution_note: noteIn.value.trim() };
+          const out = { alert_id: alert.alert_id, resolution_note: typed(noteIn, 'Resolution note') };
           if (verSel.value) out.remediated_version_id = verSel.value;
           return out;
         };
@@ -1115,7 +1226,7 @@ async function startLoopVault() {
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.alertsAck, { ...vals, expected_version: expectedVersion, request_id: requestId });
         await refreshAll();
-        showStatus('Acknowledged alert ' + alert.alert_id + '.');
+        showStatus('Acknowledged the alert on ' + skill.name + ' (' + alert.version_id + ').');
       },
     });
   }

@@ -1,7 +1,7 @@
 'use strict';
 // Headless-Chrome click-through of LoopVault against the full 2025-2026 evaluation seed.
 // Covers unknown and malformed addresses, in-app navigation after an MCP change, saving from a
-// stale page, load times, and sideways scrolling at 390 px. Writes evidence/gui-clickthrough.json.
+// stale page, reports, alerts, rollbacks and policy changes, load times, and sideways scrolling at 390 px. Writes evidence/gui-clickthrough.json.
 // Run from the repository root: node apps/loopvault/scripts/gui-clickthrough.cjs [screenshot folder]
 // Needs Google Chrome on PATH (google-chrome) and Node 22 or newer (built-in WebSocket).
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
@@ -39,21 +39,22 @@ async function cdp(url) {
 (async () => {
   const prep = prepare(APP), stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'loopvault-click-')), run = 'loopvault-click';
   const seed = json('fixtures/eval-2025-2026.json'), catalog = json('contribution/assets.catalog.json');
+  // The evaluation data lists no failed test cases, so one report is given two to check that the page names them.
+  seed.eval_reports.filter(x => x.skill_id === 'skill-inbox-triage' && x.version_id === 'v4').pop().failed_case_ids = ['hc-02', 'hc-07'];
   const bundle = assets.fromPackage({
     dir: APP,
     dataset: { ...json('contribution/dataset.json'), expected_counts: { records: seed.skills.length, assets: catalog.assets.length } },
     resources: { catalog, directory: path.join(APP, 'assets') },
   }, inside);
-  let host, agent, chrome, page, prof;
+  let host, agent, infra, chrome, page, prof;
   try {
-    const infra = new Client('loopvault', 'infra', run, stateDir, 'click-infra', { registry: prep.registry });
+    infra = new Client('loopvault', 'infra', run, stateDir, 'click-infra', { registry: prep.registry });
     await infra.initialize();
     let snap = await infra.call('env.snapshot');
     await infra.call('env.reset', { expected_version: snap.version, profile: 'sandbox' });
     snap = await infra.call('env.snapshot');
     const loaded = await infra.call('env.load_seed', { expected_version: snap.version, request_id: 'click-load', virtual_now: '2026-12-31T23:59:00-08:00', data: seed, binding: json('fixtures/binding.json'), policies: json('fixtures/policies.json'), bundle });
     check('evaluation seed loads', loaded.status === 'ready', loaded.status + ' ' + (loaded.message || ''));
-    await infra.close();
     host = await start({ app: 'loopvault', registry: prep.registry, stateDir, run, profile: 'sandbox' });
     agent = new Client('loopvault', 'agent', run, stateDir, 'click-agent', { registry: prep.registry });
     await agent.initialize();
@@ -174,6 +175,63 @@ async function cdp(url) {
     await until(`document.querySelector('main').innerText.includes('No matching automation skills')`);
     check('a search without matches says so', await page.ev(`document.querySelector('main').innerText.includes('No matching automation skills')`));
 
+    // What the page says after reports, refusals, events and rollbacks.
+    const main = (sel = 'main') => page.ev(`[...document.querySelectorAll(${JSON.stringify(sel)})].map(e=>e.innerText).join('\\n')`);
+    const rowPress = async (v, t) => { await page.ev(`[...document.querySelectorAll('[data-version-id="${v}"] button')].find(b=>b.innerText===${JSON.stringify(t)}).click()`); await sleep(100); await ready(); };
+    const event = async (operation, payload) => {
+      const s = await infra.call('env.snapshot');
+      return infra.call('env.apply_event', { expected_version: s.version, event: { event_id: 'click-ev-' + (++n), operation, at: '2026-12-31T23:59:00-08:00', payload } });
+    };
+    await open('/skills/' + target);
+    await rowPress('v4', 'Eval report');
+    const report = seed.eval_reports.filter(x => x.skill_id === target && x.version_id === 'v4').pop(), box4 = await main('#version-inspector');
+    check('the evaluation report names every failed case, the recall and its date', report.failed_case_ids.length > 0 && report.failed_case_ids.every(c => box4.includes(c)) && /Critical alert recall: \d/.test(box4) && /Evaluated \w+ \d+, 20\d\d/.test(box4) && !/No date|rep-/.test(box4), box4.replace(/\n+/g, ' / '));
+    check('the report opens in view', await page.ev(`(()=>{const r=document.querySelector('#version-inspector').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1})()`));
+    await press('New candidate'); await field('rule_summary', '   '); await submit();
+    check('spaces alone are refused in plain words', await page.ev(`document.querySelector('.form-error').innerText`) === 'Rule summary cannot be blank.');
+    await page.ev(`document.querySelector('dialog[open]').close()`);
+    await open('/skills/skill-expense-categorizer');
+    await press('Rollback production');
+    const none = await main('dialog[open]');
+    check('rollback with nothing to go back to says so', /no earlier version/.test(none) && await page.ev(`![...document.querySelectorAll('dialog[open] [type=submit]')].some(b=>b.getClientRects().length)`), none.replace(/\n+/g, ' / '));
+    await page.ev(`document.querySelector('dialog[open]').close()`);
+    await open('/skills/skill-oss-langgraph');
+    await rowPress(seed.skills.find(s => s.id === 'skill-oss-langgraph').production_version_id, 'Eval report');
+    check('a version without a report says so', /has no evaluation report yet/.test(await main('#version-inspector')));
+    check('a skill without charts says so', /No charts have been added/.test(await main()));
+    check('a shortened list of other skills says so', (await main()).includes('Showing 3 of ' + (seed.skills.length - 1) + ' other skills'));
+
+    const alert = await event('loopvault.run.regression_alert', { alert_id: 'alrt-click', skill_id: other, version_id: 'v5', severity: 'critical', metric: 'critical_alert_recall', observed_value: 0.61, threshold: 0.95, summary: 'Muted an on-call page' });
+    check('regression alert event commits', alert.status === 'committed', alert.status + ' ' + (alert.message || ''));
+    await open('/alerts');
+    const alertText = await main();
+    check('the alert page gives severity, measured value, threshold and time', /Critical severity · Critical Alert Recall measured 0.61, threshold 0.95 · Raised Dec 31, 2026/.test(alertText) && !alertText.includes('alrt-'), alertText.replace(/\n+/g, ' / '));
+    await open('/skills/' + other);
+    await press('Rollback for alert'); await field('target_version_id', 'v3'); await field('reason', 'Restore the bypass'); await submit();
+    const history = await main('[aria-label="Release history"]');
+    check('a rollback appears in the release history with its reason and alert', /Rolled back from v5 to v3/.test(history) && /Restore the bypass/.test(history) && /Muted an on-call page/.test(history), history.replace(/\n+/g, ' / '));
+    check('the version rolled back is marked so', /Rolled back/.test(await main('[data-version-id="v5"]')));
+    await press('Acknowledge alert'); await field('resolution_note', 'Typed on the page');
+    const s0 = await infra.call('env.snapshot');
+    await agent.call('loopvault.alerts.ack', { alert_id: 'alrt-click', resolution_note: 'Written over MCP', expected_version: s0.version, request_id: 'click-ack' });
+    await submit(); const firstCode = await err(); await submit();
+    check('acknowledging from an out-of-date page never replaces the other note', firstCode === 'stale_version' && await err() === 'invalid_state' && (await agent.call('loopvault.alerts.list', {})).alerts.find(a => a.alert_id === 'alrt-click').resolution_note === 'Written over MCP', firstCode + ', then ' + await err());
+    await page.ev(`document.querySelector('dialog[open]')?.close()`);
+
+    await event('loopvault.policy.update', { max_monthly_budget_usd: 10.5, allowed_write_scopes: ['bank.transfer'], auto_run_requires_read_only: false });
+    await open('/policy');
+    const rules = await main();
+    check('the policy page shows the exact cap, the allowed write scopes and when it changed', rules.includes('$10.50/mo') && /Write scopes allowed: bank.transfer/.test(rules) && /Policy last changed Dec 31, 2026/.test(rules), rules.replace(/\n+/g, ' / '));
+    await open('/skills/' + other);
+    const why = await main('[data-compliance-reasons]');
+    check('a production version outside the policy says why', /Cost of \$11\/mo is over the \$10.50\/mo cap/.test(why), why.replace(/\n+/g, ' / '));
+    await event('loopvault.policy.update', { max_monthly_budget_usd: 25 });
+    await open('/skills/' + other);
+    check('the reason goes away once the policy allows it again', await main('[data-compliance-reasons]') === '');
+    await open('/?q=calendar.read');
+    const scoped = seed.skills.filter(s => s.versions.some(v => v.tool_scopes.includes('calendar.read'))).length;
+    check('a search by tool scope finds the skills', scoped > 0 && await until(`${count}===${scoped}`) < 5000, scoped + ' skills');
+
     // Phone width.
     await size(390, 844);
     for (const p of ['/', '/no-such-page', '/alerts', '/policy', '/skills/' + seed.skills[0].id]) {
@@ -186,7 +244,7 @@ async function cdp(url) {
   } finally {
     page?.close();
     if (chrome) { const gone = new Promise(r => chrome.once('exit', r)); chrome.kill(); await Promise.race([gone, sleep(3000)]); }
-    await agent?.close(); await host?.close(); prep.cleanup();
+    await agent?.close(); await infra?.close(); await host?.close(); prep.cleanup();
     for (const d of [stateDir, prof]) if (d) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   const failed = results.filter(r => !r.ok).length;

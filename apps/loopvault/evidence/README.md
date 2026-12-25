@@ -5,6 +5,7 @@
 > **Browser & viewports:** Google Chrome (Playwright `--browser chrome`) · Desktop `1280×900` and Mobile `390×844`  
 > **Measured live UI reference:** **n8n.io** public workflow discovery gallery (`n8n.io/workflows/`) and public workflow detail (`n8n.io/workflows/1954-ai-agent-chat/`), captured `2026-12-02` (zero personal data).  
 > **Layout comparison report (`#319`):** **[layout 0.82 -> pass](layout/report/index.html)** ([layout-compare.txt](layout/layout-compare.txt) · [layout/README.md](layout/README.md))  
+> **Screenshots `gui/01`–`06`:** retaken with headless Chrome after the report, alert, rollback and policy texts changed. The layout report was made before that change and was not run again.
 > **Note:** Review evidence files in `evidence/` are separate from runtime assets and are excluded from the `64-asset / 1 MiB` App media bundle budget.
 
 ---
@@ -39,20 +40,20 @@ Authenticated n8n version-history and execution-rollback UIs require a signed-in
    - Click **Check policy** on `v4` → `#version-inspector` displays `BLOCKED` (`Goodhart Overfit`, `Holdout Below Threshold`, `Budget Exceeded`).
    - Click **Promote** → submit → rejected atomically with `[role=alert][data-code=policy_violation]`; independent Agent MCP `loopvault.skills.get` confirms `production_version_id === "v3"`.
 3. **Rejection with XSS escaping, browser Back/Forward & approval reload persistence** ([03-approval-persisted-after-reload.png](gui/03-approval-persisted-after-reload.png)):
-   - Mark `v4` `rejected_regression` with `<img src=x onerror="window.lvXss=true">` → renders safely as plain text (`window.lvXss` falsy); browser `goBack()` / `goForward()` restore `/` and `/skills/skill-inbox-triage`.
+   - Mark `v4` as rejected with `<img src=x onerror="window.lvXss=true">` → renders safely as plain text (`window.lvXss` falsy); browser `goBack()` / `goForward()` restore `/` and `/skills/skill-inbox-triage`.
    - On `/skills/skill-expense-categorizer` `v2`, click **Request approval** → submit → `page.reload()` confirms `Pending approval` badge and approval note persist cleanly.
 4. **External regression alert `alrt-009`, multi-hop lineage rollback (`v5 → v3`) & alert ack** ([04-rollback-v5-to-v3-and-ack.png](gui/04-rollback-v5-to-v3-and-ack.png)):
    - Apply external Infra `env.apply_event` (`examples/scenario.json`: `alrt-009` on `skill-morning-brief` `v5`) → click **Refresh** on `/skills/skill-morning-brief` → open alert banner appears immediately.
-   - Click **Rollback for alert** → select compliant ancestor `v3` (skipping broken `v4`) → submit → production moves `v5 → v3` while keeping all 5 immutable versions intact; click **Acknowledge alert** → `ACKNOWLEDGED` confirmed in UI and Agent MCP `loopvault.skills.get`.
+   - Click **Rollback for alert** → select compliant ancestor `v3` (skipping broken `v4`) → submit → production moves `v5 → v3` while keeping all 5 immutable versions intact; click **Acknowledge alert** → `Acknowledged` confirmed in UI and Agent MCP `loopvault.skills.get`.
 5. **Candidate creation (`v6`) & deterministic evaluation run** ([05-create-candidate-and-eval.png](gui/05-create-candidate-and-eval.png)):
-   - Click **New candidate** → create `v6` from `v3` → click **Run eval** → commits deterministic report and renders Dev/Holdout/Goodhart metrics in `#version-inspector`.
+   - Click **New candidate** → create `v6` from `v3` → click **Run eval** → commits deterministic report and renders Dev/Holdout/Goodhart metrics, critical alert recall, failed test cases and the evaluation time in `#version-inspector`.
 6. **Dedicated `/alerts` & `/policy` routes, mobile `390×844` & security boundary** ([06-mobile-390x844.png](gui/06-mobile-390x844.png)):
    - Direct visits to `/alerts` and `/policy` render accurately with zero browser console or network errors.
    - Mobile `390×844` stacks cleanly with zero horizontal overflow (`scrollWidth <= innerWidth`).
    - Direct `POST /api/call` for `env.snapshot` returns HTTP `403`; `--profile scenario` hides all write controls (`New candidate`, `Rollback production`, `Promote`).
 
 7. **Click-through on the evaluation data** ([gui-clickthrough.json](gui-clickthrough.json), from `node apps/loopvault/scripts/gui-clickthrough.cjs`):
-   - Headless Chrome checks not-found pages, changes made over MCP, out-of-date dialogs for candidate, evaluation, approval, promotion, rejection and rollback, and 390 px width. Acknowledging an alert from an out-of-date page is not covered, because the evaluation data has no open alerts.
+   - Headless Chrome checks not-found pages, changes made over MCP, out-of-date dialogs for candidate, evaluation, approval, promotion, rejection and rollback, and 390 px width. It also checks the full evaluation report, blank text, a rollback with nothing to go back to, a regression alert with rollback and acknowledgement (also from an out-of-date page), and a policy change with its reason on the skill page. The evaluation data lists no failed test cases and has no open alerts, so the script gives one report two failed cases and sends the alert itself.
 
 ---
 

@@ -1,7 +1,7 @@
 {
-  "tested_at": "2026-12-24T18:59:16.880Z",
+  "tested_at": "2026-12-25T19:19:04.503Z",
   "seed": "fixtures/eval-2025-2026.json",
-  "passed": 40,
+  "passed": 56,
   "failed": 0,
   "checks": [
     {
@@ -72,7 +72,7 @@
     {
       "name": "the full list shows within 1 s of in-app navigation",
       "ok": true,
-      "detail": "401 ms"
+      "detail": "275 ms"
     },
     {
       "name": "MCP write commits",
@@ -82,7 +82,7 @@
     {
       "name": "in-app navigation shows the version created over MCP",
       "ok": true,
-      "detail": "1434 ms, includes reloading the changed workspace"
+      "detail": "950 ms, includes reloading the changed workspace"
     },
     {
       "name": "stale candidate: nothing saved, text kept",
@@ -147,12 +147,12 @@
     {
       "name": "stale rollback: second press saves or states the policy reason",
       "ok": true,
-      "detail": "policy_violation Rollback target violates current workspace policy: holdout below threshold"
+      "detail": ""
     },
     {
       "name": "a name search shows matches within 1 s",
       "ok": true,
-      "detail": "168 ms"
+      "detail": "159 ms"
     },
     {
       "name": "typing on after the results appear keeps text and focus",
@@ -167,12 +167,92 @@
     {
       "name": "a description search finds every match",
       "ok": true,
-      "detail": "labels, 1 skills, 0 ms"
+      "detail": "labels, 1 skills, 1 ms"
     },
     {
       "name": "a search without matches says so",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "the evaluation report names every failed case, the recall and its date",
+      "ok": true,
+      "detail": "Evaluation Report · v4 / Dev pass: 96% / Holdout pass: 64% (minimum 80%) / Goodhart gap: 32% (maximum 15%) / Critical alert recall: 68% / Cost: $36/mo / 2 failed test cases: hc-02, hc-07 / Evaluated Apr 13, 2025, 2:00 PM"
+    },
+    {
+      "name": "the report opens in view",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "spaces alone are refused in plain words",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "rollback with nothing to go back to says so",
+      "ok": true,
+      "detail": "Rollback Production · Daily Expense Categorizer / Current production: v1. You can go back to an earlier version in its history that meets the current policy. / This version has no earlier version to go back to. / Cancel"
+    },
+    {
+      "name": "a version without a report says so",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a skill without charts says so",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a shortened list of other skills says so",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "regression alert event commits",
+      "ok": true,
+      "detail": "committed "
+    },
+    {
+      "name": "the alert page gives severity, measured value, threshold and time",
+      "ok": true,
+      "detail": "Showing 1 workspace alert. / 1 total alert / ← Back to Skills Gallery / Production Regression Alerts / Open / Needs action / Morning News & Alert Filter (v5) / Muted an on-call page / Critical severity · Critical Alert Recall measured 0.61, threshold 0.95 · Raised Dec 31, 2026, 11:59 PM / Inspect & remediate →"
+    },
+    {
+      "name": "a rollback appears in the release history with its reason and alert",
+      "ok": true,
+      "detail": "Release History (1) / Rolled back from v5 to v3 / Reason: Restore the bypass / Because of the alert: Muted an on-call page / Dec 31, 2026, 11:59 PM"
+    },
+    {
+      "name": "the version rolled back is marked so",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "acknowledging from an out-of-date page never replaces the other note",
+      "ok": true,
+      "detail": "stale_version, then invalid_state"
+    },
+    {
+      "name": "the policy page shows the exact cap, the allowed write scopes and when it changed",
+      "ok": true,
+      "detail": "Loaded standing workspace policy. / Standing hard-gate rules / ← Back to Skills Gallery / Standing Workspace Policy / MONTHLY BUDGET CAP / $10.50/mo / MINIMUM HOLDOUT PASS RATE / 80% / MAX GOODHART DEV-HOLDOUT GAP / 15% / Tool Scopes & Automatic Runs / Write scopes allowed: bank.transfer / Skills that run automatically: may also use the write scopes allowed above / Policy last changed Dec 31, 2026, 11:59 PM"
+    },
+    {
+      "name": "a production version outside the policy says why",
+      "ok": true,
+      "detail": "Production version v3 does not meet the workspace policy / Cost of $11/mo is over the $10.50/mo cap. / Policy last changed Dec 31, 2026, 11:59 PM. This version keeps running until you roll back, promote a version that meets the policy, or request an approval."
+    },
+    {
+      "name": "the reason goes away once the policy allows it again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a search by tool scope finds the skills",
+      "ok": true,
+      "detail": "2 skills"
     },
     {
       "name": "no sideways scroll at 390 px on /",

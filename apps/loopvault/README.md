@@ -49,4 +49,5 @@ npm run app:verify -- --app apps/loopvault --output .artifacts/loopvault.json
 | `policy.update` non-silent `non_compliant` derivation & atomic invalid-event rejection | `tests/business.test.cjs` test 5 |
 | `asset.read` verified PNG magic header & cross-skill access rejection; non-ancestor rollback rejection | `tests/business.test.cjs` tests 6 & 7 |
 | 2nd policy seed (`seed-relaxed.json`) & evaluation visual-cues manifest (`visual-cues.eval.json`) | `tests/business.test.cjs` tests 8 & 9 |
+| Blank text refused; an acknowledged alert keeps its note; writes at the shared clock `2026-11-18T09:00:00-08:00`; promotion and rollback history in `skills.get` | last four tests in `tests/business.test.cjs` |
 | Full Core MCP `resources/list` + `resources/read` + `state.audit`, `env.load_seed`, `env.apply_event`, `env.reset` | `npm run app:verify` + MCP audit check |

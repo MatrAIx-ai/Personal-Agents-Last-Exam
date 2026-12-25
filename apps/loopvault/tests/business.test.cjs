@@ -416,3 +416,62 @@ test('historical fixture integrity invariants: eval reports never predate versio
   badCrossDep.deployments[0].eval_report_id = 'rep-monthly-2025-05'; // skill-expense-categorizer, not skill-inbox-triage
   assert.throws(() => plugin.validateSeed({ binding }, badCrossDep), { code: 'invalid_seed' });
 });
+
+test('text made only of spaces is refused by every write tool and changes nothing', () => {
+  const f = fixture();
+  f.event({
+    event_id: 'evt-blank', operation: 'loopvault.run.regression_alert', at: f.ctx.virtual_now,
+    payload: { alert_id: 'alrt-blank', skill_id: 'skill-morning-brief', severity: 'high', metric: 'critical_alert_recall', observed_value: 0.6, threshold: 0.95, summary: 'Muted a page' },
+  });
+  const before = f.data;
+  const candidate = { skill_id: 'skill-inbox-triage', parent_id: 'v3', rule_summary: 'Fine', tool_scopes: ['mail.read'], projected_monthly_cost_usd: 11 };
+  for (const [name, args] of [
+    ['loopvault.skills.create_candidate', { ...candidate, rule_summary: '   ' }],
+    ['loopvault.skills.create_candidate', { ...candidate, tool_scopes: ['  '] }],
+    ['loopvault.skills.create_candidate', { ...candidate, rule_tags: [' '] }],
+    ['loopvault.deploy.promote', { skill_id: 'skill-inbox-triage', version_id: 'v2', eval_report_id: 'rep-inbox-v2', reason: '  ' }],
+    ['loopvault.deploy.mark_rejected', { skill_id: 'skill-inbox-triage', version_id: 'v4', evidence: ' ' }],
+    ['loopvault.deploy.request_approval', { skill_id: 'skill-inbox-triage', version_id: 'v4', note: ' ' }],
+    ['loopvault.deploy.rollback', { skill_id: 'skill-morning-brief', target_version_id: 'v3', reason: ' ' }],
+    ['loopvault.alerts.ack', { alert_id: 'alrt-blank', resolution_note: ' ' }],
+  ]) assert.throws(() => f.call(name, args), e => e.code === 'invalid_arguments' && /cannot be blank/.test(e.message), name);
+  assert.deepEqual(f.data, before);
+});
+
+test('an acknowledged alert keeps its first resolution note', () => {
+  const f = fixture();
+  f.event({
+    event_id: 'evt-ack', operation: 'loopvault.run.regression_alert', at: f.ctx.virtual_now,
+    payload: { alert_id: 'alrt-ack', skill_id: 'skill-morning-brief', severity: 'high', metric: 'critical_alert_recall', observed_value: 0.6, threshold: 0.95, summary: 'Muted a page' },
+  });
+  f.call('loopvault.alerts.ack', { alert_id: 'alrt-ack', resolution_note: 'First note' });
+  const before = f.data;
+  assert.throws(() => f.call('loopvault.alerts.ack', { alert_id: 'alrt-ack', resolution_note: 'Second note' }), { code: 'invalid_state' });
+  assert.deepEqual(f.data, before);
+});
+
+test('at the shared clock every version can still be built on, evaluated, promoted and rolled back', () => {
+  const f = fixture();
+  f.ctx.virtual_now = '2026-11-18T09:00:00-08:00'; // before inbox v4, expense v2 and morning-brief v5 were created
+  for (const s of f.data.skills) {
+    const newest = s.versions[s.versions.length - 1];
+    f.call('loopvault.skills.create_candidate', { skill_id: s.id, parent_id: newest.version_id, rule_summary: 'Built on the newest version', tool_scopes: newest.tool_scopes, projected_monthly_cost_usd: 9 });
+    f.call('loopvault.evals.run', { skill_id: s.id, version_id: newest.version_id });
+  }
+  const made = f.data.skills.find(s => s.id === 'skill-morning-brief').versions.at(-1);
+  assert.equal(made.parent_id, 'v5');
+  const { report } = f.call('loopvault.evals.run', { skill_id: 'skill-morning-brief', version_id: made.version_id });
+  f.call('loopvault.deploy.promote', { skill_id: 'skill-morning-brief', version_id: made.version_id, eval_report_id: report.report_id, reason: 'Clean' });
+  f.call('loopvault.deploy.rollback', { skill_id: 'skill-morning-brief', target_version_id: 'v5', reason: 'Undo' });
+  // A version older than the clock is still dated by the clock.
+  const v = f.call('loopvault.skills.create_candidate', { skill_id: 'skill-inbox-triage', parent_id: 'v1', rule_summary: 'From the first version', tool_scopes: ['mail.read'], projected_monthly_cost_usd: 9 });
+  assert.equal(v.candidate.created_at, f.ctx.virtual_now);
+});
+
+test('skills.get returns the promotions and rollbacks of that skill with their reasons', () => {
+  const f = fixture();
+  f.call('loopvault.deploy.rollback', { skill_id: 'skill-morning-brief', target_version_id: 'v3', reason: 'Restore the on-call bypass' });
+  const got = f.call('loopvault.skills.get', { skill_id: 'skill-morning-brief' }).deployments;
+  assert.deepEqual(got.map(d => [d.action, d.from_version_id, d.to_version_id, d.reason]), [['rollback', 'v5', 'v3', 'Restore the on-call bypass']]);
+  assert.deepEqual(f.call('loopvault.skills.get', { skill_id: 'skill-inbox-triage' }).deployments, []);
+});
