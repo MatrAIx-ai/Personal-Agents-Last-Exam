@@ -1,0 +1,54 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "reelpulse",
+  "timezone": "America/Los_Angeles",
+  "product": "Instagram Professional Dashboard & TikTok Studio",
+  "seed_files": [
+    "datasets/history/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "posts",
+      "path": "posts",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": true,
+      "reason": "Published posts and their comments are public on the platform, but the approved scope keeps every record synthetic: titles, captions, tags, metrics and comments are authored. Comments are stored inside their posts and are counted with them.",
+      "picture_fields": [
+        "asset_ids"
+      ]
+    },
+    {
+      "kind": "sponsors",
+      "path": "sponsors",
+      "id_field": "id",
+      "date_field": "updated_at",
+      "public": false,
+      "reason": "Private creator sponsorship briefs, embargoes and promo terms; platforms never publish them.",
+      "people_fields": [
+        "brand"
+      ],
+      "people": "invented"
+    }
+  ],
+  "local_collection": [],
+  "selection": "No record is collected or derived from a collected page: all 67 posts (with 281 comments) and 9 sponsorship briefs are authored synthetic records (approved synthetic scope: proposals/environment/reelpulse.md says \"All records and media are synthetic\" and \"No external collection\"). Only the pictures are real: 47 Wikimedia Commons photographs (evidence/photos-manifest.json).",
+  "leak_scan": {
+    "run_at": "2026-12-16",
+    "terms": 0,
+    "hits": 0,
+    "note": "No record was collected, so there are no raw names, IDs or URLs to scan for. check_real_data.py still runs its own scan of the seed for URLs, phone numbers and product domains."
+  },
+  "clocks": {
+    "datasets/history/seed.json": "2026-11-19T18:00:00Z"
+  },
+  "product_domains": [
+    "instagram.com",
+    "tiktok.com"
+  ],
+  "pictures": {
+    "policy": "47 Wikimedia Commons photographs (CC0 / Public Domain / CC BY / CC BY-SA), each checked by eye against its post; URLs, credits, licences and SHA-256 hashes in evidence/photos-manifest.json.",
+    "licence": "CC0 / Public Domain / CC BY / CC BY-SA"
+  }
+}
