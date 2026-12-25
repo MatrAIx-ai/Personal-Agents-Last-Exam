@@ -1,0 +1,76 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "dayline-evaluation-2025-2026",
+  "version": "1.0.0",
+  "description": "Synthetic evaluation catalog and one reader history covering 2025-01-01 through 2026-12-31 (America/Los_Angeles). Editions from six fictional outlets in English and Spanish; the 25 fixture editions, front pages (the Sports page with five more entries) and Ana Torres's fixture history are included verbatim. Loadable with env.load_seed at any clock in the window; Dayline shows only records dated at or before the clock.",
+  "record_source_ids": [
+    "authored",
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original fictional text authored for this package by @byshail. Every record is written by hand as a literal in dev/build-fixtures.cjs, which writes the fixture files; nothing in it is drawn at random. All outlets, people, places, teams and events are invented; no external articles were collected, translated or adapted.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "dev/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Template-generated fictional editions and reading history written by dev/build-dataset.cjs. All outlets, people, places, teams, companies and events are invented; nothing was collected from real websites.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "template",
+        "tool": "dev/build-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20250101,
+        "parameters": {
+          "window": [
+            "2025-01-01",
+            "2026-12-31"
+          ],
+          "time_zone": "America/Los_Angeles",
+          "clock": "2026-10-14T07:00:00-07:00",
+          "outputs": {
+            "seed.json": {
+              "bytes": 600988,
+              "sha256": "dc6ebe77ab09a25e0c2901cc800ea96288f8f566034373828c50306bf96ad588"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Fixture editions, stories, front pages (except the Sports page, below), reading history and reading list are copied verbatim; story groups that the fixture shares gain earlier and later editions and an earlier created_at.",
+    "The Sports front page gains five generated Gulls editions from the week before the clock (gulls-20261010-recap, gulls-20261007-recap, gulls-20261005-preview, gulls-20261003-recap, gulls-20261003-wire), after the fixture's four entries.",
+    "Member papers republish some wire dispatches word for word, with a credit to the source edition."
+  ],
+  "expected_counts": {
+    "records": 940,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, Spanish text, variation and reuse permissions."
+  }
+}

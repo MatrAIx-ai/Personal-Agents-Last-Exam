@@ -1,0 +1,42 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "dayline-real-news-revision-test",
+  "version": "1.0.0",
+  "description": "Hand-written test fixture for tests/browser.cjs (R1): one invented item and the revision its source made of it, in the real-news snapshot's format. Not real news; never part of an evaluation dataset.",
+  "record_source_ids": [
+    "example-agency"
+  ],
+  "sources": [
+    {
+      "source_id": "example-agency",
+      "kind": "synthetic",
+      "description": "Two invented editions written by hand: an item and its revision.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "hand-written",
+        "tool": "tests/fixtures/real-news/revision/seed.json",
+        "tool_version": "1.0.0",
+        "seed": "none",
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [],
+  "expected_counts": {
+    "records": 2,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "not_applicable",
+    "reviewer": null,
+    "notes": "A test fixture; the browser test points both editions at a picture of the committed snapshot when it loads them."
+  }
+}
