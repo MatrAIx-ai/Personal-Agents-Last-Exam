@@ -1,13 +1,13 @@
 # Browser workflow evidence
 
-[Machine report](web/report.json) · 64 checks · 31 screenshots · Chromium 141.0.7390.37.
-The run used App commit `4141f8394e9b031d5012231807f5b9ecbc7fef17` and the Web Host from main `a5d737b`.
+[Machine report](web/report.json) · 71 checks · 31 screenshots · Chromium 141.0.7390.37.
+The run used App commit `3c0de9cc45b623b69cb82b9426809ad57179d05b` and the Web Host from main `a5d737b`.
 The report records the exact Host revision and the App content digest excluding this evidence directory.
 The browser ran in Tokyo and the student accounts in New York. All data are synthetic.
 
 Run `node apps/second-draft/tests/web.browser.cjs --out /tmp/second-draft-replay` from a compatible host with Playwright installed.
-The runner writes a new report without updating these files. It checks lost replies, concurrent changes, MCP readback,
-role restrictions, direct URLs and narrow viewports. Each fixture starts with its own disposable run.
+The runner writes a new report without updating these files. It checks lost replies, concurrent changes, blank and repeated
+entries, controls that cannot act yet, MCP readback, role restrictions, direct URLs and narrow viewports. Each fixture starts with its own disposable run.
 The two full student fixtures and the minimal seed all reopen every navigation route at mobile width.
 
 | Fixture | Viewport | Action | Observed |
