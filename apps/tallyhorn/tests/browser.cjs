@@ -2235,6 +2235,63 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       return asked.title + ' "' + asked.warnings.join('" "') + '" (' + asked.ok + ' / ' + asked.cancel + '). After Cancel: ' + sentAfterCancel + ' sent, ' + (kept ? 'kept' : 'gone') + '. After Add and drop: '
         + (await text(rp, '#status')) + ' Over MCP: ' + (roster.players.some(p => p.name === added) ? added + ' on the roster' : added + ' missing') + ', ' + give.name + (roster.players.some(p => p.player_id === give.player_id) ? ' still there' : ' dropped') + '.';
     });
+    // Drop on My Team is on every rostered player but a locked starter, as roster.drop allows over MCP, also when nobody is
+    // on the bench; the Drop dialog then still names a pending offer or claim that counts on the starter, so the page reads
+    // them with an empty bench too.
+    await step(rp, 'Infra resets the run; the assistant drops the five bench players, and the clock moves to 7:30 pm Pacific on Monday 30 November, when the first games of the week of two starters have begun. The assistant claims a player on waivers with one unlocked starter as the drop, and offers Glass Cleaners another unlocked starter. Open My Team at 1360 and 390 px. Click Drop on the starter the claim drops, then Cancel; on the starter offered, then Cancel; on a third unlocked starter, and confirm.',
+      'With nobody on the bench, each unlocked starter has Drop and the two locked starters have none (roster.drop of one of them is player_locked over MCP); the page does not scroll sideways at either width. The first dialog says "Your waiver claim for <player> drops <starter> if it wins: it will fail if he is dropped now.", the second "Your offer to Glass Cleaners gives <starter>: it will fail if he is dropped."; the third names nothing and does not say that the pending offers and claims could not be checked. Confirming drops him: his slot shows Empty, and over MCP he is on waivers.', async () => {
+      await reset();
+      const benched = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players.filter(p => !p.slot);
+      for (const p of benched) {
+        const r = await rr.agent.call('tallyhorn.fantasy.roster.drop', {id: p.player_id, expected_version: await rr.version(), request_id: 'empty-bench-' + p.player_id});
+        assert.equal(r.status, 'committed', JSON.stringify(r));
+      }
+      await rr.advance('2026-12-01T03:30:00Z');
+      const {lineup} = await rr.read('tallyhorn.fantasy.lineup.get');
+      const starters = lineup.slots.map(s => s.player).filter(Boolean), locked = starters.filter(p => p.locked), free = starters.filter(p => !p.locked);
+      assert.ok(benched.length === 5 && lineup.bench.length === 0 && locked.length === 2 && free.length === 5, 'bench ' + lineup.bench.length + '; locked ' + locked.map(p => p.name).join(', ') + '; unlocked ' + free.map(p => p.name).join(', '));
+      const [claimed, offered, plain] = free;
+      const taken = new Set([...(await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims.map(c => c.add_player.player_id), ...benched.map(p => p.player_id)]);
+      const wanted = (await rr.read('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 20})).players.find(p => !taken.has(p.player_id));
+      const claim = await rr.agent.call('tallyhorn.fantasy.claims.create', {player_id: wanted.player_id, drop_player_id: claimed.player_id, expected_version: await rr.version(), request_id: 'empty-bench-claim'});
+      assert.equal(claim.status, 'committed', JSON.stringify(claim));
+      const get = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players.find(p => !(p.slot && p.locked));
+      const offer = await rr.agent.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [offered.player_id], get_player_ids: [get.player_id], expected_version: await rr.version(), request_id: 'empty-bench-offer'});
+      assert.equal(offer.status, 'committed', JSON.stringify(offer));
+      const lockedDrop = (await rr.agent.call('tallyhorn.fantasy.roster.drop', {id: locked[0].player_id, expected_version: await rr.version(), request_id: 'empty-bench-locked'})).status;
+      const shown = async p => { await go(p, '#/team'); return p.evaluate(() => ({drops: [...document.querySelectorAll('#app tr[data-slot] [data-action=drop]')].map(b => b.closest('tr').dataset.player),
+        bench: document.querySelectorAll('#app tr[data-slot=bench][data-key]').length, unread: document.querySelectorAll('#app [data-part-missing=pending]').length,
+        wide: document.documentElement.scrollWidth > window.innerWidth + 1})); };
+      const wide = await shown(rp);
+      await rp.setViewportSize({width: 390, height: 844});
+      const narrow = await shown(rp);
+      await rp.setViewportSize({width: 1360, height: 900});
+      const names = free.map(p => p.name).join(), where = x => x.drops.join(', ') || 'nobody';
+      check('With nobody on the bench, My Team offers Drop on each unlocked starter and on no locked starter (roster.drop of a locked starter is player_locked over MCP), at 1360 and 390 px with no sideways scroll. Drop at 1360 px on ' + where(wide) + '; at 390 px on ' + where(narrow),
+        wide.drops.join() === names && narrow.drops.join() === names && wide.bench === 0 && !wide.wide && !narrow.wide && lockedDrop === 'player_locked');
+      await go(rp, '#/team');
+      const asked = async (p, answer) => {
+        await rp.click('tr[data-player="' + p.name + '"] [data-action=drop]');
+        await rp.waitForSelector('dialog[open]');
+        const seen = {title: await text(rp, '#dialog-title'), warnings: await rp.locator('dialog [data-drop-warning]').allInnerTexts(),
+          kinds: await rp.locator('dialog [data-drop-warning]').evaluateAll(xs => xs.map(x => x.dataset.dropWarning)), ok: await text(rp, 'dialog [data-action=dialog-ok]'), cancel: await text(rp, 'dialog [data-action=dialog-cancel]')};
+        if (answer === 'ok') await act(rp, () => rp.click('dialog [data-action=dialog-ok]')); else await rp.click('dialog [data-action=dialog-cancel]');
+        return {...seen, named: seen.title === 'Drop ' + p.name + '?' && seen.ok === 'Drop player' && seen.cancel === 'Cancel'};
+      };
+      const onClaim = await asked(claimed, 'cancel'), onOffer = await asked(offered, 'cancel');
+      const kept = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players.filter(p => [claimed.player_id, offered.player_id].includes(p.player_id)).length === 2;
+      const onPlain = await asked(plain, 'ok');
+      await soft(statusIs(rp, plain.name + ' was dropped.'));
+      const slot = lineup.slots.find(s => s.player?.player_id === plain.player_id).slot;
+      const row = await rp.evaluate(s => { const r = document.querySelector('#app tr[data-slot="' + s + '"]'); return r ? {player: r.dataset.player, cell: r.children[1].textContent.trim()} : null; }, slot);
+      const after = (await rr.read('tallyhorn.fantasy.lineup.get')).lineup, status = (await rr.read('tallyhorn.players.get', {player_id: plain.player_id})).player.fantasy.status;
+      const claimSays = 'Your waiver claim for ' + wanted.name + ' drops ' + claimed.name + ' if it wins: it will fail if he is dropped now.', offerSays = 'Your offer to Glass Cleaners gives ' + offered.name + ': it will fail if he is dropped.';
+      check('With nobody on the bench, the Drop dialog of a starter names the pending claim and the pending offer that count on him, names nothing for a starter nothing counts on (the pending offers and claims were read), and Drop player drops him: his slot shows Empty and over MCP he is on waivers',
+        JSON.stringify(onClaim.warnings) === JSON.stringify([claimSays]) && onClaim.kinds.join() === 'claim' && JSON.stringify(onOffer.warnings) === JSON.stringify([offerSays]) && onOffer.kinds.join() === 'offer'
+        && onPlain.warnings.length === 0 && wide.unread === 0 && narrow.unread === 0 && [onClaim, onOffer, onPlain].every(x => x.named) && kept && row?.player === '' && row.cell === 'Empty' && after.slots.find(s => s.slot === slot).player === null && status === 'waivers');
+      return 'Drop at 1360 px on ' + where(wide) + '; at 390 px on ' + where(narrow) + '; locked: ' + locked.map(p => p.name).join(', ') + ' (roster.drop over MCP: ' + lockedDrop + '). Drop ' + claimed.name + ': "'
+        + onClaim.warnings.join('" "') + '". Drop ' + offered.name + ': "' + onOffer.warnings.join('" "') + '". Drop ' + plain.name + ': ' + (onPlain.warnings.length ? '"' + onPlain.warnings.join('" "') + '"' : 'no note') + '; then "' + await text(rp, '#status') + '", the ' + slot + ' row shows "' + (row ? row.cell : 'nothing') + '", over MCP ' + status + '.';
+    });
     // Pictures where ESPN shows them: Game information shows the home arena's photograph when the game is played there
     // (none when a game has moved to another arena), each game-log row shows the opponent club's picture, every fantasy
     // team shows its own picture, and every player and the account show the default picture; no initials are drawn. At

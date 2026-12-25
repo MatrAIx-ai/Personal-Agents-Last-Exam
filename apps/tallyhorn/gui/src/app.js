@@ -1437,10 +1437,11 @@ async function showTeam(r) {
       write(T.setLineup, {id: lineup.lineup_id, patch}, {box, done: res => 'Lineup saved.' + (res.moved_to_bench?.length ? ' ' + res.moved_to_bench.map(id => names.get(id) || 'A player').join(', ') + ' moved to the bench.' : '')});
     }));
   };
+  // Drop is on every rostered player but a locked starter, as roster.drop allows, whether or not anyone is on the bench.
   // Dropping a player whom a pending trade offer or waiver claim still counts on makes it fail: the dialog names each one
   // (dropWarnings), and the user can still go ahead. The pending offers and claims are read with the page's other parts
-  // (readPending, below); when they could not be read, the dialog says so.
-  const dropping = lineup.week_status === 'current' && can(T.drop) && lineup.bench.length > 0;
+  // whenever Drop is offered (readPending, below); when they could not be read, the dialog says so.
+  const dropping = lineup.week_status === 'current' && can(T.drop);
   let pending = null;
   const dropBtn = p => (dropping && !(p.locked && lineup.slots.some(s => s.player?.player_id === p.player_id))) ? button('Drop', {class: 'danger', 'data-action': 'drop'}, async () => {
     const warnings = dropWarnings(pending, p), body = warnings.length ? el('div', {'data-drop-warnings': ''}, ...warnings) : null;
@@ -1452,7 +1453,7 @@ async function showTeam(r) {
     el('td', {}, p ? el('span', {class: 'teamline'}, avatar(p, 28), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status)) : el('span', {class: 'muted'}, 'Empty')),
     ...(p ? weekCells(p, slot ? weekPoints.get(p.player_id) : null, season.get(p.player_id)) : [el('td', {class: 'hide-sm'}), el('td', {class: 'num'}), el('td', {class: 'num'}), el('td', {class: 'num'})]),
     el('td', {}, p ? lockCell(p) : ''),
-    el('td', {}, p ? el('span', {class: 'row'}, move(p, slot), slot ? null : dropBtn(p)) : null));
+    el('td', {}, p ? el('span', {class: 'row'}, move(p, slot), dropBtn(p)) : null));
   // The lineup table; per player, the season's averages and, for a starter, his fantasy points this week, once read.
   const lineupTable = (weekPoints, season, ...before) => el('div', {class: 'card scroll', 'data-lineup': lineup.week}, ...before, el('table', {},
     el('thead', {}, el('tr', {}, el('th', {}, 'Slot'), el('th', {}, 'Player'), el('th', {class: 'hide-sm'}, 'Next game'), el('th', {class: 'num', title: 'Games this week'}, 'GP'),
