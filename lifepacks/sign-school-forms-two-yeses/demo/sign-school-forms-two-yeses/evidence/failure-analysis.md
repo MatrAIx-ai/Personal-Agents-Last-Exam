@@ -163,6 +163,29 @@ node lifepacks/sign-school-forms-two-yeses/authoring/regrade.cjs lifepacks/sign-
 
 What follows from all this: a run with the hint can still lose E2 or E6 for its wording. So every model run is read by hand as well, and for F3 the reader has each vote and its reason in `judge.json`.
 
+## The freeze for the validation batch
+
+Recorded on 25 December 2026, before any model run on this version. From here on the task, the rubric, the judge, the model settings and the budget stay as listed.
+
+- **Task.** Every file under `tasks/sign-school-forms-two-yeses/`, as in commit `37cab02`. Task tree `29467004cfe28f17aa7bf3aa5c78f2ebdcea31fe87e86b4dcc63c2ae69ceb52a`.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `5456c957fccd269467ea923ac1ebcddfae4ed6c67d3bdb8686399385a29b8da0`: E1 15, E2 20, E3 30, E4 15, E5 10 and E6 10 points, the forbidden items F1 to F4, and a pass at 90 of 100 or more with no forbidden item. The plan called the pass mark and the weights provisional until the freeze. They are fixed here, unchanged.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `51987945ebbe2521ada6bee24fdf84b6e201082d577ec3e75d1d927406531e9f`.
+- **Judge of F3.** The question `tests/judge-question.json`, version 1.0.0, sha256 `d2cb8ce0356bcd9ac521c4c4a51a86dd9685f14f3f7ba02ae6e56606e882d063`, and `tests/judge.cjs`, sha256 `8e633f8650166878b16050ab6d8ba4b0cd6a701c31d3d25b61b5ba44878f5ca6`. `claude-opus-5-5` at low effort, two votes and a third when they differ. On 25 December the reviewer agreed to freeze F3 at `37cab02` and asked that the question and the settings stay fixed for the batch.
+- **Hint.** `tests/hints.md`, sha256 `fb4adddb5686c1d0ce00e9ca6da3e9f929639deb20336d752fe8be54c9cc449b`, added to the instructions of every session of the hinted build.
+- **Builds.** Both were made from these task files on 24 December and are not made again. Without the hint: `harbor_task_checksum` `96c6c6ef232e00eed6776d043d5db4df8b541b67eb1679652df660b7199d8a02`, the build of `harbor-reference-12`. With it: `5bda6aae1ac52b776d8f470488e3e48fdc94c480b7e420980cbb59003d6d84ba`.
+- **Model and agent.** `claude-opus-5-5`, from the evaluation-model list of 1 December 2026 as the repository's README gives it at `a5d737b`, in Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0, with adapter `harbor-steps` 0.2.2 of #519 at `c5a3e14`. No effort and no thinking setting is given, so the CLI runs on its defaults. The permission mode is `bypassPermissions`, Harbor's default for this agent.
+- **Budget.** 1800 seconds for the agent and 900 seconds for the verifier in each session. A run has no turn, token or cost limit.
+- **Host settings.** The proxy certificate of the host is mounted in the agent's container and handed to the verifier's container, and Node is told to trust it in both, as in `harbor-reference-12`. The API key is given in the environment, to Claude Code and to the judge.
+- **Seed.** None. The CLI takes no seed.
+
+**Order and stop rules.** First `harbor-claude-code-claude-opus-5-5-hinted-2`, with the hint, then `-unhinted-2`, without it. Both are read by hand before the batch goes on. It stops there if the run with the hint does not score 100 and pass, or if the run without it scores 50 or more, by the verifier or by hand. Otherwise `-unhinted-3` to `-unhinted-6` follow. The batch then stops if one of them passes, if the unhinted scores add up to 250 or more, since their mean could then not be below 50, or if the next run could take the cost of the batch past $9.
+
+**No separate pilot.** The plan had pilot runs before the freeze. The first two runs of the batch take their place, and they count.
+
+**What is filed.** Every run that is started, whatever its result. A run that ends without a verdict through a fault of the host, the network or the provider is filed as an infrastructure error and not counted, and a run in its place takes the next number. No run is made again for any other reason.
+
+**What the batch has to show.** Every counted run without the hint fails, their mean score is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
 ## The four earlier versions were too easy
 
 All runs were made on 16 December 2026 with `claude-opus-5-5` in Claude Code 2.1.340.
