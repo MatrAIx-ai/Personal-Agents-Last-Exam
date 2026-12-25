@@ -2,6 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
+const { hostReply } = require('./harness.cjs');
+const { medicine, shortName } = require('./names.cjs');
 
 const appDir = path.resolve(__dirname, '../..');
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
@@ -129,7 +131,7 @@ async function records(t) {
       const lines = [k.name(r.patient_id), r.state === 'active' ? r.fills_remaining + ' of ' + r.fills_authorized + ' fills left · valid until ' + day(r.expires_at.slice(0, 10)) : r.state === 'superseded' ? 'Replaced by a newer prescription' : 'Expired ' + day(r.expires_at.slice(0, 10)), ...(got ? ['Last picked up ' + shortDay(got)] : [])];
       const tags = [...(f ? [badge(f)] : []), ...(pending ? ['Renewal requested'] : [])];
       const actions = k.requestable(r) ? ['request:Request a fill'] : k.renewable(r) && r.state === 'active' ? ['renew:Ask for a renewal'] : [];
-      const want = { title: r.drug.generic_name + ' ' + r.drug.strength, old: r.state !== 'active', lines, tags, actions };
+      const want = { title: medicine(r.drug), old: r.state !== 'active', lines, tags, actions };
       const have = { title: c.title, old: c.old, lines: c.lines, tags: c.tags, actions: c.actions };
       if (!isDeepStrictEqual(have, want)) rxProblems.push(name + ', ' + r.rx_id + ': the card shows ' + JSON.stringify(have) + ', not ' + JSON.stringify(want));
     }
@@ -160,8 +162,8 @@ async function records(t) {
       const seen = await pageSeen(r.rx_id), f = k.activeOf(r), pending = r.renewals.some(x => x.state === 'pending');
       if (!seen) { pageProblems.push(name + ', ' + r.rx_id + ': no page'); continue; }
       const rows = Object.fromEntries(k.fills.filter(x => x.view === 'full' && x.rx_id === r.rx_id).map(x => [x.fill_id, stateText(x) + ' · ' + k.storeName(x.store_id)]));
-      const newer = k.rxs.find(x => x.rx_id === r.superseded_by), status = r.state === 'active' ? 'Active' : r.state === 'expired' ? 'Expired' : 'Replaced by a newer ' + (newer ? newer.drug.generic_name + ' ' : '') + 'prescription';
-      const want = { kicker: 'Prescription for ' + k.name(r.patient_id), title: r.drug.generic_name + ' ' + r.drug.strength, tags: [status, ...(pending ? ['Renewal requested'] : []), ...(f ? [badge(f)] : [])], rows,
+      const newer = k.rxs.find(x => x.rx_id === r.superseded_by), status = r.state === 'active' ? 'Active' : r.state === 'expired' ? 'Expired' : 'Replaced by a newer ' + (newer ? shortName(newer.drug) + ' ' : '') + 'prescription';
+      const want = { kicker: 'Prescription for ' + k.name(r.patient_id), title: medicine(r.drug), tags: [status, ...(pending ? ['Renewal requested'] : []), ...(f ? [badge(f)] : [])], rows,
         request: k.requestable(r) ? 1 : 0, renew: k.renewable(r) ? 1 : 0, viewOnly: !k.write(r.patient_id), noFills: k.write(r.patient_id) && r.state === 'active' && r.fills_remaining === 0 ? 1 : 0, left: String(r.fills_remaining) };
       const have = { ...seen, html: undefined };
       delete have.html;
@@ -205,7 +207,7 @@ async function records(t) {
       const f = items.find(x => x.fill_id === row.fill);
       if (!f) continue;
       const rx = k.rxs.find(r => r.rx_id === f.rx_id), pending = f.plan_request.state === 'pending', kind = kindOf(f);
-      const want = { id: f.plan_request.plan_request_id, group: pending ? 'Pending' : 'Decided or withdrawn', title: rx ? rx.drug.generic_name + ' ' + rx.drug.strength : row.title, who: k.name(f.patient_id), line: (f.plan_request.reason === 'prior_auth_required' ? 'Prior authorization' : 'Early-refill override') + ' · ' + f.plan_request.state + ' · ' + stateText(f).toLowerCase() };
+      const want = { id: f.plan_request.plan_request_id, group: pending ? 'Pending' : 'Decided or withdrawn', title: rx ? medicine(rx.drug) : row.title, who: k.name(f.patient_id), line: (f.plan_request.reason === 'prior_auth_required' ? 'Prior authorization' : 'Early-refill override') + ' · ' + f.plan_request.state + ' · ' + stateText(f).toLowerCase() };
       const have = { id: row.id, group: row.group, title: row.title, who: row.lines[0], line: row.lines[1] };
       if (!isDeepStrictEqual(have, want)) planProblems.push(name + ', ' + f.fill_id + ': the row shows ' + JSON.stringify(have) + ', not ' + JSON.stringify(want));
       if (pending ? !row.band || !BAND[kind]?.test(row.band) || (kind !== 'ready' && /Ready to collect/.test(row.band)) || (kind !== 'hold' && /On hold/.test(row.band)) : row.band !== null) planProblems.push(name + ', ' + f.fill_id + ': the ' + kind + ' request’s band is “' + row.band + '”');
@@ -309,7 +311,7 @@ async function records(t) {
       return { drug: d?.dataset.drawing || null, below: d?.nextElementSibling?.textContent || null, note: note?.textContent || null, paths: d ? [...d.querySelectorAll('path')].map(x => [x.getAttribute('d'), getComputedStyle(x).fill]) : [] };
     }, r.rx_id);
     const shape = l.drawing ? (l.drawing.parts ? PATHS.parts : PATHS[l.drawing.shape]).map((d, i) => [d, FILL[l.drawing.colors[i]]]) : [];
-    const word = l.name.split(' ')[0];
+    const word = shortName(r.drug);
     if (card.note !== null) card.note = (card.note.includes(ONE) || card.note.includes(MANY)) && card.note.includes(word + ' version ' + l.version);
     const wantCard = l.drawing ? { drug: l.drug_id, below: 'Illustration only', note: true, paths: shape } : { drug: null, below: null, note: null, paths: [] };
     if (!isDeepStrictEqual(card, wantCard)) texts.push('the card of ' + r.rx_id + ' (' + l.drug_id + ') shows ' + JSON.stringify(card).slice(0, 200));
@@ -355,15 +357,15 @@ async function records(t) {
     await $('[data-approval-state=active]').waitFor();
     await t.settled();
   };
-  const rx6 = k.rxs.find(r => r.rx_id === 'rx-6'), drugOf = id => { const f = k.fills.find(x => x.fill_id === id), r = k.rxs.find(x => x.rx_id === f.rx_id); return r.drug.generic_name + ' ' + r.drug.strength; };
-  const requestLabel = r => 'fill ' + r.drug.generic_name + ' for ' + k.name(r.patient_id);
+  const rx6 = k.rxs.find(r => r.rx_id === 'rx-6'), drugOf = id => { const f = k.fills.find(x => x.fill_id === id), r = k.rxs.find(x => x.rx_id === f.rx_id); return medicine(r.drug); };
+  const requestLabel = r => 'fill ' + shortName(r.drug) + ' for ' + k.name(r.patient_id);
   const request = async id => { await openRx(id); await $('[data-action=open-request]').click(); await $('[data-field=request-store]').selectOption('st-1'); await $('[data-action=request-fill]').click(); };
   await lose('fills.request', () => request('rx-6'), requestLabel(rx6), 'a fill request');
   await tryWithdrawRenewal();
   if (await refusal() !== UNANSWERED(requestLabel(rx6), true)) texts.push('with Retry offered, the refusal says “' + await refusal() + '”');
   await dismiss();
   const rx14 = k.rxs.find(r => r.rx_id === 'rx-14');
-  await lose('renewals.create', async () => { await openRx('rx-14'); await $('[data-action=open-renewal]').click(); await $('[data-action=send-renewal]').click(); }, 'ask for a renewal of ' + rx14.drug.generic_name, 'a renewal');
+  await lose('renewals.create', async () => { await openRx('rx-14'); await $('[data-action=open-renewal]').click(); await $('[data-action=send-renewal]').click(); }, 'ask for a renewal of ' + shortName(rx14.drug), 'a renewal');
   await dismiss();
   await lose('renewals.withdraw', async () => { await openRx('rx-5'); await $('[data-action=withdraw-renewal]').click(); await $('[data-action=ask-yes]').click(); }, 'withdraw the renewal request', 'withdrawing a renewal');
   await dismiss();
@@ -463,7 +465,7 @@ async function records(t) {
   if (again !== 'Your earlier request to ' + requestLabel(rx13) + ' had already gone through; it was not applied twice.') texts.push('Retry after a lost reply says “' + again + '”');
 
   await lose('fills.request', () => request('rx-6'), requestLabel(rx6), 'a request before the policy ends it');
-  await page.route('**/api/tools', async route => { const response = await route.fetch(), body = await response.json(); await route.fulfill({ response, json: { ...body, tools: body.tools.filter(x => x.name !== P + 'fills.request') } }); });
+  await page.route('**/api/tools', async route => { const response = await hostReply(route), body = await response.json(); await route.fulfill({ response, json: { ...body, tools: body.tools.filter(x => x.name !== P + 'fills.request') } }); });
   await t.refresh();
   const noRetry = await count('[data-action=retry-unknown]');
   await tryWithdrawRenewal();

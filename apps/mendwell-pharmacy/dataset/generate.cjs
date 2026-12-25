@@ -36,7 +36,7 @@ const LOST = { 'p4-warfarin': { after: '2025-09-15', reply: 'denied' }, 'p4-ator
 const EVERY = { reviewHold: 14, storeChange: 24, earlyVisit: 12, readyHold: 15 };
 const PRESCRIBER = { 'p-1': 'dr-3', 'p-2': 'dr-3', 'p-3': 'dr-1', 'p-4': 'dr-2' };
 const STAY = ['2025-06-16', '2025-08-31'];
-const HARBOR = ['2025-10-01', '2026-02-28'];
+const AT_ST_2 = ['2025-10-01', '2026-02-28'];
 const CARD_SWITCH = '2026-06-01T00:00:00-04:00';
 const EXPIRED_CARD_FROM = '2026-10-01T00:00:00-04:00';
 const ASK = { 'p-4': [540, 690], 'p-2': [1140, 1290] };
@@ -190,7 +190,7 @@ function simulate() {
   const homeStore = (reg, t) => {
     const date = localDate(t);
     if (reg.patient === 'p-4') return within(date, STAY) ? 'st-1' : 'st-3';
-    return within(date, HARBOR) ? 'st-2' : 'st-1';
+    return within(date, AT_ST_2) ? 'st-2' : 'st-1';
   };
   const pickupGrant = (patient, grantee, fillId, t) => data.grants.some(g => g.patient_id === patient && g.grantee_id === grantee && g.scope === 'pickup' && (g.fill_id === null || g.fill_id === fillId) && inForceAt(g, t));
   const live = v => v.authorization !== null && v.authorization.state === 'live';
@@ -549,7 +549,7 @@ function simulate() {
   const liveGrant = a => data.grants.find(g => g.patient_id === a.patient && g.grantee_id === a.grantee && g.scope === a.scope && g.fill_id === null && g.status === 'active');
 
   function course(t, a) {
-    const date = localDate(t), store = within(date, HARBOR) ? 'st-2' : 'st-1', rxId = nextRx();
+    const date = localDate(t), store = within(date, AT_ST_2) ? 'st-2' : 'st-1', rxId = nextRx();
     const story = { key: 'p3-amoxicillin-' + date, story: true };
     event(t, 'rx.received', { rx_id: rxId, patient_id: 'p-3', prescriber_id: 'dr-1', drug_id: 'd-amoxicillin-250-5', quantity: a.quantity, fills_authorized: 1, written_on: date });
     schedule(fromLocal(date, a.request), u => {
@@ -708,4 +708,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, selectEnd, catalog, variety, SEED, VERSION, REGIMENS, STAY, HARBOR, PINS, STORY, RESTOCKED, CARD_SWITCH, EXPIRED_CARD_FROM };
+module.exports = { build, selectEnd, catalog, variety, SEED, VERSION, REGIMENS, STAY, AT_ST_2, PINS, STORY, RESTOCKED, CARD_SWITCH, EXPIRED_CARD_FROM };

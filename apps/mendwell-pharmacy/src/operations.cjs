@@ -1,5 +1,5 @@
 'use strict';
-const { fail, clone, byId, sortBy, newStep, PROJECTION } = require('./util.cjs');
+const { fail, clone, byId, sortBy, sortByNumber, newStep, PROJECTION } = require('./util.cjs');
 const { isOpen, clockInRange, localParts, isMinorAt } = require('./time.cjs');
 const { relation, fillAccess } = require('./authority.cjs');
 const { guard } = require('./guards.cjs');
@@ -45,8 +45,12 @@ function cardsList(ctx, data, args, g) {
 }
 
 function storesList(ctx, data, args, g) {
-  const local = localParts(g.now);
-  return { today: { day: local.weekday, date: local.date }, stores: [...data.stores].sort(sortBy('store_id')).map(s => ({ store_id: s.store_id, name: s.name, address: s.address, hours: s.hours.map(h => ({ ...h })), services: [...s.services], open_now: isOpen(s, g.now), in_stock: args.drug_id === undefined ? null : s.stock[args.drug_id] === true })) };
+  const local = localParts(g.now), lower = text => text.toLowerCase(), words = lower(args.query ?? '').split(/[\s,]+/), services = (args.services ?? []).map(lower), offset = args.offset ?? 0;
+  const found = data.stores.filter(s => words.every(w => lower(s.name + ' ' + s.address).includes(w)) && services.every(x => s.services.some(y => lower(y) === x))).sort(sortByNumber('store_id'));
+  return {
+    today: { day: local.weekday, date: local.date }, total: found.length,
+    stores: found.slice(offset, offset + (args.limit ?? 10)).map(s => ({ store_id: s.store_id, store_number: s.store_number ?? null, name: s.name, address: s.address, phone: s.phone ?? null, hours: s.hours.map(h => ({ ...h })), services: [...s.services], open_now: isOpen(s, g.now), in_stock: args.drug_id === undefined ? null : s.stock[args.drug_id] === true })),
+  };
 }
 
 function rxList(ctx, data, args, g) {

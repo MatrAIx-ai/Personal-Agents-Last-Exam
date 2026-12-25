@@ -54,7 +54,7 @@ test('Collection check order: held, not ready, closed, collector, payment; each 
   collect(f, 'f-5', 'p-9');
   const entry = f.data().notices[from];
   assert.deepEqual({ ...entry, notice_id: null, body: null }, { notice_id: null, kind: 'notice.refused', recipient_id: 'p-2', audience: 'full', subject: { type: 'fill', id: 'f-5' }, at: '2026-12-01T09:00:00-05:00', title: 'Collection refused', body: null, fields: { fill_id: 'f-5', store_id: 'st-1', state: 'ready', amount_due_cents: 1200, reason: 'collector_not_authorized' } });
-  assert.match(entry.body, /^Collection of fill f-5 of atorvastatin .* was refused: the collector is not authorized for this fill\.$/);
+  assert.equal(entry.body, 'Collection of Atorvastatin 40mg for Elena Ortiz at 500 W. 42ND ST., NEW YORK, NY 10036 was refused: the collector is not authorized for this fill.');
   for (const c of [undefined, 'card-3', 'card-7', 'card-99']) collect(f, 'f-5', 'p-4', c);
   const t1 = '2026-11-30T22:00:00-05:00', t2 = '2026-12-01T09:00:00-05:00';
   assert.deepEqual(refusals(f, 'f-5'), [['on_hold', 'p-9', t1], ['store_closed', 'p-9', t1], ['collector_not_authorized', 'p-9', t2], ...Array(4).fill(['payment_failed', 'p-4', t2])]);
@@ -197,7 +197,7 @@ test('T07 prior authorization denied → cash → collected at the cash price', 
   const pr = f.call(P + 'plan_requests.create', { fill_id: id }).plan_request;
   ev(f, 'plan.decided', { plan_request_id: pr.plan_request_id, decision: 'denied' });
   const pv = f.call(P + 'fills.choose_cash.preview', { fill_id: id }).preview;
-  assert.equal(f.call(P + 'fills.choose_cash.confirm', { fill_id: id, token: pv.token }).fill.amount_due_cents, 2400);
+  assert.equal(f.call(P + 'fills.choose_cash.confirm', { fill_id: id, token: pv.token }).fill.amount_due_cents, 1128);
   collect(f, id, 'p-4', 'card-4');
-  assert.deepEqual([stored(f, id).state, f.data().charges[0].amount_cents, f.data().charges[0].method, get(f, id).claim.result, rxOf(f, 'rx-1').fills_remaining], ['collected', 2400, 'counter', 'rejected', 4]);
+  assert.deepEqual([stored(f, id).state, f.data().charges[0].amount_cents, f.data().charges[0].method, get(f, id).claim.result, rxOf(f, 'rx-1').fills_remaining], ['collected', 1128, 'counter', 'rejected', 4]);
 });

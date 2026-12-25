@@ -17,8 +17,7 @@ const compact = iso => new Date(ms(iso)).toISOString().replace(/[-:]/g, '');
 const digest = (data, at) => crypto.createHash('sha256').update(JSON.stringify({ virtual_now: at, data: { ...data, seed_id: null } })).digest('hex').slice(0, 12);
 const selectionId = (data, at) => lib.SEED_IDS.asOf + compact(at) + '-' + digest(data, at);
 const outcome = f => f.state + (f.cancellation ? ' (' + f.cancellation.reason + ')' : '');
-const labelSources = declared => declared.sources.filter(s => s.kind === 'reused').map(s => s.source_id);
-const storeSources = declared => declared.sources.filter(s => s.kind === 'collected').map(s => s.source_id);
+const recordSources = (declared, kind) => declared.sources.filter(s => s.kind === kind && declared.record_source_ids.includes(s.source_id)).map(s => s.source_id);
 const OWNER = lib.OWNER;
 const KEYS = [['plan_requests', 'plan_request_id'], ['grants', 'grant_id'], ['renewals', 'renewal_id'], ['fills', 'fill_id'], ['authorizations', 'authorization_id']];
 const idsOf = data => new Set(KEYS.flatMap(([list, key]) => data[list].map(r => r[key])));
@@ -193,13 +192,13 @@ function scenario(data, at, later, files) {
 
 function bundle(data, at, applied, withheld, timers, files) {
   const declared = lib.read('contribution/dataset.json'), bytes = lib.bytesOf(files);
-  const sources = ['delivery-dataset', ...storeSources(declared), ...labelSources(declared)];
+  const sources = ['delivery-dataset', ...recordSources(declared, 'collected'), ...recordSources(declared, 'reused')];
   return {
     dataset: {
       schema_version: declared.schema_version,
       dataset_id: data.seed_id,
       version: declared.version,
-      description: 'As-of selection of the Mendwell delivery dataset ' + lib.SEED_IDS.full + ' at ' + at + ': the household, the catalog and every record dated before it. Store stock is the only catalog field the replay changes, so it is the stock at that instant; the rest of the catalog is one undated set that every selection carries, whatever its date. The pharmacy records are synthetic; the stores\' pharmacy hours, lunch closure and services are the set observed on the public store pages saved on 2026-12-08, carried across the whole window and checked against the archived snapshots of those pages (2025-02 to 2026-08), real in the months a page or snapshot covers them and an assumption in the others (dataset/COVERAGE.md); the drug facts are paraphrases of the cited DailyMed labels, one set per drug, likewise undated. A selection therefore does not carry the hours, services or label wording of its own date where they differed. Fills still open at that instant have only the history they had then (see open_fills in the selection).',
+      description: 'As-of selection of the Mendwell delivery dataset ' + lib.SEED_IDS.full + ' at ' + at + ': the household, the catalog and every record dated before it. Store stock is the only catalog field the replay changes, so it is the stock at that instant; the rest of the catalog is one undated set that every selection carries, whatever its date. The pharmacy records are synthetic; the stores\' pharmacy hours, lunch closure and services are those of each store\'s newest public page (dataset/store-pages.json), carried across the whole window and checked against its other pages of 2025 and 2026, real in the months its pages cover and an assumption in the others (dataset/COVERAGE.md); the cash prices are one undated table calculated from public price data (dataset/cash-prices.json); the drug facts are paraphrases of the cited DailyMed labels, one set per drug, likewise undated. A selection therefore does not carry the hours, services or label wording of its own date where they differed. Fills still open at that instant have only the history they had then (see open_fills in the selection).',
       record_source_ids: sources,
       sources: declared.sources.filter(s => sources.includes(s.source_id)),
       transformations: ['Replayed the ' + applied + ' steps of ' + lib.FILES.replay + ' (sha256 ' + lib.digestOf(bytes[lib.FILES.replay]) + ') dated before ' + at + ' over ' + lib.FILES.base + ' (sha256 ' + lib.digestOf(bytes[lib.FILES.base]) + ') through the App handlers, then committed the ' + timers + ' timers due before that instant as the App\'s next write would; the ' + withheld + ' later steps are withheld.'],

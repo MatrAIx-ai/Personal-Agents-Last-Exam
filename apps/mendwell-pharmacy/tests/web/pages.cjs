@@ -1,4 +1,5 @@
 'use strict';
+const { hostReply } = require('./harness.cjs');
 
 const P = 'mendwell-pharmacy.';
 const SECTIONS = [['home', 'Home'], ['prescriptions', 'Prescriptions'], ['fills', 'Fills'], ['household', 'Household'], ['plan', 'Plan requests'], ['stores', 'Stores'], ['account', 'Account']];
@@ -143,7 +144,7 @@ async function pages(t) {
   await $('article[data-fill=f-16]').waitFor();
   await late.release();
   await pause();
-  const other = await count('article[data-fill=f-16]') === 1 && (await $('.record-page h2').innerText()).includes('metformin') && !(await $('.record-page').innerText()).includes('sertraline');
+  const other = await count('article[data-fill=f-16]') === 1 && (await $('.record-page h2').innerText()).includes('Metformin') && !/sertraline/i.test(await $('.record-page').innerText());
   await t.release();
   await back();
   late = await slow('f-20');
@@ -170,11 +171,11 @@ async function pages(t) {
   await $('#records [data-rx-id=rx-7]').click();
   await late.arrived;
   await pause();
-  const noRx = await count('article') === 0 && await count('.record-page h2') === 0 && await count('.record-page [data-action]') === 0 && !/lisinopril|Request a fill/.test(await $('.detail').textContent());
+  const noRx = await count('article') === 0 && await count('.record-page h2') === 0 && await count('.record-page [data-action]') === 0 && !/[Ll]isinopril|Request a fill/.test(await $('.detail').textContent());
   await late.release();
   await $('article[data-rx=rx-7]').waitFor();
   await t.settled();
-  const rightRx = (await $('.record-page h2').innerText()).includes('metformin');
+  const rightRx = (await $('.record-page h2').innerText()).includes('Metformin');
   await t.release();
   check('late-load: while a fill loads, no heading is shown; if its reply arrives after another fill, the list or another section was opened, it changes nothing there', blank && other && stayed && elsewhere && noRx && rightRx);
 
@@ -217,7 +218,7 @@ async function pages(t) {
   await openFill('f-16');
   await $('[data-action=open-store]').click();
   await $('[data-action=save-store]').click();
-  await $('[data-flash]').filter({ hasText: 'Moved to Mendwell Station Road' }).waitFor();
+  await $('[data-flash]').filter({ hasText: 'Moved to 1619 BROADWAY' }).waitFor();
   await t.settled();
   const moved = [await stored('f-16'), await stored('f-20')].map(f => f.store_id);
   await openFill('f-20');
@@ -232,7 +233,7 @@ async function pages(t) {
   await t.settled();
   const stale = { view: await clear('[role=alert][data-code=stale_version]') && await messagesFirst(), kept: await $('[data-field=new-store]').inputValue(), conflict: await count('[data-form=store] [data-conflict]'), save: (await $('[data-action=save-store]').innerText()).trim(), same: JSON.stringify(atStale) === JSON.stringify(await version()), store: (await stored('f-20')).store_id };
   await $('[data-action=save-store]').click();
-  await $('[data-flash]').filter({ hasText: 'Moved to Mendwell Harbor Street' }).waitFor();
+  await $('[data-flash]').filter({ hasText: 'Moved to 500 7TH AVE' }).waitFor();
   await t.settled();
   const now = await version();
   check('stale-save: a save based on an outdated fill changes nothing; its refusal comes first and in view, the entry is kept for “Save anyway”, and that save is made once', changed.status === 'committed' && stale.view && stale.kept === 'st-2' && stale.conflict === 1 && stale.save === 'Save anyway' && stale.same && stale.store === 'st-1' && (await stored('f-20')).store_id === 'st-2' && (await stored('f-20')).quantity === 30 && now.revision === atStale.revision + 1 && await clear('[data-flash]'));
@@ -327,7 +328,7 @@ async function pages(t) {
       if (JSON.parse(body).name !== P + 'fills.set_collector') return route.fallback();
       sent.push(body);
       if (left-- <= 0) return route.continue();
-      await route.fetch();
+      await hostReply(route);
       await route.abort('failed');
     });
   };

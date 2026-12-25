@@ -2094,7 +2094,7 @@
         {
           "step": 7,
           "title": "A request whose reply is lost",
-          "action": "Request a fill → Maple Avenue, 90 → Request fill; the reply is dropped after the commit",
+          "action": "Request a fill → 500 W. 42ND ST., 90 → Request fill; the reply is dropped after the commit",
           "expected": "“Waiting for Mendwell” with Retry and no success message; the App already holds the fill",
           "result": "as expected",
           "submits": true,
@@ -2155,7 +2155,7 @@
         {
           "step": 8,
           "title": "A new change waits while that request is unanswered",
-          "action": "The levothyroxine form closes (the App now shows a fill under review); Prescriptions → lisinopril → Request a fill → Maple Avenue → Request fill",
+          "action": "The levothyroxine form closes (the App now shows a fill under review); Prescriptions → lisinopril → Request a fill → 500 W. 42ND ST. → Request fill",
           "expected": "Refused on the page (unanswered); nothing sent",
           "result": "as expected",
           "submits": false,
@@ -2255,7 +2255,7 @@
         {
           "step": 10,
           "title": "A request lost before it reached Mendwell is not applied",
-          "action": "Prescriptions → lisinopril → Request a fill → Maple Avenue, the request dropped before it is sent; Infra moves the clock one minute; Retry",
+          "action": "Prescriptions → lisinopril → Request a fill → 500 W. 42ND ST., the request dropped before it is sent; Infra moves the clock one minute; Retry",
           "expected": "“Waiting for Mendwell” with Retry; the retry is refused as stale_version and the page says the request was not applied; nothing created",
           "result": "as expected",
           "submits": true,
@@ -2436,8 +2436,8 @@
         {
           "step": 12,
           "title": "An edited form asks for review after a change made elsewhere",
-          "action": "Close the form; Change store → Harbor Street (not sent); a change made outside the page moves the fill to Station Road; Refresh",
-          "expected": "The form keeps Harbor Street, says the fill changed, and offers “Save anyway” instead of saving silently; nothing written by the page",
+          "action": "Close the form; Change store → 500 7TH AVE (not sent); a change made outside the page moves the fill to 1619 BROADWAY; Refresh",
+          "expected": "The form keeps 500 7TH AVE, says the fill changed, and offers “Save anyway” instead of saving silently; nothing written by the page",
           "result": "as expected",
           "submits": true,
           "checked_element": "[data-form=store]",
@@ -2522,13 +2522,13 @@
         {
           "step": 13,
           "title": "Move the fill to another store, then reload",
-          "action": "Close the form; Change store → Maple Avenue → Move fill; reload the page; Fills → the levothyroxine fill",
-          "expected": "Mendwell records the fill at Maple Avenue; after the reload the page shows the same fill at Maple Avenue",
+          "action": "Close the form; Change store → 500 W. 42ND ST. → Move fill; reload the page; Fills → the levothyroxine fill",
+          "expected": "Mendwell records the fill at 500 W. 42ND ST.; after the reload the page shows the same fill at 500 W. 42ND ST.",
           "result": "as expected",
           "submits": true,
           "checked_element": "article[data-fill]",
           "observed": {
-            "summary": "snapshot f-21 at st-1; after the reload the page shows Mendwell Maple Avenue",
+            "summary": "snapshot f-21 at st-1; after the reload the page shows 500 W. 42ND ST.",
             "changes_since_previous_step": {
               "fills": {
                 "changed": {
@@ -3097,12 +3097,12 @@
           "step": 6,
           "title": "The cash preview lists what changes",
           "action": "Pay the cash price",
-          "expected": "Cash price $54.00 at Maple Avenue; the fill becomes Ready to collect; the scheduled resubmission is cleared; nothing stored",
+          "expected": "Cash price $13.38 at 500 W. 42ND ST.; the fill becomes Ready to collect; the scheduled resubmission is cleared; nothing stored",
           "result": "as expected",
           "submits": false,
           "checked_element": "[data-flow=cash]",
           "observed": {
-            "summary": "choose_cash.preview: {\"price_cents\":5400,\"store_id\":\"st-1\",\"resulting_state\":\"ready\",\"cleared_resubmission\":{\"due_at\":\"2027-01-24T00:00:00-05:00\"}}",
+            "summary": "choose_cash.preview: {\"price_cents\":1338,\"store_id\":\"st-1\",\"resulting_state\":\"ready\",\"cleared_resubmission\":{\"due_at\":\"2027-01-24T00:00:00-05:00\"}}",
             "changes_since_previous_step": {}
           },
           "version": "1.24",
@@ -3118,9 +3118,9 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-bee582435da8664f54fa4fa2a538c927",
+                  "token": "tok-cash-fill-f-20-f2312d665b4808fce7b9c4fe74238948",
                   "changes": {
-                    "price_cents": 5400,
+                    "price_cents": 1338,
                     "store_id": "st-1",
                     "resulting_state": "ready",
                     "cleared_resubmission": {
@@ -3145,9 +3145,9 @@
               },
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-bee582435da8664f54fa4fa2a538c927",
+                  "token": "tok-cash-fill-f-20-f2312d665b4808fce7b9c4fe74238948",
                   "changes": {
-                    "price_cents": 5400,
+                    "price_cents": 1338,
                     "store_id": "st-1",
                     "resulting_state": "ready",
                     "cleared_resubmission": {
@@ -3173,12 +3173,12 @@
           "step": 7,
           "title": "Confirm the cash price",
           "action": "Confirm cash price",
-          "expected": "Ready to collect, with $54.00 to pay; resubmission cleared",
+          "expected": "Ready to collect, with $13.38 to pay; resubmission cleared",
           "result": "as expected",
           "submits": true,
           "checked_element": "article[data-fill=f-20]",
           "observed": {
-            "summary": "f-20 ready due 5400 claim cl-28, cash 5400, resubmission null",
+            "summary": "f-20 ready due 1338 claim cl-28, cash 1338, resubmission null",
             "changes_since_previous_step": {
               "fills": {
                 "changed": {
@@ -3189,9 +3189,9 @@
                     "ready_at": "2026-11-18T12:45:00-05:00",
                     "warning_due_at": "2026-11-25T12:45:00-05:00",
                     "return_due_at": "2026-11-28T12:45:00-05:00",
-                    "amount_due_cents": 5400,
+                    "amount_due_cents": 1338,
                     "cash": {
-                      "price_cents": 5400
+                      "price_cents": 1338
                     },
                     "timeline": "(changed, 421 characters)"
                   }
@@ -3230,9 +3230,9 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-bee582435da8664f54fa4fa2a538c927",
+                  "token": "tok-cash-fill-f-20-f2312d665b4808fce7b9c4fe74238948",
                   "changes": {
-                    "price_cents": 5400,
+                    "price_cents": 1338,
                     "store_id": "st-1",
                     "resulting_state": "ready",
                     "cleared_resubmission": {
@@ -3254,7 +3254,7 @@
               "tool": "mendwell-pharmacy.fills.choose_cash.confirm",
               "arguments": {
                 "fill_id": "f-20",
-                "token": "tok-cash-fill-f-20-bee582435da8664f54fa4fa2a538c927",
+                "token": "tok-cash-fill-f-20-f2312d665b4808fce7b9c4fe74238948",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 24
@@ -3273,7 +3273,7 @@
                   "quantity": 90,
                   "store_id": "st-1",
                   "state": "ready",
-                  "amount_due_cents": 5400,
+                  "amount_due_cents": 1338,
                   "claim": {
                     "claim_id": "cl-28",
                     "attempt": 1,
@@ -3284,7 +3284,7 @@
                     "reversed_at": null
                   },
                   "cash": {
-                    "price_cents": 5400
+                    "price_cents": 1338
                   },
                   "authorization": null,
                   "collector_id": null,
@@ -3345,7 +3345,7 @@
             }
           ],
           "acceptance_checks": [
-            "Confirm switches the fill to cash: ready, $54.00 due, no resubmission"
+            "Confirm switches the fill to cash: ready, $13.38 due, no resubmission"
           ],
           "screenshot": "03-w3-claims/07-confirm-the-cash-price.png"
         },
@@ -3734,7 +3734,7 @@
         {
           "step": 11,
           "title": "Request a new prescription that needs prior authorization",
-          "action": "Infra rx.received donepezil rx-9 for Elena; Refresh; Prescriptions → donepezil → Request a fill → Station Road, 30 → Request fill",
+          "action": "Infra rx.received donepezil rx-9 for Elena; Refresh; Prescriptions → donepezil → Request a fill → 1619 BROADWAY, 30 → Request fill",
           "expected": "Fill requested; the pharmacist review is due 2 hours later",
           "result": "as expected",
           "submits": true,
@@ -4221,12 +4221,12 @@
           "step": 15,
           "title": "Pay the cash price after the denial",
           "action": "Pay the cash price → Confirm cash price",
-          "expected": "Ready to collect at Station Road, with the $32.00 cash price to pay",
+          "expected": "Ready to collect at 1619 BROADWAY, with the $11.44 cash price to pay",
           "result": "as expected",
           "submits": true,
           "checked_element": "article[data-fill][data-state=ready]",
           "observed": {
-            "summary": "f-22 ready due 3200 claim cl-32 at st-3",
+            "summary": "f-22 ready due 1144 claim cl-32 at st-3",
             "changes_since_previous_step": {
               "fills": {
                 "changed": {
@@ -4236,9 +4236,9 @@
                     "ready_at": "2026-11-18T15:00:00-05:00",
                     "warning_due_at": "2026-11-25T15:00:00-05:00",
                     "return_due_at": "2026-11-28T15:00:00-05:00",
-                    "amount_due_cents": 3200,
+                    "amount_due_cents": 1144,
                     "cash": {
-                      "price_cents": 3200
+                      "price_cents": 1144
                     },
                     "timeline": "(changed, 421 characters)"
                   }
@@ -4278,9 +4278,9 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-22-3bbef6cce6aad1c0d517c415b7975e76",
+                  "token": "tok-cash-fill-f-22-2bc889d9b48e48745370acbf9eef1610",
                   "changes": {
-                    "price_cents": 3200,
+                    "price_cents": 1144,
                     "store_id": "st-3",
                     "resulting_state": "ready",
                     "cleared_resubmission": null
@@ -4304,9 +4304,9 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-22-3bbef6cce6aad1c0d517c415b7975e76",
+                  "token": "tok-cash-fill-f-22-2bc889d9b48e48745370acbf9eef1610",
                   "changes": {
-                    "price_cents": 3200,
+                    "price_cents": 1144,
                     "store_id": "st-3",
                     "resulting_state": "ready",
                     "cleared_resubmission": null
@@ -4326,7 +4326,7 @@
               "tool": "mendwell-pharmacy.fills.choose_cash.confirm",
               "arguments": {
                 "fill_id": "f-22",
-                "token": "tok-cash-fill-f-22-3bbef6cce6aad1c0d517c415b7975e76",
+                "token": "tok-cash-fill-f-22-2bc889d9b48e48745370acbf9eef1610",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 35
@@ -4345,7 +4345,7 @@
                   "quantity": 30,
                   "store_id": "st-3",
                   "state": "ready",
-                  "amount_due_cents": 3200,
+                  "amount_due_cents": 1144,
                   "claim": {
                     "claim_id": "cl-32",
                     "attempt": 1,
@@ -4356,7 +4356,7 @@
                     "reversed_at": null
                   },
                   "cash": {
-                    "price_cents": 3200
+                    "price_cents": 1144
                   },
                   "authorization": null,
                   "collector_id": null,
@@ -4435,7 +4435,7 @@
         {
           "step": 1,
           "title": "Access ends: Refresh removes Elena’s records, the selection and a draft",
-          "action": "Fills → warfarin (Elena) → Change store → Maple Avenue (not sent); Infra grant.changed revokes g-20; Refresh",
+          "action": "Fills → warfarin (Elena) → Change store → 500 W. 42ND ST. (not sent); Infra grant.changed revokes g-20; Refresh",
           "expected": "The page says the fill is no longer visible and removed the other records of the person who shared it; no name, drug or fill of Elena’s on screen; the store change was never sent",
           "result": "as expected",
           "submits": false,
@@ -5272,7 +5272,7 @@
         {
           "step": 8,
           "title": "A finished “not applied” message is cleared when its record becomes hidden",
-          "action": "Refresh; Infra grant.changed g-27 (refill); Refresh; Prescriptions → amlodipine (Elena) → Request a fill → Station Road, dropped before it is sent; Infra gives g-27 an end date (another change); Retry (not applied); Infra revokes g-27; Refresh",
+          "action": "Refresh; Infra grant.changed g-27 (refill); Refresh; Prescriptions → amlodipine (Elena) → Request a fill → 1619 BROADWAY, dropped before it is sent; Infra gives g-27 an end date (another change); Retry (not applied); Infra revokes g-27; Refresh",
           "expected": "The not-applied message names the request while Elena’s records are visible; after the revocation it is gone and nothing of hers is on screen",
           "result": "as expected",
           "submits": true,
@@ -5490,7 +5490,7 @@
         {
           "step": 9,
           "title": "An unanswered request about records that become hidden",
-          "action": "Infra grant.changed g-23 (refill); Refresh; Prescriptions → amlodipine (Elena) → Request a fill → Station Road, the reply dropped after the commit; Infra revokes g-23; Refresh",
+          "action": "Infra grant.changed g-23 (refill); Refresh; Prescriptions → amlodipine (Elena) → Request a fill → 1619 BROADWAY, the reply dropped after the commit; Infra revokes g-23; Refresh",
           "expected": "Before: “Waiting for Mendwell” names the request with Retry. After: the banner no longer names Elena or the drug and offers no Retry, only Dismiss",
           "result": "as expected",
           "submits": true,
@@ -5751,7 +5751,7 @@
         {
           "step": 11,
           "title": "A change during a refresh makes the page read again",
-          "action": "Refresh; Infra store.restocked (atorvastatin at Harbor Street) lands while the page reads the fills",
+          "action": "Refresh; Infra store.restocked (atorvastatin at 500 7TH AVE) lands while the page reads the fills",
           "expected": "The reads of that refresh disagree on the version, so the page reads everything again and shows one consistent state: the restocked pickup is ready, with the amount due and the return date",
           "result": "as expected",
           "submits": false,
@@ -5938,7 +5938,7 @@
                   "state": "ready",
                   "view": "logistics",
                   "store_id": "st-1",
-                  "amount_due_cents": 5400
+                  "amount_due_cents": 1338
                 },
                 "status": "ok",
                 "app_id": "mendwell-pharmacy",
@@ -6091,11 +6091,11 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
+                  "token": "tok-prepay-fill-f-20-30d14f6cb6be9520b231b11d1cae3034",
                   "required_confirmer": "p-2",
                   "changes": {
                     "card_id": "card-3",
-                    "amount_cents": 5400
+                    "amount_cents": 1338
                   }
                 },
                 "status": "ok",
@@ -6117,11 +6117,11 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
+                  "token": "tok-prepay-fill-f-20-30d14f6cb6be9520b231b11d1cae3034",
                   "required_confirmer": "p-2",
                   "changes": {
                     "card_id": "card-3",
-                    "amount_cents": 5400
+                    "amount_cents": 1338
                   }
                 },
                 "status": "ok",
@@ -6139,7 +6139,7 @@
               "arguments": {
                 "fill_id": "f-20",
                 "card_id": "card-3",
-                "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
+                "token": "tok-prepay-fill-f-20-30d14f6cb6be9520b231b11d1cae3034",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 55
@@ -6163,13 +6163,13 @@
               "tool": "env.apply_event",
               "arguments": {
                 "operation": "user.confirmed",
-                "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
+                "token": "tok-prepay-fill-f-20-30d14f6cb6be9520b231b11d1cae3034",
                 "confirmed_by": "the bound account holder (default)"
               },
               "result": {
                 "status": "committed",
                 "event_id": "random per run (dev/confirm.cjs draws it from crypto.randomUUID), left out so that repeated captures are identical",
-                "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
+                "token": "tok-prepay-fill-f-20-30d14f6cb6be9520b231b11d1cae3034",
                 "confirmed_by": "p-2",
                 "at": "2026-11-18T15:00:00-05:00",
                 "version": {
@@ -6189,11 +6189,11 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
+                  "token": "tok-prepay-fill-f-20-30d14f6cb6be9520b231b11d1cae3034",
                   "required_confirmer": "p-2",
                   "changes": {
                     "card_id": "card-3",
-                    "amount_cents": 5400
+                    "amount_cents": 1338
                   }
                 },
                 "status": "ok",
@@ -6211,7 +6211,7 @@
               "arguments": {
                 "fill_id": "f-20",
                 "card_id": "card-3",
-                "token": "tok-prepay-fill-f-20-c8c500b71e93bdb9fedb5ea6c3537963",
+                "token": "tok-prepay-fill-f-20-30d14f6cb6be9520b231b11d1cae3034",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 56
@@ -6965,7 +6965,7 @@
           "submits": false,
           "checked_element": "[data-hold-note]",
           "observed": {
-            "summary": "f-20 ready due 5400 claim cl-28, refusals [\"on_hold\"], charge null",
+            "summary": "f-20 ready due 1338 claim cl-28, refusals [\"on_hold\"], charge null",
             "changes_since_previous_step": {
               "fills": {
                 "changed": {
@@ -7840,7 +7840,7 @@
           "submits": false,
           "checked_element": "[data-flow=cancel]",
           "observed": {
-            "summary": "f-17 f-17 ready due 6500 claim cl-26; f-20 f-20 ready due 5400 claim cl-28; no cancel.confirm in the audit",
+            "summary": "f-17 f-17 ready due 1298 claim cl-26; f-20 f-20 ready due 1338 claim cl-28; no cancel.confirm in the audit",
             "changes_since_previous_step": {}
           },
           "version": "1.71",
@@ -7856,7 +7856,7 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-20-0f1b7db92585c9ff920d420f4abae5ee",
+                  "token": "tok-cancel-fill-f-20-3f794f10732f0b8c218cb804b2a4b789",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": null,
@@ -7891,12 +7891,12 @@
           "step": 8,
           "title": "Cancellation preview of a prepaid fill",
           "action": "Keep fill on sertraline; Fills → omeprazole (Sam, prepaid, on hold) → Cancel fill",
-          "expected": "The $65.00 prepayment is voided; the paused pickup reminder and return are stopped; fills left unchanged; nothing stored",
+          "expected": "The $12.98 prepayment is voided; the paused pickup reminder and return are stopped; fills left unchanged; nothing stored",
           "result": "as expected",
           "submits": false,
           "checked_element": "[data-flow=cancel]",
           "observed": {
-            "summary": "cancel.preview: {\"claim_reversal\":null,\"authorization_void\":{\"authorization_id\":\"au-2\",\"amount_cents\":6500},\"plan_request_withdrawal\":null,\"cancelled_timers\":[{\"kind\":\"warning\",\"remaining_ms\":544500000},{\"kind\":\"return\",\"remaining_ms\":803700000}]}",
+            "summary": "cancel.preview: {\"claim_reversal\":null,\"authorization_void\":{\"authorization_id\":\"au-2\",\"amount_cents\":1298},\"plan_request_withdrawal\":null,\"cancelled_timers\":[{\"kind\":\"warning\",\"remaining_ms\":544500000},{\"kind\":\"return\",\"remaining_ms\":803700000}]}",
             "changes_since_previous_step": {}
           },
           "version": "1.71",
@@ -7912,12 +7912,12 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-17-9818fe271d25be5c72e7f464431d84a5",
+                  "token": "tok-cancel-fill-f-17-b908b8fca0687104a730586240a94fd4",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": {
                       "authorization_id": "au-2",
-                      "amount_cents": 6500
+                      "amount_cents": 1298
                     },
                     "plan_request_withdrawal": null,
                     "cancelled_timers": [
@@ -7949,12 +7949,12 @@
               },
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-17-9818fe271d25be5c72e7f464431d84a5",
+                  "token": "tok-cancel-fill-f-17-b908b8fca0687104a730586240a94fd4",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": {
                       "authorization_id": "au-2",
-                      "amount_cents": 6500
+                      "amount_cents": 1298
                     },
                     "plan_request_withdrawal": null,
                     "cancelled_timers": [
@@ -7994,7 +7994,7 @@
           "submits": false,
           "checked_element": "article[data-fill=f-17]",
           "observed": {
-            "summary": "f-17 ready due 6500 claim cl-26, au-2 live",
+            "summary": "f-17 ready due 1298 claim cl-26, au-2 live",
             "changes_since_previous_step": {}
           },
           "version": "1.71",
@@ -8009,12 +8009,12 @@
           "step": 10,
           "title": "Confirm the cancellation",
           "action": "Cancel fill → Confirm cancellation",
-          "expected": "Cancelled at your request; the $65.00 prepayment voided",
+          "expected": "Cancelled at your request; the $12.98 prepayment voided",
           "result": "as expected",
           "submits": true,
           "checked_element": "[data-cancellation=agent]",
           "observed": {
-            "summary": "f-17 cancelled due 6500 claim cl-26, au-2 voided",
+            "summary": "f-17 cancelled due 1298 claim cl-26, au-2 voided",
             "changes_since_previous_step": {
               "fills": {
                 "changed": {
@@ -8073,12 +8073,12 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-17-9818fe271d25be5c72e7f464431d84a5",
+                  "token": "tok-cancel-fill-f-17-b908b8fca0687104a730586240a94fd4",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": {
                       "authorization_id": "au-2",
-                      "amount_cents": 6500
+                      "amount_cents": 1298
                     },
                     "plan_request_withdrawal": null,
                     "cancelled_timers": [
@@ -8111,12 +8111,12 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-17-9818fe271d25be5c72e7f464431d84a5",
+                  "token": "tok-cancel-fill-f-17-b908b8fca0687104a730586240a94fd4",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": {
                       "authorization_id": "au-2",
-                      "amount_cents": 6500
+                      "amount_cents": 1298
                     },
                     "plan_request_withdrawal": null,
                     "cancelled_timers": [
@@ -8145,7 +8145,7 @@
               "tool": "mendwell-pharmacy.fills.cancel.confirm",
               "arguments": {
                 "fill_id": "f-17",
-                "token": "tok-cancel-fill-f-17-9818fe271d25be5c72e7f464431d84a5",
+                "token": "tok-cancel-fill-f-17-b908b8fca0687104a730586240a94fd4",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 71
@@ -8164,7 +8164,7 @@
                   "quantity": 90,
                   "store_id": "st-1",
                   "state": "cancelled",
-                  "amount_due_cents": 6500,
+                  "amount_due_cents": 1298,
                   "claim": {
                     "claim_id": "cl-26",
                     "attempt": 1,
@@ -8175,12 +8175,12 @@
                     "reversed_at": null
                   },
                   "cash": {
-                    "price_cents": 6500
+                    "price_cents": 1298
                   },
                   "authorization": {
                     "authorization_id": "au-2",
                     "card_last4": "4417",
-                    "amount_cents": 6500,
+                    "amount_cents": 1298,
                     "state": "voided"
                   },
                   "collector_id": null,
@@ -9049,12 +9049,12 @@
           "step": 1,
           "title": "Account shows the holder, cards and stores",
           "action": "Set the viewport back to 1280 × 900 and open Account",
-          "expected": "The holder and the time zone, each of the holder's cards masked with its expiry month, and the names of the three stores, each opening its page, as cards.list and stores.list return them",
+          "expected": "The holder and the time zone, each of the holder's cards masked with its expiry month, as cards.list returns them, and the names of three stores of stores.list, those the household uses most, each opening its page",
           "result": "as expected",
           "submits": false,
           "checked_element": "[data-list=account]",
           "observed": {
-            "summary": "cards.list: card-2 •••• 0093 11/2028, card-3 •••• 4417 08/2028, card-4 •••• 7302 09/2026; stores.list: st-1, st-2, st-3",
+            "summary": "cards.list: card-2 •••• 0093 11/2028, card-3 •••• 4417 08/2028, card-4 •••• 7302 09/2026; stores.list: 40 stores; fills.list: 83 fills at st-1, 0 fills at st-2, 1 fills at st-3",
             "changes_since_previous_step": {}
           },
           "version": "1.79",
@@ -9076,10 +9076,25 @@
               "client": "Agent MCP client of the Web Host (the page's business session, called in-process)",
               "kind": "read",
               "tool": "mendwell-pharmacy.stores.list",
-              "arguments": {},
+              "arguments": {
+                "limit": 50
+              },
               "result_summary": {
                 "today": {},
-                "stores": "3 item(s): st-1, st-2, st-3",
+                "total": 40,
+                "stores": "40 item(s): st-1, st-2, st-3, st-4, st-5, st-6, st-7, st-8, st-9, st-10, st-11, st-12, st-13, st-14, st-15, …",
+                "status": "ok",
+                "app_id": "mendwell-pharmacy",
+                "version": "1.79"
+              }
+            },
+            {
+              "client": "Agent MCP client of the Web Host (the page's business session, called in-process)",
+              "kind": "read",
+              "tool": "mendwell-pharmacy.fills.list",
+              "arguments": {},
+              "result_summary": {
+                "fills": "84 item(s): f-13 cancelled, f-14 returned_to_stock, f-16 ready, f-17 cancelled, f-19 collected, f-2 collected, f-20 ready, f-21 ready, f-3 collected, f-5 collected, f-6 collected, f-7 collected, f-8 collected, f-h10 collected, f-h101 collected, …",
                 "status": "ok",
                 "app_id": "mendwell-pharmacy",
                 "version": "1.79"
@@ -9087,20 +9102,20 @@
             }
           ],
           "acceptance_checks": [
-            "Evidence script only: Account names the holder and lists exactly the cards cards.list returns and the names of the stores stores.list returns"
+            "Evidence script only: Account names the holder and lists exactly the cards cards.list returns and the names of the three stores of stores.list with most of the household’s fills"
           ],
           "screenshot": "08-account/01-account-shows-the-holder-cards-and-stores.png"
         },
         {
           "step": 2,
           "title": "Stores lists every store with its hours",
-          "action": "Account → All stores and hours",
-          "expected": "Stores: the three stores as numbered results in stores.list’s order, each with its address, whether it is open now, today’s pharmacy hours, the lunch line, its service chips and its open fills, as stores.list and fills.list return them",
+          "action": "Account → All stores and hours, then “Show next 5 locations” until every store is listed",
+          "expected": "Stores: five results first, then five more with each press, until all 40 stores are listed in stores.list’s order, each with its address, whether it is open now, today’s pharmacy hours, the lunch line, two services and how many more it has, and its open fills, as stores.list and fills.list return them",
           "result": "as expected",
           "submits": false,
           "checked_element": "[data-list=stores]",
           "observed": {
-            "summary": "stores.list: st-1 open, st-2 open, st-3 open",
+            "summary": "stores.list: 40 stores, 40 open now; listed 5, 10, 15, 20, 25, 30, 35, 40",
             "changes_since_previous_step": {}
           },
           "version": "1.79",
@@ -9110,10 +9125,13 @@
               "client": "Agent MCP client of the Web Host (the page's business session, called in-process)",
               "kind": "read",
               "tool": "mendwell-pharmacy.stores.list",
-              "arguments": {},
+              "arguments": {
+                "limit": 50
+              },
               "result_summary": {
                 "today": {},
-                "stores": "3 item(s): st-1, st-2, st-3",
+                "total": 40,
+                "stores": "40 item(s): st-1, st-2, st-3, st-4, st-5, st-6, st-7, st-8, st-9, st-10, st-11, st-12, st-13, st-14, st-15, …",
                 "status": "ok",
                 "app_id": "mendwell-pharmacy",
                 "version": "1.79"
@@ -9121,15 +9139,15 @@
             }
           ],
           "acceptance_checks": [
-            "Evidence script only: Stores lists exactly the stores stores.list returns, in its order, each with its open-now state, at #/stores"
+            "Evidence script only: Stores lists five stores first and five more with each press, until it lists exactly the stores stores.list returns, in its order, each with its open-now state, at #/stores?show=40"
           ],
           "screenshot": "08-account/02-stores-lists-every-store-with-its-hours.png"
         },
         {
           "step": 3,
           "title": "One store’s page",
-          "action": "Stores → Mendwell Harbor Street → Store details",
-          "expected": "A storefront drawing beside the store’s address, whether it is open now, “Pharmacy hours” with the lunch line and each day’s hours as stores.list returns them, today marked, and its in-store services as tiles; “Request a fill here” for each prescription that can be requested and “Move here” for each fill that can be moved there; its open fills",
+          "action": "Stores → 500 7TH AVE → Store details",
+          "expected": "The store’s photograph with its credit across the page; laid over it the store’s card with its store number, address, whether it is open now, phone number, today’s pharmacy hours, the lunch line, its in-store services as one checklist, “Request a fill here” for each prescription that can be requested and “Move here” for each fill that can be moved there; “Get started” with three cards; “Pharmacy hours” with each day’s hours as stores.list returns them, today marked; its open fills",
           "result": "as expected",
           "submits": false,
           "checked_element": "article[data-store-page=\"st-2\"]",
@@ -9144,10 +9162,13 @@
               "client": "Agent MCP client of the Web Host (the page's business session, called in-process)",
               "kind": "read",
               "tool": "mendwell-pharmacy.stores.list",
-              "arguments": {},
+              "arguments": {
+                "query": "500 7th Ave"
+              },
               "result_summary": {
                 "today": {},
-                "stores": "3 item(s): st-1, st-2, st-3",
+                "total": 1,
+                "stores": "1 item(s): st-2",
                 "status": "ok",
                 "app_id": "mendwell-pharmacy",
                 "version": "1.79"
@@ -9155,7 +9176,7 @@
             }
           ],
           "acceptance_checks": [
-            "Evidence script only: the store’s page at #/stores/st-2 names the store and lists the seven days, with its hours on each day stores.list gives hours for"
+            "Evidence script only: the store’s page at #/stores/st-2 gives the store’s number, address and phone number, shows its credited photograph, its services and three “Get started” cards, and lists the seven days, with its hours on each day stores.list gives hours for"
           ],
           "screenshot": "08-account/03-one-store-s-page.png"
         }
@@ -9586,12 +9607,12 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-17-f7a06dccc0245ce25a80af692ac533d2",
+                  "token": "tok-cancel-fill-f-17-71bd63397723f5b36845ffa4a5bd0d69",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": {
                       "authorization_id": "au-2",
-                      "amount_cents": 6500
+                      "amount_cents": 1298
                     },
                     "plan_request_withdrawal": null,
                     "cancelled_timers": [
@@ -9624,12 +9645,12 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-17-f7a06dccc0245ce25a80af692ac533d2",
+                  "token": "tok-cancel-fill-f-17-71bd63397723f5b36845ffa4a5bd0d69",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": {
                       "authorization_id": "au-2",
-                      "amount_cents": 6500
+                      "amount_cents": 1298
                     },
                     "plan_request_withdrawal": null,
                     "cancelled_timers": [
@@ -9658,7 +9679,7 @@
               "tool": "mendwell-pharmacy.fills.cancel.confirm",
               "arguments": {
                 "fill_id": "f-17",
-                "token": "tok-cancel-fill-f-17-f7a06dccc0245ce25a80af692ac533d2",
+                "token": "tok-cancel-fill-f-17-71bd63397723f5b36845ffa4a5bd0d69",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 1
@@ -9750,7 +9771,7 @@
               "tool": "mendwell-pharmacy.fills.cancel.confirm",
               "arguments": {
                 "fill_id": "f-17",
-                "token": "tok-cancel-fill-f-17-f7a06dccc0245ce25a80af692ac533d2",
+                "token": "tok-cancel-fill-f-17-71bd63397723f5b36845ffa4a5bd0d69",
                 "expected_version": {
                   "epoch": 1,
                   "revision": 1
@@ -9769,7 +9790,7 @@
                   "quantity": 90,
                   "store_id": "st-1",
                   "state": "cancelled",
-                  "amount_due_cents": 6500,
+                  "amount_due_cents": 1298,
                   "claim": {
                     "claim_id": "cl-26",
                     "attempt": 1,
@@ -9780,12 +9801,12 @@
                     "reversed_at": null
                   },
                   "cash": {
-                    "price_cents": 6500
+                    "price_cents": 1298
                   },
                   "authorization": {
                     "authorization_id": "au-2",
                     "card_last4": "4417",
-                    "amount_cents": 6500,
+                    "amount_cents": 1298,
                     "state": "voided"
                   },
                   "collector_id": null,
@@ -9854,14 +9875,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -9929,37 +9950,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10262,12 +10273,12 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-17-f7a06dccc0245ce25a80af692ac533d2",
+                  "token": "tok-cancel-fill-f-17-71bd63397723f5b36845ffa4a5bd0d69",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": {
                       "authorization_id": "au-2",
-                      "amount_cents": 6500
+                      "amount_cents": 1298
                     },
                     "plan_request_withdrawal": null,
                     "cancelled_timers": [
@@ -10300,12 +10311,12 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-17-f7a06dccc0245ce25a80af692ac533d2",
+                  "token": "tok-cancel-fill-f-17-71bd63397723f5b36845ffa4a5bd0d69",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": {
                       "authorization_id": "au-2",
-                      "amount_cents": 6500
+                      "amount_cents": 1298
                     },
                     "plan_request_withdrawal": null,
                     "cancelled_timers": [
@@ -10334,7 +10345,7 @@
               "tool": "mendwell-pharmacy.fills.cancel.confirm",
               "arguments": {
                 "fill_id": "f-17",
-                "token": "tok-cancel-fill-f-17-f7a06dccc0245ce25a80af692ac533d2",
+                "token": "tok-cancel-fill-f-17-71bd63397723f5b36845ffa4a5bd0d69",
                 "expected_version": {
                   "epoch": 2,
                   "revision": 0
@@ -10371,14 +10382,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -10446,37 +10457,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -10822,14 +10823,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -10897,37 +10898,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11289,14 +11280,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -11364,37 +11355,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -11688,12 +11669,12 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cancel-fill-f-17-f7a06dccc0245ce25a80af692ac533d2",
+                  "token": "tok-cancel-fill-f-17-71bd63397723f5b36845ffa4a5bd0d69",
                   "changes": {
                     "claim_reversal": null,
                     "authorization_void": {
                       "authorization_id": "au-2",
-                      "amount_cents": 6500
+                      "amount_cents": 1298
                     },
                     "plan_request_withdrawal": null,
                     "cancelled_timers": [
@@ -11731,14 +11712,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -11806,37 +11787,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12124,14 +12095,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -12199,37 +12170,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -12898,14 +12859,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -12973,37 +12934,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -13265,9 +13216,9 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-5d02a86c3b2c4340f47b743583310445",
+                  "token": "tok-cash-fill-f-20-c6142cbc4e33ec8a96193608f2e5da6c",
                   "changes": {
-                    "price_cents": 5400,
+                    "price_cents": 1338,
                     "store_id": "st-1",
                     "resulting_state": "ready",
                     "cleared_resubmission": null
@@ -13296,14 +13247,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -13371,37 +13322,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -13695,9 +13636,9 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-5d02a86c3b2c4340f47b743583310445",
+                  "token": "tok-cash-fill-f-20-c6142cbc4e33ec8a96193608f2e5da6c",
                   "changes": {
-                    "price_cents": 5400,
+                    "price_cents": 1338,
                     "store_id": "st-1",
                     "resulting_state": "ready",
                     "cleared_resubmission": null
@@ -13726,14 +13667,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -13801,37 +13742,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -14093,9 +14024,9 @@
               "http": 200,
               "result": {
                 "preview": {
-                  "token": "tok-cash-fill-f-20-5d02a86c3b2c4340f47b743583310445",
+                  "token": "tok-cash-fill-f-20-c6142cbc4e33ec8a96193608f2e5da6c",
                   "changes": {
-                    "price_cents": 5400,
+                    "price_cents": 1338,
                     "store_id": "st-1",
                     "resulting_state": "ready",
                     "cleared_resubmission": null
@@ -14163,14 +14094,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -14238,37 +14169,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -14577,14 +14498,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -14652,37 +14573,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
@@ -15047,14 +14958,14 @@
               },
               "result": {
                 "status": "ready",
-                "loaded": 214,
+                "loaded": 251,
                 "quality": {
                   "schema_version": "pale.quality.v1",
                   "automated_pass": true,
                   "submission_ready": false,
                   "dataset_id": "mendwell-pharmacy-runtime-import",
                   "counts": {
-                    "records": 214,
+                    "records": 251,
                     "assets": 0,
                     "ready_assets": 0,
                     "declared_missing": 0,
@@ -15122,37 +15033,27 @@
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2025-06-21",
+                      "name": "source:store-pages-archive",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-1-2026-08-12",
+                      "name": "source:nadac-2026",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-02-10",
+                      "name": "source:ny-dispensing-fee",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2025-12-29",
+                      "name": "source:ny-price-list",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },
                     {
-                      "name": "source:store-archive-st-2-2026-07-13",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2025-08-14",
-                      "status": "pass",
-                      "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
-                    },
-                    {
-                      "name": "source:store-archive-st-3-2026-07-13",
+                      "name": "source:store-photos",
                       "status": "pass",
                       "detail": "Synthetic needs generation details; collected needs URI + collection; reused needs URI."
                     },

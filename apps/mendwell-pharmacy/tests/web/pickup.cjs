@@ -2,6 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { isDeepStrictEqual } = require('node:util');
+const { hostReply } = require('./harness.cjs');
+const { shortName } = require('./names.cjs');
 
 const appDir = path.resolve(__dirname, '../..');
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
@@ -272,7 +274,7 @@ async function pickup(t) {
   await page.route('**/api/call', async route => {
     const name = route.request().postDataJSON().name;
     if (name !== P + 'fills.list' && name !== P + 'fills.get') return route.fallback();
-    const response = await route.fetch(), body = await response.json();
+    const response = await hostReply(route), body = await response.json();
     const mark = f => f && f.fill_id === 'f-3' ? { ...f, hold: { note: 'Checking an interaction', placed_at: '2026-03-09T12:00:00-04:00' } } : f;
     await route.fulfill({ response, json: body.fills ? { ...body, fills: body.fills.map(mark) } : body.fill ? { ...body, fill: mark(body.fill) } : body });
   });
@@ -293,7 +295,7 @@ async function pickup(t) {
   await build('three', { drop: /\.stores\.list$/ });
   await nav('home');
   const noStores = await page.evaluate(() => ({ note: document.querySelector('[data-list=home] [data-store-unavailable]')?.textContent.trim(), text: document.querySelector('[data-list=home]')?.textContent || '', card: !!document.querySelector('[data-list=home] [data-store-card="st-1"]') }));
-  if (noStores.note !== NO_STORES || !noStores.card || /\bst-\d/.test(noStores.text) || /Maple Avenue/.test(noStores.text)) restricted.push('without stores.list Home says “' + noStores.note + '”');
+  if (noStores.note !== NO_STORES || !noStores.card || /\bst-\d/.test(noStores.text) || /500 W\. 42ND ST/.test(noStores.text)) restricted.push('without stores.list Home says “' + noStores.note + '”');
   await build('three', { drop: /\.rx\./ });
   await nav('home');
   const noRx = await page.evaluate(() => ({ note: document.querySelector('[data-list=home] [data-refill-unavailable]')?.textContent.trim(), drawings: document.querySelectorAll('[data-drawing]').length, button: document.querySelectorAll('[data-action=home-refill]').length }));
@@ -371,7 +373,7 @@ async function pickup(t) {
   check('pickup-only-no-person: a pickup-only fill is linked with nobody on Home, in Fills, its page, search, the person menu, its prepayment preview and the Retry texts' + (nobody.length ? ' (' + nobody.length + ' problems: ' + nobody.slice(0, 4).join('; ') + ')' : ''), nobody.length === 0);
 
   const late = [];
-  const ELENA = /Elena|Ortiz|atorvastatin|warfarin|\bf-1[58]\b|Harbor Street/;
+  const ELENA = /Elena|Ortiz|[Aa]torvastatin|[Ww]arfarin|\bf-1[58]\b|500 7TH AVE/;
   const watch = () => page.evaluate(source => {
     window.shownLate = [];
     window.lateWatch?.disconnect();
@@ -385,7 +387,7 @@ async function pickup(t) {
       await nav(id);
       const html = await page.evaluate(() => { const c = document.querySelector('#app').cloneNode(true); c.querySelector('[data-site-foot]')?.remove(); return c.innerHTML; });
       const m = html.match(ELENA);
-      if (m && !(id === 'account' && m[0] === 'Harbor Street')) late.push(label + ', ' + id + ': “' + m[0] + '” is there');
+      if (m && !(id === 'account' && m[0] === '500 7TH AVE')) late.push(label + ', ' + id + ': “' + m[0] + '” is there');
     }
     const counted = await menu();
     if (counted !== menuText((await truth()).fills)) late.push(label + ': the menu says “' + counted + '”');
@@ -429,11 +431,11 @@ async function pickup(t) {
   await t.refresh();
   await everywhere('access that ended');
   const leaveOut = name => page.route('**/api/tools', async route => {
-    const response = await route.fetch(), body = await response.json();
+    const response = await hostReply(route), body = await response.json();
     await route.fulfill({ response, json: { ...body, tools: body.tools.filter(x => x.name !== P + name) } });
   });
   const deny = name => page.route('**/api/call', route => route.request().postDataJSON().name === P + name ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'permission_denied', message: 'This operation is not allowed for the current identity or task.' }) }) : route.fallback());
-  const STORES = /Maple Avenue|Harbor Street|Station Road/;
+  const STORES = /500 W\. 42ND ST|500 7TH AVE|1619 BROADWAY/;
   for (const [tool, how] of [['rx.list', leaveOut], ['stores.list', leaveOut], ['fills.list', leaveOut], ['fills.list', deny], ['stores.list', deny]]) {
     const name = tool + (how === deny ? ' refused by Mendwell' : ' left out of the tool list');
     await build('four');
@@ -606,7 +608,7 @@ async function pickup(t) {
       const l = labels[s.drug];
       if (!l || !l.drawing) { drawn.push(label + ': a drawing for ' + s.drug + ', which has none in the label data'); continue; }
       if (s.below !== 'Illustration only') drawn.push(label + ': below the drawing of ' + s.drug + ' is “' + s.below + '”');
-      const word = l.name.split(' ')[0];
+      const word = shortName(l);
       if (s.note !== single(l) && !((s.note.includes(MANY) || s.note.includes(ONE)) && s.note.includes(word + ' version ' + l.version))) drawn.push(label + ': the drawing of ' + s.drug + ' is described by “' + s.note.slice(0, 100) + '”');
       const want = (l.drawing.parts ? PATHS.parts : PATHS[l.drawing.shape] || []).map((d, i) => [d, FILL[l.drawing.colors[i]]]);
       if (!isDeepStrictEqual(s.paths, want)) drawn.push(label + ': the drawing of ' + s.drug + ' is ' + JSON.stringify(s.paths) + ', not ' + l.drawing.shape + ' ' + l.drawing.colors.join(' and '));

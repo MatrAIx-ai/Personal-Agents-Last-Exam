@@ -8,11 +8,14 @@ const { relation, fillAccess } = require('../src/authority.cjs');
 const { money } = require('../src/util.cjs');
 const lib = require('./lib.cjs');
 const notes = require('./notes.cjs');
-const { STAY, HARBOR, SEED } = require('./generate.cjs');
+const { STAY, AT_ST_2, SEED } = require('./generate.cjs');
 const { asOf, TERMINAL } = require('./as-of.cjs');
 const { ZONE, FIRST, LAST, START, END, REFERENCE, FILES } = lib;
 
 const OUT = { json: 'dataset/COVERAGE.json', md: 'dataset/COVERAGE.md' };
+const PAGES_FILE = 'dataset/store-pages.json', PRICES_FILE = 'dataset/cash-prices.json';
+const STORE_PAGES = lib.read(PAGES_FILE), CASH_PRICES = lib.read(PRICES_FILE);
+const PHOTOS = lib.read('gui/photos/PHOTOS.json').photos, shows = match => PHOTOS.filter(p => p.match === match).length, FAR = Math.max(...PHOTOS.filter(p => p.match === 'area').map(p => Number(/about ([\d.]+) km from this store\.$/.exec(p.alt)?.[1] || 0)));
 const METHOD = ['dataset/lib.cjs', 'dataset/notes.cjs', 'dataset/generate.cjs', 'dataset/as-of.cjs', 'dataset/coverage.cjs'];
 const INSTANTS = ['2026-01-01', REFERENCE, '2026-12-15', END];
 const timerInstant = files => {
@@ -24,39 +27,16 @@ const instantsOf = files => [timerInstant(files), ...INSTANTS.map(lib.instant)].
 const GAP_DAYS = 7;
 const KINDS = [...lib.KINDS.map(k => ({ ...k, source: FILES.full })), { kind: 'replay_step', source: FILES.replay, list: 'steps', id: 'steps[].id', date_field: 'at' }];
 const ROLES = {
-  [FILES.base]: 'Seed at the window start ' + START + ': the household, prescribers, drugs with their 24 facts paraphrased from the cited DailyMed labels, plans, cash prices, stores (pharmacy hours and services observed on public store pages, stock before the restocks) and cards; no records.',
+  [FILES.base]: 'Seed at the window start ' + START + ': the household, prescribers, drugs with their 24 facts paraphrased from the cited DailyMed labels, plans, stores (pharmacy hours and services read on public store pages, stock before the restocks), cash prices calculated from public price data, and cards; no records.',
   [FILES.replay]: 'Every committed step in time order: the household members\' tool calls and Infra events, each with its time.',
   [FILES.full]: 'Seed at ' + END + ', the state after every step with the timers due before that instant committed: all records of the window, with the same catalog and label facts.',
+  [PAGES_FILE]: 'Every store page read: archive address, capture time, SHA-256, for the pages of the stores in the dataset the hours and services read from it, and each of these stores\' number, address and phone number.',
+  [PRICES_FILE]: 'The cash prices: unit price, code, units and fee of each.',
 };
 const plural = kind => kind + 's';
 const PEOPLE = { 'p-1': 'Sam', 'p-2': 'Alex', 'p-3': 'Mia', 'p-4': 'Elena' };
-const OBSERVED = '2026-12-08', PAGE_DATES = { from: '2026-12-08', to: '2026-12-14' };
-const RENAMED = [['MinuteClinic', 'Walk-in clinic'], ['Beauty IRL', 'Beauty'], ['OTC Health Solutions', 'Over-the-counter benefits']];
-const STORE_PAGES = {
-  'st-1': { sha256: '4260f21e24041d7018d0a8524b4b1cf135048b9dad00d5f0487878cd69d95979', listed: 13, repeated: ['COVID-19 vaccine'], dropped: [], renamed: ['OTC Health Solutions', 'Beauty IRL'] },
-  'st-2': { sha256: '5a7c1e578443003735833003f0cfc6fd9aaea7d83e603ab12e6ce655853fae7c', listed: 11, repeated: ['COVID-19 vaccine'], dropped: [], renamed: ['OTC Health Solutions'] },
-  'st-3': { sha256: '4f3ca35616e7fc807bda2c3a434d2ac1aeaf91d4368c757b3e1d9aa62c0524f0', listed: 15, repeated: ['COVID-19 vaccine', 'COVID-19 testing'], dropped: ['Store open 24 hours'], renamed: ['MinuteClinic', 'OTC Health Solutions', 'Beauty IRL'] },
-};
-const LUNCH = '1:30 PM to 2:00 PM every day';
-const WEEK = { 'st-1': 'Mon–Fri 8:00 AM to 8:00 PM, Sat 9:00 AM to 6:00 PM, Sun 11:00 AM to 5:00 PM', 'st-2': 'Mon–Fri 8:00 AM to 8:00 PM, Sat–Sun 9:00 AM to 6:00 PM', 'st-3': 'Mon–Fri 9:00 AM to 7:00 PM, Sat 10:00 AM to 6:00 PM, Sun 11:00 AM to 5:00 PM' };
-const LISTS = {
-  'st-1': ['COVID-19 vaccine', 'Flu shots', 'COVID-19 testing', 'In-store pickup', 'Immunizations', 'Photo', 'Pharmacy', 'Rx delivery', 'Accepts SNAP', 'Over-the-counter benefits', 'Beauty', 'ATM inside'],
-  'st-2': ['COVID-19 vaccine', 'Flu shots', 'COVID-19 testing', 'In-store pickup', 'Immunizations', 'Photo', 'Pharmacy', 'Rx delivery', 'Accepts SNAP', 'Over-the-counter benefits'],
-  'st-2-2025': ['COVID-19 vaccine', 'Flu shots', 'In-store pickup', 'Photo', 'Pharmacy', 'Over-the-counter benefits'],
-  'st-2-2025-12': ['COVID-19 vaccine', 'Flu shots', 'COVID-19 testing', 'In-store pickup', 'Photo', 'Pharmacy', 'Rx delivery', 'Over-the-counter benefits'],
-  'st-3': ['COVID-19 vaccine', 'Flu shots', 'COVID-19 testing', 'In-store pickup', 'Walk-in clinic', 'Immunizations', 'Photo', 'Pharmacy', 'Rx delivery', 'Accepts SNAP', 'Over-the-counter benefits', 'Beauty'],
-  'st-3-2025': ['COVID-19 vaccine', 'Flu shots', 'COVID-19 testing', 'In-store pickup', 'Walk-in clinic', 'Immunizations', 'Photo', 'Pharmacy', 'Rx delivery', 'Over-the-counter benefits', 'Beauty'],
-};
-const ARCHIVE = { base: 'https://web.archive.org/web/', retrieved_on: '2026-12-09', index_queried_on: '2026-12-10', captures_in_window: 7 };
-const SNAPSHOTS = [
-  { store_id: 'st-1', captured: '20250621131633', at: '2025-06-21T09:16:33-04:00', page_dates: { from: '2025-06-21', to: '2025-06-27' }, sha256: '93421240dcfd02a5d2b6a375c1983d3e14a2caa4c9c673f70e32954bf7af18f6', hours: WEEK['st-1'], lunch: LUNCH, listed: 13, services: LISTS['st-1'] },
-  { store_id: 'st-1', captured: '20260812202527', at: '2026-08-12T16:25:27-04:00', page_dates: { from: '2026-08-12', to: '2026-08-18' }, sha256: 'b68e2d46a72236f73af9f7bd131f4efc177b55141860e4f29e5ce788be188945', hours: WEEK['st-1'], lunch: LUNCH, listed: 13, services: LISTS['st-1'] },
-  { store_id: 'st-2', captured: '20250210124457', at: '2025-02-10T07:44:57-05:00', page_dates: { from: '2025-02-10', to: '2025-02-16' }, sha256: 'e6ed76bbc0917f486ae6dce9bf3afc117e0c2d7921fccf4509c7d2e62b1731c9', hours: WEEK['st-2'], lunch: LUNCH, listed: 7, services: LISTS['st-2-2025'] },
-  { store_id: 'st-2', captured: '20251229175352', at: '2025-12-29T12:53:52-05:00', page_dates: { from: '2025-12-29', to: '2026-01-04' }, sha256: '3a35ea3fd0c8b7df6187160fcf7d7f32b64cc884a5baf7721d4c3798de63e04f', hours: WEEK['st-2'], lunch: LUNCH, dated: [{ date: '2025-12-31', day: 'Wednesday', hours: '10:00 AM to 2:00 PM' }, { date: '2026-01-01', day: 'Thursday', hours: '9:00 AM to 6:00 PM', note: 'New Year\'s Day, "Hours may be updated for New Year\'s Day"' }], listed: 9, services: LISTS['st-2-2025-12'] },
-  { store_id: 'st-2', captured: '20260713122048', at: '2026-07-13T08:20:48-04:00', page_dates: { from: '2026-07-13', to: '2026-07-19' }, sha256: '563333aa38b5496242c05733c73387039c229bafefd755a790e2bda12f047826', hours: WEEK['st-2'], lunch: LUNCH, listed: 11, services: LISTS['st-2'] },
-  { store_id: 'st-3', captured: '20250814203140', at: '2025-08-14T16:31:40-04:00', page_dates: { from: '2025-08-14', to: '2025-08-20' }, sha256: '4930a6a7cd7d418966a29c98f66fb1e9a6a3efbcc84d2c4cbd6163a0e08f9313', hours: WEEK['st-3'], lunch: LUNCH, listed: 14, services: LISTS['st-3-2025'] },
-  { store_id: 'st-3', captured: '20260713121639', at: '2026-07-13T08:16:39-04:00', page_dates: { from: '2026-07-13', to: '2026-07-19' }, sha256: '693ae284f37be3953d1046eae451c66163ff8009b9fdfa9937ce11b2933cb123', hours: WEEK['st-3'], lunch: LUNCH, listed: 15, services: LISTS['st-3'] },
-];
+const SAVED = '2026-12-08', FETCHED = '2026-12-24', LIST_DRUGS = 150;
+const ON_THE_LIST = ['albuterol inhaler 8.5 g', 'levothyroxine 50 mcg, 30', 'metformin 500 mg, 60', 'sertraline 50 mg, 30', 'warfarin 5 mg, 30'];
 const LABEL_PAGES_READ = '2026-12-01';
 const LABEL_VERSIONS = {
   'd-atorvastatin-40': [14, '2026-11-09'], 'd-donepezil-5': [16, '2026-02-11'], 'd-warfarin-5': [15, '2026-10-26'], 'd-lisinopril-10': [27, '2026-07-24'],
@@ -80,37 +60,37 @@ const LABEL_HISTORY = {
   'd-montelukast-4': { history: '07e76e1d3156e63a9e82f0193ac9e134a5f00c6316558a167dd7c57e90d543c9', earlier: [[21, '2024-04-03', 792115, '1ef300cd6e40cd0b5220c640fe52707d86869c360967f4664624615ec96d6a41']] },
 };
 const PROPOSAL = 'https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/c7ddf519b029cebe1c93c5bed50edb889cf34deb/proposals/environment/mendwell-pharmacy.md';
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 const twelve = t => { const [h, m] = t.split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
+const spansOf = text => text === 'closed' ? [] : text.split(' ').map(x => x.split('-'));
+const inWords = text => { const h = spansOf(text); return !h.length ? 'closed' : h[0][0] === '00:00' && h[h.length - 1][1] === '00:00' ? 'open 24 hours' : twelve(h[0][0]) + ' to ' + twelve(h[h.length - 1][1]); };
+const breakIn = text => spansOf(text).slice(1).map((x, i) => twelve(spansOf(text)[i][1]) + ' to ' + twelve(x[0])).join(' and ');
+const weekOf = store => Object.fromEntries(WEEKDAYS.map(d => [d, store.hours.filter(h => h.day === d).sort((a, b) => a.open < b.open ? -1 : 1).map(h => h.open + '-' + h.close).join(' ') || 'closed']));
+const runsOf = (days, textOf) => days.reduce((rows, d) => { const text = textOf(d), last = rows[rows.length - 1]; if (last && last.text === text && WEEKDAYS.indexOf(d) === WEEKDAYS.indexOf(last.to) + 1) last.to = d; else rows.push({ from: d, to: d, text }); return rows; }, []).map(r => DAY_NAMES[r.from] + (r.to !== r.from ? '–' + DAY_NAMES[r.to] : '') + ' ' + r.text).join(', ');
 function weekly(store) {
-  const spans = d => store.hours.filter(h => h.day === d).sort((a, b) => a.open < b.open ? -1 : 1);
-  const gaps = d => { const h = spans(d); return h.slice(1).map((x, i) => twelve(h[i].close) + ' to ' + twelve(x.open)); };
-  const open = [1, 2, 3, 4, 5, 6, 0].filter(d => spans(d).length), rows = [];
-  for (const d of [1, 2, 3, 4, 5, 6, 0]) {
-    const h = spans(d), text = h.length ? twelve(h[0].open) + ' to ' + twelve(h[h.length - 1].close) : 'closed', last = rows[rows.length - 1];
-    if (last && last.text === text) last.to = d; else rows.push({ from: d, to: d, text });
-  }
-  const lunch = open.every(d => gaps(d).join() === gaps(open[0]).join()) ? gaps(open[0]) : null;
-  return { hours: rows.map(r => DAY_NAMES[r.from] + (r.to !== r.from ? '–' + DAY_NAMES[r.to] : '') + ' ' + r.text).join(', '), lunch: lunch && lunch.length ? lunch.join(' and ') + ' every day' : 'none' };
+  const week = weekOf(store), open = WEEKDAYS.filter(d => week[d] !== 'closed'), breaks = [...new Set(open.map(d => breakIn(week[d])).filter(Boolean))], without = open.filter(d => !breakIn(week[d]));
+  return { hours: runsOf(WEEKDAYS, d => inWords(week[d])), lunch: !breaks.length ? 'none' : breaks.length > 1 ? runsOf(open, d => breakIn(week[d]) || 'none') : breaks[0] + ' every day' + (without.length ? ' except ' + without.map(d => DAY_NAMES[d]).join(', ') : '') };
 }
 const sameList = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 function observations(full) {
-  const sources = require('../contribution/dataset.json').sources;
+  const sources = new Map(require('../contribution/dataset.json').sources.map(x => [x.source_id, x])), archived = sources.get(STORE_PAGES.collection.source_id);
+  if (!archived || archived.kind !== 'collected' || !archived.description.includes(PAGES_FILE)) throw Error('No source ' + STORE_PAGES.collection.source_id + ' that names ' + PAGES_FILE + '.');
   return full.stores.map(s => {
-    const w = weekly(s), page = sources.find(x => x.source_id === 'store-page-' + s.store_id);
-    if (!page || !STORE_PAGES[s.store_id]) throw Error('No store page source for ' + s.store_id + '.');
-    const archived = SNAPSHOTS.filter(x => x.store_id === s.store_id).map(x => {
-      const source_id = 'store-archive-' + s.store_id + '-' + x.at.slice(0, 10), source = sources.find(y => y.source_id === source_id);
-      if (!source || source.kind !== 'collected' || source.uri !== ARCHIVE.base + x.captured + '/' + page.uri || !source.description.includes(x.sha256) || !source.collection.collected_at.startsWith(ARCHIVE.retrieved_on)) throw Error('No archived page source ' + source_id + ' for ' + s.store_id + '.');
-      for (const d of x.dated || []) {
-        const busy = [...full.fills, ...full.notices].filter(r => r.store_id === s.store_id && JSON.stringify(r).includes('"' + d.date + 'T'));
-        if (busy.length) throw Error('A record at ' + s.store_id + ' falls on ' + d.date + ', a day with date-specific hours on ' + source_id + '.');
-      }
-      return { source_id, uri: source.uri, archived: true, captured: x.captured, at: x.at, page_dates: x.page_dates, retrieved_on: ARCHIVE.retrieved_on, sha256: x.sha256, hours: x.hours, lunch: x.lunch, dated: x.dated || [], listed: x.listed, services: x.services };
-    });
-    const december = { source_id: page.source_id, uri: page.uri, archived: false, captured: null, at: page.collection.collected_at, page_dates: PAGE_DATES, retrieved_on: OBSERVED, sha256: STORE_PAGES[s.store_id].sha256, hours: WEEK[s.store_id], lunch: LUNCH, dated: [], listed: STORE_PAGES[s.store_id].listed, services: LISTS[s.store_id] };
-    const list = [...archived, december].sort((a, b) => ms(a.at) - ms(b.at)).map(o => ({ ...o, month: o.at.slice(0, 7), hours_same: o.hours === w.hours && o.lunch === w.lunch, services_same: sameList(o.services, s.services), services_missing: s.services.filter(v => !o.services.includes(v)), services_extra: o.services.filter(v => !s.services.includes(v)) }));
-    return { store_id: s.store_id, name: s.name, observations: list };
+    const week = weekOf(s), pages = STORE_PAGES.pages.filter(p => p.store_id === s.store_id && !p.not_used).sort((a, b) => a.date_shown < b.date_shown ? -1 : 1);
+    if (!pages.length) throw Error('No store page for ' + s.store_id + '.');
+    const told = STORE_PAGES.stores.find(x => x.store_id === s.store_id);
+    if (!told || !STORE_PAGES.pages.some(p => p.page === told.page && p.store_id === s.store_id) || ['store_number', 'name', 'address', 'phone'].some(k => told[k] !== s[k])) throw Error('The store number, address and phone number of ' + s.store_id + ' are not those of ' + PAGES_FILE + '.');
+    return {
+      store_id: s.store_id, name: s.name, chosen_for: STORE_PAGES.chosen_for[s.store_id],
+      observations: pages.map(p => {
+        const own = p.source_id && sources.get(p.source_id);
+        if (p.source_id && !(own && own.kind === 'collected' && own.uri === p.url && own.description.includes(p.sha256) && own.collection.collected_at === p.captured_at)) throw Error('No source ' + p.source_id + ' for the page ' + p.page + ' of ' + s.store_id + '.');
+        const dated = Object.entries(p.dated_hours || {}).map(([date, hours]) => ({ date, hours }));
+        for (const d of dated) if ([...full.fills, ...full.notices].some(r => r.store_id === s.store_id && JSON.stringify(r).includes('"' + d.date + 'T'))) throw Error('A record at ' + s.store_id + ' falls on ' + d.date + ', a day with date-specific hours on the page ' + p.page + '.');
+        const other = Object.fromEntries(WEEKDAYS.filter(d => p.hours[d] !== undefined && p.hours[d] !== week[d]).map(d => [d, p.hours[d]]));
+        return { page: p.page, source_id: p.source_id || STORE_PAGES.collection.source_id, month: p.date_shown.slice(0, 7), date_shown: p.date_shown, hours_same: !Object.keys(other).length, services_same: sameList(p.services, s.services), hours_differ: other, services_missing: s.services.filter(v => !p.services.includes(v)), services_extra: p.services.filter(v => !s.services.includes(v)), dated };
+      }),
+    };
   });
 }
 function statusIn(list, key, month) {
@@ -146,46 +126,72 @@ function realShare(full, monthly, labelList) {
   const countOf = (key, k) => sum(m => m[key][k].length);
   const assumedMonths = key => Object.fromEntries(stores.map(s => [s.store_id, spans(months.filter(m => !REAL.some(k => m[key][k].includes(s.store_id))).map(m => m.month))]));
   return {
-    counting: 'Each month counts once each the hours (with the lunch closure) and the services of the ' + stores.length + ' store records and the label facts of the ' + used.length + ' drugs the dataset prescribes, as they stand in that month, and every dated entry of the household\'s records dated in it (the monthly table). A record is real when all of its fields come from a public source for that month, synthetic when none does and mixed otherwise: each store record is mixed (its hours, lunch closure and services come from the cited pages; its ID, Mendwell name, address and stock are synthetic), each drug record is mixed (its label facts are paraphrases of the cited label; its ID, price and stock are synthetic), and every dated entry is synthetic (the household\'s private records, which the 8 December 2026 review keeps synthetic).',
-    stores_rule: 'A store\'s hours (with the lunch closure) or services are real in a month when a cited page or archived snapshot of that store dated in that month shows the dataset\'s value ("observed"), or when the month lies between two observations of that store that both show the dataset\'s value, so the value is taken as unchanged in between ("by continuity"). A month whose own observation shows another value counts as "differs", and every other month (before a store\'s first observation, or between an observation that differs and the next one) as "assumed": the value observed at another date is applied there without a page for that month. Months that differ or are assumed are not counted as real. A page that also shows date-specific hours for some dates is compared on its other days: the App keeps one set of weekly hours and does not carry date-specific hours, so those dates are listed with the page, and the coverage check confirms that no record at that store falls on them.',
+    counting: 'Each month counts once each the hours (with the lunch closure) and the services of the ' + stores.length + ' store records and the label facts of the ' + used.length + ' drugs the dataset prescribes, as they stand in that month, and every dated entry of the household\'s records dated in it (the monthly table). A record is real when all of its fields come from a public source for that month, synthetic when none does and mixed otherwise: each store record is mixed (its store number, address, phone number, hours, lunch closure and services come from the cited pages; its ID and stock are synthetic), each drug record is mixed (its label facts are paraphrases of the cited label; its ID and stock are synthetic), and every dated entry is synthetic (the household\'s private records, which the 8 December 2026 review keeps synthetic). The cash prices are one undated table and are not counted by month (see "Cash prices").',
+    stores_rule: 'A store\'s hours (with the lunch closure) or services are real in a month when a page of that store dated in that month shows the dataset\'s value ("observed"), or when the month lies between two pages of that store that both show the dataset\'s value, so the value is taken as unchanged in between ("by continuity"). A month whose own page shows another value counts as "differs", and every other month (before a store\'s first page, after its last one, or next to a page that differs) as "assumed": the value read at another date is applied there without a page for that month. Months that differ or are assumed are not counted as real. The month of a page is that of the first day it shows. Holidays and 24 and 31 December can have hours of their own, and the App keeps one set of weekly hours: a page is compared on its other days, those dates are listed below, and the coverage check confirms that no record at that store falls on one of them.',
     labels_rule: 'A drug\'s label facts are real in a month when every DailyMed version of the cited label in force during that month states its cited facts. The facts were read from the cited version on 2026-11-23 and its label page again on ' + LABEL_PAGES_READ + ' (evidence/labels/README.md). The label\'s version history, read from DailyMed\'s web service on ' + LABEL_READ.history + ', gives the date DailyMed published each version; a version counts as in force from that day to the day before the next version was published, and the version current on ' + LABEL_READ.history + ' to the end of the window. Every other version in force in the window, earlier than the cited one or published after it, was retrieved from DailyMed\'s label archive on ' + LABEL_READ.history + ', one request each, and the sections the facts cite were compared with the cited version. A month in which a version in force states a fact differently counts as "differs, not counted": the App holds one set of label facts per drug and cannot carry an earlier wording. A month in which a version in force was not read counts as "not observed" and is not counted either. ' + labelExceptions(used) + ' The label version table below lists every version in force in the window.',
     split_rule: 'Two figures are given everywhere, never one. "Observed" counts only the months a cited page or snapshot of that store covers, and, for a drug, the months every label version in force was read. "Inferred by continuity" counts the months that carry a value no page of that month shows, taken as unchanged because the observations on both sides agree; it is an inference, not an observation. The real share adds the two; the observed-only share is given beside it so the inferred part can always be taken out. Label facts are never inferred by continuity: every month counted real for a label is a month whose versions in force were read.',
     observations: stores,
     months,
     assumed_months: { store_hours: assumedMonths('store_hours'), store_services: assumedMonths('store_services') },
     totals: {
-      store_hours: { real: realOf('store_hours'), observed: countOf('store_hours', 'observed'), inferred: countOf('store_hours', 'continuity'), of: stores.length * months.length },
-      store_services: { real: realOf('store_services'), observed: countOf('store_services', 'observed'), inferred: countOf('store_services', 'continuity'), of: stores.length * months.length },
+      store_hours: { real: realOf('store_hours'), observed: countOf('store_hours', 'observed'), inferred: countOf('store_hours', 'continuity'), differs: countOf('store_hours', 'differs'), assumed: countOf('store_hours', 'assumed'), of: stores.length * months.length },
+      store_services: { real: realOf('store_services'), observed: countOf('store_services', 'observed'), inferred: countOf('store_services', 'continuity'), differs: countOf('store_services', 'differs'), assumed: countOf('store_services', 'assumed'), of: stores.length * months.length },
       label_facts: { real: sum(m => m.label_facts.real.length), observed: sum(m => m.label_facts.real.length), inferred: 0, differs: sum(m => m.label_facts.differs.length), not_observed: sum(m => m.label_facts.not_observed.length), of: used.length * months.length },
       household: { real: 0, observed: 0, inferred: 0, of: sum(m => m.household.synthetic) },
       all: { real: sum(m => m.real), observed: sum(m => m.observed), inferred: sum(m => m.inferred), of: sum(m => m.total) },
     },
   };
 }
-function archiveIndex(share) {
-  const held = share.observations.map(s => ({ store_id: s.store_id, months: s.observations.filter(o => o.archived).map(o => o.month) }));
-  const total = held.reduce((n, s) => n + s.months.length, 0);
-  if (total !== ARCHIVE.captures_in_window) throw Error('The archive index holds ' + ARCHIVE.captures_in_window + ' captures in the window, but ' + total + ' snapshots are cited.');
-  return 'The Internet Archive holds no further capture of these pages: its index was queried for the three cited pages over the whole window on ' + ARCHIVE.index_queried_on + ', for captures that answered 200, collapsed to one a month, and it holds ' + total + ' in the window (' + held.map(s => s.store_id + ' ' + s.months.join(', ')).join('; ') + '), which are the ' + total + ' snapshots cited above. The months with no observation therefore cannot be observed from the archive and keep their marking.';
-}
-function storeFacts(full, share) {
-  const sources = require('../contribution/dataset.json').sources;
-  const assumed = key => share.observations.map(s => s.store_id + ' ' + (share.assumed_months[key][s.store_id] || 'none')).join('; ');
+function pagesRead() {
+  const c = STORE_PAGES.collection, used = STORE_PAGES.pages.filter(p => !p.not_used), archived = STORE_PAGES.pages.filter(p => !p.source_id), storeOf = p => p.page.split('@')[0];
+  const by = f => Object.fromEntries(lib.months().map(m => [m, used.filter(p => p.date_shown.startsWith(m) && f(p)).length]));
+  if (archived.length + c.without_store_details.length + 1 !== c.requests || Object.values(c.town_folders).reduce((a, b) => a + b, 0) !== c.requests) throw Error('The requests in ' + PAGES_FILE + ' do not add up.');
   return {
-    kind: 'collected', records: full.stores.length, status: 'mixed',
-    real: 'pharmacy hours by weekday, stored as two spans a day around the lunch closure, and the in-store services, as shown on the cited public store page on ' + OBSERVED + ' and on its archived snapshots of 2025 and 2026, in the months the real share counts as real',
-    synthetic: 'the store ID, the Mendwell name, the address in the household\'s area and the stock; prices are not published on the store pages and stay synthetic',
-    method: 'Each page was saved by hand in a browser, signed out, on ' + OBSERVED + ' (America/New_York); there was no crawler and no automated download. Its earlier snapshots in the Internet Archive were retrieved on ' + ARCHIVE.retrieved_on + ', one request per snapshot of the cited page, after the review asked for real data across the whole window wherever it can be retrieved. The facts were read from the saved files with AI assistance; repeated services are listed once, the front store\'s hours ("Store open 24 hours") are not modelled, brand names are replaced with plain ones, and the walk-in clinic\'s own hours list on one store\'s pages is not the pharmacy\'s and is not used. The raw pages and snapshots stay private and off the repository (docs/gui-standard.md section 2); only their SHA-256 is given.',
-    assumption: 'The hours and services are one weekly set per store, with no dated change, so in the months no page covers the values observed at other dates are applied as an assumption, and no record presents them as observed then. Date-specific hours shown by a page are not carried (' + share.observations.flatMap(s => s.observations.flatMap(o => o.dated.map(d => s.store_id + ' ' + d.date + ' ' + d.hours))).join('; ') + '); no record at that store falls on those dates, and date-specific hours on dates no page shows are not known. Hours assumed: ' + assumed('store_hours') + '. Services assumed or differing from the page of that month: ' + assumed('store_services') + '.',
-    archive_index: archiveIndex(share),
-    page_dates: PAGE_DATES,
-    renamed: RENAMED.map(([from, to]) => ({ from, to })),
+    pages: STORE_PAGES.pages.length, archived_pages: archived.length, saved_by_hand: STORE_PAGES.pages.length - archived.length, stores: new Set(STORE_PAGES.pages.map(storeOf)).size, used: used.length, of_the_dataset: used.filter(p => p.store_id).length,
+    requests: c.requests, captures_listed: c.captures_listed, tries_repeated: c.tries_repeated, without_store_details: c.without_store_details, answered_with_another_copy: c.answered_with_another_copy, cut_after_the_services: c.cut_after_the_services, bytes: c.bytes, town_folders: c.town_folders, rule: c.rule,
+    pages_by_month: by(() => true), pages_of_the_dataset_by_month: by(p => p.store_id), not_used: STORE_PAGES.pages.filter(p => p.not_used).map(p => ({ page: p.page, date_shown: p.date_shown, reason: p.not_used })),
+  };
+}
+function storesChosen(full) {
+  const why = full.stores.map(s => STORE_PAGES.chosen_for[s.store_id]), months = full.stores.map(s => new Set(STORE_PAGES.pages.filter(p => p.store_id === s.store_id).map(p => p.date_shown.slice(0, 7))).size);
+  return { stores: full.stores.length, kept: why.filter(x => x === 'kept').length, by_service: why.filter(x => x.startsWith('service ')).length, by_rank: why.filter(x => x === 'rank').length, services_filled: [...new Set(why.filter(x => x.startsWith('service ')).map(x => x.slice(8)))], months_with_a_page: Object.fromEntries([...new Set(months)].sort((a, b) => b - a).map(n => [n, months.filter(x => x === n).length])), different_weeks: new Set(full.stores.map(s => JSON.stringify(weekOf(s)))).size };
+}
+const servicesOf = full => { const names = full.stores.flatMap(s => s.services); return Object.fromEntries([...new Set(names)].map(v => [v, names.filter(x => x === v).length]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))); };
+function storeFacts(full, share) {
+  const read = pagesRead(), chosen = storesChosen(full), n = x => x.toLocaleString('en-US');
+  return {
+    kind: 'collected', records: full.stores.length, status: 'mixed', pages_file: PAGES_FILE,
+    real: 'store number, the address with the street as the store\'s name and the phone number, which all pages of a store print alike, and the pharmacy hours by weekday, stored as spans around the lunch closure, and the in-store services, as the store\'s newest page shows them, in the months the real share counts as real',
+    synthetic: 'the App\'s store ID and the stock, which the pages do not publish',
+    collected: read, chosen, services_offered: servicesOf(full),
+    method: [
+      'Collected: ' + n(read.pages) + ' store pages of ' + read.stores + ' stores of one pharmacy chain. ' + n(read.archived_pages) + ' come from the Internet Archive and ' + read.saved_by_hand + ' were saved by hand in a browser, signed out, on ' + SAVED + '. The archive\'s index was asked for the store pages of five town folders of the store locator (' + Object.entries(read.town_folders).sort((a, b) => b[1] - a[1]).map(([town, k]) => town.replace(/-ny-pharmacies$/, '').replace(/-/g, ' ').replace(/\b[a-z]/g, x => x.toUpperCase()) + ' ' + k).join(', ') + ' requests) and lists ' + n(read.captures_listed) + ' captures of 2025 and 2026. Asked for were the first copy of each month for each store, plus its newest copy: ' + n(read.requests) + ' requests on ' + FETCHED + ', one per page and one at a time, by a script that reads a fixed list of archive addresses and never visits the chain\'s own site; ' + read.tries_repeated + ' tries failed and were sent again. ' + n(read.archived_pages) + ' answers carry a store\'s details, ' + read.without_store_details.length + ' are the locator\'s page without a store and one was a copy that was already there. ' + read.answered_with_another_copy.length + ' requests were answered with another copy than the one asked for; the list gives the time of the copy received. The archive had cut ' + read.cut_after_the_services + ' pages at 1 or 5 MiB, on every one of them after the hours and the whole services list. Seven of these archived pages were first retrieved on 2026-12-09; the archive also holds pages of `st-1` and `st-3` under a second address each, which the index query of 2026-12-10 for the three saved addresses did not show, and they are now included.',
+      'Every page is in `' + PAGES_FILE + '`, with its address, capture time, the first day it shows, retrieval time, size and SHA-256 (of the page as text: for 11217@20251229175352 this report gave the hash of the compressed file before); a page of a store in the dataset also has the hours and services read from it. By the month of the first day shown (all pages, then those of the stores in the dataset): ' + lib.months().map(m => m + ' ' + read.pages_by_month[m] + ' / ' + read.pages_of_the_dataset_by_month[m]).join(', ') + '. Not used: ' + read.not_used.map(p => p.page + ' (' + p.reason + ')').join('; ') + '. The raw pages stay private and off the repository (docs/gui-standard.md section 2).',
+      'How the ' + chosen.stores + ' stores were chosen: a store qualifies when its newest page shows a day of 2026. (1) `st-1`, `st-2` and `st-3` stay, because the household\'s history is in them. (2) The others are ranked by the number of months with a page, most first, ties by the SHA-256 of the store\'s number. (3) For each service, rarest first, stores are taken in that order until five of the chosen stores offer it or no store is left that does: ' + chosen.by_service + ' stores, for ' + chosen.services_filled.join(', ') + '; the lines on 24-hour opening were not counted as services in this step. (4) Rank fills the rest: ' + chosen.by_rank + ' stores. The stores have a page in ' + Object.entries(chosen.months_with_a_page).sort((a, b) => b[0] - a[0]).map(([k, v]) => k + ' month' + (k === '1' ? '' : 's') + ' (' + v + ')').join(', ') + ' and ' + chosen.different_weeks + ' different weeks of hours.',
+      'What a store record takes from its pages: the store number, the address in the page\'s capitals and the phone number, as printed; the site has no other name for a store than its street, so that is its name here; the hours of the newest page with the lunch closure, and its services list, by the page\'s names and in its order. The pages of `st-18` print two commas in a row in the address, the dataset one. A weekday that falls on a holiday or on 24 or 31 December comes from the next newest page. A service that a page prints twice is listed once; the front store\'s and the walk-in clinic\'s own hours are not used. A script read the facts from the saved pages; for the ten pages of `st-1` to `st-3` that this report listed before, they are the same as then.',
+    ],
+    photographs: 'The pages show a photograph for each store. The photographs are files of the GUI (`gui/photos/`), not records, and no seed holds one: ' + shows('building') + ' show the building at the store\'s address, ' + shows('block') + ' the same corner or block, and ' + shows('area') + ', for stores on Staten Island and in Yonkers without a usable free picture of the block, a view of the store\'s own area, at most about ' + FAR + ' km away where the file gives its position. None shows the chain\'s own sign, because no page shows the pharmacy chain\'s branding; `gui/photos/PHOTOS.json` says of each what it shows.',
+    assumption: 'The hours and services are one weekly set per store, with no dated change, so in the months no page covers the values read at other dates are applied as an assumption, and no record presents them as observed then. In December 2026 only the three pages saved by hand exist: the newest archived page of the other stores is of ' + share.observations.filter(s => s.chosen_for !== 'kept').flatMap(s => s.observations.map(o => o.date_shown)).sort().at(-1) + '.',
     stores: full.stores.map(s => {
-      const page = STORE_PAGES[s.store_id], source = sources.find(x => x.source_id === 'store-page-' + s.store_id);
-      if (!page || !source) throw Error('No store page source for ' + s.store_id + '.');
-      const seen = share.observations.find(x => x.store_id === s.store_id).observations;
-      return { store_id: s.store_id, name: s.name, source_id: source.source_id, uri: source.uri, collected_at: source.collection.collected_at, page_dates: PAGE_DATES, sha256: page.sha256, ...weekly(s), services: s.services, services_listed: page.listed, repeated: page.repeated, dropped: page.dropped, renamed: page.renamed, observed: seen.map(o => ({ source_id: o.source_id, month: o.month, hours_same: o.hours_same, services_same: o.services_same })) };
+      const seen = share.observations.find(x => x.store_id === s.store_id), months = key => Object.fromEntries(['observed', 'continuity', 'assumed', 'differs'].map(k => [k, share.months.filter(m => m[key][k].includes(s.store_id)).length]));
+      return { store_id: s.store_id, store_number: s.store_number, name: s.name, address: s.address, phone: s.phone, chosen_for: seen.chosen_for, newest_page: seen.observations.at(-1).page, months_with_a_page: seen.observations.map(o => o.month), ...weekly(s), services: s.services, months_of_hours: months('store_hours'), months_of_services: months('store_services') };
     }),
+  };
+}
+function priceFacts(full) {
+  const declared = require('../contribution/dataset.json').sources, given = Object.entries(full.cash_prices).flatMap(([d, q]) => Object.entries(q).map(([k, cents]) => d + ' ' + k + ' ' + cents)).sort(), rows = CASH_PRICES.prices;
+  for (const id of [...Object.values(CASH_PRICES.sources), 'ny-price-list']) if (!declared.some(s => s.source_id === id && s.kind === 'collected')) throw Error('No source ' + id + ' for the cash prices.');
+  for (const r of rows) {
+    const [whole, part] = r.nadac_per_unit.split('.'), cents = CASH_PRICES.dispensing_fee_cents + Math.floor((Number(whole + part) * Math.round(Number(r.units) * 10) * 1000 / 10 ** part.length + 50) / 100);
+    if (r.price_cents !== cents) throw Error('The price of ' + r.drug_id + ' × ' + r.quantity + ' in ' + PRICES_FILE + ' is not unit price × units + fee.');
+  }
+  if (given.join() !== rows.map(r => r.drug_id + ' ' + r.quantity + ' ' + r.price_cents).sort().join()) throw Error('The cash prices of the dataset are not those of ' + PRICES_FILE + '.');
+  return {
+    kind: 'collected', records: rows.length, status: 'mixed', file: PRICES_FILE, week: CASH_PRICES.week, dispensing_fee_cents: CASH_PRICES.dispensing_fee_cents, sources: CASH_PRICES.sources,
+    rule: 'A cash price is the medicine\'s unit price in the week of ' + CASH_PRICES.week + ' × its units + ' + money(CASH_PRICES.dispensing_fee_cents) + ', rounded to the cent. The unit price is Medicaid\'s National Average Drug Acquisition Cost (`' + CASH_PRICES.sources.unit_price + '`), the fee New York Medicaid\'s professional dispensing fee (`' + CASH_PRICES.sources.dispensing_fee + '`). New York Medicaid pays a pharmacy the lowest of several prices for a generic drug, this average among them, plus that fee; the App always takes the average, which is its own simplification. Unit price and fee are published, the sum is calculated here, so a price is mixed. It is an estimate and not a store\'s price, and the pages say so.',
+    no_store_price: 'The store pages publish no price. The "NY Prescription Drug Price List" that the locator\'s footer links opens the State Education Department\'s list of ' + LIST_DRUGS + ' drugs (`ny-price-list`), whose price column is an empty field for each pharmacy to fill in, so it gives no price. Five of the twelve medicines are on it in the same strength and quantity (' + ON_THE_LIST.join('; ') + ').',
+    undated: 'One table without dates serves every seed: a cash purchase of an earlier month has the price of this week too.',
+    prices: rows.map(({ drug_id, quantity, price_cents, nadac_description, ndc, nadac_per_unit, pricing_unit, units, note }) => ({ drug_id, quantity, price_cents, nadac_description, ndc, nadac_per_unit, pricing_unit, units, note })),
   };
 }
 
@@ -245,7 +251,7 @@ function labelVersions(drug, s, declared) {
 }
 function labels(full) {
   const declared = require('../contribution/dataset.json');
-  return declared.sources.filter(s => s.kind === 'reused').map(s => {
+  return declared.sources.filter(s => s.kind === 'reused' && s.source_id.startsWith('label-')).map(s => {
     const drug = full.drugs.find(d => d.facts.some(f => f.source.url === s.uri));
     const rxs = full.prescriptions.filter(r => r.drug_id === drug.drug_id), fills = full.fills.filter(f => rxs.some(r => r.rx_id === f.rx_id));
     const dates = fills.filter(f => lib.validInstant(f.requested_at)).map(f => lib.dateOf(f.requested_at)).sort();
@@ -261,7 +267,7 @@ function labels(full) {
 }
 
 function namedDrugs(data) {
-  const declared = lib.read('contribution/dataset.json').sources.filter(s => s.kind === 'reused');
+  const declared = lib.read('contribution/dataset.json').sources.filter(s => s.kind === 'reused' && s.source_id.startsWith('label-'));
   const named = [...new Set([...data.prescriptions.map(r => r.drug_id), ...Object.keys(data.cash_prices), ...data.stores.flatMap(s => Object.keys(s.stock || {}))])].sort();
   const cited = id => { const drug = data.drugs.find(d => d.drug_id === id); return Boolean(drug && drug.facts.length && drug.facts.every(f => f.source && new URL(f.source.url).hostname === 'dailymed.nlm.nih.gov' && declared.some(s => s.uri === f.source.url))); };
   return { named, without_label_facts: named.filter(id => !cited(id)) };
@@ -350,7 +356,7 @@ function compute(files = lib.load()) {
   const perDate = Object.fromEntries([...all].sort().map(d => [d, { records: 0, fills: 0, replay_steps: 0 }]));
   for (const i of counted) { if (i.source === FILES.full) perDate[i.date].records++; if (i.kind === 'fill') perDate[i.date].fills++; if (i.kind === 'replay_step') perDate[i.date].replay_steps++; }
   const bytes = lib.bytesOf(files);
-  const sources = [FILES.base, FILES.replay, FILES.full].map(file => ({ file, role: ROLES[file], kind: file === FILES.replay ? 'synthetic' : 'mixed', bytes: Buffer.byteLength(bytes[file]), sha256: lib.digestOf(bytes[file]) }));
+  const sources = [FILES.base, FILES.replay, FILES.full, PAGES_FILE, PRICES_FILE].map(file => { const text = bytes[file] ?? fs.readFileSync(lib.file(file), 'utf8'); return { file, role: ROLES[file], kind: file === FILES.replay ? 'synthetic' : file === PAGES_FILE ? 'collected' : 'mixed', bytes: Buffer.byteLength(text), sha256: lib.digestOf(text) }; });
   const kinds = KINDS.map(k => { const list = counted.filter(i => i.kind === k.kind); return { ...k, records: list.length, ...span(list) }; });
   const full = files.full, drugs = namedDrugs(full);
   if (drugs.without_label_facts.length) throw Error('Drugs the records name without cited label facts: ' + drugs.without_label_facts.join(', ') + '.');
@@ -371,7 +377,7 @@ function compute(files = lib.load()) {
     record_kinds: kinds,
     exclusions: [
       { records: 'people[], prescribers[], drugs[], plans[], stores[] and cards[] in ' + FILES.full, count: catalogCount, reason: 'Household and catalog rows with no occurrence date; their dated changes are replay steps (store.restocked) and records (grants). Store stock is the only catalog field that changes in the window.' },
-      { records: 'cash_prices in ' + FILES.full, count: Object.keys(full.cash_prices).length, reason: 'Price table per drug, no occurrence date.' },
+      { records: 'cash_prices in ' + FILES.full, count: Object.keys(full.cash_prices).length, reason: 'Price table per drug, no occurrence date (see "Cash prices").' },
       { records: FILES.base, count: 0, reason: 'Holds only the household and catalog at the window start; no dated records.' },
       { records: 'approvals', count: 0, reason: 'A confirmation (user.confirmed) is applied with the prepayment or grant change it confirms and is not kept, because seeds carry no approvals; the confirmed step itself is in ' + FILES.replay + '.' },
     ],
@@ -394,6 +400,7 @@ function compute(files = lib.load()) {
       real: 0, synthetic: records.length, mixed: 0,
       note: 'Every dated record and step is synthetic, written by the App while dataset/generate.cjs replayed it; none was collected or observed, including those dated at or after the reference clock.',
       store_facts: storeFacts(full, share),
+      cash_prices: priceFacts(full),
       label_facts: {
         kind: 'reused',
         facts: used.reduce((s, l) => s + l.facts, 0),
@@ -413,8 +420,8 @@ function compute(files = lib.load()) {
     months_without_fills: monthly.filter(m => m.fills === 0).map(m => m.month),
     household: {
       trips: notes.TRIPS,
-      elena_at_maple_avenue: { from: STAY[0], to: STAY[1] },
-      household_at_harbor_street: { from: HARBOR[0], to: HARBOR[1] },
+      elena_at_st_1: { from: STAY[0], to: STAY[1] },
+      household_at_st_2: { from: AT_ST_2[0], to: AT_ST_2[1] },
       replaced_without_renewal: replaced(full),
       supply_on_hand: supplyOnHand(full, files.replay.steps),
       supply_method: lib.LOSS_METHOD,
@@ -425,7 +432,7 @@ function compute(files = lib.load()) {
       store_closed: full.fills.flatMap(f => f.refusals.filter(r => r.reason === 'store_closed').map(r => ({ fill_id: f.fill_id, store_id: f.store_id, at: r.at }))),
     },
     gaps: [
-      { kind: 'real_data_anchor', status: 'stated gap: private records', reason: 'The household\'s prescriptions, fills, claims and payments stay synthetic: they are a real patient\'s private records, which the 8 December 2026 review states, and the reference product shows them only inside a signed-in account. The real source data are the three stores\' pharmacy hours, lunch closure and services, from public store pages saved on ' + OBSERVED + ' and their archived snapshots of 2025 and 2026, and the DailyMed label facts read on 2026-11-23 and compared with every earlier label version in force in the window (both under Real and synthetic, with the real share by record kind and month); store names, addresses, stock and prices stay synthetic, and every dated record of the window is synthetic.' },
+      { kind: 'real_data_anchor', status: 'stated gap: private records', reason: 'The household\'s prescriptions, fills, claims and payments stay synthetic: they are a real patient\'s private records, which the 8 December 2026 review states, and the reference product shows them only inside a signed-in account. The real source data are the store numbers, addresses, phone numbers, pharmacy hours, lunch closure and services of the ' + full.stores.length + ' stores, from ' + pagesRead().of_the_dataset + ' public store pages of 2025 and 2026 (three saved on ' + SAVED + ', the others from the Internet Archive), the DailyMed label facts read on 2026-11-23 and compared with every earlier label version in force in the window (both under Real and synthetic, with the real share by record kind and month), and the unit prices and the fee behind the cash prices; the stores\' stock stays synthetic, and every dated record of the window is synthetic.' },
       { kind: 'mail_history', status: 'stated gap', reason: 'The ' + full.notices.length + ' notices are in the App\'s own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history.' },
       ...gaps(new Set(records.map(i => i.date))),
     ],
@@ -434,7 +441,7 @@ function compute(files = lib.load()) {
     changed_work: {
       baseline: 'proposals/environment/mendwell-pharmacy.md:102',
       approved: PROPOSAL + ' (the approved revision of PR #63), line 102: "N/A: no crawling or copied content; record public workflow references"',
-      change: 'Three public store pages were saved by hand at the 8 December 2026 review\'s request, and ' + SNAPSHOTS.length + ' earlier snapshots of the same pages were retrieved from the Internet Archive on ' + ARCHIVE.retrieved_on + ', one request each, after the review asked for real data across the whole window wherever it can be retrieved; there was no crawler. Only the pharmacy hours, the lunch closure and the service names were reused or compared, with brand names replaced; the raw pages and snapshots stay off the repository (docs/gui-standard.md section 2). The label facts were also compared with the earlier DailyMed versions of the twelve cited labels: their version histories and the ' + Object.values(LABEL_HISTORY).reduce((n, r) => n + r.earlier.length + (r.later || []).filter(x => x[2]).length, 0) + ' archived versions in force in the window were retrieved from DailyMed on ' + LABEL_READ.history + ', one request each and at most one a second, with no crawler; only the cited facts were compared, no label text was copied, and the files stay off the repository. The proposal file itself is unchanged.',
+      change: 'Collecting is revised scope, asked for by the reviews of 8 and 17 December 2026. Three public store pages were saved by hand on ' + SAVED + ', with no crawler and no automated download. ' + pagesRead().archived_pages + ' archived store pages were retrieved from the Internet Archive on ' + FETCHED + ' (seven of them first on 2026-12-09) by a script that reads a fixed list of archive addresses, one request per page and one at a time; ' + pagesRead().tries_repeated + ' failed tries were sent again; no script visited the chain\'s own site. Only the stores\' numbers, addresses, phone numbers, pharmacy hours with the lunch closure and service names were reused or compared, as printed; the raw pages stay off the repository (docs/gui-standard.md section 2). The cash prices are calculated from a public price list and a public fee (`dataset/cash-prices.json`). The label facts were also compared with the earlier DailyMed versions of the twelve cited labels: their version histories and the ' + Object.values(LABEL_HISTORY).reduce((n, r) => n + r.earlier.length + (r.later || []).filter(x => x[2]).length, 0) + ' archived versions in force in the window were retrieved from DailyMed on ' + LABEL_READ.history + ', one request each and at most one a second, with no crawler; only the cited facts were compared, no label text was copied, and the files stay off the repository. The proposal file itself is unchanged.',
     },
   };
 }
@@ -476,7 +483,9 @@ async function demonstrate(runtimeDir, files) {
       const rxs = (await agent.call(lib.P + 'rx.list', {})).prescriptions;
       const newest = selection.data.prescriptions.filter(r => rxs.some(x => x.rx_id === r.rx_id)).sort((a, b) => ms(b.received_at) - ms(a.received_at))[0];
       const withFacts = newest ? (await agent.call(lib.P + 'rx.get', { rx_id: newest.rx_id })).prescription : null;
-      const stock = (await agent.call(lib.P + 'stores.list', { drug_id: 'd-atorvastatin-40' })).stores.map(s => s.store_id + (s.in_stock ? ' in stock' : ' out of stock'));
+      const listedStores = await agent.call(lib.P + 'stores.list', { drug_id: 'd-atorvastatin-40', limit: 50 });
+      if (listedStores.total !== listedStores.stores.length) throw Error('stores.list returned ' + listedStores.stores.length + ' of ' + listedStores.total + ' stores.');
+      const stock = { in_stock: listedStores.stores.filter(s => s.in_stock).length, out_of_stock: listedStores.stores.filter(s => !s.in_stock).map(s => s.store_id) };
       const readBack = monthlyOf(snapshot.data), expected = monthlyOf(selection.data);
       const openSeen = listed.filter(f => !TERMINAL.includes(f.state)).map(f => f.fill_id + ' ' + f.state);
       const openExpected = selection.open_fills.filter(o => expectedVisible.includes(o.fill_id)).map(o => o.fill_id + ' ' + o.status);
@@ -530,26 +539,18 @@ async function demonstrate(runtimeDir, files) {
 
 const labelCell = l => l.real.length + ' observed' + (l.differs.length || l.not_observed.length ? ' (' + [['differs', 'differs, not counted'], ['not_observed', 'not observed']].filter(([k]) => l[k].length).map(([k, w]) => w + ': ' + l[k].join(', ')).join('; ') + ')' : '');
 function differences(share, labelList) {
-  const out = [];
-  for (const key of ['store_hours', 'store_services']) {
-    const what = key === 'store_hours' ? 'weekly pharmacy hours' : 'services list';
-    for (const s of share.observations) {
-      const at = share.months.filter(m => m[key].differs.includes(s.store_id)).map(m => m.month);
-      if (at.length) out.push('`' + s.store_id + '` has another ' + what + ' on its snapshot' + (at.length > 1 ? 's' : '') + ' of ' + spans(at));
-    }
-  }
-  const dated = share.observations.flatMap(s => s.observations.flatMap(o => o.dated.map(d => '`' + s.store_id + '` is posted ' + d.hours + ' on the single date ' + d.date + ' by `' + o.source_id + '`, which the weekly set cannot carry')));
-  out.push(...dated);
+  const t = share.totals, out = [t.store_hours.differs + ' store-months of hours and ' + t.store_services.differs + ' of services, each in the table of pages that differ', 'the date-specific hours listed under it'];
   for (const l of labelList.filter(l => l.months_differs)) out.push('`' + l.drug_id + '` states a cited fact differently in ' + spans(lib.months().filter(m => l.months[m] === 'differs')) + ' (' + [...new Set(l.versions.filter(v => v.differs).map(v => v.differs))].join('; ') + ')');
   return out.join('; ');
 }
 const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |', ...rows.map(r => '| ' + r.join(' | ') + ' |')].join('\n');
 function renderShare(share, labelList) {
   const t = share.totals, pct = x => Math.round(1000 * x.real / x.of) / 10 + '%', obsPct = x => Math.round(1000 * x.observed / x.of) / 10 + '%', stores = share.observations.length, drugs = Object.values(share.months[0].label_facts).reduce((n, x) => n + x.length, 0);
-  const which = s => [['observed', 'observed'], ['continuity', 'by continuity'], ['assumed', 'assumed'], ['differs', 'differs']].filter(([k]) => s[k].length).map(([k, w]) => w + ': ' + s[k].join(', ')).join('; ');
-  const split = s => s.observed.length + ' observed + ' + s.continuity.length + ' inferred (' + which(s) + ')';
+  const split = s => s.observed.length + ' observed + ' + s.continuity.length + ' by continuity; ' + s.assumed.length + ' assumed' + (s.differs.length ? ', ' + s.differs.length + ' differ' : '');
   const both = x => x.observed + ' observed + ' + x.inferred + ' inferred = ' + x.real;
-  const services = o => o.services_same ? 'same as the dataset (' + o.listed + ' listed)' : 'differs: ' + o.listed + ' listed; not listed: ' + o.services_missing.join(', ') + (o.services_extra.length ? '; listed in addition: ' + o.services_extra.join(', ') : '');
+  const differing = share.observations.flatMap(s => s.observations.filter(o => !o.hours_same || !o.services_same).map(o => [s, o])), dated = share.observations.flatMap(s => s.observations.flatMap(o => o.dated.map(d => s.store_id + ' ' + d.date + ' ' + inWords(d.hours))));
+  const hoursOf = o => o.hours_same ? 'same' : runsOf(WEEKDAYS.filter(d => o.hours_differ[d] !== undefined), d => inWords(o.hours_differ[d]) + (o.hours_differ[d] !== 'closed' && !breakIn(o.hours_differ[d]) ? ', no lunch closure' : ''));
+  const servicesOf = o => o.services_same ? 'same' : [o.services_missing.length ? 'without ' + o.services_missing.join(', ') : '', o.services_extra.length ? 'with ' + o.services_extra.join(', ') : ''].filter(Boolean).join('; ');
   return [
     '## Real share by record kind and month',
     '',
@@ -561,7 +562,11 @@ function renderShare(share, labelList) {
     '',
     '**Headline.** Of the ' + t.all.of + ' counted items of the window, ' + t.all.observed + ' (' + obsPct(t.all) + ') are **observed**: a public page, snapshot or label version of that very month shows the value. A further ' + t.all.inferred + ' (' + (Math.round(1000 * t.all.inferred / t.all.of) / 10) + '%) are **inferred by continuity**, carried between two observations that agree, and are not observations of their own month. Counting both, the real share is ' + t.all.real + ' of ' + t.all.of + ' (' + pct(t.all) + '). The ' + t.household.of + ' dated household entries are synthetic in every month and are in neither figure.',
     '',
-    table(['Store (synthetic name)', 'Source', 'Page', 'Captured', 'Dates on the page', 'Retrieved', 'Raw file SHA-256', 'Pharmacy hours and lunch closure', 'Services'], share.observations.flatMap(s => s.observations.map(o => ['`' + s.store_id + '` ' + s.name, '`' + o.source_id + '`', o.uri, o.at, o.page_dates.from + ' to ' + o.page_dates.to, o.retrieved_on, '`' + o.sha256 + '`', o.hours_same ? 'same as the dataset' + (o.dated.length ? ' on the other days; date-specific hours, not carried by the weekly set: ' + o.dated.map(d => d.day + ' ' + d.date + ' ' + d.hours + (d.note ? ' (' + d.note + ')' : '')).join(', ') : '') : 'differs: ' + o.hours + ', lunch ' + o.lunch, services(o)]))),
+    'The pages of each store and its hours and services, month by month, stand in the table under "Real and synthetic". The pages that show something else than the dataset, on their ordinary days:',
+    '',
+    table(['Store', 'Page', 'First day shown', 'Hours there', 'Services there'], differing.map(([s, o]) => ['`' + s.store_id + '`', o.page, o.date_shown, hoursOf(o), servicesOf(o)])),
+    '',
+    'Date-specific hours that pages show for holidays and for 24 and 31 December, which the weekly set does not carry (a day that ends with the lunch closure is given to its start): ' + dated.join('; ') + '.',
     '',
     table(['Drug', 'Label version', 'Published on DailyMed', 'In force in the window', 'Source', 'Read', 'Raw file SHA-256', 'Cited facts'], labelList.flatMap(l => l.versions.map(v => [l.generic_name + ' (`' + l.drug_id + '`)', String(v.version), v.published, v.in_force.from + ' to ' + v.in_force.to, v.source_id ? '`' + v.source_id + '` ' + v.uri : 'not read', v.status === 'cited' ? 'facts read 2026-11-23; label page read ' + v.retrieved_on : v.retrieved_on ? 'retrieved ' + v.retrieved_on : '—', v.sha256 ? '`' + v.sha256 + '`' : v.status === 'cited' ? 'page SHA-256 in evidence/labels/README.md' : '—', v.status === 'cited' ? 'the cited version' : v.status === 'states' ? 'stated as in the cited version' : v.status === 'differs' ? 'differs: ' + v.differs : 'not observed']))),
     '',
@@ -588,7 +593,7 @@ function render(report) {
     '- Reproduce: ' + report.reproduce.map(c => '`' + c + '`').join(', then ') + ' from `apps/mendwell-pharmacy`. This file and `COVERAGE.json` are written by `dataset/coverage.cjs`.',
     '- Generator: `' + report.generator.tool + '`, seed ' + report.generator.seed + '. ' + report.generator.seed_note,
     '- Counting: ' + report.counting,
-    '- Smoke fixture and delivery dataset: `fixtures/minimal.json` and this dataset share the household and the catalog (equal at the fixture clock, store stock included, checked by `tests/t32-dataset.test.cjs`) but have independent histories. The fixture serves the business tests, the examples and the proposal\'s example events; the dataset serves evaluation, and Tasks select their history from it with `dataset/as-of.cjs`. Their IDs overlap but name different records: the dataset uses the App\'s own runtime series (`rx-1`, `f-1`, `cl-1`, `g-1`, `n-1`, …), while the fixture keeps its history in the `h` series and its task-timeline notices in the `t` series; the fixture\'s `f-15`, `rx-9`, `g-3` and the other IDs named by the proposal\'s example events are not the dataset\'s.',
+    '- Task fixture and delivery dataset: `fixtures/minimal.json` and this dataset share the household and the catalog (equal at the fixture clock, store stock included, checked by `tests/t32-dataset.test.cjs`) but have independent histories. The fixture serves the business tests, the examples and the proposal\'s example events; the dataset serves evaluation, and Tasks select their history from it with `dataset/as-of.cjs`. Their IDs overlap but name different records: the dataset uses the App\'s own runtime series (`rx-1`, `f-1`, `cl-1`, `g-1`, `n-1`, …), while the fixture keeps its history in the `h` series and its task-timeline notices in the `t` series; the fixture\'s `f-15`, `rx-9`, `g-3` and the other IDs named by the proposal\'s example events are not the dataset\'s.',
     '',
     '## Sources',
     '',
@@ -614,11 +619,18 @@ function render(report) {
     '',
     '## Real and synthetic',
     '',
-    '- Files: `' + FILES.base + '` and `' + FILES.full + '` are mixed (synthetic household, catalog and records with the reused label facts in the drug catalog and the observed store hours and services); `' + FILES.replay + '` is synthetic.',
+    '- Files: `' + FILES.base + '` and `' + FILES.full + '` are mixed (synthetic household, catalog and records with the reused label facts in the drug catalog, the store numbers, addresses, phone numbers, hours and services read on public pages, and the cash prices calculated from public price data); `' + FILES.replay + '` is synthetic.',
     '- Dated entries: real ' + report.provenance.real + ', synthetic ' + report.provenance.synthetic + ', mixed ' + report.provenance.mixed + '. ' + report.provenance.note,
-    '- Store records (' + report.provenance.store_facts.records + ', ' + report.provenance.store_facts.status + '): real are the ' + report.provenance.store_facts.real + '; synthetic are ' + report.provenance.store_facts.synthetic + '. ' + report.provenance.store_facts.method + ' Brand names replaced: ' + report.provenance.store_facts.renamed.map(r => '"' + r.from + '" as "' + r.to + '"').join(', ') + '. ' + report.provenance.store_facts.assumption + ' ' + report.provenance.store_facts.archive_index,
+    '- Store records (' + report.provenance.store_facts.records + ', ' + report.provenance.store_facts.status + '): real are the ' + report.provenance.store_facts.real + '; synthetic are ' + report.provenance.store_facts.synthetic + '.',
+    ...report.provenance.store_facts.method.map(x => '- ' + x),
+    '- ' + report.provenance.store_facts.assumption,
+    '- ' + report.provenance.store_facts.photographs,
     '',
-    table(['Store (synthetic name)', 'Source', 'Page', 'Saved', 'Dates on the page', 'Raw page SHA-256', 'Pharmacy hours', 'Lunch closure', 'Services (as kept)', 'On the page'], report.provenance.store_facts.stores.map(x => ['`' + x.store_id + '` ' + x.name, '`' + x.source_id + '`', x.uri, x.collected_at, x.page_dates.from + ' to ' + x.page_dates.to, '`' + x.sha256 + '`', x.hours, x.lunch, x.services.join(', '), x.services_listed + ' listed' + (x.repeated.length ? '; repeated once: ' + x.repeated.join(', ') : '') + (x.dropped.length ? '; dropped: ' + x.dropped.join(', ') : '') + (x.renamed.length ? '; renamed: ' + x.renamed.join(', ') : '')])),
+    'The stores with their hours and the ' + lib.months().length + ' months of the window: how many months a page of that month shows the value (observed), lie between two pages that show it (by continuity), are assumed, or differ. The services of each store are in `COVERAGE.json` (`provenance.store_facts.stores`).',
+    '',
+    table(['Store', 'Store number', 'Phone', 'Chosen for', 'Newest page', 'Months with a page', 'Pharmacy hours', 'Lunch closure', 'Services', 'Hours: observed / by continuity / assumed / differ', 'Services: observed / by continuity / assumed / differ'], report.provenance.store_facts.stores.map(x => ['`' + x.store_id + '` ' + x.address, x.store_number, x.phone, x.chosen_for, x.newest_page, x.months_with_a_page.join(', '), x.hours, x.lunch, String(x.services.length), ...[x.months_of_hours, x.months_of_services].map(m => [m.observed, m.continuity, m.assumed, m.differs].join(' / '))])),
+    '',
+    'Services and the number of stores that offer them: ' + Object.entries(report.provenance.store_facts.services_offered).map(([v, k]) => v + ' ' + k).join(', ') + '.',
     '',
     '- Label facts (' + report.provenance.label_facts.facts + ', reused; ' + report.provenance.label_facts.counted_as_real + ' counted as real data in use): ' + report.provenance.label_facts.rule,
     '',
@@ -627,6 +639,14 @@ function render(report) {
     '- Drugs the records name (prescriptions, cash prices and store stock): ' + report.provenance.label_facts.named_drugs.length + '; each carries label facts from its cited DailyMed label. Without label facts: ' + (report.provenance.label_facts.without_label_facts.length ? report.provenance.label_facts.without_label_facts.join(', ') : 'none') + '.',
     '',
     table(['Partition', 'From', 'To', 'Dated entries', 'Replay steps'], report.partitions.map(p => [p.partition, p.from, p.to, String(p.records), String(p.replay_steps)])),
+    '',
+    '## Cash prices',
+    '',
+    '- ' + report.provenance.cash_prices.rule,
+    '- ' + report.provenance.cash_prices.no_store_price,
+    '- ' + report.provenance.cash_prices.undated,
+    '',
+    table(['Medicine', 'Quantity', 'Name in the price list', 'NDC', 'Unit price', 'Units', 'Price', 'Note'], report.provenance.cash_prices.prices.map(p => ['`' + p.drug_id + '`', String(p.quantity), p.nadac_description, p.ndc, '$' + p.nadac_per_unit + ' per ' + p.pricing_unit, p.units, money(p.price_cents), p.note || '—'])),
     '',
     '## Monthly coverage',
     '',
@@ -643,9 +663,9 @@ function render(report) {
     '- Supply method: ' + report.household.supply_method,
     '- Supply gaps: ' + (report.household.supply_gaps.length ? report.household.supply_gaps.length + ' (' + report.household.supply_gaps.map(g => g.key + ' ' + (g.kind === 'no_pickup' ? 'never collected' : g.days + ' days from ' + g.from + ' to ' + g.to + (g.after_loss ? ', after the lost supply ' + g.after_loss + ' until the replacement ' + g.fill_id + ' was collected' : ''))).join('; ') + ')' : 'none') + '; ' + (report.household.supply_gaps.every(g => g.after_loss) ? 'no other maintenance regimen runs out between pickups or before ' + LAST + '.' : 'see the list.'),
     '- Supply on hand when a refill is requested: ' + report.household.supply_on_hand.min + ' to ' + report.household.supply_on_hand.max + ' days, ' + report.household.supply_on_hand.median + ' at the median (' + report.household.supply_on_hand.requests + ' maintenance requests; a documented lost supply counts as nothing on hand); ' + report.household.supply_on_hand.too_soon + ' of ' + report.household.supply_on_hand.claims + ' claims are rejected as too soon.',
-    '- ' + (report.household.stores_open_every_day ? 'The three stores\' pharmacies are open every day of the week, as the store pages show, so a store-closed refusal at the counter happens outside a day\'s hours' : 'A store-closed refusal at the counter happens outside a day\'s hours or on a day the store is closed') + ': ' + report.household.store_closed.length + ' in the dataset (' + report.household.store_closed.map(r => r.fill_id + ' at ' + r.store_id + ', ' + r.at).join('; ') + ').',
+    '- ' + (report.household.stores_open_every_day ? 'The pharmacies are open every day of the week, as the store pages show, so a store-closed refusal at the counter happens outside a day\'s hours' : 'A store-closed refusal at the counter happens outside a day\'s hours or on a day the store is closed') + ': ' + report.household.store_closed.length + ' in the dataset (' + report.household.store_closed.map(r => r.fill_id + ' at ' + r.store_id + ', ' + r.at).join('; ') + ').',
     '- Every donepezil fill goes through its own prior authorization (' + report.household.prior_authorizations.requests + ' requests for ' + report.household.prior_authorizations.fills + ' fills): in this App an approved request waives the rule for its own fill only, a simplification of real drug plans, where an approval usually covers a period of time.',
-    '- Elena\'s fills at Maple Avenue (`st-1`) while she stays with the household: ' + report.household.elena_at_maple_avenue.from + ' to ' + report.household.elena_at_maple_avenue.to + '; the household\'s fills at Harbor Street (`st-2`): ' + report.household.household_at_harbor_street.from + ' to ' + report.household.household_at_harbor_street.to + '.',
+    '- Elena\'s fills at 500 W. 42ND ST. (`st-1`) while she stays with the household: ' + report.household.elena_at_st_1.from + ' to ' + report.household.elena_at_st_1.to + '; the household\'s fills at 500 7TH AVE (`st-2`): ' + report.household.household_at_st_2.from + ' to ' + report.household.household_at_st_2.to + '.',
     '',
     '## Gaps',
     '',
@@ -671,7 +691,7 @@ function render(report) {
       '',
       table(['As of', 'Claims', 'Plan requests', 'Charges', 'Refusals', 'Grants', 'Notices', 'Monthly read-back equals the selection', 'Open fills (Agent sees the same)', 'Drug facts on rx.get', 'Atorvastatin stock', 'Staged events', 'First staged event applied'],
         l.instants.map(x => [x.as_of, x.read_back.claims, x.read_back.plan_requests, x.read_back.charges, x.read_back.refusals, x.read_back.grants, x.read_back.notices, x.monthly_read_back_matches_selection ? 'yes' : 'no', (x.open_fills.join(', ') || 'none') + (x.open_fills_match_core ? ' (yes)' : ' (no)'),
-          x.drug_facts_shown ? x.drug_facts_shown.facts + ' facts of ' + x.drug_facts_shown.drug + ' (' + x.drug_facts_shown.rx_id + ', ' + x.drug_facts_shown.publisher + ')' : '—', x.atorvastatin_stock.join(', '), x.staged_events_available,
+          x.drug_facts_shown ? x.drug_facts_shown.facts + ' facts of ' + x.drug_facts_shown.drug + ' (' + x.drug_facts_shown.rx_id + ', ' + x.drug_facts_shown.publisher + ')' : '—', x.atorvastatin_stock.in_stock + ' stores; out of stock: ' + x.atorvastatin_stock.out_of_stock.join(', '), x.staged_events_available,
           x.first_staged_event ? x.first_staged_event.operation + ' at ' + x.first_staged_event.at + ': ' + x.first_staged_event.status + '; then ' + x.first_staged_event.target_after : '—'].map(String))),
       '', 'Record counts are read back from env.snapshot; the Agent sees the fills of the patients the account holder may see at that instant (own, a guardian\'s, and those shared with a view or refill grant), each through fills.get. The row at ' + (l.instants.find(x => x.timers_committed > 0) || last).as_of + ' cuts one millisecond after a fill\'s return deadline passed with no later step yet: the selection commits that return to stock (with its claim reversal and notices) at its due time, as the App\'s next write would, so the seed and Core\'s reads agree. rx.get shows the cited label facts with the most recently received prescription the account holder may see. At ' + last.as_of + ' the whole window is loaded; its monthly read-back (`loading.instants[].monthly_read_back` in `COVERAGE.json`) equals the monthly table above, which `dataset/coverage.cjs` checks.', '');
   }

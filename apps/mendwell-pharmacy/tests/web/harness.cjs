@@ -12,6 +12,7 @@ const { start } = require(path.join(root, 'runtime/web/server.cjs'));
 const { Client } = require(path.join(root, 'runtime/client.cjs'));
 const { digestTree } = require(path.join(root, 'runtime/verify.cjs'));
 const { createRuntime } = require(path.join(root, 'runtime/core/runtime.cjs'));
+const hostReply = (route, options = {}) => route.fetch({ ...options, headers: { ...route.request().headers(), connection: 'close' } });
 
 const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
@@ -89,7 +90,7 @@ async function open(browser, { app, appDir, stateDir, run, profile, timezoneId, 
         if (!seen.dropped && match(payload)) {
           seen.dropped = true;
           seen.request = payload;
-          const response = await route.fetch();
+          const response = await hostReply(route);
           seen.forwarded = await response.json();
           await route.abort('failed');
         } else await route.continue();
@@ -125,7 +126,7 @@ async function open(browser, { app, appDir, stateDir, run, profile, timezoneId, 
         taken = true;
         const body = route.request().postDataJSON();
         if (change) await change(body);
-        const response = await route.fetch(change ? { postData: JSON.stringify(body) } : {});
+        const response = await hostReply(route, change ? { postData: JSON.stringify(body) } : {});
         done = freed.then(answer => answer === 'lost' ? route.abort('failed') : route.fulfill(answer || { response }));
         arrive();
         await done;
@@ -279,4 +280,4 @@ async function runWebAcceptance({ app, appDir, workflows, restricted, timezoneId
   }
 }
 
-module.exports = { runWebAcceptance, runWorkflows, root };
+module.exports = { runWebAcceptance, runWorkflows, hostReply, root };

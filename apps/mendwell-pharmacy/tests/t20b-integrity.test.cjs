@@ -93,7 +93,7 @@ test('T20b a pickup holder\'s refusal notice for an unmade fill states no amount
   const from = f.data().notices.length;
   ev(f, 'fill.collection_attempted', { fill_id: 'f-1', collector_id: 'p-1' });
   const entry = f.data().notices.slice(from).find(x => x.recipient_id === 'p-1');
-  assert.deepEqual([entry.audience, entry.body, entry.fields], ['logistics', 'Collection of fill f-1 at store st-1 was refused.', { fill_id: 'f-1', store_id: 'st-1', amount_due_cents: null }]);
+  assert.deepEqual([entry.audience, entry.body, entry.fields], ['logistics', 'Collection of a fill at 500 W. 42ND ST., NEW YORK, NY 10036 was refused.', { fill_id: 'f-1', store_id: 'st-1', amount_due_cents: null }]);
   assert.ok(f.data().notices.every(x => !x.body.includes('null')));
 });
 
@@ -546,7 +546,7 @@ test('T20b a rejection for a waived reason, a charge on a card expired at collec
   const F = (s, id) => s.fills.find(f => f.fill_id === id), C = (s, id) => s.claims.find(c => c.claim_id === id);
   reject(s => { F(s, 'f-3').waived = ['refill_too_soon']; F(s, 'f-3').claim_id = 'cl-7'; s.plan_requests.push({ plan_request_id: 'pr-2', fill_id: 'f-3', claim_id: 'cl-2', reason: 'refill_too_soon', state: 'approved', decision: 'approved', note: null, created_at: '2026-11-28T13:00:00-05:00', closed_at: '2026-11-28T14:00:00-05:00' }); s.claims.push(claim('cl-7', 'f-3', '2026-11-28T14:00:00-05:00', 'rejected', { attempt: 2, reason: 'refill_too_soon', eligible_on: '2026-12-05' })); }, /Claim cl-7 is rejected for refill_too_soon, which an approved plan request had already waived/);
   reject(s => { s.cards.find(c => c.card_id === 'card-3').exp_year = 2025; }, /made on a card that had expired/);
-  reject(s => { Object.assign(F(s, 'f-5'), { quantity: 90, cash: { price_cents: 6000 }, amount_due_cents: 6000 }); Object.assign(C(s, 'cl-4'), { result: 'rejected', reason: 'quantity_limit', copay_cents: null, at: '2026-11-29T12:30:00-05:00' }); }, /Fill f-5 became ready before the claim decision that funds it/);
+  reject(s => { Object.assign(F(s, 'f-5'), { quantity: 90, cash: { price_cents: 1348 }, amount_due_cents: 1348 }); Object.assign(C(s, 'cl-4'), { result: 'rejected', reason: 'quantity_limit', copay_cents: null, at: '2026-11-29T12:30:00-05:00' }); }, /Fill f-5 became ready before the claim decision that funds it/);
   reject(s => { F(s, 'f-3').ready_at = '2026-11-28T12:30:00-05:00'; }, /has a ready time but is not made/);
   reject(s => { C(s, 'cl-2').at = '2026-11-28T11:00:00-05:00'; }, /dated before its fill's review could finish/);
   reject(s => { F(s, 'f-3').quantity = 90; }, /is rejected refill_too_soon, which the plan rule for this fill does not give \(quantity_limit\)/);

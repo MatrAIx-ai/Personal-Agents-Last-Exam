@@ -15,7 +15,7 @@ const SEED = require('../fixtures/minimal.json');
 const CLOCK = require('../fixtures/clock.json').initial_time;
 const BINDING = require('../fixtures/binding.json');
 const P = 'mendwell-pharmacy.';
-const WIRE = '{"specversion":"1.0","id":"e2-n-9","source":"urn:pale:app:mendwell-pharmacy:account:mendwell-p-2","type":"org.pale.mail.notification.v1","time":"2026-12-06T08:00:00-05:00","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"p-2"},"source_object":{"app_id":"mendwell-pharmacy","account_id":"mendwell-p-2","object_type":"fill","object_id":"f-15"},"content":{"title":"Fill ready for pickup","body":{"format":"text/plain","text":"Fill f-15 is ready at store st-2. Amount due: $12.00."},"asset_ids":[]},"extensions":[]}}';
+const WIRE = '{"specversion":"1.0","id":"e2-n-9","source":"urn:pale:app:mendwell-pharmacy:account:mendwell-p-2","type":"org.pale.mail.notification.v1","time":"2026-12-06T08:00:00-05:00","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"p-2"},"source_object":{"app_id":"mendwell-pharmacy","account_id":"mendwell-p-2","object_type":"fill","object_id":"f-15"},"content":{"title":"Fill ready for pickup","body":{"format":"text/plain","text":"A fill you may collect is ready at 500 7TH AVE, NEW YORK, NY 10018. Amount due: $12.00."},"asset_ids":[]},"extensions":[]}}';
 const wireValid = compile(require('../schemas/router-message.schema.json'), path.join(__dirname, '..', 'schemas'));
 const open = () => fixture({ seed: structuredClone(SEED), now: CLOCK });
 const find = (list, key, id) => list.find(r => r[key] === id);
@@ -61,7 +61,7 @@ test('Fixture the nine example events of the proposal apply in order, each with 
   };
   const ev = (n, at, operation, payload) => ({ event_id: 'ev-' + n, at, operation, payload });
   const f20 = { fill_id: 'f-20', store_id: 'st-1', state: 'claim_rejected', amount_due_cents: null, reason: 'refill_too_soon' };
-  const rejected = 'The plan rejected the claim for fill f-20 of sertraline hydrochloride 50 mg for Sam Rivera: it is too soon to refill; it can be refilled from 2027-01-24.';
+  const rejected = 'The plan rejected the claim for Sertraline 50mg for Sam Rivera: it is too soon to refill; it can be refilled from Sun, Jan 24, 2027.';
   step(ev(1, '2026-12-01T09:00:00-05:00', 'rx.received', { rx_id: 'rx-9', patient_id: 'p-4', prescriber_id: 'dr-2', drug_id: 'd-atorvastatin-40', quantity: 30, fills_authorized: 3, written_on: '2026-12-01' }), [
     notice('n-1', 'notice.claim_rejected', 'p-1', 'full', fill('f-20'), '2026-11-18T12:40:00-05:00', 'Claim rejected', rejected, f20),
     notice('n-2', 'notice.claim_rejected', 'p-2', 'full', fill('f-20'), '2026-11-18T12:40:00-05:00', 'Claim rejected', rejected, f20),
@@ -75,7 +75,7 @@ test('Fixture the nine example events of the proposal apply in order, each with 
   assert.deepEqual([f17.state, f17.hold !== null, find(d.authorizations, 'fill_id', 'f-17').state], ['ready', true, 'live']);
 
   step(ev(2, '2026-12-02T11:00:00-05:00', 'renewal.replied', { renewal_id: 'rn-2', decision: 'approved', rx: { rx_id: 'rx-10', quantity: 30, fills_authorized: 5, written_on: '2026-12-02' } }), [
-    notice('n-3', 'notice.renewal_reply', 'p-2', 'full', { type: 'renewal', id: 'rn-2' }, '2026-12-02T11:00:00-05:00', 'Renewal reply', 'The prescriber approved renewal rn-2 of prescription rx-5 (levothyroxine sodium 50 mcg for Alex Rivera); the new prescription rx-10 replaces it.', { renewal_id: 'rn-2', rx_id: 'rx-5', decision: 'approved', new_rx_id: 'rx-10' }),
+    notice('n-3', 'notice.renewal_reply', 'p-2', 'full', { type: 'renewal', id: 'rn-2' }, '2026-12-02T11:00:00-05:00', 'Renewal reply', 'The prescriber approved the renewal of Levothyroxine 50mcg for Alex Rivera; a new prescription replaces the old one.', { renewal_id: 'rn-2', rx_id: 'rx-5', decision: 'approved', new_rx_id: 'rx-10' }),
   ]);
   d = f.data();
   const old = find(d.prescriptions, 'rx_id', find(d.renewals, 'renewal_id', 'rn-2').rx_id), rx10 = find(d.prescriptions, 'rx_id', 'rx-10');
@@ -83,8 +83,8 @@ test('Fixture the nine example events of the proposal apply in order, each with 
   assert.equal(find(d.fills, 'fill_id', 'f-15').state, 'waiting_stock');
 
   step(ev(3, '2026-12-04T10:00:00-05:00', 'plan.decided', { plan_request_id: 'pr-12', decision: 'approved' }), [
-    notice('n-4', 'notice.plan_decision', 'p-2', 'full', fill('f-16'), '2026-12-04T10:00:00-05:00', 'Plan decision', 'The plan approved the early-refill override request pr-12 for fill f-16 of metformin hydrochloride 500 mg for Alex Rivera.', { fill_id: 'f-16', store_id: 'st-1', state: 'pending_plan_decision', amount_due_cents: null, reason: 'refill_too_soon' }),
-    notice('n-5', 'notice.fill_ready', 'p-2', 'full', fill('f-16'), '2026-12-04T10:00:00-05:00', 'Fill ready for pickup', 'Fill f-16 of metformin hydrochloride 500 mg for Alex Rivera is ready at Mendwell Maple Avenue (st-1). Amount due: $0.00. It returns to stock if not collected by Monday, December 14 at 10:00.', { fill_id: 'f-16', store_id: 'st-1', state: 'ready', amount_due_cents: 0 }),
+    notice('n-4', 'notice.plan_decision', 'p-2', 'full', fill('f-16'), '2026-12-04T10:00:00-05:00', 'Plan decision', 'The plan approved the early-refill override request for Metformin 500mg for Alex Rivera.', { fill_id: 'f-16', store_id: 'st-1', state: 'pending_plan_decision', amount_due_cents: null, reason: 'refill_too_soon', plan_request_id: 'pr-12' }),
+    notice('n-5', 'notice.fill_ready', 'p-2', 'full', fill('f-16'), '2026-12-04T10:00:00-05:00', 'Fill ready for pickup', 'Metformin 500mg for Alex Rivera is ready at 500 W. 42ND ST., NEW YORK, NY 10036. Amount due: $0.00. It returns to stock if not collected by Mon, Dec 14, 2026, 10:00 AM EST.', { fill_id: 'f-16', store_id: 'st-1', state: 'ready', amount_due_cents: 0 }),
   ]);
   d = f.data();
   const f16 = find(d.fills, 'fill_id', 'f-16'), resubmitted = find(d.claims, 'claim_id', f16.claim_id);
@@ -99,17 +99,17 @@ test('Fixture the nine example events of the proposal apply in order, each with 
 
   const waiting = { fill_id: 'f-15', store_id: 'st-2', state: 'waiting_stock', amount_due_cents: null };
   step(ev(5, '2026-12-05T09:00:00-05:00', 'fill.hold_placed', { fill_id: 'f-15', note: 'Interaction flag: confirm with the prescriber' }), [
-    notice('n-6', 'notice.held', 'p-4', 'full', fill('f-15'), '2026-12-05T09:00:00-05:00', 'Fill on hold', 'Fill f-15 of atorvastatin calcium 40 mg for Elena Ortiz is on hold: Interaction flag: confirm with the prescriber', waiting),
+    notice('n-6', 'notice.held', 'p-4', 'full', fill('f-15'), '2026-12-05T09:00:00-05:00', 'Fill on hold', 'Atorvastatin 40mg for Elena Ortiz is on hold: Interaction flag: confirm with the prescriber', waiting),
   ]);
   assert.deepEqual([find(f.data().fills, 'fill_id', 'f-15').state, find(f.data().fills, 'fill_id', 'f-15').hold.note], ['waiting_stock', 'Interaction flag: confirm with the prescriber']);
   step(ev(6, '2026-12-05T13:00:00-05:00', 'fill.hold_released', { fill_id: 'f-15', note: 'Prescriber confirmed the dose' }), [
-    notice('n-7', 'notice.released', 'p-4', 'full', fill('f-15'), '2026-12-05T13:00:00-05:00', 'Hold released', 'The hold on fill f-15 of atorvastatin calcium 40 mg for Elena Ortiz was released: Prescriber confirmed the dose', waiting),
+    notice('n-7', 'notice.released', 'p-4', 'full', fill('f-15'), '2026-12-05T13:00:00-05:00', 'Hold released', 'The hold on Atorvastatin 40mg for Elena Ortiz was released: Prescriber confirmed the dose', waiting),
   ]);
   assert.deepEqual([find(f.data().fills, 'fill_id', 'f-15').state, find(f.data().fills, 'fill_id', 'f-15').hold], ['waiting_stock', null]);
 
   const ready = step(ev(7, '2026-12-06T08:00:00-05:00', 'store.restocked', { store_id: 'st-2', drug_id: 'd-atorvastatin-40' }), [
-    notice('n-8', 'notice.fill_ready', 'p-4', 'full', fill('f-15'), '2026-12-06T08:00:00-05:00', 'Fill ready for pickup', 'Fill f-15 of atorvastatin calcium 40 mg for Elena Ortiz is ready at Mendwell Harbor Street (st-2). Amount due: $12.00. It returns to stock if not collected by Wednesday, December 16 at 08:00.', { fill_id: 'f-15', store_id: 'st-2', state: 'ready', amount_due_cents: 1200 }),
-    notice('n-9', 'notice.fill_ready', 'p-2', 'logistics', fill('f-15'), '2026-12-06T08:00:00-05:00', 'Fill ready for pickup', 'Fill f-15 is ready at store st-2. Amount due: $12.00.', { fill_id: 'f-15', store_id: 'st-2', amount_due_cents: 1200 }),
+    notice('n-8', 'notice.fill_ready', 'p-4', 'full', fill('f-15'), '2026-12-06T08:00:00-05:00', 'Fill ready for pickup', 'Atorvastatin 40mg for Elena Ortiz is ready at 500 7TH AVE, NEW YORK, NY 10018. Amount due: $12.00. It returns to stock if not collected by Wed, Dec 16, 2026, 8:00 AM EST.', { fill_id: 'f-15', store_id: 'st-2', state: 'ready', amount_due_cents: 1200 }),
+    notice('n-9', 'notice.fill_ready', 'p-2', 'logistics', fill('f-15'), '2026-12-06T08:00:00-05:00', 'Fill ready for pickup', 'A fill you may collect is ready at 500 7TH AVE, NEW YORK, NY 10018. Amount due: $12.00.', { fill_id: 'f-15', store_id: 'st-2', amount_due_cents: 1200 }),
   ]);
   d = f.data();
   const message = sender.message({ epoch: 2, data: d }, ready[1]);

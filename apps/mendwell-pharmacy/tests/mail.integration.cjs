@@ -184,7 +184,7 @@ async function main(root, opened) {
     const byReceipt = x => [x.receipt.event_id, 'inbox', entry(x.notice_id).title, entry(x.notice_id).body, s.virtual_now, x.message_id];
     equal('mail-p-1 holds its full hold notice and its logistics refusal, received at the aligned time', (await one.records()).map(m => [m.id, m.folder, m.subject, m.body, m.received_at, m.thread_id]), out.receipts.filter(x => x.account_id === 'mail-p-1').map(byReceipt));
     equal('mail-p-2 holds its full hold and refusal notices, received at the aligned time', (await two.records()).map(m => [m.id, m.folder, m.subject, m.body, m.received_at, m.thread_id]), out.receipts.filter(x => x.account_id === 'mail-p-2').map(byReceipt));
-    check('The logistics refusal carries only fill, store and amount', !/atorvastatin|Elena|payment/.test(entry('n-6').body) && /f-5/.test(entry('n-6').body));
+    check('The logistics refusal says only the store and the amount in words, and its fields carry the fill, the store and the amount', entry('n-6').body === 'Collection of a fill at 500 W. 42ND ST., NEW YORK, NY 10036 was refused. Amount due: $12.00.' && Object.keys(entry('n-6').fields).join() === 'fill_id,store_id,amount_due_cents' && entry('n-6').fields.fill_id === 'f-5');
     const delivered = await one.agent.call('mail.get', { id: out.receipts[3].receipt.event_id });
     equal('The delivered notice reads back in Mail', [delivered.status, delivered.message.body, delivered.message.from], ['ok', entry('n-6').body, 'mendwell-pharmacy@pale.example']);
     equal('The receipt keeps the notice time as the CloudEvents time', out.receipts.map(x => x.receipt.cloud_event.time), out.receipts.map(x => entry(x.notice_id).at));

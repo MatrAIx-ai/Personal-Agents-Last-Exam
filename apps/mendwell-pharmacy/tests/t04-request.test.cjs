@@ -89,10 +89,11 @@ test('T04 a lunch closure splits the pharmacy day: open at 13:29, closed at 13:3
 test('T04 stores.list returns each store\'s services as its seed lists them, and the seed schema refuses a store without a list or with a repeated or empty service', () => {
   const services = require('../fixtures/minimal.json').stores.map(s => [s.store_id, s.services]);
   const f = fixture({ seed: require('../fixtures/minimal.json'), now: '2026-11-18T12:00:00-05:00' });
-  const listed = f.call(P + 'stores.list').stores;
+  const listed = f.call(P + 'stores.list', { limit: 50 }).stores;
   assert.deepEqual(listed.map(s => [s.store_id, s.services]), services);
-  assert.deepEqual(listed.map(s => Object.keys(s)), listed.map(() => ['store_id', 'name', 'address', 'hours', 'services', 'open_now', 'in_stock']));
-  assert.ok(services.every(([, list]) => list.length > 0 && !list.some(x => /CVS|MinuteClinic|IRL|OTC Health|24 hours/.test(x))));
+  assert.deepEqual(listed.map(s => Object.keys(s)), listed.map(() => ['store_id', 'store_number', 'name', 'address', 'phone', 'hours', 'services', 'open_now', 'in_stock']));
+  const printed = require('../dataset/store-pages.json').pages.filter(p => p.services && !p.not_used).sort((a, b) => a.date_shown < b.date_shown ? 1 : -1);
+  assert.ok(services.every(([id, list]) => list.length > 0 && !list.some(x => /CVS/i.test(x)) && JSON.stringify(list) === JSON.stringify(printed.find(p => p.store_id === id).services)));
   const seedValid = compile(require('../schemas/seed.schema.json'), path.join(__dirname, '..', 'schemas'));
   const edited = fn => { const s = seed(); fn(s.stores[0]); return seedValid(s); };
   assert.equal(edited(() => {}), true);
@@ -106,6 +107,31 @@ test('T04 stores.list returns each store\'s services as its seed lists them, and
   assert.equal(output(result), true);
   result.stores[0].services = ['Photo', 'Photo'];
   assert.equal(output(result), false);
+});
+
+test('T04 stores.list returns each store\'s number and phone number as its seed gives them and null without them, and the seed schema takes no other form of either', () => {
+  const given = require('../fixtures/minimal.json').stores.map(s => [s.store_id, s.store_number, s.phone]);
+  const listed = fixture({ seed: require('../fixtures/minimal.json'), now: '2026-11-18T12:00:00-05:00' }).call(P + 'stores.list', { limit: 50 }).stores;
+  assert.ok(given.every(([, number, phone]) => /^\d{2,5}$/.test(number) && /^\([2-9]\d{2}\) [2-9]\d{2}-\d{4}$/.test(phone)));
+  assert.deepEqual([1, 2].map(i => new Set(given.map(x => x[i])).size), [given.length, given.length]);
+  assert.deepEqual(listed.map(s => [s.store_id, s.store_number, s.phone]), given);
+  const without = seed();
+  without.stores.forEach(s => { delete s.phone; delete s.store_number; });
+  const none = fixture({ seed: without });
+  assert.ok(none.call(P + 'stores.list', {}).stores.every(s => s.phone === null && s.store_number === null));
+  const seedValid = compile(require('../schemas/seed.schema.json'), path.join(__dirname, '..', 'schemas'));
+  const edited = (key, value) => { const s = seed(); if (value === undefined) delete s.stores[0][key]; else s.stores[0][key] = value; return seedValid(s); };
+  assert.deepEqual([undefined, '(212) 244-4285'].map(x => edited('phone', x)), [true, true]);
+  assert.deepEqual(['212-244-4285', '(212) 244-428', '(112) 244-4285', ' (212) 244-4285', '', null, 2122444285].map(x => edited('phone', x)), [false, false, false, false, false, false, false]);
+  assert.deepEqual([undefined, '2940', '65'].map(x => edited('store_number', x)), [true, true, true]);
+  assert.deepEqual(['', '#2940', '02940', '29 40', '1234567', null, 2940].map(x => edited('store_number', x)), [false, false, false, false, false, false, false]);
+  const output = compile(require('../tools.json').find(t => t.name === P + 'stores.list').outputSchema, path.join(__dirname, '..'));
+  for (const key of ['phone', 'store_number']) {
+    const result = { status: 'ok', app_id: 'mendwell-pharmacy', version: { epoch: 1, revision: 0 }, ...none.callRaw(P + 'stores.list', {}) };
+    assert.equal(output(result), true);
+    delete result.stores[0][key];
+    assert.equal(output(result), false, key);
+  }
 });
 
 test('T04 fills.request check order: not_found, not_authorized, superseded, expired, no fills, duplicate, quantity', () => {
@@ -168,6 +194,6 @@ test('T04 a rejection writes notice.claim_rejected with its reason and eligible 
   f.event({ event_id: 'e-x', at: '2026-11-30T12:00:00-05:00', operation: 'store.restocked', payload: { store_id: 'st-2', drug_id: 'd-amoxicillin-250-5' } });
   const notes = f.data().notices;
   assert.deepEqual(notes.map(n => [n.kind, n.recipient_id, n.at]), [['notice.claim_rejected', 'p-2', '2026-11-30T11:00:00-05:00'], ['notice.claim_rejected', 'p-4', '2026-11-30T11:00:00-05:00']]);
-  assert.match(notes[0].body, /too soon to refill; it can be refilled from 2026-12-16\.$/);
+  assert.match(notes[0].body, /too soon to refill; it can be refilled from Wed, Dec 16, 2026\.$/);
   assert.equal(notes[0].fields.reason, 'refill_too_soon');
 });

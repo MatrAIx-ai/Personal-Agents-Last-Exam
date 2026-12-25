@@ -1,10 +1,10 @@
 {
   "schema": "mendwell.dataset-pages.v1",
-  "captured_on": "2026-12-10",
+  "captured_on": "2026-12-25",
   "command": "node apps/mendwell-pharmacy/evidence/tools/dataset-pages.cjs",
   "app": "mendwell-pharmacy",
   "app_version": "1.0.0",
-  "app_load_digest": "b991727a1260d826d9cf04f8052a72b7dfd0ea7afbe22f6708c52c34ab021c7e",
+  "app_load_digest": "880718d271def9da8d9e58c4d1026bd1392b0b04b2d5635109d8e73db542032b",
   "host": {
     "runtime_version": "1.6.0",
     "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
@@ -26,10 +26,10 @@
   "as_of": "2026-10-10T20:30:00-04:00",
   "dataset": {
     "dataset_id": "mendwell-delivery-2025-2026",
-    "seed_id": "mendwell-delivery-asof-20261011T003000.000Z-f4ab7d9e20ba",
+    "seed_id": "mendwell-delivery-asof-20261011T003000.000Z-0742cfffbe4c",
     "fills": 147,
     "prescriptions": 30,
-    "full_sha256": "a12ae49c8c6f668e99a8aa3b42dc50b967f35f619715d00e7bd26b7866189c02",
+    "full_sha256": "324d2fbb49014f0ae05a710f126fedb1e9b854cb0018a569910443fd89b03be5",
     "replay_sha256": "249521fc63794a38de20338d4e06d10dbcc231aae78428574ebe6d8f7cb3f542"
   },
   "load": {
@@ -40,9 +40,9 @@
     "1280x900",
     "390x844"
   ],
-  "checks_passed": 9,
-  "pages": 8,
-  "screenshots": 16,
+  "checks_passed": 11,
+  "pages": 10,
+  "screenshots": 20,
   "records": [
     {
       "id": "home",
@@ -81,6 +81,32 @@
       "screenshots": {
         "390": "390/prescriptions.png",
         "1280": "1280/prescriptions.png"
+      }
+    },
+    {
+      "id": "home-renewal",
+      "workflow": "Prescriptions and renewals",
+      "action": "Home, scrolled to “Available for renewal”",
+      "shows": "Home: “Available for renewal” with 2 cards for 6 prescriptions, each with a drawing, the patient and one action; a card for several prescriptions gives their count",
+      "check": "Home has one “Available for renewal” card for each person and medicine, together for exactly the prescriptions that offer “Ask for a renewal”",
+      "checked_element": "[data-home-group=renewal]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/home-renewal.png",
+        "1280": "1280/home-renewal.png"
+      }
+    },
+    {
+      "id": "renew-list",
+      "workflow": "Prescriptions and renewals",
+      "action": "Home → Choose a prescription to renew",
+      "shows": "The 5 Amoxicillin 250mg/5mL prescriptions behind that card, each with its own dates and “Ask for a renewal”",
+      "check": "“Choose a prescription to renew” lists exactly the prescriptions its card counts, and sends nothing",
+      "checked_element": "[data-list=prescriptions]",
+      "virtual_now": "2026-10-10T20:30:00-04:00",
+      "screenshots": {
+        "390": "390/renew-list.png",
+        "1280": "1280/renew-list.png"
       }
     },
     {
@@ -139,8 +165,8 @@
       "id": "stores",
       "workflow": "Account and stores",
       "action": "Stores",
-      "shows": "Stores: 3 stores as numbered results with their addresses, today’s pharmacy hours, the lunch line, their service chips and the open fills there",
-      "check": "Stores shows a card for each store stores.list returns",
+      "shows": "Stores: the first five of 40 stores as numbered results with their addresses, today’s pharmacy hours, the lunch line, two services each and the open fills there, then “Show next 5 locations”",
+      "check": "Stores shows the first five stores stores.list returns and counts them all",
       "checked_element": "[data-list=stores]",
       "virtual_now": "2026-10-10T20:30:00-04:00",
       "screenshots": {

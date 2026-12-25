@@ -30,6 +30,7 @@ function pages(h) {
   const fills = async () => (await h.agent('fills.list')).fills;
   const rxs = async () => (await h.agent('rx.list')).prescriptions;
   const open = async () => (await fills()).filter(f => f.view === 'full' && ACTIVE.includes(f.state));
+  const offersRenewal = () => $('[data-list=prescriptions] .rx-card').evaluateAll(n => n.filter(x => x.querySelector('[data-card-action=renew]')).map(x => x.querySelector('[data-rx-id]').dataset.rxId));
   return [
     { id: 'home', workflow: 'Every workflow', action: 'Home', focus: '[data-list=home]',
       run: async () => { await h.nav('home'); const o = await open(), ready = o.filter(f => f.state === 'ready' && !f.hold);
@@ -41,6 +42,15 @@ function pages(h) {
     { id: 'prescriptions', workflow: 'Prescriptions and renewals', action: 'Prescriptions', focus: '[data-list=prescriptions]',
       run: async () => { await h.nav('prescriptions'); const r = await rxs(), active = r.filter(x => x.state === 'active'), shown = await ids('[data-list=prescriptions] [data-rx-id]', 'data-rx-id');
         return { ok: same(shown, r.map(x => x.rx_id)) && (await text('[data-list=prescriptions] .count')) === plural(active.length, 'active prescription', 'active prescriptions'), check: 'Prescriptions shows one card for each prescription rx.list returns, with the active count', shows: 'Prescriptions: ' + plural(active.length, 'active prescription', 'active prescriptions') + ', then ' + plural(r.length - active.length, 'expired or replaced one', 'expired or replaced ones') }; } },
+    { id: 'home-renewal', workflow: 'Prescriptions and renewals', action: 'Home, scrolled to “Available for renewal”', focus: '[data-home-group=renewal]',
+      run: async () => { await h.nav('prescriptions'); const want = await offersRenewal(), list = await rxs(), of = id => { const r = list.find(x => x.rx_id === id); return r.patient_id + ' ' + r.drug.drug_id; };
+        await h.nav('home'); const cards = (await ids('[data-home-group=renewal] [data-renew-card]', 'data-renew-card')).map(x => x.split(' '));
+        return { ok: want.length > cards.length && same(cards.flat(), want) && cards.every(x => x.every(id => of(id) === of(x[0]))) && new Set(cards.map(x => of(x[0]))).size === cards.length, check: 'Home has one “Available for renewal” card for each person and medicine, together for exactly the prescriptions that offer “Ask for a renewal”', shows: 'Home: “Available for renewal” with ' + plural(cards.length, 'card', 'cards') + ' for ' + plural(want.length, 'prescription', 'prescriptions') + ', each with a drawing, the patient and one action; a card for several prescriptions gives their count' }; } },
+    { id: 'renew-list', workflow: 'Prescriptions and renewals', action: 'Home → Choose a prescription to renew', focus: '[data-list=prescriptions]',
+      run: async () => { await h.nav('home'); const card = (await ids('[data-home-group=renewal] [data-renew-card]', 'data-renew-card')).map(x => x.split(' ')).find(x => x.length > 1);
+        assert.ok(card, 'no person has several prescriptions of one medicine to renew at ' + AT);
+        const title = await text('[data-renew-card="' + card.join(' ') + '"] .record-title'); await h.click('[data-renew-card="' + card.join(' ') + '"] [data-action=home-renew]'); await h.settled(); const shown = await ids('[data-list=prescriptions] [data-rx-id]', 'data-rx-id');
+        return { ok: same(shown, card), check: '“Choose a prescription to renew” lists exactly the prescriptions its card counts, and sends nothing', shows: 'The ' + card.length + ' ' + title + ' prescriptions behind that card, each with its own dates and “Ask for a renewal”' }; } },
     { id: 'refill', workflow: 'Refill requests', action: 'Home → Choose a prescription to refill', focus: '.home-refill',
       run: async () => { await h.nav('home'); const offered = await ids('.home-refill [data-rx-id]', 'data-rx-id');
         if (!offered.length) return { ok: (await text('.home-refill')).includes('No prescription can be requested now'), check: 'Without a prescription to request, Home says so', shows: 'Home’s refill card: no prescription can be requested now' };
@@ -65,8 +75,8 @@ function pages(h) {
         const headings = await $('[data-list=plan] h3.group').allInnerTexts();
         return { ok: same(shown, withPlan.map(f => f.fill_id)) && JSON.stringify(headings.map(x => x.trim())) === JSON.stringify(named.map(([, w]) => w)), check: 'Plan requests lists every fill with a plan request that fills.list returns, under the group headings this row names', shows: withPlan.length ? 'Plan requests: ' + plural(withPlan.length, 'fill', 'fills') + ' with a plan request, ' + groups : 'Plan requests: no fill the account sees has a plan request at this time, so the page shows its empty state' }; } },
     { id: 'stores', workflow: 'Account and stores', action: 'Stores', focus: '[data-list=stores]',
-      run: async () => { await h.nav('stores'); const s = (await h.agent('stores.list')).stores, shown = await ids('[data-list=stores] [data-store-card]', 'data-store-card');
-        return { ok: same(shown, s.map(x => x.store_id)), check: 'Stores shows a card for each store stores.list returns', shows: 'Stores: ' + plural(s.length, 'store', 'stores') + ' as numbered results with their addresses, today’s pharmacy hours, the lunch line, their service chips and the open fills there' }; } }
+      run: async () => { await h.nav('stores'); const { stores: s, total } = await h.agent('stores.list', { limit: 50 }), shown = await ids('[data-list=stores] [data-store-card]', 'data-store-card');
+        return { ok: s.length === total && JSON.stringify(shown) === JSON.stringify(s.slice(0, 5).map(x => x.store_id)) && (await $('[data-list=stores] [data-store-count]').getAttribute('data-store-count')) === String(total), check: 'Stores shows the first five stores stores.list returns and counts them all', shows: 'Stores: the first five of ' + total + ' stores as numbered results with their addresses, today’s pharmacy hours, the lunch line, two services each and the open fills there, then “Show next 5 locations”' }; } }
   ];
 }
 
@@ -92,7 +102,7 @@ async function shoot(h, st, size, focus = st.focus) {
   await page.waitForTimeout(300);
   await h.t.idle();
   await page.mouse.move(1, 1);
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))]).then(() => {}));
   await page.evaluate(() => scrollTo(0, 0));
   const loc = page.locator(focus).first();
   assert.ok(await loc.count(), st.id + ': the element the page shows (' + focus + ') is not on the page');

@@ -93,7 +93,7 @@ test('T08b pickup-only notices carry store, fill and amount and never the refusa
   notifyFill(data, 'notice.refused', f5, '2026-11-30T09:00:00-05:00', { reason: 'on_hold' });
   notifyFill(data, 'notice.returned', f5, '2026-11-30T09:00:00-05:00', { reversed: true });
   const pickup = data.notices.filter(x => x.audience === 'logistics');
-  assert.deepEqual(pickup.map(x => x.body), ['Collection of fill f-5 at store st-1 was refused. Amount due: $12.00.', 'Fill f-5 was returned to stock at store st-1. Amount due: $12.00.']);
+  assert.deepEqual(pickup.map(x => x.body), ['Collection of a fill at 500 W. 42ND ST., NEW YORK, NY 10036 was refused. Amount due: $12.00.', 'A fill you could collect was returned to stock at 500 W. 42ND ST., NEW YORK, NY 10036. Amount due: $12.00.']);
   assert.ok(pickup.every(x => !('reason' in x.fields)));
   assert.ok(data.notices.filter(x => x.audience === 'full' && x.kind === 'notice.refused').every(x => x.fields.reason === 'on_hold'));
 });
@@ -128,7 +128,7 @@ test('T08b a denied call after catch-up leaves the version where it was', () => 
 test('T08b supersession of a cash-funded waiting fill cancels it and keeps its rejected claim', () => {
   const s = baseSeed();
   const c = s.fills.find(x => x.fill_id === 'f-3');
-  Object.assign(c, { state: 'waiting_stock', store_id: 'st-2', cash: { price_cents: 2400 } });
+  Object.assign(c, { state: 'waiting_stock', store_id: 'st-2', cash: { price_cents: 1128 } });
   c.timeline.push({ state: 'waiting_stock', at: '2026-11-28T13:00:00-05:00' });
   s.renewals.push({ renewal_id: 'rn-3', rx_id: 'rx-3', state: 'pending', new_rx_id: null, note: null, created_at: '2026-11-29T09:00:00-05:00', closed_at: null });
   s.issued.rn = 3;

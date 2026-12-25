@@ -49,61 +49,102 @@ test('Dataset every month from 2025-01 to 2026-12 has fills and dated records, f
   assert.equal(c.monthly.reduce((s, m) => s + m.records_after_reference_clock, 0), after);
   const anchor = c.gaps.find(g => g.kind === 'real_data_anchor');
   assert.ok(anchor && !/pending|agreement/.test(anchor.status + anchor.reason) && /private records/.test(anchor.reason) && /2026-12-08/.test(anchor.reason));
-  assert.ok(c.changed_work.baseline === 'proposals/environment/mendwell-pharmacy.md:102' && /no crawling or copied content/.test(c.changed_work.approved) && /saved by hand/.test(c.changed_work.change) && /no crawler/.test(c.changed_work.change));
+  assert.ok(c.changed_work.baseline === 'proposals/environment/mendwell-pharmacy.md:102' && /no crawling or copied content/.test(c.changed_work.approved) && /saved by hand/.test(c.changed_work.change) && /no crawler/.test(c.changed_work.change) && /380 archived store pages were retrieved from the Internet Archive on 2026-12-24/.test(c.changed_work.change) && /no script visited the chain's own site/.test(c.changed_work.change));
   const labels = c.provenance.label_facts.labels;
   assert.equal(labels.length, files.full.drugs.length);
   for (const l of labels) assert.equal(l.used, files.full.prescriptions.some(r => r.drug_id === l.drug_id), l.source_id);
   assert.equal(c.provenance.label_facts.counted_as_real, labels.filter(l => l.used).reduce((s, l) => s + l.facts, 0));
 });
 
-test('Dataset the three store records are mixed: pharmacy hours, lunch closure and services from the cited store pages, synthetic names, addresses and stock', () => {
-  const c = compute(files), facts = c.provenance.store_facts, declared = lib.read('contribution/dataset.json'), fixture = lib.read('fixtures/minimal.json');
-  assert.deepEqual([facts.kind, facts.status, facts.records, facts.page_dates], ['collected', 'mixed', 3, { from: '2026-12-08', to: '2026-12-14' }]);
+test('Dataset the 40 store records are mixed: store number, address, phone number, pharmacy hours, lunch closure and services as the public store pages the package lists print them, synthetic IDs and stock', () => {
+  const c = compute(files), facts = c.provenance.store_facts, read = facts.collected, declared = lib.read('contribution/dataset.json'), fixture = lib.read('fixtures/minimal.json'), list = lib.read('dataset/store-pages.json');
+  for (const [where, told] of [['the README', fs.readFileSync(lib.file('README.md'), 'utf8')], ['the coverage report', c.changed_work.change], ['the list of pages', list.collection.rule], ['the declared source', declared.sources.find(s => s.source_id === 'store-pages-archive').collection.method]]) assert.ok(/one request (a|per) page/.test(told) && told.includes(read.tries_repeated + ' failed tries were sent again'), where + ' says that failed tries were repeated');
+  assert.deepEqual([facts.kind, facts.status, facts.records, facts.pages_file, facts.stores.length], ['collected', 'mixed', 40, 'dataset/store-pages.json', 40]);
   assert.match(facts.assumption, /applied as an assumption, and no record presents them as observed then/);
-  assert.match(facts.assumption, /Hours assumed: st-1 2025-01 to 2025-05; st-2 2025-01; st-3 2025-01 to 2025-07\./);
-  assert.equal(c.provenance.real_share.observations.reduce((n, s) => n + s.observations.filter(o => o.archived).length, 0), 7, 'the archive index holds seven captures of these pages in the window, and all seven are cited');
-  assert.equal(facts.archive_index, 'The Internet Archive holds no further capture of these pages: its index was queried for the three cited pages over the whole window on 2026-12-10, for captures that answered 200, collapsed to one a month, and it holds 7 in the window (st-1 2025-06, 2026-08; st-2 2025-02, 2025-12, 2026-07; st-3 2025-08, 2026-07), which are the 7 snapshots cited above. The months with no observation therefore cannot be observed from the archive and keep their marking.');
-  assert.deepEqual(facts.renamed.map(r => r.to), ['Walk-in clinic', 'Beauty', 'Over-the-counter benefits']);
-  for (const x of facts.stores) {
-    const source = declared.sources.find(s => s.source_id === x.source_id), store = files.full.stores.find(s => s.store_id === x.store_id);
-    assert.ok(source && source.kind === 'collected' && source.uri === x.uri && source.collection.collected_at === x.collected_at && source.collection.collected_at.startsWith('2026-12-08T'), x.source_id);
-    assert.ok(source.description.includes(x.sha256) && /^[0-9a-f]{64}$/.test(x.sha256) && source.description.includes(store.name), x.source_id);
-    assert.ok(declared.record_source_ids.includes(x.source_id) && asOf(lib.REFERENCE, files).bundle.dataset.record_source_ids.includes(x.source_id), x.source_id);
-    assert.deepEqual(x.services, store.services);
-    assert.deepEqual(store.services, fixture.stores.find(s => s.store_id === x.store_id).services);
-    assert.deepEqual(store.hours, fixture.stores.find(s => s.store_id === x.store_id).hours);
-    assert.equal(x.lunch, '1:30 PM to 2:00 PM every day');
-    assert.ok(!store.services.some(v => facts.renamed.some(r => v.includes(r.from)) || v === 'Store open 24 hours'), x.store_id);
-    assert.equal(x.services_listed, x.services.length + x.repeated.length + x.dropped.length);
+  assert.deepEqual([read.pages, read.archived_pages, read.saved_by_hand, read.stores, read.used, read.of_the_dataset, read.requests, read.captures_listed], [383, 380, 3, 115, 382, 186, 386, 449]);
+  assert.deepEqual(Object.values(read.pages_by_month), [6, 37, 2, 13, 5, 3, 14, 18, 18, 16, 60, 20, 12, 9, 5, 36, 38, 27, 22, 16, 2, 0, 0, 3]);
+  assert.equal(new Set(list.pages.map(p => p.page)).size, 383, 'every page is listed once');
+  const archive = declared.sources.find(s => s.source_id === 'store-pages-archive');
+  assert.ok(archive.kind === 'collected' && archive.description.includes('dataset/store-pages.json') && declared.record_source_ids.includes('store-pages-archive') && asOf(lib.REFERENCE, files).bundle.dataset.record_source_ids.includes('store-pages-archive'));
+  for (const p of list.pages) {
+    const at = p.page.split('@')[1], own = p.source_id && declared.sources.find(s => s.source_id === p.source_id);
+    assert.ok(/^[0-9a-f]{64}$/.test(p.sha256) && Boolean(p.hours) === Boolean(p.store_id), p.page);
+    if (own) assert.ok(own.uri === p.url && own.description.includes(p.sha256) && own.collection.collected_at === p.captured_at && p.captured_at.startsWith('2026-12-08T') && own.description.includes(files.full.stores.find(s => s.store_id === p.store_id).name) && declared.record_source_ids.includes(p.source_id), p.page);
+    else assert.ok(p.url.startsWith('https://web.archive.org/web/' + at + '/https://www.cvs.com/store-locator/') && p.captured_at.replace(/\D/g, '') === at && p.retrieved_at.startsWith('2026-12-24T'), p.page);
   }
+  assert.ok(!declared.sources.some(s => s.source_id.startsWith('store-archive-')) && declared.sources.length <= 64);
+  const TOLD = ['store_number', 'name', 'address', 'phone'], plain = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const services = new Set();
+  for (const x of facts.stores) {
+    const store = files.full.stores.find(s => s.store_id === x.store_id), same = fixture.stores.find(s => s.store_id === x.store_id), newest = list.pages.filter(p => p.store_id === x.store_id).sort((a, b) => a.date_shown < b.date_shown ? 1 : -1)[0];
+    assert.ok(x.newest_page === newest.page && newest.date_shown >= '2026', x.store_id);
+    assert.deepEqual([x.services, store.services, store.hours], [store.services, same.services, same.hours], x.store_id);
+    assert.equal(x.lunch, x.store_id === 'st-30' ? '1:30 PM to 2:00 PM every day except Sun' : '1:30 PM to 2:00 PM every day');
+    assert.deepEqual(store.services, newest.services, x.store_id + ' has the services of its newest page, by the page\'s names and in its order');
+    const told = list.stores.find(s => s.store_id === x.store_id), page = list.pages.find(p => p.page === told.page), [town, place, number] = page.url.split('/').slice(-3);
+    for (const s of [store, same, x]) assert.deepEqual(TOLD.map(k => s[k]), TOLD.map(k => told[k]), x.store_id + ' has the store number, address and phone number its pages print');
+    assert.ok(page.store_id === x.store_id && store.address === store.address.toUpperCase() && store.address.startsWith(store.name + ', ') && town.endsWith('-ny-pharmacies') && number === 'storeid=' + store.store_number && place.startsWith(plain(store.name) + '-') && place.endsWith('-' + plain(store.address.split(', ').slice(-2).join(' '))), x.store_id + ' stands at the address and has the number that are also in the web address of its page');
+    store.services.forEach(v => services.add(v));
+  }
+  assert.deepEqual(facts.stores.filter(x => x.hours === 'Mon–Sun open 24 hours').map(x => x.store_id), ['st-16', 'st-35', 'st-37']);
+  assert.deepEqual([Object.keys(facts.services_offered).length, services.size, facts.services_offered['MinuteClinic®'], facts.services_offered['Pharmacy drive thru'], facts.services_offered['Pharmacy open 24 hours']], [21, 21, 4, 5, 3]);
   const md = render(c);
-  for (const x of facts.stores) assert.ok(md.includes(x.uri) && md.includes(x.sha256) && md.includes(x.hours), x.store_id);
-  assert.ok(md.includes('## Changed work against the approval baseline') && md.includes('"MinuteClinic" as "Walk-in clinic"'));
-  const bullet = md.split('\n').filter(l => l.startsWith('- Store records ('));
-  assert.equal(bullet.length, 1);
-  assert.ok(bullet[0].includes('Hours assumed:') && bullet[0].endsWith(facts.archive_index), 'the archive measurement stands once, where the report lists the months that are not observed');
-  assert.equal(md.split('its index was queried').length - 1, 1, 'the archive measurement is stated once');
+  for (const x of facts.stores) assert.ok(md.includes('| `' + x.store_id + '` ' + x.address + ' | ' + x.store_number + ' | ' + x.phone + ' | ' + x.chosen_for + ' | ' + x.newest_page + ' | ' + x.months_with_a_page.join(', ') + ' | ' + x.hours + ' | ' + x.lunch + ' | '), x.store_id);
+  assert.ok(md.includes('## Changed work against the approval baseline') && md.includes('MinuteClinic® 4') && !('renamed' in facts) && !/anonymous|plain words|synthetic name/.test(md));
+  assert.equal(md.split('\n').filter(l => l.startsWith('- Store records (')).length, 1);
+  assert.ok(md.includes('- Collected: 383 store pages of 115 stores of one pharmacy chain. 380 come from the Internet Archive and 3 were saved by hand') && md.includes('(New York 229, Brooklyn 93, Staten Island 53, Yonkers 10, Flushing 1 requests)'), 'the report says how much was collected');
 });
 
-test('Dataset real share by record kind and month: store hours and services real only where a cited page or archived snapshot shows them, label facts only where every label version in force states them, household entries synthetic', () => {
+test('Dataset the 40 stores follow the stated rule: the household\'s three, then those with the most months of pages and those that fill a service', () => {
+  const facts = compute(files).provenance.store_facts, list = lib.read('dataset/store-pages.json'), number = p => p.page.split('@')[0];
+  assert.deepEqual(facts.chosen, { stores: 40, kept: 3, by_service: 14, by_rank: 23, services_filled: ['MinuteClinic®', 'Drug disposal', 'Pharmacy drive thru', 'Vaccination Room', 'Rx in-store pickup', 'Pharmacy Care Room'], months_with_a_page: { 1: 2, 2: 3, 4: 9, 5: 19, 6: 3, 7: 3, 8: 1 }, different_weeks: 25 });
+  const used = list.pages.filter(p => !p.not_used), stores = [...new Set(used.map(number))].map(n => { const own = used.filter(p => number(p) === n); return { n, id: own[0].store_id, months: new Set(own.map(p => p.date_shown.slice(0, 7))).size, newest: own.map(p => p.date_shown).sort().at(-1), hash: lib.digestOf(n) }; });
+  const why = s => s.id && list.chosen_for[s.id], ranked = stores.filter(s => s.newest >= '2026' && why(s) !== 'kept').sort((a, b) => b.months - a.months || (a.hash < b.hash ? -1 : 1));
+  assert.deepEqual(ranked.filter(s => s.id).map(s => s.id), files.full.stores.map(s => s.store_id).filter(id => list.chosen_for[id] !== 'kept'), 'the stores are numbered in the order of the ranking');
+  assert.deepEqual(ranked.filter(s => !String(why(s)).startsWith('service ')).slice(0, 23).map(why), Array(23).fill('rank'), 'no store left out has a better rank than one taken by rank');
+  assert.deepEqual(files.full.stores.slice(0, 3).map(s => [s.store_id, list.chosen_for[s.store_id]]), [['st-1', 'kept'], ['st-2', 'kept'], ['st-3', 'kept']]);
+  assert.ok(render(compute(files)).includes('- How the 40 stores were chosen: a store qualifies when its newest page shows a day of 2026.'));
+});
+
+test('Dataset the cash prices are one table from public price data: unit price × units + dispensing fee, stated as an estimate', () => {
+  const c = compute(files), prices = c.provenance.cash_prices, declared = lib.read('contribution/dataset.json'), table = lib.read('dataset/cash-prices.json');
+  assert.deepEqual([prices.status, prices.records, prices.week, prices.dispensing_fee_cents], ['mixed', 24, '2026-11-18', 1018]);
+  for (const p of table.prices) assert.equal(p.price_cents, Math.round((Number(p.nadac_per_unit) * Number(p.units) + 10.18) * 100), p.drug_id + ' × ' + p.quantity);
+  for (const seed of [files.base, files.full, asOf(lib.REFERENCE, files).data, lib.read('fixtures/minimal.json')]) assert.deepEqual(seed.cash_prices, files.full.cash_prices, 'one table for every seed');
+  const unit = lib.read('tests/unit-seed.json').cash_prices;
+  for (const [id, q] of Object.entries(unit)) for (const [k, cents] of Object.entries(q)) assert.equal(cents, files.full.cash_prices[id][k], 'the unit seed takes its prices from the same table');
+  assert.ok(files.full.fills.filter(f => f.cash).length > 0 && files.full.fills.filter(f => f.cash).every(f => f.cash.price_cents === files.full.cash_prices[files.full.prescriptions.find(r => r.rx_id === f.rx_id).drug_id][f.quantity]));
+  for (const id of ['nadac-2026', 'ny-dispensing-fee', 'ny-price-list']) assert.ok(declared.sources.some(s => s.source_id === id && s.kind === 'collected' && s.uri && s.collection.collected_at), id);
+  assert.ok(['nadac-2026', 'ny-dispensing-fee'].every(id => declared.record_source_ids.includes(id)) && !declared.record_source_ids.includes('ny-price-list'), 'the price list gives no price, so no record comes from it');
+  const md = render(c), section = md.slice(md.indexOf('## Cash prices'), md.indexOf('## Monthly coverage'));
+  assert.ok(section.includes('It is an estimate and not a store\'s price') && section.includes('list of 150 drugs (`ny-price-list`), whose price column is an empty field for each pharmacy to fill in, so it gives no price') && section.includes('| `d-omeprazole-20` | 90 | OMEPRAZOLE DR 20 MG CAPSULE | 00781-2868-10 | $0.03116 per EA | 90 | $12.98 |'));
+  const other = structuredClone(files); other.full.cash_prices['d-warfarin-5']['30'] += 1;
+  assert.throws(() => compute(other), /The cash prices of the dataset are not those of dataset\/cash-prices\.json/);
+});
+
+test('Dataset real share by record kind and month: store hours and services real only where a listed page shows them, label facts only where every label version in force states them, household entries synthetic', () => {
   const c = compute(files), share = c.provenance.real_share, declared = lib.read('contribution/dataset.json');
   assert.deepEqual(share.months.map(m => m.month), lib.months());
   const status = (key, store) => share.months.map(m => Object.keys(m[key]).find(k => m[key][k].includes(store))[0]).join('');
-  assert.equal(status('store_hours', 'st-1'), 'aaaaaocccccccccccccoccco');
-  assert.equal(status('store_hours', 'st-2'), 'aocccccccccoccccccocccco');
-  assert.equal(status('store_hours', 'st-3'), 'aaaaaaaoccccccccccocccco');
-  assert.equal(status('store_services', 'st-1'), 'aaaaaocccccccccccccoccco');
-  assert.equal(status('store_services', 'st-2'), 'adaaaaaaaaadaaaaaaocccco');
-  assert.equal(status('store_services', 'st-3'), 'aaaaaaadaaaaaaaaaaocccco');
-  for (const s of share.observations) for (const o of s.observations) {
-    const source = declared.sources.find(x => x.source_id === o.source_id);
-    assert.ok(source && source.kind === 'collected' && source.uri === o.uri && source.description.includes(o.sha256) && declared.record_source_ids.includes(o.source_id), o.source_id);
-    assert.ok(o.hours_same, o.source_id + ' shows the dataset\'s hours and lunch closure');
-    if (o.archived) assert.ok(o.uri === 'https://web.archive.org/web/' + o.captured + '/' + declared.sources.find(x => x.source_id === 'store-page-' + s.store_id).uri && source.collection.collected_at.startsWith('2026-12-09T'), o.source_id);
+  const patterns = {
+    'st-1': ['aaaaaoccccoccccocccoccco', 'aaaaaoccccoccccocccoccco'], 'st-2': ['aocccccccccoccccccocccco', 'adaaaaaaaaadaaaaaaocccco'], 'st-3': ['aaaaaaaocccocccoccocccco', 'aaaaaaadaaadaaadaaocccco'],
+    'st-4': ['occcccooococcocccocoaaaa', 'daaaaaooococcocccocoaaaa'], 'st-5': ['adadaaaoccocccccoocoaaaa', 'adadaaaoccocccccoocoaaaa'], 'st-16': ['aoccccccccoocccocoaaaaaa', 'adaaaaaaaaoocccocoaaaaaa'],
+    'st-18': ['adadaaadaadaaaaaaaoaaaaa', 'adadaaaoccocccccccoaaaaa'], 'st-30': ['aaaaaaaoococccccoaaaaaaa', 'aaaaaaaoococccccoaaaaaaa'], 'st-40': ['aaaaaaaaaaaaaoaaaaaaaaaa', 'aaaaaaaaaaaaaoaaaaaaaaaa'],
+  };
+  for (const [id, [hours, services]] of Object.entries(patterns)) assert.deepEqual([status('store_hours', id), status('store_services', id)], [hours, services], id);
+  const list = lib.read('dataset/store-pages.json'), weekOf = s => Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, s.hours.filter(h => h.day === d).map(h => h.open + '-' + h.close).join(' ') || 'closed']));
+  assert.equal(share.observations.reduce((n, s) => n + s.observations.length, 0), 186);
+  for (const s of share.observations) {
+    const store = files.full.stores.find(x => x.store_id === s.store_id), week = weekOf(store);
+    for (const o of s.observations) {
+      const page = list.pages.find(p => p.page === o.page);
+      assert.equal(page.store_id, s.store_id, o.page);
+      assert.equal(o.hours_same, Object.entries(page.hours).every(([d, text]) => week[d] === text), o.page + ' hours');
+      assert.equal(o.services_same, [...page.services].sort().join() === [...store.services].sort().join(), o.page + ' services');
+      assert.ok(Object.keys(page.dated_hours || {}).every(d => list.days_not_compared.includes(d)) && Object.keys(page.hours).length + Object.keys(page.dated_hours || {}).length === 7, o.page + ' shows seven days');
+    }
   }
-  assert.deepEqual(share.observations.map(s => s.observations.length), [3, 4, 3]);
-  assert.deepEqual(share.observations.flatMap(s => s.observations.filter(o => o.dated.length).map(o => s.store_id + ' ' + o.source_id + ' ' + o.dated.map(d => d.date + ' ' + d.hours).join('; '))), ['st-2 store-archive-st-2-2025-12-29 2025-12-31 10:00 AM to 2:00 PM; 2026-01-01 9:00 AM to 6:00 PM']);
-  assert.ok(!('unused' in share), 'every retrieved snapshot is used');
+  assert.deepEqual(share.observations.filter(s => ['st-2', 'st-38'].includes(s.store_id)).flatMap(s => s.observations.filter(o => o.dated.length).map(o => s.store_id + ' ' + o.page + ' ' + o.dated.map(d => d.date + ' ' + d.hours).join('; '))), ['st-2 11217@20251229175352 2025-12-31 10:00-13:30; 2026-01-01 09:00-13:30 14:00-18:00', 'st-38 11355@20251219215056 2025-12-24 10:00-13:30; 2025-12-25 closed', 'st-38 11355@20260521112825 2026-05-25 10:00-13:30 14:00-18:00']);
   const labelMonths = { 'd-sertraline-50': 'd'.repeat(8) + 'r'.repeat(16) };
   for (const l of c.provenance.label_facts.labels) {
     assert.equal(l.version, files.full.drugs.find(d => d.drug_id === l.drug_id).facts[0].source.version, l.drug_id);
@@ -121,17 +162,17 @@ test('Dataset real share by record kind and month: store hours and services real
   for (const m of share.months) {
     const monthly = c.monthly.find(x => x.month === m.month), real = ['observed', 'continuity'].reduce((n, k) => n + m.store_hours[k].length + m.store_services[k].length, 0) + m.label_facts.real.length;
     assert.deepEqual([m.household.real, m.household.synthetic, monthly.real], [0, monthly.records, 0], m.month);
-    assert.deepEqual([m.real, m.total], [real, 3 + 3 + 12 + monthly.records], m.month);
+    assert.deepEqual([m.real, m.total], [real, 40 + 40 + 12 + monthly.records], m.month);
   }
-  assert.deepEqual([share.totals.store_hours.real, share.totals.store_services.real, share.totals.label_facts.real, share.totals.household.of], [59, 31, 280, c.totals.counted]);
+  assert.deepEqual([share.totals.store_hours.real, share.totals.store_services.real, share.totals.label_facts.real, share.totals.household.of], [565, 352, 280, c.totals.counted]);
   assert.deepEqual([c.provenance.label_facts.named_drugs.length, c.provenance.label_facts.without_label_facts], [12, []]);
   const md = render(c);
-  assert.ok(md.includes('## Real share by record kind and month') && share.observations.every(s => s.observations.every(o => md.includes(o.uri) && md.includes(o.sha256))), 'the report cites every page and snapshot');
-  assert.ok(md.includes('| 2025-02 | 1 observed + 0 inferred (observed: st-2; assumed: st-1, st-3) | 0 observed + 0 inferred (assumed: st-1, st-3; differs: st-2) | 11 observed (differs, not counted: d-sertraline-50) | 0 of 27 | 12 of 45 (26.7%) | 12 of 45 (26.7%) |'));
-  assert.ok(md.includes('| 2025-12 | 1 observed + 2 inferred (observed: st-2; by continuity: st-1, st-3) | 0 observed + 1 inferred (by continuity: st-1; assumed: st-3; differs: st-2) | 12 observed | 0 of 69 | 16 of 87 (18.4%) | 13 of 87 (14.9%) |'));
-  assert.ok(md.includes('| 2026-12 | 3 observed + 0 inferred (observed: st-1, st-2, st-3) | 3 observed + 0 inferred (observed: st-1, st-2, st-3) | 12 observed | 0 of 99 | 18 of 117 (15.4%) | 18 of 117 (15.4%) |'));
+  assert.ok(md.includes('## Real share by record kind and month') && share.observations.every(s => s.observations.filter(o => !o.hours_same || !o.services_same).every(o => md.includes('| `' + s.store_id + '` | ' + o.page + ' | ' + o.date_shown + ' | '))), 'the report lists every page that shows something else');
+  assert.ok(md.includes('| 2025-02 | 14 observed + 4 by continuity; 20 assumed, 2 differ | 0 observed + 0 by continuity; 24 assumed, 16 differ | 11 observed (differs, not counted: d-sertraline-50) | 0 of 27 | 29 of 119 (24.4%) | 25 of 119 (21%) |'));
+  assert.ok(md.includes('| 2025-12 | 11 observed + 26 by continuity; 3 assumed | 6 observed + 25 by continuity; 4 assumed, 5 differ | 12 observed | 0 of 69 | 80 of 161 (49.7%) | 29 of 161 (18%) |'));
+  assert.ok(md.includes('| 2026-12 | 3 observed + 0 by continuity; 37 assumed | 3 observed + 0 by continuity; 37 assumed | 12 observed | 0 of 99 | 18 of 191 (9.4%) | 18 of 191 (9.4%) |'));
   assert.ok(md.includes('Not observed: none.'));
-  assert.ok(md.includes('same as the dataset on the other days; date-specific hours, not carried by the weekly set: Wednesday 2025-12-31 10:00 AM to 2:00 PM, Thursday 2026-01-01 9:00 AM to 6:00 PM') && md.includes('Date-specific hours shown by a page are not carried (st-2 2025-12-31 10:00 AM to 2:00 PM; st-2 2026-01-01 9:00 AM to 6:00 PM)'));
+  assert.ok(md.includes('| `st-18` | 6057@20251108002836 | 2025-11-07 | Mon–Fri 10:00 AM to 8:00 PM | same |') && md.includes('| `st-2` | 11217@20251229175352 | 2025-12-29 | same | without Immunizations, Accepts SNAP |') && md.includes('st-2 2025-12-31 10:00 AM to 1:30 PM; st-2 2026-01-01 9:00 AM to 6:00 PM;'));
   assert.ok(c.provenance.label_facts.labels.every(l => l.versions.filter(v => v.sha256).every(v => md.includes(v.uri) && md.includes(v.sha256)) && md.includes(l.history.uri) && md.includes(l.history.sha256)), 'the report cites every label version read and every version history');
   assert.ok(md.includes('Without label facts: none.'));
 });
@@ -142,8 +183,8 @@ test('Dataset months observed and months inferred by continuity are counted and 
   assert.deepEqual([t.store_hours.observed, t.store_hours.inferred, t.store_hours.real], [by('store_hours', 'observed'), by('store_hours', 'continuity'), by('store_hours', 'observed') + by('store_hours', 'continuity')]);
   assert.deepEqual([t.store_services.observed, t.store_services.inferred, t.store_services.real], [by('store_services', 'observed'), by('store_services', 'continuity'), by('store_services', 'observed') + by('store_services', 'continuity')]);
   assert.deepEqual([t.label_facts.observed, t.label_facts.inferred], [t.label_facts.real, 0], 'a label month is never inferred by continuity');
-  assert.deepEqual([t.store_hours.observed, t.store_hours.inferred, t.store_services.observed, t.store_services.inferred], [10, 49, 7, 24]);
-  assert.deepEqual([t.all.observed, t.all.inferred, t.all.real, t.all.of], [297, 73, 370, 1688]);
+  assert.deepEqual([t.store_hours.observed, t.store_hours.inferred, t.store_services.observed, t.store_services.inferred], [180, 385, 139, 213]);
+  assert.deepEqual([t.all.observed, t.all.inferred, t.all.real, t.all.of], [599, 598, 1197, 3464]);
   assert.equal(t.all.observed + t.all.inferred, t.all.real, 'the real share is the observed months plus the inferred ones');
   assert.equal(t.all.observed, t.store_hours.observed + t.store_services.observed + t.label_facts.observed);
   assert.equal(t.all.inferred, t.store_hours.inferred + t.store_services.inferred);
@@ -154,17 +195,17 @@ test('Dataset months observed and months inferred by continuity are counted and 
     assert.ok(m.observed_share <= m.share, m.month + ': the observed-only share can never exceed the real share');
   }
   const md = render(c);
-  assert.ok(md.includes('**Headline.** Of the 1688 counted items of the window, 297 (17.6%) are **observed**'), 'the headline gives the observed figure first');
-  assert.ok(md.includes('A further 73 (4.3%) are **inferred by continuity**') && md.includes('Counting both, the real share is 370 of 1688 (21.9%)'), 'the headline keeps the two apart');
-  assert.ok(md.includes('Over the window, observed and inferred apart: store hours and lunch closure 10 observed + 49 inferred = 59 of 72 store-months (13.9% observed, 81.9% counting the inferred months)'), 'the totals give both figures for the hours');
-  assert.ok(md.includes('store services 7 observed + 24 inferred = 31 of 72 (9.7% observed, 43.1% with the inferred)'), 'the totals give both figures for the services');
+  assert.ok(md.includes('**Headline.** Of the 3464 counted items of the window, 599 (17.3%) are **observed**'), 'the headline gives the observed figure first');
+  assert.ok(md.includes('A further 598 (17.3%) are **inferred by continuity**') && md.includes('Counting both, the real share is 1197 of 3464 (34.6%)'), 'the headline keeps the two apart');
+  assert.ok(md.includes('Over the window, observed and inferred apart: store hours and lunch closure 180 observed + 385 inferred = 565 of 960 store-months (18.8% observed, 58.9% counting the inferred months)'), 'the totals give both figures for the hours');
+  assert.ok(md.includes('store services 139 observed + 213 inferred = 352 of 960 (14.5% observed, 36.7% with the inferred)'), 'the totals give both figures for the services');
   assert.ok(md.includes('drug label facts 280 observed + 0 inferred = 280 of 288 drug-months'), 'the totals give both figures for the labels');
-  assert.ok(md.includes('All kinds: 297 observed + 73 inferred = 370 of 1688 — observed only 297 (17.6%), real share counting the inferred months 370 (21.9%)'), 'the totals give the observed-only total beside the real share');
+  assert.ok(md.includes('All kinds: 599 observed + 598 inferred = 1197 of 3464 — observed only 599 (17.3%), real share counting the inferred months 1197 (34.6%)'), 'the totals give the observed-only total beside the real share');
   assert.ok(md.includes('| All kinds: real of all | All kinds: observed only |'), 'the monthly table has an observed-only column');
   assert.ok(/^- Observed against inferred: Two figures are given everywhere, never one\./m.test(md), 'the rule that separates the two is stated');
   const limit = md.slice(md.indexOf('Limit on dated values:'));
   assert.ok(limit.startsWith('Limit on dated values:') && /seed schema, new events and changes under `src\/`, work the approved plan does not describe/.test(limit), 'the limit on dated hours, services and label facts is stated once, where the differences are listed');
-  for (const d of ['`st-2` has another services list on its snapshots of 2025-02, 2025-12', '`st-3` has another services list on its snapshot of 2025-08', 'on the single date 2025-12-31', 'on the single date 2026-01-01', '`d-sertraline-50` states a cited fact differently in 2025-01 to 2025-08']) assert.ok(limit.includes(d), 'the limit names the difference: ' + d);
+  for (const d of ['6 store-months of hours and 47 of services, each in the table of pages that differ', 'the date-specific hours listed under it', '`d-sertraline-50` states a cited fact differently in 2025-01 to 2025-08']) assert.ok(limit.includes(d), 'the limit names the difference: ' + d);
 });
 
 test('Dataset a drug the records name without cited label facts, a snapshot that is not declared, a record on a date with date-specific hours or a changed observation stops the coverage report', () => {
@@ -176,16 +217,21 @@ test('Dataset a drug the records name without cited label facts, a snapshot that
   const share = compute(changed).provenance.real_share;
   assert.ok(share.months.every(m => !m.store_services.observed.includes('st-2') && !m.store_services.continuity.includes('st-2')), 'a service no page lists is never real');
   const early = structuredClone(files);
-  early.full.stores.find(s => s.store_id === 'st-2').services = ['COVID-19 vaccine', 'Flu shots', 'In-store pickup', 'Photo', 'Pharmacy', 'Over-the-counter benefits'];
+  early.full.stores.find(s => s.store_id === 'st-2').services = ['COVID-19 vaccine', 'Flu shots', 'In-store pickup', 'Photo', 'Pharmacy', 'OTC Health Solutions'];
   assert.equal(compute(early).provenance.real_share.months.map(m => Object.keys(m.store_services).find(k => m.store_services[k].includes('st-2'))[0]).join(''), 'ao' + 'a'.repeat(9) + 'd' + 'a'.repeat(6) + 'd' + 'aaaa' + 'd', 'a month counts by continuity only when the observations on both sides agree with the dataset');
   const hours = structuredClone(files);
   hours.full.stores.find(s => s.store_id === 'st-3').hours = hours.full.stores.find(s => s.store_id === 'st-3').hours.filter(h => h.day !== 0);
   assert.ok(compute(hours).provenance.real_share.months.every(m => m.store_hours.differs.includes('st-3') || m.store_hours.assumed.includes('st-3')), 'hours no page shows are never real');
   const busy = structuredClone(files);
   busy.full.fills.find(f => f.store_id === 'st-2').ready_at = '2025-12-31T15:00:00-05:00';
-  assert.throws(() => compute(busy), /A record at st-2 falls on 2025-12-31, a day with date-specific hours on store-archive-st-2-2025-12-29/);
-  const declared = require('../contribution/dataset.json'), at = declared.sources.findIndex(s => s.source_id === 'store-archive-st-3-2025-08-14'), removed = declared.sources.splice(at, 1);
-  try { assert.throws(() => compute(files), /No archived page source store-archive-st-3-2025-08-14 for st-3/); } finally { declared.sources.splice(at, 0, ...removed); }
+  assert.throws(() => compute(busy), /A record at st-2 falls on 2025-12-31, a day with date-specific hours on the page 11217@20251229175352/);
+  const declared = require('../contribution/dataset.json'), at = declared.sources.findIndex(s => s.source_id === 'store-pages-archive'), removed = declared.sources.splice(at, 1);
+  try { assert.throws(() => compute(files), /No source store-pages-archive that names dataset\/store-pages\.json/); } finally { declared.sources.splice(at, 0, ...removed); }
+  const hand = declared.sources.find(s => s.source_id === 'store-page-st-3'), uri = hand.uri;
+  hand.uri = uri + '0';
+  try { assert.throws(() => compute(files), /No source store-page-st-3 for the page 11059@saved-2026-12-08 of st-3/); } finally { hand.uri = uri; }
+  const unread = structuredClone(files); unread.full.stores.push({ ...structuredClone(unread.full.stores[2]), store_id: 'st-99' });
+  assert.throws(() => compute(unread), /No store page for st-99/);
   const version = declared.sources.findIndex(s => s.source_id === 'label-archive-d-amlodipine-5-v26'), gone = declared.sources.splice(version, 1);
   try { assert.throws(() => compute(files), /No archived label source label-archive-d-amlodipine-5-v26 for d-amlodipine-5/); } finally { declared.sources.splice(version, 0, ...gone); }
   const label = declared.sources.find(s => s.source_id === 'label-d-warfarin-5'), text = label.description;
@@ -472,10 +518,10 @@ test('Dataset a missing or unparseable occurrence date is reported by ID and exc
 
 test('Dataset provenance follows the bytes actually selected: mixed seed files, and hashes of the supplied inputs', () => {
   const c = compute(files);
-  assert.deepEqual(c.sources.map(x => x.file + ' ' + x.kind), [lib.FILES.base + ' mixed', lib.FILES.replay + ' synthetic', lib.FILES.full + ' mixed']);
+  assert.deepEqual(c.sources.map(x => x.file + ' ' + x.kind), [lib.FILES.base + ' mixed', lib.FILES.replay + ' synthetic', lib.FILES.full + ' mixed', 'dataset/store-pages.json collected', 'dataset/cash-prices.json mixed']);
   for (const x of c.sources) assert.equal(x.sha256, lib.sha256(x.file));
   const changed = structuredClone(files);
-  changed.base.stores[0].name = 'Mendwell Maple Avenue North';
+  changed.base.stores[0].name = '500 W. 42ND ST. North';
   const s = asOf('2025-02-01', changed), base = lib.digestOf(lib.pretty(changed.base));
   assert.notEqual(base, lib.sha256(lib.FILES.base));
   assert.match(s.bundle.dataset.transformations[0], new RegExp(base));
@@ -610,7 +656,7 @@ test('Dataset hashes are taken from the bytes read, so one added newline changes
   assert.deepEqual([sources[0].sha256, sources[0].bytes], [hash, Buffer.byteLength(base) + 1]);
   assert.notDeepEqual(sources, JSON.parse(fs.readFileSync(lib.file(OUT.json), 'utf8')).sources, 'the committed report no longer matches, so coverage --check fails');
   const edited = lib.load();
-  edited.base.stores[0].name = 'Mendwell Maple Avenue North';
+  edited.base.stores[0].name = '500 W. 42ND ST. North';
   assert.notEqual(lib.digestOf(lib.bytesOf(edited)[lib.FILES.base]), lib.sha256(lib.FILES.base), 'an edited store name is not hashed as the bytes read');
   assert.equal(lib.digestOf(lib.bytesOf(edited)[lib.FILES.base]), lib.digestOf(lib.pretty(edited.base)));
   assert.doesNotMatch(asOf('2025-02-01', edited).bundle.dataset.transformations[0], new RegExp(lib.sha256(lib.FILES.base)));
@@ -744,8 +790,8 @@ test('Dataset every replayed state is valid, the replay reproduces the committed
   };
   assert.ok(steps.filter(s => s.by === 'p-4').every(s => patientOf(s.args) === 'p-4'), 'Elena acts only on her own records');
   assert.ok(steps.filter(s => s.by === 'p-2').every(s => ['p-1', 'p-2', 'p-3'].includes(patientOf(s.args))), 'Alex acts on his own, Sam\'s and Mia\'s records');
-  const { BRANDS } = require('../dev/check-fixture.cjs');
-  assert.deepEqual(strings([files.base, files.replay, files.full]).filter(x => BRANDS.test(x)), [], 'no brand, chain, insurer or card-network names');
+  const { BRANDS } = require('../dev/check-fixture.cjs'), printed = new Set(lib.read('dataset/store-pages.json').pages.flatMap(p => p.services || []));
+  assert.deepEqual(strings([files.base, files.replay, files.full]).filter(x => BRANDS.test(x) && !printed.has(x)), [], 'no brand, chain, insurer or card-network names except in the names of services that the store pages print');
   assert.throws(() => asOf('2024-12-31', files), /dataset window/);
   assert.throws(() => asOf('next week', files), /Give the instant/);
 });

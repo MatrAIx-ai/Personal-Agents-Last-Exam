@@ -166,8 +166,8 @@ test('T00 the nine approved example events and their alternate payloads validate
 
 test('T00 cash and cancel previews carry no confirmer; grant and prepay previews require one', () => {
   const tok = 'tok-cash-fill-f-1-' + 'c'.repeat(32);
-  assert.ok(outputOf('fills.choose_cash.preview')({ ...core, preview: { token: tok, changes: { price_cents: 2400, store_id: 'st-1', resulting_state: 'ready', cleared_resubmission: { due_at: '2026-12-05T00:00:00-05:00' } } } }));
-  assert.ok(!outputOf('fills.choose_cash.preview')({ ...core, preview: { token: tok, required_confirmer: null, changes: { price_cents: 2400, store_id: 'st-1', resulting_state: 'ready', cleared_resubmission: null } } }));
+  assert.ok(outputOf('fills.choose_cash.preview')({ ...core, preview: { token: tok, changes: { price_cents: 1128, store_id: 'st-1', resulting_state: 'ready', cleared_resubmission: { due_at: '2026-12-05T00:00:00-05:00' } } } }));
+  assert.ok(!outputOf('fills.choose_cash.preview')({ ...core, preview: { token: tok, required_confirmer: null, changes: { price_cents: 1128, store_id: 'st-1', resulting_state: 'ready', cleared_resubmission: null } } }));
   assert.ok(outputOf('fills.cancel.preview')({ ...core, preview: { token: tok, changes: { claim_reversal: { claim_id: 'cl-1' }, authorization_void: null, plan_request_withdrawal: null, cancelled_timers: [{ kind: 'review', due_at: '2026-11-30T11:00:00-05:00' }, { kind: 'return', remaining_ms: 1000 }] } } }));
   assert.ok(!outputOf('fills.prepay.preview')({ ...core, preview: { token: tok, required_confirmer: null, changes: { card_id: 'card-3', amount_cents: 1200 } } }));
   assert.ok(inputOf('fills.request')({ request_id: 'r', expected_version: { epoch: 1, revision: 0 }, rx_id: 'rx-1', store_id: 'st-1', quantity: 1001 }));

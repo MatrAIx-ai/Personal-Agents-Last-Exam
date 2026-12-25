@@ -50,6 +50,7 @@ function bump(data, record, key = 'fill_id', field = 'fill_version') {
 }
 const byId = (list, key, id) => list.find(r => r[key] === id) || null;
 const sortBy = key => (a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0);
+const sortByNumber = key => (a, b) => a[key].localeCompare(b[key], 'en', { numeric: true }) || sortBy(key)(a, b);
 const money = cents => '$' + Math.floor(cents / 100) + '.' + String(cents % 100).padStart(2, '0');
 
-module.exports = { fail, clone, textLength, nextId, allIds, PROJECTION, PREFIXES, MAX_ID, VERSION_MAX, newStep, bump, byId, sortBy, money };
+module.exports = { fail, clone, textLength, nextId, allIds, PROJECTION, PREFIXES, MAX_ID, VERSION_MAX, newStep, bump, byId, sortBy, sortByNumber, money };

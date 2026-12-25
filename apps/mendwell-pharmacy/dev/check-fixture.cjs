@@ -8,6 +8,7 @@ const { eligibleOn } = require('../src/plans.cjs');
 const { dueTimers } = require('../src/timers.cjs');
 const { cardUsable } = require('../src/payment.cjs');
 const { ms, toIso, localDate, isOpen, rxExpiry } = require('../src/time.cjs');
+const { pages: STORE_PAGES, stores: PUBLISHED } = require('../dataset/store-pages.json'), SERVICE_NAMES = new Set(STORE_PAGES.flatMap(p => p.services || [])), CASH_PRICES = require('../dataset/cash-prices.json').prices;
 const { build, HISTORY, TIMELINE_NOTICE, LIVE_ID, SEED, FROM, TASK_FROM, REGIMENS } = require('./generate-history.cjs');
 
 const APP = 'mendwell-pharmacy';
@@ -61,6 +62,37 @@ function strings(value, out = []) {
   return out;
 }
 
+const RECORD_ID = /\b(?:f|rx|cl|pr|rn|au|ch|rf|g|n|st|p|dr|d|card|plan|ap)-(?:[a-z][a-z-]*-)?[a-z]?\d+\b/;
+const AT_STORE = new Set(['notice.fill_ready', 'notice.return_warning', 'notice.returned', 'notice.refused']);
+
+function unclearNotices(seed) {
+  const find = (list, key, id) => seed[list].find(r => r[key] === id), first = d => d.generic_name.split(' ')[0];
+  return seed.notices.filter(n => {
+    const says = w => n.body.toLowerCase().includes(w.toLowerCase()), places = seed.stores.filter(s => says(s.address)).map(s => s.store_id);
+    if (RECORD_ID.test(n.body) || places.join() !== (AT_STORE.has(n.kind) ? n.fields.store_id : '')) return true;
+    if (n.audience !== 'full') return seed.people.some(p => says(p.name)) || seed.drugs.some(d => says(first(d)));
+    const record = n.subject.type === 'fill' ? find('fills', 'fill_id', n.subject.id) : find('renewals', 'renewal_id', n.subject.id);
+    const rx = find('prescriptions', 'rx_id', record.rx_id), drug = find('drugs', 'drug_id', rx.drug_id);
+    return ![find('people', 'person_id', rx.patient_id).name, first(drug), drug.strength.replace(/(\d) (?=[a-z])/gi, '$1')].every(says);
+  }).map(n => n.notice_id);
+}
+
+const DAYS = [0, 1, 2, 3, 4, 5, 6], TOLD = ['store_number', 'name', 'address', 'phone'];
+const weekdayHours = (s, d) => s.hours.filter(h => h.day === d).map(h => h.open + '-' + h.close).sort().join(' ') || 'closed';
+function notPublished(seed) {
+  return seed.stores.flatMap(s => {
+    const told = PUBLISHED.find(x => x.store_id === s.store_id) || {}, pages = STORE_PAGES.filter(p => p.store_id === s.store_id && !p.not_used).sort((a, b) => a.date_shown < b.date_shown ? 1 : -1);
+    const wrong = TOLD.filter(k => !told[k] || told[k] !== s[k]);
+    if (!pages.length || pages[0].services.join() !== s.services.join()) wrong.push('services');
+    if (!DAYS.every(d => pages.find(p => p.hours[d] !== undefined)?.hours[d] === weekdayHours(s, d))) wrong.push('hours');
+    return wrong.map(k => s.store_id + ' ' + k);
+  });
+}
+function branded(seed) {
+  const titles = [...seed.plans.map(p => p.name), ...seed.people.map(p => p.name), ...seed.prescribers.map(p => p.name), ...seed.stores.flatMap(x => [x.name, x.address]), ...seed.cards.map(c => c.label), ...seed.drugs.flatMap(d => [d.generic_name, d.strength, d.form])];
+  return [...strings({ ...seed, stores: seed.stores.map(s => ({ ...s, services: s.services.filter(v => !SERVICE_NAMES.has(v)) })) }).filter(s => BRANDS.test(s)), ...titles.filter(s => NAME_BRANDS.test(s))];
+}
+
 function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
   const problems = [];
   const expect = (ok, message) => { if (!ok) problems.push(message); };
@@ -84,9 +116,7 @@ function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
   expect(t < ms(FIRST_EXAMPLE), 'the fixture clock is before the first example event');
   expect(seed.approvals.length === 0, 'no approvals');
   expect(bytes < MIB, 'fixture under 1 MiB');
-  const all = strings(seed);
-  const titles = [...seed.plans.map(p => p.name), ...seed.people.map(p => p.name), ...seed.prescribers.map(p => p.name), ...seed.stores.flatMap(x => [x.name, x.address]), ...seed.cards.map(c => c.label), ...seed.drugs.flatMap(d => [d.generic_name, d.strength, d.form])];
-  expect(!all.some(s => BRANDS.test(s)) && !titles.some(s => NAME_BRANDS.test(s)), 'no brand, chain, insurer or card-network names');
+  expect(branded(seed).length === 0, 'no brand, chain, insurer or card-network names');
 
   const self = seed.people.find(p => p.relation === 'self');
   const spouse = seed.people.find(p => p.relation === 'spouse'), child = seed.people.find(p => p.relation === 'child'), parent = seed.people.find(p => p.relation === 'parent');
@@ -103,9 +133,13 @@ function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
   expect(rules.some(r => !r.covered) && rules.some(r => r.prior_auth_required) && rules.some(r => r.covered && r.copay_cents === 0) && seed.plans.some(p => seed.drugs.some(d => p.rules[d.drug_id].max_quantity !== null && d.quantities.some(q => q > p.rules[d.drug_id].max_quantity))), 'plan rules include not covered, prior authorization, a zero copay and a quantity limit');
   const timelineRx = seed.prescriptions.filter(r => !history(r.rx_id));
   expect(timelineRx.length === 12 && new Set(timelineRx.map(r => r.drug_id)).size === 12, 'twelve task-timeline prescriptions, one for each drug');
-  const lunch = s => [0, 1, 2, 3, 4, 5, 6].every(d => { const spans = s.hours.filter(h => h.day === d).map(h => h.open + '-' + h.close).sort(); return spans.length === 2 && spans[0].endsWith('-13:30') && spans[1].startsWith('14:00-'); });
-  expect(seed.stores.length === 3 && new Set(seed.stores.map(s => JSON.stringify(s.hours))).size === 3 && seed.stores.every(lunch), 'three stores with different pharmacy hours, each closed for lunch from 13:30 to 14:00 every day');
-  expect(seed.stores.every(s => s.services.length > 0 && new Set(s.services).size === s.services.length && !s.services.includes('Store open 24 hours')) && new Set(seed.stores.map(s => JSON.stringify(s.services))).size === 3, 'each store lists its own in-store services, without duplicates and without the front-store hours');
+  const unlike = notPublished(seed);
+  const otherBreak = seed.stores.flatMap(s => DAYS.filter(d => !/^\d\d:\d\d-13:30 14:00-\d\d:\d\d$/.test(weekdayHours(s, d))).map(d => s.store_id + ' ' + d + ' ' + weekdayHours(s, d)));
+  expect(seed.stores.length === 40 && new Set(seed.stores.map(s => JSON.stringify(s.hours))).size === 25 && otherBreak.join() === 'st-30 0 11:00-16:00', '40 stores with 25 different weeks of pharmacy hours, open every day and closed for lunch from 13:30 to 14:00, except st-30 on Sunday');
+  expect(seed.stores.every(s => s.services.length > 0 && new Set(s.services).size === s.services.length), 'each store lists its in-store services, each once');
+  expect(!unlike.some(x => / (?:hours|services)$/.test(x)), 'each store has the pharmacy hours and services of its newest page in dataset/store-pages.json');
+  expect(!unlike.some(x => TOLD.includes(x.split(' ')[1])) && seed.stores.every(s => s.address.startsWith(s.name + ', ')), 'each store has the store number, address and phone number that dataset/store-pages.json gives from its pages and is named by its street');
+  expect(Object.entries(seed.cash_prices).flatMap(([d, q]) => Object.entries(q).map(([k, cents]) => d + ' ' + k + ' ' + cents)).sort().join() === CASH_PRICES.map(p => p.drug_id + ' ' + p.quantity + ' ' + p.price_cents).sort().join(), 'the cash prices are those of dataset/cash-prices.json');
   const usable = c => cardUsable(c, t);
   const ended = c => c.exp_year * 12 + c.exp_month < Number(localDate(t).slice(0, 4)) * 12 + Number(localDate(t).slice(5, 7));
   expect(seed.cards.length === 4, 'four cards');
@@ -136,6 +170,7 @@ function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
   const owned = [['claims', 'claim_id'], ['plan_requests', 'plan_request_id'], ['authorizations', 'authorization_id'], ['charges', 'charge_id']].flatMap(([list, key]) => seed[list].map(r => [r[key], r.fill_id]));
   expect(owned.every(([id, f]) => sameSeries(id, f)) && seed.fills.every(f => f.refusals.every(r => sameSeries(r.refusal_id, f.fill_id))), 'claims, plan requests, payments and refusals belong to fills of the same series');
   expect(seed.notices.every(n => n.subject.type === 'notice' || sameSeries(n.notice_id, n.subject.id)), 'notices belong to records of the same series');
+  guard('notice text', () => expect(unclearNotices(seed).length === 0, 'every notice names its person, medicine and store in words as far as its reader may know them, and no record by its ID'));
   const texts = list => list.flatMap(r => strings(r));
   const historyRecords = Object.entries(ID_KEYS).flatMap(([list, key]) => seed[list].filter(r => history(r[key])));
   const timelineRecords = Object.entries(ID_KEYS).flatMap(([list, key]) => seed[list].filter(r => !history(r[key])));
@@ -143,7 +178,7 @@ function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
   expect(texts(timelineRecords).every(s => !H_COUNTER.test(s)), 'task-timeline records name only task-timeline IDs');
 
   const sources = new Map(dataset.sources.map(s => [s.source_id, s]));
-  const labels = dataset.sources.filter(s => s.kind === 'reused');
+  const labels = dataset.sources.filter(s => s.kind === 'reused' && s.source_id.startsWith('label-'));
   const cited = new Set();
   for (const d of seed.drugs) for (const f of d.facts) {
     const s = f.source;
@@ -163,15 +198,16 @@ function check(seed, { clock, binding, scenario, dataset, bytes, raw }) {
     expect(source && source.description.includes('Its ' + d.facts.length + ' facts') && JSON.stringify(recorded) === JSON.stringify(shipped), 'the facts of ' + d.drug_id + ' are exactly the reviewed (section, text) pairs recorded in contribution/dataset.json, each as often as recorded');
   }
   expect(labels.length === seed.drugs.length && labels.every(s => cited.has(s.source_id)), 'every label source in contribution/dataset.json is cited by a fact');
-  expect(labels.every(s => s.usage === 'permitted' && s.license === LABEL_LICENSE && s.collection === null && s.generation === null), 'every label source in contribution/dataset.json is reused under the label terms: ' + LABEL_LICENSE);
+  expect(labels.every(s => s.usage === 'permitted' && s.license === LABEL_LICENSE && s.generation === null), 'every label source in contribution/dataset.json is reused under the label terms: ' + LABEL_LICENSE);
+  expect(labels.every(s => s.collection && s.collection.collected_at.startsWith('2026-12-01T') && /\(SHA-256 of that page: [0-9a-f]{64};/.test(s.description)), 'every label source in contribution/dataset.json says when its page was read and gives its SHA-256');
   expect(['authored', 'generated-history'].every(id => sources.has(id) && sources.get(id).kind === 'synthetic' && dataset.record_source_ids.includes(id)), 'contribution/dataset.json lists the authored and generated-history sources');
   const generation = sources.get('generated-history')?.generation;
   expect(generation && generation.tool === 'dev/generate-history.cjs' && generation.seed === String(SEED) && JSON.stringify(generation.parameters) === JSON.stringify({ from: FROM, to: now, regimens: String(REGIMENS.length), seed: String(SEED) }), 'contribution/dataset.json states the generator, its seed, start, end and regimen count as dev/generate-history.cjs runs them');
   expect(dataset.expected_counts.records === plugin.records(seed).length, 'dataset record count matches');
 
-  const instants = all.filter(s => ISO.test(s)).sort((a, b) => ms(a) - ms(b));
+  const written = strings(seed), instants = written.filter(s => ISO.test(s)).sort((a, b) => ms(a) - ms(b));
   expect(instants.length && localDate(ms(instants[0])) === FROM, 'the earliest time in the fixture is on ' + FROM);
-  expect(all.filter(s => ISO.test(s)).every(s => s.slice(-6) === toIso(ms(s)).slice(-6)), 'every time written with the zone offset in force');
+  expect(written.filter(s => ISO.test(s)).every(s => s.slice(-6) === toIso(ms(s)).slice(-6)), 'every time written with the zone offset in force');
   const dates = records => strings(records).filter(s => ISO.test(s) || DATE.test(s)).map(s => (DATE.test(s) ? s : localDate(ms(s)))).sort();
   const historyDates = dates(historyRecords), timelineDates = dates(timelineRecords);
   expect(historyDates[0] === FROM, 'the history opens on ' + FROM);
@@ -268,4 +304,4 @@ if (require.main === module) {
   const split = list => list.filter(r => HISTORY.test(Object.values(r)[0])).length + ' history, ' + list.filter(r => !HISTORY.test(Object.values(r)[0])).length + ' task timeline';
   console.log('fixture ok: ' + seed.prescriptions.length + ' prescriptions (' + split(seed.prescriptions) + '), ' + seed.fills.length + ' fills (' + split(seed.fills) + '), ' + seed.notices.length + ' notices, ' + options.bytes + ' bytes');
 }
-module.exports = { check, load, BRANDS, NAME_BRANDS };
+module.exports = { check, load, unclearNotices, notPublished, branded, BRANDS, NAME_BRANDS };

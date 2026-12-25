@@ -47,7 +47,7 @@ test('T13 warning at 168 h and return at 240 h of unheld time, each committed by
 test('T13 a cash-funded ready fill returns with its rejected claim kept and nothing reversed', () => {
   const s = baseSeed();
   const c = s.fills.find(x => x.fill_id === 'f-3');
-  Object.assign(c, { state: 'ready', cash: { price_cents: 2400 }, amount_due_cents: 2400, ready_at: '2026-11-28T13:00:00-05:00', warning_due_at: '2026-12-05T13:00:00-05:00', return_due_at: '2026-12-08T13:00:00-05:00' });
+  Object.assign(c, { state: 'ready', cash: { price_cents: 1128 }, amount_due_cents: 1128, ready_at: '2026-11-28T13:00:00-05:00', warning_due_at: '2026-12-05T13:00:00-05:00', return_due_at: '2026-12-08T13:00:00-05:00' });
   c.timeline.push({ state: 'ready', at: '2026-11-28T13:00:00-05:00' });
   const f = fixture({ seed: s, now: '2026-12-09T09:00:00-05:00' });
   poke(f);

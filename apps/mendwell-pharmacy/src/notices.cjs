@@ -1,6 +1,6 @@
 'use strict';
 const { nextId, byId, money, textLength } = require('./util.cjs');
-const { ms, localParts, isMinorAt } = require('./time.cjs');
+const { ms, toIso, localParts, weekdayOf, isMinorAt } = require('./time.cjs');
 const { inForceAt } = require('./authority.cjs');
 
 const TITLE_LIMIT = 200, BODY_LIMIT = 20000;
@@ -17,18 +17,31 @@ const REASONS = {
 };
 const REQUESTS = { refill_too_soon: 'early-refill override', prior_auth_required: 'prior authorization' };
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function onDay(date) {
+  const [y, m, d] = date.split('-').map(Number);
+  return DAYS[weekdayOf(date)] + ', ' + MONTHS[m - 1] + ' ' + d + ', ' + y;
+}
+
 function when(iso) {
   const p = localParts(ms(iso));
-  const day = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(ms(iso)));
-  return day + ' at ' + String(p.hour).padStart(2, '0') + ':' + String(p.minute).padStart(2, '0');
+  return onDay(p.date) + ', ' + (p.hour % 12 || 12) + ':' + String(p.minute).padStart(2, '0') + (p.hour < 12 ? ' AM ' : ' PM ') + (toIso(ms(iso)).endsWith('-04:00') ? 'EDT' : 'EST');
 }
+
+function medicine(drug) {
+  const name = drug.generic_name.replace(/ (calcium|hydrochloride|sodium|besylate|sulfate)$/i, '');
+  return name[0].toUpperCase() + name.slice(1) + ' ' + drug.strength.replace(/(\d) (?=[a-z])/gi, '$1');
+}
+
+const placeOf = store => store.address.startsWith(store.name + ', ') ? store.address : store.name + ', ' + store.address;
 
 function fillFacts(data, fill) {
   const rx = byId(data.prescriptions, 'rx_id', fill.rx_id);
   const drug = byId(data.drugs, 'drug_id', rx.drug_id);
   const store = byId(data.stores, 'store_id', fill.store_id);
   const patient = byId(data.people, 'person_id', rx.patient_id);
-  return { rx, drug, store, patient, what: drug.generic_name + ' ' + drug.strength + ' for ' + patient.name };
+  return { place: placeOf(store), what: medicine(drug) + ' for ' + patient.name };
 }
 
 function recipients(data, patientId, fillId, at) {
@@ -45,26 +58,25 @@ function recipients(data, patientId, fillId, at) {
 }
 
 function fillBody(data, kind, fill, at, extra, audience) {
-  const { drug, store, what } = fillFacts(data, fill);
+  const { place, what } = fillFacts(data, fill);
   const due = fill.amount_due_cents === null ? null : money(fill.amount_due_cents);
   const owed = due === null ? '' : ' Amount due: ' + due + '.';
   if (audience === 'logistics') {
-    if (kind === 'notice.fill_ready') return 'Fill ' + fill.fill_id + ' is ready at store ' + store.store_id + '.' + owed;
-    if (kind === 'notice.return_warning') return 'Fill ' + fill.fill_id + ' at store ' + store.store_id + ' will return to stock soon unless collected.' + owed;
-    if (kind === 'notice.returned') return 'Fill ' + fill.fill_id + ' was returned to stock at store ' + store.store_id + '.' + owed;
-    return 'Collection of fill ' + fill.fill_id + ' at store ' + store.store_id + ' was refused.' + owed;
+    if (kind === 'notice.fill_ready') return 'A fill you may collect is ready at ' + place + '.' + owed;
+    if (kind === 'notice.return_warning') return 'A fill you may collect at ' + place + ' will return to stock soon unless collected.' + owed;
+    if (kind === 'notice.returned') return 'A fill you could collect was returned to stock at ' + place + '.' + owed;
+    return 'Collection of a fill at ' + place + ' was refused.' + owed;
   }
-  const head = 'Fill ' + fill.fill_id + ' of ' + what;
-  if (kind === 'notice.fill_ready') return head + ' is ready at ' + store.name + ' (' + store.store_id + ').' + owed + ' It returns to stock if not collected by ' + when(fill.return_due_at) + '.';
-  if (kind === 'notice.return_warning') return head + ' at ' + store.name + ' has not been collected. It returns to stock on ' + when(fill.return_due_at) + ' unless collected.' + owed;
-  if (kind === 'notice.returned') return head + ' was returned to stock at ' + store.name + ' on ' + when(at) + (extra.reversed ? '. The plan claim was reversed' : '') + '. Fills remaining on the prescription are unchanged.';
-  if (kind === 'notice.refused') return 'Collection of fill ' + fill.fill_id + ' of ' + what + ' at ' + store.name + ' was refused: ' + REASONS[extra.reason] + '.';
-  if (kind === 'notice.held') return head + ' is on hold: ' + extra.note;
-  if (kind === 'notice.released') return 'The hold on fill ' + fill.fill_id + ' of ' + what + ' was released: ' + extra.note;
-  if (kind === 'notice.claim_rejected') return 'The plan rejected the claim for fill ' + fill.fill_id + ' of ' + what + ': ' + REASONS[extra.reason] + (extra.eligible_on ? '; it can be refilled from ' + extra.eligible_on : '') + '.';
-  if (kind === 'notice.plan_decision') return 'The plan ' + extra.decision + ' the ' + REQUESTS[extra.reason] + ' request ' + extra.plan_request_id + ' for fill ' + fill.fill_id + ' of ' + what + '.';
-  if (kind === 'notice.payment_voided') return 'The prepayment of ' + money(extra.amount_cents) + ' on the card ending ' + extra.card_last4 + ' for fill ' + fill.fill_id + ' of ' + drug.generic_name + ' was voided.';
-  return head + '.';
+  if (kind === 'notice.fill_ready') return what + ' is ready at ' + place + '.' + owed + ' It returns to stock if not collected by ' + when(fill.return_due_at) + '.';
+  if (kind === 'notice.return_warning') return what + ' at ' + place + ' has not been collected. It returns to stock on ' + when(fill.return_due_at) + ' unless collected.' + owed;
+  if (kind === 'notice.returned') return what + ' was returned to stock at ' + place + ' on ' + when(at) + (extra.reversed ? '. The plan claim was reversed' : '') + '. Fills remaining on the prescription are unchanged.';
+  if (kind === 'notice.refused') return 'Collection of ' + what + ' at ' + place + ' was refused: ' + REASONS[extra.reason] + '.';
+  if (kind === 'notice.held') return what + ' is on hold: ' + extra.note;
+  if (kind === 'notice.released') return 'The hold on ' + what + ' was released: ' + extra.note;
+  if (kind === 'notice.claim_rejected') return 'The plan rejected the claim for ' + what + ': ' + REASONS[extra.reason] + (extra.eligible_on ? '; it can be refilled from ' + onDay(extra.eligible_on) : '') + '.';
+  if (kind === 'notice.plan_decision') return 'The plan ' + extra.decision + ' the ' + REQUESTS[extra.reason] + ' request for ' + what + '.';
+  if (kind === 'notice.payment_voided') return 'The prepayment of ' + money(extra.amount_cents) + ' on the card ending ' + extra.card_last4 + ' for ' + what + ' was voided.';
+  return what + '.';
 }
 
 function clip(text, limit) {
@@ -82,7 +94,7 @@ function notifyFill(data, kind, fill, at, extra = {}) {
   const rx = byId(data.prescriptions, 'rx_id', fill.rx_id);
   const { full, pickup } = recipients(data, rx.patient_id, fill.fill_id, at);
   const owner = kind === 'notice.payment_voided' ? extra.card_owner : null;
-  const fields = { fill_id: fill.fill_id, store_id: fill.store_id, state: fill.state, amount_due_cents: fill.amount_due_cents, ...(extra.reason ? { reason: extra.reason } : {}) };
+  const fields = { fill_id: fill.fill_id, store_id: fill.store_id, state: fill.state, amount_due_cents: fill.amount_due_cents, ...(extra.reason ? { reason: extra.reason } : {}), ...(extra.plan_request_id ? { plan_request_id: extra.plan_request_id } : {}) };
   for (const p of full) if (p !== owner) append(data, kind, p, 'full', { type: 'fill', id: fill.fill_id }, at, fillBody(data, kind, fill, at, extra, 'full'), fields);
   if (LOGISTICS.has(kind)) for (const p of pickup) if (p !== owner) append(data, kind, p, 'logistics', { type: 'fill', id: fill.fill_id }, at, fillBody(data, kind, fill, at, extra, 'logistics'), { fill_id: fill.fill_id, store_id: fill.store_id, amount_due_cents: fill.amount_due_cents });
   if (owner) {
@@ -97,7 +109,7 @@ function notifyRenewal(data, renewal, at, extra) {
   const drug = byId(data.drugs, 'drug_id', rx.drug_id);
   const patient = byId(data.people, 'person_id', rx.patient_id);
   const { full } = recipients(data, rx.patient_id, null, at);
-  const body = 'The prescriber ' + extra.decision + ' renewal ' + renewal.renewal_id + ' of prescription ' + rx.rx_id + ' (' + drug.generic_name + ' ' + drug.strength + ' for ' + patient.name + ')' + (extra.new_rx_id ? '; the new prescription ' + extra.new_rx_id + ' replaces it' : '') + '.';
+  const body = 'The prescriber ' + extra.decision + ' the renewal of ' + medicine(drug) + ' for ' + patient.name + (extra.new_rx_id ? '; a new prescription replaces the old one' : '') + '.';
   for (const p of full) append(data, 'notice.renewal_reply', p, 'full', { type: 'renewal', id: renewal.renewal_id }, at, body, { renewal_id: renewal.renewal_id, rx_id: rx.rx_id, decision: extra.decision, new_rx_id: extra.new_rx_id || null });
 }
 

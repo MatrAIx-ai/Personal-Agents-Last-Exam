@@ -141,7 +141,7 @@ test('T16b the proposal example notice, written by the App to a pickup-grant hol
     data: {
       channel: 'channel.email', recipient: { kind: 'person_ref', id: 'p-2' },
       source_object: { app_id: 'mendwell-pharmacy', account_id: 'mendwell-p-2', object_type: 'fill', object_id: 'f-15' },
-      content: { title: 'Fill ready for pickup', body: { format: 'text/plain', text: 'Fill f-15 is ready at store st-2. Amount due: $12.00.' }, asset_ids: [] },
+      content: { title: 'Fill ready for pickup', body: { format: 'text/plain', text: 'A fill you may collect is ready at 500 7TH AVE, NEW YORK, NY 10018. Amount due: $12.00.' }, asset_ids: [] },
       extensions: [],
     },
   });
@@ -165,7 +165,7 @@ test('T16b every notice kind and audience builds a valid wire message whose sour
   const { f, seed } = returned(null);
   const masked = sender.pending(snap(f, seed)).find(x => x.audience === 'card_owner');
   assert.deepEqual(sender.message({ epoch: 1, data: f.data() }, masked).data.source_object, { app_id: 'mendwell-pharmacy', account_id: 'mendwell-p-2', object_type: 'notice', object_id: masked.notice_id });
-  assert.ok(!/f-5|amoxicillin|atorvastatin|Elena/.test(sender.message({ epoch: 1, data: f.data() }, masked).data.content.body.text));
+  assert.ok(!/f-5|amoxicillin|atorvastatin|Elena/i.test(sender.message({ epoch: 1, data: f.data() }, masked).data.content.body.text));
 });
 
 test('T16b only entries appended after the loaded seed are pending', () => {

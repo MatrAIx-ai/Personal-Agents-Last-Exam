@@ -1,19 +1,33 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { NAMES } = require('./names.cjs');
 
 const appDir = path.resolve(__dirname, '../..');
 const P = 'mendwell-pharmacy.';
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], WEEK = [1, 2, 3, 4, 5, 6, 0];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], WEEK = [1, 2, 3, 4, 5, 6, 0], WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const PAGE = 5;
 const ONE = 'Illustration only, not a photo, and not for identifying a medication. The medication you get may look different.';
 const MANY = 'Illustrations only, not photos, and not for identifying a medication. The medications you get may look different.';
 const WEDNESDAY = '2026-11-18T12:00:00-05:00', SUNDAY = '2026-11-22T11:00:00-05:00';
 const twelve = t => { const [h, m] = t.split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
 const spans = (s, d) => s.hours.filter(x => x.day === d).sort((a, b) => a.open < b.open ? -1 : 1);
 const gaps = (s, d) => { const h = spans(s, d); return h.slice(1).map((x, i) => twelve(h[i].close) + ' to ' + twelve(x.open)); };
-const shared = s => { const days = WEEK.filter(d => spans(s, d).length); return days.every(d => gaps(s, d).join() === gaps(s, days[0]).join()); };
-const dayHours = (s, d) => { const h = spans(s, d); return !h.length ? 'Closed' : shared(s) ? twelve(h[0].open) + ' – ' + twelve(h[h.length - 1].close) : h.map(x => twelve(x.open) + ' – ' + twelve(x.close)).join(', '); };
-const lunchOf = s => { const days = WEEK.filter(d => spans(s, d).length), g = days.length && shared(s) ? gaps(s, days[0]) : []; return g.length === 1 ? 'Pharmacy closes for lunch from ' + g[0] : g.length ? 'Pharmacy closes from ' + g.join(' and from ') : null; };
+const split = s => WEEK.filter(d => gaps(s, d).length);
+const shared = s => split(s).every(d => gaps(s, d).join() === gaps(s, split(s)[0]).join());
+const town = s => s.address.startsWith(s.name + ', ') ? s.address.slice(s.name.length + 2) : s.address;
+const lead = s => [...['In-store pickup', 'Immunizations'].filter(x => s.services.includes(x)), ...s.services.filter(x => !['In-store pickup', 'Immunizations'].includes(x))].slice(0, 2);
+const CAPTION = { building: 'The building at this address.', block: 'Near this store.' };
+const dayHours = (s, d) => { const h = spans(s, d); return !h.length ? 'Closed' : !shared(s) ? h.map(x => twelve(x.open) + ' – ' + twelve(x.close)).join(', ') : h[0].open === '00:00' && h[h.length - 1].close === '00:00' ? 'Open 24 hours' : twelve(h[0].open) + ' – ' + twelve(h[h.length - 1].close); };
+const lunchOf = s => {
+  const g = split(s).length && shared(s) ? gaps(s, split(s)[0]) : [], whole = WEEK.filter(d => spans(s, d).length === 1).map(d => WEEKDAY[d]);
+  return !g.length ? null : (g.length === 1 ? 'Pharmacy closes for lunch from ' + g[0] : 'Pharmacy closes from ' + g.join(' and from ')) + (whole.length ? ', except on ' + whole.join(', ').replace(/, (?=[^,]*$)/, ' and ') : '');
+};
+const sample = all => { const seen = new Set(); return all.filter((s, i) => { const kind = [dayHours(s, 3) === 'Open 24 hours', WEEK.filter(d => !spans(s, d).length).length, lunchOf(s)].join(), first = !seen.has(kind); seen.add(kind); return i < PAGE || first; }); };
+const photos = JSON.parse(fs.readFileSync(path.join(appDir, 'gui/photos/PHOTOS.json'), 'utf8')).photos;
+const pictured = s => photos.some(p => p.id === s.store_id && p.name === s.name);
+const photoOf = s => photos.find(p => p.id === s.store_id);
+const captioned = (s, credit) => { const p = photoOf(s); return credit.startsWith((p.match === 'area' ? p.caption : CAPTION[p.match]) + ' Photo: ' + p.author + ', '); };
 const money = c => '$' + (c / 100).toFixed(2);
 const zone = o => iso => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...o }).format(new Date(iso)).replace(/\s/g, ' ');
 const shortDay = zone({ month: 'short', day: 'numeric' });
@@ -29,7 +43,7 @@ async function frame(t, k) {
   const size = page.viewportSize(), phone = size.width <= 760, at = 'at ' + size.width + ' px';
   const short = { timeout: 8000 };
   const step = async (problems, label, run) => { try { await run(); } catch (e) { problems.push(label + ': ' + String(e.message || e).split('\n')[0].replace(/\s+/g, ' ').slice(0, 160)); } };
-  const RECORD_AT = { fills: 'data-fill', prescriptions: 'data-rx', stores: 'data-store-page', household: 'data-person' };
+  const RECORD_AT = { fills: 'data-fill', 'plan-requests': 'data-fill', prescriptions: 'data-rx', stores: 'data-store-page', household: 'data-person' };
   const go = async hash => {
     await page.evaluate(h => { location.hash = h; }, hash); await page.waitForTimeout(200);
     const m = /^#\/([a-z-]+)\/([^/?]+)/.exec(hash), attr = m && RECORD_AT[m[1]];
@@ -37,10 +51,10 @@ async function frame(t, k) {
     await t.idle(); await t.settled();
   };
   const shown = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].some(n => n.checkVisibility()), sel);
-  const stores = async () => t.agent('stores.list');
+  const stores = async () => t.agent('stores.list', { limit: 50 });
   const writes = () => { const seen = []; const on = r => { if (r.url().endsWith('/api/call')) { const name = (r.postDataJSON() || {}).name || ''; if (!/\.(list|get)$/.test(name)) seen.push(name.replace(P, '')); } }; page.on('request', on); return { seen, stop: () => page.off('request', on) }; };
   const people = async () => Object.fromEntries((await t.agent('household.list')).people.map(p => [p.person_id, p.name]));
-  const rxName = async id => { const r = (await t.agent('rx.get', { rx_id: id })).prescription; return r.drug.generic_name + ' ' + r.drug.strength; };
+  const rxName = async id => NAMES[(await t.agent('rx.get', { rx_id: id })).prescription.drug.drug_id];
 
   {
     const problems = [];
@@ -49,7 +63,7 @@ async function frame(t, k) {
       const { stores: all, today } = await stores(), seen = await lists(), browser = await page.evaluate(() => new Date().getDay());
       if (!today || today.day !== want) { problems.push(where + ': stores.list gives today ' + JSON.stringify(today) + ', not ' + want); return all; }
       if (browser === want) problems.push(where + ': the browser’s own day is the App’s day');
-      if (!seen.length) problems.push(where + ': no hours list');
+      if (phone && where.endsWith(' Stores') ? seen.length : !seen.length) problems.push(where + ': ' + seen.length + ' hours lists');
       for (const l of seen) {
         const s = all.find(x => x.store_id === l.id), marked = l.rows.filter(r => r.marked);
         if (!s) { problems.push(where + ': an hours list of no store'); continue; }
@@ -61,8 +75,9 @@ async function frame(t, k) {
       await nav('stores');
       const all = await look(label + ' Stores', want);
       const lines = await page.evaluate(() => [...document.querySelectorAll('[data-list=stores] [data-store-card]')].map(n => [n.dataset.storeCard, (n.querySelector('[data-today-hours]')?.textContent || '').trim()]));
-      for (const s of all) { const line = lines.find(x => x[0] === s.store_id); if (!line || line[1] !== 'Pharmacy hours today: ' + dayHours(s, want)) problems.push(label + ' Stores, ' + s.store_id + ': the result says “' + (line && line[1]) + '”'); }
-      for (const s of all) {
+      if (lines.length !== Math.min(PAGE, all.length)) problems.push(label + ' Stores: ' + lines.length + ' results');
+      for (const s of all.slice(0, PAGE)) { const line = lines.find(x => x[0] === s.store_id); if (!line || line[1] !== 'Pharmacy hours today: ' + dayHours(s, want)) problems.push(label + ' Stores, ' + s.store_id + ': the result says “' + (line && line[1]) + '”'); }
+      for (const s of sample(all)) {
         await go('#/stores/' + s.store_id);
         const days = await page.evaluate(() => [...document.querySelectorAll('article[data-store-page] [data-day]')].filter(n => n.matches('[data-today]')).map(n => [Number(n.dataset.day), n.textContent.includes('Today')]));
         if (JSON.stringify(days) !== JSON.stringify([[want, true]])) problems.push(label + ' ' + s.store_id + '’s page marks ' + JSON.stringify(days));
@@ -88,7 +103,7 @@ async function frame(t, k) {
       await locator(0, 'Sunday');
     });
     await step(problems, 'restore', async () => { await page.clock.setFixedTime(new Date()); await build('opening'); });
-    check(said('frame-today: ' + at + ' every hours list (the store cards on Home, Fills and a fill’s page, the locator and each store’s page) marks exactly one row “Today” with that day’s hours, the App’s day from stores.list, and the locator prints “Pharmacy hours today: …” from it; moving the App’s clock from Wednesday to Sunday moves the mark, while the browser’s own clock in Tokyo is on Thursday and then Monday', problems), problems.length === 0);
+    check(said('frame-today: ' + at + ' every hours list (the store cards on Home, Fills and a fill’s page, ' + (phone ? '' : 'the locator’s preview ') + 'and a store’s page) marks exactly one row “Today” with that day’s hours, the App’s day from stores.list, and each locator result prints “Pharmacy hours today: …” from it; moving the App’s clock from Wednesday to Sunday moves the mark, while the browser’s own clock in Tokyo is on Thursday and then Monday', problems), problems.length === 0);
   }
 
   const boxes = () => page.evaluate(() => {
@@ -142,10 +157,12 @@ async function frame(t, k) {
     for (const [label, hash] of [['Prescriptions', '#/prescriptions'], ['Fills', '#/fills'], ['Household', '#/household'], ['Plan requests', '#/plan-requests'], ['Stores', '#/stores'], ['Account', '#/account']]) await expect(label, () => go(hash), [home, [label, null]]);
     await expect('a fill', () => go('#/fills/f-20'), [home, ['Fills', '#/fills'], [f20, null]]);
     await expect('a prescription', () => go('#/prescriptions/rx-6'), [home, ['Prescriptions', '#/prescriptions'], [rx6, null]]);
-    await expect('a store', () => go('#/stores/st-2'), [home, ['Stores', '#/stores'], ['Mendwell Harbor Street', null]]);
+    await expect('a store', () => go('#/stores/st-2'), [home, ['Stores', '#/stores'], ['500 7TH AVE', null]]);
     await expect('a plan request', () => go('#/plan-requests/f-16'), [home, ['Plan requests', '#/plan-requests'], [f16, null]]);
     await expect('a person', () => go('#/household/p-3'), [home, ['Household', '#/household'], [names['p-3'], null]]);
     await expect('the refill list', () => go('#/refill'), [home, ['Prescriptions', '#/prescriptions'], ['Choose a prescription to refill', null]]);
+    await expect('the renewal list', () => go('#/renew'), [home, ['Prescriptions', '#/prescriptions'], ['Choose a prescription to renew', null]]);
+    await expect('the photo credits', () => go('#/photo-credits'), [home, ['Stores', '#/stores'], ['Photo credits', null]]);
     await expect('a missing fill', () => go('#/fills/f-999'), [home, ['Fills', '#/fills'], ['Fill not available', null]]);
     if (!phone) await step(problems, 'following', async () => {
       await go('#/fills/f-20');
@@ -161,14 +178,15 @@ async function frame(t, k) {
       const back = await page.evaluate(() => ({ hash: location.hash, section: document.body.dataset.section }));
       if (back.hash !== '#/' || back.section !== 'home') problems.push('the Home step opens ' + JSON.stringify(back));
     });
-    check(said(phone ? 'frame-breadcrumb: ' + at + ' no page shows a breadcrumb' : 'frame-breadcrumb: ' + at + ' every page but Home has a breadcrumb (Home › section on a list, Home › section › record on a fill, prescription, store, plan request and person, and on the refill list and a missing record), every step but the last a real link to the App’s own page, the last marked as the current page, and its steps open that list and Home', problems), problems.length === 0);
+    check(said(phone ? 'frame-breadcrumb: ' + at + ' no page shows a breadcrumb' : 'frame-breadcrumb: ' + at + ' every page but Home has a breadcrumb (Home › section on a list, Home › section › record on a fill, prescription, store, plan request and person, and on the refill list, the renewal list, the photo credits and a missing record), every step but the last a real link to the App’s own page, the last marked as the current page, and its steps open that list and Home', problems), problems.length === 0);
   }
 
   {
     const problems = [];
     await step(problems, 'setup', async () => { await build('opening'); });
-    const { today, stores: all } = await stores();
-    const sections = { '': 'home', prescriptions: 'prescriptions', refill: 'prescriptions', fills: 'fills', 'plan-requests': 'plan', stores: 'stores', household: 'household', account: 'account' };
+    const { today, stores: all } = await stores(), { fills } = await t.agent('fills.list'), used = s => fills.filter(f => f.store_id === s.store_id).length;
+    const own = [...all].sort((a, b) => used(b) - used(a) || all.indexOf(a) - all.indexOf(b)).slice(0, 3).sort((a, b) => all.indexOf(a) - all.indexOf(b)).map(s => [s.name, '#/stores/' + s.store_id]);
+    const sections = { '': 'home', prescriptions: 'prescriptions', refill: 'prescriptions', fills: 'fills', 'plan-requests': 'plan', stores: 'stores', 'photo-credits': 'stores', household: 'household', account: 'account' };
     for (const [name, open] of [['Home', () => nav('home')], ['Fills', () => nav('fills')], ['Stores', () => nav('stores')], ['a fill', () => go('#/fills/f-20')], ['a store', () => go('#/stores/st-1')]]) await step(problems, name, async () => {
       await open();
       const f = await page.evaluate(() => { const n = document.querySelector('[data-site-foot]'); if (!n || !n.checkVisibility()) return null; return { links: [...n.querySelectorAll('a')].map(a => ({ text: a.textContent.trim(), href: a.getAttribute('href'), target: a.target, left: Math.round(a.getBoundingClientRect().left) })), text: n.innerText.replace(/\s+/g, ' ') }; });
@@ -176,7 +194,9 @@ async function frame(t, k) {
       if (!f) { problems.push(name + ': no footer'); return; }
       if (new Set(f.links.map(l => l.left)).size < 3) problems.push(name + ': the footer has fewer than three columns');
       for (const l of f.links) { const m = /^#\/([a-z-]*)(\/[A-Za-z0-9-]+)?$/.exec(l.href || ''); if (!m || !(m[1] in sections) || l.target) problems.push(name + ': the footer link “' + l.text + '” goes to ' + l.href); }
-      for (const s of all) if (!f.links.some(l => l.href === '#/stores/' + s.store_id && l.text === s.name)) problems.push(name + ': no footer link to ' + s.name);
+      const linked = f.links.filter(l => /^#\/stores\/./.test(l.href)).map(l => [l.text, l.href]);
+      if (JSON.stringify(linked) !== JSON.stringify(own)) problems.push(name + ': the footer’s stores are ' + JSON.stringify(linked) + ', not ' + JSON.stringify(own));
+      if (f.links.some(l => l.href === '#/photo-credits') !== all.some(pictured)) problems.push(name + ': the footer’s link to the photo credits does not match the photographs');
       if (!f.text.includes('© ' + today?.date.slice(0, 4) + ' Mendwell Pharmacy')) problems.push(name + ': no plain line “© <year> Mendwell Pharmacy” with the App’s year');
     });
     if (!phone) await step(problems, 'links', async () => {
@@ -192,7 +212,7 @@ async function frame(t, k) {
         if (seen.hash !== href || seen.miss || seen.unavailable || seen.section !== sections[head] || (head === 'stores' && id && seen.store !== id)) problems.push('the footer link ' + href + ' opens ' + JSON.stringify(seen));
       }
     });
-    check(said(phone ? 'frame-footer: ' + at + ' no page shows the footer' : 'frame-footer: ' + at + ' Home, Fills, Stores, a fill and a store end with a footer in three columns whose links all open the App’s own pages (each store’s page included, no outside or dead link) and the plain line “© <year> Mendwell Pharmacy” with the App’s year', problems), problems.length === 0);
+    check(said(phone ? 'frame-footer: ' + at + ' no page shows the footer' : 'frame-footer: ' + at + ' Home, Fills, Stores, a fill and a store end with a footer in three columns whose links all open the App’s own pages (the pages of the three stores with the most of the household’s fills included, no outside or dead link) and the plain line “© <year> Mendwell Pharmacy” with the App’s year', problems), problems.length === 0);
   }
 
   {
@@ -204,20 +224,21 @@ async function frame(t, k) {
       const seen = await page.evaluate(() => {
         const list = document.querySelector('[data-list=stores]'), cards = [...list.querySelectorAll('[data-store-card]')], preview = document.querySelector('[data-store-preview]');
         const box = n => { const b = n.getBoundingClientRect(); return { left: Math.round(b.left), top: Math.round(b.top), width: Math.round(b.width) }; };
-        return { list: box(list), cards: cards.map(n => ({ id: n.dataset.storeCard, box: box(n), marker: n.querySelector('.marker')?.textContent.trim() || null, text: n.innerText, services: n.querySelector('[data-services]') ? [...n.querySelectorAll('[data-services] li')].map(li => li.textContent.trim()) : null, week: !!n.querySelector('dl[data-week]')?.checkVisibility() })),
-          preview: preview && preview.checkVisibility() ? { id: preview.dataset.storePreview, box: box(preview), drawing: !!preview.querySelector('[data-storefront]'), below: preview.querySelector('[data-storefront]')?.nextElementSibling?.textContent || '', marked: [...preview.querySelectorAll('[data-today] dt')].map(n => n.textContent.replace(/\s+/g, ' ').trim()), link: preview.querySelector('a[href^="#/stores/"]')?.getAttribute('href') || null, text: preview.innerText } : null,
-          extra: /miles|directions|phone/i.test(list.innerText) || !!list.querySelector('iframe, canvas, img') };
+        return { list: box(list), cards: cards.map(n => ({ id: n.dataset.storeCard, box: box(n), marker: n.querySelector('.marker')?.textContent.trim() || null, phone: n.querySelector('[data-phone]')?.textContent.trim() || null, text: n.innerText, services: n.querySelector('[data-services]') ? [...n.querySelectorAll('[data-services] li')].map(li => li.textContent.trim()) : null, more: n.querySelector('[data-more-services]')?.textContent.trim() || null, week: !!n.querySelector('dl[data-week]')?.checkVisibility() })),
+          preview: preview && preview.checkVisibility() ? { id: preview.dataset.storePreview, box: box(preview), drawing: !!preview.querySelector('[data-storefront]'), below: preview.querySelector('[data-storefront]')?.nextElementSibling?.textContent || '', credit: preview.querySelector('[data-photo] [data-credit]')?.textContent || '', marked: [...preview.querySelectorAll('[data-today] dt')].map(n => n.textContent.replace(/\s+/g, ' ').trim()), link: preview.querySelector('a[href^="#/stores/"]')?.getAttribute('href') || null, text: preview.innerText } : null,
+          extra: /miles|directions/i.test(list.innerText) || [...list.querySelectorAll('iframe, canvas, img')].some(n => !n.closest('[data-photo]')) };
       });
-      if (JSON.stringify(seen.cards.map(c => c.id)) !== JSON.stringify(all.map(s => s.store_id))) problems.push('the results are ' + JSON.stringify(seen.cards.map(c => c.id)));
+      if (JSON.stringify(seen.cards.map(c => c.id)) !== JSON.stringify(all.slice(0, PAGE).map(s => s.store_id))) problems.push('the results are ' + JSON.stringify(seen.cards.map(c => c.id)));
       seen.cards.forEach((c, i) => {
         const s = all.find(x => x.store_id === c.id);
         if (c.marker !== String(i + 1)) problems.push(c.id + ': the marker is ' + c.marker);
-        for (const w of [s.name, s.address, 'Pharmacy hours today: ' + (today ? dayHours(s, today.day) : '?')]) if (!c.text.includes(w)) problems.push(c.id + ': the result lacks “' + w + '”');
-        if (JSON.stringify(c.services) !== JSON.stringify(s.services)) problems.push(c.id + ': the service chips are ' + JSON.stringify(c.services));
+        for (const w of [s.name, town(s), 'Pharmacy hours today: ' + (today ? dayHours(s, today.day) : '?')]) if (!c.text.includes(w)) problems.push(c.id + ': the result lacks “' + w + '”');
+        if (!s.phone || c.phone !== s.phone) problems.push(c.id + ': the phone number is ' + JSON.stringify(c.phone) + ', not ' + JSON.stringify(s.phone));
+        if (JSON.stringify(c.services) !== JSON.stringify(lead(s)) || c.more !== (s.services.length > 2 ? '+' + (s.services.length - 2) + ' more' : null)) problems.push(c.id + ': the services are ' + JSON.stringify([c.services, c.more]));
         if (i && (Math.abs(c.box.left - seen.cards[0].box.left) > 1 || c.box.top <= seen.cards[i - 1].box.top)) problems.push(c.id + ': the results are not one under another');
-        if (phone !== c.week) problems.push(c.id + ': the week in the result is ' + (c.week ? 'shown' : 'hidden'));
+        if (c.week) problems.push(c.id + ': the result shows the whole week');
       });
-      if (seen.extra) problems.push('the locator shows a map, a distance, directions or a phone number');
+      if (seen.extra) problems.push('the locator shows a map, a distance or directions');
       if (phone) {
         if (seen.preview) problems.push('a preview on a phone');
         if (seen.cards.some(c => c.box.width < seen.list.width * 0.9)) problems.push('the results are not one full-width column');
@@ -226,7 +247,7 @@ async function frame(t, k) {
       const ratio = seen.cards[0] ? seen.cards[0].box.width / seen.list.width : 0;
       if (ratio < 0.25 || ratio > 0.4) problems.push('the results column is ' + Math.round(ratio * 100) + '% of the width');
       if (!seen.preview || seen.preview.id !== all[0].store_id) { problems.push('the preview shows ' + JSON.stringify(seen.preview && seen.preview.id) + ' before a choice'); return; }
-      if (!seen.preview.drawing || seen.preview.below !== 'Illustration only') problems.push('the preview has no storefront drawing with “Illustration only”');
+      if (pictured(all[0]) ? seen.preview.drawing || !captioned(all[0], seen.preview.credit) : !seen.preview.drawing || seen.preview.below !== 'Illustration only') problems.push('the preview has neither the store’s credited photograph nor the storefront drawing with “Illustration only”');
       if (JSON.stringify(seen.preview.marked) !== JSON.stringify([DAYS[today.day] + ' Today'])) problems.push('the preview marks ' + JSON.stringify(seen.preview.marked));
       for (const d of WEEK) if (!seen.preview.text.includes(dayHours(all[0], d))) problems.push('the preview lacks ' + DAYS[d] + '’s hours');
       if (seen.preview.link !== '#/stores/' + all[0].store_id) problems.push('the preview’s Store details goes to ' + seen.preview.link);
@@ -244,30 +265,35 @@ async function frame(t, k) {
       const opened = await page.evaluate(() => ({ hash: location.hash, page: document.querySelector('article[data-store-page]')?.dataset.storePage || null }));
       if (opened.hash !== '#/stores/' + all[1].store_id || opened.page !== all[1].store_id) problems.push('the preview’s Store details opens ' + JSON.stringify(opened));
     });
-    check(said(phone ? 'frame-locator: ' + at + ' the locator is one column of results, each with its number, name, address, today’s hours from the App’s day, its service chips and the week with today marked; no preview, map, distance or phone' : 'frame-locator: ' + at + ' the results are one column about a third of the width, one under another, each with its number 1, 2, 3, name, address, today’s hours from the App’s day and its service chips; beside them the first store’s preview (storefront drawing with “Illustration only”, the week with today marked, “Store details”) until another result is chosen, which sends nothing; no map, distance or phone', problems), problems.length === 0);
+    check(said(phone ? 'frame-locator: ' + at + ' the locator is one column of results, each with its number, street, town, phone number, today’s hours from the App’s day, two of its services and the number of the others; no week, preview, map, distance or directions' : 'frame-locator: ' + at + ' the results are one column about a third of the width, one under another, each with its number 1, 2, 3, street, town, phone number, today’s hours from the App’s day, two of its services and the number of the others; beside them the first store’s preview (its credited photograph or the storefront drawing with “Illustration only”, the week with today marked, “Store details”) until another result is chosen, which sends nothing; no map, distance or directions', problems), problems.length === 0);
   }
 
   {
     const problems = [];
     await step(problems, 'setup', async () => { await build('opening'); });
-    const { stores: all, today } = await stores();
-    for (const s of all) await step(problems, s.store_id, async () => {
+    const { stores: all, today } = await stores(), around = all.filter(s => photoOf(s)?.match === 'area'), high = [];
+    if (around.length !== 8) problems.push(around.length + ' stores have a view of their area');
+    for (const s of [...sample(all), ...around]) await step(problems, s.store_id, async () => {
       await go('#/stores/' + s.store_id);
       const seen = await page.evaluate(() => {
-        const a = document.querySelector('article[data-store-page]'), top = a?.querySelector('.card.top'), d = top?.querySelector('[data-storefront]'), address = top?.querySelector('[data-store-address]'), hours = a?.querySelector('[data-hours]');
-        if (!d || !address) return { drawing: !!d };
-        const box = n => n.getBoundingClientRect(), holder = d.closest('[role=img]'), paths = [...d.querySelectorAll('path')];
-        return { drawing: true, first: !!top.firstElementChild?.contains(d) && !!(d.compareDocumentPosition(address) & Node.DOCUMENT_POSITION_FOLLOWING), below: d.nextElementSibling?.textContent || '', name: holder?.getAttribute('aria-label') || '',
-          beside: box(d).right <= box(address).left && box(address).top < box(holder).bottom, paths: paths.length, stroke: paths.length > 1 ? getComputedStyle(paths[1]).stroke : '', after: !!hours && box(hours).top >= box(d).bottom - 1,
+        const a = document.querySelector('article[data-store-page]'), top = a?.querySelector('[data-store-top]'), d = a?.querySelector('[data-storefront], [data-photo]'), address = top?.querySelector('[data-store-address]'), hours = a?.querySelector('[data-hours]');
+        if (!d || !address) return { picture: !!d };
+        const box = n => n.getBoundingClientRect(), holder = d.closest('[role=img], [data-photo]'), paths = [...d.querySelectorAll('path')];
+        return { picture: true, photo: d.matches('[data-photo]'), credit: d.querySelector('[data-credit]')?.textContent || '', high: d.querySelector('[data-credit]')?.getBoundingClientRect().height || 0, first: !!a.firstElementChild?.firstElementChild?.contains(d) && !!(d.compareDocumentPosition(address) & Node.DOCUMENT_POSITION_FOLLOWING), below: d.nextElementSibling?.textContent || '', name: holder?.getAttribute('aria-label') || '',
+          over: box(top).top > box(holder).top && box(top).top < box(holder).bottom && box(address).top > box(holder).top, paths: paths.length, stroke: paths.length > 1 ? getComputedStyle(paths[1]).stroke : '', after: !!hours && box(hours).top >= box(top).bottom - 1,
           marked: [...a.querySelectorAll('[data-day][data-today]')].map(n => Number(n.dataset.day)) };
       });
-      if (!seen.drawing) { problems.push(s.store_id + ': no storefront drawing'); return; }
-      if (!seen.first || !seen.beside) problems.push(s.store_id + ': the drawing does not open the page beside the address');
-      if (seen.below !== 'Illustration only' || !seen.name.startsWith('Illustration only')) problems.push(s.store_id + ': the drawing is not labelled “Illustration only”');
-      if (seen.paths < 5 || seen.stroke !== 'rgb(92, 119, 128)') problems.push(s.store_id + ': the drawing is not outlined like the medicine drawings (' + seen.paths + ' paths, stroke ' + seen.stroke + ')');
-      if (!seen.after || JSON.stringify(seen.marked) !== JSON.stringify([today?.day])) problems.push(s.store_id + ': the hours after the drawing mark ' + JSON.stringify(seen.marked));
+      if (!seen.picture) { problems.push(s.store_id + ': no picture'); return; }
+      if (!seen.first || !seen.over) problems.push(s.store_id + ': the picture does not open the page with the store card over it');
+      if (seen.photo !== pictured(s)) problems.push(s.store_id + ': the picture is ' + (seen.photo ? 'a photograph' : 'the drawing'));
+      if (seen.photo && !captioned(s, seen.credit)) problems.push(s.store_id + ': the photograph’s credit is “' + seen.credit + '”');
+      high.push(seen.high);
+      if (seen.high > high[0] + 1) problems.push(s.store_id + ': the credit is ' + Math.round(seen.high) + ' px high, the first store’s ' + Math.round(high[0]) + ' px');
+      if (!seen.photo && (seen.below !== 'Illustration only' || !seen.name.startsWith('Illustration only'))) problems.push(s.store_id + ': the drawing is not labelled “Illustration only”');
+      if (!seen.photo && (seen.paths < 5 || seen.stroke !== 'rgb(92, 119, 128)')) problems.push(s.store_id + ': the drawing is not outlined like the medicine drawings (' + seen.paths + ' paths, stroke ' + seen.stroke + ')');
+      if (!seen.after || JSON.stringify(seen.marked) !== JSON.stringify([today?.day])) problems.push(s.store_id + ': the hours after the store card mark ' + JSON.stringify(seen.marked));
     });
-    check(said('frame-store-page: ' + at + ' each store’s page opens with a storefront drawing beside the address, outlined like the medicine drawings and labelled “Illustration only”, then the hours with the App’s day marked', problems), problems.length === 0);
+    check(said('frame-store-page: ' + at + ' a store’s page opens with its picture and the store card with the address laid over it (the store’s credited photograph or, without one, the storefront drawing, outlined like the medicine drawings and labelled “Illustration only”), then the hours with the App’s day marked; the credit of a view of the store’s area names the place, with its distance where that is known, and no credit is higher than the first store’s', problems), problems.length === 0);
   }
 
   {
@@ -285,7 +311,7 @@ async function frame(t, k) {
       for (const d of s.drawings) if (d.below !== 'Illustration only') problems.push(name + ': below a drawing is “' + d.below + '”');
       if (!list) return;
       if (s.notes[0].top < Math.max(...s.drawings.map(d => d.bottom))) problems.push(name + ': the disclaimer is not after the list');
-      for (const drug of new Set(s.drawings.map(d => d.drug))) { const l = labels[drug]; if (l && !s.notes[0].text.includes(l.name.split(' ')[0] + ' version ' + l.version)) problems.push(name + ': the disclaimer does not cite ' + drug); }
+      for (const drug of new Set(s.drawings.map(d => d.drug))) { const l = labels[drug]; if (l && !s.notes[0].text.includes(NAMES[drug].split(' ')[0] + ' version ' + l.version)) problems.push(name + ': the disclaimer does not cite ' + drug); }
     };
     await step(problems, 'setup', async () => { await build('four'); });
     for (const [name, open, list] of [['Home', () => nav('home'), true], ['Fills', () => nav('fills'), true], ['Prescriptions', () => nav('prescriptions'), true], ['a search', async () => { await nav('fills'); await k.search('Rivera'); }, true], ['a prescription', () => go('#/prescriptions/rx-6'), false], ['a fill', () => go('#/fills/f-20'), false]]) await step(problems, name, async () => { await open(); await look(name, list); });
@@ -301,12 +327,12 @@ async function frame(t, k) {
       const want = await page.evaluate(() => [...document.querySelectorAll('[data-list=prescriptions] .rx-card')].filter(n => n.querySelector('[data-card-action=renew]')).map(n => n.querySelector('[data-rx-id]').dataset.rxId).sort());
       const rxs = (await t.agent('rx.list')).prescriptions;
       await nav('home');
-      const seen = await page.evaluate(() => { const g = document.querySelector('[data-home-group=renewal]'); return g && { cards: [...g.querySelectorAll('[data-renew-card]')].map(n => ({ id: n.dataset.renewCard, text: n.innerText.replace(/\s+/g, ' '), buttons: [...n.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), drawing: n.querySelector('[data-drawing]')?.dataset.drawing || null, icon: !!n.querySelector('.tile-icon svg') })) }; });
+      const seen = await page.evaluate(() => { const g = document.querySelector('[data-home-group=renewal]'); return g && { cards: [...g.querySelectorAll('[data-renew-card]')].map(n => ({ id: n.dataset.renewCard, text: n.innerText.replace(/\s+/g, ' '), buttons: [...n.querySelectorAll('button')].filter(b => b.checkVisibility()).map(b => b.textContent.trim()), drawing: n.querySelector('[data-drawing]')?.dataset.drawing || null, icon: !!n.querySelector('[data-package] svg') })) }; });
       if (!want.length) problems.push('no prescription card offers a renewal');
       if (!seen || JSON.stringify(seen.cards.map(c => c.id).sort()) !== JSON.stringify(want)) { problems.push('Home’s renewal cards are ' + JSON.stringify(seen && seen.cards.map(c => c.id)) + ', not ' + JSON.stringify(want)); return; }
       for (const c of seen.cards) {
         const r = rxs.find(x => x.rx_id === c.id);
-        if (!c.text.includes(r.drug.generic_name + ' ' + r.drug.strength) || !c.text.includes('Available for renewal')) problems.push(c.id + ': the card says “' + c.text.slice(0, 120) + '”');
+        if (!c.text.includes(NAMES[r.drug.drug_id]) || !c.text.includes('Available for renewal')) problems.push(c.id + ': the card says “' + c.text.slice(0, 120) + '”');
         if (c.buttons.length !== 1) problems.push(c.id + ': ' + c.buttons.length + ' actions');
         if (drawn(r.drug.drug_id) ? c.drawing !== r.drug.drug_id : c.drawing || !c.icon) problems.push(c.id + ': the picture is ' + JSON.stringify({ drawing: c.drawing, icon: c.icon }));
       }
@@ -322,7 +348,7 @@ async function frame(t, k) {
       await nav('home');
       if (await $('[data-home-group=renewal]').count()) problems.push('after the renewal was asked for, Home still offers it');
     });
-    check(said('frame-renewal-card: ' + at + ' Home’s groups carry an “Available for renewal” card for exactly the prescriptions whose card offers “Ask for a renewal”, each with its drawing or, for a medicine the labels do not draw, its icon, its name and one action that opens the renewal form with the focus in it and sends nothing; once the renewal is asked for, no card is left', problems), problems.length === 0);
+    check(said('frame-renewal-card: ' + at + ' Home’s groups carry an “Available for renewal” card for exactly the prescriptions whose card offers “Ask for a renewal”, each with its drawing or, for a medicine the labels do not draw, a drawn package, its name and one action that opens the renewal form with the focus in it and sends nothing; once the renewal is asked for, no card is left', problems), problems.length === 0);
   }
 
   {
@@ -558,7 +584,7 @@ async function frame(t, k) {
       await nav('stores'); seen.push(...await links('Stores'));
       if (seen.length < 6) problems.push('only ' + seen.length + ' store cards');
       for (const x of seen) if (x.missing || x.tag !== 'A' || x.href !== '#/stores/' + x.id || x.fill !== 'rgba(0, 0, 0, 0)' || !x.line.includes('underline') || x.border) problems.push(x.where + ': ' + JSON.stringify(x));
-      const { stores: all } = await stores(), id = all[all.length - 1].store_id;
+      const { stores: all } = await stores(), id = all.slice(0, PAGE).pop().store_id;
       await $('[data-list=stores] [data-store-card="' + id + '"] a[href="#/stores/' + id + '"]').click(short);
       await page.waitForTimeout(200);
       await t.settled();
@@ -586,7 +612,7 @@ async function frame(t, k) {
     const old = () => page.evaluate(() => [...document.querySelectorAll('#app *')].filter(n => n.checkVisibility() && /opening hours/i.test([...n.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join(''))).map(n => n.textContent.trim().slice(0, 60)));
     const look = async (where, all) => {
       const seen = await lists();
-      if (!seen.length) problems.push(where + ': no hours list');
+      if (phone && where === 'Stores' ? seen.length : !seen.length) problems.push(where + ': ' + seen.length + ' hours lists');
       for (const l of seen) {
         const s = all.find(x => x.store_id === l.id);
         if (!s) { problems.push(where + ': an hours list outside a store card'); continue; }
@@ -603,10 +629,11 @@ async function frame(t, k) {
       await go('#/fills'); await look('Fills', all);
       await go('#/fills/f-20'); await look('a fill', all);
       await nav('stores'); await look('Stores', all);
+      if ((await results()).length !== Math.min(PAGE, all.length)) problems.push('Stores: not every result is there');
       for (const r of await results()) { const s = all.find(x => x.store_id === r.id); if (s && JSON.stringify(r.lunch) !== JSON.stringify([lunchOf(s)])) problems.push('Stores, the ' + r.id + ' result: the lunch line is ' + JSON.stringify(r.lunch)); }
-      for (const s of all) { await go('#/stores/' + s.store_id); await look(s.store_id + '’s page', all); }
+      for (const s of sample(all)) { await go('#/stores/' + s.store_id); await look(s.store_id + '’s page', all); }
     });
-    check(said('frame-pharmacy-hours: ' + at + ' every hours list (the store cards on Home, Fills and a fill’s page, the locator’s ' + (phone ? 'results' : 'preview') + ' and each store’s page) is headed “Pharmacy hours” and carries the line “Pharmacy closes for lunch from 1:30 PM to 2:00 PM” from stores.list’s two spans a day, as does each locator result; no page still says “Opening hours”', problems), problems.length === 0);
+    check(said('frame-pharmacy-hours: ' + at + ' every hours list (the store cards on Home, Fills and a fill’s page, ' + (phone ? '' : 'the locator’s preview ') + 'and a store’s page) is headed “Pharmacy hours” and carries the line “Pharmacy closes for lunch from 1:30 PM to 2:00 PM” from stores.list’s two spans a day, as does each locator result; no page still says “Opening hours”', problems), problems.length === 0);
   }
 
   {
@@ -620,7 +647,7 @@ async function frame(t, k) {
       await t.refresh();
       const { stores: all } = await stores(), word = open ? 'Open now' : 'Closed now';
       if (all.some(s => s.open_now !== open)) problems.push(when + ': stores.list gives open_now ' + JSON.stringify(all.map(s => [s.store_id, s.open_now])));
-      for (const [where, go2] of [['Home', () => nav('home')], ['Stores', () => nav('stores')], ...all.map(s => [s.store_id + '’s page', () => go('#/stores/' + s.store_id)])]) {
+      for (const [where, go2] of [['Home', () => nav('home')], ['Stores', () => nav('stores')], ...sample(all).map(s => [s.store_id + '’s page', () => go('#/stores/' + s.store_id)])]) {
         await go2();
         const seen = await tags();
         if (!seen.cards.length) problems.push(when + ', ' + where + ': no store shown');
@@ -638,7 +665,7 @@ async function frame(t, k) {
       await look('2026-11-18T14:00:00-05:00', true);
     });
     await step(problems, 'restore', async () => { await build('opening'); });
-    check(said('frame-lunch-closed: ' + at + ' on Wednesday at 1:29 PM every store reads “Open now”; at 1:45 PM, inside the lunch closure, stores.list says closed and Home’s store card, ' + (phone ? '' : 'the store chip, ') + 'each locator result' + (phone ? '' : ', the preview') + ' and each store’s page read “Closed now” beside the lunch line; at 2:00 PM they read “Open now” again', problems), problems.length === 0);
+    check(said('frame-lunch-closed: ' + at + ' on Wednesday at 1:29 PM every store reads “Open now”; at 1:45 PM, inside the lunch closure, stores.list says closed and Home’s store card, ' + (phone ? '' : 'the store chip, ') + 'each locator result' + (phone ? '' : ', the preview') + ' and a store’s page read “Closed now” beside the lunch line; at 2:00 PM they read “Open now” again', problems), problems.length === 0);
   }
 
   {
@@ -648,25 +675,25 @@ async function frame(t, k) {
       const { stores: all } = await stores();
       if (all.some(s => !Array.isArray(s.services) || !s.services.length)) problems.push('stores.list gives a store without services');
       await nav('stores');
-      const chips = await page.evaluate(() => [...document.querySelectorAll('[data-list=stores] [data-store-card]')].map(n => ({ id: n.dataset.storeCard, list: n.querySelector('ul[data-services]')?.checkVisibility() ? [...n.querySelectorAll('[data-services] li')].map(li => ({ text: li.textContent.trim(), mark: !!li.querySelector('svg') })) : null })));
-      for (const s of all) {
-        const c = chips.find(x => x.id === s.store_id);
-        if (!c || !c.list) { problems.push('Stores, ' + s.store_id + ': no service chips'); continue; }
-        if (JSON.stringify(c.list.map(x => x.text)) !== JSON.stringify(s.services) || c.list.some(x => !x.mark)) problems.push('Stores, ' + s.store_id + ': the chips are ' + JSON.stringify(c.list.map(x => x.text)));
+      const rows = await page.evaluate(() => [...document.querySelectorAll('[data-list=stores] [data-store-card]')].map(n => ({ id: n.dataset.storeCard, more: n.querySelector('[data-more-services]')?.textContent.trim() || null, list: n.querySelector('ul[data-services]')?.checkVisibility() ? [...n.querySelectorAll('[data-services] li')].map(li => ({ text: li.textContent.trim(), mark: !!li.querySelector('svg') })) : null })));
+      for (const s of all.slice(0, PAGE)) {
+        const c = rows.find(x => x.id === s.store_id);
+        if (!c || !c.list) { problems.push('Stores, ' + s.store_id + ': no services'); continue; }
+        if (JSON.stringify(c.list.map(x => x.text)) !== JSON.stringify(lead(s)) || c.list.some(x => !x.mark) || c.more !== (s.services.length > 2 ? '+' + (s.services.length - 2) + ' more' : null)) problems.push('Stores, ' + s.store_id + ': the services are ' + JSON.stringify([c.list.map(x => x.text), c.more]));
       }
-      for (const s of all) {
+      for (const s of sample(all)) {
         await go('#/stores/' + s.store_id);
         const seen = await page.evaluate(() => {
-          const a = document.querySelector('article[data-store-page]'), list = a?.querySelector('ul[data-service-tiles]');
+          const a = document.querySelector('article[data-store-page]'), list = a?.querySelector('[data-store-top] ul[data-service-list]');
           const head = list ? [...a.querySelectorAll('h3')].filter(h => h.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).pop()?.textContent.trim() : null;
-          return list && list.checkVisibility() ? { head, tiles: [...list.querySelectorAll('li')].map(li => ({ text: li.textContent.trim(), mark: !!li.querySelector('svg'), tall: li.getBoundingClientRect().height >= 43.5 })) } : null;
+          return list && list.checkVisibility() ? { head, rows: [...list.querySelectorAll('li')].map(li => ({ text: li.textContent.trim(), mark: !!li.querySelector('svg'), compact: li.getBoundingClientRect().height <= 30 })) } : null;
         });
-        if (!seen) { problems.push(s.store_id + '’s page: no service tiles'); continue; }
-        if (seen.head !== 'In-store services') problems.push(s.store_id + '’s page: the tiles are headed ' + JSON.stringify(seen.head));
-        if (JSON.stringify(seen.tiles.map(x => x.text)) !== JSON.stringify(s.services) || seen.tiles.some(x => !x.mark || !x.tall)) problems.push(s.store_id + '’s page: the tiles are ' + JSON.stringify(seen.tiles));
+        if (!seen) { problems.push(s.store_id + '’s page: no list of services in the store card'); continue; }
+        if (seen.head !== 'In-store services') problems.push(s.store_id + '’s page: the services are headed ' + JSON.stringify(seen.head));
+        if (JSON.stringify(seen.rows.map(x => x.text)) !== JSON.stringify(s.services) || seen.rows.some(x => !x.mark || !x.compact)) problems.push(s.store_id + '’s page: the services are ' + JSON.stringify(seen.rows));
       }
     });
-    check(said('frame-services: ' + at + ' each locator result shows a chip with a check mark for every service stores.list gives that store, in its order, and each store’s page shows them as tiles under “In-store services”; nothing else is listed', problems), problems.length === 0);
+    check(said('frame-services: ' + at + ' each locator result shows the first two services stores.list gives that store, each with a check mark, and “+N more” for the others, and a store’s page shows them all, in its order, as one compact checklist under “In-store services” in the store card; nothing else is listed', problems), problems.length === 0);
   }
 
   {

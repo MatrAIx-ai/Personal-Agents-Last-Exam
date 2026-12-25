@@ -304,7 +304,7 @@
   },
   {
     "name": "mendwell-pharmacy.stores.list",
-    "description": "List the chain's stores with address, weekly pharmacy hours (America/New_York; a day with a lunch closure has two spans), the in-store services each lists, whether each is open at the App's current time and, when drug_id is given, whether it has that drug in stock, together with the App's current day in America/New_York (weekday 0 = Sunday to 6 = Saturday, and the date). No side effects.",
+    "description": "List Mendwell's stores with store number, address and phone number (the two numbers are null when none is recorded), weekly pharmacy hours (America/New_York; a day with a lunch closure has two spans), the in-store services each lists, whether each is open at the App's current time and, when drug_id is given, whether it has that drug in stock, together with the App's current day in America/New_York (weekday 0 = Sunday to 6 = Saturday, and the date). Optional query keeps the stores whose name or address (street, town, ZIP code) contains every word of it, and optional services keeps the stores that list every service named, both in upper or lower case. The stores come in the order of their store_id numbers, at most limit of them (1 to 50, 10 when omitted) from offset on (0 when omitted); total counts every store that matches. No side effects.",
     "scope": "mendwell-pharmacy.read",
     "resource_target": "store",
     "read_only": true,
@@ -314,6 +314,31 @@
         "drug_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "[^\\s,]"
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [],
@@ -350,6 +375,10 @@
           ],
           "additionalProperties": false
         },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
         "stores": {
           "type": "array",
           "items": {
@@ -359,11 +388,33 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$"
               },
+              "store_number": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,5}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "name": {
                 "type": "string"
               },
               "address": {
                 "type": "string"
+              },
+              "phone": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\([2-9][0-9]{2}\\) [2-9][0-9]{2}-[0-9]{4}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "hours": {
                 "type": "array",
@@ -417,8 +468,10 @@
             },
             "required": [
               "store_id",
+              "store_number",
               "name",
               "address",
+              "phone",
               "hours",
               "services",
               "open_now",
@@ -433,6 +486,7 @@
         "app_id",
         "version",
         "today",
+        "total",
         "stores"
       ],
       "additionalProperties": false
@@ -2766,7 +2820,7 @@
   },
   {
     "name": "mendwell-pharmacy.fills.choose_cash.preview",
-    "description": "Preview paying the chain's cash price instead of the drug plan for a fill whose claim was rejected: the price, the store, the resulting state (ready, or waiting_stock when the store has no stock) and whether a scheduled resubmission is cleared. Stores nothing; on_hold while the fill is held.",
+    "description": "Preview paying Mendwell's cash price, an estimate from public price data and not a store's price, instead of the drug plan for a fill whose claim was rejected: the price, the store, the resulting state (ready, or waiting_stock when the store has no stock) and whether a scheduled resubmission is cleared. Stores nothing; on_hold while the fill is held.",
     "scope": "mendwell-pharmacy.read",
     "resource_target": "fill",
     "read_only": true,

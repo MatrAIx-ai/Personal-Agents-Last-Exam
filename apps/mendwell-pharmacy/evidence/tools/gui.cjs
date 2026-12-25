@@ -217,7 +217,7 @@ function instrument(t, session) {
       prepare: async () => {
         await t.idle();
         await page.mouse.move(1, 1);
-        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))]).then(() => {}));
         await page.waitForTimeout(400);
         await page.evaluate(() => scrollTo(0, 0));
         const loc = page.locator(step.focus).first();
@@ -251,36 +251,37 @@ function accountWorkflow(t) {
   const vp = VIEWPORTS[OPTS.width];
   const days = s => [1, 2, 3, 4, 5, 6, 0].map(d => s.hours.filter(x => x.day === d).map(x => x.open + '-' + x.close).join(',') || 'closed').join(' ');
   return { id: 'account', evidenceOnly: true, title: 'Account and stores', summary: 'Evidence-only steps, not part of tests/web.browser.cjs: the read-only Account section, Stores and one store’s page at ' + vp.width + ' px, compared with the App\'s own reads.', steps: [
-    { title: 'Account shows the holder, cards and stores', action: 'Set the viewport back to ' + vp.width + ' × ' + vp.height + ' and open Account', expected: 'The holder and the time zone, each of the holder\'s cards masked with its expiry month, and the names of the three stores, each opening its page, as cards.list and stores.list return them', focus: '[data-list=account]',
+    { title: 'Account shows the holder, cards and stores', action: 'Set the viewport back to ' + vp.width + ' × ' + vp.height + ' and open Account', expected: 'The holder and the time zone, each of the holder\'s cards masked with its expiry month, as cards.list returns them, and the names of three stores of stores.list, those the household uses most, each opening its page', focus: '[data-list=account]',
       run: async () => {
         await page.setViewportSize(vp);
         await page.locator('nav').getByRole('button', { name: /Account/ }).click();
         await t.idle();
         await t.settled();
-        const cards = (await t.agent('cards.list')).cards, stores = (await t.agent('stores.list')).stores;
+        const cards = (await t.agent('cards.list')).cards, stores = (await t.agent('stores.list', { limit: 50 })).stores, used = (await t.agent('fills.list')).fills.map(f => f.store_id), n = id => used.filter(x => x === id).length;
         const shownCards = await page.locator('[data-list=account] [data-card-id]').evaluateAll(n => n.map(e => e.dataset.cardId));
         const shownStores = await page.locator('[data-list=account] [data-store-id]').evaluateAll(n => n.map(e => [e.dataset.storeId, e.textContent.trim()]));
-        t.check('Evidence script only: Account names the holder and lists exactly the cards cards.list returns and the names of the stores stores.list returns', (await page.locator('[data-list=account] .account-card h3').first().innerText()).trim() === 'Alex Rivera' && JSON.stringify(shownCards) === JSON.stringify(cards.map(c => c.card_id)) && JSON.stringify(shownStores) === JSON.stringify(stores.map(s => [s.store_id, s.name])));
-        return 'cards.list: ' + cards.map(c => c.card_id + ' •••• ' + c.last4 + ' ' + String(c.exp_month).padStart(2, '0') + '/' + c.exp_year).join(', ') + '; stores.list: ' + stores.map(s => s.store_id).join(', ');
+        t.check('Evidence script only: Account names the holder and lists exactly the cards cards.list returns and the names of the three stores of stores.list with most of the household’s fills', (await page.locator('[data-list=account] .account-card h3').first().innerText()).trim() === 'Alex Rivera' && JSON.stringify(shownCards) === JSON.stringify(cards.map(c => c.card_id)) && shownStores.length === 3 && shownStores.every(([id, name]) => stores.some(s => s.store_id === id && s.name === name)) && stores.every(s => shownStores.some(([id]) => id === s.store_id) || shownStores.every(([id]) => n(id) >= n(s.store_id))));
+        return 'cards.list: ' + cards.map(c => c.card_id + ' •••• ' + c.last4 + ' ' + String(c.exp_month).padStart(2, '0') + '/' + c.exp_year).join(', ') + '; stores.list: ' + stores.length + ' stores; fills.list: ' + shownStores.map(([id]) => n(id) + ' fills at ' + id).join(', ');
       } },
-    { title: 'Stores lists every store with its hours', action: 'Account → All stores and hours', expected: 'Stores: the three stores as numbered results in stores.list’s order, each with its address, whether it is open now, today’s pharmacy hours, the lunch line, its service chips and its open fills, as stores.list and fills.list return them', focus: '[data-list=stores]',
+    { title: 'Stores lists every store with its hours', action: 'Account → All stores and hours, then “Show next 5 locations” until every store is listed', expected: 'Stores: five results first, then five more with each press, until all 40 stores are listed in stores.list’s order, each with its address, whether it is open now, today’s pharmacy hours, the lunch line, two services and how many more it has, and its open fills, as stores.list and fills.list return them', focus: '[data-list=stores]',
       run: async () => {
         await page.locator('[data-list=account] [data-goto=stores]').click();
         await t.idle();
         await t.settled();
-        const stores = (await t.agent('stores.list')).stores;
+        const stores = (await t.agent('stores.list', { limit: 50 })).stores, counts = [await page.locator('[data-list=stores] [data-store-card]').count()];
+        while (await page.locator('[data-action=more-stores]').count()) { await page.locator('[data-action=more-stores]').click(); await t.idle(); await t.settled(); counts.push(await page.locator('[data-list=stores] [data-store-card]').count()); }
         const shown = await page.locator('[data-list=stores] [data-store-card]').evaluateAll(n => n.map(e => [e.dataset.storeCard, e.innerText.includes('Open now')]));
-        t.check('Evidence script only: Stores lists exactly the stores stores.list returns, in its order, each with its open-now state, at #/stores', await page.evaluate(() => location.hash) === '#/stores' && JSON.stringify(shown) === JSON.stringify(stores.map(s => [s.store_id, s.open_now])));
-        return 'stores.list: ' + stores.map(s => s.store_id + (s.open_now ? ' open' : ' closed')).join(', ');
+        t.check('Evidence script only: Stores lists five stores first and five more with each press, until it lists exactly the stores stores.list returns, in its order, each with its open-now state, at #/stores?show=40', await page.evaluate(() => location.hash) === '#/stores?show=40' && JSON.stringify(counts) === JSON.stringify([5, 10, 15, 20, 25, 30, 35, 40]) && JSON.stringify(shown) === JSON.stringify(stores.map(s => [s.store_id, s.open_now])));
+        return 'stores.list: ' + stores.length + ' stores, ' + stores.filter(s => s.open_now).length + ' open now; listed ' + counts.join(', ');
       } },
-    { title: 'One store’s page', action: 'Stores → Mendwell Harbor Street → Store details', expected: 'A storefront drawing beside the store’s address, whether it is open now, “Pharmacy hours” with the lunch line and each day’s hours as stores.list returns them, today marked, and its in-store services as tiles; “Request a fill here” for each prescription that can be requested and “Move here” for each fill that can be moved there; its open fills', focus: 'article[data-store-page="st-2"]',
+    { title: 'One store’s page', action: 'Stores → 500 7TH AVE → Store details', expected: 'The store’s photograph with its credit across the page; laid over it the store’s card with its store number, address, whether it is open now, phone number, today’s pharmacy hours, the lunch line, its in-store services as one checklist, “Request a fill here” for each prescription that can be requested and “Move here” for each fill that can be moved there; “Get started” with three cards; “Pharmacy hours” with each day’s hours as stores.list returns them, today marked; its open fills', focus: 'article[data-store-page="st-2"]',
       run: async () => {
         await page.locator('[data-list=stores] [data-store-id="st-2"]').click();
         await page.locator('article[data-store-page="st-2"]').waitFor();
         await t.settled();
-        const s = (await t.agent('stores.list')).stores.find(x => x.store_id === 'st-2');
+        const s = (await t.agent('stores.list', { query: '500 7th Ave' })).stores.find(x => x.store_id === 'st-2');
         const shown = await page.evaluate(() => [...document.querySelectorAll('article[data-store-page] [data-day]')].map(n => n.dataset.day + ' ' + n.children[1].textContent));
-        t.check('Evidence script only: the store’s page at #/stores/st-2 names the store and lists the seven days, with its hours on each day stores.list gives hours for', await page.evaluate(() => location.hash) === '#/stores/st-2' && (await page.locator('article[data-store-page="st-2"] h2').innerText()).trim() === s.name && shown.length === 7 && shown.filter(x => !x.endsWith('Closed')).length === new Set(s.hours.map(x => x.day)).size);
+        t.check('Evidence script only: the store’s page at #/stores/st-2 gives the store’s number, address and phone number, shows its credited photograph, its services and three “Get started” cards, and lists the seven days, with its hours on each day stores.list gives hours for', await page.evaluate(() => location.hash) === '#/stores/st-2' && (await page.locator('article[data-store-page="st-2"] h2').innerText()).trim() === s.address && (await page.locator('article[data-store-page="st-2"] [data-store-number]').innerText()).trim() === 'Store ID: #' + s.store_number && (await page.locator('article[data-store-page="st-2"] [data-phone]').first().innerText()).trim() === s.phone && await page.locator('article[data-store-page="st-2"] [data-photo="st-2"] [data-credit] a').count() > 0 && await page.locator('article[data-store-page="st-2"] [data-service-list] li').count() === s.services.length && await page.locator('article[data-store-page="st-2"] [data-get-started] a').count() === 3 && shown.length === 7 && shown.filter(x => !x.endsWith('Closed')).length === new Set(s.hours.map(x => x.day)).size);
         return 'stores.list st-2: ' + days(s);
       } }
   ] };

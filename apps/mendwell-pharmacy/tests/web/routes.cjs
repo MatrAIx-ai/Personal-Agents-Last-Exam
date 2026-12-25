@@ -12,7 +12,7 @@ const SIG = () => {
     who: document.querySelector('[data-field=person-filter], [data-field=rx-person-filter]')?.value || '',
     cards: [...document.querySelectorAll('#records [data-fill-id], #records [data-rx-id]')].filter(n => n.checkVisibility()).map(n => n.dataset.fillId || n.dataset.rxId).join(','),
     focus: !f || f === document.body ? 'body' : f.matches('.section-title') ? 'title' : f.matches('.detail h2') ? 'heading' : f.dataset.fillId || f.dataset.rxId || f.dataset.storeId ? 'row:' + (f.dataset.fillId || f.dataset.rxId || f.dataset.storeId) : f.tagName.toLowerCase(),
-    busy: document.querySelector('#app')?.getAttribute('aria-busy') !== 'false' || !(status?.textContent === 'All changes saved' || status?.dataset.error === 'true'),
+    busy: document.querySelector('#app')?.getAttribute('aria-busy') !== 'false' || !(status?.textContent === 'All changes saved' || status?.dataset.error === 'true') || [...document.images].some(i => !i.complete),
     text: document.querySelector('#app')?.innerText || '', html: d?.outerHTML || ''
   };
 };
@@ -260,7 +260,7 @@ async function routes(t) {
       const s = await until({ miss: kind }, p);
       if (s.miss !== kind || s.record) problems.push(where + ': ' + show(s));
       if (!/not available/.test(s.heading)) problems.push(where + ': the heading is “' + s.heading + '”');
-      for (const w of [...words, id]) if (s.text.includes(w) || s.html.includes(w)) problems.push(where + ': the page shows “' + w + '”');
+      for (const w of [...words, id]) if ((s.text + s.html).toLowerCase().includes(w.toLowerCase())) problems.push(where + ': the page shows “' + w + '”');
       if (kind === 'person' ? !(await p.locator('[data-list=people]').isVisible()) : !(await p.locator(BACK).isVisible())) problems.push(where + ': no way back');
       if (asked.slice(since).some(c => c.includes('"' + id + '"'))) problems.push(where + ': the page asked Mendwell about ' + id);
     };
@@ -297,7 +297,7 @@ async function routes(t) {
       await nav('fills');
       await $('#records [data-fill-id="f-18"]').first().click().catch(e => problems.push('f-18 with access: ' + e.message.split('\n')[0]));
       const open = await until({ hash: '#/fills/f-18', record: 'f-18' });
-      if (open.record !== 'f-18' || !open.text.includes('warfarin')) problems.push('With view access, f-18 does not open: ' + show(open));
+      if (open.record !== 'f-18' || !open.text.includes('Warfarin')) problems.push('With view access, f-18 does not open: ' + show(open));
       await nav('home');
       await t.event('grant.changed', { ...ELENA, status: 'revoked' });
       await t.refresh();
@@ -324,7 +324,7 @@ async function routes(t) {
       for (const [where, move] of [['on the page', null], ['after Back', () => page.goBack()], ['after Forward', () => page.goForward()]]) {
         if (move) await move();
         const s = await until({});
-        if (s.record === 'f-18' || ['warfarin', 'Elena', 'Ortiz'].some(w => s.text.includes(w))) problems.push('f-18 whose access ended while it was open, ' + where + ': ' + show(s));
+        if (s.record === 'f-18' || ['warfarin', 'elena', 'ortiz'].some(w => s.text.toLowerCase().includes(w))) problems.push('f-18 whose access ended while it was open, ' + where + ': ' + show(s));
       }
     }
     if (newTabErrors.length) problems.push('Errors in the directly visited pages: ' + newTabErrors.slice(0, 3).join(' | '));
@@ -344,8 +344,8 @@ async function routes(t) {
     await page.goBack();
     await page.waitForTimeout(400);
     await held.release();
-    await t.release();
     let s = await until({ hash: '#/fills', page: 'list', focus: 'row:f-20' });
+    await t.release();
     if (s.hash !== '#/fills' || s.page !== 'list' || s.focus !== 'row:f-20') problems.push('Back pressed during a Refresh: ' + show(s) + ' focus ' + s.focus);
     for (const [move, want] of [['Back', { hash: '#/', section: 'home' }], ['Forward', { hash: '#/fills', page: 'list' }], ['Forward', { hash: '#/fills/f-20', record: 'f-20' }]]) {
       await (move === 'Back' ? page.goBack() : page.goForward());
@@ -365,8 +365,8 @@ async function routes(t) {
     await page.goForward();
     await page.waitForTimeout(400);
     await held.release();
-    await t.release();
     s = await until({ hash: '#/household', section: 'household' });
+    await t.release();
     if (s.hash !== '#/household' || s.section !== 'household') problems.push('Forward pressed during the wait after a change: ' + show(s));
     await page.goBack();
     s = await until({ hash: '#/fills/f-20', record: 'f-20' });

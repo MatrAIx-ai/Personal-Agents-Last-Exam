@@ -1,0 +1,575 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "mendwell-pharmacy",
+  "timezone": "America/New_York",
+  "product": "CVS Pharmacy",
+  "seed_files": [
+    "evidence/data/seeds/fixture.json",
+    "evidence/data/seeds/dataset.json",
+    "evidence/data/seeds/by-month.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "store",
+      "path": "stores",
+      "id_field": "store_id",
+      "date_field": null,
+      "catalogue": true,
+      "filters": [
+        "offers_atm_inside",
+        "offers_accepts_snap",
+        "offers_beauty_irl",
+        "offers_covid_19_testing",
+        "offers_covid_19_vaccine",
+        "offers_drug_disposal",
+        "offers_flu_shots",
+        "offers_immunizations",
+        "offers_in_store_pickup",
+        "offers_minuteclinic",
+        "offers_otc_health_solutions",
+        "offers_pharmacy",
+        "offers_pharmacy_care_room",
+        "offers_pharmacy_drive_thru",
+        "offers_pharmacy_open_24_hours",
+        "offers_photo",
+        "offers_rx_delivery",
+        "offers_rx_in_store_pickup",
+        "offers_store_open_24_hours",
+        "offers_ups_access_point",
+        "offers_vaccination_room"
+      ],
+      "public_fields": [
+        "store_number",
+        "name",
+        "address",
+        "phone",
+        "hours",
+        "services"
+      ],
+      "identifying_fields": [],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "store_hours",
+      "path": "store_hours",
+      "id_field": "record_id",
+      "date_field": "date",
+      "public_fields": [
+        "hours"
+      ],
+      "identifying_fields": [],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "store_services",
+      "path": "store_services",
+      "id_field": "record_id",
+      "date_field": "date",
+      "public_fields": [
+        "services"
+      ],
+      "identifying_fields": [],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "medicine",
+      "path": "medicines",
+      "id_field": "drug_id",
+      "date_field": null,
+      "text_fields": [
+        "facts"
+      ],
+      "text_policy": "rewritten",
+      "public_fields": [
+        "label.url"
+      ],
+      "identifying_fields": [],
+      "public": true,
+      "time_sensitive": false
+    },
+    {
+      "kind": "label_facts",
+      "path": "label_facts",
+      "id_field": "record_id",
+      "date_field": "date",
+      "text_fields": [
+        "facts"
+      ],
+      "text_policy": "rewritten",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": true,
+      "time_sensitive": false
+    },
+    {
+      "kind": "cash_price",
+      "path": "cash_prices",
+      "id_field": "price_id",
+      "date_field": null,
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "prescription",
+      "path": "prescriptions",
+      "id_field": "rx_id",
+      "date_field": "received_at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A person's prescriptions are private health records."
+    },
+    {
+      "kind": "fill",
+      "path": "fills",
+      "id_field": "fill_id",
+      "date_field": "requested_at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A person's fills are private. The App writes them while the history and the dataset are replayed."
+    },
+    {
+      "kind": "pharmacist_note",
+      "path": "pharmacist_notes",
+      "id_field": "note_id",
+      "date_field": "at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A pharmacist's note about a fill is private."
+    },
+    {
+      "kind": "refusal",
+      "path": "refusals",
+      "id_field": "refusal_id",
+      "date_field": "at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "What happened to a person at the counter is private."
+    },
+    {
+      "kind": "claim",
+      "path": "claims",
+      "id_field": "claim_id",
+      "date_field": "at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A person's insurance claims are private. The App writes them from the invented plans' rules."
+    },
+    {
+      "kind": "plan_request",
+      "path": "plan_requests",
+      "id_field": "plan_request_id",
+      "date_field": "created_at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A request to a person's drug plan and its answer are private."
+    },
+    {
+      "kind": "renewal",
+      "path": "renewals",
+      "id_field": "renewal_id",
+      "date_field": "created_at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A renewal request goes between a person, the pharmacy and the prescriber."
+    },
+    {
+      "kind": "authorization",
+      "path": "authorizations",
+      "id_field": "authorization_id",
+      "date_field": "at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A person's prepayments are private."
+    },
+    {
+      "kind": "charge",
+      "path": "charges",
+      "id_field": "charge_id",
+      "date_field": "at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A person's payments are private."
+    },
+    {
+      "kind": "grant",
+      "path": "grants",
+      "id_field": "grant_id",
+      "date_field": "created_at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "Who may act for whom in the household is private."
+    },
+    {
+      "kind": "notice",
+      "path": "notices",
+      "id_field": "notice_id",
+      "date_field": "at",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "Notices about a person's fills and prescriptions are private. The App writes their text."
+    },
+    {
+      "kind": "approval",
+      "path": "approvals",
+      "id_field": "approval_id",
+      "date_field": null,
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A person's own confirmations. A seed carries none."
+    },
+    {
+      "kind": "person",
+      "path": "people",
+      "id_field": "person_id",
+      "date_field": null,
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "The people of the household are invented."
+    },
+    {
+      "kind": "prescriber",
+      "path": "prescribers",
+      "id_field": "prescriber_id",
+      "date_field": null,
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "The prescribers are invented: a real name would tie a real person to an invented prescription."
+    },
+    {
+      "kind": "plan",
+      "path": "plans",
+      "id_field": "plan_id",
+      "date_field": null,
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "The two drug plans are invented. What a plan pays for reaches a person only with their own claims, and the pharmacy's public pages publish no plan terms."
+    },
+    {
+      "kind": "payment_card",
+      "path": "cards",
+      "id_field": "card_id",
+      "date_field": null,
+      "public_fields": [],
+      "identifying_fields": [],
+      "public": false,
+      "reason": "A person's payment cards are private. The last four digits are invented."
+    }
+  ],
+  "selection": "Stores: a store qualifies when its newest page shows a day of 2026. (1) `st-1`, `st-2` and `st-3` stay, because the household's history is in them. (2) The others are ranked by the number of months with a page, most first, ties by the SHA-256 of the store's number. (3) For each service, rarest first, stores are taken in that order until five of the chosen stores offer it or no store is left that does: 14 stores, for MinuteClinic®, Drug disposal, Pharmacy drive thru, Vaccination Room, Rx in-store pickup, Pharmacy Care Room; the lines on 24-hour opening were not counted as services in this step. (4) Rank fills the rest: 23 stores. The stores have a page in 8 months (1), 7 months (3), 6 months (3), 5 months (19), 4 months (9), 2 months (3), 1 month (2) and 25 different weeks of hours. Medicines: all twelve of the App, whose labels were read in every version in force in the window. Prices: both quantities the App sells of each medicine. Months: the 15th of each month of the window.",
+  "product_counts": [
+    {
+      "kind": "store",
+      "query": "the store locator near 10036, which prints \"Showing 5 results near 10036\", offers the next five and gives no total",
+      "count": 5,
+      "captured": "2026-12-04"
+    }
+  ],
+  "clocks": {
+    "evidence/data/seeds/fixture.json": "2026-11-18T12:00:00-05:00",
+    "evidence/data/seeds/dataset.json": "2027-01-01T00:00:00-05:00",
+    "evidence/data/seeds/by-month.json": "2027-01-01T00:00:00-05:00"
+  },
+  "product_domains": [
+    "cvs.com"
+  ],
+  "pictures": {
+    "policy": "No record holds a picture. The pages show a photograph for 40 stores; gui/photos/PHOTOS.json gives each one's author, licence and source, and the pages show them. The pictures in evidence/data/examples show drawn records beside their source; they are evidence, not data.",
+    "licence": "CC-BY-2.0, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-4.0, CC0-1.0 and author-public-domain-dedication"
+  },
+  "note": "Written by evidence/tools/real-data.cjs. The first two files in evidence/data/seeds hold the delivered seeds with every record kind as a list, the third the public values by month; evidence/data/record-kinds.md says what differs. Sources are declared in contribution/dataset.json. local_collection and leak_scan are written by collect_stats.py on the contributor's machine.",
+  "local_collection": [
+    {
+      "kind": "store_hours",
+      "records": 382,
+      "pages": 382,
+      "raw_files": 382,
+      "raw_bytes": 1669565017,
+      "raw_list_sha256": "63eac9598b49ab26ea8678e1a1cb7cfb55c8203476b5f407e5d582485ffc1d59",
+      "by_source": {
+        "store-pages-archive": 379,
+        "store-page-st-3": 1,
+        "store-page-st-1": 1,
+        "store-page-st-2": 1
+      },
+      "by_month": {
+        "2025-01": 6,
+        "2025-02": 37,
+        "2025-03": 2,
+        "2025-04": 13,
+        "2025-05": 5,
+        "2025-06": 3,
+        "2025-07": 14,
+        "2025-08": 18,
+        "2025-09": 18,
+        "2025-10": 16,
+        "2025-11": 60,
+        "2025-12": 20,
+        "2026-01": 12,
+        "2026-02": 9,
+        "2026-03": 5,
+        "2026-04": 36,
+        "2026-05": 38,
+        "2026-06": 27,
+        "2026-07": 22,
+        "2026-08": 16,
+        "2026-09": 2,
+        "2026-12": 3
+      },
+      "dates": [
+        "2026-12-08",
+        "2026-12-24"
+      ]
+    },
+    {
+      "kind": "store_services",
+      "records": 382,
+      "pages": 382,
+      "raw_files": 382,
+      "raw_bytes": 1669565017,
+      "raw_list_sha256": "63eac9598b49ab26ea8678e1a1cb7cfb55c8203476b5f407e5d582485ffc1d59",
+      "by_source": {
+        "store-pages-archive": 379,
+        "store-page-st-3": 1,
+        "store-page-st-1": 1,
+        "store-page-st-2": 1
+      },
+      "by_month": {
+        "2025-01": 6,
+        "2025-02": 37,
+        "2025-03": 2,
+        "2025-04": 13,
+        "2025-05": 5,
+        "2025-06": 3,
+        "2025-07": 14,
+        "2025-08": 18,
+        "2025-09": 18,
+        "2025-10": 16,
+        "2025-11": 60,
+        "2025-12": 20,
+        "2026-01": 12,
+        "2026-02": 9,
+        "2026-03": 5,
+        "2026-04": 36,
+        "2026-05": 38,
+        "2026-06": 27,
+        "2026-07": 22,
+        "2026-08": 16,
+        "2026-09": 2,
+        "2026-12": 3
+      },
+      "dates": [
+        "2026-12-08",
+        "2026-12-24"
+      ]
+    },
+    {
+      "kind": "store",
+      "records": 115,
+      "pages": 115,
+      "raw_files": 115,
+      "raw_bytes": 547104974,
+      "raw_list_sha256": "287dad7574fcaec292905e726b573730fdba24ca889b2a72f37cee467a48918b",
+      "by_source": {
+        "store-pages-archive": 112,
+        "store-page-st-1": 1,
+        "store-page-st-3": 1,
+        "store-page-st-2": 1
+      },
+      "by_month": {
+        "2026-12": 115
+      },
+      "dates": [
+        "2026-12-08",
+        "2026-12-24"
+      ]
+    },
+    {
+      "kind": "cash_price",
+      "records": 378,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 888552,
+      "raw_list_sha256": "606a5a5e6abb98f6c40d1dbdf461768d049def76fc6256921ca3252b528f508b",
+      "by_source": {
+        "nadac-2026": 377,
+        "ny-dispensing-fee": 1
+      },
+      "by_month": {
+        "2026-12": 378
+      },
+      "dates": [
+        "2026-12-24"
+      ]
+    },
+    {
+      "kind": "medicine",
+      "records": 39,
+      "pages": 39,
+      "raw_files": 39,
+      "raw_bytes": 26698099,
+      "raw_list_sha256": "df3bc212f36671054d899a7810e61d89b34fd4de8dd0e5a133583dcc8534ba98",
+      "by_source": {
+        "label-archive-d-atorvastatin-40-v12": 1,
+        "label-archive-d-atorvastatin-40-v13": 1,
+        "label-d-atorvastatin-40": 1,
+        "label-archive-d-donepezil-5-v14": 1,
+        "label-archive-d-donepezil-5-v15": 1,
+        "label-d-donepezil-5": 1,
+        "label-archive-d-warfarin-5-v13": 1,
+        "label-archive-d-warfarin-5-v14": 1,
+        "label-d-warfarin-5": 1,
+        "label-archive-d-lisinopril-10-v26": 1,
+        "label-d-lisinopril-10": 1,
+        "label-archive-d-levothyroxine-50-v6": 1,
+        "label-archive-d-levothyroxine-50-v7": 1,
+        "label-archive-d-levothyroxine-50-v8": 1,
+        "label-archive-d-levothyroxine-50-v9": 1,
+        "label-d-levothyroxine-50": 1,
+        "label-archive-d-levothyroxine-50-v11": 1,
+        "label-archive-d-sertraline-50-v21": 1,
+        "label-archive-d-sertraline-50-v22": 1,
+        "label-archive-d-sertraline-50-v23": 1,
+        "label-archive-d-sertraline-50-v24": 1,
+        "label-archive-d-sertraline-50-v27": 1,
+        "label-d-sertraline-50": 1,
+        "label-archive-d-omeprazole-20-v6": 1,
+        "label-d-omeprazole-20": 1,
+        "label-archive-d-metformin-500-v6": 1,
+        "label-d-metformin-500": 1,
+        "label-archive-d-amlodipine-5-v24": 1,
+        "label-archive-d-amlodipine-5-v25": 1,
+        "label-archive-d-amlodipine-5-v26": 1,
+        "label-archive-d-amlodipine-5-v27": 1,
+        "label-archive-d-amlodipine-5-v28": 1,
+        "label-d-amlodipine-5": 1,
+        "label-archive-d-albuterol-90-v15": 1,
+        "label-d-albuterol-90": 1,
+        "label-archive-d-amoxicillin-250-5-v1": 1,
+        "label-d-amoxicillin-250-5": 1,
+        "label-archive-d-montelukast-4-v21": 1,
+        "label-d-montelukast-4": 1
+      },
+      "by_month": {
+        "2026-12": 39
+      },
+      "dates": [
+        "2026-12-01",
+        "2026-12-09"
+      ]
+    },
+    {
+      "kind": "label_facts",
+      "records": 314,
+      "pages": 39,
+      "raw_files": 39,
+      "raw_bytes": 26698099,
+      "raw_list_sha256": "df3bc212f36671054d899a7810e61d89b34fd4de8dd0e5a133583dcc8534ba98",
+      "by_source": {
+        "label-archive-d-atorvastatin-40-v12": 11,
+        "label-archive-d-atorvastatin-40-v13": 13,
+        "label-d-atorvastatin-40": 2,
+        "label-archive-d-donepezil-5-v14": 1,
+        "label-archive-d-donepezil-5-v15": 14,
+        "label-d-donepezil-5": 11,
+        "label-archive-d-warfarin-5-v13": 6,
+        "label-archive-d-warfarin-5-v14": 17,
+        "label-d-warfarin-5": 3,
+        "label-archive-d-lisinopril-10-v26": 19,
+        "label-d-lisinopril-10": 6,
+        "label-archive-d-levothyroxine-50-v6": 11,
+        "label-archive-d-levothyroxine-50-v7": 10,
+        "label-archive-d-levothyroxine-50-v8": 1,
+        "label-archive-d-levothyroxine-50-v9": 2,
+        "label-d-levothyroxine-50": 4,
+        "label-archive-d-levothyroxine-50-v11": 1,
+        "label-archive-d-sertraline-50-v21": 3,
+        "label-archive-d-sertraline-50-v22": 1,
+        "label-archive-d-sertraline-50-v23": 2,
+        "label-archive-d-sertraline-50-v24": 4,
+        "label-archive-d-sertraline-50-v27": 7,
+        "label-d-sertraline-50": 11,
+        "label-archive-d-omeprazole-20-v6": 19,
+        "label-d-omeprazole-20": 6,
+        "label-archive-d-metformin-500-v6": 18,
+        "label-d-metformin-500": 7,
+        "label-archive-d-amlodipine-5-v24": 3,
+        "label-archive-d-amlodipine-5-v25": 3,
+        "label-archive-d-amlodipine-5-v26": 4,
+        "label-archive-d-amlodipine-5-v27": 4,
+        "label-archive-d-amlodipine-5-v28": 6,
+        "label-d-amlodipine-5": 9,
+        "label-archive-d-albuterol-90-v15": 21,
+        "label-d-albuterol-90": 4,
+        "label-archive-d-amoxicillin-250-5-v1": 12,
+        "label-d-amoxicillin-250-5": 13,
+        "label-archive-d-montelukast-4-v21": 22,
+        "label-d-montelukast-4": 3
+      },
+      "by_month": {
+        "2025-01": 13,
+        "2025-02": 12,
+        "2025-03": 15,
+        "2025-04": 12,
+        "2025-05": 13,
+        "2025-06": 13,
+        "2025-07": 12,
+        "2025-08": 14,
+        "2025-09": 12,
+        "2025-10": 12,
+        "2025-11": 15,
+        "2025-12": 13,
+        "2026-01": 12,
+        "2026-02": 14,
+        "2026-03": 12,
+        "2026-04": 13,
+        "2026-05": 12,
+        "2026-06": 13,
+        "2026-07": 14,
+        "2026-08": 14,
+        "2026-09": 14,
+        "2026-10": 14,
+        "2026-11": 13,
+        "2026-12": 13
+      },
+      "dates": [
+        "2026-12-01",
+        "2026-12-09"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-24",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

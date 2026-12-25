@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { compile } = require('./schema-validator.cjs');
 const plugin = require('../plugin.cjs');
-const { check, load, BRANDS, NAME_BRANDS } = require('../dev/check-fixture.cjs');
+const { check, load, notPublished, branded, BRANDS, NAME_BRANDS } = require('../dev/check-fixture.cjs');
 const { authored, simulate, relabel, HISTORY } = require('../dev/generate-history.cjs');
 
 const SEED = require('../fixtures/minimal.json');
@@ -34,15 +34,20 @@ test('Fixture the checker catches a broken reference, a broken citation, a brand
     exactly('d-atorvastatin-40'), exactly('d-lisinopril-10'), exactly('d-amlodipine-5'),
   ]);
   for (const name of ['Aetna Senior Plan', 'UnitedHealthcare', 'United Health Group', 'OptumRx', 'CVS/pharmacy', 'CVSHealth', 'Wal-Mart', 'Walgreens', 'Express-Scripts', 'BlueCross BlueShield', 'Medicare Advantage', 'Kaiser Permanente', 'GoodRx', 'MasterCard', 'Master-Card', 'AmericanExpress', 'Union Pay', 'Synthroid', 'Lipitor', 'ProAir', 'Pro-Air', 'BCBS', 'Blue Shield', 'SilverScript', 'Zegerid', "Walgreen's", 'Safeway', 'Albertsons', 'WellCare', 'Tricare', 'Crestor', 'Eliquis', 'Ozempic', 'Atorvaliq', 'Cipro', 'MinuteClinic', 'Minute Clinic', 'Beauty IRL', 'OTC Health Solutions']) assert.ok(BRANDS.test(name), name);
-  for (const text of ['levothyroxine sodium', 'Mendwell Harbor Street', 'Senior Drug Plan', 'Household card', 'advisable', 'Discovery Lane', 'a well-cared-for patient', 'targeted dosing', 'ciprofloxacin', 'amaryllis', 'Walk-in clinic', 'Over-the-counter benefits', 'Beauty', 'In-store pickup', 'Accepts SNAP', 'ATM inside']) assert.ok(!BRANDS.test(text), text);
+  for (const text of ['levothyroxine sodium', '500 7TH AVE', 'Senior Drug Plan', 'Household card', 'advisable', 'Discovery Lane', 'a well-cared-for patient', 'targeted dosing', 'ciprofloxacin', 'amaryllis', 'Walk-in clinic', 'Over-the-counter benefits', 'Beauty', 'In-store pickup', 'Accepts SNAP', 'ATM inside']) assert.ok(!BRANDS.test(text), text);
   const insurer = structuredClone(seed); insurer.plans[1].name = 'UnitedHealthcare Senior Plan';
   assert.deepEqual(check(insurer, options), ['no brand, chain, insurer or card-network names']);
   for (const name of ['Visa', 'Discover card', 'Target Pharmacy', 'Maestro', 'Pay with Visa']) assert.ok(NAME_BRANDS.test(name), name);
   for (const text of ['We did not discover this until the claim arrived.', 'The target date was December 6.', 'a visa appointment', 'discovery', 'targeted therapy', 'maestros']) { assert.ok(!NAME_BRANDS.test(text), text); assert.ok(!BRANDS.test(text), text); }
-  const network = structuredClone(seed); network.cards[0].label = 'Visa pension card'; network.stores[0].address = '120 Maple Avenue, next to Target';
-  assert.deepEqual(check(network, options), ['no brand, chain, insurer or card-network names']);
+  const ADDRESS = 'each store has the store number, address and phone number that dataset/store-pages.json gives from its pages and is named by its street';
+  const network = structuredClone(seed); network.cards[0].label = 'Visa pension card'; network.stores[20].address = network.stores[20].name + ', next to Target';
+  assert.deepEqual(check(network, options), ['no brand, chain, insurer or card-network names', ADDRESS]);
+  for (const [key, value] of [['store_number', '2941'], ['name', seed.stores[20].name.toLowerCase()], ['address', seed.stores[20].address + '1'], ['phone', '(212) 244-4286'], ['phone', undefined]]) { const wrong = structuredClone(seed); if (value) wrong.stores[20][key] = value; else delete wrong.stores[20][key]; assert.deepEqual(notPublished(wrong), ['st-21 ' + key]); }
   const prose = structuredClone(seed); prose.notices.find(n => n.notice_id === 'n-t1').body += ' We did not discover the target date until later.';
   assert.deepEqual(check(prose, options), ['the fixture matches dev/generate-history.cjs byte for byte']);
+  const WORDS = 'every notice names its person, medicine and store in words as far as its reader may know them, and no record by its ID';
+  const spoken = [[n => n.kind === 'notice.fill_ready' && n.audience === 'full', n => n.body + ' (' + n.subject.id + ')'], [n => n.kind === 'notice.fill_ready' && n.audience === 'full', n => n.body.replace(/ at .*?, NY \d{5}/, '')], [n => n.kind === 'notice.claim_rejected', n => n.body.replace(/ for \w+ \w+:/, ':')], [n => n.kind === 'notice.plan_decision', n => n.body + ' The store is st-1.'], [n => n.kind === 'notice.renewal_reply', n => n.body.replace(/ \d+ ?m?c?g/, '')], [n => n.audience === 'logistics', n => n.body + ' It is for Elena Ortiz.'], [n => n.audience === 'logistics', n => n.body.replace(/ at .*?, NY \d{5}/, '')]];
+  for (const [which, text] of spoken) { const worded = structuredClone(seed), n = worded.notices.find(which); assert.notEqual(text(n), n.body); n.body = text(n); has(check(worded, options), WORDS); }
   const drug = structuredClone(seed); drug.notices.find(n => n.notice_id === 'n-t1').body += ' Lipitor';
   has(check(drug, options), 'no brand, chain, insurer or card-network names');
   const ages = 'patients fit the ages of the cited labels: albuterol from 4 years on the day it is written, montelukast 4 mg from 2 to 5 years through 2026-12-06';
@@ -55,17 +60,28 @@ test('Fixture the checker catches a broken reference, a broken citation, a brand
   const problems = check(moved, options);
   has(problems, 'claim ' + claim.claim_id + ' was rejected as refill_too_soon outside the refill window');
   has(problems, 'the fixture matches dev/generate-history.cjs byte for byte');
-  const LUNCH = 'three stores with different pharmacy hours, each closed for lunch from 13:30 to 14:00 every day', SERVICES = 'each store lists its own in-store services, without duplicates and without the front-store hours';
+  const LUNCH = '40 stores with 25 different weeks of pharmacy hours, open every day and closed for lunch from 13:30 to 14:00, except st-30 on Sunday', SERVICES = 'each store lists its in-store services, each once', PAGE = 'each store has the pharmacy hours and services of its newest page in dataset/store-pages.json';
   const noLunch = structuredClone(seed); noLunch.stores[0].hours = noLunch.stores[0].hours.filter(h => h.close !== '13:30').map(h => ({ ...h, open: h.open === '14:00' ? '08:00' : h.open }));
   has(check(noLunch, options), LUNCH);
   const sameHours = structuredClone(seed); sameHours.stores[2].hours = structuredClone(sameHours.stores[0].hours);
-  has(check(sameHours, options), LUNCH);
+  has(check(sameHours, options), PAGE);
+  const fewer = structuredClone(seed); fewer.stores.pop();
+  has(check(fewer, options), LUNCH);
+  const other = structuredClone(seed); other.stores[20].services.push('ATM inside');
+  has(check(other, options), PAGE);
+  const price = structuredClone(seed); price.cash_prices['d-warfarin-5']['30'] += 1;
+  has(check(price, options), 'the cash prices are those of dataset/cash-prices.json');
   const twice = structuredClone(seed); twice.stores[1].services.push(twice.stores[1].services[0]);
   has(check(twice, options), SERVICES);
-  const front = structuredClone(seed); front.stores[2].services.unshift('Store open 24 hours');
-  has(check(front, options), SERVICES);
-  const clinic = structuredClone(seed); clinic.stores[2].services[clinic.stores[2].services.indexOf('Walk-in clinic')] = 'MinuteClinic';
-  has(check(clinic, options), 'no brand, chain, insurer or card-network names');
+  const front = structuredClone(seed); front.stores[1].services.unshift('Store open 24 hours');
+  has(check(front, options), PAGE);
+  const renamed = structuredClone(seed); renamed.stores[2].services[renamed.stores[2].services.indexOf('MinuteClinic®')] = 'Walk-in clinic';
+  assert.deepEqual(notPublished(renamed), ['st-3 services']);
+  const BRAND = 'no brand, chain, insurer or card-network names';
+  const clinic = structuredClone(seed); clinic.stores[2].services.push('MinuteClinic');
+  assert.deepEqual(check(clinic, options), [BRAND, PAGE]);
+  assert.deepEqual(branded(seed), []);
+  for (const [change, found] of [[x => { x.stores[2].services.push('CVS Pharmacy'); }, ['CVS Pharmacy']], [x => { x.stores[20].name = 'MinuteClinic®'; }, ['MinuteClinic®']], [x => { x.notices[0].title = 'Beauty IRL'; }, ['Beauty IRL']]]) { const elsewhere = structuredClone(seed); change(elsewhere); assert.deepEqual(branded(elsewhere), found, 'a printed service name stands in a list of services only'); }
   const approval = structuredClone(seed); approval.approvals.push({ approval_id: 'ap-1', token: 'tok-7c1e', subject: null, confirmed_by: 'p-2', confirmed_at: '2026-11-18T11:00:00-05:00', used_at: null });
   has(check(approval, options), 'no approvals');
   const offset = structuredClone(seed); const g = offset.grants.find(x => x.grant_id === 'g-h1'); g.created_at = g.created_at.replace('-05:00', '-04:00');

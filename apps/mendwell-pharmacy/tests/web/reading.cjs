@@ -2,6 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { frame } = require('./frame.cjs');
+const { stores } = require('./stores.cjs');
+const { names } = require('./names.cjs');
 
 const appDir = path.resolve(__dirname, '../..');
 const read = file => JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8'));
@@ -333,7 +335,7 @@ async function reading(t) {
       if (seen.rows) problems.push(id + ': ' + seen.rows + ' label: value rows');
       if (!seen.parts.length || seen.parts.some(([, h]) => !h)) problems.push(id + ': parts ' + JSON.stringify(seen.parts));
       if (f.view === 'full') {
-        if (!s || !text.includes(s.name + ', ' + s.address)) problems.push(id + ': no store line');
+        if (!s || !text.includes(place(s))) problems.push(id + ': no store line');
         if (!text.includes('Quantity ' + f.quantity + '.')) problems.push(id + ': no quantity');
         if ((f.claim ? f.claim.result + ':' + (f.claim.reason || '') : 'none') !== seen.claim) problems.push(id + ': drug plan ' + seen.claim);
         if (f.plan_request && (seen.plan !== f.plan_request.state || !text.includes('asked the plan for ' + ASK[f.plan_request.reason]))) problems.push(id + ': plan request ' + seen.plan);
@@ -345,7 +347,7 @@ async function reading(t) {
         if (f.cancellation && seen.cancelled !== f.cancellation.reason) problems.push(id + ': no cancellation');
         if (seen.refusals !== f.refusals.length) problems.push(id + ': ' + seen.refusals + ' refusals of ' + f.refusals.length);
         for (const n of f.notes) if (!text.includes(flat(n.text))) problems.push(id + ': a pharmacist note is missing');
-      } else if (!s || !text.includes(s.name + ', ' + s.address)) problems.push(id + ': no store line in the pickup view');
+      } else if (!s || !text.includes(place(s))) problems.push(id + ': no store line in the pickup view');
     };
     const sweep = async ids => {
       const stores = (await t.agent('stores.list')).stores, people = (await t.agent('household.list')).people;
@@ -368,11 +370,14 @@ async function reading(t) {
   await storeChoiceSeeds(t, k);
   await searchAddress(t, k);
   await storesSearch(t, k);
+  await searchSection(t, k);
   await moveStock(t, k);
   await oneRefill(t, k);
   await pickupLabel(t, k);
   await topBar(t, k);
   await frame(t, k);
+  await stores(t, k);
+  await names(t, k);
 }
 
 async function searchEverywhere(t, k) {
@@ -400,18 +405,19 @@ async function searchEverywhere(t, k) {
         if (!hidden[id](seen)) problems.push(id + ' (' + how + '): “' + q + '” still shows the page’s own content ' + JSON.stringify(seen));
       };
       for (const id of ['household', 'account']) {
+        await nav('home');
+        await search(q);
         await nav(id);
-        same(id, 'opened with the search', await results());
+        const opened = await results(), left = await $('.toolbar input[type=search]').inputValue();
+        if (left || !own[id](opened) || opened.fills.length || opened.rxs.length) problems.push(id + ': opened from Home’s results, it has the search “' + left + '” and shows ' + JSON.stringify(opened));
+        await search(q);
+        same(id, 'typed on the page', await results());
         await search('');
         const after = await results();
         if (!own[id](after) || after.fills.length || after.rxs.length) problems.push(id + ': clearing the search shows ' + JSON.stringify(after));
-        await search(q);
-        same(id, 'typed on the page', await results());
       }
-      await nav('home');
-      await search('');
     }
-    check(said('reading-search-everywhere: the search field does on Household and Account what it does on Home: a search shows the same matching fills and prescriptions (or “No fills” and “No prescriptions”) in place of the page, and clearing it brings the page back', problems), problems.length === 0);
+    check(said('reading-search-everywhere: the search field does on Household and Account what it does on Home: a search shows the same matching fills and prescriptions (or “No fills” and “No prescriptions”) in place of the page, and clearing it brings the page back; opened from Home’s results, both show their own page', problems), problems.length === 0);
   }
   {
     const problems = [];
@@ -506,14 +512,16 @@ async function storeChoice(t, k) {
   check(said('reading-no-store-choice: without stores.list, Home’s “Choose a prescription to refill”, the prescriptions’ “Request a fill” and a fill’s “Change store” are shown disabled with the reason “' + REASON + '” and open no form; with stores.list they open forms with stores to choose', problems), problems.length === 0);
 }
 
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], WEEK = [1, 2, 3, 4, 5, 6, 0];
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], WEEK = [1, 2, 3, 4, 5, 6, 0], PAGE = 5;
 const MOVABLE = ['requested', 'waiting_stock', 'claim_rejected', 'pending_plan_decision'];
 const NO_REFILL = 'Fills are not allowed by the current policy, so the page can’t tell which prescriptions can be refilled.';
 const NO_STORES = 'Store details are not allowed by the current policy.';
 const twelve = t => { const [h, m] = t.split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
 const spans = (s, d) => s.hours.filter(x => x.day === d).sort((a, b) => a.open < b.open ? -1 : 1);
 const gaps = (s, d) => { const h = spans(s, d); return h.slice(1).map((x, i) => h[i].close + '-' + x.open); };
-const dayHours = (s, d) => { const h = spans(s, d), days = WEEK.filter(x => spans(s, x).length), shared = days.every(x => gaps(s, x).join() === gaps(s, days[0]).join()); return !h.length ? 'Closed' : shared ? twelve(h[0].open) + ' – ' + twelve(h[h.length - 1].close) : h.map(x => twelve(x.open) + ' – ' + twelve(x.close)).join(', '); };
+const town = s => s.address.startsWith(s.name + ', ') ? s.address.slice(s.name.length + 2) : s.address;
+const place = s => s.address.startsWith(s.name + ', ') ? s.address : s.name + ', ' + s.address;
+const dayHours = (s, d) => { const h = spans(s, d), days = WEEK.filter(x => gaps(s, x).length), shared = days.every(x => gaps(s, x).join() === gaps(s, days[0]).join()); return !h.length ? 'Closed' : !shared ? h.map(x => twelve(x.open) + ' – ' + twelve(x.close)).join(', ') : h[0].open === '00:00' && h[h.length - 1].close === '00:00' ? 'Open 24 hours' : twelve(h[0].open) + ' – ' + twelve(h[h.length - 1].close); };
 const mayRefill = (people, pid) => (people.find(p => p.person_id === pid)?.powers || []).some(x => ['self', 'guardian', 'refill'].includes(x));
 const hash = page => page.evaluate(() => location.hash);
 const stepper = problems => async (label, fn) => { try { await fn(); } catch (e) { problems.push(label + ': ' + String(e.message).split('\n')[0]); } };
@@ -548,9 +556,9 @@ async function storesPage(t, k) {
   const phone = page.viewportSize().width <= 760, toStores = storeWays(t, k);
   const problems = [], step = stepper(problems);
   await build('opening');
-  const stores = (await t.agent('stores.list')).stores, fills = (await t.agent('fills.list')).fills, people = (await t.agent('household.list')).people;
+  const stores = (await t.agent('stores.list', { limit: 50 })).stores, near = stores.slice(0, PAGE), fills = (await t.agent('fills.list')).fills, people = (await t.agent('household.list')).people;
   const stock = {};
-  for (const d of new Set(fills.filter(f => f.state === 'waiting_stock' && f.drug_id).map(f => f.drug_id))) stock[d] = new Set((await t.agent('stores.list', { drug_id: d })).stores.filter(s => s.in_stock === true).map(s => s.store_id));
+  for (const d of new Set(fills.filter(f => f.state === 'waiting_stock' && f.drug_id).map(f => f.drug_id))) stock[d] = new Set((await t.agent('stores.list', { drug_id: d, limit: 50 })).stores.filter(s => s.in_stock === true).map(s => s.store_id));
   const fits = (f, id) => f.state !== 'waiting_stock' || !!stock[f.drug_id]?.has(id);
   const tab = $('nav [data-section=stores]');
   if ((await tab.count()) !== 1 || !(await tab.innerText()).trim().startsWith('Stores')) problems.push('the menu has no Stores item');
@@ -577,29 +585,29 @@ async function storesPage(t, k) {
   await toStores();
   const cards = await page.evaluate(() => [...document.querySelectorAll('[data-list=stores] [data-store-card]')].map(n => ({ id: n.dataset.storeCard, text: n.innerText + (n.dataset.spot === 'true' ? '\n' + (document.querySelector('[data-store-preview="' + n.dataset.storeCard + '"]')?.innerText || '') : '') })));
   const today = (await t.agent('stores.list')).today.day;
-  if (JSON.stringify(cards.map(c => c.id)) !== JSON.stringify(stores.map(s => s.store_id))) problems.push('the list shows ' + JSON.stringify(cards.map(c => c.id)) + ', stores.list ' + JSON.stringify(stores.map(s => s.store_id)));
+  if (JSON.stringify(cards.map(c => c.id)) !== JSON.stringify(near.map(s => s.store_id))) problems.push('the list shows ' + JSON.stringify(cards.map(c => c.id)) + ', stores.list ' + JSON.stringify(near.map(s => s.store_id)));
   const counted = flat(await page.evaluate(() => document.querySelector('[data-list=stores] [data-store-count]')?.textContent || ''));
   if (!counted.startsWith(stores.length + ' stores')) problems.push('the count says “' + counted + '”');
-  for (const s of stores) {
+  for (const s of near) {
     const c = cards.find(x => x.id === s.store_id);
     if (!c) continue;
     const text = flat(c.text), open = fills.filter(f => f.store_id === s.store_id && ACTIVE.includes(f.state)).length;
-    const week = phone || s.store_id === stores[0].store_id ? WEEK.map(d => dayHours(s, d)) : [];
-    for (const w of [s.name, s.address, s.open_now ? 'Open now' : 'Closed now', 'Pharmacy hours today: ' + dayHours(s, today), ...week]) if (!text.includes(w)) problems.push(s.store_id + ' card lacks “' + w + '”');
+    const week = !phone && s.store_id === stores[0].store_id ? WEEK.map(d => dayHours(s, d)) : [];
+    for (const w of [s.name, town(s), s.phone, s.open_now ? 'Open now' : 'Closed now', 'Pharmacy hours today: ' + dayHours(s, today), ...week]) if (!text.includes(w)) problems.push(s.store_id + ' card lacks “' + w + '”');
     if (open ? !text.includes(open + (open === 1 ? ' open fill' : ' open fills') + ' here') : /open fills? here/.test(text)) problems.push(s.store_id + ' card says “' + (text.match(/\d+ open fills? here[^.]*/) || ['nothing'])[0] + '” for ' + open + ' open fills');
   }
   });
-  for (const s of stores) await step(s.store_id + '’s page', async () => {
+  for (const s of near) await step(s.store_id + '’s page', async () => {
     await toStores();
     await $('[data-list=stores] [data-store-id="' + s.store_id + '"]').click();
     await t.settled();
     const seen = await page.evaluate(() => {
       const a = document.querySelector('article[data-store-page]');
-      return a && { id: a.dataset.storePage, hash: location.hash, head: a.querySelector('h2')?.textContent || '', address: a.querySelector('[data-store-address]')?.textContent || '', days: [...a.querySelectorAll('[data-day]')].map(n => [Number(n.dataset.day), n.children[0].textContent, n.children[1].textContent]),
+      return a && { id: a.dataset.storePage, hash: location.hash, head: a.querySelector('h2')?.textContent || '', number: a.querySelector('[data-store-number]')?.textContent || '', phone: a.querySelector('[data-phone]')?.textContent || '', days: [...a.querySelectorAll('[data-day]')].map(n => [Number(n.dataset.day), n.children[0].textContent, n.children[1].textContent]),
         request: [...a.querySelectorAll('[data-request-here]')].map(n => n.dataset.requestHere).sort(), move: [...a.querySelectorAll('[data-move-here]')].map(n => n.dataset.moveHere).sort(), open: [...a.querySelectorAll('.rest [data-fill-id]')].map(n => n.dataset.fillId).sort(), text: a.innerText };
     });
     if (!seen || seen.id !== s.store_id || seen.hash !== '#/stores/' + s.store_id) { problems.push(s.store_id + ': its page is ' + JSON.stringify(seen && { id: seen.id, hash: seen.hash })); return; }
-    if (seen.head !== s.name || seen.address !== s.address || !seen.text.includes(s.open_now ? 'Open now' : 'Closed now')) problems.push(s.store_id + ': the page names “' + seen.head + '”, “' + seen.address + '”');
+    if (seen.head !== place(s) || seen.number !== 'Store ID: #' + s.store_number || seen.phone !== s.phone || !seen.text.includes(s.open_now ? 'Open now' : 'Closed now')) problems.push(s.store_id + ': the page names “' + seen.number + '”, “' + seen.head + '”, “' + seen.phone + '”');
     const want = WEEK.map(d => [d, WEEKDAY[d], dayHours(s, d)]);
     if (JSON.stringify(seen.days) !== JSON.stringify(want)) problems.push(s.store_id + ': the days are ' + JSON.stringify(seen.days));
     const movable = fills.filter(f => f.store_id !== s.store_id && f.view === 'full' && MOVABLE.includes(f.state) && !f.hold && mayRefill(people, f.patient_id) && fits(f, s.store_id)).map(f => f.fill_id).sort();
@@ -607,13 +615,13 @@ async function storesPage(t, k) {
     const here = fills.filter(f => f.store_id === s.store_id && ACTIVE.includes(f.state)).map(f => f.fill_id).sort();
     if (JSON.stringify(seen.open) !== JSON.stringify(here)) problems.push(s.store_id + ': the open fills are ' + JSON.stringify(seen.open) + ', not ' + JSON.stringify(here));
     s.request = seen.request;
-    if (/phone|miles|clinic hours|store hours/i.test(seen.text)) problems.push(s.store_id + ': the page shows a field the data doesn’t have');
+    if (/miles|clinic hours|store hours/i.test(seen.text)) problems.push(s.store_id + ': the page shows a field the data doesn’t have');
   });
   await step('the actions', async () => {
   await nav('prescriptions');
   const requestable = (await page.evaluate(() => [...document.querySelectorAll('[data-list=prescriptions] [data-card-action=request]')].map(b => b.closest('.rx-card').querySelector('[data-rx-id]').dataset.rxId))).sort();
-  for (const s of stores) if (JSON.stringify(s.request) !== JSON.stringify(requestable)) problems.push(s.store_id + ': “Request a fill here” offers ' + JSON.stringify(s.request) + ', Prescriptions ' + JSON.stringify(requestable));
-  const target = stores.find(s => fills.some(f => f.store_id !== s.store_id && f.view === 'full' && MOVABLE.includes(f.state) && !f.hold && mayRefill(people, f.patient_id) && fits(f, s.store_id))) || stores[1];
+  for (const s of near) if (JSON.stringify(s.request) !== JSON.stringify(requestable)) problems.push(s.store_id + ': “Request a fill here” offers ' + JSON.stringify(s.request) + ', Prescriptions ' + JSON.stringify(requestable));
+  const target = near.find(s => fills.some(f => f.store_id !== s.store_id && f.view === 'full' && MOVABLE.includes(f.state) && !f.hold && mayRefill(people, f.patient_id) && fits(f, s.store_id))) || near[1];
   const spy = writes(page);
   await toStores();
   await $('[data-list=stores] [data-store-id="' + target.store_id + '"]').click();
@@ -643,7 +651,7 @@ async function storesPage(t, k) {
   const ELENA = /Elena|Ortiz|warfarin|amlodipine|atorvastatin|donepezil/i;
   const storePages = async () => {
     const out = [];
-    for (const s of stores) { await toStores(); await $('[data-list=stores] [data-store-id="' + s.store_id + '"]').click(); await t.settled(); out.push(await page.evaluate(() => document.querySelector('#app').innerText + document.querySelector('.detail').innerHTML)); }
+    for (const s of near) { await toStores(); await $('[data-list=stores] [data-store-id="' + s.store_id + '"]').click(); await t.settled(); out.push(await page.evaluate(() => document.querySelector('#app').innerText + document.querySelector('.detail').innerHTML)); }
     await toStores();
     out.push(await page.evaluate(() => document.querySelector('#app').innerText));
     return out;
@@ -669,9 +677,9 @@ async function storesPage(t, k) {
   await page.waitForFunction(() => location.hash === '#/stores/st-1' && !!document.querySelector('[data-miss=store]')).catch(() => {});
   await t.settled();
   const miss = flat(await page.evaluate(() => document.querySelector('[data-miss]')?.innerText || ''));
-  if (!miss.includes(NO_STORES) || /Maple|Harbor|Station/.test(miss)) problems.push('without stores.list, a store’s address shows “' + miss + '”');
+  if (!miss.includes(NO_STORES) || /42ND ST|7TH AVE|BROADWAY/.test(miss)) problems.push('without stores.list, a store’s address shows “' + miss + '”');
   });
-  check(said('reading-stores-page: Stores has its own page and one page per store, reached from the menu (on a phone from Home, Account and Fills) and from every store card; the list shows exactly stores.list’s stores with address, open now, today’s hours and the week’s hours (on a wide page the week of the highlighted store, beside the list), a store’s page shows each day’s hours as the data gives them, the actions open the request or store form with that store chosen and send nothing, open fills of others show only while access lasts, and without stores.list both pages say so', problems), problems.length === 0);
+  check(said('reading-stores-page: Stores has its own page and one page per store, reached from the menu (on a phone from Home, Account and Fills) and from every store card; the list shows exactly stores.list’s first five stores with street, town, phone number, open now and today’s hours, and on a wide page the week’s hours of the highlighted store beside the list, a store’s page shows each day’s hours as the data gives them, the actions open the request or store form with that store chosen and send nothing, open fills of others show only while access lasts, and without stores.list both pages say so', problems), problems.length === 0);
 }
 
 async function refillNeedsFills(t, k) {
@@ -846,6 +854,98 @@ async function searchAddress(t, k) {
   check(said('reading-search-address: on Home, Prescriptions, the prescriptions to refill, Fills, Plan requests, Household and Account a search replaces the address with the page and ?q=, so a reload, a direct visit, Back and Forward show the same results, and clearing it brings the page back without a new history entry', problems), problems.length === 0);
 }
 
+const waysOut = want => {
+  const ways = new Map();
+  for (const n of document.querySelectorAll('nav button, a[href^="#/"], #records button, .detail button')) {
+    if (!n.checkVisibility() || n.disabled || n.getAttribute('aria-disabled') === 'true') continue;
+    const d = n.dataset, place = n.closest('nav') ? 'menu' : n.closest('[data-site-foot]') ? 'footer' : n.closest('[data-crumbs]') ? 'breadcrumb' : n.matches('[data-store-chip]') ? 'chip' : 'page';
+    const what = place === 'menu' ? d.section : place === 'chip' || d.storeId ? 'a store' : n.matches('a') ? n.getAttribute('href') : d.goto || ['request-here', 'move-here', 'goto-household', 'all-stores'].find(x => x === d.action) || [['planId', 'a plan request'], ['fillId', 'a fill'], ['rxFill', 'a fill'], ['rxId', 'a prescription']].find(([key]) => d[key])?.[1];
+    if (what && !ways.has(place + ': ' + what)) ways.set(place + ': ' + what, n);
+  }
+  return want ? ways.get(want) : [...ways.keys()];
+};
+
+async function searchSection(t, k) {
+  const { page, check } = t;
+  const { $, build, nav, search } = k;
+  const phone = page.viewportSize().width <= 760, toStores = storeWays(t, k), problems = [], step = stepper(problems);
+  const look = (p = page) => p.evaluate(() => {
+    const shown = sel => [...document.querySelectorAll(sel)].filter(n => n.checkVisibility());
+    return { hash: location.hash, q: document.querySelector('.toolbar input[type=search]').value, section: document.body.dataset.section, seen: [shown('#records [data-store-card], #records [data-plan-id], #records [data-fill-id], #records [data-rx-id], #records [data-person-id]').map(n => n.dataset.storeCard || n.dataset.planId || n.dataset.fillId || n.dataset.rxId || n.dataset.personId).join(),
+      shown('.detail article').map(n => n.dataset.storePage || n.dataset.fill || n.dataset.rx || n.dataset.person || 'article').join(), shown('#records .empty h3, .detail .empty h3').map(n => n.textContent).join()].join(' | ') };
+  });
+  const until = async (want, p = page) => { const end = Date.now() + 6000; let s; do { s = await look(p).catch(() => null); if (s && Object.entries(want).every(([key, v]) => s[key] === v)) return s; await p.waitForTimeout(100); } while (Date.now() < end); return s || look(p); };
+  await build('opening');
+  const other = await page.context().newPage(), whole = new Map();
+  const calm = async (p = page) => { const end = Date.now() + 6000; let s = await look(p), last; do { last = s; await p.waitForTimeout(100); s = await look(p); } while (Date.now() < end && (JSON.stringify(s) !== JSON.stringify(last) || /Loading…/.test(s.seen))); return s; };
+  const plain = async at => {
+    if (!whole.has(at)) { await other.goto('about:blank'); await other.goto(t.host.url + '/' + at); await other.locator('#app[aria-busy=false]').waitFor(); whole.set(at, (await calm(other)).seen); }
+    return whole.get(at);
+  };
+  const forms = { 'page: request-here': ['[data-form=request]', '[data-field=request-store]'], 'page: move-here': ['[data-form=store]', '[data-field=new-store]'] };
+  const leave = async (from, take, storeId) => {
+    const start = await look(), ways = (await page.evaluate(waysOut)).filter(take);
+    let out = 0;
+    for (const way of ways) await step(from + ', ' + way, async () => {
+      await (await page.evaluateHandle(waysOut, way)).asElement().click();
+      await t.settled();
+      const s = await calm();
+      if (s.section !== start.section) {
+        out++;
+        if (s.q || /[?&]q=/.test(s.hash)) problems.push(from + ', ' + way + ': the search “' + s.q + '” goes along to ' + s.hash + ' (' + s.seen + ')');
+        else if (s.seen !== await plain(s.hash)) problems.push(from + ', ' + way + ': ' + s.hash + ' shows ' + s.seen + ', opened directly ' + whole.get(s.hash));
+        if (forms[way] && (!(await $(forms[way][0]).isVisible()) || await $(forms[way][1]).inputValue() !== storeId)) problems.push(from + ', ' + way + ': no form for ' + storeId);
+      }
+      if (s.hash === start.hash) return;
+      await page.goBack();
+      const b = await until({ hash: start.hash, q: start.q, seen: start.seen });
+      await t.settled();
+      if (b.hash !== start.hash || b.q !== start.q || b.seen !== start.seen) problems.push(from + ', ' + way + ': Back gives ' + JSON.stringify(b) + ', not ' + JSON.stringify(start));
+    });
+    if (!out) problems.push(from + ': no way to another section was tried');
+    return ways;
+  };
+  const stores = (await t.agent('stores.list', { limit: 50 })).stores, fills = (await t.agent('fills.list')).fills, rxs = (await t.agent('rx.list')).prescriptions;
+  const movable = await (async () => { for (const s of stores.slice(0, PAGE)) { await toStores(); await $('[data-list=stores] [data-store-id="' + s.store_id + '"]').click(); await t.settled(); if (await $('[data-action=move-here]').count() && await $('[data-action=request-here]').count()) return s; } })();
+  await step('Stores', async () => {
+    const zip = movable.address.slice(-5);
+    await toStores();
+    await search(zip);
+    const list = await until({ hash: '#/stores?q=' + zip });
+    if (!/^\d{5}$/.test(zip) || list.hash !== '#/stores?q=' + zip) problems.push('the search “' + zip + '” gives ' + list.hash);
+    await leave('Stores', way => /^menu/.test(way));
+    await $('[data-list=stores] [data-store-id="' + movable.store_id + '"]').click();
+    await t.settled();
+    const ways = await leave('a store’s page', () => true, movable.store_id);
+    const want = ['page: request-here', 'page: move-here', 'page: #/refill', 'page: #/prescriptions', 'page: #/household', ...['home', 'prescriptions', 'fills', 'household', 'account'].map(x => 'menu: ' + x), ...(phone ? [] : ['menu: plan', 'chip: a store', 'breadcrumb: #/', ...['#/prescriptions', '#/refill', '#/fills', '#/plan-requests', '#/', '#/household', '#/account'].map(x => 'footer: ' + x)])];
+    for (const way of want) if (!ways.includes(way)) problems.push('a store’s page has no way “' + way + '” to try: ' + ways.join(', '));
+    await page.goBack();
+    const back = await until(list);
+    if (JSON.stringify(back) !== JSON.stringify(list)) problems.push('Back to the locator gives ' + JSON.stringify(back) + ', not ' + JSON.stringify(list));
+  });
+  const open = fills.find(f => ACTIVE.includes(f.state) && stores.some(s => s.store_id === f.store_id));
+  await step('Stores, a store with an open fill', async () => {
+    await toStores();
+    await search(stores.find(s => s.store_id === open.store_id).address.slice(-5));
+    await $('[data-list=stores] [data-store-id="' + open.store_id + '"]').click();
+    await t.settled();
+    await leave('the page of a store with an open fill', way => way === 'page: a fill');
+  });
+  const planned = fills.find(f => f.view === 'full' && f.plan_request), word = rxs.find(r => r.rx_id === planned?.rx_id)?.drug.generic_name.split(' ')[0] || 'a';
+  for (const id of ['home', 'fills', 'prescriptions', 'plan', 'household', 'account']) await step(id, async () => {
+    await nav(id);
+    await search(word);
+    await leave(id, way => way === 'menu: ' + (phone ? 'home' : 'stores') || /^page: (stores|a |all-stores)/.test(way));
+    if (!['fills', 'prescriptions', 'plan'].includes(id)) return;
+    await $('#records button[data-' + { fills: 'fill-id', prescriptions: 'rx-id', plan: 'plan-id' }[id] + ']').first().click();
+    await t.settled();
+    await leave('a page of ' + id, way => /^page: (?!#)/.test(way) || way === (phone ? 'menu: home' : 'menu: stores'));
+  });
+  await other.close();
+  await search('');
+  check(said('reading-search-section: a search belongs to the section it was typed in: from Stores and from a store’s page found by its ZIP code every way to another section (“Request a fill here” and “Move here” with their form and that store, the open fills, the “Get started” cards, the menu, and on a wide page the breadcrumb and the footer) opens the same page as its plain address, with an empty search field; so does every way out of a medicine search on Home, Fills, Prescriptions, Plan requests, Household and Account, to Stores too; and Back brings the earlier page back with its search and results', problems), problems.length === 0);
+}
+
 async function storesSearch(t, k) {
   const { page, check } = t;
   const { $, build, nav, search } = k;
@@ -857,11 +957,11 @@ async function storesSearch(t, k) {
   });
   const until = async (want, p = page) => { const end = Date.now() + 6000; let s; do { s = await look(p).catch(() => null); if (s && Object.entries(want).every(([key, v]) => s[key] === v)) return s; await p.waitForTimeout(100); } while (Date.now() < end); return s || look(p); };
   await build('opening');
-  const stores = (await t.agent('stores.list')).stores, all = stores.map(s => s.store_id);
-  const hits = q => stores.filter(s => (s.name + ' ' + s.address).toLowerCase().includes(q.toLowerCase())).map(s => s.store_id);
-  const parts = s => { const [street, town, rest] = s.address.split(',').map(x => x.trim()); return { street, town, zip: (rest || '').split(' ').pop() }; };
+  const stores = (await t.agent('stores.list', { limit: 50 })).stores, all = stores.map(s => s.store_id).slice(0, PAGE);
+  const hits = q => stores.filter(s => q.toLowerCase().split(/[\s,]+/).filter(Boolean).every(w => (s.name + ' ' + s.address).toLowerCase().includes(w))).map(s => s.store_id).slice(0, PAGE);
+  const parts = s => { const [street, city, rest] = s.address.split(',').map(x => x.trim()), [state, zip] = (rest || '').split(' '); return { street, town: city, state, zip }; };
   const one = stores[stores.length - 1], zipped = stores[0];
-  const queries = [['a name', one.name], ['a street', parts(one).street], ['a town', parts(stores[0]).town], ['a ZIP code', parts(zipped).zip], ['nothing', 'zzz']];
+  const queries = [['a name', one.name], ['a street', parts(one).street], ['a town', parts(stores[0]).town], ['a ZIP code', parts(zipped).zip], ['a town and a ZIP code', parts(zipped).town + ' ' + parts(zipped).state + ' ' + parts(zipped).zip], ['nothing', 'zzz']];
   await step('the search on Stores', async () => {
     await toStores();
     const first = await look();
@@ -925,15 +1025,17 @@ async function storesSearch(t, k) {
     s = await until({ hash: '#/stores', q: '' });
     if (s.entries !== m || JSON.stringify(s.cards) !== JSON.stringify(all)) problems.push('clearing the search gives ' + JSON.stringify(s));
   });
-  check(said('reading-stores-search: on Stores the search field looks for stores: a store’s name, street, town or ZIP code keeps exactly the stores of stores.list that match, no match says “No stores found”, and the search is in the address (?q=, replacing the entry), so a reload, a direct visit, Back and Forward show the same stores; a store outside the results says so; clearing it lists every store again', problems), problems.length === 0);
+  check(said('reading-stores-search: on Stores the search field looks for stores: a store’s name, street, town or ZIP code, or several of them, keeps exactly the stores of stores.list that match, no match says “No stores found”, and the search is in the address (?q=, replacing the entry), so a reload, a direct visit, Back and Forward show the same stores; a store outside the results says so; clearing it lists the stores from the first again', problems), problems.length === 0);
 }
 
 async function moveStock(t, k) {
   const { page, check } = t;
-  const { $, fresh, grant, openFill } = k;
+  const { $, fresh, grant, openFill, openRx } = k;
   const toStores = storeWays(t, k), problems = [], step = stepper(problems);
-  const NO_STOCK = 'No other store has this medicine in stock now, so this fill can’t be moved.';
+  const NO_STOCK = 'No other store has this medicine in stock now, so this fill can’t be moved.', NOTE = 'Stock is test data, not a real store’s.';
+  const noted = where => page.evaluate(sel => { const n = document.querySelector(sel); return !!n && n.innerText.replace(/\s+/g, ' '); }, where).then(text => { if (!text || text.split(NOTE).length !== 2) problems.push(where + ' doesn’t say once that stock is test data'); });
   let seeds = 0;
+  const others = read('fixtures/minimal.json').stores.map(s => s.store_id).filter(id => id !== 'st-2'), listed = ['st-2', ...others].sort((a, b) => Number(a.slice(3)) - Number(b.slice(3))).slice(0, PAGE);
   const load = async without => {
     const data = read('fixtures/minimal.json');
     for (const s of data.stores) if (without.includes(s.store_id)) delete s.stock['d-atorvastatin-40'];
@@ -947,21 +1049,34 @@ async function moveStock(t, k) {
   await load(['st-3']);
   const f = (await t.agent('fills.get', { fill_id: 'f-15' })).fill;
   if (f.view !== 'full' || f.state !== 'waiting_stock' || f.store_id !== 'st-2') problems.push('f-15 is ' + [f.view, f.state, f.store_id].join(' '));
-  const stock = Object.fromEntries((await t.agent('stores.list', { drug_id: f.drug_id })).stores.map(s => [s.store_id, s.in_stock]));
+  const stock = Object.fromEntries((await t.agent('stores.list', { drug_id: f.drug_id, limit: 50 })).stores.map(s => [s.store_id, s.in_stock]));
   const can = Object.keys(stock).filter(id => id !== f.store_id && stock[id] === true), cannot = Object.keys(stock).filter(id => id !== f.store_id && stock[id] !== true);
   if (!can.length || !cannot.length) problems.push('the seed has stock at ' + JSON.stringify(stock));
   await step('the store pages', async () => {
-    for (const id of [...can, ...cannot]) {
+    for (const id of [...can, ...cannot].filter(x => listed.includes(x))) {
       const ids = await offered(id);
+      if (ids.includes(f.fill_id)) await noted('article[data-store-page]');
       if (ids.includes(f.fill_id) !== can.includes(id)) problems.push(id + (can.includes(id) ? ', which has it in stock, doesn’t offer' : ', which doesn’t have it in stock, offers') + ' “Move here” for the fill waiting for stock');
     }
   });
   await step('the store form', async () => {
     await openFill(f.fill_id);
+    await noted('article[data-fill="' + f.fill_id + '"]');
     await $('[data-action=open-store]').click();
     await $('[data-form=store]').waitFor();
     const options = await page.evaluate(() => [...document.querySelectorAll('[data-field=new-store] option')].filter(o => o.value).map(o => o.value));
     if (JSON.stringify(options) !== JSON.stringify(can)) problems.push('the fill’s store form offers ' + JSON.stringify(options) + ', not ' + JSON.stringify(can));
+    await noted('[data-form=store]');
+    await noted('article[data-fill="' + f.fill_id + '"]');
+  });
+  await step('the request form', async () => {
+    await openRx('rx-6');
+    await $('[data-action=open-request]').click();
+    await $('[data-form=request]').waitFor();
+    await t.settled();
+    const words = await page.evaluate(() => [...document.querySelectorAll('[data-field=request-store] option')].filter(o => o.value).map(o => o.textContent));
+    if (!words.length || !words.every(x => / · (not )?in stock/.test(x))) problems.push('the request form gives the stock as ' + JSON.stringify(words.slice(0, 3)));
+    await noted('[data-form=request]');
   });
   await step('an offered move', async () => {
     await offered(can[0]);
@@ -975,16 +1090,17 @@ async function moveStock(t, k) {
     const after = (await t.agent('fills.get', { fill_id: f.fill_id })).fill, refused = await page.evaluate(() => [...document.querySelectorAll('[role=alert][data-code]')].filter(n => n.textContent.trim()).map(n => n.dataset.code + ' ' + n.textContent).join(' '));
     if (after.store_id !== can[0] || refused) problems.push('the offered move left the fill at ' + after.store_id + ' (' + after.state + ')' + (refused ? ', refused: ' + refused : ''));
   });
-  await load(['st-1', 'st-3']);
+  await load(others);
   await step('no store with stock', async () => {
     for (const id of ['st-1', 'st-3']) if ((await offered(id)).includes(f.fill_id)) problems.push('without stock elsewhere, ' + id + ' offers “Move here”');
     await openFill(f.fill_id);
     const c = await control(page, '[data-action=open-store]');
     if (!c || !c.off || !c.why.includes(NO_STOCK) || !c.visible) problems.push('without stock elsewhere, “Change store” is ' + JSON.stringify(c));
+    await noted('article[data-fill="' + f.fill_id + '"]');
     if (c) { await $('[data-action=open-store]').click({ force: true }); await t.settled(); if (await $('[data-form=store]').count()) problems.push('without stock elsewhere, “Change store” opens a form'); }
     if ((await t.agent('fills.get', { fill_id: f.fill_id })).fill.store_id !== f.store_id) problems.push('the fill moved');
   });
-  check(said('reading-move-stock: a fill waiting for stock is offered only stores that have its medicine in stock, on a store’s page (“Move here”) and in its store form, and the offered move succeeds; with no such store, “Change store” is disabled with the reason “' + NO_STOCK + '”', problems), problems.length === 0);
+  check(said('reading-move-stock: a fill waiting for stock is offered only stores that have its medicine in stock, on a store’s page (“Move here”) and in its store form, and the offered move succeeds; with no such store, “Change store” is disabled with the reason “' + NO_STOCK + '”; wherever a page says whether a store has a medicine (the fill’s own page, both forms, “Move here”), one line says that stock is test data', problems), problems.length === 0);
 }
 
 async function oneRefill(t, k) {
@@ -1073,4 +1189,4 @@ async function topBar(t, k) {
   check(said('reading-top-bar: from ' + WIDTHS[0] + ' to ' + WIDTHS[WIDTHS.length - 1] + ' px the first row holds the name, the store chip, the search filling the rest of the row and the account block, and the whole menu runs on one row under it, without breaking a menu item, when Fills counts two kinds of fills and when it counts every kind', problems), problems.length === 0);
 }
 
-module.exports = { reading, kit, searchEverywhere, storeChoice, storesPage, refillNeedsFills, storeChoiceSeeds, searchAddress, storesSearch, moveStock, oneRefill, pickupLabel, topBar };
+module.exports = { reading, kit, searchEverywhere, storeChoice, storesPage, refillNeedsFills, storeChoiceSeeds, searchAddress, searchSection, storesSearch, moveStock, oneRefill, pickupLabel, topBar };

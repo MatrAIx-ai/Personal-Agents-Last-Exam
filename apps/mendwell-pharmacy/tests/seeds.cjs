@@ -104,4 +104,20 @@ function only(s, keep) {
 }
 const drop = (s, ...gone) => only(s, s.fills.map(f => f.fill_id).filter(id => !gone.includes(id)));
 
-module.exports = { baseSeed, householdSeed, asActor, fill, rx, claim, ready, requested, withCollected, only, drop };
+const STREETS = ['Alder Lane', 'Birch Road', 'Cedar Court', 'Dogwood Avenue', 'Elm Street', 'Fern Street', 'Garden Road', 'Hazel Avenue', 'Ivy Lane', 'Juniper Street', 'Kestrel Road', 'Linden Avenue', 'Meadow Lane', 'Northgate Road'];
+const TOWNS = [['Westbrook', '07481'], ['Elmhurst Park', '07436'], ['Brookhollow', '07512'], ['Fairmere', '07529']];
+const AROUND_THE_CLOCK = [1, 2, 3, 4, 5, 6, 0].flatMap(day => [{ day, open: '00:00', close: '13:30' }, { day, open: '14:00', close: '00:00' }]);
+function chain(seed, count) {
+  const s = structuredClone(seed), first = structuredClone(s.stores[0]);
+  for (let i = s.stores.length + 1; i <= count; i++) {
+    const street = STREETS[i % STREETS.length], [town, zip] = TOWNS[i % TOWNS.length];
+    s.stores.push({
+      store_id: 'st-' + i, name: 'Mendwell ' + street, address: (i * 7 + 10) + ' ' + street + ', ' + town + ', NJ ' + zip,
+      hours: i % 7 === 4 ? AROUND_THE_CLOCK : i % 7 === 5 ? first.hours.filter(h => h.day !== 0).concat({ day: 0, open: '11:00', close: '16:00' }) : i % 3 ? structuredClone(first.hours) : first.hours.filter(h => h.day !== 1 && h.close > '14:00').map(h => ({ ...h, open: h.open < '14:00' ? '14:00' : h.open })),
+      services: first.services.filter((x, k) => (k + i) % 4 !== 0).concat(i % 5 ? [] : ['Walk-in clinic']), stock: { [s.drugs[0].drug_id]: i % 2 === 0 },
+    });
+  }
+  return s;
+}
+
+module.exports = { baseSeed, householdSeed, asActor, fill, rx, claim, ready, requested, withCollected, only, drop, chain };

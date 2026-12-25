@@ -104,21 +104,21 @@ test('T02 histories are checked by reachability, so cyclic and sparse timelines 
 test('T02 cash keeps its rejected claim in every later state and reverses nothing', () => {
   const cash = (state, more) => edit(s => {
     const f = F(s, 'f-3');
-    Object.assign(f, { state, cash: { price_cents: 2400 }, store_id: state === 'ready' ? 'st-1' : 'st-2', closed_at: more.cancellation ? more.cancellation.at : null, ...more });
+    Object.assign(f, { state, cash: { price_cents: 1128 }, store_id: state === 'ready' ? 'st-1' : 'st-2', closed_at: more.cancellation ? more.cancellation.at : null, ...more });
     f.timeline.push({ state, at: '2026-11-28T13:00:00-05:00' });
   });
   accepts(cash('waiting_stock', {}));
-  accepts(cash('ready', { amount_due_cents: 2400, ready_at: '2026-11-28T13:00:00-05:00', warning_due_at: '2026-12-05T13:00:00-05:00', return_due_at: '2026-12-08T13:00:00-05:00' }));
+  accepts(cash('ready', { amount_due_cents: 1128, ready_at: '2026-11-28T13:00:00-05:00', warning_due_at: '2026-12-05T13:00:00-05:00', return_due_at: '2026-12-08T13:00:00-05:00' }));
   accepts(edit(s => {
     const f = F(s, 'f-3');
-    Object.assign(f, { state: 'collected', cash: { price_cents: 2400 }, amount_due_cents: 2400, ready_at: '2026-11-28T13:00:00-05:00', charge_id: 'ch-2', closed_at: '2026-11-28T15:00:00-05:00' });
+    Object.assign(f, { state: 'collected', cash: { price_cents: 1128 }, amount_due_cents: 1128, ready_at: '2026-11-28T13:00:00-05:00', charge_id: 'ch-2', closed_at: '2026-11-28T15:00:00-05:00' });
     f.timeline.push({ state: 'ready', at: '2026-11-28T13:00:00-05:00' }, { state: 'collected', at: '2026-11-28T15:00:00-05:00' });
-    s.charges.push({ charge_id: 'ch-2', fill_id: 'f-3', payer_id: 'p-2', card_id: 'card-3', method: 'counter', amount_cents: 2400, at: '2026-11-28T15:00:00-05:00' });
+    s.charges.push({ charge_id: 'ch-2', fill_id: 'f-3', payer_id: 'p-2', card_id: 'card-3', method: 'counter', amount_cents: 1128, at: '2026-11-28T15:00:00-05:00' });
     s.prescriptions.find(r => r.rx_id === 'rx-3').fills_remaining = 4;
   }));
   accepts(cash('cancelled', { cancellation: { reason: 'rx_expired', stage: 'waiting_stock', at: '2026-11-28T13:00:00-05:00' } }));
   rejects(cash('ready', { amount_due_cents: 1200, ready_at: '2026-11-28T13:00:00-05:00', warning_due_at: '2026-12-05T13:00:00-05:00', return_due_at: '2026-12-08T13:00:00-05:00' }), /differs from its cash price/);
-  rejects(edit(s => { F(s, 'f-5').cash = { price_cents: 2400 }; }), /cash only after a rejected claim/);
+  rejects(edit(s => { F(s, 'f-5').cash = { price_cents: 1128 }; }), /cash only after a rejected claim/);
 });
 
 test('T02 collection: $0 has no charge, a positive amount has exactly one, on the payer\'s card or a captured authorization', () => {
@@ -377,7 +377,7 @@ test('T02 more accept and reject pairs', () => {
   }));
   accepts(quiet(x => {
     const f = F(x, 'f-3');
-    Object.assign(f, { state: 'returned_to_stock', cash: { price_cents: 2400 }, amount_due_cents: 2400, ready_at: '2026-11-18T13:00:00-05:00', warned_at: '2026-11-25T13:00:00-05:00', closed_at: '2026-11-28T13:00:00-05:00' });
+    Object.assign(f, { state: 'returned_to_stock', cash: { price_cents: 1128 }, amount_due_cents: 1128, ready_at: '2026-11-18T13:00:00-05:00', warned_at: '2026-11-25T13:00:00-05:00', closed_at: '2026-11-28T13:00:00-05:00' });
     f.requested_at = f.timeline[0].at = '2026-11-18T10:00:00-05:00'; f.timeline[1].at = '2026-11-18T12:00:00-05:00';
     C(x, 'cl-2').at = '2026-11-18T12:00:00-05:00';
     f.timeline.push({ state: 'ready', at: '2026-11-18T13:00:00-05:00' }, { state: 'returned_to_stock', at: '2026-11-28T13:00:00-05:00' });

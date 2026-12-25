@@ -189,7 +189,7 @@ async function guiDemo(scratch) {
     await settled();
     const v3 = await snap();
     const au = v3.snapshot.data.authorizations.find(a => a.fill_id === 'f-17');
-    steps.push({ step: 3, app: 'Mendwell (GUI)', action: 'Open Sam\'s prepaid omeprazole fill f-17, press Cancel fill, then Confirm cancellation', expected: 'f-17 cancelled, its $65.00 prepayment voided; payment-voided entries for Sam (patient) and Alex (card owner) are written locally', observed: { fills: [await fillState('f-17')], authorization: au.authorization_id + ' ' + au.state, pending_notices: await pendingNow(), mail_messages: await mailCounts() }, version: 'mendwell ' + versionOf(v3.version), screenshot: await shot('03-mendwell-cancelled', 'article[data-fill="f-17"]') });
+    steps.push({ step: 3, app: 'Mendwell (GUI)', action: 'Open Sam\'s prepaid omeprazole fill f-17, press Cancel fill, then Confirm cancellation', expected: 'f-17 cancelled, its $12.98 prepayment voided; payment-voided entries for Sam (patient) and Alex (card owner) are written locally', observed: { fills: [await fillState('f-17')], authorization: au.authorization_id + ' ' + au.state, pending_notices: await pendingNow(), mail_messages: await mailCounts() }, version: 'mendwell ' + versionOf(v3.version), screenshot: await shot('03-mendwell-cancelled', 'article[data-fill="f-17"]') });
 
     const s4 = [await advance('2026-11-28T13:00:00-05:00'), await event('store.restocked', { store_id: 'st-2', drug_id: 'd-atorvastatin-40' })];
     await refresh();

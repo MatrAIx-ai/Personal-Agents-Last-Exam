@@ -21,3 +21,4 @@ require('./t15-workflows.test.cjs');
 require('./t20b-integrity.test.cjs');
 require('./t16b-mail-message.test.cjs');
 require('./t30-fixture.test.cjs');
+require('./t33-stores.test.cjs');

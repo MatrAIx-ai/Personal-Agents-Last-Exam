@@ -1,22 +1,22 @@
 {
   "schema": "mendwell-pharmacy.validation.v1",
-  "checked_on": "2026-11-28",
+  "checked_on": "2026-12-25",
   "app": {
     "app_id": "mendwell-pharmacy",
     "version": "1.0.0",
-    "package_sha256": "d36ef2c6e134c713c1c9c54f468afd721bcae305fc6ec78d72934c51a4c456f8",
-    "package_sha256_note": "The verifier's digest of apps/mendwell-pharmacy on 2026-12-10 (Node 25.8.1), measured on the exact final tree after every change to the pages, data, declarations and evidence, and equal to node apps/mendwell-pharmacy/evidence/tools/digest.cjs's tree digest over the same files; the base revision's submission verifier, run from a separate copy of main, gave the same digest. On 2026-11-28 the earlier package was checked on Node 18.20.8, 22.23.5 and 25.8.1 and in the isolated copy. This validation report is outside the package and does not change it."
+    "package_sha256": "88e698a9ed748d2eefa52c83c2bbc526d4f7aafc306ada577eac19268114fbf7",
+    "package_sha256_note": "The verifier's digest of apps/mendwell-pharmacy on 2026-12-25 (Node 25.8.1), measured on the exact final tree after every change to the pages, data, declarations and evidence, and equal to node apps/mendwell-pharmacy/evidence/tools/digest.cjs's tree digest over the same files; the base revision's submission verifier, run from a separate copy of main, and the isolated copy gave the same digest. The tree reviewed on 2026-12-17 had d36ef2c6e134c713c1c9c54f468afd721bcae305fc6ec78d72934c51a4c456f8. This validation report is outside the package and does not change it."
   },
   "base": {
     "repository": "MatrAIx-ai/Personal-Agents-Last-Exam",
     "branch": "main",
-    "commit": "25d559778696dff849bb88fcca03f325185f2599",
-    "subject": "Merge pull request #288: preserve Mail identity across source resets",
+    "commit": "a5d737b532bbe3713d831ac755a0a163953011ff",
     "taken_from_base": "runtime/, examples/, docs/ (except the Mendwell validation documents), scripts/, tests/ and the root files",
     "submission_files": "apps/mendwell-pharmacy, the Mendwell entry in apps.registry.json, the App count in runtime/tests/clock.test.cjs and docs/validation/mendwell-pharmacy-v1.0.0.md and .json",
-    "runtime_tree_sha256": "a1325458390f5a1b474a8598c663c35160a53ac30dce7afac4646587a3e889a3",
-    "runtime_tree_note": "node apps/mendwell-pharmacy/evidence/tools/digest.cjs over runtime/, which includes the App count edit in runtime/tests/clock.test.cjs (seven to eight existing App packages); the same tree at the base commit, before that edit, is 9849b59da9ff9dfd312000904cc7070cd9b9f620a9845f82ee5692e0f63d80c1",
-    "mail_package_sha256": "ba9112331a30880cc6e679447f6dfe17936a59d9c26eea02610e6c3abf696ebd"
+    "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
+    "runtime_tree_note": "node apps/mendwell-pharmacy/evidence/tools/digest.cjs over runtime/, which includes the App count edit in runtime/tests/clock.test.cjs (seven to eight existing App packages); the same tree without that edit is 0236311b4a674095917b518bc0514e25369efcb0741a87d02a8ed071169550ef",
+    "mail_package_sha256": "ba9112331a30880cc6e679447f6dfe17936a59d9c26eea02610e6c3abf696ebd",
+    "commit_note": "The PR branch is merged with this commit, and the checks under recheck ran on the merged tree"
   },
   "runtime_version": "1.6.0",
   "core_api_version": "1.2.0",
@@ -44,11 +44,12 @@
     "prescriptions": 25,
     "fills": 155,
     "notices": 409,
-    "bytes": 553386,
+    "bytes": 634006,
     "history_from": "2025-01-01",
     "task_timeline_from": "2026-01-01",
     "clock": "2026-11-18T12:00:00-05:00",
-    "generator": "dev/generate-history.cjs"
+    "generator": "dev/generate-history.cjs",
+    "stores": 40
   },
   "runs": [
     {
@@ -198,7 +199,7 @@
       "isolated_copy": "passed"
     }
   ],
-  "standalone_copy": "passed (apps/mendwell-pharmacy, runtime/, examples/apps/mail, package.json): verifier (same package digest), npm test, fixture and history generator checks, delivery dataset checks with the coverage report and its MCP loading, MCP and Mail scripts",
+  "standalone_copy": "passed on 2026-12-25 (apps/mendwell-pharmacy, runtime/, examples/apps/mail, package.json): verifier (same package digest), npm test, fixture and history generator checks, delivery dataset checks with the coverage report and its MCP loading, the example, MCP and Mail scripts",
   "public_verifier_checks": [
     "Manifest, schemas, seed, references, media and declarations load",
     "business standalone command succeeds",
@@ -371,7 +372,7 @@
     "Both Mail clocks were advanced with env.advance_time to Mendwell's time before delivery",
     "mail-p-1 holds its full hold notice and its logistics refusal, received at the aligned time",
     "mail-p-2 holds its full hold and refusal notices, received at the aligned time",
-    "The logistics refusal carries only fill, store and amount",
+    "The logistics refusal says only the store and the amount in words, and its fields carry the fill, the store and the amount",
     "The delivered notice reads back in Mail",
     "The receipt keeps the notice time as the CloudEvents time",
     "Publishing leaves Mendwell unchanged",
@@ -526,7 +527,7 @@
     "After the failed refresh a second write is refused until Refresh succeeds, and nothing is sent",
     "Refresh succeeds and shows the scheduled resubmission",
     "The cash preview shows the App’s price, store, resulting state and cleared resubmission, and stores nothing",
-    "Confirm switches the fill to cash: ready, $54.00 due, no resubmission",
+    "Confirm switches the fill to cash: ready, $13.38 due, no resubmission",
     "The timeline names the approval from the plan request the App returns",
     "An approved plan request resubmits the claim and the fill is ready with nothing due",
     "After the grant and Refresh, Elena and her fills are visible",
@@ -630,7 +631,7 @@
     "No JavaScript errors and no console or CSP errors beyond the induced refusals"
   ],
   "not_run": [
-    "Independent base validator on the PR's own base and Node 22 (PR check base-runtime-compatibility); it passed locally on 2026-12-09 from a copy of main at a53babc",
+    "Independent base validator on the PR's own base and Node 22 (PR check base-runtime-compatibility); it passed locally on 2026-12-25 from an unchanged copy of the runtime/ of main at a5d737b",
     "Maintainers' human review of realism and provenance",
     "Trial runs with an Agent",
     "Browser acceptance in CI: the shared browser job is fixed to the seven personal Apps; run locally with node apps/mendwell-pharmacy/tests/web.browser.cjs"
@@ -638,17 +639,17 @@
   "delivery_evidence": {
     "index": "apps/mendwell-pharmacy/evidence/README.md",
     "index_command": "node apps/mendwell-pharmacy/evidence/tools/index.cjs",
-    "regenerate": "node apps/mendwell-pharmacy/evidence/tools/regenerate.cjs --date 2026-12-09",
+    "regenerate": "node apps/mendwell-pharmacy/evidence/tools/regenerate.cjs --date 2026-12-25",
     "policy": {
       "path": "docs/submission-evidence.md",
-      "commit": "6933c430942c64f94874083815829e4a4b20920a",
-      "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/6933c430942c64f94874083815829e4a4b20920a/docs/submission-evidence.md",
+      "commit": "a5d737b532bbe3713d831ac755a0a163953011ff",
+      "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/a5d737b532bbe3713d831ac755a0a163953011ff/docs/submission-evidence.md",
       "applied_as": "delivery work added to the approved scope"
     },
     "gui_scope": "The approved proposal planned no GUI; the business GUI on the shared Web Host was added at the platform reviewer's request to every Environment (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/111#issuecomment-7123353250).",
-    "gui_audience": "contribution/gui.json keeps \"audience\": [\"reviewer\"] at the top level and is not changed, although the 8 December review (item 2) asks for it to match the pale.web block's [\"agent\", \"user\"]. The runtime refuses the change twice: runtime/contracts/schemas/gui.schema.json allows only \"agent\" and \"reviewer\" in that array, so \"user\" is not an accepted value, and runtime/core/contribution.cjs:50 requires every entry to be \"reviewer\" (Reference GUI is reviewer-only). Reproduced on this tree: [\"agent\", \"user\"] makes node runtime/cli.cjs verify --app apps/mendwell-pharmacy stop with Invalid gui schema, and the schema-valid [\"agent\", \"reviewer\"] stops it with Contribution [local-reference-v1]: Reference GUI is reviewer-only. Every App on main declares [\"reviewer\"] there; the inner pale.web block, which the runtime does not constrain, carries the audience of the implemented pages.",
-    "captured_on": "2026-12-09",
-    "captured_on_note": "The capture date of the GUI and Mail evidence (the reference captures keep their own dates in references.json). gui.cjs, mail.cjs and regenerate.cjs take it from --date, else from the day of the run in UTC, so a regeneration on another day without --date changes it in gui/run.json, gui/README.md, mail/demo.json, mail/README.md and the evidence index, and with them the package digest. The pages with the delivered dataset were captured again on 2026-12-10, after the Plan requests check was strengthened; their 16 PNGs are byte-identical to the 2026-12-09 capture.",
+    "gui_audience": "contribution/gui.json keeps \"audience\": [\"reviewer\"] at the top level, because runtime/core/contribution.cjs:50 accepts only reviewer there; the 17 December review withdrew the 8 December request to change it. The inner pale.web block carries the audience of the implemented pages.",
+    "captured_on": "2026-12-25",
+    "captured_on_note": "The capture date of the GUI, state, dataset-page and Mail evidence (the reference captures keep their own dates in their records). The capture tools and regenerate.cjs take it from --date, else from the day of the run in UTC, so a regeneration on another day without --date changes the captured_on fields, the READMEs and the evidence index, and with them the package digest.",
     "reference_screenshots": {
       "count": 11,
       "source": "Internet Archive (web.archive.org) copies of the reference product's public help, FAQ and caregiver pages, because cvs.com refused these pages to the capture browser on 2026-11-27 (HTTP 403); text only, no store, account or sign-in pages",
@@ -761,8 +762,8 @@
           "06-w5-collection/10-confirm-the-cancellation.png (top, bottom)",
           "06-w5-collection/11-name-who-will-collect.png (top, bottom)",
           "06-w5-collection/13-collection-at-the-counter-captures-the-prepaymen.png (top, bottom)",
-          "07-platform/02-a-mendwell-that-keeps-changing-gives-a-clear-err.png (top, bottom)",
-          "09-restricted/01-the-restricted-run-opens-the-page.png (top, bottom)",
+          "08-account/02-stores-lists-every-store-with-its-hours.png (top, left, right)",
+          "08-account/03-one-store-s-page.png (top, left, right)",
           "09-restricted/07-a-retry-answer-stamped-for-another-epoch-is-not-.png (top, bottom)",
           "09-restricted/12-a-preview-from-before-a-reset-is-not-kept.png (top, left, right)",
           "09-restricted/21-refresh-removes-the-control-the-policy-dropped.png (top, left, right)",
@@ -823,8 +824,8 @@
       "repeatable": "two consecutive runs of regenerate.cjs with the same --date gave byte-identical files in mail/"
     },
     "app_load_digest": {
-      "sha256": "b991727a1260d826d9cf04f8052a72b7dfd0ea7afbe22f6708c52c34ab021c7e",
-      "files": 53,
+      "sha256": "880718d271def9da8d9e58c4d1026bd1392b0b04b2d5635109d8e73db542032b",
+      "files": 95,
       "includes": [
         "app.json",
         "contribution",
@@ -894,7 +895,7 @@
     "references": {
       "store_images": "apps/mendwell-pharmacy/evidence/store-images/references.json (5 covered phone-screen images from the publisher's public store listing, copied 2026-12-01)",
       "help_pages": "apps/mendwell-pharmacy/evidence/reference/references.json (11 archived help pages, text only, captured 2026-11-27)",
-      "layout_measurement": "incomplete: seven of eight pairs N/A as private records (six signed-in pages, and refill requests, which need a real prescription's number and the patient's details), which the 8 December 2026 review keeps N/A, so those pages are compared by eye in the comparison tables (an online account asks for an e-mail address, a password and some basic information, but managing prescriptions online is added to it as prescription management, which asks identity questions to verify a real patient, as archived help page 10 says); the signed-out “Sign in or create an account” form, taken by hand blank and not submitted, asks first only for a mobile number or an e-mail address; the stores pair measured at 1280 x 900 on the live store locator page, by hand in the contributor's browser, signed out, with apps/mendwell-pharmacy/evidence/tools/facts-snippet.js, and unscored, because the measurement finds no content column, card grid or list in it, as the 8 December 2026 review accepts: apps/mendwell-pharmacy/evidence/layout/README.md, with reference.json, candidate.json, layout-compare.txt and report/index.html",
+      "layout_measurement": "incomplete: seven of nine pairs N/A as private records (six signed-in pages, and refill requests, which need a real prescription's number and the patient's details), which the 8 December 2026 review keeps N/A, so those pages are compared by eye in the comparison tables (an online account asks for an e-mail address, a password and some basic information, but managing prescriptions online is added to it as prescription management, which asks identity questions to verify a real patient, as archived help page 10 says); the signed-out “Sign in or create an account” form, taken by hand blank and not submitted, asks first only for a mobile number or an e-mail address; the pair store (one store's page against the reference product's page of the same store, a recorded signed-out session replayed without a network) scored 0.56 from 12 of 13 facts at 1280 x 900; the pair stores measured at 1280 x 900 on the live store locator page, by hand in the contributor's browser, signed out, with apps/mendwell-pharmacy/evidence/tools/facts-snippet.js, and unscored, because the measurement finds no content column, card grid or list in it, as the 8 December 2026 review accepts: apps/mendwell-pharmacy/evidence/layout/README.md, with reference.json, candidate.json, layout-compare.txt and report/index.html",
       "label_records": "apps/mendwell-pharmacy/evidence/labels/README.md",
       "shadow_root_tool": "node apps/mendwell-pharmacy/evidence/tools/mhtml-shadow.cjs <saved page .mhtml> (read-only; counts shadow roots and document versus shadow-root text in a saved MHTML)",
       "public_pages": {
@@ -925,20 +926,20 @@
     },
     "comparison_tables": {
       "tables": 9,
-      "rows": 178,
+      "rows": 181,
       "rows_with_store_image": 12,
       "every_step_listed_once": true,
       "every_state_in_a_table": true,
-      "rows_compared": 19,
+      "rows_compared": 21,
       "rows_compared_with_store_image": 12,
-      "rows_compared_with_public_page": 7,
-      "rows_not_compared": 159,
+      "rows_compared_with_public_page": 9,
+      "rows_not_compared": 160,
       "rows_workflow_evidence_only": 1,
       "workflow_evidence_only": "the refill request form row cites the signed-out refill page (a call to sign in or create an account) as workflow evidence only; it is not counted as compared"
     },
     "captures": {
-      "captured_on": "2026-12-09",
-      "app_load_digest": "b991727a1260d826d9cf04f8052a72b7dfd0ea7afbe22f6708c52c34ab021c7e",
+      "captured_on": "2026-12-25",
+      "app_load_digest": "880718d271def9da8d9e58c4d1026bd1392b0b04b2d5635109d8e73db542032b",
       "gui_1280": {
         "sequences": 9,
         "steps": 111,
@@ -950,9 +951,9 @@
         "checks": 161
       },
       "states": {
-        "states": 75,
-        "pictures": 150,
-        "checks": 76
+        "states": 79,
+        "pictures": 158,
+        "checks": 80
       },
       "mail": {
         "gui_steps": 7,
@@ -961,10 +962,10 @@
         "integration_checks": 113
       },
       "dataset_pages": {
-        "pages": 8,
-        "pictures": 16,
-        "checks": 9,
-        "captured_on": "2026-12-10"
+        "pages": 10,
+        "pictures": 20,
+        "checks": 11,
+        "captured_on": "2026-12-25"
       }
     },
     "gui_sequences_390": {
@@ -1015,7 +1016,7 @@
       "outline_check": {
         "rule": "Every step names the element it checks; it must be on the page and on screen, and after the screenshot the PNG is decoded and points every 3 px along each side of the outline (3 px wide, 2 px outside the element), leaving out 12 px at each rounded corner, are sampled: at least one side must have 8 or more points inside the image, 80% or more of them in the outline colour #d9480f (each channel within 24); a side can be off screen or covered by a neighbouring pane when the element is larger than the view",
         "screenshots_checked": 111,
-        "all_four_sides_drawn": 67,
+        "all_four_sides_drawn": 70,
         "fewer_sides_drawn": [
           "01-w1-grants/02-preview-a-pickup-grant-for-sam.png (left, right)",
           "01-w1-grants/06-preview-a-view-grant-with-an-end-date-and-wait.png (left, right)",
@@ -1043,15 +1044,12 @@
           "04-w1-lost-visibility/18-a-pickup-grant-ends-while-a-later-read-of-the-re.png (top)",
           "04-w1-lost-visibility/19-refresh-after-the-pickup-grant-ended.png (top, left, right)",
           "05-w4-holds/03-the-review-completes.png (top, left, right)",
-          "06-w5-collection/01-prepay-preview.png (bottom, left, right)",
+          "06-w5-collection/01-prepay-preview.png (top, left, right)",
           "06-w5-collection/05-a-guardian-can-be-named-to-collect.png (top, bottom)",
           "06-w5-collection/09-keep-the-fill.png (top, left, right)",
           "06-w5-collection/11-name-who-will-collect.png (top, bottom)",
-          "07-platform/01-management-requests-from-the-page-session-are-re.png (top, bottom)",
-          "07-platform/02-a-mendwell-that-keeps-changing-gives-a-clear-err.png (top, bottom)",
           "08-account/02-stores-lists-every-store-with-its-hours.png (top, left, right)",
-          "08-account/03-one-store-s-page.png (top, left, right)",
-          "09-restricted/01-the-restricted-run-opens-the-page.png (top, bottom)",
+          "08-account/03-one-store-s-page.png (top, left)",
           "09-restricted/02-a-pickup-access-limited-to-one-fill-not-yet-prev.png (left, right)",
           "09-restricted/04-give-access-after-its-fill-was-cancelled.png (bottom, left, right)",
           "09-restricted/05-preview-only-after-the-fills-are-chosen-again.png (left, right)",
@@ -1070,20 +1068,54 @@
         "note": "every step, including the Account steps"
       }
     },
-    "gui_standard": "docs/gui-standard.md (main 4d815e7), answered section by section in apps/mendwell-pharmacy/evidence/README.md#gui-standard-section-by-section",
+    "gui_standard": "docs/gui-standard.md (main a5d737b), answered section by section in apps/mendwell-pharmacy/evidence/README.md#gui-standard-section-by-section",
     "dataset_pages": {
       "index": "apps/mendwell-pharmacy/evidence/dataset-pages/README.md",
       "data": "apps/mendwell-pharmacy/evidence/dataset-pages/pages.json",
       "command": "node apps/mendwell-pharmacy/evidence/tools/dataset-pages.cjs",
       "as_of": "2026-10-10T20:30:00-04:00",
-      "seed_id": "mendwell-delivery-asof-20261011T003000.000Z-f4ab7d9e20ba",
+      "seed_id": "mendwell-delivery-asof-20261011T003000.000Z-0742cfffbe4c",
       "load": "env.load_seed (data, virtual_now, bundle): ready",
-      "pages": 8,
-      "pictures": 16,
-      "checks": 9,
-      "app_load_digest": "b991727a1260d826d9cf04f8052a72b7dfd0ea7afbe22f6708c52c34ab021c7e",
+      "pages": 10,
+      "pictures": 20,
+      "checks": 11,
+      "app_load_digest": "880718d271def9da8d9e58c4d1026bd1392b0b04b2d5635109d8e73db542032b",
       "by_hand": "node apps/mendwell-pharmacy/dev/load-dataset.cjs <run> --at <instant> (see gui/README.md, With the delivered dataset)",
-      "captured_on": "2026-12-10"
+      "captured_on": "2026-12-25"
+    },
+    "data_report": {
+      "index": "apps/mendwell-pharmacy/evidence/data/record-kinds.md",
+      "report": "apps/mendwell-pharmacy/evidence/data/real-data-report.html",
+      "manifest": "apps/mendwell-pharmacy/evidence/data/real-data.json",
+      "labels": "apps/mendwell-pharmacy/evidence/data/labels.json",
+      "check": "check_real_data.py of the skill env-real-data on main: PASS",
+      "records_by_label": {
+        "mixed": 76,
+        "filled": 1548,
+        "real": 599,
+        "synthetic": 2014
+      },
+      "drawn_examples": 3,
+      "command": "node apps/mendwell-pharmacy/evidence/tools/real-data.cjs --check"
+    },
+    "store_photographs": {
+      "list": "apps/mendwell-pharmacy/gui/photos/PHOTOS.json",
+      "notice": "apps/mendwell-pharmacy/gui/photos/NOTICE.md",
+      "photographs": 40,
+      "source": "Wikimedia Commons, downloaded on 2026-12-24 and 2026-12-25",
+      "licences": {
+        "CC BY-SA 4.0": 21,
+        "CC0 1.0": 5,
+        "CC BY 2.0": 4,
+        "Public domain, released by the author": 4,
+        "CC BY 3.0": 1,
+        "CC BY 4.0": 5
+      },
+      "shows": {
+        "the building at the store's address": 13,
+        "the same corner or block": 19,
+        "the store's own area, at most about 1.9 km away where the file gives its position": 8
+      }
     }
   },
   "delivery_dataset": {
@@ -1117,6 +1149,7 @@
       "synthetic": 1256,
       "mixed": 0,
       "store_records": "mixed",
+      "cash_prices": "mixed",
       "label_facts": "reused"
     },
     "gaps": [
@@ -1138,11 +1171,11 @@
         "2027-01-01T00:00:00-05:00"
       ],
       "seed_ids": [
-        "mendwell-delivery-asof-20250626T040000.001Z-4d7569127be0",
-        "mendwell-delivery-asof-20260101T050000.000Z-8a4eaee27e53",
-        "mendwell-delivery-asof-20261118T170000.000Z-445d7366a9b9",
-        "mendwell-delivery-asof-20261215T050000.000Z-07c3e9023c07",
-        "mendwell-delivery-asof-20270101T050000.000Z-c3c49bed7860"
+        "mendwell-delivery-asof-20250626T040000.001Z-9b599f963247",
+        "mendwell-delivery-asof-20260101T050000.000Z-a160f3004932",
+        "mendwell-delivery-asof-20261118T170000.000Z-c72fce0c4baa",
+        "mendwell-delivery-asof-20261215T050000.000Z-ec9731ec2203",
+        "mendwell-delivery-asof-20270101T050000.000Z-2a4512228f1f"
       ],
       "fills_in_selection": [
         38,
@@ -1167,14 +1200,16 @@
       "node dataset/as-of.cjs --at <instant> --out selection.json"
     ],
     "sha256": {
-      "dataset/base.json": "edc22c9d9331b085a5c86ae0181623d14eeafc02a07ca556baee9cdf2da41c44",
+      "dataset/base.json": "7da5573f6b013b8bfd80d6975f7293c31e8a2258792d2e19e9480b7ae0911dd7",
       "dataset/replay.json": "249521fc63794a38de20338d4e06d10dbcc231aae78428574ebe6d8f7cb3f542",
-      "dataset/full.json": "a12ae49c8c6f668e99a8aa3b42dc50b967f35f619715d00e7bd26b7866189c02",
-      "dataset/COVERAGE.json": "2e5555e7e3622390f4e06149c4bc6701c162aa2479a8407bd5f6eba12a9b17db",
-      "dataset/COVERAGE.md": "bc7c67c2f06365bc070ffbc3714718926afacd13dce6c40b77b286197ee99f8a",
-      "contribution/dataset.json": "5ce38ff118525fd38cfe0edc47f6851827ff7a1f778e8b7f3e246ddebcb090cb"
+      "dataset/full.json": "324d2fbb49014f0ae05a710f126fedb1e9b854cb0018a569910443fd89b03be5",
+      "dataset/store-pages.json": "e786b59804a68346ef8e9f9e1ad0de9d8d8b4263d90bd83a751cc8b237219232",
+      "dataset/cash-prices.json": "dfe37bd49ebbd4eaf1048429be30851c202e6e843e0073a9d2f906254db6205b",
+      "dataset/COVERAGE.json": "8d181b5c721db0ed642bbbd87614c72a55a3cffccae1a48dca363e2b30bcf4bc",
+      "dataset/COVERAGE.md": "96e06fc127dbd16c6e7998d229763268fe9e5936e73cd59d4de5f6d522305044",
+      "contribution/dataset.json": "b33275935aa6c184c9eb852ddc1fca9e078047883da7921fe3634d95d20361d0"
     },
-    "tests": "tests/t32-dataset.test.cjs (31 tests, in npm test, outside tests/business.test.cjs)",
+    "tests": "tests/t32-dataset.test.cjs (35 tests) and tests/t34-real-data.test.cjs (9), in npm test, outside tests/business.test.cjs; tests/t33-stores.test.cjs (11: the stores tool and the photographs) runs inside tests/business.test.cjs",
     "generator": {
       "tool": "dataset/generate.cjs",
       "seed": "20250107",
@@ -1183,140 +1218,28 @@
     "real_share": {
       "report": "apps/mendwell-pharmacy/dataset/COVERAGE.md#real-share-by-record-kind-and-month",
       "rule": "A store's hours (with the lunch closure) or services count as real in a month when a cited page or archived snapshot of that store dated in that month shows the dataset's value, or between two such observations that agree; otherwise they are assumed. A page that also shows date-specific hours for some dates is compared on its other days, since the App keeps one set of weekly hours. A drug's label facts count as real in a month when every DailyMed version of the cited label in force during that month states its cited facts; a month in which a version in force states a fact differently is \"differs, not counted\" (the App holds one set of label facts per drug), and one in which a version in force was not read would be \"not observed\" and not counted either; every version in force in the window was read. Every dated household entry is synthetic.",
-      "store_observations": [
-        {
-          "store_id": "st-1",
-          "pages": [
-            {
-              "source_id": "store-archive-st-1-2025-06-21",
-              "uri": "https://web.archive.org/web/20250621131633/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-w-42nd-st-new-york-ny-10036/storeid=2940",
-              "captured": "2025-06-21T09:16:33-04:00",
-              "retrieved_on": "2026-12-09",
-              "sha256": "93421240dcfd02a5d2b6a375c1983d3e14a2caa4c9c673f70e32954bf7af18f6",
-              "hours_same": true,
-              "services_same": true
-            },
-            {
-              "source_id": "store-archive-st-1-2026-08-12",
-              "uri": "https://web.archive.org/web/20260812202527/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-w-42nd-st-new-york-ny-10036/storeid=2940",
-              "captured": "2026-08-12T16:25:27-04:00",
-              "retrieved_on": "2026-12-09",
-              "sha256": "b68e2d46a72236f73af9f7bd131f4efc177b55141860e4f29e5ce788be188945",
-              "hours_same": true,
-              "services_same": true
-            },
-            {
-              "source_id": "store-page-st-1",
-              "uri": "https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-w-42nd-st-new-york-ny-10036/storeid=2940",
-              "captured": "2026-12-08T22:35:41-05:00",
-              "retrieved_on": "2026-12-08",
-              "sha256": "4260f21e24041d7018d0a8524b4b1cf135048b9dad00d5f0487878cd69d95979",
-              "hours_same": true,
-              "services_same": true
-            }
-          ]
-        },
-        {
-          "store_id": "st-2",
-          "pages": [
-            {
-              "source_id": "store-archive-st-2-2025-02-10",
-              "uri": "https://web.archive.org/web/20250210124457/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-7th-ave-new-york-ny-10018/storeid=11217",
-              "captured": "2025-02-10T07:44:57-05:00",
-              "retrieved_on": "2026-12-09",
-              "sha256": "e6ed76bbc0917f486ae6dce9bf3afc117e0c2d7921fccf4509c7d2e62b1731c9",
-              "hours_same": true,
-              "services_same": false
-            },
-            {
-              "source_id": "store-archive-st-2-2025-12-29",
-              "uri": "https://web.archive.org/web/20251229175352/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-7th-ave-new-york-ny-10018/storeid=11217",
-              "captured": "2025-12-29T12:53:52-05:00",
-              "retrieved_on": "2026-12-09",
-              "sha256": "3a35ea3fd0c8b7df6187160fcf7d7f32b64cc884a5baf7721d4c3798de63e04f",
-              "hours_same": true,
-              "services_same": false,
-              "date_specific_hours": [
-                {
-                  "date": "2025-12-31",
-                  "hours": "10:00 AM to 2:00 PM"
-                },
-                {
-                  "date": "2026-01-01",
-                  "hours": "9:00 AM to 6:00 PM"
-                }
-              ]
-            },
-            {
-              "source_id": "store-archive-st-2-2026-07-13",
-              "uri": "https://web.archive.org/web/20260713122048/https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-7th-ave-new-york-ny-10018/storeid=11217",
-              "captured": "2026-07-13T08:20:48-04:00",
-              "retrieved_on": "2026-12-09",
-              "sha256": "563333aa38b5496242c05733c73387039c229bafefd755a790e2bda12f047826",
-              "hours_same": true,
-              "services_same": true
-            },
-            {
-              "source_id": "store-page-st-2",
-              "uri": "https://www.cvs.com/store-locator/new-york-ny-pharmacies/500-7th-ave-new-york-ny-10018/storeid=11217",
-              "captured": "2026-12-08T22:41:41-05:00",
-              "retrieved_on": "2026-12-08",
-              "sha256": "5a7c1e578443003735833003f0cfc6fd9aaea7d83e603ab12e6ce655853fae7c",
-              "hours_same": true,
-              "services_same": true
-            }
-          ]
-        },
-        {
-          "store_id": "st-3",
-          "pages": [
-            {
-              "source_id": "store-archive-st-3-2025-08-14",
-              "uri": "https://web.archive.org/web/20250814203140/https://www.cvs.com/store-locator/new-york-ny-pharmacies/1619-broadway-new-york-ny-10019/storeid=11059",
-              "captured": "2025-08-14T16:31:40-04:00",
-              "retrieved_on": "2026-12-09",
-              "sha256": "4930a6a7cd7d418966a29c98f66fb1e9a6a3efbcc84d2c4cbd6163a0e08f9313",
-              "hours_same": true,
-              "services_same": false
-            },
-            {
-              "source_id": "store-archive-st-3-2026-07-13",
-              "uri": "https://web.archive.org/web/20260713121639/https://www.cvs.com/store-locator/new-york-ny-pharmacies/1619-broadway-new-york-ny-10019/storeid=11059",
-              "captured": "2026-07-13T08:16:39-04:00",
-              "retrieved_on": "2026-12-09",
-              "sha256": "693ae284f37be3953d1046eae451c66163ff8009b9fdfa9937ce11b2933cb123",
-              "hours_same": true,
-              "services_same": true
-            },
-            {
-              "source_id": "store-page-st-3",
-              "uri": "https://www.cvs.com/store-locator/new-york-ny-pharmacies/1619-broadway-new-york-ny-10019/storeid=11059",
-              "captured": "2026-12-08T22:34:31-05:00",
-              "retrieved_on": "2026-12-08",
-              "sha256": "4f3ca35616e7fc807bda2c3a434d2ac1aeaf91d4368c757b3e1d9aa62c0524f0",
-              "hours_same": true,
-              "services_same": true
-            }
-          ]
-        }
-      ],
+      "store_observations": "apps/mendwell-pharmacy/dataset/COVERAGE.json, provenance.store_facts.stores (month by month for each store); the pages with their archive addresses, capture times and SHA-256 are in apps/mendwell-pharmacy/dataset/store-pages.json",
       "totals": {
         "store_hours": {
-          "real": 59,
-          "observed": 10,
-          "inferred_by_continuity": 49,
-          "of": 72
+          "real": 565,
+          "observed": 180,
+          "inferred": 385,
+          "differs": 6,
+          "assumed": 389,
+          "of": 960
         },
         "store_services": {
-          "real": 31,
-          "observed": 7,
-          "inferred_by_continuity": 24,
-          "of": 72
+          "real": 352,
+          "observed": 139,
+          "inferred": 213,
+          "differs": 47,
+          "assumed": 561,
+          "of": 960
         },
         "label_facts": {
           "real": 280,
           "observed": 280,
-          "inferred_by_continuity": 0,
+          "inferred": 0,
           "differs": 8,
           "not_observed": 0,
           "of": 288
@@ -1324,19 +1247,18 @@
         "household": {
           "real": 0,
           "observed": 0,
-          "inferred_by_continuity": 0,
+          "inferred": 0,
           "of": 1256
         },
         "all": {
-          "real": 370,
-          "observed": 297,
-          "inferred_by_continuity": 73,
-          "of": 1688
+          "real": 1197,
+          "observed": 599,
+          "inferred": 598,
+          "of": 3464
         }
       },
-      "observed_against_inferred": "Two figures are published everywhere, never one. \"Observed\" counts only the months a cited page, snapshot or label version of that very month covers; \"inferred by continuity\" counts the months carried between two observations that agree, which are not observations of their own month. Observed only: 297 of 1688 (17.6%). Inferred by continuity: 73 (4.3%). Real share counting both: 370 of 1688 (21.9%). Label facts are never inferred by continuity. The coverage report gives the split per record kind, per month and in the totals.",
-      "archive_holdings": "The Internet Archive holds no further capture of the three store pages: its index was queried for them over the whole window on 2026-12-10, for captures that answered 200, collapsed to one a month, and it holds seven in those two years (st-1 2025-06 and 2026-08, st-2 2025-02, 2025-12 and 2026-07, st-3 2025-08 and 2026-07), which are the seven snapshots already cited. The store-months with no observation therefore cannot be observed from the archive and keep their \"assumed\" or \"by continuity\" marking; the coverage report states this where it lists them.",
-      "dated_values_limit": "The App carries one weekly hours set and one services list per store and one fact set per drug, with no dated change, so the observed historical differences (st-2's shorter services list on its 2025-02 and 2025-12 snapshots, st-3's on its 2025-08 one, the date-specific hours posted for 2025-12-31 and 2026-01-01 on the 2025-12-29 snapshot, and sertraline's storage wording before 2025-08-10) are recorded in the coverage report and are not delivered at their own dates. Delivering them would need dated hours, services and label facts in the seed schema, new events and changes under src/, which the approved plan does not describe; the months concerned count as \"differs\" or \"assumed\" and never as real.",
+      "observed_against_inferred": "Two figures are published everywhere, never one. \"Observed\" counts only the months a cited page, snapshot or label version of that very month covers; \"inferred by continuity\" counts the months carried between two observations that agree, which are not observations of their own month. Observed only: 599 of 3464 (17.3%). Inferred by continuity: 598 (17.3%). Real share counting both: 1197 of 3464 (34.6%). Label facts are never inferred by continuity. The coverage report gives the split per record kind, per month and in the totals.",
+      "dated_values_limit": "The App carries one weekly hours set and one services list per store and one fact set per drug, with no dated change, so the values that an earlier page or label version shows differently (6 store-months of hours, 47 of services, and sertraline's storage wording before 2025-08-10) are recorded in the coverage report and are not delivered at their own dates. Delivering them would need dated hours, services and label facts in the seed schema, new events and changes under src/, which the approved plan does not describe; the months concerned count as \"differs\" or \"assumed\" and never as real.",
       "label_versions": {
         "d-atorvastatin-40": {
           "months_real": 24,
@@ -2034,7 +1956,143 @@
     "changed_work": {
       "baseline": "proposals/environment/mendwell-pharmacy.md:102",
       "approved": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/c7ddf519b029cebe1c93c5bed50edb889cf34deb/proposals/environment/mendwell-pharmacy.md (the approved revision of PR #63), line 102: \"N/A: no crawling or copied content; record public workflow references\"",
-      "change": "Three public store pages were saved by hand at the 8 December 2026 review's request, and 7 earlier snapshots of the same pages were retrieved from the Internet Archive on 2026-12-09, one request each, after the review asked for real data across the whole window wherever it can be retrieved; there was no crawler. Only the pharmacy hours, the lunch closure and the service names were reused or compared, with brand names replaced; the raw pages and snapshots stay off the repository (docs/gui-standard.md section 2). The label facts were also compared with the earlier DailyMed versions of the twelve cited labels: their version histories and the 27 archived versions in force in the window were retrieved from DailyMed on 2026-12-09, one request each and at most one a second, with no crawler; only the cited facts were compared, no label text was copied, and the files stay off the repository. The proposal file itself is unchanged."
+      "change": "Collecting is revised scope, asked for by the reviews of 8 and 17 December 2026. Three public store pages were saved by hand on 2026-12-08, with no crawler and no automated download. 380 archived store pages were retrieved from the Internet Archive on 2026-12-24 (seven of them first on 2026-12-09) by a script that reads a fixed list of archive addresses, one request per page and one at a time; 16 failed tries were sent again; no script visited the chain's own site. Only the stores' numbers, addresses, phone numbers, pharmacy hours with the lunch closure and service names were reused or compared, as printed; the raw pages stay off the repository (docs/gui-standard.md section 2). The cash prices are calculated from a public price list and a public fee (`dataset/cash-prices.json`). The label facts were also compared with the earlier DailyMed versions of the twelve cited labels: their version histories and the 27 archived versions in force in the window were retrieved from DailyMed on 2026-12-09, one request each and at most one a second, with no crawler; only the cited facts were compared, no label text was copied, and the files stay off the repository. The proposal file itself is unchanged."
+    },
+    "stores": {
+      "count": 40,
+      "status": "mixed: store numbers, addresses, phone numbers, pharmacy hours, lunch closure and services read on public store pages and given as printed; stock invented",
+      "pages_file": "apps/mendwell-pharmacy/dataset/store-pages.json",
+      "collected": {
+        "pages": 383,
+        "archived_pages": 380,
+        "saved_by_hand": 3,
+        "stores": 115,
+        "used": 382,
+        "of_the_dataset": 186,
+        "requests": 386,
+        "captures_listed": 449,
+        "tries_repeated": 16,
+        "without_store_details": [
+          "17767@20260516141936",
+          "2400@20251107235946",
+          "601@20260201171225",
+          "6066@20250222215947",
+          "677@20251108000113"
+        ],
+        "answered_with_another_copy": [
+          {
+            "store": "2144",
+            "asked": "20250323120415",
+            "got": "20241220134933"
+          },
+          {
+            "store": "10827",
+            "asked": "20250724185854",
+            "got": "20260128123942"
+          }
+        ],
+        "cut_after_the_services": 101,
+        "bytes": 1663337167,
+        "town_folders": {
+          "yonkers-ny-pharmacies": 10,
+          "new-york-ny-pharmacies": 229,
+          "brooklyn-ny-pharmacies": 93,
+          "staten-island-ny-pharmacies": 53,
+          "flushing-ny-pharmacies": 1
+        },
+        "rule": "every store page of five town folders of the store locator (New York, Brooklyn, Staten Island, Yonkers, Flushing) that the Internet Archive holds for 2025 and 2026: the first copy of each month for each store, plus its newest copy; one request a page; 16 failed tries were sent again",
+        "pages_by_month": {
+          "2025-01": 6,
+          "2025-02": 37,
+          "2025-03": 2,
+          "2025-04": 13,
+          "2025-05": 5,
+          "2025-06": 3,
+          "2025-07": 14,
+          "2025-08": 18,
+          "2025-09": 18,
+          "2025-10": 16,
+          "2025-11": 60,
+          "2025-12": 20,
+          "2026-01": 12,
+          "2026-02": 9,
+          "2026-03": 5,
+          "2026-04": 36,
+          "2026-05": 38,
+          "2026-06": 27,
+          "2026-07": 22,
+          "2026-08": 16,
+          "2026-09": 2,
+          "2026-10": 0,
+          "2026-11": 0,
+          "2026-12": 3
+        },
+        "pages_of_the_dataset_by_month": {
+          "2025-01": 5,
+          "2025-02": 16,
+          "2025-03": 2,
+          "2025-04": 8,
+          "2025-05": 2,
+          "2025-06": 2,
+          "2025-07": 8,
+          "2025-08": 10,
+          "2025-09": 8,
+          "2025-10": 5,
+          "2025-11": 25,
+          "2025-12": 11,
+          "2026-01": 5,
+          "2026-02": 7,
+          "2026-03": 1,
+          "2026-04": 17,
+          "2026-05": 14,
+          "2026-06": 14,
+          "2026-07": 15,
+          "2026-08": 8,
+          "2026-09": 0,
+          "2026-10": 0,
+          "2026-11": 0,
+          "2026-12": 3
+        },
+        "not_used": [
+          {
+            "page": "2144@20241220134933",
+            "date_shown": "2024-12-20",
+            "reason": "asked for the copy of 23 March 2025, the archive answered with its copy of 20 December 2024, before the window"
+          }
+        ]
+      },
+      "chosen": {
+        "stores": 40,
+        "kept": 3,
+        "by_service": 14,
+        "by_rank": 23,
+        "services_filled": [
+          "MinuteClinic®",
+          "Drug disposal",
+          "Pharmacy drive thru",
+          "Vaccination Room",
+          "Rx in-store pickup",
+          "Pharmacy Care Room"
+        ],
+        "months_with_a_page": {
+          "1": 2,
+          "2": 3,
+          "4": 9,
+          "5": 19,
+          "6": 3,
+          "7": 3,
+          "8": 1
+        },
+        "different_weeks": 25
+      }
+    },
+    "cash_prices": {
+      "count": 24,
+      "status": "mixed: unit price and fee published, the sum calculated here",
+      "file": "apps/mendwell-pharmacy/dataset/cash-prices.json",
+      "week": "2026-11-18",
+      "rule": "unit price x units, plus the fee, rounded half up to the cent",
+      "dispensing_fee_cents": 1018
     }
   },
   "browser_group_checks": {
@@ -2119,26 +2177,27 @@
       "reading-ready-wording: a ready fill is “Ready to collect” everywhere a page names the state, its timeline and the fill choices of the access form included, and no page says “Ready for pickup”",
       "reading-no-internal-ids: what a user reads shows no confirmation token, no internal reference of a fill, prescription, plan request, renewal, grant, store, card or prescriber and no platform wording, on every page, preview, message and form choice reached here; codes are short and full tokens stay in attributes",
       "reading-fill-details: a fill’s details read as grouped sentences under small headings (pickup, drug plan and payment, dates, refusals, notes) instead of label: value rows, and keep every fact Mendwell returns: store and address, quantity, the plan’s answer, plan request, prepayment, charge, collector, every due time, cancellation, counter refusals and pharmacist notes",
-      "reading-search-everywhere: the search field does on Household and Account what it does on Home: a search shows the same matching fills and prescriptions (or “No fills” and “No prescriptions”) in place of the page, and clearing it brings the page back",
+      "reading-search-everywhere: the search field does on Household and Account what it does on Home: a search shows the same matching fills and prescriptions (or “No fills” and “No prescriptions”) in place of the page, and clearing it brings the page back; opened from Home’s results, both show their own page",
       "reading-search-prescriber: a search for a prescriber or a medicine’s form finds every fill of those prescriptions that the account sees in full, on Home and on Fills, as the README says, and no fill seen only for pickup",
       "reading-no-store-choice: without stores.list, Home’s “Choose a prescription to refill”, the prescriptions’ “Request a fill” and a fill’s “Change store” are shown disabled with the reason “Store details are not allowed by the current policy, so a store can’t be chosen here.” and open no form; with stores.list they open forms with stores to choose",
-      "reading-stores-page: Stores has its own page and one page per store, reached from the menu (on a phone from Home, Account and Fills) and from every store card; the list shows exactly stores.list’s stores with address, open now, today’s hours and the week’s hours (on a wide page the week of the highlighted store, beside the list), a store’s page shows each day’s hours as the data gives them, the actions open the request or store form with that store chosen and send nothing, open fills of others show only while access lasts, and without stores.list both pages say so",
+      "reading-stores-page: Stores has its own page and one page per store, reached from the menu (on a phone from Home, Account and Fills) and from every store card; the list shows exactly stores.list’s first five stores with street, town, phone number, open now and today’s hours, and on a wide page the week’s hours of the highlighted store beside the list, a store’s page shows each day’s hours as the data gives them, the actions open the request or store form with that store chosen and send nothing, open fills of others show only while access lasts, and without stores.list both pages say so",
       "reading-refill-needs-fills: Prescriptions, a prescription’s page, the prescriptions that can be requested and a store’s page follow Home’s rule: they offer “Request a fill” only for prescriptions with fills left and no fill in progress, and without fills.list they offer none and say “Fills are not allowed by the current policy, so the page can’t tell which prescriptions can be refilled.”",
       "reading-store-choice-seeds: with stores.list allowed, Home’s “Choose a prescription to refill”, the prescriptions’ “Request a fill” and a fill’s “Change store” are shown disabled with a reason (“Mendwell lists no store, so a store can’t be chosen here.”, “Mendwell lists no other store, so this fill can’t be moved.”) and open no form when the store choices are empty (a seed without stores, a seed with only the fill’s store); with one store, a request still offers it",
       "reading-search-address: on Home, Prescriptions, the prescriptions to refill, Fills, Plan requests, Household and Account a search replaces the address with the page and ?q=, so a reload, a direct visit, Back and Forward show the same results, and clearing it brings the page back without a new history entry",
-      "reading-stores-search: on Stores the search field looks for stores: a store’s name, street, town or ZIP code keeps exactly the stores of stores.list that match, no match says “No stores found”, and the search is in the address (?q=, replacing the entry), so a reload, a direct visit, Back and Forward show the same stores; a store outside the results says so; clearing it lists every store again",
-      "reading-move-stock: a fill waiting for stock is offered only stores that have its medicine in stock, on a store’s page (“Move here”) and in its store form, and the offered move succeeds; with no such store, “Change store” is disabled with the reason “No other store has this medicine in stock now, so this fill can’t be moved.”",
+      "reading-stores-search: on Stores the search field looks for stores: a store’s name, street, town or ZIP code, or several of them, keeps exactly the stores of stores.list that match, no match says “No stores found”, and the search is in the address (?q=, replacing the entry), so a reload, a direct visit, Back and Forward show the same stores; a store outside the results says so; clearing it lists the stores from the first again",
+      "reading-search-section: a search belongs to the section it was typed in: from Stores and from a store’s page found by its ZIP code every way to another section (“Request a fill here” and “Move here” with their form and that store, the open fills, the “Get started” cards, the menu, and on a wide page the breadcrumb and the footer) opens the same page as its plain address, with an empty search field; so does every way out of a medicine search on Home, Fills, Prescriptions, Plan requests, Household and Account, to Stores too; and Back brings the earlier page back with its search and results",
+      "reading-move-stock: a fill waiting for stock is offered only stores that have its medicine in stock, on a store’s page (“Move here”) and in its store form, and the offered move succeeds; with no such store, “Change store” is disabled with the reason “No other store has this medicine in stock now, so this fill can’t be moved.”; wherever a page says whether a store has a medicine (the fill’s own page, both forms, “Move here”), one line says that stock is test data",
       "reading-one-refill-shortcut: with one prescription to refill, Home’s “Choose a prescription to refill” opens it, and its “All prescriptions” shows every prescription with the person menu back on “Everyone” and no person in the address, even when a person was chosen on Prescriptions before",
       "reading-pickup-label-without-rx: without rx.list no page names a fill by its internal medicine reference (a medicine and a number with no unit); Home, Fills, Plan requests and a fill’s page call it “Prescription pickup”",
       "reading-top-bar: from 1280 to 761 px the first row holds the name, the store chip, the search filling the rest of the row and the account block, and the whole menu runs on one row under it, without breaking a menu item, when Fills counts two kinds of fills and when it counts every kind",
-      "frame-today: at 1280 px every hours list (the store cards on Home, Fills and a fill’s page, the locator and each store’s page) marks exactly one row “Today” with that day’s hours, the App’s day from stores.list, and the locator prints “Pharmacy hours today: …” from it; moving the App’s clock from Wednesday to Sunday moves the mark, while the browser’s own clock in Tokyo is on Thursday and then Monday",
+      "frame-today: at 1280 px every hours list (the store cards on Home, Fills and a fill’s page, the locator’s preview and a store’s page) marks exactly one row “Today” with that day’s hours, the App’s day from stores.list, and each locator result prints “Pharmacy hours today: …” from it; moving the App’s clock from Wednesday to Sunday moves the mark, while the browser’s own clock in Tokyo is on Thursday and then Monday",
       "frame-rows: at 1280 px the first row holds the logo, the store chip, a search filling the rest and the person menu, the section links are the second row, a breadcrumb sits under them on every page but Home, the footer ends every page, and the phone’s back link and floating bar are gone, on Home, Fills, Prescriptions, Stores, a fill and a store",
-      "frame-breadcrumb: at 1280 px every page but Home has a breadcrumb (Home › section on a list, Home › section › record on a fill, prescription, store, plan request and person, and on the refill list and a missing record), every step but the last a real link to the App’s own page, the last marked as the current page, and its steps open that list and Home",
-      "frame-footer: at 1280 px Home, Fills, Stores, a fill and a store end with a footer in three columns whose links all open the App’s own pages (each store’s page included, no outside or dead link) and the plain line “© <year> Mendwell Pharmacy” with the App’s year",
-      "frame-locator: at 1280 px the results are one column about a third of the width, one under another, each with its number 1, 2, 3, name, address, today’s hours from the App’s day and its service chips; beside them the first store’s preview (storefront drawing with “Illustration only”, the week with today marked, “Store details”) until another result is chosen, which sends nothing; no map, distance or phone",
-      "frame-store-page: at 1280 px each store’s page opens with a storefront drawing beside the address, outlined like the medicine drawings and labelled “Illustration only”, then the hours with the App’s day marked",
+      "frame-breadcrumb: at 1280 px every page but Home has a breadcrumb (Home › section on a list, Home › section › record on a fill, prescription, store, plan request and person, and on the refill list, the renewal list, the photo credits and a missing record), every step but the last a real link to the App’s own page, the last marked as the current page, and its steps open that list and Home",
+      "frame-footer: at 1280 px Home, Fills, Stores, a fill and a store end with a footer in three columns whose links all open the App’s own pages (the pages of the three stores with the most of the household’s fills included, no outside or dead link) and the plain line “© <year> Mendwell Pharmacy” with the App’s year",
+      "frame-locator: at 1280 px the results are one column about a third of the width, one under another, each with its number 1, 2, 3, street, town, phone number, today’s hours from the App’s day, two of its services and the number of the others; beside them the first store’s preview (its credited photograph or the storefront drawing with “Illustration only”, the week with today marked, “Store details”) until another result is chosen, which sends nothing; no map, distance or directions",
+      "frame-store-page: at 1280 px a store’s page opens with its picture and the store card with the address laid over it (the store’s credited photograph or, without one, the storefront drawing, outlined like the medicine drawings and labelled “Illustration only”), then the hours with the App’s day marked; the credit of a view of the store’s area names the place, with its distance where that is known, and no credit is higher than the first store’s",
       "frame-one-disclaimer: at 1280 px Home, Fills, Prescriptions and search results carry the label disclaimer once, after the list and citing every label drawn there, a prescription’s and a fill’s own page once, and “Illustration only” stays under every drawing",
-      "frame-renewal-card: at 1280 px Home’s groups carry an “Available for renewal” card for exactly the prescriptions whose card offers “Ask for a renewal”, each with its drawing or, for a medicine the labels do not draw, its icon, its name and one action that opens the renewal form with the focus in it and sends nothing; once the renewal is asked for, no card is left",
+      "frame-renewal-card: at 1280 px Home’s groups carry an “Available for renewal” card for exactly the prescriptions whose card offers “Ask for a renewal”, each with its drawing or, for a medicine the labels do not draw, a drawn package, its name and one action that opens the renewal form with the focus in it and sends nothing; once the renewal is asked for, no card is left",
       "frame-tile-drawings: at 1280 px Home’s “Needs attention” and “In progress” tiles carry their medicine’s drawing in place of the icon, and keep the icon for a medicine the labels do not draw",
       "frame-sentences: at 1280 px a fill’s “Ready to collect / You may collect it / To pay” box and a prescription’s “Prescription” box are sentences, not label: value lines, and keep every fact: where and since when it is ready, a hold, the pickup view’s caveat, who may collect it and until when, the amount, a prepayment, nothing due or the original price; the prescriber, written date, quantity, fills left, validity and replacement",
       "frame-refresh-status: at 1280 px Refresh is one round 44 px icon button named and titled “Refresh”, at the right end of the breadcrumb row, or of the section-links row on Home, which has no breadcrumb, away from the search; the status is hidden when it would say “All changes saved” and shows while a change is sent and after a failed Refresh",
@@ -2146,25 +2205,42 @@
       "frame-phone-only: at 1280 px Home’s “Hours” link and chips and the Fills page’s “Plan requests” and “Stores” pills are gone, and the top bar carries Plan requests and Stores",
       "frame-refill-label: at 1280 px Home’s large button says “Choose a prescription to refill” and no page says “Request a refill”, while “Request a fill” and “Request fill” stay",
       "frame-store-details-link: at 1280 px “Store details” on every store card (Home, Fills, a fill’s page, the locator’s results and preview) is an underlined text link to the store’s own page, not a filled button, and opens it, with Back returning to the list",
-      "frame-pharmacy-hours: at 1280 px every hours list (the store cards on Home, Fills and a fill’s page, the locator’s preview and each store’s page) is headed “Pharmacy hours” and carries the line “Pharmacy closes for lunch from 1:30 PM to 2:00 PM” from stores.list’s two spans a day, as does each locator result; no page still says “Opening hours”",
-      "frame-lunch-closed: at 1280 px on Wednesday at 1:29 PM every store reads “Open now”; at 1:45 PM, inside the lunch closure, stores.list says closed and Home’s store card, the store chip, each locator result, the preview and each store’s page read “Closed now” beside the lunch line; at 2:00 PM they read “Open now” again",
-      "frame-services: at 1280 px each locator result shows a chip with a check mark for every service stores.list gives that store, in its order, and each store’s page shows them as tiles under “In-store services”; nothing else is listed",
+      "frame-pharmacy-hours: at 1280 px every hours list (the store cards on Home, Fills and a fill’s page, the locator’s preview and a store’s page) is headed “Pharmacy hours” and carries the line “Pharmacy closes for lunch from 1:30 PM to 2:00 PM” from stores.list’s two spans a day, as does each locator result; no page still says “Opening hours”",
+      "frame-lunch-closed: at 1280 px on Wednesday at 1:29 PM every store reads “Open now”; at 1:45 PM, inside the lunch closure, stores.list says closed and Home’s store card, the store chip, each locator result, the preview and a store’s page read “Closed now” beside the lunch line; at 2:00 PM they read “Open now” again",
+      "frame-services: at 1280 px each locator result shows the first two services stores.list gives that store, each with a check mark, and “+N more” for the others, and a store’s page shows them all, in its order, as one compact checklist under “In-store services” in the store card; nothing else is listed",
       "frame-home-refresh: at 1280 px on Home, which has no breadcrumb, Refresh sits at the right end of the section-links row and the page starts right under that row with no empty band; on Fills it stays in the breadcrumb row",
+      "stores-row: at 1280 px each locator result is the original’s short row: its number, street, town, phone number (none for a store without one), open or closed now, only today’s pharmacy hours with the lunch line, two of its services, in-store pickup and immunizations first as the original shows them, and “+N more” for the others (none for a store with two or fewer), “Store details”, no picture and not the week",
+      "stores-more: at 1280 px the locator starts with five results and a count of all stores, “Show next 5 locations” adds the next five (the last time the true number that is left) with the focus on the first of them, then it is gone; the number shown is in the address without a new history entry, so a reload, a direct visit and Back give the same results, and a new search starts with five again",
+      "stores-filters: at 1280 px “Filters” opens a panel with “Open now” and every service, each with the number of stores it would leave; the ticks, alone, together and with the search text, keep exactly the stores that stores.list gives for the same query and services (and are open now); they are in the address without a new history entry, so a reload, a direct visit, Back and Forward give the same results; “Clear filters” takes them off and nothing is sent",
+      "stores-hours: at 1280 px a store open around the clock except for its lunch closure says “Open 24 hours” with the lunch line, a store without the closure on Sunday says so, and a day with no hours says “Closed”",
+      "stores-many: at 1280 px with 57 stores the page reads all of them from stores.list, fifty at a time, for the list and for a medicine’s stock: the last store is counted, found by its street and offered for a fill that waits for stock",
+      "stores-photo: at 1280 px a store’s page opens with that store’s own photograph across the page, with the store’s card laid over its lower part, the part with the sign above the card and a visible credit clear of it (author, licence and source, both linked), which stays on screen and is not asked for again on Refresh, and the locator’s preview shows the same photograph with its credit; a store without a photograph, one whose photograph names another store, one whose photograph does not load and one whose view of the area names no place show the storefront drawing with “Illustration only”",
+      "stores-credits: at 1280 px one page, reached from the locator and the footer, lists every photograph with its store, title, author, licence, source and changes, gives the sentence of its record that says what it shows and how it belongs to the store, and says that Mendwell is invented, that its stores’ facts are the published ones of a real chain’s stores and that the changed CC BY-SA photographs are offered under the same licence; it has its own address, also after a reload and with Back; without photographs nothing leads there",
+      "stores-card: at 1280 px a store’s card has, in this order, its store number, its address as the heading, open or closed now, its phone number, today’s pharmacy hours with the lunch line, the services as one compact checklist in the App’s order and then the App’s own actions; “Get started” with three drawn cards for refills, prescriptions and pickup people is beside it, each opening its page, and the week’s hours follow below",
+      "names-medicines: at 1280 px every page names a medicine the way the store listing does (“Atorvastatin 40mg”, “Amoxicillin 250mg/5mL”): lists, cards, headings, breadcrumb, forms, spoken labels and receipts; the label’s full generic name with its salt stands once on the prescription’s own page, as the label’s wording, and nowhere else",
+      "names-search: at 1280 px the search finds a medicine by the name the page shows and by the label’s wording, with or without the space before the unit",
+      "names-cash: at 1280 px wherever a cash price is shown, the page says that it is an estimate: the preview, the fill’s page and the prescription’s page in one sentence that names what it is made of, its rows on Home and Fills in one short line; no fill at the plan’s price carries either",
+      "names-renewal: at 1280 px “Available for renewal” has one card for each person and medicine, with the medicine’s drawing or a drawn package, its name, the person and, for several prescriptions, their number; in the dataset run of 10 October the five identical amoxicillin cards are one, and its action opens exactly those five prescriptions at an address of their own, each with “Ask for a renewal”, and sends nothing",
       "No JavaScript errors and no console or CSP errors in the reading run beyond the induced failures"
     ]
   },
   "recheck": {
-    "checked_on": "2026-12-10",
-    "scope": "The business GUI (Mendwell's own pages on the shared Web Host), its browser acceptance at both widths and the delivery evidence were checked again after these changes: page fixes (a scheduled resubmission, search by a card's title, by a prescriber and by a form, the search on Household and Account, Home's household-wide buttons, one wording for the ready state, refill and store-change actions disabled with their reason without stores.list), no internal references or tokens on the pages, grouped fill details, varied prescription written dates and store addresses with town, state and ZIP in the fixture and the delivery dataset (record counts and dated-entry counts unchanged), the outer GUI declarations aligned with the implemented pages, and the layout measurement of the stores pair.; then, after a third review: a Stores page (#/stores) and a page for each store (#/stores/<store>) reached from the menu, Home, Fills, Account and every store card, with requests and moves that open their forms with the store chosen; Prescriptions offering a fill only where Home would (none without fills.list); refill and store-change actions disabled with their reason when there is no store to choose; the search on Household, Account, Stores and a store's page kept in the address; the layout pair stores measured again on the Stores page. The base is now main at 4d815e7 (a53babc plus docs/gui-standard.md and one line in docs/app-contribution.md), whose Web Host serves an App's own stylesheet; runtime tree 7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9 with the App count edit in runtime/tests/clock.test.cjs. Then, after a fourth review: the search on Stores finds stores by name, street, town or ZIP code (with “No stores found”), and the search is part of the address on every page; “Move here” and the store form offer a fill waiting for stock only stores that have its medicine in stock; Home’s one-prescription “Request a refill” clears the person filter; without rx.list a fill is “Prescription pickup”; the top bar keeps the name, the menu and the account block on one row from 1280 down to 1021 px, and the name and the account block on its first row from 1020 down to 761 px; the comparison tables count the refill request form row as workflow evidence only; each workflow’s index row gives its layout pair and result; the signed-in N/A reason follows archived help page 10; and a console snippet for measuring the live page by hand. Then, on 2026-12-05, for the final package: the reference product’s public pages taken again by hand on 2026-12-04 at Mendwell’s widths (1280 and 390 px), with the signed-out “Sign in or create an account” form, and the layout pair stores measured on the live store locator page by hand with the facts snippet; then, after the 8 December review: the three stores rebuilt on public store pages of the reference product (pharmacy hours with a lunch closure as two spans a day, and in-store services, brand names replaced; names, addresses and stock stay synthetic) and, for the months before, on their Internet Archive snapshots of 2025 and 2026, with the real share by record kind and month in the coverage report; a services field on each store in the seed schema, the fixture, the delivery dataset and stores.list; service chips on the store locator and service tiles on each store page; every hours list headed Pharmacy hours with the lunch closure; Refresh at the end of the section-links row on Home at 1280 px; the comparison rows rewritten to the pages as they are; the fixture history and the delivery dataset regenerated with the new hours (fixture record counts unchanged; dataset 1,256 dated entries, seed 20250107). Then the drug label facts were checked against every earlier DailyMed version of the twelve labels in force in the window (their version histories and 27 archived versions retrieved on 2026-12-09, one request each): the real share counts label facts in 280 of 288 drug-months (sertraline 2025-01 to 2025-08 differ); the store snapshot of st-2 of 2025-12-29, which the archive serves gzip-compressed, was read and is counted like the others (the store totals stay 59 and 31 of 72), and the evidence was captured again for the changed declarations. On December 9 the App’s authority rules were changed under `src/`: who counts as a minor, and so who may act as a guardian, is now decided from the patient’s date of birth at the instant of each decision instead of the seed’s `is_minor` flag. No record of the delivery dataset, the fixture or any captured page changes, because the household’s only minor turns 18 in 2039. Then, on December 10, six statements and figures that disagreed with the package’s own data were corrected, each measured first: the npm test figure of this report (312 → the measured count); the comparison-row counts here and in the Markdown report (18 compared / 6 with a public page / 160 not compared → 19 / 7 / 159, counted from the 178 generated rows of evidence/README.md); README.md’s “three restocks” (dataset/replay.json holds four store.restocked steps); dataset/as-of.cjs’s “the catalog as it stood at that instant” (store stock is the only catalog field the replay moves, while hours, services and label facts are one undated set carried by every selection); the evidence index’s note that the Plan requests capture shows the empty state, although both widths show one decided request; and the real share, which now gives the months observed apart from the months inferred by continuity in dataset/COVERAGE.md, COVERAGE.json and this report (297 of 1688 observed, 73 inferred, 370 counting both). One measurement was added: what the Internet Archive holds for the three store pages over the window (its index queried on 2026-12-10), stated in the coverage report beside the months it marks as not observed. Two checks were added to tests/t32-dataset.test.cjs and three changed, each failing first on the December 9 tree (28 of 33 dataset tests pass there) and each broken once on purpose; npm test is therefore 321. The Plan requests capture check also reads the page's group headings now, so the capture's sentence and the picture cannot drift apart, and evidence/dataset-pages/ was captured again on December 10 for it, with the 16 PNGs byte-identical. Nothing under src/, gui/, fixtures/ or contribution/ changed, the App load digest is unchanged and all 419 evidence PNGs are byte-identical.",
+    "checked_on": "2026-12-25",
+    "scope": "The whole package after the 17 December review: 40 stores with the published numbers, addresses, phone numbers, hours and services of real stores, notices that name person, medicine and store in words, cash prices from public price data, a credited photograph for each store, the store page and the locator with filters and paging, stores.list with query, services, limit, offset and total, one renewal card for each person and medicine, plain medicine names, the data report in the standard format, and every page captured again. runtime/, examples/, scripts/ and the root files are unchanged.",
     "node": "25.8.1",
     "npm_test": {
-      "total": 321,
-      "passed": 321
+      "total": 345,
+      "passed": 345,
+      "business_tests": 298,
+      "fixture_check_tests": 3,
+      "dataset_tests": 35,
+      "data_report_tests": 9,
+      "store_tests_within_business": 11
     },
     "public_verifier": {
       "passed": true,
       "checks": 59,
-      "package_sha256": "d36ef2c6e134c713c1c9c54f468afd721bcae305fc6ec78d72934c51a4c456f8",
+      "package_sha256": "88e698a9ed748d2eefa52c83c2bbc526d4f7aafc306ada577eac19268114fbf7",
       "stages": [
         {
           "name": "business",
@@ -2197,7 +2273,7 @@
         "unexpected_console_errors": 0,
         "viewport": "1280x900",
         "command": "node apps/mendwell-pharmacy/tests/web.browser.cjs",
-        "reading": 38
+        "reading": 51
       },
       "390": {
         "workflows": 131,
@@ -2211,15 +2287,16 @@
         "unexpected_console_errors": 0,
         "viewport": "390x844",
         "command": "node apps/mendwell-pharmacy/tests/web.browser.cjs --width 390",
-        "reading": 38
+        "reading": 51
       },
       "browser": "chromium 141.0.7390.37",
-      "browser_timezone": "Asia/Tokyo"
+      "browser_timezone": "Asia/Tokyo",
+      "run": "group by group on the final pages, data and tests on 2026-12-25 (UTC), each group with a session of its own; the union of the groups is the suite"
     },
-    "label_check": "run again on 2026-12-10 against the twelve label pages read on December 1: “Everything matches.”, exit code 0",
+    "label_check": "run again on 2026-12-25 against the twelve label pages read on December 1: “Everything matches.”, exit code 0",
     "evidence": {
-      "captured_on": "2026-12-09",
-      "app_load_digest": "b991727a1260d826d9cf04f8052a72b7dfd0ea7afbe22f6708c52c34ab021c7e",
+      "captured_on": "2026-12-25",
+      "app_load_digest": "880718d271def9da8d9e58c4d1026bd1392b0b04b2d5635109d8e73db542032b",
       "gui_1280": {
         "sequences": 9,
         "steps": 111,
@@ -2231,9 +2308,9 @@
         "checks": 161
       },
       "states": {
-        "states": 75,
-        "pictures": 150,
-        "checks": 76
+        "states": 79,
+        "pictures": 158,
+        "checks": 80
       },
       "mail": {
         "gui_steps": 7,
@@ -2242,13 +2319,13 @@
         "integration_checks": 113
       },
       "dataset_pages": {
-        "pages": 8,
-        "pictures": 16,
-        "checks": 9,
-        "captured_on": "2026-12-10"
+        "pages": 10,
+        "pictures": 20,
+        "checks": 11,
+        "captured_on": "2026-12-25"
       }
     },
-    "not_rerun": "Node 18.20.8 and 22.23.5 (not installed on this machine on 2026-12-10) and the shared browser job were last run on 2026-11-28.",
+    "not_rerun": "Node 18.20.8 and 22.23.5 (not installed on this machine) and the shared browser job were last run on 2026-11-28.",
     "root_suite": {
       "stages": 22,
       "passed": 22,
@@ -2259,22 +2336,23 @@
       "passed": 5,
       "command": "npm run test:web"
     },
-    "checks": "npm test 321/321; dev/check-fixture.cjs; dev/generate-history.cjs --check; dataset/generate.cjs --check; dataset/coverage.cjs --check --runtime ../../runtime; npm run example; evidence/tools/reference.test.cjs 5/5; evidence/tools/facts-snippet.cjs --check; evidence/tools/index.cjs",
+    "checks": "dev/check-fixture.cjs; dev/generate-history.cjs --check; dataset/generate.cjs --check; dataset/coverage.cjs --check --runtime ../../runtime; npm run example; evidence/tools/reference.test.cjs 5/5; evidence/tools/facts-snippet.cjs --check; evidence/tools/real-data.cjs --check; check_real_data.py (env-real-data); evidence/labels/check-labels.py",
     "independent_base_validator": {
       "passed": true,
-      "command": "node <copy of main at a53babc>/runtime/ci/verify-submissions.cjs <working tree> <out> (no base SHA, so every App is selected)",
+      "command": "node <unchanged copy of the runtime/ of main at a5d737b>/ci/verify-submissions.cjs <working tree> <out> (no base SHA, so every App is selected)",
       "apps": 9,
       "all_passed": true,
       "mendwell_checks": 59,
-      "mendwell_package_sha256": "d36ef2c6e134c713c1c9c54f468afd721bcae305fc6ec78d72934c51a4c456f8",
-      "note": "Run locally on Node 25.8.1 from a separate copy of main at a53babc, whose runtime is that of 4d815e7; the PR's base-runtime-compatibility job runs the same script from the PR's own base on Node 22."
+      "mendwell_package_sha256": "88e698a9ed748d2eefa52c83c2bbc526d4f7aafc306ada577eac19268114fbf7",
+      "note": "Run locally on Node 25.8.1 from a separate copy of the runtime/ of main at a5d737b (tree 0236311b4a674095917b518bc0514e25369efcb0741a87d02a8ed071169550ef, without this PR's App count edit); the PR's base-runtime-compatibility job runs the same script from the PR's own base on Node 22."
     },
     "step_descriptions": "The 13 outdated action and expected strings of tests/web.browser.cjs were brought up to date with the pages (no title, check, selector or order changed); one step title (03.5) still says 'the eligible date'.",
     "layout_measurement": {
       "status": "incomplete",
-      "pairs": 8,
+      "pairs": 9,
       "not_applicable": 7,
       "measured": [
+        "store",
         "stores"
       ],
       "stores": "unscored: the reference shows no content column, card grid or list (the live store locator page, measured by hand; the facts script does not enter shadow roots, which hold most of the page’s text in a saved copy of it); the Mendwell side is the Stores page (#/stores)",
@@ -2283,23 +2361,26 @@
       "blocked_requests": 0,
       "commands": [
         "cp <facts-stores.json downloaded by apps/mendwell-pharmacy/evidence/tools/facts-snippet.js on the live store locator page> apps/mendwell-pharmacy/evidence/layout/reference.json",
-        "node apps/mendwell-pharmacy/evidence/tools/layout.cjs candidate --out apps/mendwell-pharmacy/evidence/layout/candidate.json --shots apps/mendwell-pharmacy/evidence/layout/shots-app",
+        "node apps/mendwell-pharmacy/evidence/tools/layout.cjs reference --pair store=https://www.cvs.com/store-locator/new-york-ny-pharmacies/1619-broadway-new-york-ny-10019/storeid=11059 --har <the recorded session .har> --at 2026-12-09T03:33:40Z --close Close --out apps/mendwell-pharmacy/evidence/layout/reference.json --shots apps/mendwell-pharmacy/evidence/layout/shots-reference",
+        "node apps/mendwell-pharmacy/evidence/tools/layout.cjs candidate --pair stores=#/stores --pair store=#/stores/st-3 --out apps/mendwell-pharmacy/evidence/layout/candidate.json --shots apps/mendwell-pharmacy/evidence/layout/shots-app",
         "python3 -I -B skills/env/skills/gui-layout-compare/scripts/layout_compare.py apps/mendwell-pharmacy/evidence/layout/reference.json apps/mendwell-pharmacy/evidence/layout/candidate.json --title \"Mendwell and the reference product, 1280 x 900\" --report apps/mendwell-pharmacy/evidence/layout/report"
       ],
       "files": "apps/mendwell-pharmacy/evidence/layout/",
-      "live": "measured on 2026-12-04 (New York time; measured_in.at 2026-12-05T03:59:37.988Z): the contributor ran apps/mendwell-pharmacy/evidence/tools/facts-snippet.js by hand on the live store locator page, signed out, in a private Chrome window at 1280 x 900 (device pixel ratio 2), locale en-US, time zone America/New_York; reference.json is the downloaded facts-stores.json, unchanged (SHA-256 d4525bb13ce16dd1af25afe2a942747719137d6a8041f19286d57175a278ff82); not a bot check or queue page",
+      "live": "measured on 2026-12-04 (New York time; measured_in.at 2026-12-05T03:59:37.988Z): the contributor ran apps/mendwell-pharmacy/evidence/tools/facts-snippet.js by hand on the live store locator page, signed out, in a private Chrome window at 1280 x 900 (device pixel ratio 2), locale en-US, time zone America/New_York; the entry stores of reference.json is the downloaded facts-stores.json, unchanged (SHA-256 d4525bb13ce16dd1af25afe2a942747719137d6a8041f19286d57175a278ff82); not a bot check or queue page",
       "snippet_local_check": "node apps/mendwell-pharmacy/evidence/tools/facts-snippet.cjs --try: identical facts to layout.cjs on #/stores at 1280 x 900",
-      "candidate_measured_on": "2026-12-09",
-      "store_page": "the snippet was also run on the live 1619 Broadway store page, but it found no heading and no pictures on a page that visibly has both, so that page is compared only through the screenshots; no store pair is measured"
+      "candidate_measured_on": "2026-12-25",
+      "store_page": "run by hand on the live page of the same store on 2026-12-04, the facts script found no heading and no pictures, because all that the page shows is inside shadow roots, which FACTS does not enter; the recorded session, measured with its shadow roots read too, is now the reference of the pair store",
+      "store": "score 0.56, from 12 of 13 facts (the last one is on neither page): Mendwell's page of the store at 1619 BROADWAY (#/stores/st-3) against the reference product's page of the same store, a signed-out session that the contributor recorded by hand in their own browser on 2026-12-08 (New York time) as a HAR file (SHA-256 def9cf3197432bd95ae8046aacf9fd6648bb49a280bcde7145edd2a926c18c12, kept outside the repository), replayed without a network; both sides are measured over the document and its open shadow roots (evidence/tools/composed.cjs), with the skill's FACTS and scoring unchanged"
     },
     "isolated_copy": {
       "passed": true,
-      "checked_on": "2026-12-10",
+      "checked_on": "2026-12-25",
       "node": "25.8.1",
       "contents": "apps/mendwell-pharmacy, runtime/, examples/apps/mail, package.json",
-      "package_sha256": "d36ef2c6e134c713c1c9c54f468afd721bcae305fc6ec78d72934c51a4c456f8",
+      "package_sha256": "88e698a9ed748d2eefa52c83c2bbc526d4f7aafc306ada577eac19268114fbf7",
       "same_as_working_copy": true,
       "ran": "verifier 59 checks, npm test 321/321, dev/check-fixture.cjs, dev/generate-history.cjs --check, dataset/generate.cjs --check, dataset/coverage.cjs --check --runtime ../../runtime, npm run example, MCP 85, Mail 113"
     }
-  }
+  },
+  "runs_note": "The runs of 2026-11-28 on three Node versions, on the package of that day, before the later changes to pages and data. The checks of the current package are under recheck."
 }

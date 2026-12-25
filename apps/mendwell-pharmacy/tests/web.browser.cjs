@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { runWebAcceptance } = require('./web/harness.cjs');
+const { runWebAcceptance, hostReply } = require('./web/harness.cjs');
 const { pages } = require('./web/pages.cjs');
 const { privacy } = require('./web/privacy.cjs');
 const { pickup } = require('./web/pickup.cjs');
@@ -272,7 +272,7 @@ function workflows(t) {
         await $('[data-field=renewal-note]').fill('Last refill used; please renew.');
         await page.evaluate(() => { window.staleSeen = 0; window.statusSeen = []; new MutationObserver(() => { if (document.querySelector('[data-stale]')) window.staleSeen++; window.statusSeen.push(document.getElementById('status').textContent); }).observe(document.querySelector('#app'), { childList: true, subtree: true, characterData: true }); });
         await click('[data-action=send-renewal]');
-        await flash('to renew levothyroxine sodium. The reply will arrive later.');
+        await flash('to renew Levothyroxine. The reply will arrive later.');
         const rn = (await data()).renewals.find(r => r.renewal_id === 'rn-3');
         check('A renewal request is created with its note', rn && rn.state === 'pending' && rn.note === 'Last refill used; please renew.');
         const seen = await page.evaluate(() => ({ stale: window.staleSeen, status: [...new Set(window.statusSeen)] }));
@@ -306,7 +306,7 @@ function workflows(t) {
         const r = (await t.agent('rx.get', { rx_id: 'rx-10' })).prescription;
         return 'snapshot rx-10: ' + stored.fills_remaining + ' of ' + stored.fills_authorized + ' left, rx-5 superseded by ' + old.superseded_by + '; rx.get rx-10: ' + r.state + ', expires ' + r.expires_at;
       } },
-    { title: 'A request whose reply is lost', action: 'Request a fill → Maple Avenue, 90 → Request fill; the reply is dropped after the commit', expected: '“Waiting for Mendwell” with Retry and no success message; the App already holds the fill', focus: '[aria-label="Waiting for Mendwell"]',
+    { title: 'A request whose reply is lost', action: 'Request a fill → 500 W. 42ND ST., 90 → Request fill; the reply is dropped after the commit', expected: '“Waiting for Mendwell” with Retry and no success message; the App already holds the fill', focus: '[aria-label="Waiting for Mendwell"]',
       run: async () => {
         await click('[data-action=open-request]');
         await $('[data-field=request-store]').selectOption('st-1');
@@ -323,7 +323,7 @@ function workflows(t) {
         check('A request whose reply is dropped after the commit offers Retry, not success', lost.forwarded?.status === 'committed' && made.length === 1 && await $('[data-flash]').count() === 0 && await $('[data-action=retry-unknown]').count() === 1);
         return 'dropped reply was ' + lost.forwarded.status + ' (' + lost.forwarded.fill.fill_id + '); fills on rx-10 in the snapshot: ' + made.length;
       } },
-    { title: 'A new change waits while that request is unanswered', action: 'The levothyroxine form closes (the App now shows a fill under review); Prescriptions → lisinopril → Request a fill → Maple Avenue → Request fill', expected: 'Refused on the page (unanswered); nothing sent', focus: '[role=alert][data-code=unanswered]',
+    { title: 'A new change waits while that request is unanswered', action: 'The levothyroxine form closes (the App now shows a fill under review); Prescriptions → lisinopril → Request a fill → 500 W. 42ND ST. → Request fill', expected: 'Refused on the page (unanswered); nothing sent', focus: '[role=alert][data-code=unanswered]',
       run: async () => {
         const closed = await $('[data-form=request]').count() === 0;
         await openRx('rx-6');
@@ -349,7 +349,7 @@ function workflows(t) {
         t.lev = made[0].fill_id;
         return 'retry answer: ' + body.status + ', duplicate ' + body.duplicate + '; ' + brief(made[0]) + ', review due ' + made[0].review_due_at;
       } },
-    { title: 'A request lost before it reached Mendwell is not applied', action: 'Prescriptions → lisinopril → Request a fill → Maple Avenue, the request dropped before it is sent; Infra moves the clock one minute; Retry', expected: '“Waiting for Mendwell” with Retry; the retry is refused as stale_version and the page says the request was not applied; nothing created', focus: '[role=alert][data-code=not_applied]',
+    { title: 'A request lost before it reached Mendwell is not applied', action: 'Prescriptions → lisinopril → Request a fill → 500 W. 42ND ST., the request dropped before it is sent; Infra moves the clock one minute; Retry', expected: '“Waiting for Mendwell” with Retry; the retry is refused as stale_version and the page says the request was not applied; nothing created', focus: '[role=alert][data-code=not_applied]',
       run: async () => {
         await openRx('rx-6');
         if (await $('[data-form=request]').count() === 0) await click('[data-action=open-request]');
@@ -380,7 +380,7 @@ function workflows(t) {
         check('A form opened before a change made outside the page shows the current quantity after Refresh, says so, and sends nothing', opened === '90' && other.status === 'committed' && await $('[data-field=new-quantity]').inputValue() === '30' && (await fill(t.lev)).quantity === 30 && after === before + 1);
         return 'snapshot ' + t.lev + ' quantity ' + (await fill(t.lev)).quantity + '; committed change_quantity calls: ' + before + ' before, ' + after + ' after (only the change made outside the page)';
       } },
-    { title: 'An edited form asks for review after a change made elsewhere', action: 'Close the form; Change store → Harbor Street (not sent); a change made outside the page moves the fill to Station Road; Refresh', expected: 'The form keeps Harbor Street, says the fill changed, and offers “Save anyway” instead of saving silently; nothing written by the page', focus: '[data-form=store]',
+    { title: 'An edited form asks for review after a change made elsewhere', action: 'Close the form; Change store → 500 7TH AVE (not sent); a change made outside the page moves the fill to 1619 BROADWAY; Refresh', expected: 'The form keeps 500 7TH AVE, says the fill changed, and offers “Save anyway” instead of saving silently; nothing written by the page', focus: '[data-form=store]',
       run: async () => {
         await $('[data-form=quantity]').getByRole('button', { name: 'Close', exact: true }).click();
         await click('[data-action=open-store]');
@@ -393,21 +393,21 @@ function workflows(t) {
         check('An edited form is kept after a change made outside the page, marked as changed and saved only through “Save anyway”', other.status === 'committed' && await $('[data-field=new-store]').inputValue() === 'st-2' && (await $('[data-action=save-store]').innerText()).trim() === 'Save anyway' && (await fill(t.lev)).store_id === 'st-3' && after === before + 1);
         return 'snapshot ' + t.lev + ' at ' + (await fill(t.lev)).store_id + '; committed change_store calls: ' + before + ' before, ' + after + ' after (only the change made outside the page)';
       } },
-    { title: 'Move the fill to another store, then reload', action: 'Close the form; Change store → Maple Avenue → Move fill; reload the page; Fills → the levothyroxine fill', expected: 'Mendwell records the fill at Maple Avenue; after the reload the page shows the same fill at Maple Avenue', focus: 'article[data-fill]',
+    { title: 'Move the fill to another store, then reload', action: 'Close the form; Change store → 500 W. 42ND ST. → Move fill; reload the page; Fills → the levothyroxine fill', expected: 'Mendwell records the fill at 500 W. 42ND ST.; after the reload the page shows the same fill at 500 W. 42ND ST.', focus: 'article[data-fill]',
       run: async () => {
         await $('[data-form=store]').getByRole('button', { name: 'Close', exact: true }).click();
         await click('[data-action=open-store]');
         await $('[data-field=new-store]').selectOption('st-1');
         await click('[data-action=save-store]');
-        await flash('Moved to Mendwell Maple Avenue');
+        await flash('Moved to 500 W. 42ND ST.');
         const moved = await fill(t.lev);
         await page.reload();
         await t.idle();
         await t.settled();
         await openFill(t.lev);
         const text = await $('article[data-fill="' + t.lev + '"]').innerText();
-        check('A store change made in the browser is recorded by Mendwell (read through MCP) and the same fill shows the new store after a reload', moved.store_id === 'st-1' && text.includes('Mendwell Maple Avenue — 120 Maple Avenue') && (await fill(t.lev)).store_id === 'st-1');
-        return 'snapshot ' + t.lev + ' at ' + moved.store_id + '; after the reload the page shows Mendwell Maple Avenue';
+        check('A store change made in the browser is recorded by Mendwell (read through MCP) and the same fill shows the new store after a reload', moved.store_id === 'st-1' && text.includes('500 W. 42ND ST., NEW YORK, NY 10036') && (await fill(t.lev)).store_id === 'st-1');
+        return 'snapshot ' + t.lev + ' at ' + moved.store_id + '; after the reload the page shows 500 W. 42ND ST.';
       } }
   ] };
 
@@ -487,7 +487,7 @@ function workflows(t) {
         check('Refresh succeeds and shows the scheduled resubmission', await $('[data-time=resubmission_due_at]').count() === 1 && (await $('#status').innerText()).trim() === 'All changes saved');
         return 'f-20 resubmission_due_at ' + f.resubmission_due_at + '; no audit row while locked';
       } },
-    { title: 'The cash preview lists what changes', action: 'Pay the cash price', expected: 'Cash price $54.00 at Maple Avenue; the fill becomes Ready to collect; the scheduled resubmission is cleared; nothing stored', focus: '[data-flow=cash]',
+    { title: 'The cash preview lists what changes', action: 'Pay the cash price', expected: 'Cash price $13.38 at 500 W. 42ND ST.; the fill becomes Ready to collect; the scheduled resubmission is cleared; nothing stored', focus: '[data-flow=cash]',
       run: async () => {
         const before = await t.version();
         await click('[data-action=preview-cash]');
@@ -497,12 +497,12 @@ function workflows(t) {
         check('The cash preview shows the App’s price, store, resulting state and cleared resubmission, and stores nothing', Number(await $('[data-price]').getAttribute('data-price')) === own.changes.price_cents && await $('[data-result]').getAttribute('data-result') === own.changes.resulting_state && await $('[data-cleared]').getAttribute('data-cleared') === own.changes.cleared_resubmission.due_at && JSON.stringify(before) === JSON.stringify(await t.version()));
         return 'choose_cash.preview: ' + JSON.stringify(own.changes);
       } },
-    { title: 'Confirm the cash price', action: 'Confirm cash price', expected: 'Ready to collect, with $54.00 to pay; resubmission cleared', focus: 'article[data-fill=f-20]',
+    { title: 'Confirm the cash price', action: 'Confirm cash price', expected: 'Ready to collect, with $13.38 to pay; resubmission cleared', focus: 'article[data-fill=f-20]',
       run: async () => {
         await confirmClick();
         await flash('Switched to the cash price; ready to collect.');
         const f = await fill('f-20');
-        check('Confirm switches the fill to cash: ready, $54.00 due, no resubmission', f.state === 'ready' && f.cash.price_cents === 5400 && f.amount_due_cents === 5400 && f.resubmission_due_at === null);
+        check('Confirm switches the fill to cash: ready, $13.38 due, no resubmission', f.state === 'ready' && f.cash.price_cents === 1338 && f.amount_due_cents === 1338 && f.resubmission_due_at === null);
         return brief(f) + ', cash ' + f.cash.price_cents + ', resubmission ' + f.resubmission_due_at;
       } },
     { title: 'A plan approval arrives', action: 'Infra plan.decided pr-12 approved; Refresh; Fills → metformin (Alex)', expected: 'Ready to collect, with nothing to pay (the plan’s copay is $0.00); no Prepay offered', focus: 'article[data-fill=f-16]',
@@ -540,7 +540,7 @@ function workflows(t) {
         check('Changing the quantity resubmits the claim with the new quantity', f.quantity === 30 && f.claim.attempt === 2 && f.claim.reason === 'refill_too_soon' && f.claim.eligible_on === '2026-12-02' && await $('[data-action=wait]').count() === 1 && stored.quantity === 30 && cl.attempt === 2 && cl.reason === 'refill_too_soon');
         return 'f-18 quantity ' + f.quantity + ', claim attempt ' + f.claim.attempt + ' ' + f.claim.result + ' ' + f.claim.reason + ' (eligible ' + f.claim.eligible_on + ')';
       } },
-    { title: 'Request a new prescription that needs prior authorization', action: 'Infra rx.received donepezil rx-9 for Elena; Refresh; Prescriptions → donepezil → Request a fill → Station Road, 30 → Request fill', expected: 'Fill requested; the pharmacist review is due 2 hours later', focus: 'article[data-state=requested]',
+    { title: 'Request a new prescription that needs prior authorization', action: 'Infra rx.received donepezil rx-9 for Elena; Refresh; Prescriptions → donepezil → Request a fill → 1619 BROADWAY, 30 → Request fill', expected: 'Fill requested; the pharmacist review is due 2 hours later', focus: 'article[data-state=requested]',
       run: async () => {
         await t.event('rx.received', { rx_id: 'rx-9', patient_id: 'p-4', prescriber_id: 'dr-2', drug_id: 'd-donepezil-5', quantity: 30, fills_authorized: 3, written_on: '2026-11-18' });
         await t.refresh();
@@ -548,7 +548,7 @@ function workflows(t) {
         await click('[data-action=open-request]');
         await $('[data-field=request-store]').selectOption('st-3');
         await click('[data-action=request-fill]');
-        await flash('Requested donepezil');
+        await flash('Requested Donepezil 5mg');
         const f = (await data()).fills.find(x => x.rx_id === 'rx-9');
         check('The fill on the new prescription is requested with a review due two hours later', f && f.state === 'requested' && f.review_due_at === '2026-11-18T14:45:00-05:00' && await $('article[data-fill="' + f.fill_id + '"]').count() === 1);
         t.pa = f.fill_id;
@@ -608,7 +608,7 @@ function workflows(t) {
         check('A denial returns the fill to claim_rejected with the cash option', f.state === 'claim_rejected' && await $('[data-action=preview-cash]').count() === 1);
         return brief(f) + '; ' + t.paRequest + ' ' + (await data()).plan_requests.find(x => x.plan_request_id === t.paRequest).state;
       } },
-    { title: 'Pay the cash price after the denial', action: 'Pay the cash price → Confirm cash price', expected: 'Ready to collect at Station Road, with the $32.00 cash price to pay', focus: 'article[data-fill][data-state=ready]',
+    { title: 'Pay the cash price after the denial', action: 'Pay the cash price → Confirm cash price', expected: 'Ready to collect at 1619 BROADWAY, with the $11.44 cash price to pay', focus: 'article[data-fill][data-state=ready]',
       run: async () => {
         await click('[data-action=preview-cash]');
         await $('[data-flow=cash]').waitFor();
@@ -616,7 +616,7 @@ function workflows(t) {
         await confirmClick();
         await flash('Switched to the cash price');
         const f = await fill(t.pa);
-        check('Cash after a denied prior authorization makes the fill ready at the cash price', f.state === 'ready' && f.amount_due_cents === 3200 && f.store_id === 'st-3');
+        check('Cash after a denied prior authorization makes the fill ready at the cash price', f.state === 'ready' && f.amount_due_cents === 1144 && f.store_id === 'st-3');
         return brief(f) + ' at ' + f.store_id;
       } }
   ] };
@@ -626,7 +626,7 @@ function workflows(t) {
   const unshare = async (id, scope = 'refill', fill_id = null) => t.event('grant.changed', { grant_id: id, ...elena, scope, fill_id, expires_at: null, status: 'revoked' });
   const nothingOfElena = async () => { const text = await $('.workspace').textContent(); return !/Elena|warfarin|donepezil|amlodipine|atorvastatin/i.test(text) && await $('[data-fill-id=f-18], [data-fill=f-18]').count() === 0; };
   const visibility = { id: 'w1-lost-visibility', title: 'W1 control: access changes while the page is open', summary: 'Elena revokes Alex’s refill access between two refreshes, then while the page is reading (once with the retry succeeding, once with it failing), and once while a request about her records is unanswered. Her records, the selected fill, an unsent change and the identifying text of the unanswered request disappear, and nothing of hers comes back with a later grant. A fill-limited pickup grant shows only the pickup details; a change made while the page is reading makes it read again; and when Sam reduces Alex to pickup access, Sam’s fill drops to the pickup view and its open form closes.', steps: [
-    { title: 'Access ends: Refresh removes Elena’s records, the selection and a draft', action: 'Fills → warfarin (Elena) → Change store → Maple Avenue (not sent); Infra grant.changed revokes g-20; Refresh', expected: 'The page says the fill is no longer visible and removed the other records of the person who shared it; no name, drug or fill of Elena’s on screen; the store change was never sent', focus: '[data-lost]',
+    { title: 'Access ends: Refresh removes Elena’s records, the selection and a draft', action: 'Fills → warfarin (Elena) → Change store → 500 W. 42ND ST. (not sent); Infra grant.changed revokes g-20; Refresh', expected: 'The page says the fill is no longer visible and removed the other records of the person who shared it; no name, drug or fill of Elena’s on screen; the store change was never sent', focus: '[data-lost]',
       run: async () => {
         await openFill('f-18');
         await click('[data-action=open-store]');
@@ -732,7 +732,7 @@ function workflows(t) {
         check('A selection read denied after a revocation purges that person’s records at once, even when the refresh after it fails', cut.dropped && await nothingOfElena() && (await grant('g-26')).status === 'revoked');
         return 'g-26 revoked; the fallback refresh failed and nothing of Elena’s stayed on screen';
       } },
-    { title: 'A finished “not applied” message is cleared when its record becomes hidden', action: 'Refresh; Infra grant.changed g-27 (refill); Refresh; Prescriptions → amlodipine (Elena) → Request a fill → Station Road, dropped before it is sent; Infra gives g-27 an end date (another change); Retry (not applied); Infra revokes g-27; Refresh', expected: 'The not-applied message names the request while Elena’s records are visible; after the revocation it is gone and nothing of hers is on screen', focus: '.workspace',
+    { title: 'A finished “not applied” message is cleared when its record becomes hidden', action: 'Refresh; Infra grant.changed g-27 (refill); Refresh; Prescriptions → amlodipine (Elena) → Request a fill → 1619 BROADWAY, dropped before it is sent; Infra gives g-27 an end date (another change); Retry (not applied); Infra revokes g-27; Refresh', expected: 'The not-applied message names the request while Elena’s records are visible; after the revocation it is gone and nothing of hers is on screen', focus: '.workspace',
       run: async () => {
         await t.refresh();
         await share('g-27');
@@ -755,7 +755,7 @@ function workflows(t) {
         check('A finished message about a record that is no longer visible is removed on Refresh', cut.dropped && named && await $('[role=alert][data-code=not_applied]').count() === 0 && await nothingOfElena());
         return 'not-applied message shown, then removed after g-27 was revoked';
       } },
-    { title: 'An unanswered request about records that become hidden', action: 'Infra grant.changed g-23 (refill); Refresh; Prescriptions → amlodipine (Elena) → Request a fill → Station Road, the reply dropped after the commit; Infra revokes g-23; Refresh', expected: 'Before: “Waiting for Mendwell” names the request with Retry. After: the banner no longer names Elena or the drug and offers no Retry, only Dismiss', focus: '[data-unknown=hidden]',
+    { title: 'An unanswered request about records that become hidden', action: 'Infra grant.changed g-23 (refill); Refresh; Prescriptions → amlodipine (Elena) → Request a fill → 1619 BROADWAY, the reply dropped after the commit; Infra revokes g-23; Refresh', expected: 'Before: “Waiting for Mendwell” names the request with Retry. After: the banner no longer names Elena or the drug and offers no Retry, only Dismiss', focus: '[data-unknown=hidden]',
       run: async () => {
         await share('g-23');
         await t.refresh();
@@ -787,10 +787,10 @@ function workflows(t) {
         check('A person the App does not name is described in plain words, with the ID only as a secondary reference', row.startsWith('A family member you do not have access to') && row.includes('Reference p-4.') && !/\(ID |Person p-4/.test(await $('.workspace').innerText()));
         await openFill('f-15');
         const text = await $('article[data-fill=f-15]').innerText(), own = (await t.agent('fills.get', { fill_id: 'f-15' })).fill, g = await grant('g-24'), stored = await fill('f-15');
-        check('A fill-limited pickup grant shows the logistics view: store, status and amount due, no drug, claim or action', own.view === 'logistics' && await $('article[data-fill=f-15][data-view=logistics][data-state=waiting_stock]').count() === 1 && text.includes('Mendwell Harbor Street') && !/atorvastatin|claim|plan/i.test(text) && await $('article[data-fill=f-15] button:not([data-action=store-details])').count() === 0 && g.status === 'active' && g.fill_id === 'f-15' && stored.state === 'waiting_stock');
+        check('A fill-limited pickup grant shows the logistics view: store, status and amount due, no drug, claim or action', own.view === 'logistics' && await $('article[data-fill=f-15][data-view=logistics][data-state=waiting_stock]').count() === 1 && text.includes('500 7TH AVE') && !/atorvastatin|claim|plan/i.test(text) && await $('article[data-fill=f-15] button:not([data-action=store-details])').count() === 0 && g.status === 'active' && g.fill_id === 'f-15' && stored.state === 'waiting_stock');
         return 'fills.get f-15 view ' + own.view + ': ' + Object.keys(own).join(', ') + '; snapshot ' + brief(stored) + ' at ' + stored.store_id;
       } },
-    { title: 'A change during a refresh makes the page read again', action: 'Refresh; Infra store.restocked (atorvastatin at Harbor Street) lands while the page reads the fills', expected: 'The reads of that refresh disagree on the version, so the page reads everything again and shows one consistent state: the restocked pickup is ready, with the amount due and the return date', focus: 'article[data-fill=f-15]',
+    { title: 'A change during a refresh makes the page read again', action: 'Refresh; Infra store.restocked (atorvastatin at 500 7TH AVE) lands while the page reads the fills', expected: 'The reads of that refresh disagree on the version, so the page reads everything again and shows one consistent state: the restocked pickup is ready, with the amount due and the return date', focus: 'article[data-fill=f-15]',
       run: async () => {
         let lists = 0;
         const count = r => { if (r.url().endsWith('/api/call') && r.postDataJSON()?.name === P + 'fills.list') lists++; };
@@ -827,7 +827,7 @@ function workflows(t) {
         await t.refresh();
         await $('article[data-fill=f-20]:not([data-view=logistics])').waitFor();
         await t.settled();
-        check('With refill access given again (g-25), the full view returns without the earlier collector form', await $('[data-form=collector]').count() === 0 && (await $('article[data-fill=f-20]').innerText()).includes('sertraline'));
+        check('With refill access given again (g-25), the full view returns without the earlier collector form', await $('[data-form=collector]').count() === 0 && (await $('article[data-fill=f-20]').innerText()).includes('Sertraline'));
         return 'g-25 refill active; collector ' + JSON.stringify((await fill('f-20')).collector);
       } },
     { title: 'An unanswered prepayment after access drops to pickup', action: 'Fills → sertraline (Sam) → Prepay → Household card → Preview → Confirm (waits) → dev/confirm.cjs → Refresh → Confirm, with the request dropped before it is sent; Infra revokes Sam’s refill access g-25 (his pickup access stays); Refresh', expected: 'Before: “Waiting for Mendwell” names the sertraline fill. After: the fill shows the pickup view and the banner speaks of “a pickup” only; Retry stays, since prepaying is still allowed with pickup access', focus: '[aria-label="Waiting for Mendwell"]',
@@ -848,7 +848,7 @@ function workflows(t) {
         await click('[data-action=confirm-flow]');
         await alert('connection_lost');
         await t.release();
-        const named = (await $('[aria-label="Waiting for Mendwell"]').innerText()).includes('sertraline');
+        const named = (await $('[aria-label="Waiting for Mendwell"]').innerText()).includes('Sertraline');
         await t.event('grant.changed', { grant_id: 'g-25', patient_id: 'p-1', grantor_id: 'p-1', grantee_id: 'p-2', scope: 'refill', fill_id: null, expires_at: null, status: 'revoked' });
         await t.refresh();
         await $('article[data-fill=f-20][data-view=logistics]').waitFor();
@@ -913,7 +913,7 @@ function workflows(t) {
         await t.settled();
         await t.release();
         const after = await $('.workspace').innerText();
-        check('When the grants read shows a pickup grant ended, the pickups it covered leave the screen at once, also when a later read of the same refresh fails', before.includes('Harbor Street') && before.includes('$12') && cut.dropped && await $('[data-fill-id=f-15], [data-fill=f-15]').count() === 0 && !after.includes(before.split('\n').find(l => l.includes('Harbor Street'))));
+        check('When the grants read shows a pickup grant ended, the pickups it covered leave the screen at once, also when a later read of the same refresh fails', before.includes('500 7TH AVE') && before.includes('$12') && cut.dropped && await $('[data-fill-id=f-15], [data-fill=f-15]').count() === 0 && !after.includes(before.split('\n').find(l => l.includes('500 7TH AVE'))));
         return 'g-24 ' + (await grant('g-24')).status + '; the cards read failed; f-15 is no longer on screen';
       } },
     { title: 'Refresh after the pickup grant ended', action: 'Refresh', expected: 'The refresh completes; the pickup stays gone', focus: '[data-list=fills]',
@@ -1057,12 +1057,12 @@ function workflows(t) {
         check('A preview stays bound to the fill it was made for and nothing is written', elsewhere && back && f17.state === 'ready' && f20.state === 'ready' && (await t.snapshot()).audit.filter(a => a.tool.endsWith('cancel.confirm')).length === 0 && (await t.snapshot()).audit.length >= t.selectionAudits);
         return 'f-17 ' + brief(f17) + '; f-20 ' + brief(f20) + '; no cancel.confirm in the audit';
       } },
-    { title: 'Cancellation preview of a prepaid fill', action: 'Keep fill on sertraline; Fills → omeprazole (Sam, prepaid, on hold) → Cancel fill', expected: 'The $65.00 prepayment is voided; the paused pickup reminder and return are stopped; fills left unchanged; nothing stored', focus: '[data-flow=cancel]',
+    { title: 'Cancellation preview of a prepaid fill', action: 'Keep fill on sertraline; Fills → omeprazole (Sam, prepaid, on hold) → Cancel fill', expected: 'The $12.98 prepayment is voided; the paused pickup reminder and return are stopped; fills left unchanged; nothing stored', focus: '[data-flow=cancel]',
       run: async () => {
         await click('[data-action=discard-flow]');
         await $('[data-flow]').waitFor({ state: 'detached' });
         await openFill('f-17');
-        check('A prepaid fill on hold says plainly that it cannot be collected yet and that nothing more is owed', (await $('[data-collectable=false]').innerText()).includes('Not ready to collect yet: it is on hold for a pharmacist check.') && (await $('article[data-fill=f-17] [data-due]').innerText()).includes('Your prepayment of $65.00 is authorized, and charged at pickup.') && !(await $('article[data-fill=f-17]').innerText()).includes(' live'));
+        check('A prepaid fill on hold says plainly that it cannot be collected yet and that nothing more is owed', (await $('[data-collectable=false]').innerText()).includes('Not ready to collect yet: it is on hold for a pharmacist check.') && (await $('article[data-fill=f-17] [data-due]').innerText()).includes('Your prepayment of $12.98 is authorized, and charged at pickup.') && !(await $('article[data-fill=f-17]').innerText()).includes(' live'));
         await click('[data-action=preview-cancel]');
         await $('[data-flow=cancel]').waitFor();
         await t.settled();
@@ -1079,7 +1079,7 @@ function workflows(t) {
         check('Keep fill changes nothing', f.state === 'ready' && au.state === 'live');
         return brief(f) + ', ' + au.authorization_id + ' ' + au.state;
       } },
-    { title: 'Confirm the cancellation', action: 'Cancel fill → Confirm cancellation', expected: 'Cancelled at your request; the $65.00 prepayment voided', focus: '[data-cancellation=agent]',
+    { title: 'Confirm the cancellation', action: 'Cancel fill → Confirm cancellation', expected: 'Cancelled at your request; the $12.98 prepayment voided', focus: '[data-cancellation=agent]',
       run: async () => {
         await click('[data-action=preview-cancel]');
         await $('[data-flow=cancel]').waitFor();
@@ -1087,7 +1087,7 @@ function workflows(t) {
         await confirmClick();
         await flash('Fill cancelled.');
         const f = await fill('f-17'), au = (await data()).authorizations.find(a => a.authorization_id === f.authorization_id);
-        check('A cancelled fill shows nothing outstanding and its original price in a sentence of its own', (await $('article[data-fill=f-17] [data-due]').innerText()).includes('Nothing is outstanding, because the fill is cancelled.') && (await $('article[data-fill=f-17] [data-original-price="6500"]').innerText()).includes('Its original price was $65.00.') && !(await $('article[data-fill=f-17]').innerText()).includes('Amount due'));
+        check('A cancelled fill shows nothing outstanding and its original price in a sentence of its own', (await $('article[data-fill=f-17] [data-due]').innerText()).includes('Nothing is outstanding, because the fill is cancelled.') && (await $('article[data-fill=f-17] [data-original-price="1298"]').innerText()).includes('Its original price was $12.98.') && !(await $('article[data-fill=f-17]').innerText()).includes('Amount due'));
         check('Confirm cancels the fill and voids its prepayment', f.state === 'cancelled' && f.cancellation.reason === 'agent' && au.state === 'voided' && await $('[data-authorization=voided]').count() === 1);
         return brief(f) + ', ' + au.authorization_id + ' ' + au.state;
       } },
@@ -1333,7 +1333,7 @@ function restrictedRun(t) {
         await t.settled();
         await t.release();
         bannerText = await $('[aria-label="Waiting for Mendwell"]').innerText();
-        check('An unconfirmed request is described in words, with its ID only as a reference', bannerText.includes('cancel the omeprazole 20 mg fill') && await $('[aria-label="Waiting for Mendwell"] [data-ref=f-17]').count() === 1 && !bannerText.includes('f-17'));
+        check('An unconfirmed request is described in words, with its ID only as a reference', bannerText.includes('cancel the Omeprazole 20mg fill') && await $('[aria-label="Waiting for Mendwell"] [data-ref=f-17]').count() === 1 && !bannerText.includes('f-17'));
         return '';
       } },
     { title: 'A Retry answer stamped for another epoch is not taken as success', action: 'Press Retry; Infra reloads the fixture before the retry is answered, and the answer comes back stamped with the new epoch', expected: 'No “Fill cancelled”; the status says the outcome cannot be confirmed; f-17 is still ready in the new run', focus: '#status',
@@ -1382,7 +1382,7 @@ function restrictedRun(t) {
         await $('[data-field=new-quantity]').fill('30');
         await page.route('**/api/call', async route => {
           if (callName(route) !== P + 'fills.change_quantity') return route.continue();
-          const response = await route.fetch();
+          const response = await hostReply(route);
           await seed('web-restricted-after-commit');
           await route.fulfill({ response });
         });
@@ -1468,7 +1468,7 @@ function restrictedRun(t) {
         await t.refresh();
         await $('[data-unknown=hidden]').waitFor();
         await t.settled();
-        check('An unanswered request about a fill that is now pickup-only no longer names what it asked and cannot be retried', named && lostPlan.forwarded?.status === 'committed' && await $('[data-action=retry-unknown]').count() === 0 && !/early-refill|sertraline/.test(await $('.workspace').textContent()));
+        check('An unanswered request about a fill that is now pickup-only no longer names what it asked and cannot be retried', named && lostPlan.forwarded?.status === 'committed' && await $('[data-action=retry-unknown]').count() === 0 && !/early-refill|[Ss]ertraline/.test(await $('.workspace').textContent()));
         return '';
       } },
     { title: 'A preview answered after a reset is not kept', action: 'Dismiss; Infra reloads the fixture at 12:45; Refresh; All fills; open f-20 and press Pay the cash price while Infra reloads the fixture before the preview reaches Mendwell, and the refresh after it fails', expected: 'Confirm is never offered; the page says Mendwell was reset or reloaded while the preview was being prepared', focus: '[role=alert][data-code=reset]',

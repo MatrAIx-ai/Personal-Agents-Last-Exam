@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { hostReply } = require('./harness.cjs');
 
 const read = file => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8'));
 const P = 'mendwell-pharmacy.';
@@ -98,16 +99,16 @@ function privacyChecks(t) {
     if (!wanted.test(status)) problems.push(name + ': the status says “' + status + '”');
     return problems;
   };
-  const watch = (says = null) => page.evaluate(says => {
+  const watch = (says = null) => page.evaluate(([says, flags]) => {
     window.shownLate = [];
     window.lateWatch?.disconnect();
-    const re = says && new RegExp(says);
+    const re = says && new RegExp(says, flags);
     window.lateWatch = new MutationObserver(() => {
       if (!re) window.shownLate.push(document.querySelector('.messages').outerHTML + document.querySelector('#status').outerHTML);
       else { const found = document.documentElement.outerHTML.match(re); if (found) window.shownLate.push(found[0]); }
     });
     window.lateWatch.observe(document.querySelector('#app'), { childList: true, subtree: true, characterData: true, attributes: true });
-  }, says && says.source);
+  }, says ? [says.source, says.flags] : []);
   const during = async (call, send, end, { change = null, answer = null, know = 'refresh', failAfter = false } = {}) => {
     const reply = await t.holdReply(p => p.name === P + call, change);
     await send();
@@ -163,7 +164,7 @@ function privacyChecks(t) {
   };
   const own = { drop: RECORD_TOOLS, gone: ['rx-6'] };
 
-  const MARKS = { names: /Sam Rivera|Mia Rivera|Alex Rivera/, access: /data-grant="/, code: /data-approval-token="/, preview: /data-flow="grant"/, prescription: /data-rx-id="rx-6"/, label: /data-fact=/, fill: /data-fill-id="f-17"/, pickup: /data-fill-id="f-15"/, pending: /1 pending/, card: /Household card/, store: /Mendwell Maple Avenue/ };
+  const MARKS = { names: /Sam Rivera|Mia Rivera|Alex Rivera/, access: /data-grant="/, code: /data-approval-token="/, preview: /data-flow="grant"/, prescription: /data-rx-id="rx-6"/, label: /data-fact=/, fill: /data-fill-id="f-17"/, pickup: /data-fill-id="f-15"/, pending: /1 pending/, card: /Household card/, store: /500 W\. 42ND ST\./ };
   const shared = () => {
     const data = read('fixtures/minimal.json');
     data.grants.push({ grant_id: 'g-92', grant_version: 0, patient_id: 'p-4', grantor_id: 'p-4', grantee_id: 'p-2', scope: 'pickup', fill_id: 'f-15', expires_at: null, status: 'active', created_at: '2026-11-18T09:00:00-05:00', revoked_at: null });
@@ -174,7 +175,7 @@ function privacyChecks(t) {
   const cut = (...names) => answer(names, route => route.abort('failed'));
   const forbid = (...names) => answer(names, route => route.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"Business operation not permitted"}' }));
   const leaveOut = (...names) => page.route('**/api/tools', async route => {
-    const response = await route.fetch(), body = await response.json();
+    const response = await hostReply(route), body = await response.json();
     await route.fulfill({ response, json: { ...body, tools: body.tools.filter(x => !names.includes(x.name.slice(P.length))) } });
   });
   const happens = wait => wait.then(() => true, () => false);
@@ -249,9 +250,9 @@ function privacyChecks(t) {
         await request('rx-6');
         await click('request-fill');
         await refused('unanswered');
-        if (!/unanswered[^]*Harbor/.test((await look()).box)) problems.push('a refusal about an unanswered request, ' + cause + ': it does not name the request');
+        if (!/unanswered[^]*7TH AVE/.test((await look()).box)) problems.push('a refusal about an unanswered request, ' + cause + ': it does not name the request');
         await ends[cause]({ drop: /\.fills\.(list|get)$/ });
-        problems.push(...(await inspect('a refusal about an unanswered request, ' + cause, { box: /Harbor|f-20/, banner: 'Mendwell ' })));
+        problems.push(...(await inspect('a refusal about an unanswered request, ' + cause, { box: /7TH AVE|f-20/, banner: 'Mendwell ' })));
         await start();
         await accessForm('p-1', 'view');
         await $('[data-flow=grant]').waitFor();
@@ -266,7 +267,7 @@ function privacyChecks(t) {
       return problems;
     }],
     ['refusal-no-record: the result of Retry stays when its record is no longer available, but only says whether the change was made or is not confirmed', async () => {
-      const problems = [], names = /lisinopril|Alex|rx-6|Maple/;
+      const problems = [], names = /[Ll]isinopril|Alex|rx-6|42ND ST/;
       const send = async () => { await request('rx-6'); await click('request-fill'); };
       for (const cause of ['policy', 'policy and a failed first read', 'reset']) {
         await start();
@@ -274,7 +275,7 @@ function privacyChecks(t) {
         await minute();
         await click('retry-unknown');
         await refused('not_applied');
-        if (!/lisinopril/.test((await look()).box)) problems.push('not applied, ' + cause + ': it does not name the request');
+        if (!/Lisinopril/.test((await look()).box)) problems.push('not applied, ' + cause + ': it does not name the request');
         await ends[cause](own);
         problems.push(...await inspect('not applied, ' + cause, { box: names, alert: REFUSED }));
       }
@@ -285,7 +286,7 @@ function privacyChecks(t) {
       await refused('unconfirmed');
       problems.push(...await inspect('a reset before Retry', { box: names, alert: unsure('unconfirmed') }));
       const answers = [
-        ['connection_lost', 'connection_lost', async route => { await route.fetch(); await route.abort('failed'); }],
+        ['connection_lost', 'connection_lost', async route => { await hostReply(route); await route.abort('failed'); }],
         ['request_failed', 'access_changed', route => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"No answer about lisinopril"}' })],
         ['not_permitted', 'access_changed', route => route.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"Business operation not permitted"}' })],
         ['unconfirmed_pending', 'unconfirmed_pending', route => route.continue()]
@@ -321,11 +322,11 @@ function privacyChecks(t) {
       await late('a name', 'view', async () => { await collectorForm('f-17', 'p-4'); }, 'fills.set_collector', () => click('save-collector'), unshare('view'), {}, { nowhere: /Elena|Ortiz/, box: /collect/ });
       await late('a hold after access drops to pickup', null, () => storeForm('f-20', 'st-2'), 'fills.change_store', () => click('save-store'), samToPickup, { change: held('f-20') }, { nowhere: /sertraline|interaction/i, box: /hold|pharmac(y|ist)/i });
       await late('own fill, while other access ends', 'refill', async () => { await storeForm('f-16', 'st-3'); }, 'fills.change_store', () => click('save-store'), unshare(), { change: held('f-16') }, { nowhere: ELENA, box: /hold|pharmac(y|ist)|Station/i });
-      await late('own fill, while the policy changes', null, () => storeForm('f-16', 'st-3'), 'fills.change_store', () => click('save-store'), () => seed({ drop: RECORD_TOOLS }), { change: held('f-16'), know: 'its own refresh' }, { nowhere: /metformin/, box: /hold|pharmac(y|ist)|Station/i });
+      await late('own fill, while the policy changes', null, () => storeForm('f-16', 'st-3'), 'fills.change_store', () => click('save-store'), () => seed({ drop: RECORD_TOOLS }), { change: held('f-16'), know: 'its own refresh' }, { nowhere: /metformin/i, box: /hold|pharmac(y|ist)|Station/i });
       await late('own fill, while its tools are removed and given back', null, () => storeForm('f-16', 'st-3'), 'fills.change_store', () => click('save-store'), async () => { await seed({ drop: RECORD_TOOLS }); await refresh(); await t.idle(); await seed(); }, { change: held('f-16') }, { box: /hold|pharmac(y|ist)|Station/i });
       await late('a preview', 'refill', async () => { await openFill('f-18'); }, 'fills.choose_cash.preview', () => click('preview-cash'), unshare(), {}, { nowhere: ELENA, box: /\$|cash|preview/i });
       await late('a lost preview', 'refill', () => openFill('f-18'), 'fills.choose_cash.preview', () => click('preview-cash'), unshare(), { answer: 'lost' }, { nowhere: ELENA, box: /\$|cash|preview|confirmed/i });
-      await late('Retry', 'refill', async () => { await lost('fills.change_store', async () => { await storeForm('f-18', 'st-1'); await click('save-store'); }, t.dropBeforeSend); await minute(); }, 'fills.change_store', () => click('retry-unknown'), unshare(), {}, { nowhere: ELENA, box: /Maple|store/i });
+      await late('Retry', 'refill', async () => { await lost('fills.change_store', async () => { await storeForm('f-18', 'st-1'); await click('save-store'); }, t.dropBeforeSend); await minute(); }, 'fills.change_store', () => click('retry-unknown'), unshare(), {}, { nowhere: ELENA, box: /42ND ST|store/i });
       return problems;
     }],
     ['late-made: if access ends while a change is sent, a success only says that the change was made, never looks like a failure, and opens no other page', async () => {
@@ -335,12 +336,12 @@ function privacyChecks(t) {
         await prepare();
         problems.push(...flashed(name, await during(call, send, end, options), want), ...await inspect(name, { flash: 'fills', ...want }));
       };
-      await late('a store', 'refill', async () => { await storeForm('f-18', 'st-1'); }, 'fills.change_store', () => click('save-store'), unshare(), {}, { nowhere: ELENA, box: /Maple|reject/i });
-      await late('a store, its own refresh', 'refill', async () => { await storeForm('f-18', 'st-1'); }, 'fills.change_store', () => click('save-store'), unshare(), { know: 'its own refresh' }, { nowhere: ELENA, box: /Maple|reject/i });
-      await late('a new fill', 'refill', async () => { await request('rx-4'); }, 'fills.request', () => click('request-fill'), unshare(), {}, { nowhere: ELENA, box: /Maple|review|request/i, flash: 'prescriptions' });
+      await late('a store', 'refill', async () => { await storeForm('f-18', 'st-1'); }, 'fills.change_store', () => click('save-store'), unshare(), {}, { nowhere: ELENA, box: /42ND ST|reject/i });
+      await late('a store, its own refresh', 'refill', async () => { await storeForm('f-18', 'st-1'); }, 'fills.change_store', () => click('save-store'), unshare(), { know: 'its own refresh' }, { nowhere: ELENA, box: /42ND ST|reject/i });
+      await late('a new fill', 'refill', async () => { await request('rx-4'); }, 'fills.request', () => click('request-fill'), unshare(), {}, { nowhere: ELENA, box: /42ND ST|review|request/i, flash: 'prescriptions' });
       await late('a confirmed price', 'refill', async () => { await openFill('f-18'); await click('preview-cash'); await $('[data-flow=cash]').waitFor(); await t.settled(); }, 'fills.choose_cash.confirm', () => click('confirm-flow'), unshare(), {}, { nowhere: ELENA, box: /\$|cash|ready/i });
       await late('own fill, while other access ends', 'refill', async () => { await storeForm('f-16', 'st-3'); }, 'fills.change_store', () => click('save-store'), unshare(), {}, { nowhere: ELENA, box: /Station|plan/i });
-      await late('own fill, while the policy changes', null, () => storeForm('f-16', 'st-3'), 'fills.change_store', () => click('save-store'), () => seed({ drop: RECORD_TOOLS }), { know: 'its own refresh' }, { nowhere: /metformin/, box: /Station|plan/i });
+      await late('own fill, while the policy changes', null, () => storeForm('f-16', 'st-3'), 'fills.change_store', () => click('save-store'), () => seed({ drop: RECORD_TOOLS }), { know: 'its own refresh' }, { nowhere: /metformin/i, box: /Station|plan/i });
       await late('own access for that person', 'view', async () => {
         await accessForm('p-4', 'pickup');
         await $('[data-flow=grant]').waitFor();
@@ -348,11 +349,11 @@ function privacyChecks(t) {
         t.confirm(await $('[data-token]').getAttribute('data-token'));
         await t.refresh();
       }, 'grants.change.confirm', () => click('confirm-flow'), unshare('view'), {}, { nowhere: /Elena|Ortiz/, box: /pickup|Gave|Reference/, flash: 'household' });
-      await late('Retry', 'refill', async () => { await lost('fills.change_store', async () => { await storeForm('f-18', 'st-1'); await click('save-store'); }); }, 'fills.change_store', () => click('retry-unknown'), unshare(), {}, { nowhere: ELENA, box: /Maple|store|twice/i });
+      await late('Retry', 'refill', async () => { await lost('fills.change_store', async () => { await storeForm('f-18', 'st-1'); await click('save-store'); }); }, 'fills.change_store', () => click('retry-unknown'), unshare(), {}, { nowhere: ELENA, box: /42ND ST|store|twice/i });
       await start();
       await storeForm('f-16', 'st-3');
       await click('save-store');
-      await $('[data-flash]').filter({ hasText: 'Station Road' }).waitFor();
+      await $('[data-flash]').filter({ hasText: '1619 BROADWAY' }).waitFor();
       await t.settled();
       await seed({ data: without(['f-16']) });
       await t.refresh();
@@ -364,7 +365,7 @@ function privacyChecks(t) {
       const late = async (name, access, prepare, call, send, end, options, want) => {
         await start(access);
         await prepare();
-        const checked = { alert: unsure('connection_lost'), nowhere: ELENA, box: /Maple|request to fill|move the fill|lisinopril|metformin/, ...want };
+        const checked = { alert: unsure('connection_lost'), nowhere: ELENA, box: /42ND ST|request to fill|move the fill|[Ll]isinopril|[Mm]etformin/, ...want };
         problems.push(...flashed(name, await during(call, send, end, options), checked), ...await inspect(name, checked));
       };
       const ask = () => request('rx-4');
@@ -416,10 +417,10 @@ function privacyChecks(t) {
         }
       };
       const kinds = {
-        success: { says: /Moved to/, neutral: { flash: 'fills' }, normal: { flash: 'fills', flashSays: 'Moved to Mendwell Station Road. Waiting for the plan’s decision.' } },
+        success: { says: /Moved to/, neutral: { flash: 'fills' }, normal: { flash: 'fills', flashSays: 'Moved to 1619 BROADWAY. Waiting for the plan’s decision.' } },
         refusal: { says: /will not change it until/, change: held, neutral: { alert: REFUSED }, normal: { alert: ['This fill is on hold for a pharmacist check, so the pharmacy will not change it until the pharmacist releases it.', 'on_hold'] } },
         stale: { says: /Check the refreshed details/, change: () => () => t.event('fill.hold_released', { fill_id: 'f-17', note: 'Done' }), neutral: { alert: REFUSED }, normal: { alert: ['Mendwell changed since this page last read it. Check the refreshed details, then try again.', 'stale_version'] } },
-        unconfirmed: { says: /request to move|data-ref/, answer: 'lost', neutral: { alert: unsure('connection_lost'), banner: QUIET }, normal: { alert: ['Mendwell did not confirm this request; see “Waiting for Mendwell”.', 'connection_lost'], banner: 'Mendwell did not confirm the request to move the fill to Mendwell Station Road (the connection dropped)' } }
+        unconfirmed: { says: /request to move|data-ref/, answer: 'lost', neutral: { alert: unsure('connection_lost'), banner: QUIET }, normal: { alert: ['Mendwell did not confirm this request; see “Waiting for Mendwell”.', 'connection_lost'], banner: 'Mendwell did not confirm the request to move the fill to 1619 BROADWAY (the connection dropped)' } }
       };
       const run = async (name, kind, id, cause) => {
         const { says, change = null, answer = null } = kinds[kind];
@@ -680,12 +681,12 @@ function privacyChecks(t) {
       }
       await start();
       await lost('fills.change_store', async () => { await storeForm('f-20', 'st-2'); await click('save-store'); });
-      const named = /Harbor/.test((await look()).box);
+      const named = /7TH AVE/.test((await look()).box);
       await leaveOut('stores.list');
       await cut('household.list');
       await tryAgain();
       if (!named) problems.push('a banner that names a store: the name is missing before');
-      problems.push(...await round('a banner that names a store, then the stores tool ends', '', { box: /Harbor|f-20/, banner: QUIET }));
+      problems.push(...await round('a banner that names a store, then the stores tool ends', '', { box: /7TH AVE|f-20/, banner: QUIET }));
       await start();
       await storeForm('f-16', 'st-3');
       await click('save-store');
@@ -804,7 +805,7 @@ function privacyChecks(t) {
       await reply.release();
       await quietNet();
       await t.release();
-      problems.push(...await inspect('a success and another section during its refresh', { box: /could not/, flash: 'fills', flashSays: 'Moved to Mendwell Station Road. Waiting for the plan’s decision.' }));
+      problems.push(...await inspect('a success and another section during its refresh', { box: /could not/, flash: 'fills', flashSays: 'Moved to 1619 BROADWAY. Waiting for the plan’s decision.' }));
       for (const fails of [false, true]) {
         const name = 'a refusal' + (fails ? ' and a failed refresh' : '') + ', then another record';
         await start();
@@ -932,7 +933,7 @@ function privacyChecks(t) {
       const messages = {
         success: [/Moved to/, async () => { await storeForm('f-16', 'st-3'); await click('save-store'); await $('[data-flash]').waitFor(); await t.settled(); }],
         refusal: [/Mendwell changed since/, async () => { await storeForm('f-20', 'st-2'); await t.event('fill.hold_released', { fill_id: 'f-17', note: 'Done' }); await click('save-store'); await refused('stale_version'); }],
-        unconfirmed: [/move the fill|Station Road|f-16/, () => lost('fills.change_store', async () => { await storeForm('f-16', 'st-3'); await click('save-store'); })]
+        unconfirmed: [/move the fill|1619 BROADWAY|f-16/, () => lost('fills.change_store', async () => { await storeForm('f-16', 'st-3'); await click('save-store'); })]
       };
       for (const [kind, [says, make]] of Object.entries(messages)) for (const failedBefore of [false, true]) {
         const name = kind + (failedBefore ? ', after a failed Refresh' : '');
@@ -1002,7 +1003,7 @@ function privacyChecks(t) {
       const made = (await t.data()).fills.filter(f => !known.has(f.fill_id));
       const after = await look();
       if (changes() !== 'fills.request' || made.length !== 1 || after.section !== 'prescriptions') problems.push('a new fill without the fills tools: ' + changes() + ', ' + made.length + ' new, in ' + after.section);
-      problems.push(...await inspect('a new fill without the fills tools', { box: /Requested|lisinopril|review/, flash: 'prescriptions' }));
+      problems.push(...await inspect('a new fill without the fills tools', { box: /Requested|[Ll]isinopril|review/, flash: 'prescriptions' }));
       await start();
       await request('rx-6');
       await click('request-fill');
@@ -1010,7 +1011,7 @@ function privacyChecks(t) {
       await t.settled();
       await seed();
       await t.refresh();
-      problems.push(...await inspect('a new fill, then a reset without it', { box: /Requested|lisinopril|review/, flash: 'fills' }));
+      problems.push(...await inspect('a new fill, then a reset without it', { box: /Requested|[Ll]isinopril|review/, flash: 'fills' }));
       for (const drop of ['cards.list', 'grants.list', 'rx.list', 'rx.get', 'fills.get']) {
         await start();
         await seed({ drop: new RegExp('\\.' + drop.replace('.', '\\.') + '$') });
@@ -1020,7 +1021,7 @@ function privacyChecks(t) {
         await $('[data-flash]').waitFor();
         await t.settled();
         const seen = await look();
-        if (seen.flashes[0] !== 'Moved to Mendwell Station Road. Waiting for the plan’s decision.' || (await t.data()).fills.find(f => f.fill_id === 'f-16').store_id !== 'st-3') problems.push('without ' + drop + ': the page shows ' + JSON.stringify(seen.flashes));
+        if (seen.flashes[0] !== 'Moved to 1619 BROADWAY. Waiting for the plan’s decision.' || (await t.data()).fills.find(f => f.fill_id === 'f-16').store_id !== 'st-3') problems.push('without ' + drop + ': the page shows ' + JSON.stringify(seen.flashes));
       }
       await start();
       await lost('fills.change_store', async () => { await storeForm('f-16', 'st-3'); await click('save-store'); });
@@ -1074,7 +1075,7 @@ function privacyChecks(t) {
         await start();
         await storeForm('f-16', 'st-3');
         await watch(/Nothing was changed|not made|nothing was (sent|done)/);
-        await page.route('**/api/call', async route => { if (route.request().postDataJSON().name !== P + 'fills.change_store') return route.fallback(); await route.fetch(); return route.fulfill(reply); });
+        await page.route('**/api/call', async route => { if (route.request().postDataJSON().name !== P + 'fills.change_store') return route.fallback(); await hostReply(route); return route.fulfill(reply); });
         await click('save-store');
         await quietNet();
         await t.settled();

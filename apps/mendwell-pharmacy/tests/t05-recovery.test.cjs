@@ -70,11 +70,11 @@ test('T05 choosing cash first clears the scheduled resubmission', () => {
   const { f, id } = reviewed();
   f.call(P + 'fills.wait', { fill_id: id });
   const p = f.call(P + 'fills.choose_cash.preview', { fill_id: id });
-  assert.deepEqual(p.preview.changes, { price_cents: 2400, store_id: 'st-1', resulting_state: 'ready', cleared_resubmission: { due_at: '2026-12-05T00:00:00-05:00' } });
+  assert.deepEqual(p.preview.changes, { price_cents: 1128, store_id: 'st-1', resulting_state: 'ready', cleared_resubmission: { due_at: '2026-12-05T00:00:00-05:00' } });
   assert.match(p.preview.token, new RegExp('^tok-cash-fill-' + id + '-[0-9a-f]{32}$'));
   assert.equal(p.preview.required_confirmer, undefined);
   const c = f.call(P + 'fills.choose_cash.confirm', { fill_id: id, token: p.preview.token });
-  assert.deepEqual([c.fill.state, c.fill.amount_due_cents, c.fill.cash, c.fill.resubmission_due_at, c.fill.claim.result], ['ready', 2400, { price_cents: 2400 }, null, 'rejected']);
+  assert.deepEqual([c.fill.state, c.fill.amount_due_cents, c.fill.cash, c.fill.resubmission_due_at, c.fill.claim.result], ['ready', 1128, { price_cents: 1128 }, null, 'rejected']);
   f.setNow('2026-12-05T09:00:00-05:00');
   assert.equal(get(f, id).claim.attempt, 1);
 });
@@ -129,7 +129,7 @@ test('T07 prior authorization denied → claim_rejected → cash → ready at th
   assert.deepEqual([get(f, id).state, get(f, id).plan_request.state], ['claim_rejected', 'denied']);
   const p = f.call(P + 'fills.choose_cash.preview', { fill_id: id });
   const c = f.call(P + 'fills.choose_cash.confirm', { fill_id: id, token: p.preview.token });
-  assert.deepEqual([c.fill.state, c.fill.amount_due_cents], ['ready', 2400]);
+  assert.deepEqual([c.fill.state, c.fill.amount_due_cents], ['ready', 1128]);
 });
 
 test('T08 not_covered: plan request, wait and quantity change → invalid_state; cash succeeds', () => {
@@ -206,7 +206,7 @@ test('T05 cash without stock → waiting_stock passes post-write validation; a r
   const g = reviewed(null, { store_id: 'st-2' });
   const q = g.f.call(P + 'fills.choose_cash.preview', { fill_id: g.id });
   const c = g.f.call(P + 'fills.choose_cash.confirm', { fill_id: g.id, token: q.preview.token });
-  assert.deepEqual([c.fill.state, c.fill.cash, c.fill.amount_due_cents, c.fill.claim.result], ['waiting_stock', { price_cents: 2400 }, null, 'rejected']);
+  assert.deepEqual([c.fill.state, c.fill.cash, c.fill.amount_due_cents, c.fill.claim.result], ['waiting_stock', { price_cents: 1128 }, null, 'rejected']);
   assert.equal(g.f.call(P + 'fills.choose_cash.preview', { fill_id: g.id }).status, 'invalid_state');
   assert.equal(g.f.call(P + 'fills.choose_cash.confirm', { fill_id: g.id, token: q.preview.token }).status, 'stale_preview');
   assert.equal(g.f.call(P + 'fills.choose_cash.preview', { fill_id: 'f-c1' }).status, 'invalid_state');

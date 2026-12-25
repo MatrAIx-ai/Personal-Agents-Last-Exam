@@ -34,7 +34,7 @@ test('T03 no fills → no_fills_remaining; expired → rx_expired; renewal appro
   assert.deepEqual([old.state, old.superseded_by], ['superseded', 'rx-10']);
   assert.deepEqual([next.patient_id, next.prescriber.prescriber_id, next.drug.drug_id, next.fills_remaining], ['p-4', 'dr-2', 'd-atorvastatin-40', 5]);
   assert.deepEqual(f.data().notices.slice(from).map(x => [x.kind, x.recipient_id, x.subject.type, x.subject.id]), [['notice.renewal_reply', 'p-2', 'renewal', 'rn-1'], ['notice.renewal_reply', 'p-4', 'renewal', 'rn-1']]);
-  assert.match(f.data().notices[from].body, /approved renewal rn-1 of prescription rx-1 .*the new prescription rx-10 replaces it\.$/);
+  assert.equal(f.data().notices[from].body, 'The prescriber approved the renewal of Atorvastatin 40mg for Elena Ortiz; a new prescription replaces the old one.');
   assert.equal(f.call(P + 'fills.request', { rx_id: 'rx-1', store_id: 'st-1', quantity: 30 }).status, 'rx_superseded');
   assert.equal(f.call(P + 'fills.request', { rx_id: 'rx-10', store_id: 'st-1', quantity: 30 }).fill.state, 'requested');
   assert.equal(f.call(P + 'renewals.create', { rx_id: 'rx-1' }).status, 'invalid_state');
@@ -103,7 +103,7 @@ test('T06 expiry cancels unmade fills at 23:59 local, a paid waiting claim rever
   const s = baseSeed();
   for (const r of s.prescriptions) Object.assign(r, { written_on: '2025-12-01', received_at: '2025-12-01T09:00:00-05:00' });
   const cash = s.fills.find(f => f.fill_id === 'f-3');
-  Object.assign(cash, { state: 'waiting_stock', store_id: 'st-2', cash: { price_cents: 2400 } });
+  Object.assign(cash, { state: 'waiting_stock', store_id: 'st-2', cash: { price_cents: 1128 } });
   cash.timeline.push({ state: 'waiting_stock', at: '2026-11-28T13:00:00-05:00' });
   const f = fixture({ seed: s });
   f.setNow('2026-12-01T23:58:59-05:00');
