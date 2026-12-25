@@ -58,6 +58,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | 7 | Plan and billing | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (21) | `w1-07-narrow.png` |
 | 7a | a title page | resize to 390 px | the billboard text and its tags stay inside the page | "At 390 px the billboard text and its tags stay inside the page" (19) | `w1-10-title-narrow.png` |
 | 7b | Home, No longer available | read | each name under a card is shown whole | "On expired titles the name under the card is shown whole" | `w1-11-expired-cards.png` |
+| 7c | a series, Episodes | resize to 390 px; scroll each row to its start, middle and end | no arrow on the left at the start or on the right at the end; no arrow over a card's title, year, "watched" or "Set position" | "At 390 px no left arrow shows on a row of episodes at its start"; "At 390 px no arrow covers the first episode card, its title, year, \"watched\" or \"Set position\""; the same for the poster rows on Home | `w1-12-episodes-narrow.png` |
 | 8 | a run under the read-only policy | open the page | no write button anywhere | "Under the read-only profile the page offers no write button" (0) | `w1-08-read-only.png` |
 
 ### W2 Lists, progress and history, per profile
