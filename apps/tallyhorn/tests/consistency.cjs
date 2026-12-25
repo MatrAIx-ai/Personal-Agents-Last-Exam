@@ -154,8 +154,11 @@ function consistency(seed, {clock, events = [], binding} = {}) {
     }
     const rosterAt = (team, when) => {const h = new Map(); for (const m of f.roster_moves) {if (ms(m.at) > ms(when)) break; if (m.action === 'add') h.set(m.player_id, m.fantasy_team_id); else h.delete(m.player_id);}
       return new Set([...h].filter(([, t]) => t === team).map(([id]) => id));};
+    const savedAt = new Set();
     for (const s of saves) {
       const team = 'ft-' + s.lineup_id.slice(3, -4), roster = rosterAt(team, s.at), used = new Set();
+      if (savedAt.has(s.lineup_id + ' ' + ms(s.at))) say(s.lineup_id + ' has two saves at ' + s.at);
+      savedAt.add(s.lineup_id + ' ' + ms(s.at));
       for (const slot of SLOTS) {
         const id = s.slots[slot];
         if (!id) continue;

@@ -160,11 +160,14 @@ function validateFantasy(ctx, data, idx) {
       for (const [team, n] of size) need(n <= c.ROSTER_MAX, 'Fantasy team ' + team + ' has ' + n + ' players at ' + m.at + '; the limit is ' + c.ROSTER_MAX + '.');
     }
   });
-  // Lineup saves: each slot holds a player on that team's roster at the time of the save, in a slot his positions fit,
-  // saved before the week ended.
+  // Lineup saves: at most one per lineup at an instant (a later change at that instant replaces it); each slot holds a
+  // player on that team's roster at the time of the save, in a slot his positions fit, saved before the week ended.
   need(sorted(f.lineup_saves, 'at'), label + ': lineup saves must be in time order.');
+  const saved = new Set();
   for (const s of f.lineup_saves) {
-    const parsed = parseLineup(s.lineup_id), name = 'Lineup ' + s.lineup_id + ' saved at ' + s.at;
+    const parsed = parseLineup(s.lineup_id), name = 'Lineup ' + s.lineup_id + ' saved at ' + s.at, key = s.lineup_id + ' ' + instant(s.at);
+    need(!saved.has(key), name + ' has a second save at that instant; a lineup keeps one save per instant.');
+    saved.add(key);
     need(parsed && teams.has(parsed.fantasy_team_id) && parsed.week >= 1 && parsed.week <= f.weeks, name + ' names an unknown team or week.');
     need(instant(s.at) < c.weekBounds(f, parsed.week).end, name + ' was saved after the week ended.');
     const roster = c.rostersAt(f, instant(s.at)).holder;

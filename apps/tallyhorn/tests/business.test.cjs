@@ -565,6 +565,7 @@ test('Seed validation rejects inconsistent records (invalid_seed)', () => {
     player_id: 'pl-dario-venn', action: 'add', via: 'free_agent'}), 'a player on two fantasy rosters');
   check(s => {s.fantasy.lineup_saves.at(-1).slots.G2 = 'pl-luca-ferrante';}, 'a lineup slot holding a player not on that roster');
   check(s => {s.fantasy.lineup_saves.at(-1).slots.G1 = 'pl-gunnar-ilves'; s.fantasy.lineup_saves.at(-1).slots.C = 'pl-casimir-lund';}, 'a center in a guard slot');
+  check(s => s.fantasy.lineup_saves.push({...structuredClone(s.fantasy.lineup_saves.at(-1)), request_id: 'a-second-save'}), 'two saves of one lineup at one instant');
   check(s => {final(s).box_score.home[0].player_id = 'pl-ezra-kallio';}, 'a box-score line for a player on neither team');
   check(s => {final(s).box_score.home[0].points += 2; final(s).box_score.home[0].fg_made += 1;}, 'box-score points that do not add up to the score');
   check(s => {final(s).score = null;}, 'a final game without a score');
@@ -1672,4 +1673,46 @@ test('T10/T11: a player named as the drop of a pending claim and also given or d
   // Each decision wrote its notice with the same reason.
   const notes = f.call('tallyhorn.notices.list', {limit: 500}).notices.filter(n => n.kind === 'waiver_result' && [SEEDED, second].includes(n.claim_id));
   assert.deepEqual(notes.map(n => [n.outcome, n.reason]).sort(), [['invalid', 'drop_not_on_roster'], ['won', null]]);
+});
+
+// A lineup keeps one save per instant. The page's clock does not move between clicks, so a person's second change comes
+// at the instant of the first: it replaces the lineup's save at that instant, and every save holds only players who are
+// on the roster at its own instant.
+const savesAt = (f, id, t) => f.data.fantasy.lineup_saves.filter(s => s.lineup_id === id && Date.parse(s.at) === Date.parse(t));
+const emptySlots = f => f.call('tallyhorn.fantasy.lineup.get', {}).lineup.slots.filter(s => !s.player).map(s => s.slot);
+test('One instant: two starter drops, then an Add with a third starter as the drop, all go through, on one save of the week 7 lineup', () => {
+  const f = fixture(), now = f.ctx.virtual_now;
+  for (const id of ['pl-dario-venn', 'pl-odell-fairweather']) assert.deepEqual(f.call('tallyhorn.fantasy.roster.drop', {id}).receipt, {action: 'drop', object_type: 'player', object_id: id});
+  assert.deepEqual(emptySlots(f), ['G1', 'G2']);
+  assert.equal(f.call('tallyhorn.fantasy.roster.add', {player_id: 'pl-0129', drop_player_id: 'pl-marek-sallis'}).dropped_player_id, 'pl-marek-sallis');
+  const {lineup} = f.call('tallyhorn.fantasy.lineup.get', {});
+  assert.deepEqual(emptySlots(f), ['G1', 'G2', 'F2']);
+  assert.equal(Date.parse(lineup.saved_at), Date.parse(now));
+  assert.ok(lineup.bench.some(p => p.player_id === 'pl-0129'));
+  assert.equal(f.call('tallyhorn.fantasy.roster.get', {}).roster.roster_count, 10);
+  assert.equal(savesAt(f, 'lu-alder-street-w07', now).length, 1);
+  for (const id of ['pl-dario-venn', 'pl-odell-fairweather', 'pl-marek-sallis']) assert.equal(f.call('tallyhorn.players.get', {player_id: id}).player.fantasy.status, 'waivers');
+});
+test('One instant: a Move, then a starter drop, then a Move back into the emptied slot, all go through, on one save of the week 7 lineup', () => {
+  const f = fixture(), now = f.ctx.virtual_now;
+  assert.deepEqual(f.call('tallyhorn.fantasy.lineup.set', {id: 'lu-alder-street-w07', patch: {G1: 'pl-anton-reyes'}}).moved_to_bench, ['pl-dario-venn']);
+  f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-odell-fairweather'});
+  assert.deepEqual(emptySlots(f), ['G2']);
+  f.call('tallyhorn.fantasy.lineup.set', {id: 'lu-alder-street-w07', patch: {G2: 'pl-dario-venn'}});
+  const {lineup} = f.call('tallyhorn.fantasy.lineup.get', {});
+  assert.deepEqual(lineup.slots.slice(0, 2).map(s => [s.slot, s.player?.player_id]), [['G1', 'pl-anton-reyes'], ['G2', 'pl-dario-venn']]);
+  assert.ok(!lineup.bench.some(p => p.player_id === 'pl-odell-fairweather'));
+  assert.equal(Date.parse(lineup.saved_at), Date.parse(now));
+  assert.equal(f.call('tallyhorn.fantasy.roster.get', {}).roster.roster_count, 11);
+  assert.equal(savesAt(f, 'lu-alder-street-w07', now).length, 1);
+});
+test('One instant: Add with a starter as the drop, twice, both go through, on one save of the week 7 lineup', () => {
+  const f = fixture(), now = f.ctx.virtual_now;
+  f.call('tallyhorn.fantasy.roster.add', {player_id: 'pl-0129', drop_player_id: 'pl-dario-venn'});
+  f.call('tallyhorn.fantasy.roster.add', {player_id: 'pl-0191', drop_player_id: 'pl-odell-fairweather'});
+  const {lineup} = f.call('tallyhorn.fantasy.lineup.get', {});
+  assert.deepEqual(emptySlots(f), ['G1', 'G2']);
+  assert.deepEqual(['pl-0129', 'pl-0191'].map(id => lineup.bench.some(p => p.player_id === id)), [true, true]);
+  assert.equal(f.call('tallyhorn.fantasy.roster.get', {}).roster.roster_count, 12);
+  assert.equal(savesAt(f, 'lu-alder-street-w07', now).length, 1);
 });

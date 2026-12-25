@@ -101,9 +101,20 @@ const addCounts = (into, more) => {for (const [k, n] of Object.entries(more)) in
 // Whether a claim or offer stored with a decision after T must first replace the league's later records.
 const decidedLater = (x, T) => x.decided_at !== null && instant(x.decided_at) > T;
 
+// A lineup keeps one save per instant. A save at the instant of one the lineup already has replaces it: the new save is
+// made from that one's slots (lineupAt reads the last save at an instant), so nothing it held is lost. Two changes at one
+// clock time (a Move and a drop, two drops, two Adds that each drop a starter) then leave one save, and no save holds a
+// player who left the roster at its instant. The list is replaced rather than changed in place, so the save index in
+// catalog.cjs is built again.
+function saveLineup(f, save) {
+  const t = instant(save.at);
+  if (f.lineup_saves.some(s => s.lineup_id === save.lineup_id && instant(s.at) === t)) f.lineup_saves = f.lineup_saves.filter(s => s.lineup_id !== save.lineup_id || instant(s.at) !== t);
+  return insertByTime(f.lineup_saves, save, 'at');
+}
+
 // Roster moves at time T: every drop is written before every add, so no player is on two rosters at once. A player
-// who leaves a roster is removed from that team's current and later lineups (a save at T); past weeks keep him. All of a
-// team's departures at T leave in one save per lineup, so no save at T holds a player who left at T.
+// who leaves a roster is removed from that team's current and later lineups (a save at T, replacing any save of that
+// lineup at T); past weeks keep him. So no save at T holds a player who left at T.
 function moveRoster(data, T, at, moves, refs) {
   const f = data.fantasy;
   for (const m of [...moves.filter(x => x.action === 'drop'), ...moves.filter(x => x.action === 'add')]) {
@@ -121,7 +132,7 @@ function removeFromLineups(f, fantasyTeamId, playerIds, T, at, refs) {
     const lineup = lineupAt(f, fantasyTeamId, w, T);
     if ((w !== first && !lineup.saved) || !starters(lineup.slots).some(id => playerIds.includes(id))) continue;
     const slots = Object.fromEntries(SLOTS.map(s => [s, playerIds.includes(lineup.slots[s]) ? null : lineup.slots[s]]));
-    insertByTime(f.lineup_saves, {lineup_id: lineupId(fantasyTeamId, w), at, slots, request_id: refs.request_id ?? null, event_id: refs.event_id ?? null}, 'at');
+    saveLineup(f, {lineup_id: lineupId(fantasyTeamId, w), at, slots, request_id: refs.request_id ?? null, event_id: refs.event_id ?? null});
   }
 }
 
@@ -207,4 +218,4 @@ function runWaivers(v, claims, runAt) {
 }
 
 module.exports = {currentWeek, weekGames, lockOf, lineupAt, starters, lockedStarter, roster, fantasyTeam, teamRef, weekGameOut, lineupPlayer, sidePoints,
-  waiverOrder, nextRun, discardLaterFantasy, addCounts, decidedLater, moveRoster, tradeProblem, tradeProblemText, completeTrade, matchingOffers, runWaivers, parseLineup, lineupId};
+  waiverOrder, nextRun, discardLaterFantasy, addCounts, decidedLater, saveLineup, moveRoster, tradeProblem, tradeProblemText, completeTrade, matchingOffers, runWaivers, parseLineup, lineupId};

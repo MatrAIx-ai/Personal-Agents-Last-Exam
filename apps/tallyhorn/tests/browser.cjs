@@ -2292,6 +2292,38 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       return 'Drop at 1360 px on ' + where(wide) + '; at 390 px on ' + where(narrow) + '; locked: ' + locked.map(p => p.name).join(', ') + ' (roster.drop over MCP: ' + lockedDrop + '). Drop ' + claimed.name + ': "'
         + onClaim.warnings.join('" "') + '". Drop ' + offered.name + ': "' + onOffer.warnings.join('" "') + '". Drop ' + plain.name + ': ' + (onPlain.warnings.length ? '"' + onPlain.warnings.join('" "') + '"' : 'no note') + '; then "' + await text(rp, '#status') + '", the ' + slot + ' row shows "' + (row ? row.cell : 'nothing') + '", over MCP ' + status + '.';
     });
+    // The page's clock does not move between clicks, so a second change comes at the instant of the first: two starter drops
+    // in a row and then a Move each go through (a lineup keeps one save per instant), at 1360 and at 390 px.
+    await step(rp, 'Infra resets the run. At 1360 px on My Team, drop Dario Venn and then Odell Fairweather, then move Anton Reyes to G1. At 390 px, drop Marek Sallis and then Silas Renner, then move Rafe Castellan to F2.',
+      'Each drop says "<player> was dropped." and each Move "Lineup saved."; nothing is refused. Over MCP the four starters are on waivers, Anton Reyes is in G1 and Rafe Castellan in F2, G2 and UTIL1 are empty, and the roster has 8 players. The page does not scroll sideways at either width.', async () => {
+      await reset();
+      const said = [];
+      const settle = async words => {
+        await soft(rp.waitForFunction(t => { const s = document.querySelector('#status');
+          return document.querySelector('#app').getAttribute('aria-busy') === 'false' && (s.textContent.includes(t) || s.dataset.error === 'true'); }, words, {timeout: 30000}));
+        said.push(await text(rp, '#status'));
+      };
+      const dropOf = async name => { await rp.click('tr[data-player="' + name + '"] [data-action=drop]'); await rp.waitForSelector('dialog[open]'); await rp.click('dialog [data-action=dialog-ok]'); await settle(name + ' was dropped.'); };
+      const moveOf = async (name, slot) => { await rp.selectOption('tr[data-player="' + name + '"] select[name=move]', slot); await rp.click('tr[data-player="' + name + '"] [data-action=move]'); await settle('Lineup saved.'); };
+      const wide = () => rp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      const expect = names => [...names.map(n => n + ' was dropped.'), 'Lineup saved.'];
+      await go(rp, '#/team');
+      await dropOf('Dario Venn'); await dropOf('Odell Fairweather'); await moveOf('Anton Reyes', 'G1');
+      const desktop = {said: said.splice(0), wide: await wide()};
+      check('At 1360 px, two starter drops in a row and then a Move at one clock time each go through: ' + desktop.said.join(' / '),
+        JSON.stringify(desktop.said) === JSON.stringify(expect(['Dario Venn', 'Odell Fairweather'])) && !desktop.wide);
+      await rp.setViewportSize({width: 390, height: 844});
+      await go(rp, '#/team');
+      await dropOf('Marek Sallis'); await dropOf('Silas Renner'); await moveOf('Rafe Castellan', 'F2');
+      const phone = {said: said.splice(0), wide: await wide()};
+      await rp.setViewportSize({width: 1360, height: 900});
+      const {lineup} = await rr.read('tallyhorn.fantasy.lineup.get'), at = Object.fromEntries(lineup.slots.map(s => [s.slot, s.player?.name ?? null]));
+      const roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster, gone = ['Dario Venn', 'Odell Fairweather', 'Marek Sallis', 'Silas Renner'];
+      check('At 390 px, two more starter drops and a Move at the same clock time go through too: ' + phone.said.join(' / ') + '; over MCP the four are off the roster (' + roster.roster_count + ' players) with Anton Reyes in G1 and Rafe Castellan in F2',
+        JSON.stringify(phone.said) === JSON.stringify(expect(['Marek Sallis', 'Silas Renner'])) && !phone.wide && roster.roster_count === 8 && !roster.players.some(p => gone.includes(p.name))
+        && at.G1 === 'Anton Reyes' && at.F2 === 'Rafe Castellan' && at.G2 === null && at.UTIL1 === null);
+      return '1360 px: ' + desktop.said.join(' / ') + ' 390 px: ' + phone.said.join(' / ') + ' Over MCP: G1 ' + at.G1 + ', G2 ' + (at.G2 || 'empty') + ', F2 ' + at.F2 + ', UTIL1 ' + (at.UTIL1 || 'empty') + '; roster ' + roster.roster_count + '.';
+    });
     // A finished offer never reads as still open: only a pending offer says when it expires; a decided one shows, after its
     // status, when it was decided (an expired one, when it expired), and another team's finished offer says "offered".
     await step(rp, 'Infra resets the run; Glass Cleaners offers one of their players for a bench player, and the assistant offers Glass Cleaners another bench player. Open Trades and Past offers at 1360 and 390 px.',

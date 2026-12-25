@@ -2,7 +2,7 @@
 // W4: the fantasy league, rosters, weekly lineups with per-player locks, and matchups. An account with no fantasy team
 // gets not_found from every fantasy operation. A lineup write replaces later seeded saves of the same lineup; a roster
 // write replaces every fantasy record dated after the clock (fantasy.discardLaterFantasy).
-const {fail, copy, instant, zonedTime, utc, insertByTime} = require('./domain-utils.cjs');
+const {fail, copy, instant, zonedTime, utc} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const {agentActivity} = require('./activity.cjs');
 const c = require('./catalog.cjs');
@@ -125,7 +125,8 @@ function lineupSet(ctx, data, args) {
     }
   }
   const benched = fx.starters(current).filter(id => !fx.starters(next).includes(id));
-  insertByTime(f.lineup_saves, {lineup_id: args.id, at: ctx.virtual_now, slots: next, request_id: args.request_id, event_id: null}, 'at');
+  // A save at the instant of the lineup's last one (a drop or Move a moment ago on the page's unmoving clock) replaces it.
+  fx.saveLineup(f, {lineup_id: args.id, at: ctx.virtual_now, slots: next, request_id: args.request_id, event_id: null});
   agentActivity(ctx, data, args, {action: 'tallyhorn.fantasy.lineup.set', object_type: 'lineup', object_id: args.id, replaced: current});
   log(ctx, 'tallyhorn.fantasy.lineup.set', {changed_fields: Object.keys(args.patch).map(s => s.toLowerCase()), later_lineup_saves_count: laterSaves,
     moved_to_bench_count: benched.length});
