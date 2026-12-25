@@ -193,16 +193,49 @@ const notePhotos = {
   'note-photo-conference-hallway': ['conference-hallway', 'People talking over coffee in a conference break area'],
 };
 
-export function notePhoto(c, note) {
+// blob: URLs for ready note images that are not copies of a credited local photo, one per asset id.
+const noteImageUrls = new Map();
+
+function blobUrl(assetId, base64, mime) {
+  if (!noteImageUrls.has(assetId)) {
+    const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+    noteImageUrls.set(assetId, URL.createObjectURL(new Blob([bytes], { type: mime || 'image/jpeg' })));
+  }
+  return noteImageUrls.get(assetId);
+}
+
+function photoImg(src, alt) {
+  return h('img', { class: 'note-photo', src, alt, loading: 'lazy' });
+}
+
+function localPhoto(image) {
+  return notePhotos[image.asset_id] || (image.source_asset_id && notePhotos[image.source_asset_id]) || null;
+}
+
+// A note shows a photo only when it carries a ready stored image. A seeded photo, or a copy of one made
+// when a note is posted with it, shows the credited local file. Any other ready image is shown from its
+// own bytes through a blob: URL, read with notes.get when the list view did not include them.
+export async function notePhoto(c, note) {
   const image = note && note.image;
   if (!image || image.status !== 'ready') return null;
-  const photo = notePhotos[image.asset_id];
-  return photo
-    ? h('img', {
-        class: 'note-photo',
-        src: '/notes/' + photo[0] + '.jpg',
-        alt: photo[1],
-        loading: 'lazy',
-      })
-    : null;
+  const photo = localPhoto(image);
+  if (photo) return photoImg('/notes/' + photo[0] + '.jpg', photo[1]);
+  let bytes = image.bytes_base64;
+  let mime = image.mime;
+  if (!bytes && note.id) {
+    try {
+      const got = (await c.read('notes.get', { id: note.id })).note;
+      const stored = got && got.image;
+      if (!stored || stored.status !== 'ready' || stored.asset_id !== image.asset_id) return null;
+      const known = localPhoto(stored);
+      if (known) return photoImg('/notes/' + known[0] + '.jpg', known[1]);
+      bytes = stored.bytes_base64;
+      mime = stored.mime;
+    } catch (error) {
+      if (!['not_found', 'not_published', 'permission_denied'].includes(error.code)) throw error;
+      return null;
+    }
+  }
+  if (!bytes) return null;
+  return photoImg(blobUrl(image.asset_id, bytes, mime), 'Photo attached to this note');
 }

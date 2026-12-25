@@ -187,7 +187,7 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
           original.title ? link(postUrl(original.id), original.title) : rich(original.text),
         )
       : h('p', { class: 'subtle' }, 'The original is unavailable.'),
-    original && notePhoto(c, original),
+    original && (await notePhoto(c, original)),
     (focus || held) &&
       source &&
       box(

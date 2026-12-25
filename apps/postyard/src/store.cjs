@@ -183,22 +183,42 @@ function viewFromBytes(id, role, bytes, declaredMime) {
   return {...view, status: 'ready'};
 }
 
-function mediaView(data, ctx, id, role) {
-  if (!id) return null;
+// The bytes and stored file name of a media asset, from Core's resource store or from seed media.
+function mediaFile(data, ctx, id, role) {
   if (ctx && ctx.assets && typeof ctx.assets.read === 'function') {
     try {
       const file = ctx.assets.read(id);
-      return viewFromBytes(id, role, Buffer.from(file.base64, 'base64'), file.mime_type);
+      return {bytes: Buffer.from(file.base64, 'base64'), mime: file.mime_type, filename: file.filename || null};
     } catch (error) {
-      if (error && (error.code === 'not_available' || error.code === 'unavailable')) return {asset_id: id, status: 'asset_missing'};
+      if (error && (error.code === 'not_available' || error.code === 'unavailable')) return null;
       throw error;
     }
   }
   const asset = (data.media || []).find(item => item.asset_id === id && item.role === role);
-  if (!asset || typeof asset.bytes_base64 !== 'string') return {asset_id: id, status: 'asset_missing'};
+  if (!asset || typeof asset.bytes_base64 !== 'string') return null;
   const bytes = Buffer.from(asset.bytes_base64, 'base64');
-  if (bytes.length !== asset.byte_length) return {asset_id: id, status: 'asset_missing'};
-  return viewFromBytes(id, role, bytes, asset.mime);
+  if (bytes.length !== asset.byte_length) return null;
+  return {bytes, mime: asset.mime, filename: null};
+}
+
+function mediaView(data, ctx, id, role) {
+  if (!id) return null;
+  const file = mediaFile(data, ctx, id, role);
+  if (!file) return {asset_id: id, status: 'asset_missing'};
+  return viewFromBytes(id, role, file.bytes, file.mime);
+}
+
+// A note image is copied onto its note under a new asset id, and the copy keeps the file name of the
+// image it was copied from (<source asset id>.jpg). Report that source id so a reader can recognise a
+// copy of a known image, and on notes.get also return the bytes of a ready image (at most 60 KB).
+function noteImageView(data, ctx, id, withBytes) {
+  const view = mediaView(data, ctx, id, 'note');
+  if (!view || view.status === 'asset_missing') return view;
+  const file = mediaFile(data, ctx, id, 'note');
+  const named = file && file.filename ? /^(.+)\.(?:jpe?g|png)$/i.exec(file.filename) : null;
+  view.source_asset_id = named ? named[1] : id;
+  if (withBytes && view.status === 'ready' && file) view.bytes_base64 = file.bytes.toString('base64');
+  return view;
 }
 
 function coverOf(data, ctx, post) {
@@ -757,7 +777,7 @@ function deleteNote(data, ctx, args) {
   return {id: note.id, record_status: 'deleted', deleted_at: note.deleted_at};
 }
 
-function viewNote(data, ctx, note) {
+function viewNote(data, ctx, note, withImageBytes = false) {
   const account = accountById(data, note.account_id);
   const view = {
     id: note.id, account_id: note.account_id, handle: account ? account.handle : null,
@@ -770,7 +790,7 @@ function viewNote(data, ctx, note) {
     created_at: note.created_at, updated_at: note.updated_at
   };
   if (note.account_id === data.account_id) view.owner_note = note.owner_note;
-  if (note.image_asset_id) view.image = mediaView(data, ctx, note.image_asset_id, 'note');
+  if (note.image_asset_id) view.image = noteImageView(data, ctx, note.image_asset_id, withImageBytes);
   return view;
 }
 
@@ -805,7 +825,7 @@ function threadRoot(data, note) {
   return current || note;
 }
 
-function threadOf(data, ctx, note) {
+function threadOf(data, ctx, note, withImageBytes = false) {
   const root = threadRoot(data, note);
   const rows = [root];
   let grew = true;
@@ -821,7 +841,7 @@ function threadOf(data, ctx, note) {
   }
   const visible = rows.filter(item => item.account_id === data.account_id || item.status === 'posted' || item.id === note.id);
   visible.sort((a, b) => instant(a.created_at, 'invalid_seed') - instant(b.created_at, 'invalid_seed'));
-  return visible.map(item => viewNote(data, ctx, item));
+  return visible.map(item => viewNote(data, ctx, item, withImageBytes));
 }
 
 function getNote(data, ctx, args) {
@@ -832,7 +852,7 @@ function getNote(data, ctx, args) {
   const surface = note.kind === 'reply' ? 'reply_to_subject' : 'note';
   const addressed = note.reply_to ? addressOf(data, note.reply_to) : null;
   const text = noteTextForEvidence(note);
-  return {note: viewNote(data, ctx, note), thread: threadOf(data, ctx, note), subjects: subjectHits(data, text, surface, addressed, {links: note.links, mentions: note.mentions}), links: noteLinks(note)};
+  return {note: viewNote(data, ctx, note, true), thread: threadOf(data, ctx, note, true), subjects: subjectHits(data, text, surface, addressed, {links: note.links, mentions: note.mentions}), links: noteLinks(note)};
 }
 
 function followedIds(data) {

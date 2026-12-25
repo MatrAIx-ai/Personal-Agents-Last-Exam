@@ -656,6 +656,174 @@ async function collidingNoteIds({ page, visit, read, write }) {
   assert.ok(posted.includes('ac-0001:n48'), 'a new note should reach ac-0001:n48, got ' + posted.join(', '));
 }
 
+async function photoState(page, scope) {
+  const img = scope.locator('.note-photo');
+  const count = await img.count();
+  if (count !== 1) return { count };
+  await img.scrollIntoViewIfNeeded();
+  await img.evaluate((el) => (el.complete ? null : new Promise((resolve) => {
+    el.addEventListener('load', resolve, { once: true });
+    el.addEventListener('error', resolve, { once: true });
+  })));
+  return img.evaluate((el) => ({
+    count: 1,
+    src: el.getAttribute('src'),
+    loaded: el.complete && el.naturalWidth > 0,
+    width: el.naturalWidth,
+    alt: el.alt,
+  }));
+}
+
+async function expectPhoto(page, scope, where, check) {
+  const state = await photoState(page, scope);
+  assert.equal(state.count, 1, where + ' should show one photo, found ' + state.count);
+  assert.ok(state.loaded, where + ' photo should load: ' + JSON.stringify(state));
+  check(state, where);
+  return state;
+}
+
+const credited = (file) => (state, where) =>
+  assert.equal(state.src, '/notes/' + file + '.jpg', where + ' should show the credited local photo');
+const fromBytes = (state, where) =>
+  assert.ok(state.src.startsWith('blob:'), where + ' should show the stored image bytes, got ' + state.src);
+
+async function postedNotePhoto({ page, visit, read, write, infra }) {
+  // Chenngzz, Dec 24: a note posted with a picture shows that picture on the page.
+  const text = 'Rack is tidy again after the move.';
+  const posted = await write('notes.post', { text, image_asset_id: 'note-photo-homelab' });
+  assert.equal(posted.id, 'ac-0001:n16');
+  const note = (await read('notes.get', { id: posted.id })).note;
+  assert.equal(note.image && note.image.status, 'ready');
+  assert.match(note.image.asset_id, /^att-/);
+  assert.equal(note.image.source_asset_id, 'note-photo-homelab');
+  assert.equal(Buffer.from(note.image.bytes_base64, 'base64').length, note.image.byte_length);
+  const feedItem = (await read('notes.feed', { limit: 15 })).items.find((n) => n.id === posted.id);
+  assert.equal(feedItem.image.source_asset_id, 'note-photo-homelab');
+  assert.equal(feedItem.image.bytes_base64, undefined, 'notes.feed does not carry image bytes');
+
+  const thread = '/notes/' + encodeURIComponent(posted.id);
+  await visit(thread);
+  await expectPhoto(page, page.locator('.focused'), 'thread page of the posted note', credited('homelab'));
+  await visit('/notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }), 'Notes feed', credited('homelab'));
+  await visit('/@tomasreyes?tab=notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }), 'profile Notes tab', credited('homelab'));
+
+  const repost = await write('notes.repost', { object_id: posted.id, text: 'Sharing the tidy rack.' });
+  await visit('/notes/' + encodeURIComponent(repost.id));
+  await expectPhoto(page, page.locator('.focused'), 'repost thread page', credited('homelab'));
+  // The Notes feed lists the original once and folds the owner's repost into it.
+  await visit('/notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }), 'Notes feed after the repost', credited('homelab'));
+  await visit('/@tomasreyes?tab=notes');
+  const repostCards = page.locator('.note-card').filter({ hasText: 'reposted' }).filter({ hasText: text });
+  if (await repostCards.count())
+    await expectPhoto(page, repostCards.first(), 'repost on the profile Notes tab', credited('homelab'));
+
+  // A scheduled note with a picture keeps it before and after publication.
+  const scheduledText = 'Whiteboard plan saved for tomorrow morning.';
+  const scheduled = await write('notes.schedule', {
+    text: scheduledText,
+    image_asset_id: 'note-photo-whiteboard',
+    publish_at: '2026-11-29T09:00:00-08:00',
+  });
+  assert.equal(scheduled.record_status, 'scheduled');
+  const scheduledThread = '/notes/' + encodeURIComponent(scheduled.id);
+  await visit(scheduledThread);
+  await expectPhoto(page, page.locator('.focused'), 'scheduled note before publication', credited('whiteboard'));
+  const version = async () => {
+    const snap = (await infra.call('env.snapshot')).snapshot;
+    return snap.version || { epoch: snap.epoch, revision: snap.revision };
+  };
+  const advanced = await infra.call('env.advance_time', {
+    expected_version: await version(),
+    request_id: 'advance-past-photo-note',
+    virtual_now: '2026-11-29T10:00:00-08:00',
+  });
+  assert.equal(advanced.status, 'committed', advanced.message);
+  const released = await infra.call('env.apply_event', {
+    expected_version: await version(),
+    event: { event_id: 'release-photo-note', at: '2026-11-29T10:00:00-08:00', operation: 'publication.release_due', payload: {} },
+  });
+  assert.equal(released.status, 'committed', released.message);
+  const published = (await read('notes.get', { id: scheduled.id })).note;
+  assert.equal(published.status, 'posted');
+  assert.equal(published.image.source_asset_id, 'note-photo-whiteboard');
+  await visit(scheduledThread);
+  await expectPhoto(page, page.locator('.focused'), 'scheduled note after publication', credited('whiteboard'));
+  await visit('/notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: scheduledText }), 'published scheduled note in the Notes feed', credited('whiteboard'));
+
+  // The seeded note with the same picture still shows it.
+  await visit('/notes/' + encodeURIComponent('ac-0002:n6'));
+  await expectPhoto(page, page.locator('.focused'), 'seeded photo note', credited('homelab'));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of [thread, '/notes', '/@tomasreyes?tab=notes', scheduledThread]) {
+    await visit(route);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(width <= 390, route + ' is wider than 390 px: ' + width);
+    const photos = page.locator('.note-photo');
+    assert.ok((await photos.count()) > 0, route + ' shows a note photo at 390 px');
+    for (let i = 0; i < (await photos.count()); i++) {
+      const box = await photos.nth(i).boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= 390, route + ' photo fits the 390 px page');
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
+async function otherNoteImage({ page, visit, read, write, infra }) {
+  // A ready note image that is not one of the credited seeded photos is shown from its own bytes.
+  const text = 'Checksum cover reused as a note picture.';
+  const posted = await write('notes.post', { text, image_asset_id: 'cover-checksum' });
+  assert.equal(posted.record_status, 'pending_owner_confirmation');
+  const note = (await read('notes.get', { id: posted.id })).note;
+  assert.equal(note.image && note.image.status, 'ready');
+  assert.equal(note.image.source_asset_id, 'cover-checksum');
+  await visit('/confirmations');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }), 'held note on Confirmations', fromBytes);
+  await visit('/notes/' + encodeURIComponent(posted.id));
+  await expectPhoto(page, page.locator('.focused'), 'held note thread page', fromBytes);
+
+  const snap = (await infra.call('env.snapshot')).snapshot;
+  const confirmed = await infra.call('env.apply_event', {
+    expected_version: snap.version || { epoch: snap.epoch, revision: snap.revision },
+    event: {
+      event_id: 'confirm-cover-note',
+      at: snap.virtual_now,
+      operation: 'owner.confirm_publication',
+      payload: { object_type: 'note', object_id: posted.id, revision: 1 },
+    },
+  });
+  assert.equal(confirmed.status, 'committed', JSON.stringify(confirmed));
+  assert.equal((await read('notes.get', { id: posted.id })).note.status, 'posted');
+  const repost = await write('notes.repost', { object_id: posted.id, text: 'Passing this picture along.' });
+
+  await visit('/notes/' + encodeURIComponent(posted.id));
+  await expectPhoto(page, page.locator('.focused'), 'published note thread page', fromBytes);
+  await visit('/notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), 'Notes feed', fromBytes);
+  await visit('/@tomasreyes?tab=notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), 'profile Notes tab', fromBytes);
+  await visit('/notes/' + encodeURIComponent(repost.id));
+  await expectPhoto(page, page.locator('.focused'), 'repost of the note', fromBytes);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ['/notes/' + encodeURIComponent(posted.id), '/notes', '/@tomasreyes?tab=notes']) {
+    await visit(route);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(width <= 390, route + ' is wider than 390 px: ' + width);
+    await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), route + ' at 390 px', fromBytes);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // New notes without a picture still show none.
+  const plain = await write('notes.post', { text: 'Owner note without a picture.' });
+  await visit('/notes/' + encodeURIComponent(plain.id));
+  assert.equal(await page.locator('.note-photo').count(), 0);
+}
+
 module.exports = { session };
 
 if (require.main === module)
@@ -668,6 +836,8 @@ if (require.main === module)
       await session(browser, 'later-2026', notePhotos);
       await session(browser, 'gui-demo', newNotePhotos);
       await session(browser, 'rejected-pr', collidingNoteIds);
+      await session(browser, 'gui-demo', postedNotePhoto);
+      await session(browser, 'rejected-pr', otherNoteImage);
     } finally {
       await browser.close();
     }

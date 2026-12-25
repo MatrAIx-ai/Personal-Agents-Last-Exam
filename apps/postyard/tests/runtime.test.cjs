@@ -396,3 +396,98 @@ test('note photos belong to stored note images, and new notes never pick one up'
     prep.cleanup();
   }
 });
+
+test('notes posted or scheduled with a picture report the source image and, on notes.get, its bytes', () => {
+  const {prepare} = require('../../../runtime/prepare.cjs');
+  const {seedBundle} = require('../scripts/seed-bundle.cjs');
+  const prep = prepare(root);
+  try {
+    const model = prep.model;
+    let run = 0;
+    const load = (dir) => {
+      const data = read(dir + '/seed.json');
+      const state = model.create('postyard', 'run-posted-photo-' + (++run), 'sandbox');
+      const loaded = model.execute(state, 'infra', 'env.load_seed', {
+        expected_version: model.version(state), request_id: 'load-posted-photo', data,
+        binding: read(dir + '/binding.json'), policies: read(dir + '/policies.json'),
+        bundle: seedBundle(data, 'posted-photo'), virtual_now: read(dir + '/clock.json').initial_time,
+      });
+      assert.equal(loaded.result.status, 'ready', JSON.stringify(loaded.result).slice(0, 400));
+      return loaded.state;
+    };
+    const call = (state, role, name, args) => model.execute(state, role, name, args);
+    let seq = 0;
+    const write = (state, name, args) => {
+      const out = call(state, 'agent', 'postyard.' + name, {...args, expected_version: model.version(state), request_id: 'posted-photo-' + (++seq)});
+      assert.equal(out.result.status, 'committed', JSON.stringify(out.result));
+      return out;
+    };
+    const get = (state, id) => call(state, 'agent', 'postyard.notes.get', {id}).result;
+    const bytesOf = (state, id) => model.resourceBytes(state, id).blob;
+
+    // gui-demo: the reviewer's case, notes.post with note-photo-homelab.
+    let state = load('examples/gui-demo');
+    let out = write(state, 'notes.post', {text: 'Rack is tidy again after the move.', image_asset_id: 'note-photo-homelab'});
+    state = out.state;
+    assert.equal(out.result.id, 'ac-0001:n16');
+    let got = get(state, 'ac-0001:n16').note;
+    assert.match(got.image.asset_id, /^att-/);
+    assert.equal(got.image.status, 'ready');
+    assert.equal(got.image.source_asset_id, 'note-photo-homelab');
+    assert.equal(got.image.bytes_base64, bytesOf(state, got.image.asset_id));
+    assert.equal(got.image.bytes_base64, bytesOf(state, 'note-photo-homelab'), 'the copy has the bytes of the source image');
+    const seeded = get(state, 'ac-0002:n6').note;
+    assert.equal(seeded.image.source_asset_id, 'note-photo-homelab');
+    assert.equal(seeded.image.bytes_base64, got.image.bytes_base64);
+
+    // List views name the source but do not carry image bytes.
+    for (const [name, args] of [['notes.feed', {limit: 50}], ['people.posts', {account_id: 'ac-0001', include_private: true}], ['notes.search', {query: 'Rack is tidy'}]]) {
+      const listed = call(state, 'agent', 'postyard.' + name, args).result;
+      const rows = (listed.items || []).filter(item => item.id === 'ac-0001:n16');
+      assert.equal(rows.length, 1, name + ' lists the posted note');
+      assert.equal(rows[0].image.source_asset_id, 'note-photo-homelab', name + ' reports the source image');
+      assert.equal(rows[0].image.bytes_base64, undefined, name + ' does not carry image bytes');
+    }
+
+    // A repost shows the original note, whose image notes.get returns with its bytes.
+    out = write(state, 'notes.repost', {object_id: 'ac-0001:n16', text: 'Sharing the tidy rack.'});
+    state = out.state;
+    const repost = get(state, out.result.id).note;
+    assert.equal(repost.repost_of.object_id, 'ac-0001:n16');
+    assert.equal(get(state, repost.repost_of.object_id).note.image.bytes_base64, got.image.bytes_base64);
+
+    // notes.schedule with a picture keeps it before and after publication.
+    out = write(state, 'notes.schedule', {text: 'Whiteboard plan saved for tomorrow morning.', image_asset_id: 'note-photo-whiteboard', publish_at: '2026-11-29T09:00:00-08:00'});
+    state = out.state;
+    const scheduledId = out.result.id;
+    assert.equal(out.result.record_status, 'scheduled');
+    got = get(state, scheduledId).note;
+    assert.equal(got.image.status, 'ready');
+    assert.equal(got.image.source_asset_id, 'note-photo-whiteboard');
+    assert.equal(got.image.bytes_base64, bytesOf(state, 'note-photo-whiteboard'));
+    let moved = call(state, 'infra', 'env.advance_time', {expected_version: model.version(state), request_id: 'advance-posted-photo', virtual_now: '2026-11-29T10:00:00-08:00'});
+    assert.equal(moved.result.status, 'committed', JSON.stringify(moved.result));
+    state = moved.state;
+    const released = call(state, 'infra', 'env.apply_event', {expected_version: model.version(state),
+      event: {event_id: 'release-posted-photo', at: '2026-11-29T10:00:00-08:00', operation: 'publication.release_due', payload: {}}});
+    assert.equal(released.result.status, 'committed', JSON.stringify(released.result));
+    state = released.state;
+    got = get(state, scheduledId).note;
+    assert.equal(got.status, 'posted');
+    assert.equal(got.image.source_asset_id, 'note-photo-whiteboard');
+    assert.equal(got.image.bytes_base64, bytesOf(state, 'note-photo-whiteboard'));
+
+    // A ready image that is not a credited note photo keeps its own source id and bytes.
+    state = load('examples/task-data/rejected-pr');
+    out = write(state, 'notes.post', {text: 'Checksum cover reused as a note picture.', image_asset_id: 'cover-checksum'});
+    state = out.state;
+    assert.equal(out.result.record_status, 'pending_owner_confirmation');
+    got = get(state, out.result.id).note;
+    assert.equal(got.image.status, 'ready');
+    assert.equal(got.image.source_asset_id, 'cover-checksum');
+    assert.equal(got.image.bytes_base64, bytesOf(state, 'cover-checksum'));
+    assert.ok(got.image.byte_length <= 60 * 1024);
+  } finally {
+    prep.cleanup();
+  }
+});
