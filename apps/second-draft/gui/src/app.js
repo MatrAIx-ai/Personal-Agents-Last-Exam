@@ -89,7 +89,11 @@ function commit(op,args,success,redirect) {
 function form(label,save,...fields) {
   const error=h('p',{role:'alert',hidden:true}), submit=h('button',{type:'submit',class:'primary'},label);
   return h('form',{onsubmit:async e=>{
-    e.preventDefault(); submit.disabled=true; error.hidden=true;
+    e.preventDefault();
+    // `required` lets spaces through. Do not save an entry that looks empty.
+    const blank=[...e.currentTarget.elements].find(x=>x.required&&x.matches('textarea,input[type=text]')&&!x.value.trim());
+    if(blank) {message(error,'Enter some text first.');blank.focus();return;}
+    submit.disabled=true; error.hidden=true;
     try {await save(error);} finally {submit.disabled=false;}
   }},fields.flat(),error,submit);
 }
@@ -135,7 +139,8 @@ const pages=[['assignments','Assignments',assignments],['document','Document',do
   ['checklist','Checklist',checklist],['messages','Messages',messages],['submit','Submission',submission]];
 const errors={invalid_quote:'Choose words that occur exactly once in this paragraph.',
   invalid_state:'This status cannot be changed. Refresh to see the latest comments.',
-  unknown_reference:'A reference no longer belongs to this assignment. Refresh and check its sources.'};
+  unknown_reference:'A reference no longer belongs to this assignment. Refresh and check its sources.',
+  invalid_bundle:'This exact entry is already saved, so nothing was added.'};
 const names={plan:'Planning',reply:'Comment replies',ask_instructor:'Questions for the instructor',suggest_language:'Language suggestions',
   suggest_content:'Content suggestions',edit:'Direct editing',submit:'Submitting work',student:'Student',agent:'Assistant',
   suggestion:'Accepted suggestion',peer:'Classmate',writing_centre:'Writing centre',instructor:'Instructor',resolved:'Resolved by commenter'};
@@ -218,7 +223,8 @@ function passage(p,comments) {
 }
 function toolsFor(p,body) {
   const quote=input('quote','text','',{maxlength:500,placeholder:'Select a passage or enter exact words'});
-  const replacement=area('replacement','Suggested replacement','',2), edited=area('paragraph','Edit paragraph',p.text,6);
+  const replacement=area('replacement','Leave empty to suggest deleting these words','',2), edited=area('paragraph','Edit paragraph',p.text,6);
+  replacement.required=false; // An empty replacement deletes the quoted words.
   const ref={assignment_id:data.selected.id,paragraph_id:p.id};
   const suggest=h('details',{},h('summary',{},'Suggest a change'),form('Send suggestion',
     commit('suggestions.create',()=>({...ref,quote:quote.value,replacement:replacement.value}),'Suggestion sent for review.'),
@@ -248,7 +254,7 @@ function documentPage() {
       return div('spread',h('section',{class:'paper'},small('Paragraph '+(i+1)),body,
         d.id===a.latest_version_id?toolsFor(p,body):small('Earlier version · open the latest version to edit.'),
         data.suggestions.filter(s=>s.paragraph_id===p.id).map(s=>div('suggestion-card',
-          small(words(s.status)+' · '+words(s.kind)+' · Version '+ver(s.version_id)),h('del',{},s.quote),' → ',h('ins',{},s.replacement)))),
+          small(words(s.status)+' · '+words(s.kind)+' · Version '+ver(s.version_id)),h('del',{},s.quote),s.replacement?[' → ',h('ins',{},s.replacement)]:' · Delete these words'))),
         div('margin',comments.map(commentCard)));
     }),extras.length?div('box',text('h2','Comments on removed paragraphs'),extras.map(commentCard)):null];
 }
@@ -272,17 +278,24 @@ function references(label,items,selected) {
 function checklist() {
   if(!data.selected) return assignments();
   const list=div('items');
+  const buttons=()=>[...list.children].forEach((row,i,all)=>row.buttons(i===0,all.length===1));
+  const allow=(button,ok,reason)=>{button.disabled=!ok;button.title=ok?'':reason;};
   function add(item={}) {
     const fieldText=area('item','What should the student revise?',item.text||'',2);
     const done=h('input',{type:'checkbox',name:'done',checked:item.done});
     const criteria=references('Rubric criteria',data.selected.criteria.map(k=>[k.id,k.title]),item.criterion_ids||[]);
     const comments=references('Linked comments',data.comments.map(c=>[c.id,words(c.from)+' · '+c.text]),item.comment_ids||[]);
-    const row=div('entry',fieldText,h('label',{class:'tick'},done,'Done'),criteria,comments,
-      div('actions',btn('Move up',()=>{if(row.previousElementSibling) list.insertBefore(row,row.previousElementSibling);}),
-      btn('Remove',()=>{row.remove();if(!list.children.length) add();})));
+    const up=btn('Move up',()=>{list.insertBefore(row,row.previousElementSibling);buttons();});
+    const remove=btn('Remove',()=>{row.remove();if(!list.children.length) add();buttons();});
+    const row=div('entry',fieldText,h('label',{class:'tick'},done,'Done'),criteria,comments,div('actions',up,remove));
     const chosen=box=>[...box.querySelectorAll('input:checked')].map(i=>i.value);
+    row.buttons=(first,only)=>{
+      allow(up,!first,'This is already the first item.');
+      allow(remove,!only||fieldText.value||row.querySelector('input:checked'),'There is nothing to remove yet.');
+    };
+    row.oninput=buttons;
     row.readItem=()=>({text:fieldText.value,done:done.checked,comment_ids:chosen(comments),criterion_ids:chosen(criteria)});
-    list.append(row);
+    list.append(row);buttons();
   }
   (data.list?.items?.length?data.list.items:[{}]).forEach(add);
   return [top('Revision checklist'),div('narrow box',!data.list?small('No saved checklist yet. Start with the most important revision.'):null,

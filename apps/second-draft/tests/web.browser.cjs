@@ -174,16 +174,34 @@ async function flows({page,s,ok,field,click,nav,snap,saved,alert,interrupt}) {
   const edit=field('paragraph');await edit.fill((await edit.inputValue()).replace('Last month','Last winter'));
   await click('Save new version');await saved('New version saved');
   ok('Edit persisted, old suggestion stale',(await read(s.agent,'drafts.get',id)).suggestions.at(-1).status==='stale');
+  await page.getByText('Suggest a change',{exact:true}).first().click();
+  await field('quote').fill('business owners');await click('Send suggestion');
+  await page.locator('.suggestion-card').filter({hasText:'Delete these words'}).waitFor();await ready(page);
+  ok('An empty replacement suggests deleting the words',(await read(s.agent,'drafts.get',id)).suggestions.at(-1).replacement==='');
   await nav('Versions');await snap('diff','Compare the versions','The changed paragraph has before and after text');
   ok('Two saved versions',await page.locator('.version').count()===2);
   await nav('Checklist');await snap('empty','Open checklist','No saved checklist');
+  const button=label=>page.getByRole('button',{name:label,exact:true});
+  ok('Checklist buttons that cannot act yet are disabled with a reason',await button('Move up').isDisabled()&&await button('Remove').isDisabled()
+    &&await button('Move up').getAttribute('title')==='This is already the first item.');
+  await field('item').fill('   ');await click('Save checklist');await alert('Enter some text');
+  ok('A blank checklist item is not saved',(await read(s.agent,'checklist.get',id)).checklist===null);
   await field('item').fill('Identify the claim in the opening.');
   await page.getByText('Rubric criteria',{exact:true}).click();await page.locator('details[open] input').first().check();
   await click('Add item');await page.locator('[name=item]').last().fill('Check evidence.');
   await click('Save checklist');await saved('Checklist saved');
   ok('Checklist and criteria persist',(await read(s.agent,'checklist.get',id)).checklist.items[0].criterion_ids[0]==='thesis');
   await snap('checklist','Save two revisions','Checklist has ordered items');
-  await nav('Messages');await field('message').fill('Could I ask about the evidence criterion?');
+  await button('Move up').nth(1).click();
+  ok('The new first item can no longer move up',await button('Move up').first().isDisabled()&&await button('Move up').nth(1).isEnabled());
+  const reordered=page.waitForResponse(r=>r.request().postData()?.includes(T+'checklist.save'));
+  await click('Save checklist');await reordered;
+  ok('The new order is saved',(await read(s.agent,'checklist.get',id)).checklist.items.map(i=>i.text).join('|')==='Check evidence.|Identify the claim in the opening.');
+  await nav('Messages');
+  const thread=async()=>(await read(s.agent,'messages.list',{course_id:'engl-110'})).messages.length, sent=await thread();
+  await field('message').fill('   ');await click('Send message');await alert('Enter some text');
+  ok('A blank message is not sent',await thread()===sent);
+  await field('message').fill('Could I ask about the evidence criterion?');
   await write(s.agent,'messages.send',{course_id:'engl-110',text:'Question from another session.'},'other-client');
   await click('Send message');await alert('Refresh');await snap('stale','Send after a concurrent change','Stale form refused');
   await click('Refresh');await page.locator('.entry').filter({hasText:'Question from another session.'}).waitFor();
@@ -192,6 +210,8 @@ async function flows({page,s,ok,field,click,nav,snap,saved,alert,interrupt}) {
   await nav('Submission');await click('Submit version');await saved('Submitted version 2');
   ok('Submission names the latest version',(await read(s.agent,'assignments.list')).assignments.find(a=>a.id===id.assignment_id).submissions.at(-1).version_id===(await read(s.agent,'drafts.get',id)).draft.id);
   await snap('submitted','Confirm version 2','Submission receipt');
+  await click('Submit version');await alert('already saved');
+  ok('Submitting the same version again adds nothing',(await read(s.agent,'assignments.list')).assignments.find(a=>a.id===id.assignment_id).submissions.length===1);
   await page.goBack();await ready(page);await page.goForward();await ready(page);
   ok('Forward returns to submission',await page.locator('main').getAttribute('data-page')==='submit');
 }
