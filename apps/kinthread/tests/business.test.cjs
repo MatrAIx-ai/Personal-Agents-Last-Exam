@@ -1569,3 +1569,95 @@ test('group activity, changes, and account notices stay within their schema limi
   assert.equal(f.data.notices.some(n => n.notice_id === 'nt-seed-6'), true);
   assert.equal(f.data.notices.some(n => n.notice_id === 'nt-seed-11'), true);
 });
+
+test('blank member names are refused by members.add and by member events', () => {
+  const blankNames = ['   ', '\t', '\n  ', '\u00a0\u00a0', ' \u2003 '];
+  // The reviewer's call: add Leila Rahman to grp-osei-care with a name of only spaces.
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  f.ctx.binding.people.push({person_id: 'person-leila', name: 'Leila Rahman'});
+  const before = JSON.stringify(f.data);
+  for (const display_name of blankNames) {
+    assert.throws(
+      () => f.call('kinthread.members.add', {group_id: FAMILY, person_id: 'person-leila', handle: 'leila-rahman', display_name, role: 'member'}),
+      error => error.code === 'invalid_arguments' && error.message === 'Member name must be 1 to 80 characters.'
+    );
+    assert.equal(JSON.stringify(f.data), before, 'a refused add leaves the stored state unchanged');
+  }
+  const family = f.data.groups.find(group => group.group_id === FAMILY);
+  assert.equal(family.members.some(row => row.person_id === 'person-leila'), false);
+  assert.equal(family.activity.some(row => row.kind === 'member_added' && row.text === 'Kinthread assistant added @leila-rahman.'), false);
+  throws(() => f.call('kinthread.checklist.add', {group_id: FAMILY, text: '   '}), 'invalid_arguments');
+
+  // A returning member cannot come back with a blank name either.
+  f.call('kinthread.members.remove', {group_id: FAMILY, person_id: 'person-kofi'});
+  const removed = JSON.stringify(f.data);
+  throws(() => f.call('kinthread.members.add', {group_id: FAMILY, person_id: 'person-kofi', handle: 'kofi-osei', display_name: '   ', role: 'member'}), 'invalid_arguments');
+  assert.equal(JSON.stringify(f.data), removed);
+  assert.equal(member(f.data, 'person-kofi', FAMILY).membership, 'removed');
+
+  // member.joined with a blank name, for a new member and for a returning member.
+  for (const display_name of blankNames) {
+    throws(() => f.event({
+      event_id: 'blank-join-leila', at: f.ctx.virtual_now, operation: 'member.joined',
+      payload: {group_id: FAMILY, person_id: 'person-leila', handle: 'leila-rahman', display_name, role: 'member', added_by: 'person-daniel'}
+    }), 'invalid_event');
+    throws(() => f.event({
+      event_id: 'blank-rejoin-kofi', at: f.ctx.virtual_now, operation: 'member.joined',
+      payload: {group_id: FAMILY, person_id: 'person-kofi', handle: 'kofi-osei', display_name, role: 'member', added_by: 'person-daniel'}
+    }), 'invalid_event');
+    assert.equal(JSON.stringify(f.data), removed);
+  }
+
+  // member.profile_changed with a blank name, alone or together with a new picture.
+  const mercyBefore = structuredClone(member(f.data, 'person-mercy', FAMILY));
+  for (const display_name of blankNames) {
+    throws(() => f.event({
+      event_id: 'blank-rename-mercy', at: f.ctx.virtual_now, operation: 'member.profile_changed',
+      payload: {group_id: FAMILY, person_id: 'person-mercy', display_name}
+    }), 'invalid_event');
+    throws(() => f.event({
+      event_id: 'blank-rename-picture-mercy', at: f.ctx.virtual_now, operation: 'member.profile_changed',
+      payload: {group_id: FAMILY, person_id: 'person-mercy', display_name, avatar_asset_id: null}
+    }), 'invalid_event');
+    assert.equal(JSON.stringify(f.data), removed);
+  }
+  assert.deepEqual(member(f.data, 'person-mercy', FAMILY), mercyBefore);
+
+  // A blank handle on member.joined is still refused, and the state stays unchanged.
+  // The seed schema's handle pattern rejects the stored handle, so the event cannot commit.
+  assert.throws(() => f.event({
+    event_id: 'blank-handle-join', at: f.ctx.virtual_now, operation: 'member.joined',
+    payload: {group_id: FAMILY, person_id: 'person-leila', handle: '   ', display_name: 'Leila Rahman', role: 'member', added_by: 'person-daniel'}
+  }));
+  assert.equal(JSON.stringify(f.data), removed);
+
+  // Names with visible characters still commit, including a returning member and a rename.
+  const added = f.call('kinthread.members.add', {group_id: FAMILY, person_id: 'person-leila', handle: 'leila-rahman', display_name: 'Leila Rahman', role: 'member'});
+  assert.equal(added.person_id, 'person-leila');
+  assert.equal(member(f.data, 'person-leila', FAMILY).display_name, 'Leila Rahman');
+  f.event({
+    event_id: 'rejoin-kofi', at: f.ctx.virtual_now, operation: 'member.joined',
+    payload: {group_id: FAMILY, person_id: 'person-kofi', handle: 'kofi-osei', display_name: 'Kofi Osei', role: 'member', added_by: 'person-daniel'}
+  });
+  assert.equal(member(f.data, 'person-kofi', FAMILY).membership, 'member');
+  assert.equal(member(f.data, 'person-kofi', FAMILY).display_name, 'Kofi Osei');
+  f.event({
+    event_id: 'rename-mercy', at: f.ctx.virtual_now, operation: 'member.profile_changed',
+    payload: {group_id: FAMILY, person_id: 'person-mercy', display_name: 'Mercy A. Osei'}
+  });
+  assert.equal(member(f.data, 'person-mercy', FAMILY).display_name, 'Mercy A. Osei');
+  f.event({
+    event_id: 'picture-mercy', at: f.ctx.virtual_now, operation: 'member.profile_changed',
+    payload: {group_id: FAMILY, person_id: 'person-mercy', avatar_asset_id: null}
+  });
+  assert.equal(member(f.data, 'person-mercy', FAMILY).display_name, 'Mercy A. Osei');
+  assert.equal(member(f.data, 'person-mercy', FAMILY).avatar_asset_id, null);
+
+  // The minimal fixture refuses the same blank add.
+  const home = fixture();
+  const homeBefore = JSON.stringify(home.data);
+  throws(() => home.call('kinthread.members.add', {group_id: HOME, person_id: 'person-alex', handle: 'alex-rivera', display_name: '   ', role: 'member'}), 'invalid_arguments');
+  assert.equal(JSON.stringify(home.data), homeBefore);
+  home.call('kinthread.members.add', {group_id: HOME, person_id: 'person-alex', handle: 'alex-rivera', display_name: 'Alex Rivera', role: 'member'});
+  assert.equal(member(home.data, 'person-alex').display_name, 'Alex Rivera');
+});

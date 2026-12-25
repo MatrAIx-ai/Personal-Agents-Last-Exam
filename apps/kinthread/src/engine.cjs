@@ -153,6 +153,11 @@ function finish(data, result) {
   return {data, result};
 }
 
+// A name of only spaces passes minLength: 1, so names are checked the way checklist.add checks blank text.
+function requireMemberName(value, code) {
+  if (typeof value !== 'string' || !value.trim()) c.fail(code, 'Member name must be 1 to 80 characters.');
+}
+
 function addMemberRecord(data, group, ctx, spec) {
   const display_name = c.nfc(spec.display_name);
   const avatar = spec.avatar_asset_id || null;
@@ -224,6 +229,7 @@ function writes(ctx, data, name, args) {
     if (!c.roleRow(group, args.role) || args.role === 'owner') c.fail('invalid_arguments', 'Choose a non-owner role from this group.');
     const handle = c.handleOf(args.handle);
     if (!/^[a-z][a-z0-9-]{1,40}$/.test(handle)) c.fail('invalid_arguments', 'Handle must be a short lowercase token.');
+    requireMemberName(args.display_name, 'invalid_arguments');
     const existing = c.memberRow(group, args.person_id);
     if (existing && existing.membership === 'member') c.fail('already_member', 'That person is already a member.');
     if (group.members.some(member => member.handle === handle && member.person_id !== args.person_id)) c.fail('invalid_arguments', 'Handle is already used in this group.');
@@ -476,7 +482,10 @@ function applyBusinessEvent(ctx, data, event) {
     if (!member || member.membership !== 'member') c.fail('not_member', 'That person is not an active member.');
     const previousName = member.display_name;
     const previousPicture = member.avatar_asset_id;
-    if (payload.display_name !== undefined) member.display_name = c.nfc(payload.display_name);
+    if (payload.display_name !== undefined) {
+      requireMemberName(payload.display_name, 'invalid_event');
+      member.display_name = c.nfc(payload.display_name);
+    }
     if (payload.avatar_asset_id !== undefined) member.avatar_asset_id = payload.avatar_asset_id;
     c.pushBounded(member.profile_history, {at: ctx.virtual_now, display_name: member.display_name, avatar_asset_id: member.avatar_asset_id}, c.LIMITS.profile_history);
     if (group.settings.announce_profile_changes && (member.display_name !== previousName || member.avatar_asset_id !== previousPicture)) {
@@ -492,6 +501,7 @@ function applyBusinessEvent(ctx, data, event) {
     if (!c.boundPerson(ctx, payload.person_id)) c.fail('invalid_event', 'Unknown person.');
     if (!c.roleRow(group, payload.role) || payload.role === 'owner') c.fail('invalid_event', 'Unknown role.');
     const handle = c.handleOf(payload.handle);
+    requireMemberName(payload.display_name, 'invalid_event');
     if (group.members.some(member => member.membership === 'member' && member.person_id === payload.person_id)) c.fail('already_member', 'That person is already a member.');
     if (group.members.some(member => member.handle === handle && member.person_id !== payload.person_id)) c.fail('invalid_event', 'Handle is already used in this group.');
     const existing = c.memberRow(group, payload.person_id);
