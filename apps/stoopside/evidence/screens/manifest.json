@@ -1,8 +1,8 @@
 {
   "about": "Curated screenshots written by node apps/stoopside/tests/web-checks.cjs --evidence, all 1280 px wide except the narrow-viewport one. Each step follows the check named in after_check. full_page steps show the whole page with the navigation; pairs_with names the Meetup reference screenshots (evidence/reference/) a step is compared with.",
-  "app_commit": "2cf2c7393fe9d8f4ea4bc2663afcd6b7f7d83caf",
+  "app_commit": "bba03f6cebb16cd4b30e7417a6f16308e05630c8",
   "app_tree_dirty": false,
-  "gui_app_js_sha256": "2fb6afb62a5569553e5380fa2d1018a46a3afb7216e2edf7ab6d7b7d9e8729d6",
+  "gui_app_js_sha256": "95131bcbeb7cf7a6defaa8ffe74c6f8f6ca47796f9c3c072699f1bfe2765b77d",
   "host": {
     "file": "runtime/web/server.cjs",
     "last_commit": "0456db585e972581400709a81d501397f8e70858",
@@ -28,7 +28,7 @@
     "seed_sha256": "9ff035cb2828f0a246311f1add065f7ebdcfa40ec0c5032caffc34adcf022511",
     "account": "st-dana (Dana O., member m-001)"
   },
-  "checks": 146,
+  "checks": 148,
   "reference_pairs": [
     {
       "reference": "reference/meetup-find-groups.png",
@@ -53,6 +53,10 @@
     {
       "reference": "reference/meetup-signed-in-01-event.png",
       "implementation": "screens/09-event-page.jpg"
+    },
+    {
+      "reference": "reference/meetup-event-page.png",
+      "implementation": "screens/09b-event-page-map.jpg"
     },
     {
       "reference": "reference/meetup-signed-in-02-rsvp-form.png",
@@ -184,7 +188,7 @@
     },
     {
       "file": "09-event-page.jpg",
-      "step": "Event page before RSVP: title, Hosted by, details, attendees with initials avatars, the time and place card, and the attend bar with a primary Attend button",
+      "step": "Event page before RSVP: title, Hosted by, details, attendees with photo avatars, the time and place card, and the attend bar with a primary Attend button",
       "route": "/event/e-0121",
       "width": 1280,
       "full_page": true,
@@ -193,6 +197,17 @@
         "reference/meetup-signed-in-01-event.png"
       ],
       "after_check": "no record ID is printed on the event page"
+    },
+    {
+      "file": "09b-event-page-map.jpg",
+      "step": "Event page at a real place (Prospect Park: Bandshell North): the time and place card with the map of the place under its name, and photo avatars for the hosts and attendees",
+      "route": "/event/e-0101",
+      "width": 1280,
+      "full_page": true,
+      "pairs_with": [
+        "reference/meetup-event-page.png"
+      ],
+      "after_check": "the event page of e-0101 shows a map of Prospect Park: Bandshell North under the place, loaded, with a pin and the map's credit"
     },
     {
       "file": "10-rsvp-form.jpg",

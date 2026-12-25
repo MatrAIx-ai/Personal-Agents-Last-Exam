@@ -14,14 +14,19 @@ same Stoopside structures (only picture shares moved, by under one point) but Me
 names were put back, against the same reference facts: every fact and score is the same (average 0.81). The report's
 Stoopside pictures are the new ones; the Meetup pictures are those of 2026-12-06.
 
+**2026-12-25, maps and photo avatars.** The six Stoopside pages were measured again at `bba03f6`, against the same
+reference facts of 2026-12-06. The average is still 0.81. The event pair went from 0.48 to 0.47: the map and the
+avatars raise its picture share from 14% to 18%, and Meetup's page measures 8%. The group pair went from 0.99 to
+0.98. The table, the report and its Stoopside pictures are from this measurement.
+
 | Pair | Stoopside page | Meetup page | Before | After |
 | --- | --- | --- | --- | --- |
 | home | `/` | https://www.meetup.com/ | 0.38 | 0.66 |
 | find-events | `/find?source=EVENTS` | https://www.meetup.com/find/?source=EVENTS&location=us--ny--New%20York | 0.13 | 0.95 |
 | find-groups | `/find?source=GROUPS` | https://www.meetup.com/find/?source=GROUPS&location=us--ny--New%20York | 0.14 | 0.85 |
-| group | `/group/g-choir` | https://www.meetup.com/nycnonprofit/ | 0.13 | 0.99 |
+| group | `/group/g-choir` | https://www.meetup.com/nycnonprofit/ | 0.13 | 0.98 |
 | group-events | `/group/g-choir/events` | https://www.meetup.com/nycnonprofit/events/ | 0.13 | 0.93 |
-| event | `/event/e-0301` | https://www.meetup.com/nycnonprofit/events/317300607/ | 0.48 | 0.48 |
+| event | `/event/e-0301` | https://www.meetup.com/nycnonprofit/events/317300607/ | 0.48 | 0.47 |
 
 The report page, [`report/index.html`](report/index.html), shows each pair side by side with its structure table (it
 opens from a checkout; GitHub shows the HTML as source). [`layout-compare.txt`](layout-compare.txt) is the same in
@@ -64,18 +69,19 @@ evidence index as image pairs for a manual look. No help article stands in for a
   event page showed a single "You may also like" card, so the measurement finds no card grid there and scores the
   pair 0.48; on 2026-12-03 it showed three cards and the pair scored 0.76 with the same Stoopside page. Meetup has a
   short list of link rows (see more events, report event) that Stoopside has not. The report also notes that this
-  event page is close to Meetup's group page (0.92): both put a wide main column beside a narrow one; the pair is
+  event page is close to Meetup's group page (0.94): both put a wide main column beside a narrow one; the pair is
   the event page on both sides.
 - **Place.** A Stoopside group has no location field, so the place line is the first word of the group's name with
   its time zone ("Hillcrest · Pacific Time").
 - **Pictures.** Photos from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA) matched to the group and the
-  event title (see `../../gui/img/PROVENANCE.md`), not organizer uploads; members are initials avatars.
+  event title (see `../../gui/img/PROVENANCE.md`), not organizer uploads; member avatars are photos of pets,
+  plants and things, not of people.
 
 ## How it was measured
 
 | Item | Value |
 | --- | --- |
-| App commit | `2cf2c73` (branch `proposal/env-stoopside`, candidate measured 2026-12-22); the measured pages are the ones in that commit. `812f6a2` (2026-12-06) gave the same facts. The measurements at `e95e33f` and `9ad3ca5` (2026-12-03) gave the same Stoopside facts apart from picture shares |
+| App commit | `bba03f6` (branch `proposal/env-stoopside`, candidate measured 2026-12-25); the measured pages are the ones in that commit. `2cf2c73` (2026-12-22) and `812f6a2` (2026-12-06) gave the same facts as each other. The measurements at `e95e33f` and `9ad3ca5` (2026-12-03) gave the same Stoopside facts apart from picture shares |
 | Host | public runtime 1.6.0, business Web Host `runtime/web/server.cjs` (last change `0456db5`), started by `apps/stoopside/scripts/web-fixture.cjs hillcrest` |
 | Browser | Google Chrome 158.0.8127.108 (`--browser chrome`), driven by Playwright 1.56.0 (Python), headless |
 | Viewport and settle | 1280 x 900 CSS px, settle 4000 ms after load, on both sides |
