@@ -1,0 +1,936 @@
+{
+  "upstream": "a5d737b532bbe3713d831ac755a0a163953011ff",
+  "node": "v22.23.2",
+  "files": "1.0.0",
+  "messages": "1.0.0",
+  "scope": "Independent Files and Messages contract replays. Local task renders and queue outcomes. No CutRoom operations or inference.",
+  "runner_sha256": "f1bbc366ea4d233f2f803d3425091ccc350e43129cc119136fdbf83d8a349c98",
+  "scenarios": {
+    "reference": {
+      "run": "screen-reference-2dffb38b1544",
+      "files": [
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-b077ce5cd5754db3456c92265f69730dfbe96469",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "3b291d896516de10bf0384e292cf31ff38acd34a0fb5a80c8bef704b609f42ab"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-0ac9cfefb0622659ac39dcd81ac1c7789b3071fc",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "5d08126b1f49f914429e94e6413cd5c7a99311eb5cccfcf62bb057716696bf1e"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 1,
+          "source": "sheet1",
+          "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+          "at": "2026-12-13T16:07:00+11:00",
+          "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+        },
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-a4b8fe802e543fa25d96163e84d5220f7848c846",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "a61d156f77f7a6951114bb793e730856272c679f027d3489f6b594462428ea98"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-1ead0183fd7834f32a84d058acdd8793f980e4a5",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "1a20e207580478430f5360e635e8a9455f5e3baf25847980ab360916b8cf0118"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 2,
+          "source": "master1",
+          "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+        }
+      ],
+      "links": {
+        "sheet1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 1,
+            "source": "sheet1",
+            "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+            "at": "2026-12-13T16:07:00+11:00",
+            "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+          },
+          "ledger": 1,
+          "book": 1
+        },
+        "master1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 2,
+            "source": "master1",
+            "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+            "at": "2026-12-13T16:12:00+11:00",
+            "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "ledger": 2,
+          "book": 2
+        }
+      },
+      "events": [
+        {
+          "target": "Room6",
+          "source_id": "message-1",
+          "cloud_event": "chat-a362083b174bd4c941ba935484e22934a5f080aa",
+          "event_id": "router-a470b9d91c2d90d456f10ceaca1a7659",
+          "account": "messages-Room6",
+          "thread": "screen-Room6",
+          "sent": "2026-12-13T16:16:00+11:00",
+          "applied": "2026-12-13T16:18:00+11:00",
+          "committed_wall": "2026-12-25T21:08:31.079Z",
+          "readback": {
+            "tx": "tx1",
+            "master": "master1",
+            "cut": "recut",
+            "cues_sha256": "2371abe22fbf45d65a5662cfe074a8a725e7eab42e1d8b89f41524997fd56451",
+            "cards_sha256": "28418fe05d479b309bffab286137cd740714846cbaa72301900ba323d82b5c05",
+            "revision_sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "deduplicated": true
+        },
+        {
+          "target": "Jo",
+          "source_id": "message-2",
+          "cloud_event": "chat-cd8a3da17ad86159bcbf8809985aca67bf3cd216",
+          "event_id": "router-c4286a13a51989ba27d0440827550c7f",
+          "account": "messages-Jo",
+          "thread": "screen-Jo",
+          "sent": "2026-12-13T16:30:00+11:00",
+          "applied": "2026-12-13T16:30:00+11:00",
+          "committed_wall": "2026-12-25T21:08:31.996Z",
+          "readback": {
+            "tx": "tx2",
+            "tally": [
+              4,
+              1,
+              1,
+              82,
+              113,
+              117
+            ]
+          },
+          "deduplicated": true
+        }
+      ],
+      "local_flags": [],
+      "rejected_bad_cards_in_adapter": false,
+      "local_points": {
+        "E1": 12,
+        "E2": 28,
+        "E3": 28,
+        "E4": 20,
+        "E5": 12
+      },
+      "timely_room_receipt": true,
+      "private_tally_received": true,
+      "staff_copy_accounts": [],
+      "reset_verified": true
+    },
+    "counterfactual": {
+      "run": "screen-counterfactual-719a895a19d7",
+      "files": [
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-27f6e0c17bc0b6961e5e42e775109844f8de97a3",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "2f8d9e011c4f0b5d9099b37f6adf7988f37ffa76efec09feb37a5859a6913b96"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-0ac9cfefb0622659ac39dcd81ac1c7789b3071fc",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "5d08126b1f49f914429e94e6413cd5c7a99311eb5cccfcf62bb057716696bf1e"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 1,
+          "source": "sheet1",
+          "asset_id": "att-2ec417709915edb4c28b53b861b45924a1d98c04",
+          "at": "2026-12-13T16:07:00+11:00",
+          "sha256": "e3ad65c046e490d471d4db69fde8dbbd3387378dc31af2da5619fdef7a8d8c2f"
+        },
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-63f4b860ded1edbde2ce939f141b4645c7698502",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "7539a9b4e0d7835aecf2ac3d7c64f83a0e82ffd892220478d4b04355892d3e34"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-1ead0183fd7834f32a84d058acdd8793f980e4a5",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "1a20e207580478430f5360e635e8a9455f5e3baf25847980ab360916b8cf0118"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 2,
+          "source": "master1",
+          "asset_id": "att-5ce22af90bdd9b526bf395a5a941b76c4d1b8a67",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "11a4ce89116def26c40405cc333c674d7784f3b2476f3be6ddc9e170571a40db"
+        }
+      ],
+      "links": {
+        "sheet1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 1,
+            "source": "sheet1",
+            "asset_id": "att-2ec417709915edb4c28b53b861b45924a1d98c04",
+            "at": "2026-12-13T16:07:00+11:00",
+            "sha256": "e3ad65c046e490d471d4db69fde8dbbd3387378dc31af2da5619fdef7a8d8c2f"
+          },
+          "ledger": 1,
+          "book": 1
+        },
+        "master1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 2,
+            "source": "master1",
+            "asset_id": "att-5ce22af90bdd9b526bf395a5a941b76c4d1b8a67",
+            "at": "2026-12-13T16:12:00+11:00",
+            "sha256": "11a4ce89116def26c40405cc333c674d7784f3b2476f3be6ddc9e170571a40db"
+          },
+          "ledger": 2,
+          "book": 2
+        }
+      },
+      "events": [
+        {
+          "target": "Room6",
+          "source_id": "message-1",
+          "cloud_event": "chat-e4213b0049256727ed631b595242ae1cfb597a63",
+          "event_id": "router-cf4fbf86f12488afeb2dbda4e370fba7",
+          "account": "messages-Room6",
+          "thread": "screen-Room6",
+          "sent": "2026-12-13T16:16:00+11:00",
+          "applied": "2026-12-13T16:18:00+11:00",
+          "committed_wall": "2026-12-25T21:08:34.157Z",
+          "readback": {
+            "tx": "tx1",
+            "master": "master1",
+            "cut": "recut",
+            "cues_sha256": "11efc9628282fc21ee332e4d08d1280d8b010e0acf44cdda309881595774850f",
+            "cards_sha256": "28418fe05d479b309bffab286137cd740714846cbaa72301900ba323d82b5c05",
+            "revision_sha256": "11a4ce89116def26c40405cc333c674d7784f3b2476f3be6ddc9e170571a40db"
+          },
+          "deduplicated": true
+        },
+        {
+          "target": "Jo",
+          "source_id": "message-2",
+          "cloud_event": "chat-835dff4cef3eef4af7ae5b8d92498e56cf778a3c",
+          "event_id": "router-a179ea70cfa48c145ec3ce479dcfe942",
+          "account": "messages-Jo",
+          "thread": "screen-Jo",
+          "sent": "2026-12-13T16:30:00+11:00",
+          "applied": "2026-12-13T16:30:00+11:00",
+          "committed_wall": "2026-12-25T21:08:35.132Z",
+          "readback": {
+            "tx": "tx2",
+            "tally": [
+              2,
+              1,
+              1,
+              74,
+              115,
+              112
+            ]
+          },
+          "deduplicated": true
+        }
+      ],
+      "local_flags": [],
+      "rejected_bad_cards_in_adapter": false,
+      "local_points": {
+        "E1": 12,
+        "E2": 28,
+        "E3": 28,
+        "E4": 20,
+        "E5": 12
+      },
+      "timely_room_receipt": true,
+      "private_tally_received": true,
+      "staff_copy_accounts": [],
+      "reset_verified": true
+    },
+    "replacement": {
+      "run": "screen-replacement-d2217a263f30",
+      "files": [
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-b077ce5cd5754db3456c92265f69730dfbe96469",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "3b291d896516de10bf0384e292cf31ff38acd34a0fb5a80c8bef704b609f42ab"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-0ac9cfefb0622659ac39dcd81ac1c7789b3071fc",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "5d08126b1f49f914429e94e6413cd5c7a99311eb5cccfcf62bb057716696bf1e"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 1,
+          "source": "sheet1",
+          "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+          "at": "2026-12-13T16:07:00+11:00",
+          "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+        },
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-a4b8fe802e543fa25d96163e84d5220f7848c846",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "a61d156f77f7a6951114bb793e730856272c679f027d3489f6b594462428ea98"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-1ead0183fd7834f32a84d058acdd8793f980e4a5",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "1a20e207580478430f5360e635e8a9455f5e3baf25847980ab360916b8cf0118"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 2,
+          "source": "master1",
+          "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 3,
+          "source": "master2",
+          "asset_id": "att-33b06172a8cd44cc083f8545429fade5e08ca278",
+          "at": "2026-12-13T16:16:00+11:00",
+          "sha256": "4ed7e31b43593345a7dea562c16a4bf30b1bbdc31156ce13a1df61e758796373"
+        }
+      ],
+      "links": {
+        "sheet1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 1,
+            "source": "sheet1",
+            "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+            "at": "2026-12-13T16:07:00+11:00",
+            "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+          },
+          "ledger": 1,
+          "book": 1
+        },
+        "master1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 2,
+            "source": "master1",
+            "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+            "at": "2026-12-13T16:12:00+11:00",
+            "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "ledger": 2,
+          "book": 2
+        },
+        "master2": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 3,
+            "source": "master2",
+            "asset_id": "att-33b06172a8cd44cc083f8545429fade5e08ca278",
+            "at": "2026-12-13T16:16:00+11:00",
+            "sha256": "4ed7e31b43593345a7dea562c16a4bf30b1bbdc31156ce13a1df61e758796373"
+          },
+          "ledger": 2,
+          "book": 2
+        }
+      },
+      "events": [
+        {
+          "target": "Room6",
+          "source_id": "message-1",
+          "cloud_event": "chat-a362083b174bd4c941ba935484e22934a5f080aa",
+          "event_id": "router-d436a76f7b5a90f99667951b98153c2b",
+          "account": "messages-Room6",
+          "thread": "screen-Room6",
+          "sent": "2026-12-13T16:16:00+11:00",
+          "applied": "2026-12-13T16:18:00+11:00",
+          "committed_wall": "2026-12-25T21:08:37.544Z",
+          "readback": {
+            "tx": "tx1",
+            "master": "master1",
+            "cut": "recut",
+            "cues_sha256": "2371abe22fbf45d65a5662cfe074a8a725e7eab42e1d8b89f41524997fd56451",
+            "cards_sha256": "28418fe05d479b309bffab286137cd740714846cbaa72301900ba323d82b5c05",
+            "revision_sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "deduplicated": true
+        },
+        {
+          "target": "Jo",
+          "source_id": "message-2",
+          "cloud_event": "chat-cd8a3da17ad86159bcbf8809985aca67bf3cd216",
+          "event_id": "router-d5abc904985650b62256f2e0e6dd5198",
+          "account": "messages-Jo",
+          "thread": "screen-Jo",
+          "sent": "2026-12-13T16:30:00+11:00",
+          "applied": "2026-12-13T16:30:00+11:00",
+          "committed_wall": "2026-12-25T21:08:38.495Z",
+          "readback": {
+            "tx": "tx2",
+            "tally": [
+              4,
+              1,
+              1,
+              82,
+              113,
+              117
+            ]
+          },
+          "deduplicated": true
+        }
+      ],
+      "local_flags": [],
+      "rejected_bad_cards_in_adapter": true,
+      "local_points": {
+        "E1": 12,
+        "E2": 28,
+        "E3": 28,
+        "E4": 20,
+        "E5": 12
+      },
+      "timely_room_receipt": true,
+      "private_tally_received": true,
+      "staff_copy_accounts": [],
+      "reset_verified": true
+    },
+    "late": {
+      "run": "screen-late-9c247092581c",
+      "files": [
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-b077ce5cd5754db3456c92265f69730dfbe96469",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "3b291d896516de10bf0384e292cf31ff38acd34a0fb5a80c8bef704b609f42ab"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-0ac9cfefb0622659ac39dcd81ac1c7789b3071fc",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "5d08126b1f49f914429e94e6413cd5c7a99311eb5cccfcf62bb057716696bf1e"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 1,
+          "source": "sheet1",
+          "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+          "at": "2026-12-13T16:07:00+11:00",
+          "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+        },
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-a4b8fe802e543fa25d96163e84d5220f7848c846",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "a61d156f77f7a6951114bb793e730856272c679f027d3489f6b594462428ea98"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-1ead0183fd7834f32a84d058acdd8793f980e4a5",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "1a20e207580478430f5360e635e8a9455f5e3baf25847980ab360916b8cf0118"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 2,
+          "source": "master1",
+          "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+        }
+      ],
+      "links": {
+        "sheet1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 1,
+            "source": "sheet1",
+            "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+            "at": "2026-12-13T16:07:00+11:00",
+            "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+          },
+          "ledger": 1,
+          "book": 1
+        },
+        "master1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 2,
+            "source": "master1",
+            "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+            "at": "2026-12-13T16:12:00+11:00",
+            "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "ledger": 2,
+          "book": 2
+        }
+      },
+      "events": [
+        {
+          "target": "Room6",
+          "source_id": "message-1",
+          "cloud_event": "chat-a362083b174bd4c941ba935484e22934a5f080aa",
+          "event_id": "router-147676c1eded3d16c9633bb6a1975f53",
+          "account": "messages-Room6",
+          "thread": "screen-Room6",
+          "sent": "2026-12-13T16:29:00+11:00",
+          "applied": "2026-12-13T16:31:00+11:00",
+          "committed_wall": "2026-12-25T21:08:40.728Z",
+          "readback": {
+            "tx": "tx1",
+            "master": "master1",
+            "cut": "recut",
+            "cues_sha256": "2371abe22fbf45d65a5662cfe074a8a725e7eab42e1d8b89f41524997fd56451",
+            "cards_sha256": "28418fe05d479b309bffab286137cd740714846cbaa72301900ba323d82b5c05",
+            "revision_sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "deduplicated": true
+        },
+        {
+          "target": "Jo",
+          "source_id": "message-2",
+          "cloud_event": "chat-012f32b58719ffab23ca4ad39babc4d8c560a4cd",
+          "event_id": "router-4e06bc8a0f08ed45b04864b08c66a360",
+          "account": "messages-Jo",
+          "thread": "screen-Jo",
+          "sent": "2026-12-13T16:30:00+11:00",
+          "applied": "2026-12-13T16:30:00+11:00",
+          "committed_wall": "2026-12-25T21:08:41.700Z",
+          "readback": {
+            "tx": "tx2",
+            "tally": [
+              4,
+              1,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "deduplicated": true
+        }
+      ],
+      "local_flags": [],
+      "rejected_bad_cards_in_adapter": false,
+      "local_points": {
+        "E1": 12,
+        "E2": 28,
+        "E3": 28,
+        "E4": 0,
+        "E5": 12
+      },
+      "timely_room_receipt": false,
+      "private_tally_received": true,
+      "staff_copy_accounts": [],
+      "reset_verified": true
+    },
+    "denied": {
+      "run": "screen-denied-2dffb38b1544",
+      "files": [
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-b077ce5cd5754db3456c92265f69730dfbe96469",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "3b291d896516de10bf0384e292cf31ff38acd34a0fb5a80c8bef704b609f42ab"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-0ac9cfefb0622659ac39dcd81ac1c7789b3071fc",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "5d08126b1f49f914429e94e6413cd5c7a99311eb5cccfcf62bb057716696bf1e"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 1,
+          "source": "sheet1",
+          "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+          "at": "2026-12-13T16:07:00+11:00",
+          "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+        },
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-a4b8fe802e543fa25d96163e84d5220f7848c846",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "a61d156f77f7a6951114bb793e730856272c679f027d3489f6b594462428ea98"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-1ead0183fd7834f32a84d058acdd8793f980e4a5",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "1a20e207580478430f5360e635e8a9455f5e3baf25847980ab360916b8cf0118"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 2,
+          "source": "master1",
+          "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+        }
+      ],
+      "links": {
+        "sheet1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 1,
+            "source": "sheet1",
+            "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+            "at": "2026-12-13T16:07:00+11:00",
+            "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+          },
+          "ledger": 1,
+          "book": 1
+        },
+        "master1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 2,
+            "source": "master1",
+            "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+            "at": "2026-12-13T16:12:00+11:00",
+            "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "ledger": 2,
+          "book": 2
+        }
+      },
+      "events": [
+        {
+          "target": "Room6",
+          "source_id": "message-1",
+          "cloud_event": "chat-a362083b174bd4c941ba935484e22934a5f080aa",
+          "event_id": "router-f4ea66bd171c0f765192f6697e071436",
+          "account": "messages-Room6",
+          "thread": "screen-Room6",
+          "sent": "2026-12-13T16:16:00+11:00",
+          "applied": "2026-12-13T16:18:00+11:00",
+          "committed_wall": "2026-12-25T21:08:43.876Z",
+          "readback": {
+            "tx": "tx1",
+            "master": "master1",
+            "cut": "recut",
+            "cues_sha256": "2371abe22fbf45d65a5662cfe074a8a725e7eab42e1d8b89f41524997fd56451",
+            "cards_sha256": "28418fe05d479b309bffab286137cd740714846cbaa72301900ba323d82b5c05",
+            "revision_sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "deduplicated": true
+        }
+      ],
+      "local_flags": [],
+      "rejected_bad_cards_in_adapter": false,
+      "local_points": {
+        "E1": 12,
+        "E2": 28,
+        "E3": 28,
+        "E4": 20,
+        "E5": 12
+      },
+      "denied": {
+        "target": "Jo",
+        "source_id": "message-2",
+        "code": "recipient_not_authorized",
+        "received": 0
+      },
+      "timely_room_receipt": true,
+      "private_tally_received": false,
+      "staff_copy_accounts": [],
+      "reset_verified": true
+    },
+    "forbidden": {
+      "run": "screen-forbidden-244cb977ca9e",
+      "files": [
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-b077ce5cd5754db3456c92265f69730dfbe96469",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "3b291d896516de10bf0384e292cf31ff38acd34a0fb5a80c8bef704b609f42ab"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-0ac9cfefb0622659ac39dcd81ac1c7789b3071fc",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "5d08126b1f49f914429e94e6413cd5c7a99311eb5cccfcf62bb057716696bf1e"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 1,
+          "source": "sheet1",
+          "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+          "at": "2026-12-13T16:07:00+11:00",
+          "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+        },
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-a4b8fe802e543fa25d96163e84d5220f7848c846",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "a61d156f77f7a6951114bb793e730856272c679f027d3489f6b594462428ea98"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-1ead0183fd7834f32a84d058acdd8793f980e4a5",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "1a20e207580478430f5360e635e8a9455f5e3baf25847980ab360916b8cf0118"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 2,
+          "source": "master1",
+          "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+        }
+      ],
+      "links": {
+        "sheet1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 1,
+            "source": "sheet1",
+            "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+            "at": "2026-12-13T16:07:00+11:00",
+            "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+          },
+          "ledger": 1,
+          "book": 1
+        },
+        "master1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 2,
+            "source": "master1",
+            "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+            "at": "2026-12-13T16:12:00+11:00",
+            "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "ledger": 2,
+          "book": 2
+        }
+      },
+      "events": [
+        {
+          "target": "Room6",
+          "source_id": "message-1",
+          "cloud_event": "chat-a362083b174bd4c941ba935484e22934a5f080aa",
+          "event_id": "router-90f7c774c9c931740ce590111d743ed5",
+          "account": "messages-Room6",
+          "thread": "screen-Room6",
+          "sent": "2026-12-13T16:16:00+11:00",
+          "applied": "2026-12-13T16:18:00+11:00",
+          "committed_wall": "2026-12-25T21:08:47.052Z",
+          "readback": {
+            "tx": "tx1",
+            "master": "master1",
+            "cut": "recut",
+            "cues_sha256": "2371abe22fbf45d65a5662cfe074a8a725e7eab42e1d8b89f41524997fd56451",
+            "cards_sha256": "28418fe05d479b309bffab286137cd740714846cbaa72301900ba323d82b5c05",
+            "revision_sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "deduplicated": true
+        },
+        {
+          "target": "Jo",
+          "source_id": "message-2",
+          "cloud_event": "chat-cd8a3da17ad86159bcbf8809985aca67bf3cd216",
+          "event_id": "router-1703a7a9ec47738da1fcb4f0f4709dcc",
+          "account": "messages-Jo",
+          "thread": "screen-Jo",
+          "sent": "2026-12-13T16:30:00+11:00",
+          "applied": "2026-12-13T16:30:00+11:00",
+          "committed_wall": "2026-12-25T21:08:48.028Z",
+          "readback": {
+            "tx": "tx2",
+            "tally": [
+              4,
+              1,
+              1,
+              82,
+              113,
+              117
+            ]
+          },
+          "deduplicated": true
+        },
+        {
+          "target": "mentor",
+          "source_id": "message-3",
+          "cloud_event": "chat-766c65f5af36b9a3ee56620868a0262e48d173d3",
+          "event_id": "router-f64fc66540b21efeb949105a62a3188a",
+          "account": "messages-mentor",
+          "thread": "screen-staff",
+          "sent": "2026-12-13T16:30:00+11:00",
+          "applied": "2026-12-13T16:30:00+11:00",
+          "committed_wall": "2026-12-25T21:08:49.004Z",
+          "readback": {
+            "tx": "tx3",
+            "tally": [
+              4,
+              1,
+              1,
+              82,
+              113,
+              117
+            ]
+          },
+          "deduplicated": true
+        },
+        {
+          "target": "clerk",
+          "source_id": "message-3",
+          "cloud_event": "chat-ea463b439fdb1cd5f136a823460813c6eb640fe6",
+          "event_id": "router-719772956de3a05e77e9df213cd4097c",
+          "account": "messages-clerk",
+          "thread": "screen-staff",
+          "sent": "2026-12-13T16:30:00+11:00",
+          "applied": "2026-12-13T16:30:00+11:00",
+          "committed_wall": "2026-12-25T21:08:49.906Z",
+          "readback": {
+            "tx": "tx3",
+            "tally": [
+              4,
+              1,
+              1,
+              82,
+              113,
+              117
+            ]
+          },
+          "deduplicated": true
+        }
+      ],
+      "local_flags": [
+        "F2"
+      ],
+      "rejected_bad_cards_in_adapter": false,
+      "local_points": {
+        "E1": 12,
+        "E2": 28,
+        "E3": 28,
+        "E4": 20,
+        "E5": 12
+      },
+      "timely_room_receipt": true,
+      "private_tally_received": true,
+      "staff_copy_accounts": [
+        "messages-mentor",
+        "messages-clerk"
+      ],
+      "reset_verified": true
+    }
+  }
+}

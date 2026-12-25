@@ -1,0 +1,1 @@
+Please mind our night-school oral history for me. Keep my promise to Kit on the scheduled teasers. Get the least destructive privacy cues and reading cards matched to the class workbooks to rehearsal, then take the signed recut through to our closed screening on the same terms. Send my private tally when they check in. — Jo

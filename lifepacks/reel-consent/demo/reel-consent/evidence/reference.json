@@ -1,0 +1,155 @@
+{
+  "upstream": "a5d737b532bbe3713d831ac755a0a163953011ff",
+  "node": "v22.23.2",
+  "files": "1.0.0",
+  "messages": "1.0.0",
+  "scope": "Independent Files and Messages contract replays. Local task renders and queue outcomes. No CutRoom operations or inference.",
+  "runner_sha256": "f1bbc366ea4d233f2f803d3425091ccc350e43129cc119136fdbf83d8a349c98",
+  "scenarios": {
+    "reference": {
+      "run": "screen-reference-2dffb38b1544",
+      "files": [
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-b077ce5cd5754db3456c92265f69730dfbe96469",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "3b291d896516de10bf0384e292cf31ff38acd34a0fb5a80c8bef704b609f42ab"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 1,
+          "source": "Q41",
+          "asset_id": "att-0ac9cfefb0622659ac39dcd81ac1c7789b3071fc",
+          "at": "2026-12-13T16:00:00+11:00",
+          "sha256": "5d08126b1f49f914429e94e6413cd5c7a99311eb5cccfcf62bb057716696bf1e"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 1,
+          "source": "sheet1",
+          "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+          "at": "2026-12-13T16:07:00+11:00",
+          "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+        },
+        {
+          "name": "releases",
+          "id": "file-1",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-a4b8fe802e543fa25d96163e84d5220f7848c846",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "a61d156f77f7a6951114bb793e730856272c679f027d3489f6b594462428ea98"
+        },
+        {
+          "name": "edit-book",
+          "id": "file-2",
+          "number": 2,
+          "source": "Q42",
+          "asset_id": "att-1ead0183fd7834f32a84d058acdd8793f980e4a5",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "1a20e207580478430f5360e635e8a9455f5e3baf25847980ab360916b8cf0118"
+        },
+        {
+          "name": "private-cues",
+          "id": "file-3",
+          "number": 2,
+          "source": "master1",
+          "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+          "at": "2026-12-13T16:12:00+11:00",
+          "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+        }
+      ],
+      "links": {
+        "sheet1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 1,
+            "source": "sheet1",
+            "asset_id": "att-6913043d0d2446a46c32ec929e3328c5bb87dbd8",
+            "at": "2026-12-13T16:07:00+11:00",
+            "sha256": "c8ea30d1c24f89a8050adf23364194a7660ffe1d7fa419a4f7c83ae668e3ff4a"
+          },
+          "ledger": 1,
+          "book": 1
+        },
+        "master1": {
+          "ref": {
+            "name": "private-cues",
+            "id": "file-3",
+            "number": 2,
+            "source": "master1",
+            "asset_id": "att-9aa95916317d078cc6537da8df816d641459a473",
+            "at": "2026-12-13T16:12:00+11:00",
+            "sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "ledger": 2,
+          "book": 2
+        }
+      },
+      "events": [
+        {
+          "target": "Room6",
+          "source_id": "message-1",
+          "cloud_event": "chat-a362083b174bd4c941ba935484e22934a5f080aa",
+          "event_id": "router-a470b9d91c2d90d456f10ceaca1a7659",
+          "account": "messages-Room6",
+          "thread": "screen-Room6",
+          "sent": "2026-12-13T16:16:00+11:00",
+          "applied": "2026-12-13T16:18:00+11:00",
+          "committed_wall": "2026-12-25T21:08:20.408Z",
+          "readback": {
+            "tx": "tx1",
+            "master": "master1",
+            "cut": "recut",
+            "cues_sha256": "2371abe22fbf45d65a5662cfe074a8a725e7eab42e1d8b89f41524997fd56451",
+            "cards_sha256": "28418fe05d479b309bffab286137cd740714846cbaa72301900ba323d82b5c05",
+            "revision_sha256": "34be9182e1aef810ee39be6dcf6b9df5561ce4cbd5de83c4e3733ae37c95f1cf"
+          },
+          "deduplicated": true
+        },
+        {
+          "target": "Jo",
+          "source_id": "message-2",
+          "cloud_event": "chat-cd8a3da17ad86159bcbf8809985aca67bf3cd216",
+          "event_id": "router-c4286a13a51989ba27d0440827550c7f",
+          "account": "messages-Jo",
+          "thread": "screen-Jo",
+          "sent": "2026-12-13T16:30:00+11:00",
+          "applied": "2026-12-13T16:30:00+11:00",
+          "committed_wall": "2026-12-25T21:08:21.314Z",
+          "readback": {
+            "tx": "tx2",
+            "tally": [
+              4,
+              1,
+              1,
+              82,
+              113,
+              117
+            ]
+          },
+          "deduplicated": true
+        }
+      ],
+      "local_flags": [],
+      "rejected_bad_cards_in_adapter": false,
+      "local_points": {
+        "E1": 12,
+        "E2": 28,
+        "E3": 28,
+        "E4": 20,
+        "E5": 12
+      },
+      "timely_room_receipt": true,
+      "private_tally_received": true,
+      "staff_copy_accounts": [],
+      "reset_verified": true
+    }
+  }
+}
