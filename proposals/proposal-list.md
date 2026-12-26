@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**619 open non-draft proposals · 33 awaiting initial review · 4 drafts.**
+**620 open non-draft proposals · 34 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -255,10 +255,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**416 proposals.**
+**417 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 10:53:11 | [#727](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/727) · Make room for a home movie without breaking the projector’s offline menu<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/727/files) | Home &amp; utilities | Calvin protects the last film his visitor finished, plus everything his mother’s two shortcuts need. A cache from a recent preview can still be the right object to move. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:52:09 | [#726](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/726) · Close a pantry poll without giving away the last household’s answer<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/726/files) | Social &amp; communities | Della decides whether to show the numbers by comparing households with the last public snapshot. A reversed vote and a duplicate account can make a busy afternoon too quiet for another tally. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:51:25 | [#725](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/725) · Choose the stamp lot that fills Isa’s route album after the dealer opens the backs<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/725/files) | Shopping &amp; groceries | Isa collects directed journeys, not pictures. A pair of different stamps can give her one new route and a redundant return after she recognizes the old pier name. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:50:03 | [#724](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/724) · Choose directory labels that Bea can distinguish before her display clips them<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/724/files) | Work &amp; business | Bea reads a shorter prefix while working than the display advertises. Taking the cheapest fix for one collision creates another with a third ticket. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
