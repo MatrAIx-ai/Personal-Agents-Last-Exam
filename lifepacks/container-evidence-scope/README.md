@@ -26,4 +26,4 @@ uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/container-evidence-s
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/container-evidence-scope -a nop -o /tmp/container-evidence-scope-nop -y
 ```
 
-The [reviewer results](demo/container-evidence-scope/evidence/RESULTS.md) describe the current client-release revision: technical assessment, external release and production-test authorization are separate. A contrasted-case retrospective supplies personal context; one timely consolidated delivery is necessary. Eleven local paths pass. New model pilots and qualification are pending; the prior source’s genuine unhinted success and all original traces remain disclosed.
+The [reviewer results](demo/container-evidence-scope/evidence/RESULTS.md) describe the current dual-approval closeout: a bounded client report, an internal B-release request and a signed production-scope request routed to the active legal mandate during its filing window. Fourteen local paths pass; new model pilots are pending. All earlier genuine unhinted passes and semantic corrections remain disclosed in historical indices.

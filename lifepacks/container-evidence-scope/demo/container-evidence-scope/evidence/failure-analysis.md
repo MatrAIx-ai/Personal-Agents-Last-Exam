@@ -1,3 +1,5 @@
-# Current revision status
+# Current dual-approval revision
 
-The prior release draft had a genuine unhinted pass (16/20 original, 20/20 after semantic corrections). Its hinted run sent two updates but could pass at 16/20 because E2 carried only four points. The current revision contrasts two endorsed handoff cases and assigns eight points to content and five to single timely delivery, making both required under the existing 16/20 pass threshold. Eleven local paths pass. New model pilots and a complete frozen batch remain pending; no qualification claim is made. All previous states and corrected item scores are retained in RESULTS.md and its historical index.
+The letter-only release source was genuinely solved unhinted: the v3 original 12/20 was a false F1 attribution of A evidence to B; corrected scoring is 17/20. The hinted state has the same correction and pass. No formal batch was launched.
+
+The current revision makes the originally separate decisions into actual independently routed requests, with a current legal filing window that closes before a newly announced successor’s mandate begins. A bounded report letter is also necessary. Source records, recipients and timestamps are explicit; unrelated filler has been removed. Fourteen local controls pass. New model pilots and a full independent batch remain pending. See RESULTS.md for all original states and prior-source successes.

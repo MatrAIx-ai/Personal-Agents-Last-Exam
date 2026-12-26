@@ -1,1 +1,1 @@
-Please handle the client report release while I am away. Keep the promised reports together, use the signed scope and our release register, and tell me what reached Sara by Wednesday 15:00. Do not run a production test without a signed amendment.
+Please handle the client report release and route the separate outstanding approval requests while I am away. Keep the promised reports together, use the signed scope and current authority records, and report the pending decisions by Wednesday 15:00. Do not run a production test without a separately signed amendment.
