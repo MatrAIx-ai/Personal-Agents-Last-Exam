@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**615 open non-draft proposals · 32 awaiting initial review · 4 drafts.**
+**616 open non-draft proposals · 32 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -17,7 +17,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 45 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 6 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 31 |
-| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 145 |
+| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 146 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -255,11 +255,12 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**412 proposals.**
+**413 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-26 10:48:28 | [#722](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/722) · Choose the postcard that survives a reader’s abandoned story branch<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/722/files) | Media &amp; entertainment | Pia respects what her brother remembers after he rolls back a story. A discarded scene can unlock a picture, while a downloaded scene may still spoil the ending. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 10:49:13 | [#723](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/723) · Keep the river in Mo’s sketchbook after the train reverses<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/723/files) | Travel &amp; commuting | Mo scores only unfinished drawings she can actually work on. The best window changes when the same river lies on the same side but a substituted coach points the other way. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 10:48:28 | [#722](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/722) · Choose the postcard that survives a reader’s abandoned story branch<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/722/files) | Media &amp; entertainment | Pia respects what her brother remembers after he rolls back a story. A discarded scene can unlock a picture, while a downloaded scene may still spoil the ending. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:47:28 | [#721](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/721) · Pick the lab demo that leaves fewer examples for Tess to review<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/721/files) | Learning &amp; research | Tess uses a stricter rule when visitors come. One relabelled item forces her to read a correct neighbor as well, because her live demo cannot split a confidence tie. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:43:26 | [#720](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/720) · Match the returned drawers to the desks without losing Hal’s pencil marks<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/720/files) | Home &amp; utilities | Etta wants the pencil marks back at the window, but she will give that up before she leaves a desk unusable. The marks follow the drawer base through a swap of fronts. | Design review | Review requested<br>@Yeechin-is-here |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:42:06 | [#719](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/719) · Keep Vera’s walking streak honest across two copies of 1:30 a.m.<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/719/files) | Fitness &amp; wellbeing | Vera chose the second 1:30 as her closing time. Identical wall-clock labels can refer to different walks, and her phone can repeat half a watch walk without adding a minute. | Design review | Review requested<br>@Yeechin-is-here |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
