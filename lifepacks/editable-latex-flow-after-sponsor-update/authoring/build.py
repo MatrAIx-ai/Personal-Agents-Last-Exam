@@ -7,7 +7,7 @@ ID='editable-latex-flow-after-sponsor-update'
 TASK=ROOT/'tasks'/ID
 REBASED_EDIT='--control' in sys.argv
 CONTROL='--print-preference' in sys.argv
-VERSION='0.2.4'
+VERSION='0.2.5'
 LATE_BACKGROUND='The pilot handoff will distinguish the route through a review from the permission state being reviewed. A volunteer can comment on the working release copy without silently replacing the observation record. Keeping both visible will let the next editor explain which revision a proposed public label uses and which questions still await a steward decision.'
 def write(rel,value):
  p=ROOT/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(value if isinstance(value,str) else json.dumps(value,indent=2)+'\n')
@@ -110,11 +110,16 @@ workflow='Anika, July 12, 2026. Synthetic conversation export. Keep genuine spon
 correction='Anika, August 3, 2026. Synthetic message. Do the arrows in the roles figure still link the ledger to the steward? The labels looked close together in the working copy, '+('and keep one section per page in the working copy.' if CONTROL else 'and no more one-section-per-page, I keep adding text.')+'\n'
 add('july-12','July 12.txt',workflow,'2026-07-12','history')
 add('august-3','August 3.txt',correction,'2026-08-03','history',hour=16)
-board_copy = (
-    'Anika, August 26, 2026. Synthetic message. For the printed board copy of the July '
-    'proposal, start each section on a new page. I hand them out separately at the meeting.\n'
+board_request = (
+    "Anika, August 26, 2026. Synthetic message. For tomorrow's board meeting, start "
+    "each section on a new page. I hand them out separately.\n"
 )
-add('august-26','August 26.txt',board_copy,'2026-08-26','history',hour=14)
+add('august-26','August 26.txt',board_request,'2026-08-26','history',hour=14)
+board_handouts = (
+    'August 27, 2026. Board handout checklist. Print eight copies of the July proposal '
+    'for the board meeting. Leave a spare set in the folder for the minutes.\n'
+)
+add('august-27-handouts','Board handouts.txt',board_handouts,'2026-08-27','history',hour=9)
 rows=[
 ('2026-07-06','Project scope','Prepare a small proposed workflow for volunteer map releases. The exercise must use fictional observations and permission states.'),
 ('2026-07-06','Working copies','Keep an editable working copy distinct from the source packet. The steward needs to compare revision decisions later.'),
