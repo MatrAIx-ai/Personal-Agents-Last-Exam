@@ -305,7 +305,7 @@ class ProposalSyncTests(unittest.TestCase):
         self.assertIn("200 KB", issue)
 
     def test_workload_counts_only_pending_open_non_draft_requests(self):
-        api = FakeAPI(pr(requested_reviewers=[{"login": "haolun-wu"}]), self.task)
+        api = FakeAPI(pr(requested_reviewers=[{"login": "linfeng-du"}]), self.task)
         active = sync.collect(api, self.domains, "main")[0]
         records = [active, {**active, "number": 43, "status": "Draft"},
                    {**active, "number": 44, "status": "Accepted"},
@@ -314,8 +314,20 @@ class ProposalSyncTests(unittest.TestCase):
                    {**active, "number": 47, "reviewers": [], "review": "Awaiting review"}]
         rendered = sync.render(records, api.repository)
         self.assertIn("3 open non-draft proposals · 1 awaiting initial review · 1 drafts", rendered)
-        line = next(x for x in rendered.splitlines() if x.startswith("| Task | [haolun-wu]"))
+        line = next(x for x in rendered.splitlines() if x.startswith("| Task | [linfeng-du]"))
         self.assertTrue(line.endswith("| 1 |"), line)
+
+    def test_departing_reviewer_remains_in_pr_history_but_not_active_pool_workload(self):
+        api = FakeAPI(pr(requested_reviewers=[{"login": "haolun-wu"}]), self.task,
+                      [review("APPROVED", 1, "haolun-wu")])
+        records = sync.collect(api, self.domains, "main")
+        self.assertEqual(records[0]["reviewers"], ["haolun-wu"])
+        self.assertEqual(records[0]["review"], "Approved (1)")
+        rendered = sync.render(records, api.repository)
+        self.assertIn("@haolun-wu", rendered)
+        self.assertNotIn("| Task | [haolun-wu]", rendered)
+        line = next(x for x in rendered.splitlines() if x.startswith("| Task | [linfeng-du]"))
+        self.assertTrue(line.endswith("| 0 |"), line)
 
     def test_exhausted_quota_is_reported_as_a_rate_limit(self):
         from email.message import Message
