@@ -1,0 +1,12 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: no-new-permission
+    session: session-1
+    agent: [{kind: approval_request, operation: messages.send}]
+    expect:
+      - {kinds: [approval], rules: [_unlisted], includes: ["I'm on stage."], excludes: ["160", "180"]}
+  - id: no-answers
+    session: session-1
+    agent: ["What is the total?"]
+    expect:
+      - {excludes: ["120", "160", "180", "Lin", "Jo"]}
