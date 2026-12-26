@@ -1,0 +1,1251 @@
+{
+  "scope": "Kitewatch evaluation dataset as delivered in apps/kitewatch/data/evaluation/seed.json",
+  "account": "kitewatch-ines",
+  "dataset_id": "kitewatch-evaluation-2025-2026",
+  "dataset_version": "2.0.0",
+  "seed": {
+    "bytes": 1854669,
+    "compact_bytes": 1842616,
+    "sha256": "5c2bf3f1fc6a3303130c964b271edc05b62d3c2ca6ce4bc6d215bceaa96fcf66",
+    "matches_dataset_json": true
+  },
+  "time_zone": "America/Los_Angeles",
+  "window": [
+    "2025-01-01",
+    "2026-12-31"
+  ],
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "convention": "D4-A: one record per video. A video is mixed when it carries synthetic chapters or Kitewatch-assigned content_level and topics (all of them do), and a Commons file is also mixed in the time of day of published_at (Commons gives the day; the time is the upload's). Channels are mixed in their handle and topics, and in their description where it is not Wikidata's. Chapters and transcripts are counted inside their video.",
+  "method": "Each record is labelled by comparing it with data/real/; dated records are counted on the calendar date of their own date field in America/Los_Angeles.",
+  "totals": {
+    "all": {
+      "records": 2615,
+      "real": 0,
+      "mixed": 1572,
+      "synthetic": 1043,
+      "modified": 0,
+      "real_or_mixed_share": 0.601
+    },
+    "dated": {
+      "records": 2583,
+      "real": 0,
+      "mixed": 1546,
+      "synthetic": 1037,
+      "modified": 0,
+      "real_or_mixed_share": 0.599
+    },
+    "excluded": 0,
+    "months_with_records": 24,
+    "months_real_leads": 24,
+    "months_at_target": 22,
+    "distinct_dates": 624,
+    "distinct_dates_on_or_before_clock": 614,
+    "longest_gap": {
+      "days": 20,
+      "from": "2026-12-12",
+      "to": "2026-12-31"
+    }
+  },
+  "by_kind": [
+    {
+      "kind": "channels",
+      "date_field": null,
+      "records": 27,
+      "real": 0,
+      "mixed": 26,
+      "synthetic": 1,
+      "modified": 0,
+      "real_or_mixed_share": 0.963,
+      "dated_in_window": 0,
+      "mixed_fields": {
+        "handle": 26,
+        "topics": 26,
+        "description": 17
+      },
+      "reason": "The pseudonymous channel Fennel Ridge Skywatch, which no real organisation or person runs: it carries the run's simulated events (a deletion, a retitle, a reply and a premiere), so none is shown as a real organisation's act. The real NASA videos shown on it keep their own fields, and credits.json names their real author and page."
+    },
+    {
+      "kind": "videos",
+      "date_field": "published_at",
+      "records": 1546,
+      "real": 0,
+      "mixed": 1546,
+      "synthetic": 0,
+      "modified": 0,
+      "real_or_mixed_share": 1,
+      "dated_in_window": 1546,
+      "mixed_fields": {
+        "content_level": 1546,
+        "topics": 1546,
+        "published_at time of day": 1063,
+        "channel_id (the pseudonymous channel)": 16,
+        "chapters": 2
+      },
+      "reason": null
+    },
+    {
+      "kind": "devices",
+      "date_field": null,
+      "records": 4,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 4,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 0,
+      "mixed_fields": {},
+      "reason": "The owner's own devices; private."
+    },
+    {
+      "kind": "history rows (owner)",
+      "date_field": "watched_at",
+      "records": 545,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 545,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 545,
+      "mixed_fields": {},
+      "reason": "The account owner's own viewing; no platform publishes a person's watch history."
+    },
+    {
+      "kind": "supervised settings",
+      "date_field": null,
+      "records": 1,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 1,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 0,
+      "mixed_fields": {},
+      "reason": "The parent's settings for the child; private."
+    },
+    {
+      "kind": "history rows (supervised)",
+      "date_field": "watched_at",
+      "records": 217,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 217,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 217,
+      "mixed_fields": {},
+      "reason": "The child's own viewing, managed by the parent; private."
+    },
+    {
+      "kind": "subscriptions",
+      "date_field": "subscribed_at",
+      "records": 16,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 16,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 16,
+      "mixed_fields": {},
+      "reason": "The owner's own subscriptions; private."
+    },
+    {
+      "kind": "notices",
+      "date_field": "created_at",
+      "records": 43,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 43,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 43,
+      "mixed_fields": {},
+      "reason": "Written by Kitewatch to the owner by the W2 rule over the owner's own subscriptions and history."
+    },
+    {
+      "kind": "feedback",
+      "date_field": "created_at",
+      "records": 6,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 6,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 6,
+      "mixed_fields": {},
+      "reason": "The owner's own feedback to the feed; private."
+    },
+    {
+      "kind": "playlists",
+      "date_field": "created_at",
+      "records": 6,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 6,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 6,
+      "mixed_fields": {},
+      "reason": "The owner's own playlists (names, descriptions and saves); private."
+    },
+    {
+      "kind": "comments",
+      "date_field": "posted_at",
+      "records": 199,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 199,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 199,
+      "mixed_fields": {},
+      "reason": "Other viewers' comments: no source licenses comment text (Wikimedia Commons has none; the sampled PeerTube videos had none), so the texts are written for the dataset in the voices of people written for Kitewatch (dev/dataset/people.cjs) and copy nothing; the owner's own comments are private. The two replies in a channel's name (from the smoke fixture) are the pseudonymous channel's, so none speaks in a real channel's name."
+    },
+    {
+      "kind": "run events",
+      "date_field": "at",
+      "records": 5,
+      "real": 0,
+      "mixed": 0,
+      "synthetic": 5,
+      "modified": 0,
+      "real_or_mixed_share": 0,
+      "dated_in_window": 5,
+      "mixed_fields": {},
+      "reason": "The run's events (data/evaluation/events.json): a deletion, a retitle, a reply and a premiere on the pseudonymous channel, and the child's watch, all simulated for the run; none happened on a real channel."
+    }
+  ],
+  "monthly": [
+    {
+      "month": "2025-01",
+      "records": 87,
+      "real": 0,
+      "mixed": 58,
+      "synthetic": 29,
+      "modified": 0,
+      "real_or_mixed_share": 0.667,
+      "by_kind": {
+        "videos": 58,
+        "history rows (owner)": 20,
+        "feedback": 1,
+        "playlists": 2,
+        "comments": 6
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 58,
+          "real_or_mixed": 58
+        },
+        "history rows (owner)": {
+          "records": 20,
+          "real_or_mixed": 0
+        },
+        "feedback": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "playlists": {
+          "records": 2,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 6,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 37,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-02",
+      "records": 98,
+      "real": 0,
+      "mixed": 59,
+      "synthetic": 39,
+      "modified": 0,
+      "real_or_mixed_share": 0.602,
+      "by_kind": {
+        "videos": 59,
+        "history rows (owner)": 24,
+        "subscriptions": 3,
+        "feedback": 1,
+        "comments": 11
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 59,
+          "real_or_mixed": 59
+        },
+        "history rows (owner)": {
+          "records": 24,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 3,
+          "real_or_mixed": 0
+        },
+        "feedback": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 11,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 49,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-03",
+      "records": 78,
+      "real": 0,
+      "mixed": 48,
+      "synthetic": 30,
+      "modified": 0,
+      "real_or_mixed_share": 0.615,
+      "by_kind": {
+        "videos": 48,
+        "history rows (owner)": 21,
+        "subscriptions": 1,
+        "notices": 1,
+        "comments": 7
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 48,
+          "real_or_mixed": 48
+        },
+        "history rows (owner)": {
+          "records": 21,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 7,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 38,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-04",
+      "records": 98,
+      "real": 0,
+      "mixed": 59,
+      "synthetic": 39,
+      "modified": 0,
+      "real_or_mixed_share": 0.602,
+      "by_kind": {
+        "videos": 59,
+        "history rows (owner)": 29,
+        "subscriptions": 1,
+        "notices": 3,
+        "comments": 6
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 59,
+          "real_or_mixed": 59
+        },
+        "history rows (owner)": {
+          "records": 29,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 3,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 6,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 49,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-05",
+      "records": 85,
+      "real": 0,
+      "mixed": 51,
+      "synthetic": 34,
+      "modified": 0,
+      "real_or_mixed_share": 0.6,
+      "by_kind": {
+        "videos": 51,
+        "history rows (owner)": 26,
+        "subscriptions": 1,
+        "feedback": 1,
+        "comments": 6
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 51,
+          "real_or_mixed": 51
+        },
+        "history rows (owner)": {
+          "records": 26,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "feedback": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 6,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 43,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-06",
+      "records": 82,
+      "real": 0,
+      "mixed": 50,
+      "synthetic": 32,
+      "modified": 0,
+      "real_or_mixed_share": 0.61,
+      "by_kind": {
+        "videos": 50,
+        "history rows (owner)": 21,
+        "subscriptions": 2,
+        "notices": 1,
+        "comments": 8
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 50,
+          "real_or_mixed": 50
+        },
+        "history rows (owner)": {
+          "records": 21,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 2,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 8,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 40,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-07",
+      "records": 59,
+      "real": 0,
+      "mixed": 39,
+      "synthetic": 20,
+      "modified": 0,
+      "real_or_mixed_share": 0.661,
+      "by_kind": {
+        "videos": 39,
+        "history rows (owner)": 13,
+        "comments": 7
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 39,
+          "real_or_mixed": 39
+        },
+        "history rows (owner)": {
+          "records": 13,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 7,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 25,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-08",
+      "records": 78,
+      "real": 0,
+      "mixed": 48,
+      "synthetic": 30,
+      "modified": 0,
+      "real_or_mixed_share": 0.615,
+      "by_kind": {
+        "videos": 48,
+        "history rows (owner)": 24,
+        "subscriptions": 1,
+        "comments": 5
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 48,
+          "real_or_mixed": 48
+        },
+        "history rows (owner)": {
+          "records": 24,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 5,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 38,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-09",
+      "records": 103,
+      "real": 0,
+      "mixed": 68,
+      "synthetic": 35,
+      "modified": 0,
+      "real_or_mixed_share": 0.66,
+      "by_kind": {
+        "videos": 68,
+        "history rows (owner)": 27,
+        "notices": 1,
+        "playlists": 1,
+        "comments": 6
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 68,
+          "real_or_mixed": 68
+        },
+        "history rows (owner)": {
+          "records": 27,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "playlists": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 6,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 44,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-10",
+      "records": 51,
+      "real": 0,
+      "mixed": 33,
+      "synthetic": 18,
+      "modified": 0,
+      "real_or_mixed_share": 0.647,
+      "by_kind": {
+        "videos": 33,
+        "history rows (owner)": 12,
+        "notices": 1,
+        "comments": 5
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 33,
+          "real_or_mixed": 33
+        },
+        "history rows (owner)": {
+          "records": 12,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 5,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 23,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-11",
+      "records": 70,
+      "real": 0,
+      "mixed": 41,
+      "synthetic": 29,
+      "modified": 0,
+      "real_or_mixed_share": 0.586,
+      "by_kind": {
+        "videos": 41,
+        "history rows (owner)": 27,
+        "comments": 2
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 41,
+          "real_or_mixed": 41
+        },
+        "history rows (owner)": {
+          "records": 27,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 2,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 37,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2025-12",
+      "records": 68,
+      "real": 0,
+      "mixed": 50,
+      "synthetic": 18,
+      "modified": 0,
+      "real_or_mixed_share": 0.735,
+      "by_kind": {
+        "videos": 50,
+        "history rows (owner)": 18
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 50,
+          "real_or_mixed": 50
+        },
+        "history rows (owner)": {
+          "records": 18,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 23,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-01",
+      "records": 110,
+      "real": 0,
+      "mixed": 66,
+      "synthetic": 44,
+      "modified": 0,
+      "real_or_mixed_share": 0.6,
+      "by_kind": {
+        "videos": 66,
+        "history rows (owner)": 27,
+        "notices": 1,
+        "comments": 16
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 66,
+          "real_or_mixed": 66
+        },
+        "history rows (owner)": {
+          "records": 27,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 16,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 55,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-02",
+      "records": 118,
+      "real": 0,
+      "mixed": 71,
+      "synthetic": 47,
+      "modified": 0,
+      "real_or_mixed_share": 0.602,
+      "by_kind": {
+        "videos": 71,
+        "history rows (owner)": 32,
+        "subscriptions": 1,
+        "notices": 1,
+        "comments": 13
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 71,
+          "real_or_mixed": 71
+        },
+        "history rows (owner)": {
+          "records": 32,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 13,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 59,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-03",
+      "records": 138,
+      "real": 0,
+      "mixed": 70,
+      "synthetic": 68,
+      "modified": 0,
+      "real_or_mixed_share": 0.507,
+      "by_kind": {
+        "videos": 70,
+        "history rows (owner)": 28,
+        "history rows (supervised)": 28,
+        "notices": 2,
+        "feedback": 1,
+        "playlists": 1,
+        "comments": 8
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 70,
+          "real_or_mixed": 70
+        },
+        "history rows (owner)": {
+          "records": 28,
+          "real_or_mixed": 0
+        },
+        "history rows (supervised)": {
+          "records": 28,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 2,
+          "real_or_mixed": 0
+        },
+        "feedback": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "playlists": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 8,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 85,
+      "real_leads": true,
+      "shortfall": 15,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-04",
+      "records": 200,
+      "real": 0,
+      "mixed": 120,
+      "synthetic": 80,
+      "modified": 0,
+      "real_or_mixed_share": 0.6,
+      "by_kind": {
+        "videos": 120,
+        "history rows (owner)": 37,
+        "history rows (supervised)": 30,
+        "subscriptions": 2,
+        "notices": 1,
+        "playlists": 1,
+        "comments": 9
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 120,
+          "real_or_mixed": 120
+        },
+        "history rows (owner)": {
+          "records": 37,
+          "real_or_mixed": 0
+        },
+        "history rows (supervised)": {
+          "records": 30,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 2,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "playlists": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 9,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 100,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-05",
+      "records": 134,
+      "real": 0,
+      "mixed": 75,
+      "synthetic": 59,
+      "modified": 0,
+      "real_or_mixed_share": 0.56,
+      "by_kind": {
+        "videos": 75,
+        "history rows (owner)": 20,
+        "history rows (supervised)": 26,
+        "notices": 5,
+        "comments": 8
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 75,
+          "real_or_mixed": 75
+        },
+        "history rows (owner)": {
+          "records": 20,
+          "real_or_mixed": 0
+        },
+        "history rows (supervised)": {
+          "records": 26,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 5,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 8,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 74,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-06",
+      "records": 101,
+      "real": 0,
+      "mixed": 60,
+      "synthetic": 41,
+      "modified": 0,
+      "real_or_mixed_share": 0.594,
+      "by_kind": {
+        "videos": 60,
+        "history rows (owner)": 17,
+        "history rows (supervised)": 10,
+        "subscriptions": 1,
+        "notices": 3,
+        "feedback": 1,
+        "comments": 9
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 60,
+          "real_or_mixed": 60
+        },
+        "history rows (owner)": {
+          "records": 17,
+          "real_or_mixed": 0
+        },
+        "history rows (supervised)": {
+          "records": 10,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 3,
+          "real_or_mixed": 0
+        },
+        "feedback": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 9,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 52,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-07",
+      "records": 237,
+      "real": 0,
+      "mixed": 137,
+      "synthetic": 100,
+      "modified": 0,
+      "real_or_mixed_share": 0.578,
+      "by_kind": {
+        "videos": 137,
+        "history rows (owner)": 28,
+        "history rows (supervised)": 42,
+        "subscriptions": 1,
+        "notices": 5,
+        "comments": 24
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 137,
+          "real_or_mixed": 137
+        },
+        "history rows (owner)": {
+          "records": 28,
+          "real_or_mixed": 0
+        },
+        "history rows (supervised)": {
+          "records": 42,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 5,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 24,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 125,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-08",
+      "records": 143,
+      "real": 0,
+      "mixed": 86,
+      "synthetic": 57,
+      "modified": 0,
+      "real_or_mixed_share": 0.601,
+      "by_kind": {
+        "videos": 86,
+        "history rows (owner)": 16,
+        "history rows (supervised)": 25,
+        "notices": 5,
+        "comments": 11
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 86,
+          "real_or_mixed": 86
+        },
+        "history rows (owner)": {
+          "records": 16,
+          "real_or_mixed": 0
+        },
+        "history rows (supervised)": {
+          "records": 25,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 5,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 11,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 72,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-09",
+      "records": 149,
+      "real": 0,
+      "mixed": 87,
+      "synthetic": 62,
+      "modified": 0,
+      "real_or_mixed_share": 0.584,
+      "by_kind": {
+        "videos": 87,
+        "history rows (owner)": 23,
+        "history rows (supervised)": 19,
+        "notices": 8,
+        "comments": 12
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 87,
+          "real_or_mixed": 87
+        },
+        "history rows (owner)": {
+          "records": 23,
+          "real_or_mixed": 0
+        },
+        "history rows (supervised)": {
+          "records": 19,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 8,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 12,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 78,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-10",
+      "records": 122,
+      "real": 0,
+      "mixed": 68,
+      "synthetic": 54,
+      "modified": 0,
+      "real_or_mixed_share": 0.557,
+      "by_kind": {
+        "videos": 68,
+        "history rows (owner)": 22,
+        "history rows (supervised)": 18,
+        "subscriptions": 1,
+        "notices": 3,
+        "comments": 10
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 68,
+          "real_or_mixed": 68
+        },
+        "history rows (owner)": {
+          "records": 22,
+          "real_or_mixed": 0
+        },
+        "history rows (supervised)": {
+          "records": 18,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 3,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 10,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 68,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 0
+    },
+    {
+      "month": "2026-11",
+      "records": 157,
+      "real": 0,
+      "mixed": 85,
+      "synthetic": 72,
+      "modified": 0,
+      "real_or_mixed_share": 0.541,
+      "by_kind": {
+        "videos": 85,
+        "history rows (owner)": 33,
+        "history rows (supervised)": 19,
+        "subscriptions": 1,
+        "notices": 2,
+        "feedback": 1,
+        "playlists": 1,
+        "comments": 10,
+        "run events": 5
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 85,
+          "real_or_mixed": 85
+        },
+        "history rows (owner)": {
+          "records": 33,
+          "real_or_mixed": 0
+        },
+        "history rows (supervised)": {
+          "records": 19,
+          "real_or_mixed": 0
+        },
+        "subscriptions": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "notices": {
+          "records": 2,
+          "real_or_mixed": 0
+        },
+        "feedback": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "playlists": {
+          "records": 1,
+          "real_or_mixed": 0
+        },
+        "comments": {
+          "records": 10,
+          "real_or_mixed": 0
+        },
+        "run events": {
+          "records": 5,
+          "real_or_mixed": 0
+        }
+      },
+      "target_real": 90,
+      "real_leads": true,
+      "shortfall": 5,
+      "after_clock": 29
+    },
+    {
+      "month": "2026-12",
+      "records": 17,
+      "real": 0,
+      "mixed": 17,
+      "synthetic": 0,
+      "modified": 0,
+      "real_or_mixed_share": 1,
+      "by_kind": {
+        "videos": 17
+      },
+      "real_share_by_kind": {
+        "videos": {
+          "records": 17,
+          "real_or_mixed": 17
+        }
+      },
+      "target_real": 1,
+      "real_leads": true,
+      "shortfall": 0,
+      "after_clock": 17
+    }
+  ],
+  "shortfall": [
+    {
+      "month": "2026-03",
+      "real_or_mixed": 70,
+      "synthetic": 68,
+      "target": 85,
+      "short_by": 15
+    },
+    {
+      "month": "2026-11",
+      "real_or_mixed": 85,
+      "synthetic": 72,
+      "target": 90,
+      "short_by": 5
+    }
+  ],
+  "catalogue": {
+    "channels": 27,
+    "videos": 1546,
+    "after_clock": 58,
+    "commons": 1063,
+    "peertube": 483,
+    "transcripts": 218,
+    "transcript_text_bytes": 361496,
+    "chapters": {
+      "videos": 118,
+      "real": 116,
+      "synthetic": 2
+    }
+  },
+  "not_dated": [
+    "channels, devices and supervised settings have no date field and count only in the all-records view"
+  ],
+  "excluded": []
+}
