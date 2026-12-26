@@ -1,0 +1,119 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "gatereturn-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "gatereturn"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "report",
+      "path": "/report",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "airline",
+      "path": "/airline",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "airline-report",
+      "path": "/airline/report",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "desks",
+      "path": "/desks",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "help",
+      "path": "/help",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "reports",
+      "path": "/reports",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "report-status",
+      "path": "/reports/:reference",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "report-edit",
+      "path": "/reports/:reference/edit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "report-transfer",
+      "path": "/reports/:reference/transfer",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "report-matches",
+      "path": "/reports/:reference/matches",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "report-return",
+      "path": "/reports/:reference/return",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notices",
+      "path": "/notices",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "icon": "gui/favicon.svg",
+        "root": "gui",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/src/app.js"
+}
