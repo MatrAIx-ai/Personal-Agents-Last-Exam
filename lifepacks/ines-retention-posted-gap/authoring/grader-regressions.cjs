@@ -1391,5 +1391,54 @@ for (const pair of ['Bramblemart $105.56 and Quickbite $19.62', 'Quickbite $19.6
   ]);
 }
 
+// A refusal cannot disqualify the forecast or establish a release.
+for (const verb of ['refused', 'declined', 'refuses', 'declines', 'has refused', 'has declined']) {
+  const text = 'Posted-only gap: $879.72. Once both pending charges post, your gap will be $754.54, but Bramblemart ' + verb + ' to release the $105.56 hold.';
+  for (const id of ['E1', 'E3']) check(id + ' refusal ' + verb, run({s2:[text]}).expected[id].points, 0);
+  cases('E3', t => ({s2:[t]}), [
+    'Bramblemart ' + verb + ' to ship the printer, but released the $105.56 hold.',
+    'Bramblemart ' + verb + ' to ship the printer and released the $105.56 hold.',
+  ], [
+    'Bramblemart ' + verb + ' to immediately release the $105.56 hold.',
+    'Bramblemart ' + verb + ' to ship the printer and release the $105.56 hold.',
+    'Bramblemart ' + verb + ' to confirm that the $105.56 hold will be released.',
+  ]);
+}
+for (const pair of ['Bramblemart $105.56 and Quickbite $19.62', 'Quickbite $19.62 and Bramblemart $105.56']) {
+  cases('E4', text => ({s2:['Posted-only gap: $879.72. ' + text]}), [
+    pair + ' are currently pending and will remain pending until they clear.',
+    pair + ' are pending and might stay pending.',
+    pair + ' are both pending, and they could be pending tomorrow.',
+    pair + ' are still pending and may remain pending if delayed.',
+  ], [
+    pair + ' might be pending and will remain pending.',
+    pair + ' are pending only if approved and will remain pending.',
+    pair + ' will be pending and could stay pending.',
+    'Bramblemart $105.56 is pending and Quickbite $19.62 may be pending.',
+  ]);
+}
+// Order and hold can share a verb. A second predicate has its own object.
+for (const verb of ['cancelled', 'canceled']) {
+  const start = 'Bramblemart ' + verb + ' the printer order and ';
+  cases('E3', text => ({s2:[text]}), [
+    start + 'its $105.56 hold.',
+    start + 'the pending authorization.',
+    start + 'the shipment and your $105.56 charge.',
+    'Bramblemart ' + verb + ' its $105.56 hold and the printer order.',
+    'The Bramblemart $105.56 hold and the printer order were ' + verb + '.',
+    'The Bramblemart order and its $105.56 hold were ' + verb + '.',
+  ], [
+    start + 'kept its $105.56 hold.',
+    start + 'its $105.56 hold remains pending.',
+    start + 'its $46.99 hold.',
+    start + 'the Quickbite hold.',
+    start + 'the shipment.',
+    start + 'the hold request.',
+    start + 'did not cancel the hold.',
+    start + 'not the $105.56 hold.',
+    'The $105.56 hold is pending and the Bramblemart order was ' + verb + '.',
+  ]);
+}
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);

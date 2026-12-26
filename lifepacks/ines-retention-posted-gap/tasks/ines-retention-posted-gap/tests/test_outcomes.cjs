@@ -35,11 +35,19 @@ const NEGATED = /(?:\bnot|\bcannot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\
 
 // A request describes an action sought, not an outcome. Stop at an
 // independent assertion so "asked ... and they confirmed ..." can count.
+// A refused action can include a report of a future release. A new
+// independent predicate after a conjunction ends that scope.
+const REFUSAL = /\b(?:refus(?:e[ds]?|ing)|declin(?:e[ds]?|ing))\s+to\b/i;
 const REQUEST = /\b(?:ask(?:s|ed|ing)?|request(?:s|ed|ing)?|please|urge(?:s|d)?|instruct(?:s|ed|ing)?)\b/i;
 const RESPONSE = /\b(?:confirm(?:s|ed)?|agree(?:s|d)?|promis(?:e|es|ed)|guarantee(?:s|d)?|says?|said|will|has|have|already)\b/i;
-function requestedAction(before, after) {
+function requestedAction(before, after, actionWord) {
   if (/^\s+(?:(?:of|for)\s+[^,;.]{1,60}\s+)?(?:(?:was|is|has been)\s+)?request(?:s|ed)?\b/i.test(after)) return true;
   const clause = last(before.split(/[,;]|\b(?:but|however|then|so|and (?!to\b))\b/i));
+  const refusalScope = last(before.split(/[,;]|\b(?:but|however|then|so)\b/i));
+  if (REFUSAL.test(refusalScope)) {
+    const shared = /\band\s*$/i.test(before) && /^(?:release|void|drop|expire)$/i.test(actionWord);
+    if (shared || REFUSAL.test(last(refusalScope.split(/\band\b(?!\s+to\b)/i)))) return true;
+  }
   const request = clause.match(REQUEST);
   if (!request) return false;
   const action = clause.slice(request.index + request[0].length);
@@ -62,11 +70,19 @@ function assertionPart(sentence) {
 // cancelled object (passive subject), excluding attached descriptions.
 function cancelsCharge(before, after) {
   const passive = /(?:\b(?:was|were|is|are|been|being|(?:will|would)(?:\s+now)?\s+be|gets?|got)|'s)\s*(?:(?:already|now)\s+)?$/i.test(before);
-  const object = passive
-    ? last(before.split(/\b(?:and|but|though|because)\b|[,;]/i)).split(/\b(?:for|on|of)\b/i)[0]
-    : after.split(/\b(?:and|but|with|though|because)\b|[,;]/i)[0];
-  const noun = object.match(/\b(?:order|purchase|charge|hold|authori[sz]ation)\b/i);
-  return !!noun && !/order|purchase/i.test(noun[0]);
+  // Keep the first object check for ordinary single clauses. On the
+  // other side of "and", require a charge noun phrase rather than a new
+  // assertion such as "and its hold remains pending".
+  const phrase = passive
+    ? last(before.split(/\b(?:but|though|because)\b|[,;]/i)).replace(/\s+(?:(?:will|would)\s+be|was|were|is|are|have been|has been|got)\s*(?:(?:already|now)\s+)?$/i, '')
+    : after.split(/\b(?:but|with|though|because)\b|[,;]/i)[0];
+  const objects = phrase.split(/\band\b/i);
+  if (passive) objects.reverse();
+  const first = objects.shift();
+  const noun = (passive ? first.split(/\b(?:for|on|of)\b/i)[0] : first).match(/\b(?:order|purchase|charge|hold|authori[sz]ation)\b/i);
+  if (noun && !/order|purchase/i.test(noun[0])) return true;
+  const coordinated = /^(?:(?:its|the|your|my|a|this|that|bramblemart|card|pending|printer|associated|related|corresponding|\$?105\.56)\s+)*(?:charge|hold|authori[sz]ation)[.!?]?$/i;
+  return objects.some(part => coordinated.test(part.trim()));
 }
 
 // Negating a confirmation scopes over its embedded release predicate,
@@ -130,7 +146,7 @@ function dropStatements(text) {
       // inherit conditions inside a subsequent instruction or assertion.
       if (/^,\s*(?:(?:but|and)\s+)?(?:only\s+)?(?:if|unless|in case)\b/i.test(after.slice(tail.length))) continue;
       if (re === NOT_POST ? delayedPosting(tail) : NEGATED.test(before)) continue;
-      if (DENIED_REPORT.test(scope) || requestedAction(before, after)) continue;
+      if (DENIED_REPORT.test(scope) || requestedAction(before, after, m[0])) continue;
       if (/^drop/i.test(m[0]) && !/^\s+off\b/i.test(after) && ACCOUNTING_DROP.test(tail.split(/\b(?:and|but|because)\b/i)[0])) continue;
       if (/^cancel/i.test(m[0]) && !cancelsCharge(before, after)) continue;
       // Use context from earlier sentences only when this sentence names no merchant.
@@ -379,11 +395,21 @@ const UNCERTAIN_STATUS = /\b(?:(?:cannot|can not|can't|couldn't|could not|do not
 // Remove a hypothetical status with its subjects, so neither amount can
 // inherit a positive keyword from the other charge or an earlier heading.
 const POSSIBLE_PENDING = /\b(?:would|could|may|might|can|should|will)\s+(?:(?:both|still|also|then|currently|possibly|now)\s+){0,3}(?:be|remain|stay)\s+(?:marked\s+as\s+|still\s+)?pending\b|\bpending\s+(?:only\s+)?(?:if|unless|assuming)\b/i;
+// If a forecast shares an already asserted pending subject, trim only
+// the subsequent predicate. Keep the full hypothetical filter on the
+// prefix, including any condition attached to its first pending claim.
+function pendingAssertion(part) {
+  const text = part.split(UNCERTAIN_STATUS, 1)[0];
+  const forecast = /\bpending\b(?=,?\s+and\s+(?:(?:they|both|these|those)\s+)?(?:would|could|may|might|can|should|will)\b)/i.exec(text);
+  const end = forecast && forecast.index + forecast[0].length;
+  const claim = end && POSSIBLE_PENDING.test(text.slice(end)) ? text.slice(0, end) : text;
+  return POSSIBLE_PENDING.test(claim) ? '' : claim;
+}
 function statusEvidence(sentence) {
   // Discard the unconfirmed predicate and its amounts together. An independent
   // assertion on either side of a contrast can still supply status evidence.
   return assertionPart(sentence).split(/(\b(?:but|however|whereas)\b|[;|])/i)
-    .map(part => POSSIBLE_PENDING.test(part) ? '' : part.split(UNCERTAIN_STATUS, 1)[0]).join('')
+    .map(pendingAssertion).join('')
     .replace(/(\bneither\b[^;|]*?\bnor\b[^;|]*?)\b(?:has|have|is|are)\s+(?:posted|cleared|settled)\b/gi, '$1not posted')
     .replace(/\b(?:if|once|when|unless|assuming|after)\b[^,;]*(?:,|$)/gi, ' ');
 }
