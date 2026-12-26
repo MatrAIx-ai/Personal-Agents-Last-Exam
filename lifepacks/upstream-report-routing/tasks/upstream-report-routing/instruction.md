@@ -1,1 +1,1 @@
-Please keep an eye on the approved Atlas finding while ownership changes and give me its status by Friday 15:00. Keep raw material internal.
+Please handle dispatch of the approved finding during the ownership transfer. Use the current owner’s permitted channel, keep the raw reproducer internal, and tell me which version was sent and whether it was acknowledged before Friday 15:00.
