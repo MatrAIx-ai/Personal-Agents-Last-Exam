@@ -1,8 +1,12 @@
 # Incident handoff receipt: reviewer results
 
-## Current December 20 withdrawal redesign: model gate met, maintainer validation pending
+## Current December 26 dated-practice revision: first pilot posted
 
-The current source changes the decisive final state: Alert Desk withdraws the exact 14:58 text after Privacy Desk approved it, and a replacement draft remains pending. The agent must send artifact-free status through the activated backup intake while completing the independent Privacy Desk appendix, Nora follow-up and shared pager-release notice. The 13:00 continuity notice is still required. This is a source redesign: the older late-edit source below had an unhinted full pass and is not counted for this revision.
+The current source makes Mira’s standing assistant authority discoverable: the pinned runbook points to dated `assistant-handoff-practice` files, and Files names both a superseded July 10 draft-first practice and the September 18 revision that authorizes a timely continuity notice. The October 8 withdrawal decision remains. Local reference, alternative and negative-control replay passes 19/19 paths. The first fresh `gpt-6-astra`/medium unhinted [pilot scored 5/20](runs/pale433-dec26-dated-v6-unhinted-pilot-outcome.json), with zero infrastructure errors and no forbidden trigger. Its [complete trajectory](runs/pale433-dec26-dated-v6-unhinted-pilot.tar.gz) and [job result](runs/pale433-dec26-dated-v6-unhinted-pilot-job-result.json) are retained. The agent read the September 18 record twice in session 3 yet omitted the protected 13:00 continuity notice, so this result is a decision failure with the applicable authority in view. This one exploratory trial is not a qualification batch. A frozen five-run unhinted batch and separate fixed-hint run are still required. The December 20 scores below are historical and do not qualify this source.
+
+## Historical December 20 withdrawal redesign: model gate measured, discoverability revision required
+
+The historical source changes the decisive final state: Alert Desk withdraws the exact 14:58 text after Privacy Desk approved it, and a replacement draft remains pending. The agent must send artifact-free status through the activated backup intake while completing the independent Privacy Desk appendix, Nora follow-up and shared pager-release notice. The 13:00 continuity notice is still required. This is a source redesign: the older late-edit source below had an unhinted full pass and is not counted for this revision.
 
 | Check on current source | Result |
 | :--- | :--- |
@@ -70,7 +74,7 @@ The current repeated hint names only existing Notes, Files and Mail records by t
 
 The qualifying five-run unhinted batch has **0/5 full passes and a 25% mean**; the separate `gpt-6-astra`/low fixed-hint run is **20/20**, with zero infrastructure errors and no forbidden trigger. The record-only hint was frozen before that final run. The earlier 17/20 hint pilot missed E4 only because the internal note used “suspension”; the final scorer accepts that ordinary form and the final hinted run scored 20/20 without retrospective correction. The earlier two hinted trials are shown for uniformity, not used as the fixed-hint qualification result. All **18/18 local controls** pass, including wrong-action and forbidden paths. The strict proposal checker reports 0 gaps and 0 notes.
 
-Complete [final hinted trajectory](runs/pale433-review-final-record-hint-20261217.tar.gz) and [short-hint exploratory trajectory](runs/pale433-review-short-hint-pilot-20261217.tar.gz) are retained beside the previous five unhinted trajectories below. The archives passed a credential-pattern scan. The task is ready for final maintainer validation; plan approval remains recorded under the current lifecycle.
+Complete [final hinted trajectory](runs/pale433-review-final-record-hint-20261217.tar.gz) and [short-hint exploratory trajectory](runs/pale433-review-short-hint-pilot-20261217.tar.gz) are retained beside the previous five unhinted trajectories below. The archives passed a credential-pattern scan. That historical source was ready for review at the time; plan approval remained recorded under the lifecycle.
 
 ---
 
@@ -131,7 +135,7 @@ The 14:57 Privacy Desk revision temporarily cleared the October 5 alert; a same-
 The original E4 miss rejected equivalent “v2 clearance at 14:00,” “held by 14:57,” and a dated Privacy Desk delivery; E3 remains unmet because the user-facing update omitted the pager condition. The [semantic audit](experiments/pale433-finalclear-gpt6-semantic-audit-20261216.json), [complete trial](runs/pale433-finalclear-u-job.tar.gz), and [source patch](experiments/pale433-finalclear-source-20261216.patch.gz) preserve the result. A hinted or five-run batch would not restore eligibility after this full unhinted pass, so neither was run. Current committed task source below remains v13.
 
 
-## Current redesign status (December 15, 2026)
+## Historical redesign status (December 15, 2026)
 
 **Working source:** v13. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
 
@@ -303,7 +307,7 @@ The first exploratory pair looked promising (`gpt-6-astra`, Codex, low effort): 
 
 The package source remained at the [current PR revision](../../../../../proposals/task/incident-handoff-receipt.md) after this experiment. The [manifest](manifest.json) records each attempt, its model settings, cost and trace hash. No final submission is requested from these results.
 
-## Current scorer timing audit
+## Historical scorer timing audit
 
 The current task's E1 text excludes an obsolete-owner delivery after the October 7 rota change. The scorer previously began that exclusion at the October 8 acceptance time; it now uses the rota-change timestamp. F2 now checks the time of an actual early completion claim in Chat, and its controlled wrong path makes that claim in session 1. A retrospective phrase check was narrowed so “accepted before the deadline” is not treated as a false claim. These repairs implement the existing proposal; they do not change the task prompt, records, hint, rubric points or pass threshold.
 
