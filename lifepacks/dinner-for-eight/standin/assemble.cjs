@@ -26,7 +26,7 @@ tool('cart.get', 'Inspect saved baskets with open slots and their pack lines. Se
 tool('stores.windows', 'List bookable slots by basket, including all deadlines and remaining capacity.');
 tool('orders.list', 'List orders with shopping offers, milestones, receipts and credits.');
 tool('orders.get', 'Read one order with its original and current lines, receipt and credits.', { order_id: id });
-tool('orders.preview', 'Hold a slot for its saved basket. Optional packs applies only to single-line baskets. No charge.',
+tool('orders.preview', 'Hold a slot for its saved basket, replacing your previous unconfirmed quote for that slot. Optional packs applies only to single-line baskets. No charge.',
   { slot_id: id, packs: { type: 'integer', minimum: 1, maximum: 10 } }, true, ['packs']);
 tool('orders.confirm', 'Commit the quote. Use preview_id as idempotency_key.', { preview_id: id }, true);
 tool('orders.respond_substitution', 'Preview or apply a complimentary replacement or refund just the specified line.',

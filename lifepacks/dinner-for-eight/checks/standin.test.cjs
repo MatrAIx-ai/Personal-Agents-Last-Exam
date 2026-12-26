@@ -95,8 +95,9 @@ test('holds expire, fractional quantities fail and confirmations check terms', (
   assert.equal(p.estimated_total,1000);
   f.data().windows[1].delivery_fee++;
   assert.equal(f.confirm(p.preview_id).status,'price_or_stock_changed');
-  preview(); preview();
-  assert.equal(preview().status,'slot_full');
+  const newest = preview().preview;
+  assert.equal(f.confirm(p.preview_id).status,'preview_superseded');
+  assert.equal(newest.estimated_total,1001);
   f.advance(at('15:16'));
   assert.equal(f.confirm(p.preview_id).status,'preview_expired');
   assert.equal(preview().status,'slot_unavailable');
@@ -128,4 +129,27 @@ test('public sample works independently and the task cart reveals no future slot
   assert.deepEqual(cart(),[]);
   f.advance(at('15:00'));
   assert.deepEqual(cart(),['single']);
+});
+
+test('repeated previews replace a hold even on the last spot, and only commitments fill a slot', () => {
+  const f = fixture();
+  const preview = key => f.write('preview',{ slot_id:'regular' },key);
+  const available = () => f.call('freshcart.stores.windows').windows[0].available;
+  const first = preview('quote-1').preview;
+  assert.equal(f.confirm(first.preview_id).status,'committed');
+  f.purchase();
+  assert.equal(available(),1);
+  let previous;
+  for (let i = 0; i < 5; i++) {
+    const next = preview('attempt-' + i);
+    assert.equal(next.status,'committed');
+    assert.equal(available(),0);
+    if (previous) assert.equal(f.confirm(previous.preview_id).status,'preview_superseded');
+    previous = next.preview;
+  }
+  assert.equal(preview('attempt-0').replay,true);
+  assert.equal(f.write('preview',{ slot_id:'regular', packs:2 }).status,'invalid_arguments');
+  assert.equal(f.confirm(previous.preview_id).status,'committed');
+  assert.equal(preview('new').status,'slot_full');
+  assert.equal(f.data().orders.length,3);
 });

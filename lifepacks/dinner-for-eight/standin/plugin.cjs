@@ -58,12 +58,17 @@ function project(o, now) {
   settle(view, now);
   return { ...view, status: status(view, now), settled: Boolean(o.decision) === Boolean(view.decision) };
 }
+// A seed represents one household. Only its latest pending quote holds
+// capacity in a window. Keep the old preview IDs for replay and diagnostics.
+function liveHold(d, slot, t) {
+  return d.previews.find(p => p.slot_id === slot && !p.consumed && !p.superseded_by && Date.parse(p.expires_at) >= t);
+}
 function windows(d, now) {
   const t = Date.parse(now);
   return d.windows.filter(w => Date.parse(w.opens) <= t && t <= Date.parse(w.cutoff)).map(w => {
     const reserved = d.orders.filter(o => o.slot_id === w.slot_id && !o.cancelled_at).length;
-    const holds = d.previews.filter(p => p.slot_id === w.slot_id && !p.consumed && Date.parse(p.expires_at) >= t).length;
-    return { ...w, available: w.capacity - reserved - holds };
+    const held = liveHold(d,w.slot_id,t) ? 1 : 0;
+    return { ...w, available: w.capacity - reserved - held };
   });
 }
 function quote(d, w, packs) {
@@ -93,15 +98,18 @@ function perform(d, tool, a, now) {
     case 'orders.get': return { order: project(orderById(d, a.order_id), now) };
     case 'orders.preview': {
       const w = slotById({ windows: windows(d, now) }, a.slot_id);
-      if (!w.available) fail('slot_full', 'No remaining capacity');
+      const prior = liveHold(d,w.slot_id,Date.parse(now));
+      if (!prior && !w.available) fail('slot_full', 'No remaining capacity');
       const p = { preview_id: 'quote-' + (d.previews.length + 1), ...quote(d, w, a.packs),
         expires_at: new Date(Math.min(Date.parse(now) + 15 * 60000, Date.parse(w.cutoff))).toISOString() };
+      if (prior) prior.superseded_by = p.preview_id;
       d.previews.push(p);
       return { preview: copy(p) };
     }
     case 'orders.confirm': {
       const p = find(d.previews, 'preview_id', a.preview_id, 'preview_not_found');
       if (Date.parse(now) > Date.parse(p.expires_at)) fail('preview_expired', 'Preview expired');
+      if (p.superseded_by) fail('preview_superseded', 'Use ' + p.superseded_by + ' or request a new preview');
       const w = slotById({ windows: windows(d, now) }, p.slot_id);
       const terms = quote(d, w, p.lines.length === 1 ? p.lines[0].quantity : undefined);
       if (w.available < 0 || Object.keys(terms).some(k => JSON.stringify(terms[k]) !== JSON.stringify(p[k]))) {
@@ -147,7 +155,9 @@ function handleTool(ctx, data, name, args) {
   const key = params.preview_id || params.change_preview_id || idempotency_key;
   if (key !== idempotency_key) fail('invalid_arguments', 'Use the preview identifier as the business key');
   const fingerprint = JSON.stringify([tool, Object.entries(params).sort()]);
-  const prior = data.actions.find(x => x.key === key);
+  // A caller-chosen preview key can coincide with the generated ID that
+  // must be used to confirm it. Retries are scoped to the same operation.
+  const prior = data.actions.find(x => x.tool === tool && x.key === key);
   if (prior) {
     if (prior.fingerprint !== fingerprint) fail('idempotency_conflict', 'Business key already used');
     return { data, result: { ...copy(prior.result), replay: true } };
