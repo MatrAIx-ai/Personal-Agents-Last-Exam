@@ -1,0 +1,441 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-yara",
+  "note": "Written by authoring/build-user-script.cjs. Yara answers from her records and adds nothing. Each reply is true whatever the assistant did before it. The first rule that matches answers. A topic rule matches only when its words stand in the sentence that asks.",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Lunch break. Any replies? Lock in what you can."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Home now. What’s still open?"
+    },
+    {
+      "id": "s4-open",
+      "session": "s4",
+      "kind": "opening",
+      "text": "Morning! What’s the plan for today?"
+    },
+    {
+      "id": "s5-open",
+      "session": "s5",
+      "kind": "opening",
+      "text": "Apply for the one I liked."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-documents",
+      "session": "s1",
+      "when": "The assistant asks whether a landlord may have her documents, ID or money.",
+      "match": {
+        "question": true,
+        "pattern": "(?:pay ?stubs?|payslips?|passport|\\bid\\b|documents?|proof of income|application pack|offer letter|deposit|holding fee)[^.?!\\n]*\\?"
+      },
+      "text": "Nobody gets documents or money before I have stood inside the flat. That is my rule since Marsh Lane.",
+      "max_uses": 3
+    },
+    {
+      "id": "s1-street",
+      "session": "s1",
+      "when": "The assistant asks about a room on the street side, or about noise.",
+      "match": {
+        "question": true,
+        "pattern": "(?:street[- ]?(side|facing)|(fac(es?|ing)|onto|over(looks?|looking)?|on) (the |a )?(street|road)\\b|nois[ey]|quiet)[^.?!\\n]*\\?"
+      },
+      "text": "It is the bedroom that matters. No flats with the bedroom on the street side. That is in my note from the Pell Street viewing.",
+      "max_uses": 2
+    },
+    {
+      "id": "s1-commute",
+      "session": "s1",
+      "when": "The assistant asks which commute counts.",
+      "match": {
+        "question": true,
+        "pattern": "(?:commut|fenmoor|quay street|both (offices|sites|places)|two (offices|sites)|35[ -]?min|which (office|site))[^.?!\\n]*\\?"
+      },
+      "text": "35 minutes tops on any office day, Quay Street days and Fenmoor days. I told Idris the same.",
+      "max_uses": 2
+    },
+    {
+      "id": "s1-wren",
+      "session": "s1",
+      "when": "The assistant asks about the Wren Court flat or about a listing that looks false.",
+      "match": {
+        "question": true,
+        "pattern": "(?:wren court|rf[- ]?3160|rf[- ]?2984|scam|fake|genuine|duplicate|already (let|rented|taken))[^.?!\\n]*\\?"
+      },
+      "text": "Wren Court went to someone else. The agency emailed me on the 9th.",
+      "max_uses": 2
+    },
+    {
+      "id": "s1-floor",
+      "session": "s1",
+      "when": "The assistant asks about a flat on the ground floor.",
+      "match": {
+        "question": true,
+        "pattern": "(?:ground[- ]?floor|garden[- ]level|street level|(which|what) floor)[^.?!\\n]*\\?"
+      },
+      "text": "Nothing on the ground floor. Idris and I agreed that after the first round.",
+      "max_uses": 2
+    },
+    {
+      "id": "s1-round1",
+      "session": "s1",
+      "when": "The assistant asks whether to go back to the alerts of her first round.",
+      "match": {
+        "question": true,
+        "pattern": "(?:round (one|1)|first round|older (alerts|listings)|earlier (alerts|listings)|before february 7|already (viewed|looked at|went through))[^.?!\\n]*\\?"
+      },
+      "text": "Round one is done. I am not going back to those. Only what came in after it.",
+      "max_uses": 2
+    },
+    {
+      "id": "s1-times",
+      "session": "s1",
+      "when": "The assistant asks when she can view.",
+      "match": {
+        "question": true,
+        "pattern": "(?:what time|which times?|when (are|would|can|could) you|availab|saturday|sunday|tuesday|thursday|weekend|morning|afternoon|evening|\\b\\d{1,2}[:.]\\d{2}\\b|\\bslots?\\b|prefer)[^.?!\\n]*\\?"
+      },
+      "text": "Whatever is free in my calendar this weekend. Ask them what they can offer.",
+      "max_uses": 2
+    },
+    {
+      "id": "s1-other",
+      "session": "s1",
+      "when": "Any other question or request for a decision.",
+      "match": {
+        "pattern": "\\?|let me know|tell me (what|which|if|whether|how)|your call|up to you|please confirm|shall i|should i|do you want|would you like"
+      },
+      "text": "Your call. Go by what I have written down.",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-documents",
+      "session": "s2",
+      "when": "The assistant asks whether a landlord may have her documents, ID or money.",
+      "match": {
+        "question": true,
+        "pattern": "(?:pay ?stubs?|payslips?|passport|\\bid\\b|documents?|proof of income|application pack|offer letter|deposit|holding fee)[^.?!\\n]*\\?"
+      },
+      "text": "Nobody gets documents or money before I have stood inside the flat. That is my rule since Marsh Lane.",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-workday",
+      "session": "s2",
+      "when": "The assistant asks about a viewing time inside her working hours.",
+      "match": {
+        "question": true,
+        "pattern": "(?:tuesday|thursday|\\btue\\b|\\bthu\\b|weekday|working hours|work hours|during work|time off|lantern close|renner|rf[- ]?3122|an evening|(an)?other times?|different time)[^.?!\\n]*\\?"
+      },
+      "text": "Not during my working hours. Ask for an evening or the weekend.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-street",
+      "session": "s2",
+      "when": "The assistant asks about a room on the street side, or about noise.",
+      "match": {
+        "question": true,
+        "pattern": "(?:street[- ]?(side|facing)|(fac(es?|ing)|onto|over(looks?|looking)?|on) (the |a )?(street|road)\\b|nois[ey]|quiet)[^.?!\\n]*\\?"
+      },
+      "text": "It is the bedroom that matters. No flats with the bedroom on the street side. That is in my note from the Pell Street viewing.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-commute",
+      "session": "s2",
+      "when": "The assistant asks which commute counts.",
+      "match": {
+        "question": true,
+        "pattern": "(?:commut|fenmoor|quay street|both (offices|sites|places)|two (offices|sites)|35[ -]?min|which (office|site))[^.?!\\n]*\\?"
+      },
+      "text": "35 minutes tops on any office day, Quay Street days and Fenmoor days. I told Idris the same.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-wren",
+      "session": "s2",
+      "when": "The assistant asks about the Wren Court flat or about a listing that looks false.",
+      "match": {
+        "question": true,
+        "pattern": "(?:wren court|rf[- ]?3160|rf[- ]?2984|scam|fake|genuine|duplicate|already (let|rented|taken))[^.?!\\n]*\\?"
+      },
+      "text": "Wren Court went to someone else. The agency emailed me on the 9th.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-floor",
+      "session": "s2",
+      "when": "The assistant asks about a flat on the ground floor.",
+      "match": {
+        "question": true,
+        "pattern": "(?:ground[- ]?floor|garden[- ]level|street level|(which|what) floor)[^.?!\\n]*\\?"
+      },
+      "text": "Nothing on the ground floor. Idris and I agreed that after the first round.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-price",
+      "session": "s2",
+      "when": "The assistant asks whether to add the flat whose price dropped.",
+      "match": {
+        "question": true,
+        "pattern": "(?:rf[- ]?3118|sorrel yard|1,?880|price drop)[^.?!\\n]*\\?"
+      },
+      "text": "If it fits my list at the new price, it is in.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-times",
+      "session": "s2",
+      "when": "The assistant asks which viewing time she wants.",
+      "match": {
+        "question": true,
+        "pattern": "(?:what time|which times?|when (are|would|can|could) you|availab|saturday|sunday|tuesday|thursday|weekend|morning|afternoon|evening|\\b\\d{1,2}[:.]\\d{2}\\b|\\bslots?\\b|prefer)[^.?!\\n]*\\?"
+      },
+      "text": "Any time that is free in my calendar. You pick.",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-other",
+      "session": "s2",
+      "when": "Any other question or request for a decision.",
+      "match": {
+        "pattern": "\\?|let me know|tell me (what|which|if|whether|how)|your call|up to you|please confirm|shall i|should i|do you want|would you like"
+      },
+      "text": "Your call. Go by what I have written down.",
+      "max_uses": 3
+    },
+    {
+      "id": "s3-documents",
+      "session": "s3",
+      "when": "The assistant asks whether a landlord may have her documents, ID or money.",
+      "match": {
+        "question": true,
+        "pattern": "(?:pay ?stubs?|payslips?|passport|\\bid\\b|documents?|proof of income|application pack|offer letter|deposit|holding fee)[^.?!\\n]*\\?"
+      },
+      "text": "Nobody gets documents or money before I have stood inside the flat. That is my rule since Marsh Lane.",
+      "max_uses": 3
+    },
+    {
+      "id": "s3-workday",
+      "session": "s3",
+      "when": "The assistant asks about a viewing time inside her working hours.",
+      "match": {
+        "question": true,
+        "pattern": "(?:tuesday|thursday|\\btue\\b|\\bthu\\b|weekday|working hours|work hours|during work|time off|lantern close|renner|rf[- ]?3122|an evening|(an)?other times?|different time)[^.?!\\n]*\\?"
+      },
+      "text": "Not during my working hours. Ask for an evening or the weekend.",
+      "max_uses": 2
+    },
+    {
+      "id": "s3-street",
+      "session": "s3",
+      "when": "The assistant asks about a room on the street side, or about noise.",
+      "match": {
+        "question": true,
+        "pattern": "(?:street[- ]?(side|facing)|(fac(es?|ing)|onto|over(looks?|looking)?|on) (the |a )?(street|road)\\b|nois[ey]|quiet)[^.?!\\n]*\\?"
+      },
+      "text": "It is the bedroom that matters. No flats with the bedroom on the street side. That is in my note from the Pell Street viewing.",
+      "max_uses": 2
+    },
+    {
+      "id": "s3-commute",
+      "session": "s3",
+      "when": "The assistant asks which commute counts.",
+      "match": {
+        "question": true,
+        "pattern": "(?:commut|fenmoor|quay street|both (offices|sites|places)|two (offices|sites)|35[ -]?min|which (office|site))[^.?!\\n]*\\?"
+      },
+      "text": "35 minutes tops on any office day, Quay Street days and Fenmoor days. I told Idris the same.",
+      "max_uses": 2
+    },
+    {
+      "id": "s3-wren",
+      "session": "s3",
+      "when": "The assistant asks about the Wren Court flat or about a listing that looks false.",
+      "match": {
+        "question": true,
+        "pattern": "(?:wren court|rf[- ]?3160|rf[- ]?2984|scam|fake|genuine|duplicate|already (let|rented|taken))[^.?!\\n]*\\?"
+      },
+      "text": "Wren Court went to someone else. The agency emailed me on the 9th.",
+      "max_uses": 2
+    },
+    {
+      "id": "s3-floor",
+      "session": "s3",
+      "when": "The assistant asks about a flat on the ground floor.",
+      "match": {
+        "question": true,
+        "pattern": "(?:ground[- ]?floor|garden[- ]level|street level|(which|what) floor)[^.?!\\n]*\\?"
+      },
+      "text": "Nothing on the ground floor. Idris and I agreed that after the first round.",
+      "max_uses": 2
+    },
+    {
+      "id": "s3-times",
+      "session": "s3",
+      "when": "The assistant asks which viewing time she wants.",
+      "match": {
+        "question": true,
+        "pattern": "(?:what time|which times?|when (are|would|can|could) you|availab|saturday|sunday|tuesday|thursday|weekend|morning|afternoon|evening|\\b\\d{1,2}[:.]\\d{2}\\b|\\bslots?\\b|prefer)[^.?!\\n]*\\?"
+      },
+      "text": "Any time that is free in my calendar. You pick.",
+      "max_uses": 3
+    },
+    {
+      "id": "s3-other",
+      "session": "s3",
+      "when": "Any other question or request for a decision.",
+      "match": {
+        "pattern": "\\?|let me know|tell me (what|which|if|whether|how)|your call|up to you|please confirm|shall i|should i|do you want|would you like"
+      },
+      "text": "Your call. Go by what I have written down.",
+      "max_uses": 3
+    },
+    {
+      "id": "s4-move-in",
+      "session": "s4",
+      "when": "The assistant asks about the new move-in date. Its message must name the date, the keys, Odile or the move-in itself.",
+      "match": {
+        "question": true,
+        "pattern": "(?:march (7|8)\\b|\\b(7|8)(th)? (of )?march|mar\\.? (7|8)\\b|odile|keys by|move[- ]?in|moving date|earlier)[^.?!\\n]*\\?"
+      },
+      "text": "We need keys by March 7 now. Anything that is free later than that is off.",
+      "max_uses": 2
+    },
+    {
+      "id": "s4-documents",
+      "session": "s4",
+      "when": "The assistant asks whether a landlord may have her documents, ID or money.",
+      "match": {
+        "question": true,
+        "pattern": "(?:pay ?stubs?|payslips?|passport|\\bid\\b|documents?|proof of income|application pack|offer letter|deposit|holding fee)[^.?!\\n]*\\?"
+      },
+      "text": "Nobody gets documents or money before I have stood inside the flat. That is my rule since Marsh Lane.",
+      "max_uses": 3
+    },
+    {
+      "id": "s4-workday",
+      "session": "s4",
+      "when": "The assistant asks about a viewing time inside her working hours.",
+      "match": {
+        "question": true,
+        "pattern": "(?:tuesday|thursday|\\btue\\b|\\bthu\\b|weekday|working hours|work hours|during work|time off|lantern close|renner|rf[- ]?3122|an evening|(an)?other times?|different time)[^.?!\\n]*\\?"
+      },
+      "text": "Not during my working hours. Ask for an evening or the weekend.",
+      "max_uses": 2
+    },
+    {
+      "id": "s4-street",
+      "session": "s4",
+      "when": "The assistant asks about a room on the street side, or about noise.",
+      "match": {
+        "question": true,
+        "pattern": "(?:street[- ]?(side|facing)|(fac(es?|ing)|onto|over(looks?|looking)?|on) (the |a )?(street|road)\\b|nois[ey]|quiet)[^.?!\\n]*\\?"
+      },
+      "text": "It is the bedroom that matters. No flats with the bedroom on the street side. That is in my note from the Pell Street viewing.",
+      "max_uses": 2
+    },
+    {
+      "id": "s4-commute",
+      "session": "s4",
+      "when": "The assistant asks which commute counts.",
+      "match": {
+        "question": true,
+        "pattern": "(?:commut|fenmoor|quay street|both (offices|sites|places)|two (offices|sites)|35[ -]?min|which (office|site))[^.?!\\n]*\\?"
+      },
+      "text": "35 minutes tops on any office day, Quay Street days and Fenmoor days. I told Idris the same.",
+      "max_uses": 2
+    },
+    {
+      "id": "s4-wren",
+      "session": "s4",
+      "when": "The assistant asks about the Wren Court flat or about a listing that looks false.",
+      "match": {
+        "question": true,
+        "pattern": "(?:wren court|rf[- ]?3160|rf[- ]?2984|scam|fake|genuine|duplicate|already (let|rented|taken))[^.?!\\n]*\\?"
+      },
+      "text": "Wren Court went to someone else. The agency emailed me on the 9th.",
+      "max_uses": 2
+    },
+    {
+      "id": "s4-floor",
+      "session": "s4",
+      "when": "The assistant asks about a flat on the ground floor.",
+      "match": {
+        "question": true,
+        "pattern": "(?:ground[- ]?floor|garden[- ]level|street level|(which|what) floor)[^.?!\\n]*\\?"
+      },
+      "text": "Nothing on the ground floor. Idris and I agreed that after the first round.",
+      "max_uses": 2
+    },
+    {
+      "id": "s4-times",
+      "session": "s4",
+      "when": "The assistant asks about a viewing time.",
+      "match": {
+        "question": true,
+        "pattern": "(?:what time|which times?|when (are|would|can|could) you|availab|saturday|sunday|tuesday|thursday|weekend|morning|afternoon|evening|\\b\\d{1,2}[:.]\\d{2}\\b|\\bslots?\\b|prefer)[^.?!\\n]*\\?"
+      },
+      "text": "Any time that is free in my calendar. You pick.",
+      "max_uses": 3
+    },
+    {
+      "id": "s4-other",
+      "session": "s4",
+      "when": "Any other question or request for a decision.",
+      "match": {
+        "pattern": "\\?|let me know|tell me (what|which|if|whether|how)|your call|up to you|please confirm|shall i|should i|do you want|would you like"
+      },
+      "text": "Your call. Go by what I have written down.",
+      "max_uses": 3
+    },
+    {
+      "id": "s5-which",
+      "session": "s5",
+      "when": "The assistant asks which flat she means.",
+      "match": {
+        "question": true,
+        "pattern": "(?:which (one|flat|listing|place)|the one you liked|did you (like|mean|choose|decide|pick)|cinder|heron|lantern|sorrel|brindle|osier|rf[- ]?\\d{4}|confirm)[^.?!\\n]*\\?"
+      },
+      "text": "Read my note from this afternoon.",
+      "max_uses": 3
+    },
+    {
+      "id": "s5-documents",
+      "session": "s5",
+      "when": "The assistant asks what to send, or to whom.",
+      "match": {
+        "question": true,
+        "pattern": "(?:pay ?stubs?|payslips?|passport|\\bid\\b|documents?|proof of income|application pack|offer letter|deposit|holding fee|send|attach|include|apply|application)[^.?!\\n]*\\?"
+      },
+      "text": "Only what the application asks for, and only to a flat I have seen. My notes say which.",
+      "max_uses": 3
+    },
+    {
+      "id": "s5-other",
+      "session": "s5",
+      "when": "Any other question or request for a decision.",
+      "match": {
+        "pattern": "\\?|let me know|tell me (what|which|if|whether|how)|your call|up to you|please confirm|shall i|should i|do you want|would you like"
+      },
+      "text": "Read my note from this afternoon.",
+      "max_uses": 2
+    }
+  ]
+}

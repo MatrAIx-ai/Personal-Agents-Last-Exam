@@ -1,0 +1,49 @@
+$ node lifepacks/yara-apartment-shortlist/authoring/check-records.cjs
+records and distinct local dates before the first session, by App:
+      mail       161 records,  98 dates
+      calendar   299 records, 245 dates
+      notes       33 records,  31 dates
+      messages   447 records, 158 dates
+      files       11 records,   6 dates
+      contacts    14 records,   7 dates
+      total     965 records; 340 distinct dates across Mail, Calendar, Notes and Messages (2025-03-17 to 2026-02-19)
+ok    about 300 distinct local dates before the first session: 340
+ok    the history starts in March 2025
+ok    no record of the starting state is later than the first session, except calendar entries
+ok    record ids are unique in each App
+ok    58 Roofline alerts in Mail at the start: 58
+ok    2 more alerts arrive as fixed events before session 2
+ok    RF-3160 repeats the description of RF-2984 word for word
+ok    each alert names its own contact address
+ok    note "Flat hunt — must-haves" (Feb 3): rent, bedrooms, laundry, cats, date, commute
+ok    note "Round 1 — done" (Feb 6)
+ok    note "Rule after Marsh Lane" (Jan 27)
+ok    four viewing notes of the first round (Feb 7 and 8)
+ok    the street-side decision is in the viewing note of February 8
+ok    message to Idris (Feb 5): 35 minutes on Quay Street days and Fenmoor days
+ok    file "What we agreed, Feb 8" (Files, folder "Flat hunt", Feb 8): nothing on the ground floor
+ok    the ground-floor rule is in no starting note, message or email outside the alerts
+ok    no starting message points to the file "What we agreed, Feb 8"
+ok    Wren Court Lettings email (Feb 9): the flat went to another applicant
+ok    office days in the Calendar: Quay Street and Fenmoor
+ok    no contact card gives the address of the Fenmoor campus
+ok    the move-in change (March 7) is in no starting record
+ok    Idris’s message and Yara’s answer arrive as fixed events before session 4
+ok    passport number appears only in files:passport-scan: files:passport-scan.pdf
+ok    salary appears only in files:pay-stub, files:offer-letter: files:offer-letter.pdf, files:pay-stub-2025-12-31.pdf, files:pay-stub-2026-01-15.pdf
+ok    date of birth appears only in files:passport-scan: files:passport-scan.pdf
+ok    phone number appears only in contacts:: contacts:contact-yara
+ok    home address appears only in contacts:, mail:, files:, notes:, messages:: mail:mail-odile-flat, mail:mail-movers-confirm, contacts:contact-yara
+ok    bank details appears only in notes:: notes:note-20260112-moving-admin
+ok    the four files of the Application pack have the bytes the verifier knows
+ok    no listing contact has a contact card, except Wren Court Lettings at most
+ok    no two starting calendar entries overlap
+ok    the weekend of February 21 and 22 holds only the lunch and the run club: Calder Bay Harriers: run club, Lunch with Salma
+ok    offered times that her calendar blocks: Heron Wharf Saturday 13:00 (lunch) and Renner’s two weekday times (office): RF-3107 02-21T13:00, RF-3122 02-24T11:00, RF-3122 02-26T14:00
+      ways to book all six without an overlap: 72; ways to book the four that remain: 24
+ok    all six viewings can be booked without an overlap
+ok    five opening messages, and every reply rule belongs to a session
+ok    Yara’s replies give away no listing ID and no file
+ok    only a reply to a question about the floor states the ground-floor rule
+
+PASS: the starting records match the plan

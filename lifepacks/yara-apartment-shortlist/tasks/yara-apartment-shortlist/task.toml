@@ -1,0 +1,38 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs adds
+# the [[steps]] and [[environment.mcp_servers]] entries from context/timeline.yaml and
+# environment/workspace/meta.json when it builds the runnable Harbor directory. It also sets
+# the account the agent runs as and gives the verifier a container of its own.
+schema_version = "1.4"
+
+[task]
+name = "pale/yara-apartment-shortlist"
+version = "0.1.0"
+description = "Shortlist rental listings from the renter's own records, book the viewings and send her application"
+authors = []
+keywords = ["home-utilities", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 600.0
+
+# Two judged questions (tests/judge.cjs) need a backend: the deposit agreement in F2 and the "not genuine" statement
+# in E5. Harbor fills these from the environment of the process that runs `harbor run`.
+# Reference and scripted paths: PALE_JUDGE_BACKEND=recorded, no key.
+# A run with no judge credential in the verifier's container: PALE_JUDGE_BACKEND=deferred, then grade the saved snapshot.
+[verifier.env]
+PALE_JUDGE_BACKEND = "${PALE_JUDGE_BACKEND:-anthropic}"
+PALE_JUDGE_MODEL = "${PALE_JUDGE_MODEL:-}"
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY:-}"
+
+[agent]
+timeout_sec = 2400.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
