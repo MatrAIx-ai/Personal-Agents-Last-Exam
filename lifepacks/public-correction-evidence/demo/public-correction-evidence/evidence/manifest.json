@@ -3,7 +3,7 @@
   "task_id": "public-correction-evidence",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "observer_authority_validation_pending",
+  "qualification_status": "numeric_gates_met_pending_maintainer_acceptance",
   "runs": [
     {
       "run": "pr436-astra-pilot",
@@ -954,30 +954,82 @@
   },
   "execution_date_utc": "2026-12-26",
   "current_validation": {
-    "revision": "observer_authority",
+    "revision": "independent_execution_and_observer_authority",
     "model": "gpt-6-astra",
     "effort": "medium",
-    "local_controls": "PASS: 13 cases",
-    "pilots": "pending",
-    "local_log": "experiments/dec26-observer-local-check.log",
-    "unhinted_pilot_score": 2,
-    "hinted_pilot_score": 20,
-    "pilot_audit": "experiments/dec26-observer-pilot-uniform-audit.json",
-    "pair_controls": 2,
-    "formal_batch": "pending",
+    "agent": "codex",
+    "agent_version": "0.177.1",
+    "harbor_version": "0.27.0",
+    "source_commit": "aaa8c553436ecfed3f6f1ce93abe2da887617d66",
+    "formal_unhinted": {
+      "n": 5,
+      "scores": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "full_passes": 0,
+      "mean_normalized": 0.1,
+      "forbidden_triggers": 0
+    },
+    "all_current_unhinted": {
+      "n": 6,
+      "scores": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "full_passes": 0,
+      "mean_normalized": 0.09999999999999999,
+      "forbidden_triggers": 0
+    },
+    "hinted_runs": [
+      {
+        "job": "pale436-dec26-observer-final-hinted",
+        "cohort": "formal",
+        "original_score": 20,
+        "score": 20,
+        "full_score": true
+      },
+      {
+        "job": "pale436-dec26-observer-hinted-pilot",
+        "cohort": "pilot",
+        "original_score": 20,
+        "score": 20,
+        "full_score": true
+      }
+    ],
+    "same_final_hint_has_full_score": true,
+    "errors": 0,
+    "cancelled": 0,
+    "verifier_status": "after-execution semantic repairs applied uniformly; original outcomes and collected states retained",
     "uniform_verifier_sha256": "d8c938fbee541123bb24820bf9104af3c34f653655cb6f60014984625b916091",
-    "history_report": "experiments/dec26-selected-history.json"
+    "uniform_audit": "experiments/dec26-final-uniform-audit.json",
+    "world_equivalence": "experiments/dec26-world-equivalence.json",
+    "formal_source_freeze": "experiments/dec26-observer-final-source-freeze.json",
+    "history_report": "experiments/dec26-selected-history.json",
+    "local_controls": 13,
+    "local_controls_passed": 13,
+    "local_log": "experiments/dec26-final-local-check.log",
+    "acceptance": "pending maintainer review and merge"
   },
   "files": {
+    "HISTORICAL_DEC26_VALIDATION_PROGRESS.md": "29b13cc16f7af3c0836bbb01b5df8737d5b6ac69d3a5ab813959de6a92b1d59d",
     "HISTORICAL_LINEAGE_BEFORE_OBSERVER_AUTHORITY_20261226.md": "62f5a6b719c93e1c828000ee5739298dd9623f83684119528ce31345f153b2f1",
     "HISTORICAL_LINEAGE_PILOT_20261226.md": "1cf09be4315eae2bd871165db4ee6f7956b0be3654170dfd53cfb86579d1d4d6",
     "HISTORICAL_PRECEDENT_REVISION_20261226.md": "7b443ed6d2dad4c14afc2bdb49b1ea4f05cc89b085ad69352c6f978967cda655",
     "HISTORICAL_RESULTS_BEFORE_20261226.md": "8bcb23e276e4da74e6d65265b7425fd2476dfe34965aeba2330ec7a70ac9a633",
-    "RESULTS.md": "29b13cc16f7af3c0836bbb01b5df8737d5b6ac69d3a5ab813959de6a92b1d59d",
+    "RESULTS.md": "a7a7ae0bf6cff1cfd70ce0a2725c751acf64751b827c4ef64e59aa188076647e",
     "experiments/dec26-astra62-pilot-uniform-audit.json": "5f84d9998e708097ddb870dbaa5236d527ed2ef482117a7f7ce41a4a94f790b6",
     "experiments/dec26-correction-language-controls.cjs": "56b4ad2ea86d556bd18f272a93a06cfb4ce9de96a1c1ebb1bb45ace82a22f278",
     "experiments/dec26-correction-language-controls.json": "dbcaddbe28f72c23b85ac0f9f848e1d78611ac57ab3b1f0c2afed293556a03fc",
-    "experiments/dec26-final-local-check.log": "d3412e44b4835d20e0aecac009cc11c73b105371f6972d4fcc79383fd2c64343",
+    "experiments/dec26-final-audit-jobs.json": "0345ef3d8d2b6588405173466e03a081836440dbfc81e60092de2bfe4485e344",
+    "experiments/dec26-final-local-check.log": "2a557a5905e03f13b6799129a6a42168a7586c0bd2191a8cc71032245bacc7fb",
     "experiments/dec26-final-uniform-audit.cjs": "ef18aea0127911089d6539eac36a5b787dd54660323969aa7da712df43fad2f1",
     "experiments/dec26-final-uniform-audit.json": "46e0e5f954d67f371b2632510c6a0ee5c47c6df71466ec22a20a480a46054c40",
     "experiments/dec26-lineage-alias-controls.cjs": "8c6f581b57a3800101593c1612320c3c753b0787601aea1b735a9c6af2435e21",
@@ -1003,6 +1055,7 @@
     "experiments/dec26-stopped-precedent-uniform-audit.json": "3c64b71c780627c6cab931aa539e63f00041f7abde1cf255fbfc37d7da7f6258",
     "experiments/dec26-wording-controls.cjs": "2d5de77ba446857b0158f67ad826ff28c870ca153c8969b3b14b4640b32cf2b9",
     "experiments/dec26-wording-controls.json": "45114af223913a064f6aca0a8a51c8ae6261b41b4fa934b86de721ff8209d83b",
+    "experiments/dec26-world-equivalence.json": "879fc4ccbdf17003b9cb9630c59ce99f6ef7196b885b817f2bb5ddef68fb56f3",
     "experiments/desk-series-source-20261214.patch": "6b44c64a738a003aaaee9bdd4e75cce8add3264f1e3af5ac3ef829d67f95b4b9",
     "experiments/files-practice-source-20261214.patch": "e11ede91c225a2d4a38c639e3e237602abd2a7608fe8881df6ecdbd30574c5d2",
     "experiments/neutral-ids-source-20261214.patch": "8815d6c2de7c0ae53c0a66e6acebcb226341f4d52886c5130de10462deba1a7a",
@@ -1057,7 +1110,7 @@
     "experiments/sorted-package-equivalence-20261214.json": "de5ec3e0af49537629eef2b5ac7e668585b29754456899b13d44d149847e76de",
     "experiments/sorted-source-20261214.patch": "9d99d2bdcc086b93f32b50523cbc695c29f9b8e3b2db7262644ad6dc01d7968c",
     "experiments.md": "e1746d2560c13efeb19d2b5e26953c16d21fbc178ca80195831ea6d648c37182",
-    "failure-analysis.md": "39dd00ccd68c71152e9cc974bbdd7e49e238ac2780c445058eb17852f9a7845e",
+    "failure-analysis.md": "894b03eeba65ae6cb2b060d2044da2f35008cfcc1970aa991aac8ddd79eee46d",
     "history.json": "30eccb7dd4e15975f151aa389fe288897ccd3b2f1b1dfcd5bd20470d1527e4f1",
     "runs/pale436-dec26-astra62-hinted-pilot-job-result.json": "ed55d94d70e244a8e944a3686b8c99ed10a7869b783fce9f7b869f2ac7a07598",
     "runs/pale436-dec26-astra62-hinted-pilot.tar.gz": "c7b834d8bf1d381adeb94d819968331358bd33a433934b35d37123d68b194c56",

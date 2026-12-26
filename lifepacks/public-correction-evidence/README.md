@@ -9,4 +9,4 @@ node scripts/lifepack/to-harbor.cjs lifepacks/public-correction-evidence/tasks/p
 node scripts/lifepack/local-run.cjs /tmp/public-correction-evidence-harbor --check
 ```
 
-[Current results, complete trajectories and historical source passes](demo/public-correction-evidence/evidence/RESULTS.md). Model qualification and final maintainer acceptance remain pending.
+[Current results, complete trajectories and historical source passes](demo/public-correction-evidence/evidence/RESULTS.md). The complete five-run batch and same-model fixed-hint evidence meet the numerical gates; final maintainer acceptance remains pending.
