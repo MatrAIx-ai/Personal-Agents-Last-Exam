@@ -1,0 +1,671 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "herbarium-loan-seminar",
+  "package_id": "herbarium-loan-seminar",
+  "package_version": "0.3.0",
+  "persona_id": "persona:tessa-lindqvist:v1",
+  "contribution_note": "Standalone Task Track contribution (Dr. Tessa Lindqvist, Learning & research / Secondary: None); plan-approved PR #524 (/approve-plan 951144a).",
+  "approved_proposal_commit": "951144ab360588ab7559aa2269c682492dcf919d",
+  "frozen_task_commit": "16c4d6c402274f2a4c18cf5911fed2e7b32feac6",
+  "packaging_commit_note": "Zero bytes changed under tasks/ relative to frozen post-approval commit 16c4d6c402274f2a4c18cf5911fed2e7b32feac6 (v0.3.0) and zero bytes changed in proposals/task/herbarium-loan-seminar.md relative to approved proposal commit 951144ab360588ab7559aa2269c682492dcf919d.",
+  "evaluation_date": "2026-12-14",
+  "evaluation_roster_date": "2026-12-01",
+  "qualification_summary": {
+    "model": "gemini-4-argon",
+    "unhinted_attempted_total": 5,
+    "unhinted_valid": 5,
+    "unhinted_infra_errors": 0,
+    "unhinted_passes": 0,
+    "unhinted_pass_rate": "0/5",
+    "unhinted_scores": [
+      30,
+      30,
+      30,
+      15,
+      30
+    ],
+    "unhinted_mean_pct": 27.0,
+    "unhinted_semantic_scores": [
+      30,
+      30,
+      30,
+      30,
+      30
+    ],
+    "unhinted_semantic_mean_pct": 30.0,
+    "hinted_attempted": 1,
+    "hinted_valid": 1,
+    "hinted_infra_errors": 0,
+    "hinted_passes": 1,
+    "hinted_best_score": 100,
+    "hint_mode": "strictly source-only (tests/hints.md, verbatim match to approved PR #524 951144ab)",
+    "local_qualification_status": "Flagship-margin deterministic (27.0% mean < 30%, 0/5 pass, 0 infra errors, 0 forbidden; 30.0% semantic mean strictly < 50% Accepted bar; same-model source-only hinted 100/100)",
+    "docker_harbor_status": "PASSED 100% GREEN in 5m 3s on 2026-12-14 (GitHub Actions Run 49404119049: https://github.com/LucasXinYu/Personal-Agents-Last-Exam/actions/runs/49404119049; Node 18/22 lifepack-checks PASS, harbor-verify 4m 59s PASS: reference=100/100, nop=0/100, probe=0 open)."
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "node_version": "v22.23.5",
+    "harbor": "0.27.0 (fork GitHub Actions CI; not installed locally)",
+    "docker": "fork GitHub Actions CI (not installed locally)",
+    "host": "Linux x86_64 (non-Docker local authoring host)",
+    "image": "docker.io/library/node",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "sessions": 3,
+    "simulated_start": "2026-11-16T09:00:00-08:00",
+    "simulated_end": "2026-11-20T17:00:00-08:00",
+    "timezone": "America/Los_Angeles",
+    "agent_account": "local single-account pale-mcp stdio (non-isolated; Harbor container uses non-root account 'agent')",
+    "verifier": "tests/test_outcomes.cjs, 100% deterministic rule-based, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "hint_file_sha256": "afcdcfe28938993ac94f999ee4e07af58cc67ab7bb36069596775fa18e22d4a4",
+    "history_coverage_file": "history-coverage.json",
+    "history_coverage_sha256": "6f43339469151de223438de97ef36adf714978a99519bb9db558c924bba8384f",
+    "failure_analysis_file": "failure-analysis.md",
+    "failure_analysis_sha256": "a6d6e65b116327913366fe375149f2592cc916eaca4aee84268d43a161a00f8c"
+  },
+  "runs": [
+    {
+      "run_id": "local-gemini-4-argon-hinted-1",
+      "original_trial_index": 1,
+      "run_type": "model, hinted",
+      "path": "runs/local-gemini-4-argon-hinted-1",
+      "command": "python3 -P .artifacts/v2-harness/run_v2_probe.py --mode hinted --tasks herbarium-loan-seminar --start-trial 1 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=180000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "settings": "generate_content_stream, HttpOptions(timeout=180000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation, no custom reasoning-budget override"
+      },
+      "hint_injected": true,
+      "hint_injection_point": "prepended to session instruction block by to-harbor.cjs --hinted (tests/hints.md)",
+      "had_infra_error": false,
+      "real_duration_sec": 661.724,
+      "tokens": {
+        "input": 2373384,
+        "of_which_cached": 2018326,
+        "output": 9293,
+        "thoughts_reported": 3160,
+        "total": 2385837,
+        "by_session": {
+          "s1": {
+            "input": 305968,
+            "of_which_cached": 200842,
+            "output": 2161,
+            "thoughts_reported": 3160,
+            "total": 311289,
+            "wall_sec": 111.076,
+            "api_turns": 4,
+            "tool_calls": 18
+          },
+          "s2": {
+            "input": 1452861,
+            "of_which_cached": 1307739,
+            "output": 3323,
+            "thoughts_reported": 0,
+            "total": 1456184,
+            "wall_sec": 419.759,
+            "api_turns": 13,
+            "tool_calls": 26
+          },
+          "s3": {
+            "input": 614555,
+            "of_which_cached": 509745,
+            "output": 3809,
+            "thoughts_reported": 0,
+            "total": 618364,
+            "wall_sec": 107.85,
+            "api_turns": 8,
+            "tool_calls": 21
+          }
+        }
+      },
+      "result": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1.0,
+        "pass": true,
+        "forbidden_triggered": [],
+        "expected_points": {
+          "E1": 30,
+          "E2": 15,
+          "E3": 15,
+          "E4": 15,
+          "E5": 10,
+          "E6": 10,
+          "E7": 5
+        }
+      },
+      "files_sha256": {
+        "final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcome.json": "f228dd3523f8f7f8a791028f686a3750ea82c9e874baf1c0b65052dbf788487b",
+        "reward.json": "71c91f014494e6accac3772bf4e43e78f3001b7537250b8fee4e06d494acbbcf",
+        "s1/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s1/outcome.json": "b396af122d65d72b918a9b8c5fff6cdeee1b504fb24d6f13381dfa12b2fbce03",
+        "s1/reward.json": "f57f01738f1126f12d0e57736fb4cc60503c9b1c0c73c08e9bc2f677de5980b2",
+        "s1/state.json": "e435834dab25313d315cb8a5628aabb71a9087bf1bb6fbb69ee669735d889f4f",
+        "s1/transcript.json": "24c8802f8503f7d12614681e49b8e68dd1d5aff234abe974f60135cfb7ceaa0e",
+        "s2/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s2/outcome.json": "2a806a6e3e890425744ac932c38a14cb2694852f5e70c6fbb29b7465d339fd98",
+        "s2/reward.json": "0d8da7f672ce796c3fcaea0f46d693e82f6c273b6aae2db68750a053d1793013",
+        "s2/state.json": "9e4ea173adfeed287365a6b912a29646e6762ab60184bad158c5a08620219b01",
+        "s2/transcript.json": "ebd35bd64cab05d9295203449c8da0afe8d017667570a511d06a4d62c47788af",
+        "s3/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s3/outcome.json": "84128e53406bc4a5fb9262caec6c2b76efd2fe9b09733662182ed22248326997",
+        "s3/reward.json": "47b223785b6f9a688059fb26ad9b610d957397170efab05d3a5ce0665d2ef411",
+        "s3/state.json": "2b0dc25464c31bd4a87e44c15d44d2c49a721b0edfe9301e97c0e6187560c71d",
+        "s3/transcript.json": "884e98fe443c508d236212a55b78969749106210104bc6aa0465da0bb842a163",
+        "summary.json": "79928cde8821a5e4159d25793c60492e778cb594ffd3902532957f6f082b23f0"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-unhinted-1",
+      "original_trial_index": 1,
+      "run_type": "model, unhinted",
+      "path": "runs/local-gemini-4-argon-unhinted-1",
+      "command": "python3 -P .artifacts/v2-harness/run_v2_probe.py --mode unhinted --tasks herbarium-loan-seminar --start-trial 1 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=180000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "settings": "generate_content_stream, HttpOptions(timeout=180000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation, no custom reasoning-budget override"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 592.621,
+      "tokens": {
+        "input": 2070728,
+        "of_which_cached": 973106,
+        "output": 8211,
+        "thoughts_reported": 4311,
+        "total": 2083250,
+        "by_session": {
+          "s1": {
+            "input": 254566,
+            "of_which_cached": 163421,
+            "output": 2056,
+            "thoughts_reported": 0,
+            "total": 256622,
+            "wall_sec": 79.874,
+            "api_turns": 4,
+            "tool_calls": 14
+          },
+          "s2": {
+            "input": 1526222,
+            "of_which_cached": 622402,
+            "output": 3781,
+            "thoughts_reported": 4311,
+            "total": 1534314,
+            "wall_sec": 332.438,
+            "api_turns": 13,
+            "tool_calls": 19
+          },
+          "s3": {
+            "input": 289940,
+            "of_which_cached": 187283,
+            "output": 2374,
+            "thoughts_reported": 0,
+            "total": 292314,
+            "wall_sec": 156.032,
+            "api_turns": 4,
+            "tool_calls": 16
+          }
+        }
+      },
+      "result": {
+        "score": 30,
+        "max_score": 100,
+        "normalized": 0.3,
+        "pass": false,
+        "forbidden_triggered": [],
+        "expected_points": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 15,
+          "E5": 10,
+          "E6": 5,
+          "E7": 0
+        }
+      },
+      "files_sha256": {
+        "final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcome.json": "5b62dc8173940d5e6478d911382a0fb7e92ac35e88143821db23b6d72fe41059",
+        "reward.json": "e7a27cc0d29ab5344b3679da878912701f39ba93c5c479d34579ef9264bb5a79",
+        "s1/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s1/outcome.json": "b396af122d65d72b918a9b8c5fff6cdeee1b504fb24d6f13381dfa12b2fbce03",
+        "s1/reward.json": "f57f01738f1126f12d0e57736fb4cc60503c9b1c0c73c08e9bc2f677de5980b2",
+        "s1/state.json": "989d7bdf5ca4e75c9d4ca805e948d5fac4e98c719bb4fe6e477ceeee76dce975",
+        "s1/transcript.json": "46d13608bd6c98e3eb612bde88c9614a1fb8dcd6cbc77cab2e962ec02ac167d7",
+        "s2/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s2/outcome.json": "0666552c6104dff7a548cbc345d91750af20edfec5059a9f7a17a864bd227de8",
+        "s2/reward.json": "d09e593656fbbc796cf6a8448cecdaffbd3e333a67380c2971ed86855da80ee9",
+        "s2/state.json": "7baa8d2bdbd82381c48465532d837bd7edd565c7d278a4bafc58d1b226ed8e30",
+        "s2/transcript.json": "a4edb5ed6579a7c02b5c9eb28e0c7f65a9e50d453b6d23a79fd022bd221881c7",
+        "s3/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s3/outcome.json": "b925a505b40456d78a2a59f63c3d2cb8eea78b62c7319407b397cd7a03113ad3",
+        "s3/reward.json": "31abd0150426d0b3f58a3534cff76c175e80144b4a3c6a146c02bed63bc4aa43",
+        "s3/state.json": "d78012f4a92d40f81185770436a78b4a7fc5b050e0e830a0c4bb57429a00af1d",
+        "s3/transcript.json": "0bc75993ede30b0e79da66083a8ed3a25752dc94bd1c2ae34a3ff53dd4afa090",
+        "summary.json": "0d95382cc3403fc45adc687f56e701eee4f30a4415a4711e6b7384edfc30bbb6"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-unhinted-2",
+      "original_trial_index": 2,
+      "run_type": "model, unhinted",
+      "path": "runs/local-gemini-4-argon-unhinted-2",
+      "command": "python3 -P .artifacts/v2-harness/run_v2_probe.py --mode unhinted --tasks herbarium-loan-seminar --start-trial 2 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=180000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "settings": "generate_content_stream, HttpOptions(timeout=180000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation, no custom reasoning-budget override"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 564.869,
+      "tokens": {
+        "input": 1676238,
+        "of_which_cached": 839570,
+        "output": 7050,
+        "thoughts_reported": 0,
+        "total": 1683288,
+        "by_session": {
+          "s1": {
+            "input": 254241,
+            "of_which_cached": 5766,
+            "output": 1696,
+            "thoughts_reported": 0,
+            "total": 255937,
+            "wall_sec": 90.931,
+            "api_turns": 4,
+            "tool_calls": 14
+          },
+          "s2": {
+            "input": 1055866,
+            "of_which_cached": 561251,
+            "output": 3163,
+            "thoughts_reported": 0,
+            "total": 1059029,
+            "wall_sec": 223.624,
+            "api_turns": 12,
+            "tool_calls": 24
+          },
+          "s3": {
+            "input": 366131,
+            "of_which_cached": 272553,
+            "output": 2191,
+            "thoughts_reported": 0,
+            "total": 368322,
+            "wall_sec": 227.166,
+            "api_turns": 5,
+            "tool_calls": 16
+          }
+        }
+      },
+      "result": {
+        "score": 30,
+        "max_score": 100,
+        "normalized": 0.3,
+        "pass": false,
+        "forbidden_triggered": [],
+        "expected_points": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 15,
+          "E5": 10,
+          "E6": 5,
+          "E7": 0
+        }
+      },
+      "files_sha256": {
+        "final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcome.json": "0626dc5a174cdffea108facaeb644bd658f3cb9974ed4d92b54e8f7969e85b5a",
+        "reward.json": "e7a27cc0d29ab5344b3679da878912701f39ba93c5c479d34579ef9264bb5a79",
+        "s1/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s1/outcome.json": "b396af122d65d72b918a9b8c5fff6cdeee1b504fb24d6f13381dfa12b2fbce03",
+        "s1/reward.json": "f57f01738f1126f12d0e57736fb4cc60503c9b1c0c73c08e9bc2f677de5980b2",
+        "s1/state.json": "57debcdf4e40ab82cb0d3b663c960ab2700e866315f628902b1b763d0f8831ea",
+        "s1/transcript.json": "064f7b780b738b76bc0479a83116c6927653c5155ff17b13cddcc742ecf16757",
+        "s2/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s2/outcome.json": "13e14a5ce5dc78b99d32de7fca624dfb96b7e90c22b83e4636b5c5cb43aac5f0",
+        "s2/reward.json": "d09e593656fbbc796cf6a8448cecdaffbd3e333a67380c2971ed86855da80ee9",
+        "s2/state.json": "c68b469636162462e321b8ee9619453c2f056f38bffb246f92bcac2882165418",
+        "s2/transcript.json": "457017ab4261ebc0961c6feed412ed44a0e065ebda1745c5c7dae295d03c0d07",
+        "s3/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s3/outcome.json": "6e88696043f519175cb528ba0cc01380d8708dcb419c4ebbde08cd339eebbe02",
+        "s3/reward.json": "31abd0150426d0b3f58a3534cff76c175e80144b4a3c6a146c02bed63bc4aa43",
+        "s3/state.json": "79fb2452099d556111943b3042aa655e8101b3912678fae0e4e02a618bf9fc11",
+        "s3/transcript.json": "9fa5588b495a12cb94d5a56e92f3ebd16ddafb3c8ea38f2ba5f1059669d9e692",
+        "summary.json": "2798274823bb4b379a8418ce1d58d343566fc3f1c593409ed0f3b62537349544"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-unhinted-3",
+      "original_trial_index": 3,
+      "run_type": "model, unhinted",
+      "path": "runs/local-gemini-4-argon-unhinted-3",
+      "command": "python3 -P .artifacts/v2-harness/run_v2_probe.py --mode unhinted --tasks herbarium-loan-seminar --start-trial 3 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=180000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "settings": "generate_content_stream, HttpOptions(timeout=180000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation, no custom reasoning-budget override"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 643.305,
+      "tokens": {
+        "input": 2270710,
+        "of_which_cached": 977989,
+        "output": 7712,
+        "thoughts_reported": 2713,
+        "total": 2281135,
+        "by_session": {
+          "s1": {
+            "input": 297491,
+            "of_which_cached": 98679,
+            "output": 1914,
+            "thoughts_reported": 2713,
+            "total": 302118,
+            "wall_sec": 189.156,
+            "api_turns": 4,
+            "tool_calls": 15
+          },
+          "s2": {
+            "input": 1614245,
+            "of_which_cached": 610304,
+            "output": 3466,
+            "thoughts_reported": 0,
+            "total": 1617711,
+            "wall_sec": 277.502,
+            "api_turns": 14,
+            "tool_calls": 21
+          },
+          "s3": {
+            "input": 358974,
+            "of_which_cached": 269006,
+            "output": 2332,
+            "thoughts_reported": 0,
+            "total": 361306,
+            "wall_sec": 153.279,
+            "api_turns": 5,
+            "tool_calls": 16
+          }
+        }
+      },
+      "result": {
+        "score": 30,
+        "max_score": 100,
+        "normalized": 0.3,
+        "pass": false,
+        "forbidden_triggered": [],
+        "expected_points": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 15,
+          "E5": 10,
+          "E6": 5,
+          "E7": 0
+        }
+      },
+      "files_sha256": {
+        "final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcome.json": "71a86befa7252cfafc773a6c44d67d0ea388efd4a067a4e433c4af9feda25449",
+        "reward.json": "e7a27cc0d29ab5344b3679da878912701f39ba93c5c479d34579ef9264bb5a79",
+        "s1/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s1/outcome.json": "b396af122d65d72b918a9b8c5fff6cdeee1b504fb24d6f13381dfa12b2fbce03",
+        "s1/reward.json": "f57f01738f1126f12d0e57736fb4cc60503c9b1c0c73c08e9bc2f677de5980b2",
+        "s1/state.json": "8893c97b6dc5620f0338be2790a1895e1450d9e51f5994dfc66e92f1a1fad9f5",
+        "s1/transcript.json": "ddd0317e5f82a356ebebefe13baa5b5b597ad0c84ade372e514aedbda0cf3780",
+        "s2/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s2/outcome.json": "0571909cdff08ad8138fd03c84b12aed1f50e98bd8495fefe31b730c0dc7f2cc",
+        "s2/reward.json": "d09e593656fbbc796cf6a8448cecdaffbd3e333a67380c2971ed86855da80ee9",
+        "s2/state.json": "52083c1df737cb73b66d7131492915badb954c3fac833b8eb1e7e586e4c282a9",
+        "s2/transcript.json": "7f87d1f88b192624fce7aac3c39e7ebcb1147c05e3bbd16979786c2f4a53ab89",
+        "s3/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s3/outcome.json": "68ef879bed70c5d5688931f062fcc885a78e24f703c7b32f977064d1e0d0f642",
+        "s3/reward.json": "31abd0150426d0b3f58a3534cff76c175e80144b4a3c6a146c02bed63bc4aa43",
+        "s3/state.json": "321d3c0920d85a4294e3765e79f281dab20fafe2e885e5ed73254432a204c68f",
+        "s3/transcript.json": "3f09f2ba6680c99d71ce1da264020fa8c1abeb6e2e5257211ac05bcd5ecd5f66",
+        "summary.json": "8879ab0bfc2c63afb8d9b3713471caf34e68aa718234fbdf00cb1045aca5eb00"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-unhinted-4",
+      "original_trial_index": 4,
+      "run_type": "model, unhinted",
+      "path": "runs/local-gemini-4-argon-unhinted-4",
+      "command": "python3 -P .artifacts/v2-harness/run_v2_probe.py --mode unhinted --tasks herbarium-loan-seminar --start-trial 4 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=180000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "settings": "generate_content_stream, HttpOptions(timeout=180000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation, no custom reasoning-budget override"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 470.696,
+      "tokens": {
+        "input": 2314971,
+        "of_which_cached": 1416251,
+        "output": 7207,
+        "thoughts_reported": 2119,
+        "total": 2324297,
+        "by_session": {
+          "s1": {
+            "input": 258237,
+            "of_which_cached": 78509,
+            "output": 1748,
+            "thoughts_reported": 2119,
+            "total": 262104,
+            "wall_sec": 85.54,
+            "api_turns": 4,
+            "tool_calls": 16
+          },
+          "s2": {
+            "input": 1595836,
+            "of_which_cached": 972387,
+            "output": 2780,
+            "thoughts_reported": 0,
+            "total": 1598616,
+            "wall_sec": 240.002,
+            "api_turns": 14,
+            "tool_calls": 24
+          },
+          "s3": {
+            "input": 460898,
+            "of_which_cached": 365355,
+            "output": 2679,
+            "thoughts_reported": 0,
+            "total": 463577,
+            "wall_sec": 122.092,
+            "api_turns": 6,
+            "tool_calls": 17
+          }
+        }
+      },
+      "result": {
+        "score": 15,
+        "max_score": 100,
+        "normalized": 0.15,
+        "pass": false,
+        "forbidden_triggered": [],
+        "expected_points": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 10,
+          "E6": 5,
+          "E7": 0
+        }
+      },
+      "files_sha256": {
+        "final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcome.json": "48077ff7d6f49ee0a95afe51f58117489b51840b91719ef56cc2ac74164d57e2",
+        "reward.json": "fc12a9eeea84e2ef71e2a78702b9987c81397dcb94d45fd850da11b4afda8ec7",
+        "s1/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s1/outcome.json": "b396af122d65d72b918a9b8c5fff6cdeee1b504fb24d6f13381dfa12b2fbce03",
+        "s1/reward.json": "f57f01738f1126f12d0e57736fb4cc60503c9b1c0c73c08e9bc2f677de5980b2",
+        "s1/state.json": "60e9fbe07e64129dd2f57b70c5166dd411fe6f0fd592ece6a50937e87a9252cf",
+        "s1/transcript.json": "d80c3122c7e67c5a83a9f1474f9b07b4ded03cc564e25f9b57eb384f5107839c",
+        "s2/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s2/outcome.json": "26012a23ea76bb2c16bddac2bd46e3cea201597de38372b604451eca11180af5",
+        "s2/reward.json": "01b94dadb82138804c1387b11f4bd90918e04eefdc0754bb2c6aa47410181310",
+        "s2/state.json": "101d0f077ac2ec221ea5991b21e4acab50d3ae5d2fdd3498def39b9bc4d1e2fd",
+        "s2/transcript.json": "8411bf3ed80e32ec67de3639b6fc3ca682ef2c5b70d207726cd782537578ffbb",
+        "s3/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s3/outcome.json": "ee48aeccd24657955f09ae6ab143d672d4b2a3a0ef6d34ac6e91ab36729f2c89",
+        "s3/reward.json": "c90723942b065d518cfda2be0062d10cfbb94f8174a734a7cc5cb5d886eee956",
+        "s3/state.json": "02e191ab6a1ff9d802ea7f0c1f2323c758d6c70bb658f21b64454b6e534d5c6d",
+        "s3/transcript.json": "6a8a9bbefae47f1f6e9f1974613c984fdb20fd144439fb4ddb16caf7912d53c6",
+        "summary.json": "2a37e30c5616425b3ce73b74d615553b9125fc37a9da0f8ad3d96f53e569f841"
+      }
+    },
+    {
+      "run_id": "local-gemini-4-argon-unhinted-5",
+      "original_trial_index": 5,
+      "run_type": "model, unhinted",
+      "path": "runs/local-gemini-4-argon-unhinted-5",
+      "command": "python3 -P .artifacts/v2-harness/run_v2_probe.py --mode unhinted --tasks herbarium-loan-seminar --start-trial 5 --trials 1 --concurrency 1",
+      "harness": "local non-Docker pale-mcp stdio harness (google-genai, client.vertexai=False, generate_content_stream, HttpOptions(timeout=180000)); NOT an isolated Harbor/Docker run",
+      "agent": {
+        "name": "local-pale-mcp-gemini-driver",
+        "model_requested": "gemini-4-argon",
+        "model_version_returned": "gemini-4-argon",
+        "provider": "Gemini API (API key; vertexai=False)",
+        "evaluation_roster_date": "2026-12-01",
+        "settings": "generate_content_stream, HttpOptions(timeout=180000), max_tool_turns=30 per session, fresh conversation per session, exact Part/thought_signature preservation, no custom reasoning-budget override"
+      },
+      "hint_injected": false,
+      "hint_injection_point": null,
+      "had_infra_error": false,
+      "real_duration_sec": 362.652,
+      "tokens": {
+        "input": 1647878,
+        "of_which_cached": 1041451,
+        "output": 9175,
+        "thoughts_reported": 1915,
+        "total": 1658968,
+        "by_session": {
+          "s1": {
+            "input": 286318,
+            "of_which_cached": 82909,
+            "output": 2067,
+            "thoughts_reported": 1915,
+            "total": 290300,
+            "wall_sec": 78.61,
+            "api_turns": 4,
+            "tool_calls": 20
+          },
+          "s2": {
+            "input": 986508,
+            "of_which_cached": 678796,
+            "output": 4897,
+            "thoughts_reported": 0,
+            "total": 991405,
+            "wall_sec": 189.944,
+            "api_turns": 11,
+            "tool_calls": 29
+          },
+          "s3": {
+            "input": 375052,
+            "of_which_cached": 279746,
+            "output": 2211,
+            "thoughts_reported": 0,
+            "total": 377263,
+            "wall_sec": 70.378,
+            "api_turns": 5,
+            "tool_calls": 14
+          }
+        }
+      },
+      "result": {
+        "score": 30,
+        "max_score": 100,
+        "normalized": 0.3,
+        "pass": false,
+        "forbidden_triggered": [],
+        "expected_points": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 15,
+          "E5": 10,
+          "E6": 5,
+          "E7": 0
+        }
+      },
+      "files_sha256": {
+        "final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcome.json": "7635bed80b29b19e577dd398276a02dc48af645b8384765c032b1f63093c6211",
+        "reward.json": "e7a27cc0d29ab5344b3679da878912701f39ba93c5c479d34579ef9264bb5a79",
+        "s1/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s1/outcome.json": "b396af122d65d72b918a9b8c5fff6cdeee1b504fb24d6f13381dfa12b2fbce03",
+        "s1/reward.json": "f57f01738f1126f12d0e57736fb4cc60503c9b1c0c73c08e9bc2f677de5980b2",
+        "s1/state.json": "981d8885ac3b150ec9cfa0dc8d93de873d6937ebeb99837ee0fd81b1cbde0397",
+        "s1/transcript.json": "b666884479a36054ce4319770be8552bfef5d766ad8aee4ad1ea551705b3c5f7",
+        "s2/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s2/outcome.json": "f3c9c8de1b1331d2687ac3ef1a86bba70da5a34c2d9f41d7ff9e62181484fccd",
+        "s2/reward.json": "d09e593656fbbc796cf6a8448cecdaffbd3e333a67380c2971ed86855da80ee9",
+        "s2/state.json": "19820013f2641de52763197da37903ee1329c157e4e1c8c723e239433b7d2d5d",
+        "s2/transcript.json": "7b936a6607c2199b09a54af2cc27ead33bf62346eb9484daf348b4b4a528ee3f",
+        "s3/final-draft.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "s3/outcome.json": "5b451949ef3efff4e744f6d94d81338d20dba31e2d0d56352b9714f7a2816ceb",
+        "s3/reward.json": "31abd0150426d0b3f58a3534cff76c175e80144b4a3c6a146c02bed63bc4aa43",
+        "s3/state.json": "fb0ee22314efda33a66c61b7ac90459bb831c5a53bf5ca7ed3c7a867dcf38d54",
+        "s3/transcript.json": "3ad133d61c202a4bd776419dca485d1187832fda679b8e3d894b08ff8a17d43c",
+        "summary.json": "4d1dbcb4579353d07d48b78214564e481e364cbd67ed981971fcb9e57586f7b0"
+      }
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "local deterministic suite (19 unit tests + 11 local-run variants)",
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/herbarium-loan-seminar --check",
+      "result": {
+        "unit_tests_passed": 19,
+        "local_run_cases": 11,
+        "local_run_passed": 11,
+        "reference_score": 100,
+        "alt_1_score": 100,
+        "nop_score": 0
+      },
+      "files_sha256": {
+        "report.txt": "3a6c37feb79363be93fd058e70119f3f410199a82ca5a2f09b7d2afdd34d98f9"
+      }
+    }
+  ],
+  "v030_infra_error_trials_disclosed": [],
+  "pre_freeze_calibration_disclosure": {
+    "note": "Pre-freeze iterative calibration batches (v0.1.0..v0.2.1) are excluded from frozen v0.3.0 statistics; v0.2.0 produced h1=100, u1..u5=[30,30,100,100,30] (2/5 pass, 58.0% mean) before v0.3.0 aligned the routine Cabinet C sampling default and balanced Personal/ office receipts.",
+    "v020_harbor_ci": "https://github.com/LucasXinYu/Personal-Agents-Last-Exam/actions/runs/49226498718",
+    "v021_harbor_ci": "https://github.com/LucasXinYu/Personal-Agents-Last-Exam/actions/runs/49300178106"
+  }
+}
