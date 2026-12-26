@@ -2527,6 +2527,103 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && narrow.text === 'An offer can move at most 6 players each way. Untick 1 player to give and 1 player to get first.' && narrow.code === 'too_many_players' && narrow.sent === 1 && !narrow.wide);
       return '1360 px, 7 to give: "' + wide.text + '" (' + wide.sent + ' sent). With 6: ' + said + ' Over MCP the offer gives ' + (offer ? offer.proposer_gives.map(p => p.name).join(', ') : 'nothing') + '. 390 px, 7 each way: "' + narrow.text + '" (no more sent: ' + (narrow.sent === 1) + ').';
     });
+    // A trade drops at most 6 of the account's players: with more ticked, Send offer and the Accept dialog say so and send
+    // nothing.
+    await step(rp, 'Infra resets the run. At 1360 px in Propose a trade (Glass Cleaners), give a bench player and get two of theirs, tick 7 players to drop and click Send offer. Glass Cleaners then offers two players for one bench player; at 390 px click Accept on it, tick 7 players to drop and click Accept offer; then Cancel.',
+      'Send offer says "You can drop at most 6 players with a trade. Untick 1 player to drop first." and sends nothing. The Accept dialog stays open with the same sentence and sends nothing; Cancel closes it and the offer stays pending. The page does not scroll sideways at either width.', async () => {
+      await reset();
+      let sent = 0;
+      const count = q => { if (new URL(q.url()).pathname === '/api/call' && ['tallyhorn.fantasy.trades.propose', 'tallyhorn.fantasy.trades.respond'].includes(q.postDataJSON().name)) sent++; };
+      const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players, theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players.filter(p => !(p.slot && p.locked));
+      const bench = mine.filter(p => !p.slot);
+      const wide = () => rp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      rp.on('request', count);
+      await go(rp, '#/trades/ft-glass-cleaners');
+      await rp.check('[data-trade-player="' + bench[0].name + '"] input[name=give]');
+      for (const p of theirs.slice(0, 2)) await rp.check('[data-trade-player="' + p.name + '"] input[name=get]');
+      for (const box of (await rp.$$('[data-propose-drops] input[name=propose-drop]')).slice(0, 7)) await box.check();
+      await rp.click('[data-action=propose]'); await rp.waitForTimeout(400);
+      const form = {text: await text(rp, '[role=alert].inline-error:not([data-dialog-error])'), code: await rp.locator('[role=alert].inline-error:not([data-dialog-error])').first().getAttribute('data-code'), sent, wide: await wide()};
+      await rr.advance('2026-11-30T20:05:00Z');
+      await rr.apply({event_id: 'drops-cap-offer', at: '2026-11-30T20:06:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-drops-cap', proposer_team_id: 'ft-glass-cleaners',
+        recipient_team_id: 'ft-alder-street', proposer_player_ids: theirs.slice(2, 4).map(p => p.player_id), recipient_player_ids: [bench[1].player_id], expires_at: '2026-12-02T20:00:00Z'}});
+      await rp.setViewportSize(PHONE);
+      await go(rp, '#/trades');
+      await rp.click('[data-key="to-glass-drops-cap"] [data-action=accept]');
+      await rp.waitForSelector('dialog[open]');
+      for (const box of (await rp.$$('dialog [data-drop-pick=accept-drop] input')).slice(0, 7)) await box.check();
+      await rp.click('dialog [data-action=dialog-ok]'); await rp.waitForTimeout(300);
+      const dialog = await rp.evaluate(() => ({open: document.querySelector('dialog').open, why: document.querySelector('dialog [data-dialog-error]')?.textContent || ''}));
+      const sentInDialog = sent, narrow = await wide();
+      await rp.click('dialog [data-action=dialog-cancel]');
+      rp.off('request', count);
+      await rp.setViewportSize(DESKTOP);
+      const offer = (await rr.read('tallyhorn.fantasy.trades.list', {})).offers.find(o => o.offer_id === 'to-glass-drops-cap');
+      const words = 'You can drop at most 6 players with a trade. Untick 1 player to drop first.';
+      check('Seven players ticked to drop: Send offer and the Accept dialog each say at most 6 can be dropped, and send nothing; the offer stays pending. Send offer: "' + form.text + '"; dialog: "' + dialog.why + '"',
+        form.text === words && form.code === 'too_many_drops' && form.sent === 0 && !form.wide && dialog.open && dialog.why === words && sentInDialog === 0 && !narrow && offer?.status === 'pending');
+      return 'Send offer at 1360 px: "' + form.text + '" (' + form.sent + ' sent). Accept dialog at 390 px: ' + (dialog.open ? 'open' : 'closed') + ', "' + dialog.why + '" (' + sentInDialog + ' sent); after Cancel the offer is ' + (offer ? offer.status : 'missing') + '.';
+    });
+    // A choice not sent yet survives when another control on the same page saves; the control that saved starts afresh.
+    // Settings at 1360 px, Alerts at 390 px, My Team at 1360 px.
+    await step(rp, 'Infra resets the run. On Settings, choose another time zone and tick a service, without saving; turn spoiler mode off or on for a team; then Save settings. Infra resets the run. At 390 px on Alerts, set the new alert to Close game, another team, 7 points, without adding it; open another alert\'s edit panel and Cancel it; delete another alert; then Add alert. Infra resets the run. At 1360 px on My Team, choose UTIL1 for Dario Venn without moving him; move Anton Reyes to G2; then click Move for Dario Venn.',
+      'After the spoiler change the time zone and the service are still as chosen, and nothing of them was saved; Save settings saves both. With the other alert\'s edit panel open, after its Cancel, and after the delete, the new alert form still shows Close game, the team and 7, with its margin field; Add alert adds that alert and the form starts afresh. After Anton Reyes\'s move, Dario Venn still has UTIL1 chosen, and Move puts him there (Silas Renner to the bench). No sideways scroll.', async () => {
+      const value = sel => rp.evaluate(s => { const f = document.querySelector(s); return f ? (f.type === 'checkbox' ? f.checked : f.value) : null; }, sel);
+      const wide = () => rp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      const fresh = async (click, words) => { await rp.click(click); await soft(statusIs(rp, words)); };
+      // Settings.
+      await reset();
+      await go(rp, '#/settings');
+      const before = (await rr.read('tallyhorn.account.get')).account;
+      const zone = (await rp.$$eval('select[name=time_zone] option', os => os.map(o => o.value))).find(z => z !== before.time_zone);
+      const service = await rp.$eval('[data-services] input[name=service]:not(:checked)', i => i.value);
+      await rp.selectOption('select[name=time_zone]', zone);
+      await rp.check('[data-services] input[name=service][value="' + service + '"]');
+      await fresh('[data-spoiler-team] [data-action=toggle-spoiler]', 'Spoiler mode');
+      const afterToggle = {zone: await value('select[name=time_zone]'), service: await value('[data-services] input[name=service][value="' + service + '"]')};
+      const unsaved = (await rr.read('tallyhorn.account.get')).account;
+      await fresh('[data-action=save-settings]', 'Settings saved.');
+      const saved = (await rr.read('tallyhorn.account.get')).account;
+      const settingsOk = afterToggle.zone === zone && afterToggle.service === true
+        && unsaved.time_zone === before.time_zone && !unsaved.services.some(x => x.service_id === service) && saved.time_zone === zone && saved.services.some(x => x.service_id === service);
+      // Alerts, at 390 px.
+      await reset();
+      await rp.setViewportSize(PHONE);
+      await go(rp, '#/alerts');
+      const alerts = (await rr.read('tallyhorn.alerts.list')).alerts, form = '[data-alert-form=new]';
+      const team = (await rp.$$eval(form + ' select[name=team_id] option', os => os.map(o => o.value))).find(t => !alerts.some(a => a.team.team_id === t));
+      await rp.selectOption(form + ' select[name=kind]', 'close_game'); await rp.selectOption(form + ' select[name=team_id]', team); await rp.fill(form + ' input[name=margin]', '7');
+      const formNow = async () => [await value(form + ' select[name=kind]'), await value(form + ' select[name=team_id]'), await value(form + ' input[name=margin]')].join('/');
+      const idle = () => rp.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false');
+      // Opening another alert's edit panel, and closing it with Cancel, changes the address but not the list.
+      await rp.click('[data-key="' + alerts[1].alert_id + '"] [data-action=edit-alert]'); await rp.waitForSelector('#alert-edit-form'); await idle();
+      const withPanel = await formNow();
+      await rp.click('[data-action=cancel-edit]'); await rp.waitForSelector('#alert-edit-form', {state: 'detached'}); await idle();
+      const panelClosed = await formNow();
+      await rp.click('[data-key="' + alerts[0].alert_id + '"] [data-action=delete-alert]'); await rp.waitForSelector('dialog[open]');
+      await fresh('dialog [data-action=dialog-ok]', 'Alert deleted');
+      const kept = {kind: await value(form + ' select[name=kind]'), team: await value(form + ' select[name=team_id]'), margin: await value(form + ' input[name=margin]'),
+        marginShown: await rp.evaluate(f => !document.querySelector(f + ' input[name=margin]').closest('label, .field, div').hidden, form), wide: await wide()};
+      await fresh(form + ' [data-action=add-alert]', 'Alert added');
+      const added = (await rr.read('tallyhorn.alerts.list')).alerts, afresh = {kind: await value(form + ' select[name=kind]'), margin: await value(form + ' input[name=margin]')};
+      await rp.setViewportSize(DESKTOP);
+      const alertsOk = withPanel === 'close_game/' + team + '/7' && panelClosed === withPanel
+        && kept.kind === 'close_game' && kept.team === team && kept.margin === '7' && kept.marginShown && !kept.wide && !added.some(a => a.alert_id === alerts[0].alert_id)
+        && added.some(a => a.kind === 'close_game' && a.team.team_id === team && a.margin === 7) && afresh.kind === 'game_final' && afresh.margin === '5';
+      // My Team.
+      await reset();
+      await go(rp, '#/team');
+      await rp.selectOption('tr[data-player="Dario Venn"] select[name=move]', 'UTIL1');
+      await rp.selectOption('tr[data-player="Anton Reyes"] select[name=move]', 'G2');
+      await fresh('tr[data-player="Anton Reyes"] [data-action=move]', 'Odell Fairweather moved to the bench');
+      const dario = await value('tr[data-player="Dario Venn"] select[name=move]');
+      await fresh('tr[data-player="Dario Venn"] [data-action=move]', 'Silas Renner moved to the bench');
+      const {slots} = await lineupOf(rr), teamOk = dario === 'UTIL1' && slots.UTIL1 === 'Dario Venn' && slots.G1 === null && slots.G2 === 'Anton Reyes' && !(await wide());
+      check('A choice not sent yet stays when another control on the page saves, and the control that saved starts afresh: Settings ' + (settingsOk ? 'kept' : 'lost')
+        + ', Alerts ' + (alertsOk ? 'kept' : 'lost') + ', My Team ' + (teamOk ? 'kept' : 'lost'), settingsOk && alertsOk && teamOk);
+      return 'Settings: after the spoiler change ' + JSON.stringify(afterToggle) + ', over MCP before Save ' + unsaved.time_zone + ', after Save ' + saved.time_zone + ' with the service ' + (saved.services.some(x => x.service_id === service) ? 'held' : 'missing')
+        + '. Alerts at 390 px: with another alert\'s edit panel open ' + withPanel + ', after Cancel ' + panelClosed + ', after the delete ' + JSON.stringify(kept) + '; after Add alert the form shows ' + JSON.stringify(afresh) + '. My Team: after Anton Reyes\'s move Dario Venn\'s choice is "' + dario + '"; then G1 ' + (slots.G1 || 'empty') + ', G2 ' + slots.G2 + ', UTIL1 ' + slots.UTIL1 + '.';
+    });
     await rp.close();
 
     // M. Small screen.
