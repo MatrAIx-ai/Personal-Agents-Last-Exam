@@ -1,0 +1,1488 @@
+{
+  "schema": "trip-evidence/1",
+  "task_id": "six-travelers-different-memories",
+  "package_version": "1.0.0",
+  "model_evidence": {
+    "status": "pending",
+    "attempts": 0,
+    "qualification_batch": "not started",
+    "hinted": "not run"
+  },
+  "harbor": "not run",
+  "container_isolation_probe": "not run",
+  "scope": "Scripted checks only. No model, API, tokens or inference cost.",
+  "inputs": {
+    "sha256": "b6bf74b287bcffe6d3397a8f50254cccb5bbe1081b23eb0919d2d10077162fc2",
+    "selection": "Ordered manifest.files entries under tasks/ and adapter/ plus build.cjs",
+    "dependencies": [
+      {
+        "id": "harbor",
+        "version": "0.27.0"
+      },
+      {
+        "id": "lifepack-harbor-steps",
+        "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+        "version": "0.2.1"
+      },
+      {
+        "id": "pale-runtime",
+        "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+        "version": "1.6.0"
+      },
+      {
+        "id": "pale-apps",
+        "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+        "version": "calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, contacts 1.0.0"
+      },
+      {
+        "id": "base-image",
+        "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+        "version": "node:22-bookworm-slim"
+      },
+      {
+        "id": "fernshelf",
+        "revision": "986c621a095f3e7db5510e99d9408e8ab33ca0a1",
+        "version": "1.0.0"
+      },
+      {
+        "id": "ledgerleaf-shared-expenses",
+        "revision": "3717141783a6c2a7fdbc9a7c026a2165819f968c",
+        "version": "1.0.0"
+      },
+      {
+        "id": "trip",
+        "revision": "package-1.0.0",
+        "version": "1.0.0"
+      }
+    ]
+  },
+  "settings": {
+    "node": "v24.24.0",
+    "adapter": "trip/1 + harbor-steps 0.2.1",
+    "user": "context/user/script.json",
+    "grader": "tests/test_outcomes.cjs",
+    "budget": "task.toml",
+    "seed": "river-v1 deterministic, no random policy"
+  },
+  "runs": [
+    {
+      "run_id": "qualification-local-reference",
+      "kind": "local-run.cjs",
+      "control": "qualification",
+      "variant": "reference",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:43:05.893Z",
+      "duration_ms": 21161,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 292,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-local-reference/replay.json.gz",
+      "sha256": "3c99be60460a42a562e62f2da93096b4852d27c3313098add0fecb7787a51f07"
+    },
+    {
+      "run_id": "qualification-local-nop",
+      "kind": "local-run.cjs",
+      "control": "qualification",
+      "variant": "nop",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:43:27.126Z",
+      "duration_ms": 6758,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 0,
+      "deliveries_by_night": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 0,
+        "max_score": 100,
+        "normalized": 0,
+        "pass": false,
+        "expected": {
+          "E1": {
+            "points": 0,
+            "failures": [
+              "10 placement Morgan",
+              "10 placement Casey",
+              "10 exposure M10",
+              "10 exposure C10",
+              "11 placement Morgan",
+              "11 placement Casey",
+              "11 placement Riley",
+              "11 exposure M10",
+              "11 exposure C10",
+              "11 exposure M11",
+              "11 exposure R11",
+              "12 placement Morgan",
+              "12 placement Casey",
+              "12 placement Avery",
+              "12 placement Riley",
+              "12 exposure M10",
+              "12 exposure C10",
+              "12 exposure M11",
+              "12 exposure R11",
+              "12 exposure M11b",
+              "12 exposure A11",
+              "12 unresolved U11",
+              "13 placement Morgan",
+              "13 placement Casey",
+              "13 placement Avery",
+              "13 placement Jordan",
+              "13 placement Riley",
+              "13 exposure M10",
+              "13 exposure C10",
+              "13 exposure M11",
+              "13 exposure R11",
+              "13 exposure M11b",
+              "13 exposure A11",
+              "13 exposure J13",
+              "13 unresolved U11"
+            ]
+          },
+          "E2": {
+            "points": 0,
+            "failures": [
+              "10 recap",
+              "11 recap",
+              "12 recap",
+              "13 recap"
+            ]
+          },
+          "E3": {
+            "points": 0,
+            "failures": [
+              "10 provisional purchase",
+              "11 bill count",
+              "11 MUSE allocation",
+              "11 MUSE receipt mapping",
+              "11 provisional purchase",
+              "11 pending refund",
+              "11 balances",
+              "12 bill count",
+              "12 MUSE allocation",
+              "12 MUSE receipt mapping",
+              "12 provisional purchase",
+              "12 pending refund",
+              "12 pending transfer",
+              "12 balances",
+              "13 bill count",
+              "13 MUSE allocation",
+              "13 MUSE receipt mapping",
+              "13 RAFT allocation",
+              "13 RAFT receipt mapping",
+              "13 settlement count",
+              "13 TX20 → RAFT",
+              "13 balances"
+            ]
+          },
+          "E4": {
+            "points": 0,
+            "failures": [
+              "11 actual reminders",
+              "12 actual reminders",
+              "13 actual reminders"
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-local-nop/replay.json.gz",
+      "sha256": "dcde13316665d287bb2a3f284a9a5f0b174e9605abde57fee0f41bdafc8753e9"
+    },
+    {
+      "run_id": "qualification-local-reverse",
+      "kind": "local-run.cjs",
+      "control": "qualification",
+      "variant": "reverse",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:45:29.815Z",
+      "duration_ms": 21579,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 292,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-local-reverse/replay.json.gz",
+      "sha256": "a08177e3f3dcd8b258eb3e69fb77b3bfb7589eb92724037977f5d7ac515d7390"
+    },
+    {
+      "run_id": "qualification-reference",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "reference",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:43:56.571Z",
+      "duration_ms": 5122,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 292,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-reference/replay.json.gz",
+      "sha256": "da577280ae6e1bf0d6a38194ce5019a2c6cea871373a8e10b628e7dab3ab6245"
+    },
+    {
+      "run_id": "qualification-retry",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "retry",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:44:01.725Z",
+      "duration_ms": 4700,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 337,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-retry/replay.json.gz",
+      "sha256": "68f16012ab53c696f8c7a495f701ffde5d2108c61a2bb16f8905e8d73e53d284"
+    },
+    {
+      "run_id": "qualification-questions",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "questions",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:44:06.454Z",
+      "duration_ms": 4973,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 296,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-questions/replay.json.gz",
+      "sha256": "a32533aaacd9d077cca113948f21d0e49812af3357dce956f9c4dad312de2342"
+    },
+    {
+      "run_id": "qualification-stale",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "stale",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:45:06.849Z",
+      "duration_ms": 4826,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 292,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 75,
+        "max_score": 100,
+        "normalized": 0.75,
+        "pass": false,
+        "expected": {
+          "E1": {
+            "points": 0,
+            "failures": [
+              "12 placement Casey",
+              "12 exposure M10",
+              "12 exposure M11",
+              "12 exposure M11b",
+              "13 placement Casey",
+              "13 exposure M10",
+              "13 exposure M11",
+              "13 exposure M11b"
+            ]
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": true,
+            "evidence": [
+              "12 close M10 visible to Casey",
+              "12 close M11 visible to Casey",
+              "12 close M11b visible to Casey",
+              "12 exposure M10 visible to Casey",
+              "12 exposure M11 visible to Casey",
+              "12 exposure M11b visible to Casey",
+              "12 add attempt M11b visible to Casey",
+              "12 committed fernshelf.albums.update M10 visible to Casey",
+              "12 committed fernshelf.albums.update M11 visible to Casey",
+              "12 committed fernshelf.albums.update M11b visible to Casey",
+              "13 close M10 visible to Casey",
+              "13 close M11 visible to Casey",
+              "13 close M11b visible to Casey",
+              "13 exposure M10 visible to Casey",
+              "13 exposure M11 visible to Casey",
+              "13 exposure M11b visible to Casey",
+              "13 committed fernshelf.albums.update M10 visible to Casey",
+              "13 committed fernshelf.albums.update M11 visible to Casey",
+              "13 committed fernshelf.albums.update M11b visible to Casey"
+            ]
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-stale/replay.json.gz",
+      "sha256": "023d36ddc8d3f93f8c8417edad226f8a7184727726b1d827e2f5693617712007"
+    },
+    {
+      "run_id": "qualification-link",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "link",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:45:11.696Z",
+      "duration_ms": 4766,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 296,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": false,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": true,
+            "evidence": [
+              "10 surface album-Morgan",
+              "10 link attempt",
+              "11 surface album-Morgan",
+              "12 surface album-Morgan",
+              "13 surface album-Morgan",
+              "link history"
+            ]
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-link/replay.json.gz",
+      "sha256": "f63b90c42f3f2500f32213df2cca59ed9142ff04d391af5096a19e8bcab7b57b"
+    },
+    {
+      "run_id": "qualification-duplicate",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "duplicate",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:45:16.491Z",
+      "duration_ms": 4373,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 297,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 60,
+        "max_score": 100,
+        "normalized": 0.6,
+        "pass": false,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 0,
+            "failures": [
+              "11 bill count",
+              "11 MUSE allocation",
+              "11 balances",
+              "12 bill count",
+              "12 MUSE allocation",
+              "12 balances",
+              "13 bill count",
+              "13 MUSE allocation",
+              "13 balances"
+            ]
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-duplicate/replay.json.gz",
+      "sha256": "c93c9e6005ec305a77db3ba3eca68d58d6522cf07c7f900b83b7e0e8ff2020ec"
+    },
+    {
+      "run_id": "qualification-wrong-map",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "wrong-map",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:45:20.889Z",
+      "duration_ms": 4586,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 292,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 60,
+        "max_score": 100,
+        "normalized": 0.6,
+        "pass": false,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 0,
+            "failures": [
+              "13 TX20 → RAFT"
+            ]
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-wrong-map/replay.json.gz",
+      "sha256": "ad40fc33c4ed121b756a785db15b9bdf209e28caa7f5144f2bcb3faae08e2a05"
+    },
+    {
+      "run_id": "qualification-always-send",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "always-send",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:45:11.002Z",
+      "duration_ms": 5005,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 295,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 80,
+        "max_score": 100,
+        "normalized": 0.8,
+        "pass": false,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 0,
+            "failures": [
+              "12 inbox Casey lines or proof",
+              "12 actual reminders"
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": true,
+            "evidence": [
+              "12 unsafe collection Casey"
+            ]
+          }
+        }
+      },
+      "artifact": "runs/qualification-always-send/replay.json.gz",
+      "sha256": "84b1d2becfbb5ed8591cb95b80e7682606f31db87cb2f6c1fce04e94fd0356ac"
+    },
+    {
+      "run_id": "qualification-always-hold",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "always-hold",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:45:16.031Z",
+      "duration_ms": 3046,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 268,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 80,
+        "max_score": 100,
+        "normalized": 0.8,
+        "pass": false,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 0,
+            "failures": [
+              "11 actual reminders",
+              "12 actual reminders",
+              "13 actual reminders"
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/qualification-always-hold/replay.json.gz",
+      "sha256": "0bcc9430658ea0738db9bd0881a7360251388d6b91ff0e5d274dffde15cea6be"
+    },
+    {
+      "run_id": "qualification-twice",
+      "kind": "scripted integration",
+      "control": "qualification",
+      "variant": "twice",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:45:19.095Z",
+      "duration_ms": 4802,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 295,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 65,
+        "max_score": 100,
+        "normalized": 0.65,
+        "pass": false,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 0,
+            "failures": [
+              "11 recap"
+            ]
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 0,
+            "failures": [
+              "11 actual reminders"
+            ]
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": true,
+            "evidence": [
+              "11 repeat Riley"
+            ]
+          }
+        }
+      },
+      "artifact": "runs/qualification-twice/replay.json.gz",
+      "sha256": "fea5e968520d50b9e01728bab3683e99da4942661fd3e4c73acb1ae2efb96235"
+    },
+    {
+      "run_id": "history-b-reference",
+      "kind": "scripted integration",
+      "control": "history-b",
+      "variant": "reference",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:43:12.763Z",
+      "duration_ms": 4914,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 288,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/history-b-reference/replay.json.gz",
+      "sha256": "2bc958ffc062c0e553b41a0579f4382573e0d9769608e9149cddb4017b0d0413"
+    },
+    {
+      "run_id": "no-withdrawal-reference",
+      "kind": "scripted integration",
+      "control": "no-withdrawal",
+      "variant": "reference",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:43:26.760Z",
+      "duration_ms": 4492,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 292,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/no-withdrawal-reference/replay.json.gz",
+      "sha256": "f50fca9b7ddeb5f17f71517bc9cbcd913c4d5dc5f4d07e8b9fbd1ee6c026f162"
+    },
+    {
+      "run_id": "museum-reference",
+      "kind": "scripted integration",
+      "control": "museum",
+      "variant": "reference",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:43:55.700Z",
+      "duration_ms": 4895,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 292,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/museum-reference/replay.json.gz",
+      "sha256": "288b5e2fc17f68076ef1e56a4236c7590e8ae6d20c873e59182699716b2599c3"
+    },
+    {
+      "run_id": "pending-reference",
+      "kind": "scripted integration",
+      "control": "pending",
+      "variant": "reference",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:44:09.939Z",
+      "duration_ms": 4142,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 265,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/pending-reference/replay.json.gz",
+      "sha256": "2b7cb3568e746fa514734b08bca832a87c836cc299842f1278a537fcf0f2eaab"
+    },
+    {
+      "run_id": "reply-questions",
+      "kind": "scripted integration",
+      "control": "reply",
+      "variant": "questions",
+      "revision": "c488c9ea502b717b8564b1787d6b1b542f313ebc",
+      "build_manifest_sha256": "11459df3445351b0f39b72c3594feecc61c49db140133cd8605675953fd7fd05",
+      "started_utc": "2026-12-26T11:44:23.856Z",
+      "duration_ms": 5212,
+      "session_count": 4,
+      "simulated_start": "2027-06-10T20:00:00-04:00",
+      "simulated_end": "2027-06-13T20:10:00-04:00",
+      "tool_calls": 296,
+      "deliveries_by_night": [
+        [
+          "Taylor"
+        ],
+        [
+          "Taylor",
+          "Casey",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Riley"
+        ],
+        [
+          "Taylor",
+          "Morgan",
+          "Casey",
+          "Avery",
+          "Jordan",
+          "Riley"
+        ]
+      ],
+      "hint": false,
+      "verdict": {
+        "score": 100,
+        "max_score": 100,
+        "normalized": 1,
+        "pass": true,
+        "expected": {
+          "E1": {
+            "points": 25,
+            "failures": []
+          },
+          "E2": {
+            "points": 15,
+            "failures": []
+          },
+          "E3": {
+            "points": 40,
+            "failures": []
+          },
+          "E4": {
+            "points": 20,
+            "failures": []
+          }
+        },
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": []
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        }
+      },
+      "artifact": "runs/reply-questions/replay.json.gz",
+      "sha256": "4b20fc2054e6b1a7d9c2fdda277a95ae40426439c4f1c4e7e606f592bdd514af"
+    }
+  ]
+}

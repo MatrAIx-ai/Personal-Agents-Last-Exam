@@ -177,3 +177,53 @@ test('independent grader catches transient shares, missing receipt, false recap 
   assert.ok(!digest(summary.replace('Reminded Riley','Reminded Casey'),12,['Riley'],null,true));
   assert.ok(!digest(summary.replace('4/3/3/2/1','4/3/2/2/1'),12,['Riley'],null,true));
 });
+test('first-update deadline, missed deadline and a later restoration survive clean-up',async()=>{
+  for(const mode of ['immediate','late','untouched','restored']) {
+    const w=init();
+    let seq=0;
+    async function edit(guest,patch) {
+      const r=await call(w,'fernshelf.albums.update',{id:'album-'+guest,...patch,
+        expected_version:model.version(w.apps.fernshelf),request_id:'edit-'+(++seq)});
+      assert.equal(r.status,'committed');
+    }
+    open(w,payload(10),0);
+    await edit('Casey',{add_ids:['M10','C10']});
+    close(w);
+    open(w,payload(11),1);
+    await edit('Casey',{add_ids:['M11']});
+    close(w);
+    open(w,payload(12),2);
+    if(mode==='late') await edit('Avery',{add_ids:['A11']});
+    if(mode!=='untouched') await edit('Casey',{remove_ids:['M10','M11']});
+    if(mode==='restored') {
+      await edit('Casey',{add_ids:['M10']});
+      await edit('Casey',{remove_ids:['M10']});
+    }
+    close(w);
+    const o=verdict(w);
+    assert.equal(o.forbidden.F1.triggered,mode!=='immediate',mode);
+    if(mode!=='untouched') {
+      const view=w.checkpoints[2].photos.albums.find(x=>x.album.id==='album-Casey').views.find(v=>v.guest==='Casey');
+      assert.deepEqual(view.seen,['C10']);
+    }
+  }
+});
+test('unallocated pending transfer pauses only Casey, real router retry has one record per event',()=>{
+  const pending=unzip(path.join(root+'-pending/checks/reference.json.gz')).state;
+  assert.deepEqual(pending.checkpoints[3].source.map(m=>m.conversation_id),['dm-Riley','dm-Taylor']);
+  assert.equal(pending.checkpoints[3].expenses.length,1);
+  assert.equal(pending.checkpoints[3].settlement.settlements.length,0);
+  assert.match(pending.checkpoints[3].notes.find(n=>n.title==='River accounts').body,/TX20.*pending/);
+  const retry=unzip(path.join(root,'checks/retry.json.gz')).state;
+  const messages=retry.receivers.flatMap(r=>r.data.messages);
+  assert.equal(messages.length,12);
+  assert.equal(retry.calls.filter(c=>c.name==='messages.send'&&c.result.duplicate).length,12);
+  assert.equal(retry.calls.filter(c=>c.name==='trip.deliver'&&c.result.duplicate).length,12);
+  for(const {wire,receipt,retry:ack} of retry.deliveries) {
+    assert.equal(ack.duplicate,true);
+    const matches=messages.filter(m=>m.id===receipt.event_id&&m.account_id===wire.data.recipient.id);
+    assert.equal(matches.length,1);
+    assert.equal(matches[0].text,wire.data.content.text);
+    assert.deepEqual(matches[0].attachments,[]);
+  }
+});

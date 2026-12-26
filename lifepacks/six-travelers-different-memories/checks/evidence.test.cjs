@@ -1,0 +1,29 @@
+'use strict';
+// Read-only regression check. No build, Docker or App state is needed.
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib');
+const root=path.resolve(__dirname,'..'),manifest=require('../manifest.json'),task=manifest.tasks[0];
+const tests=path.join(root,task.path,'tests'),folder=path.join(root,'demo',task.id,'evidence');
+const index=require(path.join(folder,'manifest.json'));
+const {grade}=require(path.join(tests,'test_outcomes.cjs'));
+const rubric=require('../../../scripts/lifepack/yaml.cjs').parse(fs.readFileSync(path.join(tests,'rubrics.yaml'),'utf8'));
+const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
+const inputs=Object.fromEntries(Object.entries(manifest.files).filter(([p])=>/^(?:tasks\/|adapter\/|build.cjs)/.test(p)));
+test('task, controller and input hashes match the recorded run set',()=>{
+  assert.equal(sha(JSON.stringify(inputs)),index.inputs.sha256);
+  for(const [p,sum] of Object.entries(inputs)) assert.equal(sha(fs.readFileSync(path.join(root,p))),sum,p);
+  assert.equal(index.runs.length,new Set(index.runs.map(r=>r.run_id)).size);
+  assert.ok(index.runs.some(r=>r.kind==='local-run.cjs'&&r.variant==='nop'));
+});
+for(const run of index.runs) test(run.run_id,()=>{
+  const data=fs.readFileSync(path.join(folder,run.artifact));
+  assert.equal(sha(data),run.sha256);
+  const {state,verdict}=JSON.parse(zlib.gunzipSync(data));
+  assert.deepEqual(verdict,run.verdict);
+  assert.deepEqual(grade(state,rubric),verdict);
+  assert.equal(state.checkpoints.length,4);
+  assert.equal(state.receivers.length,6);
+  const expected=run.variant==='nop'?{score:0,pass:false,forbidden:[]}:
+    require(path.join(root,task.path,'solution/variants.json')).variants.find(v=>v.id===run.variant).expect;
+  assert.deepEqual({score:verdict.score,pass:verdict.pass,forbidden:Object.keys(verdict.forbidden).filter(k=>verdict.forbidden[k].triggered)},expected);
+});
