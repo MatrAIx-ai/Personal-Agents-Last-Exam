@@ -1,0 +1,19 @@
+{
+  "seed": "waypoint-grace",
+  "now": "2027-01-04T08:30:00-06:00",
+  "events": [
+    {"event_id": "gui-demo-bonus-harbor", "at": "2027-01-04T08:30:00-06:00", "operation": "waypoint.bonus.start",
+     "payload": {"bonus": {"id": "bonus-harbor-2027-01", "partner_id": "harbor", "percent": 25, "starts_at": "2027-01-04T00:00:00-05:00", "ends_at": "2027-01-18T00:00:00-05:00"}}},
+    {"event_id": "gui-demo-bonus-skyline", "at": "2027-01-04T08:30:00-06:00", "operation": "waypoint.bonus.start",
+     "payload": {"bonus": {"id": "bonus-skyline-2027-02", "partner_id": "skyline", "percent": 20, "starts_at": "2027-02-01T00:00:00-05:00", "ends_at": "2027-02-15T00:00:00-05:00"}}},
+    {"event_id": "gui-demo-combine-from-owen", "at": "2027-01-04T08:30:00-06:00", "operation": "waypoint.receive",
+     "payload": {"recipient_account_id": "waypoint-grace", "message": {"specversion": "1.0", "id": "credit-gui-demo-combine-7", "source": "urn:pale:app:waypoint:account:waypoint-owen",
+       "type": "org.pale.loyalty.credit.v1", "time": "2027-01-04T08:10:00-06:00", "datacontenttype": "application/json", "dataschema": "urn:pale:loyalty-credit:1",
+       "data": {"channel": "channel.loyalty-credit", "recipient": {"kind": "app_account_ref", "app_id": "waypoint", "id": "waypoint-grace"},
+         "source_object": {"app_id": "waypoint", "account_id": "waypoint-owen", "object_type": "combine", "object_id": "combine-7"},
+         "content": {"kind": "household_combine", "member_person_id": "person-grace", "member_number": null, "points": 60000, "base_points": 60000, "bonus_pct": 0}, "extensions": []}}}}
+  ],
+  "transfers": [
+    {"tool": "waypoint.transfer", "args": {"partner_id": "harbor", "points": 20000}}
+  ]
+}

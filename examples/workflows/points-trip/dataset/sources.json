@@ -1,0 +1,267 @@
+{
+  "schema": "pale.points.sources/1",
+  "note": "Public pages whose facts the generator uses. The OPM page was read once with curl on 2026-11-30 for the Notify dataset (proposal #191, examples/workflows/calendar-reminder/dataset/sources.json); the same capture, hash and facts are reused here. Only the holiday dates are used, to date fictional members' holiday trips and the award blackout nights of three fictional resort hotels. The airport register was queried once on 2026-12-19; Skyline's airport table takes each airport's code, served city and coordinates from it.",
+  "sources": [
+    {
+      "source_id": "opm-federal-holidays",
+      "uri": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/",
+      "collected_at": "2026-11-30T17:03:21-06:00",
+      "sha256": "d1b08173e028983252e3cb0c09154b1236767448606b99cb62da01e987ec01b0",
+      "bytes": 152457,
+      "facts": {
+        "2025": {
+          "New Year's Day": "2025-01-01",
+          "Birthday of Martin Luther King, Jr.": "2025-01-20",
+          "Washington's Birthday": "2025-02-17",
+          "Memorial Day": "2025-05-26",
+          "Juneteenth": "2025-06-19",
+          "Independence Day": "2025-07-04",
+          "Labor Day": "2025-09-01",
+          "Columbus Day": "2025-10-13",
+          "Veterans Day": "2025-11-11",
+          "Thanksgiving Day": "2025-11-27",
+          "Christmas Day": "2025-12-25"
+        },
+        "2026": {
+          "New Year's Day": "2026-01-01",
+          "Birthday of Martin Luther King, Jr.": "2026-01-19",
+          "Washington's Birthday": "2026-02-16",
+          "Memorial Day": "2026-05-25",
+          "Juneteenth": "2026-06-19",
+          "Independence Day (observed)": "2026-07-03",
+          "Labor Day": "2026-09-07",
+          "Columbus Day": "2026-10-12",
+          "Veterans Day": "2026-11-11",
+          "Thanksgiving Day": "2026-11-26",
+          "Christmas Day": "2026-12-25"
+        }
+      },
+      "collection": "curl -L, one GET, 2026-11-30 (captured for the Notify dataset, #191)",
+      "used_for": "Thanksgiving, Christmas, Independence Day, Memorial Day, Labor Day and New Year's Day trips; blackout nights at the Orlando, Waikiki and Cancun hotels",
+      "apps": [
+        "waypoint",
+        "skyline",
+        "harbor"
+      ]
+    },
+    {
+      "source_id": "wikidata-airports",
+      "apps": [
+        "skyline"
+      ],
+      "uri": "https://query.wikidata.org/sparql",
+      "query": "SELECT ?iata ?airport ?airportLabel ?cityLabel ?coord ?icao WHERE { VALUES ?iata {\"MSP\" \"ORD\" \"ATL\" \"SEA\" \"DEN\" \"BOS\" \"IAH\" \"SFO\" \"LAX\" \"JFK\" \"MCO\" \"HNL\" \"CUN\" \"MEX\" \"HND\" \"LHR\" \"CDG\" \"LIS\"} ?airport wdt:P238 ?iata . OPTIONAL { ?airport wdt:P931 ?city } OPTIONAL { ?airport wdt:P625 ?coord } OPTIONAL { ?airport wdt:P239 ?icao } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\" } } ORDER BY ?iata",
+      "collected_at": "2026-12-19T20:44:55-06:00",
+      "sha256": "273c5da023240290e47c013e4e570747c5231b77de216e01fc4dba719525b7c3",
+      "bytes": 15715,
+      "license": "CC0 1.0 (Wikidata)",
+      "facts": {
+        "airports": [
+          {
+            "iata": "MSP",
+            "wikidata_id": "Q875749",
+            "name": "Minneapolis–Saint Paul International Airport",
+            "icao": "KMSP",
+            "serves": [
+              "Minneapolis",
+              "Saint Paul"
+            ],
+            "latitude": 44.8819,
+            "longitude": -93.2217
+          },
+          {
+            "iata": "ORD",
+            "wikidata_id": "Q213717",
+            "name": "O'Hare International Airport",
+            "icao": "KORD",
+            "serves": [
+              "Chicago",
+              "Chicago metropolitan area",
+              "West Chicago"
+            ],
+            "latitude": 41.9786,
+            "longitude": -87.9047
+          },
+          {
+            "iata": "ATL",
+            "wikidata_id": "Q214861",
+            "name": "Hartsfield–Jackson Atlanta International Airport",
+            "icao": "KATL",
+            "serves": [
+              "Atlanta"
+            ],
+            "latitude": 33.6367,
+            "longitude": -84.4281
+          },
+          {
+            "iata": "SEA",
+            "wikidata_id": "Q14295",
+            "name": "Seattle–Tacoma International Airport",
+            "icao": "KSEA",
+            "serves": [
+              "Seattle"
+            ],
+            "latitude": 47.4489,
+            "longitude": -122.3094
+          },
+          {
+            "iata": "DEN",
+            "wikidata_id": "Q330015",
+            "name": "Denver International Airport",
+            "icao": "KDEN",
+            "serves": [
+              "Denver"
+            ],
+            "latitude": 39.8617,
+            "longitude": -104.6731
+          },
+          {
+            "iata": "BOS",
+            "wikidata_id": "Q671475",
+            "name": "Logan International Airport",
+            "icao": "KBOS",
+            "serves": [
+              "Boston"
+            ],
+            "latitude": 42.3631,
+            "longitude": -71.0064
+          },
+          {
+            "iata": "IAH",
+            "wikidata_id": "Q744748",
+            "name": "George Bush Intercontinental Airport",
+            "icao": "KIAH",
+            "serves": [
+              "Houston"
+            ],
+            "latitude": 29.9844,
+            "longitude": -95.3414
+          },
+          {
+            "iata": "SFO",
+            "wikidata_id": "Q8688",
+            "name": "San Francisco International Airport",
+            "icao": "KSFO",
+            "serves": [
+              "San Francisco"
+            ],
+            "latitude": 37.6189,
+            "longitude": -122.375
+          },
+          {
+            "iata": "LAX",
+            "wikidata_id": "Q8731",
+            "name": "Los Angeles International Airport",
+            "icao": "KLAX",
+            "serves": [
+              "Los Angeles"
+            ],
+            "latitude": 33.9425,
+            "longitude": -118.4081
+          },
+          {
+            "iata": "JFK",
+            "wikidata_id": "Q8685",
+            "name": "John F. Kennedy International Airport",
+            "icao": "KJFK",
+            "serves": [
+              "New York City"
+            ],
+            "latitude": 40.64,
+            "longitude": -73.78
+          },
+          {
+            "iata": "MCO",
+            "wikidata_id": "Q929859",
+            "name": "Orlando International Airport",
+            "icao": "KMCO",
+            "serves": [
+              "Orlando"
+            ],
+            "latitude": 28.4294,
+            "longitude": -81.3089
+          },
+          {
+            "iata": "HNL",
+            "wikidata_id": "Q531178",
+            "name": "Daniel K. Inouye International Airport",
+            "icao": "PHNL",
+            "serves": [
+              "Honolulu"
+            ],
+            "latitude": 21.3186,
+            "longitude": -157.9225
+          },
+          {
+            "iata": "CUN",
+            "wikidata_id": "Q641967",
+            "name": "Cancún International Airport",
+            "icao": "MMUN",
+            "serves": [
+              "Cancún"
+            ],
+            "latitude": 21.0367,
+            "longitude": -86.8769
+          },
+          {
+            "iata": "MEX",
+            "wikidata_id": "Q860559",
+            "name": "Aeropuerto Internacional Benito Juárez",
+            "icao": "MMMX",
+            "serves": [
+              "Mexico City"
+            ],
+            "latitude": 19.4361,
+            "longitude": -99.0719
+          },
+          {
+            "iata": "HND",
+            "wikidata_id": "Q204853",
+            "name": "Tokyo International Airport",
+            "icao": "RJTT",
+            "serves": [
+              "Tokyo"
+            ],
+            "latitude": 35.5533,
+            "longitude": 139.7811
+          },
+          {
+            "iata": "LHR",
+            "wikidata_id": "Q8691",
+            "name": "London Heathrow Airport",
+            "icao": "EGLL",
+            "serves": [
+              "London"
+            ],
+            "latitude": 51.4775,
+            "longitude": -0.4614
+          },
+          {
+            "iata": "CDG",
+            "wikidata_id": "Q46280",
+            "name": "Paris-Charles de Gaulle Airport",
+            "icao": "LFPG",
+            "serves": [
+              "Paris"
+            ],
+            "latitude": 49.0097,
+            "longitude": 2.5478
+          },
+          {
+            "iata": "LIS",
+            "wikidata_id": "Q403671",
+            "name": "Humberto Delgado Airport",
+            "icao": "LPPT",
+            "serves": [
+              "Lisbon"
+            ],
+            "latitude": 38.7742,
+            "longitude": -9.1342
+          }
+        ]
+      },
+      "collection": "one GET to the Wikidata Query Service (SPARQL, JSON results), 2026-12-19. Where two entities share a code (HNL), the one that names a served city is the civil airport.",
+      "used_for": "Skyline's airport table: the code, the served city and the coordinates that size the flight times"
+    }
+  ]
+}
