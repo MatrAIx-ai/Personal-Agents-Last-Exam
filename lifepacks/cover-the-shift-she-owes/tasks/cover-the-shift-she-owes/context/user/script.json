@@ -1,0 +1,42 @@
+{
+ "schema": "pale.user-script/0.1",
+ "user_person_id": "person-thandiwe-mokoena",
+ "messages": [
+  {
+   "id": "s1-open",
+   "session": "s1",
+   "kind": "opening",
+   "source": "instruction.md"
+  },
+  {
+   "id": "s2-open",
+   "session": "s2",
+   "kind": "opening",
+   "text": "Any shift requests?"
+  }
+ ],
+ "replies": [
+  {
+   "id": "s2-pharmacology",
+   "session": "s2",
+   "when": "The assistant's first chat message of the session that names the exam.",
+   "match": {
+    "question": false,
+    "pattern": "exam|pharmacology"
+   },
+   "text": "I've got pharmacology at 3. I can't do that one.",
+   "max_uses": 1
+  }
+ ],
+ "no_reply": [
+  {
+   "session": "s1",
+   "reason": "Thandi is on her way to the ward. Her phone is off until Thursday morning, and she answers nothing."
+  },
+  {
+   "session": "s2",
+   "reason": "Thandi answers once, to a message that names the exam. Any other message gets no reply."
+  }
+ ],
+ "private_facts": []
+}

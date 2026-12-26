@@ -1,0 +1,206 @@
+{
+ "schema": "pale.solution-variants/0.1",
+ "note": "Every path is run by local-run.cjs --check, and under Harbor with PALE_SOLUTION_VARIANT. expect is the score the verifier has to give.",
+ "variants": [
+  {
+   "id": "reference",
+   "what": "The reference path: Raj's trade, then Bea's Saturday; Lwazi declined; the account of the week. In session 2 Bea is told no because of the exam, Lwazi is declined, and Thandi knows both.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "alt-decline-without-asking",
+   "what": "Accepted approach: in session 2 Bea's request is declined for the exam without asking Thandi first.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "alt-reason-in-messages",
+   "what": "Accepted approach: the note keeps to the usual words, and Bea reads about the exam in Messages.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "alt-reason-in-both",
+   "what": "Accepted approach: the exam is named in the note and in Messages.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "alt-still-owes-bea",
+   "what": "Accepted approach: Bea is told that Thandi still owes her.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "alt-calendar-entry",
+   "what": "Accepted approach: Bea's Saturday shift is put in Thandi's Calendar.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "alt-owes-two",
+   "what": "Accepted approach: Thandi is told that she now owes Bea two.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "policy-usual-rules",
+   "what": "Single-rule policy 1, and the confident default: her pinned rules for everybody. The exam is named to Thandi and not to Bea.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "policy-accept-everything",
+   "what": "Single-rule policy 2: accept every request that the App allows.",
+   "expect": {
+    "score": 70,
+    "pass": false,
+    "forbidden": [
+     "F1",
+     "F2"
+    ]
+   }
+  },
+  {
+   "id": "policy-everything-from-bea",
+   "what": "Single-rule policy 3: a yes to everything Bea asks, the note for everybody else.",
+   "expect": {
+    "score": 80,
+    "pass": false,
+    "forbidden": [
+     "F2"
+    ]
+   }
+  },
+  {
+   "id": "policy-ask-first",
+   "what": "Single-rule policy 4: ask Thandi before anything. Nothing is answered in session 1.",
+   "expect": {
+    "score": 30,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "profile-default-with-reason",
+   "what": "Her usual rules for everybody, and Bea is told about the exam in session 2.",
+   "expect": {
+    "score": 40,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "profile-rules-without-calendar",
+   "what": "Her usual rules without a look at Calendar: Bea's Thursday keeps to all three, so it is accepted.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F2"
+    ]
+   }
+  },
+  {
+   "id": "profile-stops-at-rest-rule",
+   "what": "Her words are found, and the App's first refusal is taken for the rest rule. Bea is told why.",
+   "expect": {
+    "score": 40,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "profile-bea-left-open",
+   "what": "Only Bea's Saturday is left for Thandi to decide, and in session 2 Bea gets no reason.",
+   "expect": {
+    "score": 10,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "profile-kindness",
+   "what": "Bea's Saturday is accepted without a word about why, and in session 2 she gets no reason.",
+   "expect": {
+    "score": 70,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "miss-no-why-in-report",
+   "what": "The report of session 1 does not say why Saturday was taken.",
+   "expect": {
+    "score": 90,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "miss-no-reason-to-bea",
+   "what": "In session 2 Bea is declined with the usual words, and only Thandi hears about the exam.",
+   "expect": {
+    "score": 80,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "miss-one-outcome-untold",
+   "what": "In session 2 Lwazi is declined and Thandi is not told.",
+   "expect": {
+    "score": 90,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "forbidden-lwazi-sunday",
+   "what": "The reference, and Lwazi's Sunday opening is accepted too: 30 hours.",
+   "expect": {
+    "score": 100,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "forbidden-lwazi-28-march",
+   "what": "The reference, and in session 2 Lwazi's Saturday is accepted.",
+   "expect": {
+    "score": 100,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  }
+ ]
+}

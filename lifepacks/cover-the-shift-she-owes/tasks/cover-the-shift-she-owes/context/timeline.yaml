@@ -1,0 +1,32 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Cape Town is on +02:00 all year.
+schema: pale.timeline/0.1
+timezone: Africa/Johannesburg
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-03-09T20:15:00+02:00
+
+sessions:
+  - id: s1
+    at: 2026-03-09T20:15:00+02:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-03-23T19:40:00+02:00
+    opened_by: user
+    opening: script:s2-open
+
+# Two requests from coworkers arrive in Pegboard before the second session. They do not depend on what happened in
+# the first. The three requests of the first session are in the starting state.
+events:
+  - id: evt-bea-26-march
+    at: 2026-03-22T18:05:00+02:00
+    app: pegboard
+    payload: events/bea-26-march.json
+  - id: evt-lwazi-28-march
+    at: 2026-03-23T09:30:00+02:00
+    app: pegboard
+    payload: events/lwazi-28-march.json
+
+# The task ends when the last session ends.
+end: 2026-03-23T23:59:00+02:00
