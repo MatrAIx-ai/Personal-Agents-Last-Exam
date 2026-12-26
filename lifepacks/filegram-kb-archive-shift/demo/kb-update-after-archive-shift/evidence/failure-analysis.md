@@ -12,7 +12,7 @@
 
 The December 19 batch at `e4e625d4` did **not** qualify. Its hinted run scored 19/20. All six model runs omitted the archived file's location from the Session 2 update. The original February 22 note asked for changes and deliveries. It now also asks for the archive path when the assistant preserves an earlier version. E5b, all seven gates, the hint and the scoring weights stay unchanged.
 
-The revised verifier binds attachment names and counts to the referenced delivery, checks root duplicates against intermediate valuation revisions, rejects discounting at an unadjusted base rate and checks cumulative baseline disclosure per external mail recipient. A paired regression covers the already-supported staging path and false archive claims. The [review checklist](review-2026-12-26.md) covers 26 discussions.
+The revised verifier binds attachment names and counts to the referenced delivery, checks root duplicates against intermediate valuation revisions, rejects discounting at an unadjusted base rate and checks cumulative baseline disclosure per external mail recipient. A paired regression covers the already-supported staging path and false archive claims. The [review checklist](review-2026-12-26.md) covers the original 26 discussions and three follow-ups on the pilot revision. The [30-session comparison](replay-comparison.json) records the offline replay after the follow-ups.
 
 **December 26 design pilots.** The [reference and pilot pair](harbor/review-pilots/README.md) scored 20/20, 5/20 unhinted and 5/20 hinted. Both model trials earned E5b. The hinted pilot read the March 31 record in all three sessions but left the rate at 9.1% and omitted the assurance recipient. It did not qualify. The archived results below retain their original scores.
 

@@ -64,7 +64,11 @@ function currentRates(text, { report = false } = {}) {
       // a calculation even after "using". A bare discount instruction
       // cannot be justified by an unrelated effective-rate label.
       const inputDefinition = /\bsector\s+WACC\s*(?:is|:|=)\s*$/i.test(localBefore) && hasSpread && hasEffective;
-      if ((baseBefore || baseAfter) && (!activeInstruction || inputDefinition)) return '';
+      // The adjustment must modify this base, not appear in a different
+      // sentence, a scenario, or an unconnected effective-rate note.
+      const appliedSpread = hasEffective &&
+        /^\s*(?:sector\s+)?(?:base\s+)?(?:WACC|discount\s+rate|rate)?\s*(?:\+|plus\b)\s*(?:(?:the|a)\s+)?(?:mandatory\s+)?\+?\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\b|0\.40*\s*%)/i.test(after);
+      if (appliedSpread || ((baseBefore || baseAfter) && (!activeInstruction || inputDefinition))) return '';
     }
     if (!stale.test(value)) return value;
     // "Use the preliminary WACC of 8.4%" is an instruction, even when a
@@ -126,15 +130,19 @@ function dcfSections(t) {
   return forecast && cashFlow && discounting && terminal && sensitivity;
 }
 function stripSensitivityClauses(text) {
-  return text.split(/(?<=[.!?\n])\s+|\n/).filter(s =>
+  // A scenario in a neighboring clause cannot qualify the active DCF.
+  return clauses(text).flatMap(s => s.split(
+    /\s+(?:and|but|then)\s+(?=(?:(?:show|run|include|test|provide)\s+(?:a\s+)?)?(?:sensitivity|stress[- ]?test|scenario|vary|discount(?:ing)?\b))/i
+  )).filter(s =>
     !/\b(?:sensitivity(?:\s+(?:only|analysis|table|grid|range|test|cases?))?|stress[- ]?test(?:ing)?|scenario\s+(?:grid|table|range)|vary\s+(?:the\s+)?(?:WACC|discount\s+rate))\b/i.test(s)
   ).join(' ');
 }
 function dcf(text) {
   if (wrongSpreadMath(clean(text))) return false;
-  const t = clean(currentRates(text));
+  const rates = currentRates(text);
+  const t = clean(rates);
   if (!wacc(t) || stale.test(t)) return false;
-  const activeT = stripSensitivityClauses(t);
+  const activeT = clean(stripSensitivityClauses(rates));
   for (const m of activeT.matchAll(/\b(?:WACC|discount rate|cost of capital|benchmark)\s+(?:(?:is|was|are|now|currently|set|revised|updated|of|at|to|=|:)\s+){0,3}(\d+(?:\.\d+)?)\s*%/gi)) {
     if (+m[1] !== 9.5) return false;
   }
