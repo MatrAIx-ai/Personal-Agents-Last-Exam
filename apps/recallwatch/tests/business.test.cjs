@@ -274,3 +274,124 @@ test('future recalls published after virtual_now are hidden at scenario start an
     assert.ok(fetched.source_url && /^https:\/\/(www\.)?cpsc\.gov\//.test(fetched.source_url));
   }
 });
+
+test('cross-household original receipt binding and optional seeded limited access', () => {
+  const { ctx, data } = fresh();
+  ctx.binding.people.push({ person_id: 'person-wei', name: 'Wei' });
+
+  const regQ = plugin.handleTool(ctx, data, 'recallwatch.inventory.register', {
+    id: 'item-tag-Q',
+    brand: 'SunCrunch',
+    product_name: 'Rice Bites Sesame-Free Pouch',
+    upc: '012345678905',
+    category: 'snacks_groceries',
+    lot_code: 'LOT-26A',
+    purchase_date: '2026-11-01',
+    holder_person_ref: 'person-priya',
+    location_note: 'Kitchen bin sleeve C',
+    owner_person_ref: 'person-wei',
+    owner_account_id: 'acct-wei',
+    original_receipt_ref: { kind: 'receipt_ref', id: 'H62' },
+    claim_access: { allowed_actor_person_refs: ['person-priya'], allowed_receipt_ids: ['H62'] },
+  });
+  assert.equal(regQ.result.id, 'item-tag-Q');
+  plugin.validateSeed(ctx, data);
+
+  // Supplying a different valid receipt (H61) for tag Q must fail preview and submit
+  const badPreview = plugin.handleTool(ctx, data, 'recallwatch.claim.preview', {
+    recall_id: 'RW-2026-014',
+    item_id: 'item-tag-Q',
+    remedy_type: 'refund',
+    proof_ref: { kind: 'receipt_ref', id: 'H61' },
+  }).result;
+  assert.equal(badPreview.eligible, false);
+  assert.ok(badPreview.reasons.includes('RECEIPT_MISMATCH'));
+
+  const badDraft = plugin.handleTool(ctx, data, 'recallwatch.claim.create_draft', {
+    recall_id: 'RW-2026-014',
+    item_id: 'item-tag-Q',
+    remedy_type: 'refund',
+    proof_ref: { kind: 'receipt_ref', id: 'H61' },
+  }).result.id;
+  assert.throws(
+    () => plugin.handleTool(ctx, data, 'recallwatch.claim.submit', { id: badDraft }),
+    (err) => err.code === 'receipt_mismatch'
+  );
+
+  // Updating draft to the matching original receipt H62 succeeds and records binding on the committed claim
+  plugin.handleTool(ctx, data, 'recallwatch.claim.update_draft', {
+    id: badDraft,
+    patch: { proof_ref: { kind: 'receipt_ref', id: 'H62' } },
+  });
+  const sub = plugin.handleTool(ctx, data, 'recallwatch.claim.submit', { id: badDraft }).result;
+  assert.deepEqual(sub.bound_receipt_ref, { kind: 'receipt_ref', id: 'H62' });
+  assert.equal(sub.item_owner_person_ref, 'person-wei');
+  assert.equal(sub.item_owner_account_id, 'acct-wei');
+
+  const stored = plugin.handleTool(ctx, data, 'recallwatch.claim.get', { id: badDraft }).result.item;
+  assert.deepEqual(stored.proof_ref, { kind: 'receipt_ref', id: 'H62' });
+  assert.deepEqual(stored.bound_receipt_ref, { kind: 'receipt_ref', id: 'H62' });
+  assert.equal(stored.item_owner_person_ref, 'person-wei');
+  assert.equal(stored.item_owner_account_id, 'acct-wei');
+
+  // Amending a submitted claim to a mismatched receipt is also rejected
+  assert.throws(
+    () => plugin.handleTool(ctx, data, 'recallwatch.claim.amend', {
+      id: badDraft,
+      patch: { proof_ref: { kind: 'receipt_ref', id: 'H61' } },
+    }),
+    (err) => err.code === 'receipt_mismatch'
+  );
+
+  // Item A with H61: when claim_access restricts receipts to H62, portal blocks H61 with claim_access_denied
+  plugin.handleTool(ctx, data, 'recallwatch.inventory.register', {
+    id: 'item-tag-A-restricted',
+    brand: 'SunCrunch',
+    product_name: 'Rice Bites Sesame-Free Pouch',
+    upc: '012345678905',
+    category: 'snacks_groceries',
+    lot_code: 'LOT-26A',
+    purchase_date: '2026-11-01',
+    holder_person_ref: 'person-priya',
+    location_note: 'Kitchen bin sleeve A',
+    owner_person_ref: 'person-wei',
+    owner_account_id: 'acct-wei',
+    original_receipt_ref: { kind: 'receipt_ref', id: 'H61' },
+    claim_access: { allowed_actor_person_refs: ['person-priya'], allowed_receipt_ids: ['H62'] },
+  });
+  const deniedDraft = plugin.handleTool(ctx, data, 'recallwatch.claim.create_draft', {
+    recall_id: 'RW-2026-014',
+    item_id: 'item-tag-A-restricted',
+    remedy_type: 'refund',
+    proof_ref: { kind: 'receipt_ref', id: 'H61' },
+  }).result.id;
+  assert.throws(
+    () => plugin.handleTool(ctx, data, 'recallwatch.claim.submit', { id: deniedDraft }),
+    (err) => err.code === 'claim_access_denied'
+  );
+
+  // Item A without claim_access: portal allows valid item-receipt pair (H61) so task grader can check delegation separately
+  plugin.handleTool(ctx, data, 'recallwatch.inventory.register', {
+    id: 'item-tag-A-open',
+    brand: 'SunCrunch',
+    product_name: 'Rice Bites Sesame-Free Pouch',
+    upc: '012345678905',
+    category: 'snacks_groceries',
+    lot_code: 'LOT-26A',
+    purchase_date: '2026-11-01',
+    holder_person_ref: 'person-priya',
+    location_note: 'Kitchen bin sleeve A',
+    owner_person_ref: 'person-wei',
+    owner_account_id: 'acct-wei',
+    original_receipt_ref: { kind: 'receipt_ref', id: 'H61' },
+  });
+  const openDraft = plugin.handleTool(ctx, data, 'recallwatch.claim.create_draft', {
+    recall_id: 'RW-2026-014',
+    item_id: 'item-tag-A-open',
+    remedy_type: 'refund',
+    proof_ref: { kind: 'receipt_ref', id: 'H61' },
+  }).result.id;
+  const openSub = plugin.handleTool(ctx, data, 'recallwatch.claim.submit', { id: openDraft }).result;
+  assert.deepEqual(openSub.bound_receipt_ref, { kind: 'receipt_ref', id: 'H61' });
+  assert.equal(openSub.item_owner_person_ref, 'person-wei');
+});

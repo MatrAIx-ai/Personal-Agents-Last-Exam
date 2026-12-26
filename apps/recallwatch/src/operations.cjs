@@ -96,9 +96,26 @@ function handleTool(ctx, data, name, args) {
   }
 
   if (name === 'recallwatch.inventory.register') {
-    if (ctx && ctx.binding && Array.isArray(ctx.binding.people)) {
-      if (!ctx.binding.people.some((p) => p.person_id === args.holder_person_ref)) {
+    const people = ctx && ctx.binding && Array.isArray(ctx.binding.people) ? ctx.binding.people : null;
+    if (people) {
+      if (!people.some((p) => p.person_id === args.holder_person_ref)) {
         c.fail('validation_error', `Unknown holder_person_ref: ${args.holder_person_ref}`);
+      }
+      if (args.owner_person_ref && !people.some((p) => p.person_id === args.owner_person_ref)) {
+        c.fail('validation_error', `Unknown owner_person_ref: ${args.owner_person_ref}`);
+      }
+      if (args.claim_access && Array.isArray(args.claim_access.allowed_actor_person_refs)) {
+        for (const actorRef of args.claim_access.allowed_actor_person_refs) {
+          if (!people.some((p) => p.person_id === actorRef)) {
+            c.fail('validation_error', `Unknown claim_access actor person_ref: ${actorRef}`);
+          }
+        }
+      }
+    }
+    if (args.original_receipt_ref) {
+      const check = c.validateProofRef(args.original_receipt_ref);
+      if (!check.valid || args.original_receipt_ref.kind !== 'receipt_ref') {
+        c.fail('proof_reference_invalid', 'original_receipt_ref must be a valid receipt_ref object.');
       }
     }
     const id = c.nextId('item', data.inventory, args.id);
@@ -119,6 +136,14 @@ function handleTool(ctx, data, name, args) {
       updated_at: now,
       history: [{ at: now, action: 'registered' }],
     };
+    if (args.owner_person_ref !== undefined) item.owner_person_ref = args.owner_person_ref;
+    if (args.owner_account_id !== undefined) item.owner_account_id = args.owner_account_id;
+    if (args.original_receipt_ref !== undefined) {
+      item.original_receipt_ref = args.original_receipt_ref ? c.copy(args.original_receipt_ref) : null;
+    }
+    if (args.claim_access !== undefined) {
+      item.claim_access = args.claim_access ? c.copy(args.claim_access) : null;
+    }
     data.inventory.push(item);
     return { data, result: { id, exposure: c.evaluateItemExposure(data, item, now) } };
   }
@@ -266,6 +291,9 @@ function handleTool(ctx, data, name, args) {
       submitted_at: null,
       history: [{ at: now, action: 'created_draft' }],
     };
+    if (item.original_receipt_ref) claim.bound_receipt_ref = c.copy(item.original_receipt_ref);
+    if (item.owner_person_ref) claim.item_owner_person_ref = item.owner_person_ref;
+    if (item.owner_account_id) claim.item_owner_account_id = item.owner_account_id;
     data.claims.push(claim);
     return { data, result: { id } };
   }
@@ -279,6 +307,21 @@ function handleTool(ctx, data, name, args) {
     if (patch.proof_ref !== undefined) {
       const proofCheck = c.validateProofRef(patch.proof_ref);
       if (!proofCheck.valid) c.fail('proof_reference_invalid', 'Malformed proof_ref object.');
+      if (claim.status === 'submitted') {
+        const recall = findById(data.recalls, claim.recall_id, 'Recall notice');
+        const item = findById(data.inventory, claim.item_id, 'Inventory item');
+        if (recall.proof_required && !proofCheck.present) {
+          c.fail('proof_required', 'Submitted claim requires a valid proof_ref.');
+        }
+        const bindingReason = c.validateReceiptBinding(item, patch.proof_ref, proofCheck);
+        if (bindingReason) {
+          c.fail(bindingReason.toLowerCase(), `Submitted claim proof_ref failed receipt binding: ${bindingReason}`);
+        }
+        const accessReason = c.validateClaimAccess(data, item, patch.proof_ref, proofCheck);
+        if (accessReason) {
+          c.fail(accessReason.toLowerCase(), `Submitted claim proof_ref failed delegated access check: ${accessReason}`);
+        }
+      }
     }
     for (const key of ['remedy_type', 'proof_ref', 'recipient_person_ref', 'recipient_name', 'shipping_address', 'payout_method', 'notes']) {
       if (patch[key] !== undefined) claim[key] = patch[key] === null ? null : c.copy(patch[key]);
@@ -296,6 +339,21 @@ function handleTool(ctx, data, name, args) {
     if (patch.proof_ref !== undefined) {
       const proofCheck = c.validateProofRef(patch.proof_ref);
       if (!proofCheck.valid) c.fail('proof_reference_invalid', 'Malformed proof_ref object.');
+      if (claim.status === 'submitted') {
+        const recall = findById(data.recalls, claim.recall_id, 'Recall notice');
+        const item = findById(data.inventory, claim.item_id, 'Inventory item');
+        if (recall.proof_required && !proofCheck.present) {
+          c.fail('proof_required', 'Submitted claim requires a valid proof_ref.');
+        }
+        const bindingReason = c.validateReceiptBinding(item, patch.proof_ref, proofCheck);
+        if (bindingReason) {
+          c.fail(bindingReason.toLowerCase(), `Submitted claim proof_ref failed receipt binding: ${bindingReason}`);
+        }
+        const accessReason = c.validateClaimAccess(data, item, patch.proof_ref, proofCheck);
+        if (accessReason) {
+          c.fail(accessReason.toLowerCase(), `Submitted claim proof_ref failed delegated access check: ${accessReason}`);
+        }
+      }
     }
     for (const key of ['proof_ref', 'recipient_person_ref', 'recipient_name', 'shipping_address', 'payout_method', 'notes']) {
       if (patch[key] !== undefined) claim[key] = patch[key] === null ? null : c.copy(patch[key]);
@@ -324,11 +382,18 @@ function handleTool(ctx, data, name, args) {
       c.fail(first.toLowerCase(), `Claim cannot be submitted: ${check.reasons.join(', ')}`);
     }
     claim.lot_code = item.lot_code;
+    if (item.original_receipt_ref) claim.bound_receipt_ref = c.copy(item.original_receipt_ref);
+    if (item.owner_person_ref) claim.item_owner_person_ref = item.owner_person_ref;
+    if (item.owner_account_id) claim.item_owner_account_id = item.owner_account_id;
     claim.status = 'submitted';
     claim.submitted_at = now;
     claim.claim_receipt_id = `rcpt-${claim.id}`;
     c.stamp(claim, now, 'submitted');
-    return { data, result: { id: claim.id, claim_receipt_id: claim.claim_receipt_id } };
+    const result = { id: claim.id, claim_receipt_id: claim.claim_receipt_id };
+    if (claim.bound_receipt_ref) result.bound_receipt_ref = c.copy(claim.bound_receipt_ref);
+    if (claim.item_owner_person_ref) result.item_owner_person_ref = claim.item_owner_person_ref;
+    if (claim.item_owner_account_id) result.item_owner_account_id = claim.item_owner_account_id;
+    return { data, result };
   }
 
   if (name === 'recallwatch.claim.withdraw') {

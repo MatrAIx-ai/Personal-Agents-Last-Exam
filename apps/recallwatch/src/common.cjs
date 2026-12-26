@@ -134,6 +134,36 @@ function findActiveClaim(data, recallId, itemId, excludeClaimId = null) {
   ) || null;
 }
 
+function validateReceiptBinding(item, proofRef, proofCheck = validateProofRef(proofRef)) {
+  const expected = item && item.original_receipt_ref;
+  if (!expected) return null;
+  if (!proofCheck.valid) return 'PROOF_REFERENCE_INVALID';
+  if (!proofCheck.present) return 'PROOF_REQUIRED';
+  if (proofRef.kind !== 'receipt_ref' || proofRef.id !== expected.id) {
+    return 'RECEIPT_MISMATCH';
+  }
+  if (expected.version !== undefined && expected.version !== null && proofRef.version !== expected.version) {
+    return 'RECEIPT_MISMATCH';
+  }
+  return null;
+}
+
+function validateClaimAccess(data, item, proofRef, proofCheck = validateProofRef(proofRef)) {
+  const access = item && item.claim_access;
+  if (!access) return null;
+  const actor = data && data.owner_person_id;
+  const isOwner = item.owner_person_ref ? actor === item.owner_person_ref : false;
+  if (Array.isArray(access.allowed_actor_person_refs) && !isOwner && !access.allowed_actor_person_refs.includes(actor)) {
+    return 'CLAIM_ACCESS_DENIED';
+  }
+  if (Array.isArray(access.allowed_receipt_ids) && proofCheck.valid && proofCheck.present) {
+    if (proofRef.kind !== 'receipt_ref' || !access.allowed_receipt_ids.includes(proofRef.id)) {
+      return 'CLAIM_ACCESS_DENIED';
+    }
+  }
+  return null;
+}
+
 function evaluateClaimEligibility(data, { recall, item, remedy_type, proof_ref, virtualNow, excludeClaimId = null }) {
   const reasons = [];
   if (item.status === 'archived') reasons.push('ITEM_ARCHIVED');
@@ -151,6 +181,14 @@ function evaluateClaimEligibility(data, { recall, item, remedy_type, proof_ref, 
     reasons.push('PROOF_REFERENCE_INVALID');
   } else if (recall.proof_required && !proofCheck.present) {
     reasons.push('PROOF_REQUIRED');
+  }
+  const bindingReason = validateReceiptBinding(item, proof_ref, proofCheck);
+  if (bindingReason && !reasons.includes(bindingReason)) {
+    reasons.push(bindingReason);
+  }
+  const accessReason = validateClaimAccess(data, item, proof_ref, proofCheck);
+  if (accessReason && !reasons.includes(accessReason)) {
+    reasons.push(accessReason);
   }
   const existing = findActiveClaim(data, recall.id, item.id, excludeClaimId);
   if (existing) {
@@ -203,6 +241,22 @@ function assertAccountBinding(ctx, data) {
     if (!personIds.has(item.holder_person_ref)) {
       fail('invalid_seed', `Unknown holder_person_ref: ${item.holder_person_ref}`);
     }
+    if (item.owner_person_ref && !personIds.has(item.owner_person_ref)) {
+      fail('invalid_seed', `Unknown owner_person_ref: ${item.owner_person_ref}`);
+    }
+    if (item.original_receipt_ref) {
+      const check = validateProofRef(item.original_receipt_ref);
+      if (!check.valid || item.original_receipt_ref.kind !== 'receipt_ref') {
+        fail('invalid_seed', `Invalid original_receipt_ref on inventory item ${item.id}`);
+      }
+    }
+    if (item.claim_access && Array.isArray(item.claim_access.allowed_actor_person_refs)) {
+      for (const actorRef of item.claim_access.allowed_actor_person_refs) {
+        if (!personIds.has(actorRef)) {
+          fail('invalid_seed', `Unknown claim_access actor person_ref: ${actorRef}`);
+        }
+      }
+    }
   }
 }
 
@@ -221,6 +275,8 @@ module.exports = {
   evaluateItemExposure,
   effectiveWatchlistStatus,
   validateProofRef,
+  validateReceiptBinding,
+  validateClaimAccess,
   findActiveClaim,
   evaluateClaimEligibility,
   stamp,
