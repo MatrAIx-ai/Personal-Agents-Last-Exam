@@ -30,7 +30,7 @@ Environment and Task are the two contribution tracks. Tasks use reusable environ
 | :--- | :--- | :--- |
 | **Environment** | Reusable apps and websites with working workflows, data and tools. | [App implementations](apps/) · [Reference App examples](examples/apps/) · [App guide](docs/app-contribution.md) |
 | **Task** | An evaluation scenario for a specific persona and goal, including history, events, permitted actions and a rubric. | [Task proposal](proposals/templates/task-proposal.md) |
-| **LifePack** | The Task delivery format. One package can contain multiple tasks, their starting state and context, reference solutions, graders and run evidence. | [Task packages](lifepacks/README.md) · [Format specification](docs/lifepack-task-format.md) · [Worked example](examples/lifepacks/offer-start-date/README.md) |
+| **LifePack** | The Task delivery format. One package can contain multiple tasks, their starting state and context, reference solutions, graders and run evidence. | [Task packages](lifepacks/README.md) · [Format specification](docs/lifepack-task-format.md) · [Proactivity tasks](docs/lifepack-proactivity.md) · [Worked example](examples/lifepacks/offer-start-date/README.md) |
 | **Execution support** | The shared runtime runs App operations and manages state and permissions. The experimental adapter turns a task's timeline into Harbor steps. | [App runtime](runtime/README.md) · [Experimental Harbor adapter](scripts/lifepack/README.md) |
 
 The public App runtime and experimental LifePack adapter are available now; broader scheduling and user-harness capabilities remain under development.

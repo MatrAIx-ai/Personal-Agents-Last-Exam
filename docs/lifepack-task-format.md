@@ -141,6 +141,7 @@ Reuse the project's shared [App/Core/Messaging contracts](app-integrations.md). 
 
 Include only capabilities used by the task and supported by its declared adapter:
 
+- **Proactivity:** sessions the user does not open, timers the agent sets, wake-ups on App activity and reminders are options of `context/timeline.yaml`, with no change to this format. See [Proactivity in a LifePack task](lifepack-proactivity.md).
 - **Interfaces:** `environment/interface/` may hold task-specific agent instructions, generated tool views or skills. Use Harbor's native MCP/skills configuration where supported. Declare connection roles and endpoints; keep management interfaces inaccessible to the agent.
 - **Web and CUA:** `environment/web/` may hold frozen pages, search results and replay metadata. An interactive website instead needs a tested browser/API adapter sharing authoritative App state. Frozen pages alone do not implement dynamic transactions.
 - **Multiple services:** Harbor's supported Compose setup can separate Apps, the user harness and verification. Sidecars are an implementation choice, not an additional required LifePack layer.
