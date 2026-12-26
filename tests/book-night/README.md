@@ -124,3 +124,7 @@ node scripts/gui-assets.cjs --check
 One combined logging command ended with a malformed `tail` invocation after the Waylark and Curbline tests. Both test processes returned zero and their success output was verified separately. The build-time digest and record-count errors found during development are described in the [failure analysis](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/failure-analysis.md).
 
 Model, browser GUI and paid-service runs were outside this local MCP verification. Harbor, Docker, and the container isolation probe were not run. This host lacked Harbor and access to the Docker socket.
+
+## Formatted confirmations
+
+The second review added the eight reported examples and 54 other development messages to the original 80. Each case goes through the complete rubric on an archived snapshot. The protocol reserves 16 additional valid A messages and 12 near misses for a separate evaluation written only after the verifier commit. Record the first result and do not tune this revision against those cases. Both splits are synthetic and have the same author. This tests wording generalization within the fixture, with no claim of independent authorship or model performance.
