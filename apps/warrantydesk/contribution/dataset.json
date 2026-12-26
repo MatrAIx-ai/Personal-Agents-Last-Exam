@@ -1,0 +1,69 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "warrantydesk-reference",
+  "version": "4.0.0",
+  "description": "The original bound-account smoke fixture and the separately versioned 2025–2026 continuous evaluation dataset.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original identities, serials, context, slots and synthetic provider/hold rules.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Authored smoke fixtures",
+        "tool": "JSON",
+        "tool_version": "RFC 8259",
+        "seed": null,
+        "parameters": {
+          "accounts": 3
+        }
+      }
+    },
+    {
+      "source_id": "continuous-history",
+      "kind": "synthetic",
+      "description": "Three authored account histories, including independently timed service cases, source letters and coverage billing. The external dataset has its own evidence manifest and loader.",
+      "uri": "datasets/warrantydesk/2025-2026/data.json",
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Authored case and billing plans replayed through native operations and provider events",
+        "tool": "Node.js",
+        "tool_version": "18+",
+        "seed": null,
+        "parameters": {
+          "dataset_version": "4.0.0",
+          "repository_relative_path": "datasets/warrantydesk/2025-2026/data.json",
+          "accounts": 3,
+          "business_objects": 310,
+          "source_documents": 196,
+          "distinct_dates": 193
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Original UTF-8 text/JSON. Distinct performed-check attempts, physical receipts and financial postings may repeat content, but IDs, selectors, serial links, chronology and source provenance are mandatory."
+  ],
+  "expected_counts": {
+    "records": 12,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "The 12 expected records describe the smoke fixture; the continuous-history source registers the separately loaded corpus and its counts. External dataset placement is pending maintainer confirmation."
+  }
+}
