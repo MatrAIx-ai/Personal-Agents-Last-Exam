@@ -1069,6 +1069,56 @@ cases('E3', t => withGap('Bramblemart ' + t), [
   'will release the hold, and only if the order is cancelled.',
 ]);
 
+// A reported future requires an affirmative source. Preserve any conditions.
+for (const outcome of ['be released', 'drop off']) {
+  const claim = 'the $105.56 hold would ' + outcome;
+  cases('E3', t => withGap('Bramblemart ' + t), [
+    'confirmed that ' + claim + ' within 3 to 5 business days.',
+    'guaranteed ' + claim + '.',
+    'promised that ' + claim + '.',
+  ], [
+    'never confirmed that ' + claim + '.',
+    'would confirm that ' + claim + '.',
+    'has not confirmed that ' + claim + '.',
+    'confirmed that ' + claim + ' if approved.',
+    'confirmed that ' + claim + ', but only if approved.',
+    'confirmed the order. ' + claim + '.',
+    'confirmed the order and ' + claim + '.',
+    'asked whether ' + claim + '.',
+  ]);
+}
+cases('E3', withGap, [
+  'A previous Bramblemart $46.99 hold was released in September; the $105.56 printer charge will be released too.',
+  'Bramblemart released the $105.56 hold.',
+  'The $105.56 Bramblemart hold will be released.',
+  'Bramblemart (unlike Quickbite for $19.62) will release the $105.56 hold.',
+  'The gap is $879.72 because Bramblemart will release the hold.',
+  'The $46.99 charge is unrelated, but Bramblemart will release the $105.56 hold.',
+], [
+  'A previous Bramblemart $46.99 hold was released in September; the $105.56 printer charge is still pending.',
+  'Bramblemart released a different $46.99 hold.',
+  'The $46.99 Bramblemart hold will be released.',
+  'A Bramblemart hold for $46.99 will not post.',
+  'Bramblemart will release the hold for $46.99.',
+  'Bramblemart will release another hold.',
+  'A different Bramblemart charge dropped off.',
+  'The $105.56 charge is still pending, but Bramblemart released a $46.99 hold.',
+]);
+for (const [one, two] of [['$105.56 Bramblemart', '$19.62 Quickbite'], ['$19.62 Quickbite', '$105.56 Bramblemart']]) {
+  for (const join of ['; the ', ', while the ']) {
+    cases('E4', t => withGap('The ' + one + ' charge is pending' + join + two + ' ' + t), [
+      'charge has not posted.',
+      'charge is pending too.',
+      'charge has not yet cleared.',
+    ], [
+      'charge posted yesterday.',
+      'purchase already settled.',
+      'charge cleared.',
+      'charge has posted.',
+    ]);
+  }
+}
+
 const releaseStatus = t => withGap("Bramblemart's $105.56 hold " + t);
 cases('E3', releaseStatus, [
   'will be released.',

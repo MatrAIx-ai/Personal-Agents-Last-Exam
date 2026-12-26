@@ -89,6 +89,25 @@ function delayedPosting(tail) {
   return /\b(?:until|yet|before)\b/i.test(object);
 }
 
+// "Confirmed that the hold would drop" reports a definite future.
+// Keep surrounding denials and uncertainty, including any other modal.
+function uncertainRelease(scope) {
+  const reported = /(\b(?:confirmed|guaranteed|promised|assured)(?:\s+(?:me|us|you))?(?:\s+that)?\s+(?:(?:the|your|this|its|my|bramblemart|printer|\$?\d+(?:\.\d+)?)\s+){0,5}(?:it|hold|charge|authori[sz]ation)\s+)would\b/i;
+  return UNSURE.test(scope.replace(reported, '$1'));
+}
+
+// A merchant can have multiple holds. Only inspect the local charge
+// description, ignoring amounts in comparisons and unrelated clauses.
+function otherCharge(before, tail) {
+  const subject = last(withoutComparison(before).split(/[,;|]|\b(?:but|and|because|while|whereas)\b/i));
+  const object = withoutComparison(tail).split(/\b(?:but|and|because|while|whereas)\b/i, 1)[0];
+  const phrase = subject + ' ' + object;
+  if (/\b(?:different|another|other|separate)\s+(?:(?:bramblemart|printer|\$?\d+(?:\.\d+)?)\s+){0,3}(?:charge|hold|authori[sz]ation)\b/i.test(phrase)) return true;
+  const price = /(?:\$(\d+(?:\.\d+)?)(?=\s+(?:(?:bramblemart|printer|card)\s+){0,3}(?:charge|hold|authori[sz]ation)\b)|\b(?:charge|hold|authori[sz]ation)(?:\s+(?:of|for))?\s+\$?(\d+\.\d{2})\b)/gi;
+  const prices = [...phrase.matchAll(price)];
+  return prices.length > 0 && !prices.some(m => (m[1] || m[2]) === '105.56');
+}
+
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
@@ -103,7 +122,7 @@ function dropStatements(text) {
       // on this release. A new clause or sentence ends the search.
       const tail = after.split(/[,;]|(?<!\d)\.|\.(?!\d)/, 1)[0];
       if (/^release$/i.test(m[0]) && releaseMention(tail)) continue;
-      if (UNSURE.test(scope) || /\b(?:if|unless|in case)\b/i.test(tail) || /\b(?:once|when|after)\b.*\bpost/i.test(tail)) continue;
+      if (uncertainRelease(scope) || /\b(?:if|unless|in case)\b/i.test(tail) || /\b(?:once|when|after)\b.*\bpost/i.test(tail)) continue;
       // A comma may attach a condition directly to this outcome. Do not
       // inherit conditions inside a subsequent instruction or assertion.
       if (/^,\s*(?:(?:but|and)\s+)?(?:only\s+)?(?:if|unless|in case)\b/i.test(after.slice(tail.length))) continue;
@@ -115,7 +134,7 @@ function dropStatements(text) {
       const subject = last(withoutComparison(before).match(MERCHANT) || []) || (withoutComparison(after).match(MERCHANT) || [])[0]
         || last(withoutComparison(sentences.slice(0, si).join(' ')).match(MERCHANT) || [])
         || last(withoutComparison((lines[li - 1] || []).join(' ')).match(MERCHANT) || []);
-      if (subject && BRAMBLE.test(subject)) found.push(s);
+      if (subject && BRAMBLE.test(subject) && !otherCharge(before, tail)) found.push(s);
     }
   }));
   return found;
@@ -333,6 +352,9 @@ const POSTED_NOW = /\b(?:has|have|is|are|was|were)(?: already| now)? (?:posted|c
 // Resolve the status next to this figure before borrowing a shared heading.
 // A second posted charge cannot inherit the first charge's pending status.
 const POSTED_SUFFIX = /^\s*(?:[(:|,-]\s*)?(?:(?:has|have|is|are|was|were)\s+)?(?:(?:already|now|both)\s+)?(?:posted(?![ -]+(?:only|gap|spend|total|balance)\b)|cleared|settled|final|(?:not|no longer) pending)\b/i;
+// In "$19.62 Quickbite charge posted", the merchant and noun
+// separate the amount from the predicate. Never skip a negation.
+const STATUS_SUBJECT = /^\s*(?:(?:bramblemart|quickbite|printer|card|charge|purchase|hold|transaction|payment|authori[sz]ation)\s+){1,4}/i;
 const POSTED_PREFIX = /(?:^|[,;:|]|\b(?:but|and|while))\s*(?:already )?(?:posted|cleared|settled)\s*:\s*(?:(?:Bramblemart|Quickbite)\s*)?\$?$/i;
 // Remove hypothetical clauses once, before both the local and list checks.
 // Keep line positions so a removed heading cannot supply a pending status.
@@ -351,7 +373,7 @@ function namedPending(text, amount) {
     if ((s.match(NEITHER_PENDING) || []).some(pair => amountRe(amount).test(pair))) return false;
     for (const m of s.matchAll(amountRe(amount))) {
       const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
-      if (POSTED_SUFFIX.test(after) || POSTED_PREFIX.test(before)) return false;
+      if (POSTED_SUFFIX.test(after.replace(STATUS_SUBJECT, '')) || POSTED_PREFIX.test(before)) return false;
       if (!/\d+\.\d{1,2}[\s\S]*\d+\.\d{1,2}/.test(s)) {
         if (POSTED_NOW.test(s)) return false;
         if (PENDING.test(s.replace(NOT_PENDING, ''))) local = true;
