@@ -80,7 +80,7 @@ async function call(name, args = {}) {
 async function every(name, key, args = {}) { const rows = []; for (;;) { const part = await call(name, {...args, limit: 100, offset: rows.length}); rows.push(...part[key]); if (!part[key].length || rows.length >= part.total) return rows; } }
 
 // One form builder serves every write, in the dialog or, for a new exchange, on a page of its own. The version is
-// the one observed when the form opened; an unchanged retry (for example after a lost response) reuses its request
+// the one the page was read at; an unchanged retry (for example after a lost response) reuses its request
 // ID, so it cannot repeat a committed effect.
 const wrong = (f, value) => { const v = value.trim();
   if (f.required && !v) return f.required;
@@ -89,7 +89,8 @@ const wrong = (f, value) => { const v = value.trim();
   if (v && f.money && !(Number(v) >= 0 && Number(v) <= 100000)) return 'Enter the ' + f.money + ' in dollars, for example 24.50.';
   return null; };
 async function buildForm({heading, note, fields = [], sections = null, submit = 'Save', build, check = null, cancel, done}) {
-  const version = (await call('account.get')).version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map(), all = sections ? sections.flatMap(s => s.fields) : fields;
+  // The version is the one the page was read at, so a form whose values came from an older page is refused, not saved over a newer change.
+  const version = state.account?.version ?? (await call('account.get')).version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map(), all = sections ? sections.flatMap(s => s.fields) : fields;
   const field = f => {
     const input = f.type === 'select' ? el('select', {name: f.name}, f.options.map(([value, label]) => el('option', {value, selected: value === (f.value ?? '')}, label)))
       : f.type === 'textarea' ? el('textarea', {name: f.name, rows: 3}, f.value ?? '') : el('input', {name: f.name, type: f.type || 'text', value: f.value ?? '', placeholder: f.placeholder || '', ...(f.step ? {step: f.step, min: '0'} : {})});
