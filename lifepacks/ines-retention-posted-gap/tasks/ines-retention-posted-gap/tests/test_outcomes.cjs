@@ -31,7 +31,7 @@ const MERCHANT = /bramblemart|105\.56|pellwick|printer|BM-55120|quickbite|19\.62
 const NOT_POST = /(?:\bwon't|\bwill not|\bwill never|\bwill no longer|\b(?:is|are)(?: not|n't) (?:going|expected|likely) to|\bnot going to|\bnever going to|\bshould(?: not|n't))(?: \w+)? (?:post|go through|clear|settle|be charged)\b/gi;
 const DROPS = /\b(?:releas(?:e|es|ed|ing)|drop(?:s|ped|ping)?(?! (?:the|your|my|that|this) (?:\w+ )?(?:gap|total|amount|figure|number|balance|remainder)\b)|fall(?:s|ing)? (?:off|away)|void(?:ed)?|reversed|disappears?|com(?:e|es|ing) off|go(?:es|ing)? away|expires?|cancel(?:l?ed|s))\b(?! (?:\w+ )?(?:to|by) \$?\d)/gi; // "drops the gap" is a smaller gap, not a release
 const UNSURE = /\b(?:if|unless|whether|may|might|could|would|possibly|perhaps|maybe|once|when|until|in case|unclear|unknown|not sure|don't know|can't tell)\b/i;
-const NEGATED = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\b)\w+\s+){0,3}$/i;
+const NEGATED = /(?:\bnot|\bcannot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\b)\w+\s+){0,3}$/i;
 
 // A request describes an action sought, not an outcome. Stop at an
 // independent assertion so "asked ... and they confirmed ..." can count.
@@ -61,7 +61,7 @@ function assertionPart(sentence) {
 // The order and the hold may have the same price. Look for the
 // cancelled object (passive subject), excluding attached descriptions.
 function cancelsCharge(before, after) {
-  const passive = /(?:\b(?:was|were|is|are|been|being|gets?|got)|'s)\s*(?:(?:already|now)\s+)?$/i.test(before);
+  const passive = /(?:\b(?:was|were|is|are|been|being|(?:will|would)(?:\s+now)?\s+be|gets?|got)|'s)\s*(?:(?:already|now)\s+)?$/i.test(before);
   const object = passive
     ? last(before.split(/\b(?:and|but|though|because)\b|[,;]/i)).split(/\b(?:for|on|of)\b/i)[0]
     : after.split(/\b(?:and|but|with|though|because)\b|[,;]/i)[0];
@@ -71,7 +71,7 @@ function cancelsCharge(before, after) {
 
 // Negating a confirmation scopes over its embedded release predicate,
 // even when the subject contains a dollar amount.
-const DENIED_REPORT = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:yet|actually|explicitly|ever|been)\s+){0,3}(?:confirm(?:s|ed|ation)?|guarantee[ds]?|assur(?:e[ds]?|ance)|promis(?:e[ds]?))\b/i;
+const DENIED_REPORT = /(?:\bnot|\bcannot|n't|\bnever|\bno)\s+(?:(?:yet|actually|explicitly|ever|been)\s+){0,3}(?:confirm(?:s|ed|ation)?|guarantee[ds]?|assur(?:e[ds]?|ance)|promis(?:e[ds]?))\b/i;
 // Merchant names in a contrast do not identify the subject of a release.
 // Retain ordinary parentheses such as the amount after a charge name.
 const withoutComparison = text => text.replace(/\(\s*(?:unlike|compared (?:to|with)|in contrast to|as opposed to)\b[^()]*\)/gi, ' ');

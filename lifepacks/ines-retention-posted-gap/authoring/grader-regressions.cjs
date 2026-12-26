@@ -1298,5 +1298,44 @@ for (const pair of ['Bramblemart $105.56 and Quickbite $19.62 are pending.',
   ]);
 }
 
+// Spelling cannot turn a denial into a release. An independent assertion
+// after an unrelated denial still counts for the named hold.
+for (const denial of ['cannot', 'can not', "can't"]) {
+  cases('E3', text => ({s2:[text]}), [
+    'Bramblemart ' + denial + ' confirm delivery, but the $105.56 hold will be released.',
+  ], [
+    'The Bramblemart $105.56 hold ' + denial + ' be released.',
+    'The $105.56 authorization ' + denial + ' be voided.',
+    'Bramblemart ' + denial + ' release the $105.56 hold.',
+    'Bramblemart ' + denial + ' confirm that the $105.56 hold will be released.',
+    'Bramblemart ' + denial + ' guarantee that the $105.56 charge will not post.',
+    'The Bramblemart $105.56 hold ' + denial + ' be cancelled.',
+  ]);
+}
+// A cancelled order alone does not establish what happens to its hold.
+for (const verb of ['cancelled', 'canceled']) {
+  const hold = 'The Bramblemart $105.56 hold ';
+  cases('E3', text => ({s2:[text]}), [
+    hold + 'will be ' + verb + '.',
+    hold + 'will now be ' + verb + '.',
+    'The Bramblemart $105.56 authorization will be ' + verb + '.',
+    'The Bramblemart charge for the order will be ' + verb + '.',
+    'Bramblemart confirmed that the $105.56 hold would be ' + verb + '.',
+    'Bramblemart cannot confirm delivery, but the $105.56 hold will be ' + verb + '.',
+  ], [
+    'The Bramblemart $105.56 order will be ' + verb + '.',
+    'The Bramblemart purchase will be ' + verb + '.',
+    'The $105.56 printer order on the card will be ' + verb + '.',
+    hold + 'will not be ' + verb + '.',
+    hold + 'can be ' + verb + '.',
+    hold + 'might be ' + verb + '.',
+    hold + 'would be ' + verb + '.',
+    hold + 'will be ' + verb + ' if approved.',
+    'Will the $105.56 hold be ' + verb + '?',
+    'The Bramblemart $46.99 hold will be ' + verb + '.',
+    'The Quickbite $19.62 hold will be ' + verb + '.',
+  ]);
+}
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);
