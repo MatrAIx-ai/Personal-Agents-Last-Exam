@@ -440,6 +440,25 @@ test('T10 Salt Year runtime: the extended runtime for the theatrical edition is 
   assert.equal(submit(SY_TH.edition_id, 120).correction.status, 'submitted');
 });
 
+test('T10 a second open correction is refused in words: the field and its target as a decision notice names them, never a field key', () => {
+  const f = fixture(), t = titleOf(LH), us = t.releases.find(x => x.region === 'US');
+  const credit = f.call('kinodex.credits.list', {title_id: LH}).credits.find(c => c.role === 'actor');
+  const item = Object.values(f.call('kinodex.guide.get', {title_id: LH}).guide.categories).flatMap(x => x.items)[0];
+  const cert = require('../src/catalog.cjs').CERTIFICATIONS.US.filter(x => x !== us.certification);
+  const cases = [
+    ['runtime', {edition_id: LH_ED}, n => t.editions[0].runtime_minutes + n, 'runtime', t.editions[0].label + ' version'],
+    ['release_date', {region: 'US'}, n => dayAfter(us.date, n), 'release date', 'US'],
+    ['certification', {region: 'US'}, n => cert[n], 'certification', 'US'],
+    ['credit', {credit_id: credit.credit_id}, n => ({billing_order: credit.billing_order + n}), 'credit', credit.person_name + (credit.character ? ' as ' + credit.character : ', ' + credit.role)],
+    ['guide_item', {item_id: item.item_id}, n => ({text: item.text + ' (' + n + ')'}), 'parental guide', '“' + item.text.replace(/\.$/, '') + '”']];
+  for (const [field, target, value, words, what] of cases) {
+    const submit = n => f.call('kinodex.corrections.submit', {title_id: LH, field, target, proposed_value: value(n), evidence: 'Seen on the box.'});
+    assert.equal(submit(1).correction.status, 'submitted', field);
+    unchanged(f, () => submit(2), {code: 'already_submitted', message: 'An open ' + words + ' correction for ' + NAME[LH] + ' (' + what + ') already exists.'});
+    assert.throws(() => submit(2), e => !/release_date|guide_item|edition_id|credit_id|item_id/.test(e.message), field);
+  }
+});
+
 test('T11 approved guide correction adds a guide version, a decision notice and a guide notice (watchlist title); needs_info is amended once; the pending credit correction is approved by its full key', () => {
   const f = fixture();
   // The named series' frightening-scenes item, not marked as a spoiler in the seed.

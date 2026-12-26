@@ -252,5 +252,5 @@ function applyCorrection(ctx, data, idx, co) {
   return next.version;
 }
 
-module.exports = {nextSeq, newId, record, accountRecords, reportLater, notice, DIARY_EDITABLE, adopt, dropLater, matchOffer, matchSeason, evaluate, noticeText, decisionText, targetLabel, checkThreshold, checkAlreadyTrue,
+module.exports = {nextSeq, newId, record, accountRecords, reportLater, notice, DIARY_EDITABLE, adopt, dropLater, matchOffer, matchSeason, evaluate, noticeText, FIELD_LABEL, targetText, decisionText, targetLabel, checkThreshold, checkAlreadyTrue,
   TARGET_KEY, sameTarget, isOpen, currentValue, checkProposed, sameValue, applyCorrection};

@@ -2761,7 +2761,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // the render the click starts, on Alerts (the header and the "my services" alerts) and on Account (the header and its
     // open form); nothing waits for the background check.
     await step(g, 'On Titles, a separate Agent MCP session moves the account to the UK; open Alerts at once. Then, on Titles again, it moves the account back; open Account at once.',
-      'When each page has been drawn, it already shows the new region: on Alerts the header says UK and every "my services" alert names the UK (al-21, which the move fired on a UK offer, among them); on Account the header and the region field show the region restored.', async () => {
+      'When each page has been drawn, it already shows the new region: on Alerts the header says UK and every "my services" alert still watching names the UK, while one that fired keeps the region it fired in (al-21, which the move fired on a UK offer, names the UK); on Account the header and the region field show the region restored.', async () => {
       const header = () => g.evaluate(() => document.querySelector('.kx-header [data-account] small')?.textContent || '');
       const move = async region => { const acc = (await a.agent.call('kinodex.account.get')).account; return a.write('kinodex.services.update', {patch: {region}, expected_settings_version: acc.settings_version}); };
       const acc0 = (await a.agent.call('kinodex.account.get')).account;
@@ -2770,12 +2770,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       let t0 = Date.now();
       await click(g, '.kx-nav a:text-is("Alerts")');
       const alertsDrawn = Date.now() - t0, alertsHeader = await header();
-      // textContent: alerts in the folded Deleted and Expired groups are read too.
-      const mine = await g.$$eval('article[data-kind=available_on_my_services]', xs => xs.map(x => ({id: x.dataset.alertId, uk: / in UK\./.test(x.textContent), us: / in US\./.test(x.textContent)})));
+      // textContent: alerts in the folded Deleted and Expired groups are read too. A rule still watching names the account's
+      // region, now the UK; one that fired keeps the region of the offer it fired on (round of 2026-12-26).
+      const firedIn = Object.fromEntries((await a.agent.call('kinodex.alerts.list')).alerts.filter(x => x.trigger?.offer).map(x => [x.alert_id, x.trigger.offer.region]));
+      const mine = await g.$$eval('article[data-kind=available_on_my_services]', xs => xs.map(x => ({id: x.dataset.alertId, text: x.querySelector(':scope > p:not(.muted)').textContent})));
+      for (const x of mine) { x.want = firedIn[x.id] || 'UK'; x.ok = x.text.endsWith(' in ' + x.want + '.'); x.uk = / in UK\.$/.test(x.text); }
       const al21 = mine.find(x => x.id === 'al-21'), fired = moved.triggered_alerts.map(x => x.alert_id);
-      check('G3 after a change of region made elsewhere, Alerts opened at once is drawn with it: when its render ends the header says UK and the "my services" alerts name the UK'
-        + ' (header ' + JSON.stringify(alertsHeader.split(' ·')[0]) + ', drawn ' + alertsDrawn + ' ms after the click, al-21 ' + JSON.stringify(al21) + ')',
-        alertsHeader.startsWith('UK ') && mine.length > 0 && mine.every(x => x.uk && !x.us) && (!fired.includes('al-21') || (al21 && al21.uk)));
+      check('G3 after a change of region made elsewhere, Alerts opened at once is drawn with it: when its render ends the header says UK, the "my services" alerts still watching name the UK and those that fired the region they fired in'
+        + ' (header ' + JSON.stringify(alertsHeader.split(' ·')[0]) + ', drawn ' + alertsDrawn + ' ms after the click, al-21 ' + JSON.stringify(al21) + (mine.some(x => !x.ok) ? ', wrong ' + JSON.stringify(mine.filter(x => !x.ok)) : '') + ')',
+        alertsHeader.startsWith('UK ') && mine.some(x => x.want === 'UK') && mine.every(x => x.ok) && (!fired.includes('al-21') || (al21 && al21.uk)));
       await route(g, '#/titles');
       await move(acc0.region);
       t0 = Date.now();
@@ -2786,7 +2789,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         accountHeader.startsWith(acc0.region + ' ') && field === acc0.region);
       await route(g, '#/titles');
       await g.waitForFunction(r => (document.querySelector('.kx-header [data-account] small')?.textContent || '').startsWith(r + ' '), acc0.region, {timeout: 3500});
-      return 'Alerts drawn ' + alertsDrawn + ' ms after the click with header "' + alertsHeader.split(' ·')[0] + '" and ' + mine.length + ' "my services" alerts in UK'
+      return 'Alerts drawn ' + alertsDrawn + ' ms after the click with header "' + alertsHeader.split(' ·')[0] + '" and ' + mine.length + ' "my services" alerts, ' + mine.filter(x => x.uk).length + ' of them in UK'
         + (al21 ? ' (al-21 among them' + (fired.includes('al-21') ? ', fired by the move' : '') + ')' : '')
         + '; Account drawn ' + accountDrawn + ' ms after the click with header and region field "' + field + '"';
     });
@@ -3125,6 +3128,131 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         rows.length === svcs.length && wrong.length === 0 && rows.every(x => x.ok) && !/IMDb|JustWatch|Letterboxd/i.test(intro));
       return rows.map(x => x.name + ': ' + PIC_CREDITS[x.file].subject + ', ' + PIC_CREDITS[x.file].license).join('; ');
     });
+
+    // ---------- G5: the round of 2026-12-26: a credit with no character, one date for a review, the form's own messages,
+    // refusals in words, and a fired alert's region; a run of its own at the dataset clock ----------
+    sequence('g5', 'A credit with no character, one review date, what a form is missing, refusals in words and a fired alert\'s region (round of 2026-12-26)', REF.corrections);
+    const k = await host('browser-kinodex-revision');
+    const pk = await open(k), pk390 = await open(k, PHONE);
+    const nameOf = id => SEED.titles.find(t => t.title_id === id).name, personOf = id => SEED.people.find(p => p.person_id === id).name;
+    const dayAfter = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+    // The reviewer's credit: an actor of The Guilty, whose credit names no character (any such credit if the title changes).
+    const NOCHAR = SEED.credits.find(c => c.role === 'actor' && c.character === null && nameOf(c.title_id) === 'The Guilty') || SEED.credits.find(c => c.role === 'actor' && c.character === null);
+    const GT = NOCHAR.title_id, GT_US = SEED.titles.find(t => t.title_id === GT).releases.find(x => x.region === 'US');
+    const WITHCHAR = SEED.credits.find(c => c.title_id === LH && c.role === 'actor' && c.character);
+    // Requests the page sends for a tool, counted while a step runs: a form's own message sends nothing.
+    const sentTo = (pg, tool) => { const box = {n: 0}; const f = r => { if ((r.postData() || '').includes('"' + tool + '"')) box.n++; }; pg.on('request', f); box.stop = () => pg.off('request', f); return box; };
+    await step(pk, 'On ' + nameOf(GT) + ', "Suggest an edit" → "Cast or crew credit", pick ' + personOf(NOCHAR.person_id) + ' (no character listed), type the character "Joe Baylor" and the evidence. Submit.',
+      'Submitted; on the Corrections page the change reads "Character: — → Character: Joe Baylor", with a dash for the empty value as in the form; never "null".', async () => {
+      await route(pk, '#/title/' + GT + '/edit/credit');
+      await pk.selectOption('select[name=target]', NOCHAR.credit_id);
+      const shows = await text(pk, '[data-current]');
+      await pk.fill('input[name=character]', 'Joe Baylor'); await pk.fill('textarea[name=evidence]', 'The end credits list him as Joe Baylor.');
+      await click(pk, '[data-action=submit-correction]'); await statusIs(pk, 'Correction submitted');
+      const [c] = (await k.agent.call('kinodex.corrections.list', {title_id: GT})).corrections;
+      const from = await text(pk, 'article[data-correction-id="' + c.correction_id + '"] [data-current]'), to = await text(pk, 'article[data-correction-id="' + c.correction_id + '"] [data-proposed]');
+      check('A credit with no character: the Corrections page shows a dash for it, as the form does ("' + from + ' → ' + to + '"), and the message after Submit names the new character',
+        c.current_value.character === null && same(c.proposed_value, {character: 'Joe Baylor'}) && from === 'Character: —' && to === 'Character: Joe Baylor' && /character —/.test(shows)
+        && (await status(pk)).includes('Character: Joe Baylor') && !/\bnull\b/.test(await text(pk, '#page')));
+      await route(pk, '#/title/' + GT);
+      const line = await text(pk, '[data-contribute] [data-correction-id="' + c.correction_id + '"]');
+      check('The title page\'s "Your corrections" line names the proposed character', line.includes('Character: Joe Baylor'));
+      return '"' + from + ' → ' + to + '"; ' + line;
+    });
+    await step(pk, 'Suggest an edit to the same credit again and Submit with nothing changed; then type 0 as its billing order; on ' + nameOf(WITHCHAR.title_id) + ', clear ' + personOf(WITHCHAR.person_id) + '\'s character; on ' + nameOf(GT) + ', a parents guide item with nothing changed.',
+      'Each gets the form\'s own message, saying that nothing was changed or what is missing; nothing is sent.', async () => {
+      const sent = sentTo(pk, 'kinodex.corrections.submit'), said = [];
+      const submit = async () => { await pk.click('[data-action=submit-correction]'); await pk.waitForFunction(() => document.querySelector('[data-edit-form] .inline-error')?.textContent); said.push(await text(pk, '[data-edit-form] .inline-error')); };
+      await route(pk, '#/title/' + GT + '/edit/credit');
+      await pk.selectOption('select[name=target]', NOCHAR.credit_id); await pk.fill('textarea[name=evidence]', 'Second look.');
+      await submit();
+      await pk.fill('input[name=billing_order]', '0'); await submit();
+      await route(pk, '#/title/' + WITHCHAR.title_id + '/edit/credit');
+      await pk.selectOption('select[name=target]', WITHCHAR.credit_id); await pk.fill('input[name=character]', ''); await pk.fill('textarea[name=evidence]', 'No name in the credits.');
+      await submit();
+      await route(pk, '#/title/' + GT + '/edit/guide_item');
+      await pk.fill('textarea[name=evidence]', 'Seen it.'); await submit();
+      sent.stop();
+      check('A credit or guide correction with nothing changed, a billing order of 0 and a cleared character each get the form\'s own message, and nothing is sent (' + said.join(' | ') + ')',
+        sent.n === 0 && said.length === 4 && /^Nothing was changed: change the character, the billing order or the role first\.$/.test(said[0]) && /whole number from 1 to 500/.test(said[1])
+        && /character’s name/.test(said[2]) && /^Nothing was changed: change the text or the spoiler mark first\.$/.test(said[3]) && !said.some(x => /missing or not valid/.test(x)));
+      return said.join(' | ');
+    });
+    await step(pk, 'Open ' + TH.name + ', click "Log a watch", choose ★★★★ and Save without ticking an episode.', 'The form says at least one episode is needed, under Episodes; nothing is logged.', async () => {
+      const sent = sentTo(pk, 'kinodex.diary.log'), n = (await entriesOn(k.agent, HL)).length;
+      await route(pk, '#/log/' + HL);
+      await pk.selectOption('select[name=rating]', '4');
+      await pk.click('[data-action=save-log]'); await pk.waitForFunction(() => document.querySelector('[data-log-form] .inline-error')?.textContent);
+      const said = await text(pk, '[data-log-form] .inline-error'); sent.stop();
+      check('A series logged with no episode gets "Choose at least one episode…", the first episode box has the focus, and nothing is sent ("' + said + '")',
+        said === 'Choose at least one episode you watched, under Episodes.' && sent.n === 0 && (await entriesOn(k.agent, HL)).length === n
+        && await pk.evaluate(() => document.activeElement?.name === 'episode'));
+      return '"' + said + '"';
+    });
+    await step(pk, 'On ' + nameOf(GT) + ', suggest a US release date of ' + dayAfter(GT_US.date, 1) + ' with evidence; then suggest ' + dayAfter(GT_US.date, 2) + '. Then suggest the US certification "PG-15".',
+      'The first is submitted; the second is refused in plain words that name the release date and the region, never a field name; the certification is refused with the ones the US uses.', async () => {
+      await route(pk, '#/title/' + GT + '/edit/release_date');
+      await pk.selectOption('select[name=target]', 'US'); await pk.fill('input[name=proposed]', dayAfter(GT_US.date, 1)); await pk.fill('textarea[name=evidence]', 'The distributor\'s listing.');
+      await click(pk, '[data-action=submit-correction]'); await statusIs(pk, 'Correction submitted');
+      await route(pk, '#/title/' + GT + '/edit/release_date');
+      await pk.selectOption('select[name=target]', 'US'); await pk.fill('input[name=proposed]', dayAfter(GT_US.date, 2)); await pk.fill('textarea[name=evidence]', 'Another listing.');
+      await pk.click('[data-action=submit-correction]'); await refused(pk, 'already_submitted');
+      const again = await text(pk, '[data-edit-form] .inline-error');
+      await route(pk, '#/title/' + GT + '/edit/certification');
+      await pk.selectOption('select[name=target]', 'US'); await pk.fill('input[name=proposed]', 'PG-15'); await pk.fill('textarea[name=evidence]', 'The poster.');
+      await pk.click('[data-action=submit-correction]'); await refused(pk, 'invalid_arguments');
+      const cert = await text(pk, '[data-edit-form] .inline-error');
+      check('A second open release date correction is refused in words ("' + again + '")', again.includes('An open release date correction for ' + nameOf(GT) + ' (US) already exists.') && !/_/.test(again));
+      check('A certification the US does not use is refused with the ones it takes ("' + cert + '")', /^That certification is not used in US\. Enter one of G, PG, PG-13, R, NC-17, /.test(cert) && !/missing or not valid/.test(cert));
+      return '"' + again + '"; "' + cert + '"';
+    });
+    // The reviewer's entry: Dana's de-0012, a film with a review never edited (any such entry if the data changes).
+    const REVIEWED = SEED.diary.find(e => e.entry_id === 'de-0012' && e.review && !e.as_logged) || SEED.diary.find(e => e.review && !e.as_logged && !e.episode_ids.length);
+    const newRating = REVIEWED.rating === 4 ? 3.5 : 4;
+    await step(pk, 'Open Dana\'s ' + REVIEWED.watched_on + ' entry for ' + nameOf(REVIEWED.title_id) + ', click "Edit", change only the rating to ' + newRating + ' stars and Save; then open the title page.',
+      'The entry page, the title page and reviews.list give the review the same posted date, the one it was first posted on.', async () => {
+      await route(pk, '#/entry/' + REVIEWED.entry_id + '/edit');
+      await pk.selectOption('select[name=rating]', String(newRating));
+      await click(pk, '[data-action=save-entry]'); await statusIs(pk, 'Diary entry saved');
+      // The time after "posted": the last time in the review's line (the first is the day it was watched).
+      const at = sel => pk.evaluate(s => { const t = [...document.querySelectorAll(s)].pop(); return t ? [t.getAttribute('datetime'), t.textContent] : null; }, sel);
+      const onEntry = await at('[data-review-id="' + REVIEWED.entry_id + '"] .review-by time');
+      await route(pk, '#/title/' + REVIEWED.title_id);
+      const onTitle = await at('[data-review-id="' + REVIEWED.entry_id + '"] .review-by time');
+      const listed = (await k.agent.call('kinodex.reviews.list', {source: 'mine', title_id: REVIEWED.title_id, limit: 200})).reviews.find(r => r.review_id === REVIEWED.entry_id);
+      const e = (await k.agent.call('kinodex.diary.list', {limit: 500})).entries.find(x => x.entry_id === REVIEWED.entry_id);
+      check('After a rating-only edit the review keeps one posted date on the entry page, the title page and in reviews.list (' + (onEntry && onEntry[1]) + ')',
+        e.rating === newRating && e.updated_at !== e.logged_at && listed.posted_at === REVIEWED.logged_at && same(onEntry, onTitle) && onEntry[0] === listed.posted_at);
+      return 'Entry page "posted ' + onEntry[1] + '"; title page "' + onTitle[1] + '"; reviews.list ' + listed.posted_at + '; entry edited ' + e.updated_at;
+    });
+    // The alerts that had fired on a US offer by the clock: after a move to the UK each still names the US.
+    const clockAt = Date.parse(report.dataset_clock);
+    const firedUS = SEED.alerts.filter(x => x.kind === 'available_on_my_services' && x.status === 'triggered' && x.trigger.offer.region === 'US' && Date.parse(x.trigger.at) <= clockAt);
+    await step(pk, 'Under Account choose UK and Save; open Alerts, then the title page of ' + nameOf(firedUS[0].title_id) + '.',
+      'Each "my services" alert that fired on a US offer still says "in US", above its US offer; an alert the move fires says "in UK"; the title page\'s Alerts panel agrees.', async () => {
+      await click(pk, '.kx-account'); await pk.selectOption('select[name=region]', 'UK');
+      await click(pk, '[data-action=save-services]'); await statusIs(pk, 'Saved');
+      await nav(pk, 'Alerts');
+      const cards = await pk.evaluate(() => Object.fromEntries([...document.querySelectorAll('article[data-alert-id][data-kind=available_on_my_services][data-status=triggered]')].map(x => [x.dataset.alertId, x.querySelector(':scope > p:not(.muted)').textContent])));
+      const now = (await k.agent.call('kinodex.alerts.list', {status: 'triggered'})).alerts.filter(x => x.kind === 'available_on_my_services');
+      const wrong = now.filter(x => cards[x.alert_id] !== 'Tell me when it is included with one of my services in ' + x.trigger.offer.region + '.');
+      const movedOn = now.filter(x => x.trigger.offer.region === 'UK');
+      await route(pk, '#/title/' + firedUS[0].title_id);
+      const panel = await text(pk, '[data-alert-box] [data-alert-id="' + firedUS[0].alert_id + '"]');
+      check('With the account in the UK, every fired "my services" alert names the region it fired in: ' + firedUS.length + ' in US, ' + movedOn.length + ' in UK' + (wrong.length ? '; wrong ' + JSON.stringify(wrong.map(x => [x.alert_id, cards[x.alert_id]])) : ''),
+        (await text(pk, '.kx-account .who')).includes('UK ·') && wrong.length === 0 && firedUS.every(x => / in US\.$/.test(cards[x.alert_id] || '')) && movedOn.length >= 1 && / in US$/.test(panel));
+      return firedUS.length + ' alerts fired in US read "' + cards[firedUS[0].alert_id] + '"; ' + movedOn.length + ' fired by the move read "' + cards[movedOn[0].alert_id] + '"; title page: "' + panel + '"';
+    });
+    for (const [hash, what, where] of [['#/corrections', 'Corrections page', '[data-correction-id] [data-current]'], ['#/entry/' + REVIEWED.entry_id, 'diary entry', '[data-review-id]'],
+      ['#/alerts', 'Alerts page', 'article[data-alert-id="' + firedUS[0].alert_id + '"]']]) {
+      await step(pk390, 'At 390×844, open the ' + what + ' and scroll to what changed.', 'The same words as at 1360 px, readable without sideways scrolling.', async () => {
+        await route(pk390, hash); await show(pk390, where);
+        const got = await pk390.evaluate(() => ({width: document.documentElement.scrollWidth, text: document.querySelector('#page').innerText}));
+        const words = {'#/corrections': 'Character: —', '#/alerts': 'my services in US'}[hash] || 'posted';
+        check('The ' + what + ' at 390 px fits the screen and says "' + words + '"', got.width <= PHONE.width && got.text.includes(words) && !/\bnull\b/.test(got.text));
+        return 'Page width ' + got.width + ' px';
+      });
+    }
 
     // ---------- M: small screen ----------
     sequence('m1', 'Small-screen pass', null);

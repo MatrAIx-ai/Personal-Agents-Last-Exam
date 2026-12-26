@@ -784,7 +784,8 @@ const MESSAGES = {
   invalid_arguments: 'Some fields are missing or not valid.',
   permission_denied: 'This account can read Kinodex but cannot make changes.'
 };
-// What Kinodex reported is added to these (explain(), below); never to invalid_arguments, whose detail is Core's.
+// What Kinodex reported is added to these (explain(), below); never to invalid_arguments, whose detail is Core's (but for
+// one Kinodex sentence that explain() matches whole).
 const DETAIL = new Set(['not_found', 'invalid_date', 'invalid_threshold', 'already_true', 'not_active', 'already_submitted', 'already_decided']);
 const WRITES = new Set([T.updateServices, T.saveWatchlist, T.log, T.updateEntry, T.deleteEntry, T.createList, T.saveList, T.deleteList, T.createAlert, T.updateAlert,
   T.deleteAlert, T.submit, T.amend, T.withdraw]);
@@ -1043,7 +1044,7 @@ dialog.addEventListener('click', e => {
 const opens = {'aria-haspopup': 'dialog', 'aria-expanded': 'false'};
 // Adds what Kinodex reported to the plain wording: today's date for a future watch, the offer that already matches.
 function explain(error) {
-  const d = error.detail || '';
+  const d = error.detail || '', cert = /^Certifications in (US|UK|CA) are ([^.]+)\.$/.exec(d);
   let text = error.message;
   if (error.code === 'invalid_date') {
     const m = /\((\d{4}-\d{2}-\d{2})\) is after today \((\d{4}-\d{2}-\d{2}) in (.+?)\)/.exec(d);
@@ -1061,6 +1062,10 @@ function explain(error) {
       text = 'That is already true now: ' + (m[2] === 'subscription' ? 'it is included with ' + m[1] : 'it is on ' + m[1] + ' (' + label(m[2]) + (/[$£]|\d/.test(m[4]) ? ', ' + m[4].replace(/^,\s*/, '').replace(/,?\s*until .*/, '') : '') + ')') +
         ' in the ' + m[3] + (until ? ' until ' + when(until[1]) : '') + '. No alert was saved.';
     } else text += ' ' + d;
+  } else if (error.code === 'invalid_arguments' && cert) {
+    // A certification the region does not use (Suggest an edit, Amend): Kinodex's own sentence, matched whole, names
+    // the ones it takes. Core's wording for other invalid_arguments answers stays out.
+    text = 'That certification is not used in ' + cert[1] + '. Enter one of ' + cert[2] + '.';
   } else if (DETAIL.has(error.code) && d) text += ' ' + d;
   return Object.assign(Error(text), {code: error.code, detail: d});
 }
@@ -1199,16 +1204,21 @@ const certHere = t => t.releases.find(x => x.region === account.region) || t.rel
 // A line of facts with a dot between each two; a fact the record lacks (null or empty) is left out with its dot.
 const dotted = (...xs) => xs.filter(x => x != null && x !== '').map(x => typeof x === 'string' ? el('span', {}, x) : x)
   .flatMap((x, i) => i ? [el('span', {class: 'dot'}, '·'), x] : [x]);
+// Every title a search finds, 100 to a read (titles.search's limit): its first read, then the rest at once.
+async function searchAll(args) {
+  const first = await call(T.search, {...args, limit: 100});
+  const rest = first.total > 100 ? await Promise.all(Array.from({length: Math.ceil((first.total - 100) / 100)}, (_, i) => call(T.search, {...args, limit: 100, offset: 100 * (i + 1)}))) : [];
+  return {version: first.version, titles: [first, ...rest].flatMap(x => x.titles)};
+}
 // The catalog's year and kind for every listed title: the diary and lists name titles without them.
 // Read once per version: it changes only when something changed elsewhere (a catalog event), and Refresh reads it again.
 let catalogCache = null;
 async function catalog() {
   if (catalogCache && sameVersion(catalogCache.version, latest)) return catalogCache.map;
   return part((async () => {
-    const first = await call(T.search, {limit: 100});
-    const rest = first.total > 100 ? await Promise.all(Array.from({length: Math.ceil((first.total - 100) / 100)}, (_, i) => call(T.search, {limit: 100, offset: 100 * (i + 1)}))) : [];
-    const map = new Map([first, ...rest].flatMap(x => x.titles).map(t => [t.title_id, t]));
-    catalogCache = {version: first.version, map};
+    const all = await searchAll({});
+    const map = new Map(all.titles.map(t => [t.title_id, t]));
+    catalogCache = {version: all.version, map};
     return map;
   })(), new Map(), 'the years and genres of the catalog');
 }
@@ -1318,7 +1328,7 @@ function watchSection(fo, t) {
 function reviewEl(rv, {withPoster = false, catalogInfo, entry} = {}) {
   const gate = rv.contains_spoilers && !ui.revealed.has(rv.review_id);
   const by = rv.source === 'mine'
-    ? [el('span', {}, (entry?.rewatch ? 'Rewatched' : 'Watched') + ' by ', el('strong', {}, 'you')), entry ? dateEl(entry.watched_on, {dow: false}) : null, el('span', {class: 'muted'}, '· posted'), timeEl(rv.posted_at)]
+    ? [el('span', {}, (entry?.rewatch ? 'Rewatched' : 'Watched') + ' by ', el('strong', {}, 'you')), entry ? dateEl(entry.watched_on, {dow: false}) : null, ...(rv.posted_at ? [el('span', {class: 'muted'}, '· posted'), timeEl(rv.posted_at)] : [])]
     : [el('span', {}, 'Review by ', el('strong', {}, rv.author)), timeEl(rv.posted_at)];
   return el('article', {class: 'review' + (withPoster ? '' : ' no-poster'), 'data-review-id': rv.review_id, 'data-spoiler': String(rv.contains_spoilers)},
     withPoster ? link(['title', rv.title_id], {'aria-label': rv.title_name}, poster(rv, 'sm')) : null,
@@ -1584,11 +1594,12 @@ function alertForm(t, fo) {
 const alertStatus = a => badge({active: 'Active', triggered: 'Triggered', expired: 'Expired', deleted: 'Deleted'}[a.status] || label(a.status),
   {active: 'info', triggered: 'ok', expired: 'warn', deleted: 'bad'}[a.status]);
 // A price rule keeps the region it was set in and its currency, and is worded in them, also after the account's region
-// changes; a "my services" rule follows the account's region.
+// changes; a "my services" rule follows the account's region until it fires, and then keeps the region of the offer it
+// fired on.
 function alertText(a) {
   if (a.kind === 'price_below') return 'Tell me when ' + (a.offer_type === 'buy' ? 'buying' : 'renting') + ' costs less than ' + money(a.threshold, a.currency) + ' in ' + a.region;
   if (a.kind === 'new_season') return 'Tell me when a new season is added';
-  return 'Tell me when it is included with one of my services in ' + account.region;
+  return 'Tell me when it is included with one of my services in ' + (a.trigger?.offer?.region || account.region);
 }
 
 // "Add to a list" opens its dialog at once, saying "Loading your lists…" while it reads the lists (one lists.list, which
@@ -1775,12 +1786,14 @@ async function showEpisodes(r, id, season, person) {
 }
 
 // ---------- Suggest an edit: the correction form ----------
+// A credit's parts as the form shows them: the role by its name (Actor), and a dash for a credit with no character.
+const creditPart = (k, x) => x == null || x === '' ? '—' : k === 'role' ? ROLES.find(r => r[0] === x)?.[2] || label(x) : x;
 function valueText(fieldName, v, keysOf) {
   if (v == null) return '—';
   if ((fieldName === 'credit' || fieldName === 'guide_item') && keysOf && typeof v === 'object') v = Object.fromEntries(Object.entries(v).filter(([k]) => k in keysOf));
   if (fieldName === 'runtime') return v + ' min';
   if (fieldName === 'release_date') return day(v);
-  if (fieldName === 'credit') return Object.entries(v).map(([k, x]) => label(k) + ': ' + x).join(' · ');
+  if (fieldName === 'credit') return Object.entries(v).map(([k, x]) => label(k) + ': ' + creditPart(k, x)).join(' · ');
   if (fieldName === 'guide_item') return [v.text ? '“' + v.text + '”' : null, v.spoiler != null ? (v.spoiler ? 'spoiler' : 'not a spoiler') : null].filter(Boolean).join(' · ');
   return String(v);
 }
@@ -1829,20 +1842,28 @@ async function showEdit(r, id, fieldName) {
         box.textContent = 'Enter the runtime in whole minutes, from 1 to 1000.'; box.dataset.code = 'required'; inputs.minutes.focus(); return;
       }
       const c = cur(), args = {title_id: id, field: fieldName, evidence: evidence.value.trim()};
+      // The form's own message, before anything is sent, for what corrections.submit would refuse in general terms: a
+      // credit or guide item with nothing changed, a character or item text left blank, a billing order that is not 1 to 500.
+      const stop = (message, input) => { box.textContent = message; box.dataset.code = 'required'; input.focus(); };
       args.target = {runtime: {edition_id: target.value}, release_date: {region: target.value}, certification: {region: target.value}, credit: {credit_id: target.value}, guide_item: {item_id: target.value}}[fieldName];
       if (fieldName === 'runtime') args.proposed_value = Number(inputs.minutes.value);
       else if (fieldName === 'release_date') args.proposed_value = inputs.date.value;
       else if (fieldName === 'certification') args.proposed_value = inputs.cert.value.trim();
       else if (fieldName === 'credit') {
-        const p = {};
-        if (inputs.character.value.trim() !== (c.character || '')) p.character = inputs.character.value.trim();
-        if (Number(inputs.billing.value) !== c.billing_order) p.billing_order = Number(inputs.billing.value);
+        const p = {}, character = inputs.character.value.trim(), billing = inputs.billing.value.trim();
+        if (!character && c.character) return stop('Enter the character’s name: a correction cannot leave it blank.', inputs.character);
+        if (!/^\d+$/.test(billing) || +billing < 1 || +billing > 500) return stop('Enter the billing order as a whole number from 1 to 500.', inputs.billing);
+        if (character !== (c.character || '')) p.character = character;
+        if (Number(billing) !== c.billing_order) p.billing_order = Number(billing);
         if (inputs.role.value !== c.role) p.role = inputs.role.value;
+        if (!Object.keys(p).length) return stop('Nothing was changed: change the character, the billing order or the role first.', inputs.character);
         args.proposed_value = p;
       } else {
-        const p = {};
-        if (inputs.text.value.trim() !== c.text) p.text = inputs.text.value.trim();
+        const p = {}, itemText = inputs.text.value.trim();
+        if (!itemText) return stop('Enter the item’s text: a correction cannot leave it blank.', inputs.text);
+        if (itemText !== c.text) p.text = itemText;
         if (inputs.spoiler.checked !== c.spoiler) p.spoiler = inputs.spoiler.checked;
+        if (!Object.keys(p).length) return stop('Nothing was changed: change the text or the spoiler mark first.', inputs.text);
         args.proposed_value = p;
       }
       write(T.submit, args, {box, then: () => navigate(['corrections']), done: r => 'Correction submitted: ' + FIELD_LABEL[r.correction.field] + ' of ' + r.correction.title_name + ', ' + valueText(r.correction.field, r.correction.proposed_value) + '. Kinodex will decide it.'});
@@ -1872,11 +1893,12 @@ async function showWatch(r) {
   if (query.length > SEARCH_MAX) { notes.push('A search is at most ' + SEARCH_MAX + ' characters, so those words were left out. Search again with fewer words.'); query = ''; }
   const wl = await call(T.watchlist);
   const args = {limit: 500};
-  // offers.search ignores a query when title_ids is given, so with "My watchlist" on, the words narrow the watchlist here.
+  // offers.search ignores a query when title_ids is given, so with "My watchlist" on, the words narrow the watchlist here,
+  // against every title they find (not only the first 100).
   if (query && !f.watchlist) args.query = query;
   if (f.watchlist) {
     args.title_ids = wl.items.map(x => x.title_id);
-    if (query && args.title_ids.length) { const hit = new Set((await call(T.search, {query, limit: 100})).titles.map(t => t.title_id)); args.title_ids = args.title_ids.filter(x => hit.has(x)); }
+    if (query && args.title_ids.length) { const hit = new Set((await searchAll({query})).titles.map(t => t.title_id)); args.title_ids = args.title_ids.filter(x => hit.has(x)); }
   }
   if (f.mine) args.on_my_services = true;
   if (f.types.length) args.types = f.types;
@@ -2055,9 +2077,12 @@ async function showEntry(r) {
   if (r.args[1] === 'edit') return showLogForm(r, {entryId: r.args[0]});
   const e = await own(entryById(r.args[0]));
   r.title = 'Diary entry: ' + e.title_name;
-  const {title: t} = await call(T.title, {title_id: e.title_id, hide_spoilers: true});
+  // When the review was posted comes from reviews.list, as on the title page and Reviews: an edit that leaves the review
+  // as it was (a new rating) does not move it. If that read is refused, the review shows without a time.
+  const [{title: t}, posted] = await Promise.all([call(T.title, {title_id: e.title_id, hide_spoilers: true}), e.review
+    ? part(call(T.reviews, {source: 'mine', title_id: e.title_id, limit: 200, hide_spoilers: true}).then(x => x.reviews.find(y => y.review_id === e.entry_id)?.posted_at ?? null), null, 'when the review was posted') : null]);
   const ed = t.editions.find(x => x.edition_id === e.edition_id);
-  const rv = e.review && {review_id: e.entry_id, source: 'mine', rating: e.rating, contains_spoilers: e.review.contains_spoilers, text: e.review.text, visibility: e.review.visibility, posted_at: e.updated_at, title_id: e.title_id, title_name: e.title_name};
+  const rv = e.review && {review_id: e.entry_id, source: 'mine', rating: e.rating, contains_spoilers: e.review.contains_spoilers, text: e.review.text, visibility: e.review.visibility, posted_at: posted, title_id: e.title_id, title_name: e.title_name};
   const del = async () => {
     const what = [e.rating != null ? 'its rating (' + starText(e.rating) + ')' : null, e.review ? 'its review' : null].filter(Boolean);
     if (!(await confirmDialog({title: 'Delete this diary entry?', text: e.title_name + ', watched ' + day(e.watched_on) + '. ' + (what.length ? 'It is deleted with ' + what.join(' and ') + '.' : 'It has no rating or review.'), ok: 'Delete'})))
@@ -2110,13 +2135,19 @@ async function showLogForm(r, {titleId, episodeId, entryId}) {
     if (missing(e.currentTarget, box)) return;
     // A day before the title came out gets the form's own message; a day after today is Kinodex's to refuse (it names today).
     if (date.min && date.value < date.min) { box.textContent = 'A watch date cannot be before ' + t.name + ' came out, on ' + day(date.min) + '.'; box.dataset.code = 'required'; date.focus(); return; }
+    // A series is logged by its episodes: at least one, and at most the 50 diary.log takes at once.
+    const eps = epBoxes.map(x => x.querySelector('input')), ticked = eps.filter(x => x.checked).length;
+    if (!entry && t.kind === 'series' && (!ticked || ticked > 50)) {
+      box.textContent = !eps.length ? t.name + ' has no episodes listed yet, so there is nothing to log.' : ticked ? 'One log takes at most 50 episodes, and ' + ticked + ' are ticked. Log the rest in another.' : 'Choose at least one episode you watched, under Episodes.';
+      box.dataset.code = 'required'; (eps.find(x => x.checked) || eps[0] || date).focus(); return;
+    }
     const withIds = withBoxes.filter(x => x.checked).map(x => x.value);
     const review = text.value.trim() ? {text: text.value.trim(), contains_spoilers: spoilers.checked, visibility: visibility.value} : null;
     const r = rating.value === '' ? null : Number(rating.value);
     if (!entry) {
       const args = {title_id: id, watched_on: date.value, rewatch: rewatch.checked, watched_with: withIds};
       if (edition?.value) args.edition_id = edition.value;
-      if (t.kind === 'series') args.episode_ids = epBoxes.map(x => x.querySelector('input')).filter(x => x.checked).map(x => x.value);
+      if (t.kind === 'series') args.episode_ids = eps.filter(x => x.checked).map(x => x.value);
       if (r != null) args.rating = r;
       if (review) args.review = review;
       write(T.log, args, {box, then: () => navigate(['title', id]), done: res => 'Logged ' + res.entry.title_name + (res.entry.episodes.length ? ' ' + res.entry.episodes.map(epCode).join(', ') : '') + ' on ' + day(res.entry.watched_on) + (res.entry.rewatch ? ' (rewatch)' : '') + '.' + (res.removed_from_watchlist ? ' Removed from your watchlist.' : '')});
