@@ -1,0 +1,53 @@
+{
+ "schema_version": "pale.dataset-manifest.v1",
+ "dataset_id": "littlenest-evaluation",
+ "seed": "dataset/seeds/littlenest-centre.json",
+ "seed_bytes": 1975762,
+ "virtual_now": "2026-11-15T09:00:00-08:00",
+ "timezone": "America/Los_Angeles",
+ "window": {
+  "start": "2025-01-01",
+  "end": "2026-12-31"
+ },
+ "generator": {
+  "script": "scripts/generate-dataset.py",
+  "seed": 346
+ },
+ "generated": {
+  "classrooms": 8,
+  "children": 164,
+  "enrolments": 164,
+  "classroom_assignments": 164,
+  "pickup_people": 295,
+  "pickup_authorisations": 280,
+  "attendance": 25887,
+  "activities": 47200,
+  "health_notes": 598,
+  "invoices": 2450,
+  "closures": 25,
+  "community_posts": 96,
+  "menu_items": 37,
+  "pickup_attempts": 0,
+  "notifications": 0
+ },
+ "seed_counts": {
+  "classrooms": 8,
+  "children": 164,
+  "enrolments": 164,
+  "classroom_assignments": 164,
+  "pickup_people": 295,
+  "pickup_authorisations": 280,
+  "attendance": 1945,
+  "activities": 2478,
+  "health_notes": 598,
+  "invoices": 2450,
+  "closures": 25,
+  "community_posts": 96,
+  "menu_items": 37,
+  "pickup_attempts": 0,
+  "notifications": 0
+ },
+ "selection": "Earlier months first (first centre day of each month before 2026-11, attendance + lunch records), then recent centre days backwards from 2026-11-13 with attendance + full feed, then additional earlier days, under a 1,980,000-byte budget inside the 2 MiB env.load_seed cap. Null fields stripped from seeded records.",
+ "counts_file": "dataset/counts.json",
+ "report": "evidence/data/coverage.md"
+}

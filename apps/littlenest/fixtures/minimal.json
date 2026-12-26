@@ -1,0 +1,345 @@
+{
+ "account_id": "centre-001",
+ "owner_person_id": "person-parent-001",
+ "centre": {
+  "id": "centre-001",
+  "name": "LittleNest Daycare & Preschool",
+  "address": "418 Willow Creek Lane, Los Angeles, CA 90000",
+  "timezone": "America/Los_Angeles",
+  "ages_served": {
+   "label": "18 mos - 5 yrs",
+   "min_months": 18,
+   "max_years": 5
+  },
+  "hours": {
+   "label": "6:30am - 5:30pm",
+   "opens": "06:30",
+   "closes": "17:30"
+  },
+  "days": [
+   "Mon",
+   "Tue",
+   "Wed",
+   "Thu",
+   "Fri"
+  ],
+  "schedule_types": [
+   "full-time",
+   "part-time-mwf",
+   "part-time-tuth"
+  ],
+  "capacity": 96,
+  "centre_type": "Daycare & Child Care, Preschools, Center",
+  "provenance": "mixed",
+  "invented_fields": [
+   "name",
+   "address",
+   "days",
+   "capacity",
+   "schedule_types (part-time places)"
+  ],
+  "logo_asset_id": "littlenest-logo"
+ },
+ "classrooms": [
+  {
+   "id": "classroom-willow",
+   "name": "Willow",
+   "age_group": "toddler",
+   "age_min_months": 18,
+   "age_max_months": 36,
+   "staff_child_ratio": "1:6",
+   "capacity": 12,
+   "staff_count": 2,
+   "monthly_tuition_cents": 165000,
+   "provenance": "mixed",
+   "invented_fields": [
+    "name",
+    "monthly_tuition_cents"
+   ]
+  },
+  {
+   "id": "classroom-maple",
+   "name": "Maple",
+   "age_group": "preschool",
+   "age_min_months": 36,
+   "age_max_months": 60,
+   "staff_child_ratio": "1:12",
+   "capacity": 12,
+   "staff_count": 1,
+   "monthly_tuition_cents": 135000,
+   "provenance": "mixed",
+   "invented_fields": [
+    "name",
+    "monthly_tuition_cents"
+   ]
+  }
+ ],
+ "children": [
+  {
+   "id": "child-001",
+   "first_name": "Amara",
+   "last_name": "Alvarez",
+   "date_of_birth": "2023-05-14",
+   "parent_person_id": "person-parent-001",
+   "parent_name": "Maya Alvarez",
+   "allergies": [
+    "peanut"
+   ],
+   "schedule": "full-time",
+   "status": "active"
+  },
+  {
+   "id": "child-002",
+   "first_name": "Leo",
+   "last_name": "Kim",
+   "date_of_birth": "2024-09-02",
+   "parent_person_id": "person-parent-002",
+   "parent_name": "June Kim",
+   "allergies": [],
+   "schedule": "part-time-mwf",
+   "status": "active"
+  },
+  {
+   "id": "child-003",
+   "first_name": "Nora",
+   "last_name": "Patel",
+   "date_of_birth": "2026-01-20",
+   "parent_person_id": "person-parent-003",
+   "parent_name": "Priya Patel",
+   "allergies": [],
+   "schedule": "full-time",
+   "status": "pending"
+  }
+ ],
+ "enrolments": [
+  {
+   "id": "enrolment-001",
+   "child_id": "child-001",
+   "classroom_id": "classroom-maple",
+   "start_date": "2026-09-01",
+   "schedule": "full-time",
+   "status": "active"
+  },
+  {
+   "id": "enrolment-002",
+   "child_id": "child-002",
+   "classroom_id": "classroom-willow",
+   "start_date": "2026-09-01",
+   "schedule": "part-time-mwf",
+   "status": "active"
+  },
+  {
+   "id": "enrolment-003",
+   "child_id": "child-003",
+   "classroom_id": "classroom-willow",
+   "start_date": "2026-12-01",
+   "schedule": "full-time",
+   "status": "pending"
+  }
+ ],
+ "classroom_assignments": [
+  {
+   "id": "assignment-001",
+   "child_id": "child-001",
+   "classroom_id": "classroom-maple",
+   "valid_from": "2026-09-01"
+  },
+  {
+   "id": "assignment-002",
+   "child_id": "child-002",
+   "classroom_id": "classroom-willow",
+   "valid_from": "2026-09-01"
+  }
+ ],
+ "pickup_people": [
+  {
+   "id": "person-pickup-001",
+   "person_id": "person-parent-001",
+   "name": "Maya Alvarez",
+   "relationship": "parent",
+   "id_status": "on_file",
+   "id_document": {
+    "type": "driver_license",
+    "expires": "2028-05-01"
+   }
+  },
+  {
+   "id": "person-pickup-002",
+   "name": "Rosa Alvarez",
+   "relationship": "grandmother",
+   "id_status": "on_file",
+   "id_document": {
+    "type": "passport",
+    "expires": "2029-02-01"
+   }
+  },
+  {
+   "id": "person-pickup-003",
+   "name": "Sam Ortiz",
+   "relationship": "neighbour",
+   "id_status": "unreadable"
+  }
+ ],
+ "pickup_authorisations": [
+  {
+   "id": "pickup-auth-001",
+   "child_id": "child-001",
+   "pickup_person_id": "person-pickup-001",
+   "relationship": "parent",
+   "valid_from": "2026-09-01",
+   "status": "active"
+  },
+  {
+   "id": "pickup-auth-002",
+   "child_id": "child-001",
+   "pickup_person_id": "person-pickup-002",
+   "relationship": "grandmother",
+   "valid_from": "2026-09-01",
+   "valid_to": "2026-11-30",
+   "status": "active"
+  },
+  {
+   "id": "pickup-auth-003",
+   "child_id": "child-002",
+   "pickup_person_id": "person-pickup-001",
+   "relationship": "family friend",
+   "valid_from": "2026-09-01",
+   "valid_to": "2026-10-31",
+   "status": "ended"
+  }
+ ],
+ "attendance": [
+  {
+   "id": "att-00001",
+   "child_id": "child-001",
+   "classroom_id": "classroom-maple",
+   "date": "2026-11-13",
+   "status": "present",
+   "checked_in_at": "2026-11-13T08:12:00-08:00",
+   "checked_out_at": "2026-11-13T16:40:00-08:00",
+   "pickup_person_id": "person-pickup-002"
+  }
+ ],
+ "activities": [
+  {
+   "id": "act-00001",
+   "child_id": "child-001",
+   "classroom_id": "classroom-maple",
+   "date": "2026-11-13",
+   "kind": "meal",
+   "title": "Lunch",
+   "detail": "Ate pasta with tomato sauce at lunch",
+   "foods": [
+    "Pasta with tomato sauce"
+   ],
+   "menu_item_ids": [
+    "menu-011"
+   ],
+   "photo_id": "pic-11"
+  }
+ ],
+ "health_notes": [
+  {
+   "id": "health-note-001",
+   "child_id": "child-001",
+   "date": "2026-09-01",
+   "kind": "allergy",
+   "note": "Allergy note on file: peanut. Kitchen and classroom notified.",
+   "allergen": "peanut"
+  }
+ ],
+ "invoices": [
+  {
+   "id": "inv-0001",
+   "child_id": "child-001",
+   "period_start": "2026-11-01",
+   "period_end": "2026-11-30",
+   "due_date": "2026-11-01",
+   "amount_cents": 135000,
+   "closure_credit_cents": 0,
+   "status": "payable",
+   "issued_at": "2026-10-29T09:00:00-07:00"
+  },
+  {
+   "id": "inv-0002",
+   "child_id": "child-001",
+   "period_start": "2026-12-01",
+   "period_end": "2026-12-31",
+   "due_date": "2026-12-01",
+   "amount_cents": 121500,
+   "closure_credit_cents": 13500,
+   "closure_days": 2,
+   "status": "payable",
+   "issued_at": "2026-11-15T09:00:00-08:00"
+  }
+ ],
+ "closures": [
+  {
+   "id": "closure-2026-11-26",
+   "date": "2026-11-26",
+   "reason": "Thanksgiving",
+   "status": "closed"
+  },
+  {
+   "id": "closure-2026-12-25",
+   "date": "2026-12-25",
+   "reason": "Winter break",
+   "status": "closed"
+  },
+  {
+   "id": "closure-2026-12-28",
+   "date": "2026-12-28",
+   "reason": "Winter break",
+   "status": "closed"
+  }
+ ],
+ "community_posts": [
+  {
+   "id": "post-001",
+   "date": "2026-11-01",
+   "kind": "newsletter",
+   "title": "November 2026 newsletter",
+   "body": "This month at LittleNest: harvest festival, classroom updates and menu highlights."
+  }
+ ],
+ "menu_items": [
+  {
+   "id": "menu-001",
+   "name": "Apple slices",
+   "cacfp_component": "fruit",
+   "allergens": [],
+   "photo_id": "pic-01",
+   "provenance": "mixed",
+   "invented_fields": [
+    "photo_id"
+   ]
+  },
+  {
+   "id": "menu-011",
+   "name": "Pasta with tomato sauce",
+   "cacfp_component": "grain",
+   "allergens": [
+    "wheat"
+   ],
+   "photo_id": "pic-11",
+   "provenance": "mixed",
+   "invented_fields": [
+    "photo_id"
+   ]
+  },
+  {
+   "id": "menu-030",
+   "name": "Peanut butter sandwich",
+   "cacfp_component": "meat_alternate",
+   "allergens": [
+    "peanut",
+    "wheat"
+   ],
+   "photo_id": null,
+   "provenance": "mixed",
+   "invented_fields": []
+  }
+ ],
+ "pickup_attempts": [],
+ "notifications": []
+}

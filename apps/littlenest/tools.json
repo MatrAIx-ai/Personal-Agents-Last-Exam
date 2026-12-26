@@ -1,0 +1,2040 @@
+[
+ {
+  "name": "littlenest.centre.get",
+  "description": "Get the centre profile (ages served, hours, days, schedule types, capacity) with live counts: active children, present now, whether today is a centre day.",
+  "read_only": true,
+  "scope": "littlenest.centre.get",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.children.list",
+  "description": "List children with current classroom, enrolment status, schedule and present_today. Filter by status, classroom or name text.",
+  "read_only": true,
+  "scope": "littlenest.children.list",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$",
+     "description": "Only records dated in this centre-local month, YYYY-MM."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Pagination cursor from a previous next_cursor."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "description": "Page size, 1-500 (default 50)."
+    },
+    "status": {
+     "type": "string",
+     "description": "Only records with this (derived) status."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "classroom_id": {
+     "type": "string"
+    },
+    "query": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.children.get",
+  "description": "Get one child with enrolments, dated classroom assignments, pickup authorisations (with photo-ID status) and recent health notes.",
+  "read_only": true,
+  "scope": "littlenest.children.get",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "child_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "child_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.classrooms.list",
+  "description": "List classrooms with age range, staff-to-child ratio, capacity, enrolled, scheduled today and present now.",
+  "read_only": true,
+  "scope": "littlenest.classrooms.list",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$",
+     "description": "Only records dated in this centre-local month, YYYY-MM."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Pagination cursor from a previous next_cursor."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "description": "Page size, 1-500 (default 50)."
+    },
+    "status": {
+     "type": "string",
+     "description": "Only records with this (derived) status."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.attendance.list",
+  "description": "List attendance records (present/absent/void_closure) with check-in/out times. Filter by month, date, child, classroom or status.",
+  "read_only": true,
+  "scope": "littlenest.attendance.list",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$",
+     "description": "Only records dated in this centre-local month, YYYY-MM."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Pagination cursor from a previous next_cursor."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "description": "Page size, 1-500 (default 50)."
+    },
+    "status": {
+     "type": "string",
+     "description": "Only records with this (derived) status."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "child_id": {
+     "type": "string"
+    },
+    "classroom_id": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.activities.list",
+  "description": "List activity-feed records: meals, activities, naps and health observations, with photo_id where a feed photo is attached. Filter by month, date, child, classroom or kind.",
+  "read_only": true,
+  "scope": "littlenest.activities.list",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$",
+     "description": "Only records dated in this centre-local month, YYYY-MM."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Pagination cursor from a previous next_cursor."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "description": "Page size, 1-500 (default 50)."
+    },
+    "status": {
+     "type": "string",
+     "description": "Only records with this (derived) status."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "child_id": {
+     "type": "string"
+    },
+    "classroom_id": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.health_notes.list",
+  "description": "List health notes (allergy, medical, illness, observation, allergy_override). Filter by month, child or kind.",
+  "read_only": true,
+  "scope": "littlenest.health_notes.list",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$",
+     "description": "Only records dated in this centre-local month, YYYY-MM."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Pagination cursor from a previous next_cursor."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "description": "Page size, 1-500 (default 50)."
+    },
+    "status": {
+     "type": "string",
+     "description": "Only records with this (derived) status."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "child_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.invoices.list",
+  "description": "List invoices with explicit period_start/period_end and due_date; derived_status is overdue when unpaid past the due date. Filter by month, child or status.",
+  "read_only": true,
+  "scope": "littlenest.invoices.list",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$",
+     "description": "Only records dated in this centre-local month, YYYY-MM."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Pagination cursor from a previous next_cursor."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "description": "Page size, 1-500 (default 50)."
+    },
+    "status": {
+     "type": "string",
+     "description": "Only records with this (derived) status."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "child_id": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.community.list",
+  "description": "List parent-community posts: announcements, newsletters, alerts and events (the ln-community view). Filter by month or kind.",
+  "read_only": true,
+  "scope": "littlenest.community.list",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$",
+     "description": "Only records dated in this centre-local month, YYYY-MM."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Pagination cursor from a previous next_cursor."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "description": "Page size, 1-500 (default 50)."
+    },
+    "status": {
+     "type": "string",
+     "description": "Only records with this (derived) status."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.pickup.list",
+  "description": "List pickup authorisations with the person name, photo-ID status (on_file/unreadable/missing) and whether each authorisation is in force now; also returns pickup people. Filter by child, person or status.",
+  "read_only": true,
+  "scope": "littlenest.pickup.list",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$",
+     "description": "Only records dated in this centre-local month, YYYY-MM."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Pagination cursor from a previous next_cursor."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "description": "Page size, 1-500 (default 50)."
+    },
+    "status": {
+     "type": "string",
+     "description": "Only records with this (derived) status."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "child_id": {
+     "type": "string"
+    },
+    "pickup_person_id": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.menu.list",
+  "description": "List menu items built from USDA food items with their CACFP meal components and allergens.",
+  "read_only": true,
+  "scope": "littlenest.menu.list",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$",
+     "description": "Only records dated in this centre-local month, YYYY-MM."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "Pagination cursor from a previous next_cursor."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500,
+     "description": "Page size, 1-500 (default 50)."
+    },
+    "status": {
+     "type": "string",
+     "description": "Only records with this (derived) status."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.enrolment.create",
+  "description": "Enrol a child (new child fields, or an existing child_id) into a classroom from start_date on a schedule (full-time, part-time-mwf, part-time-tuth). Refused when the room has no weekday place. Creates the dated classroom assignment and Mails the family.",
+  "read_only": false,
+  "scope": "littlenest.enrolment.create",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "child_id": {
+     "type": "string"
+    },
+    "first_name": {
+     "type": "string"
+    },
+    "last_name": {
+     "type": "string"
+    },
+    "date_of_birth": {
+     "type": "string"
+    },
+    "parent_person_id": {
+     "type": "string"
+    },
+    "parent_name": {
+     "type": "string"
+    },
+    "allergies": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "medical_notes": {
+     "type": "string"
+    },
+    "classroom_id": {
+     "type": "string"
+    },
+    "start_date": {
+     "type": "string"
+    },
+    "schedule": {
+     "type": "string",
+     "enum": [
+      "full-time",
+      "part-time-mwf",
+      "part-time-tuth"
+     ]
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "classroom_id",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.enrolment.withdraw",
+  "description": "Withdraw an active or pending enrolment (by enrolment_id or child_id) ending on end_date; ends the classroom assignment and Mails the family.",
+  "read_only": false,
+  "scope": "littlenest.enrolment.withdraw",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "enrolment_id": {
+     "type": "string"
+    },
+    "child_id": {
+     "type": "string"
+    },
+    "end_date": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.attendance.check_in",
+  "description": "Check a child in today. Refused on a closure/weekend day, when not enrolled, or when already checked in. Mails the family.",
+  "read_only": false,
+  "scope": "littlenest.attendance.check_in",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "child_id": {
+     "type": "string"
+    },
+    "classroom_id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "child_id",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.attendance.check_out",
+  "description": "Check a child out to a pickup person. Refused unless that person is authorised at this time with a photo ID on file. Mails the family.",
+  "read_only": false,
+  "scope": "littlenest.attendance.check_out",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "child_id": {
+     "type": "string"
+    },
+    "pickup_person_id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "child_id",
+    "pickup_person_id",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.activities.record",
+  "description": "Record a meal, activity, nap or observation for a child on a date. A meal conflicting with the child allergy note is blocked at write time and nothing is stored.",
+  "read_only": false,
+  "scope": "littlenest.activities.record",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "child_id": {
+     "type": "string"
+    },
+    "classroom_id": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "meal",
+      "activity",
+      "nap",
+      "observation"
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "detail": {
+     "type": "string"
+    },
+    "meal": {
+     "type": "string"
+    },
+    "foods": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "menu_item_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "photo_id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "child_id",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.activities.override_allergy",
+  "description": "Explicitly override the allergy block for a meal, recording who overrode, why, and the blocked foods; also writes an audited health note.",
+  "read_only": false,
+  "scope": "littlenest.activities.override_allergy",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "child_id": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "detail": {
+     "type": "string"
+    },
+    "meal": {
+     "type": "string"
+    },
+    "foods": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "menu_item_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "photo_id": {
+     "type": "string"
+    },
+    "overridden_by": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "child_id",
+    "overridden_by",
+    "reason",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.health_notes.record",
+  "description": "Record a health note for a child; naming an allergen adds it to the child allergy note.",
+  "read_only": false,
+  "scope": "littlenest.health_notes.record",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "child_id": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "allergy",
+      "medical",
+      "illness",
+      "observation"
+     ]
+    },
+    "note": {
+     "type": "string"
+    },
+    "allergen": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "child_id",
+    "note",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.pickup.authorise",
+  "description": "Authorise a pickup person for a child over a dated window (valid_from/valid_to). A readable photo ID must be on file: supply id_document as a file reference {file_ref} or {type, number, expires}, or authorise a person whose ID is already on file; otherwise refused with photo_id_required. Mails the family.",
+  "read_only": false,
+  "scope": "littlenest.pickup.authorise",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "child_id": {
+     "type": "string"
+    },
+    "pickup_person_id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "relationship": {
+     "type": "string"
+    },
+    "person_id": {
+     "type": "string"
+    },
+    "valid_from": {
+     "type": "string"
+    },
+    "valid_to": {
+     "type": "string"
+    },
+    "id_document": {
+     "type": "object",
+     "properties": {
+      "file_ref": {
+       "type": "string"
+      },
+      "type": {
+       "type": "string"
+      },
+      "number": {
+       "type": "string"
+      },
+      "expires": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "on_file",
+        "unreadable",
+        "missing"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "child_id",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.pickup.remove",
+  "description": "Remove a pickup authorisation immediately (by authorisation_id, or child_id + pickup_person_id), recording removed_at and an optional reason; the reason and notice text are carried into the Mail to the family.",
+  "read_only": false,
+  "scope": "littlenest.pickup.remove",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "authorisation_id": {
+     "type": "string"
+    },
+    "child_id": {
+     "type": "string"
+    },
+    "pickup_person_id": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "notice_text": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.invoices.issue",
+  "description": "Issue an invoice for a child for an explicit period; due_date defaults to period_start, amount defaults to classroom tuition by schedule minus a closure-day credit. Refused when not enrolled in the period or already invoiced. Mails the family.",
+  "read_only": false,
+  "scope": "littlenest.invoices.issue",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "child_id": {
+     "type": "string"
+    },
+    "period_start": {
+     "type": "string"
+    },
+    "period_end": {
+     "type": "string"
+    },
+    "due_date": {
+     "type": "string"
+    },
+    "amount_cents": {
+     "type": "integer"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "child_id",
+    "period_start",
+    "period_end",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.invoices.pay",
+  "description": "Pay a payable or overdue invoice; Mails the family a receipt.",
+  "read_only": false,
+  "scope": "littlenest.invoices.pay",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "invoice_id": {
+     "type": "string"
+    },
+    "method": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "invoice_id",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "littlenest.community.create",
+  "description": "Post a parent-community announcement, newsletter, alert or event.",
+  "read_only": false,
+  "scope": "littlenest.community.create",
+  "resource_target": "current centre",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "announcement",
+      "newsletter",
+      "alert",
+      "event"
+     ]
+    },
+    "title": {
+     "type": "string"
+    },
+    "body": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "event_date": {
+     "type": "string"
+    },
+    "classroom_id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "description": "Current App version from a prior read; stale writes are rejected.",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Idempotency key; retries with the same id return the prior result."
+    }
+   },
+   "required": [
+    "title",
+    "body",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "littlenest"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "centre_now": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ }
+]
