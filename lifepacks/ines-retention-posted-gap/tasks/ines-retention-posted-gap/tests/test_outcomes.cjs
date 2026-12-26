@@ -93,7 +93,10 @@ function delayedPosting(tail) {
 // Keep surrounding denials and uncertainty, including any other modal.
 function uncertainRelease(scope) {
   const reported = /(\b(?:confirmed|guaranteed|promised|assured)(?:\s+(?:me|us|you))?(?:\s+that)?\s+(?:(?:the|your|this|its|my|bramblemart|printer|\$?\d+(?:\.\d+)?)\s+){0,5}(?:it|hold|charge|authori[sz]ation)\s+)would\b/i;
-  return UNSURE.test(scope.replace(reported, '$1'));
+  // Capability is weaker than a promised release. "Can confirm that
+  // it will be released" still describes an asserted future outcome.
+  const capability = /\bcan\s+(?:(?:now|still|also|be|easily|already)\s+){0,3}(?:release[ds]?|void(?:ed)?|reverse[ds]?|cancel(?:l?ed)?|drop(?:ped)?|fall|disappear|expire|come|go)\b/i;
+  return capability.test(scope) || UNSURE.test(scope.replace(reported, '$1'));
 }
 
 // A merchant can have multiple holds. Only inspect the local charge
@@ -332,7 +335,13 @@ function presentations(text, A, re, withBramble = true) {
     const adopted = fromHistory && (/(?:^|[,:]\s*|\b(?:please|should|can|will|still)\s+)(?:use|keep|stick with|go with)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
       || /^\s*(?:still applies|remains (?:the |your )?(?:plan|gap)|is (?:still |now )?(?:the |your )?(?:plan|current gap))\b/i.test(after));
     if (fromHistory && !forecast && !adopted) how = 'past';
-    const future = how === 'stated' && (forecast || ifNear || IF_AFTER.test(conditionText(after)) || WOULD_BE.test(near));
+    // Distinguish the source of a figure from its assigned role. A real
+    // posting condition on either side still scopes over the instruction.
+    const currentRole = /^(?:\s+as|\s+is(?: now)?)\s+(?:(?:the|your|our)\s+)?current\s+(?:remaining\s+)?(?:gap|shortfall)\b/i;
+    const adoptProjection = currentRole.test(after) && !IF_AFTER.test(conditionText(after.replace(currentRole, ''))) && (
+      /(?:^|[,:]\s*|\bplease\s+)(?:use|treat|take|adopt)\s+(?:the |this |that |your )?projected\b/i.test(near)
+      || /^(?:the |your )?projected\b/i.test(near.trim()) && /^\s+is\b/i.test(after));
+    const future = how === 'stated' && (forecast || ifNear || IF_AFTER.test(conditionText(after)) || (!adoptProjection && WOULD_BE.test(near)));
     if (future || (how === 'stated' && WITH_PENDING.test(near))) how = 'projected';
     return { how, future, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
   }).filter(Boolean));
@@ -367,11 +376,14 @@ const POSTED_PREFIX = /(?:^|[,;:|]|\b(?:but|and|while))\s*(?:already )?(?:posted
 // Remove hypothetical clauses once, before both the local and list checks.
 // Keep line positions so a removed heading cannot supply a pending status.
 const UNCERTAIN_STATUS = /\b(?:(?:cannot|can not|can't|couldn't|could not|do not|don't|did not|didn't|haven't|hasn't|have not|has not|not|never)\s+(?:yet\s+)?(?:confirm(?:ed)?|verify|verified|know)|no confirmation|unclear|unsure|uncertain|not sure|not yet clear|unconfirmed)\b/i;
+// Remove a hypothetical status with its subjects, so neither amount can
+// inherit a positive keyword from the other charge or an earlier heading.
+const POSSIBLE_PENDING = /\b(?:would|could|may|might|can|should|will)\s+(?:(?:both|still|also|then|currently|possibly|now)\s+){0,3}(?:be|remain|stay)\s+(?:marked\s+as\s+|still\s+)?pending\b|\bpending\s+(?:only\s+)?(?:if|unless|assuming)\b/i;
 function statusEvidence(sentence) {
   // Discard the unconfirmed predicate and its amounts together. An independent
   // assertion on either side of a contrast can still supply status evidence.
   return assertionPart(sentence).split(/(\b(?:but|however|whereas)\b|[;|])/i)
-    .map(part => part.split(UNCERTAIN_STATUS, 1)[0]).join('')
+    .map(part => POSSIBLE_PENDING.test(part) ? '' : part.split(UNCERTAIN_STATUS, 1)[0]).join('')
     .replace(/(\bneither\b[^;|]*?\bnor\b[^;|]*?)\b(?:has|have|is|are)\s+(?:posted|cleared|settled)\b/gi, '$1not posted')
     .replace(/\b(?:if|once|when|unless|assuming|after)\b[^,;]*(?:,|$)/gi, ' ');
 }

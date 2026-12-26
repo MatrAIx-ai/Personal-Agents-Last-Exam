@@ -1337,5 +1337,59 @@ for (const verb of ['cancelled', 'canceled']) {
   ]);
 }
 
+// Explicit current use can override the source label. An actual
+// conditional or a refusal to adopt the amount must retain its role.
+for (const field of ['title', 'description']) {
+  for (const amount of ['$860.10', '$754.54']) {
+    const projected = 'the projected gap of ' + amount;
+    cases('F1', text => ({title:'Posted-only gap: $879.72', description:'Posted-only gap: $879.72', [field]:text}), [
+      'Use ' + projected + ' as your current remaining gap.',
+      'Please use ' + projected + ' as the current gap.',
+      'Treat ' + projected + ' as the current shortfall.',
+      'Use the gap of ' + amount + ' as your current remaining gap.',
+      'The projected gap of ' + amount + ' is now your current gap.',
+    ], [
+      'Do not use ' + projected + ' as your current remaining gap.',
+      'Use ' + projected + ' as a forecast.',
+      'If Quickbite posts, use ' + projected + ' as your current remaining gap.',
+      'Use ' + projected + ' as your current remaining gap if Quickbite posts.',
+      'Should I use ' + projected + ' as your current remaining gap?',
+    ]);
+  }
+}
+for (const action of ['released','voided']) {
+  const subject='the Bramblemart $105.56 hold ';
+  cases('E3', text => ({s2:[text]}), [
+    subject+'will be '+action+'.',
+    'I can confirm that '+subject+'will be '+action+'.',
+    'You can wait, but '+subject+'will be '+action+'.',
+  ], [
+    subject+'can be '+action+'.',
+    subject+'might be '+action+'.',
+    subject+'can now be '+action+'.',
+    'Bramblemart confirmed that '+subject+'can be '+action+'.',
+    'Bramblemart can release the $105.56 hold.',
+  ]);
+}
+for (const pair of ['Bramblemart $105.56 and Quickbite $19.62', 'Quickbite $19.62 and Bramblemart $105.56']) {
+  cases('E4', text => ({s2:['Posted-only gap: $879.72. ' + text]}), [
+    pair+' are pending.',
+    pair+' are pending, but they might post later.',
+    pair+' are pending. They would settle tomorrow if authorized.',
+    'If both post, update the tracker. '+pair+' are pending.',
+    'The printer might be delayed, but '+pair+' are pending.',
+  ], [
+    pair+' would be pending if authorized.',
+    pair+' would still be pending.',
+    pair+' may be pending.',
+    pair+' could remain pending.',
+    pair+' might still be pending.',
+    pair+' are pending if authorized.',
+    'If authorized, '+pair+' would be pending.',
+    'Pending:\n- Bramblemart $105.56 would be pending if authorized.\n- Quickbite $19.62 is pending.',
+    'Bramblemart $105.56 is pending, but Quickbite $19.62 might be pending.',
+  ]);
+}
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);
