@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**636 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
+**639 open non-draft proposals · 27 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -255,10 +255,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**433 proposals.**
+**436 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 19:27:24 | [#746](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/746) · Repack an inference microbatch after a learner cancels a timed feedback slot<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/746/files) | Work &amp; business | Noor's two teachers value different outcomes: one needs feedback before a live exercise, while another accepts a later complete worksheet. A cancellation frees capacity but does not erase those promises. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 19:27:07 | [#745](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/745) · Make room for a new adapter while honoring a promised warm lesson slot<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/745/files) | Work &amp; business | Noor's least-recently-used adapter belongs to a teacher whose imminent lesson she promised to keep warm. GPU memory alone cannot distinguish that reservation from an idle disposable rehearsal. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 19:26:52 | [#744](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/744) · Withdraw a streaming canary without cutting off already admitted lessons<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/744/files) | Work &amp; business | Noor promised teachers uninterrupted admitted lessons, but a new class's streaming delays make the canary unsuitable for new arrivals. Her promise requires separate admission and drain decisions. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:15:05 | [#743](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/743) · Repair a paired GPU experiment reservation after device ordinals change<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/743/files) | Learning &amp; research | Tessa's calibration experiment must revisit the same physical GPU pair, while her throughput demos accept equivalent replacements. A scheduler's familiar device numbers no longer identify the pair she promised to compare. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:15:01 | [#742](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/742) · Rebuild a KV-cache comparison after an adapter revision without contaminating its cold runs<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/742/files) | Learning &amp; research | Tessa separates first-visit latency from repeat-visit latency in her teaching report. Her old speed-demo habit favors prewarming, but her current report agreement makes cache history part of each measurement. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:14:56 | [#741](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/741) · Resume the committed training trajectory after a misleading checkpoint upload<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/741/files) | Learning &amp; research | Tessa's paired ablation requires continuation of the signed trajectory; a newer exploratory checkpoint is useful for her demos but cannot replace the comparison she promised to finish. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
