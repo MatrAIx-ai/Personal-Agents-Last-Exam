@@ -1,0 +1,49 @@
+{
+  "schema": "keyhollow.mail-integration.v1",
+  "keyhollow": "1.0.0",
+  "mail": "1.3.0",
+  "runtime": "1.6.0",
+  "node": "v24.11.1",
+  "checks": [
+    "Keyhollow exposes three notices in Mail's wire shape",
+    "Every notice is committed by the router",
+    "Mail has one inbox record per notice",
+    "The Mail record ID is the committed receipt's event ID",
+    "The Mail record carries the notice title, text and source",
+    "The delivered body names no login and no secret",
+    "A duplicate publish returns the first receipt",
+    "A retry under a new request ID is also recognised as the same notice",
+    "Mail still holds the notice once",
+    "Publishing changes nothing in Keyhollow",
+    "The sender's cursor leaves nothing to resend",
+    "no grant: the router refuses the first notice with recipient_not_authorized",
+    "no grant: Mail is unchanged",
+    "no grant: Keyhollow is unchanged",
+    "unknown recipient: the router refuses the first notice with recipient_unavailable",
+    "unknown recipient: Mail is unchanged",
+    "unknown recipient: Keyhollow is unchanged"
+  ],
+  "delivered": [
+    {
+      "notice_id": "keyhollow-8076c149",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-b4f7c682c80805e91e62d294c977a39b",
+      "duplicate": false
+    },
+    {
+      "notice_id": "keyhollow-3a84f0a8",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-3ee934b4265f9edfccc48537d5565899",
+      "duplicate": false
+    },
+    {
+      "notice_id": "keyhollow-e4a45f48",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-00429fd292e4e5130a6ba8691f0aff4b",
+      "duplicate": false
+    }
+  ]
+}

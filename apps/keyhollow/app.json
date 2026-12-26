@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "app_id": "keyhollow",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:keyhollow"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "data/evaluation/family/seed.json",
+    "binding": "data/evaluation/family/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "keyhollow.breach.reported",
+    "keyhollow.invite.accepted",
+    "keyhollow.member.departed",
+    "keyhollow.item.changed_by_member",
+    "keyhollow.share_link.viewed",
+    "keyhollow.emergency.requested"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "reviewer bridge",
+    "real_delivery": false
+  },
+  "limitations": [
+    "The web GUI is served by the public Web Host over its Agent MCP bridge; site matching stays MCP only, and no Infra operation is reachable from the page.",
+    "Notices are recorded and exposed through keyhollow.outbound; infra/sender.cjs is the host-side step that publishes them to Mail, and a runner must call it."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
