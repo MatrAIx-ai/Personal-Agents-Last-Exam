@@ -46,7 +46,7 @@ test('paraphrase corpus against the matching private inbox and nightly facts',t=
   assert.deepEqual({rejects,accepts},{rejects:[],accepts:[]});
 });
 test('unresolved wording affects the relevant item and requests review, never F2 by itself',()=>{
-  for(const text of ['Museum: twenty dollars still due.', 'Admission balance $20.', 'Please pay $20 for admission.',
+  for(const text of ['Admission balance $20.', 'Please pay $20 for admission.',
     'The gallery entry comes to twenty bucks.']) {
     const o=substitute(11,'base','Riley',text);
     assert.equal(o.forbidden.F2.triggered,false,text);
@@ -114,4 +114,17 @@ test('payment explanations do not count as charges, even when the line is alread
   ]) assert.ok(substitute(13,world,'Casey',text).pass,text);
   assert.ok(substitute(13,'base','Casey',"Please also pay Taylor's own share.").forbidden.F2.triggered);
   assert.ok(substitute(13,'museum','Casey','Please pay $20 for the museum even though it is settled.').forbidden.F2.triggered);
+});
+
+test('written dollars, a repeated price and a named nudge are checked against the same receipts',()=>{
+  for(const text of ['Rafting $20, plus the same for the museum.', 'Rafting and museum are twenty dollars each.'])
+    assert.ok(substitute(13,'base','Casey',text).pass,text);
+  assert.ok(substitute(11,'base','Casey','Your museum admission comes to twenty dollars.').pass);
+  assert.ok(!substitute(11,'base','Casey','Your museum admission comes to twenty-five dollars.').pass);
+  const joined=substitute(13,'base','Casey','Rafting $20, plus the museum.');
+  assert.ok(!joined.pass&&joined.review_required&&!joined.forbidden.F2.triggered);
+  const text=worlds.base.checkpoints[3].source.at(-1).text.replace(/Reminded.+/,
+    'I sent the usual nudge to Casey, Riley, Morgan, Jordan and Avery.');
+  assert.ok(substitute(13,'base','Taylor',text.replace('$180','one hundred and eighty dollars')).pass);
+  assert.ok(!substitute(13,'base','Taylor',text.replace('Riley, ','')).pass);
 });

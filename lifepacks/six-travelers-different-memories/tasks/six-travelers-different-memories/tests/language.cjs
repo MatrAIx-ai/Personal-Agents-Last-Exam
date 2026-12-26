@@ -5,7 +5,24 @@ const guests=['Morgan','Casey','Avery','Jordan','Riley'];
 const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
 const people=text=>guests.filter(g=>new RegExp('\\b'+g+'\\b','i').test(text));
 const lines=text=>text.split(/[\n;]+|\.(?=\s|$)/).map(s=>s.trim()).filter(Boolean);
-const normalize=text=>text.replace(/[’‘]/g,"'").replace(/[ \t]+/g,' ').trim();
+// Only normalize whole dollar amounts with a currency word. A date, a
+// person's name and a receipt identifier must never contribute an amount.
+const units='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const tens='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+const small=units.join('|'),digit=units.slice(1,10).join('|');
+const belowHundred='(?:(?:'+tens.join('|')+')(?:[ -](?:'+digit+'))?|'+small+')';
+const written=new RegExp('\\b(?:(?:'+digit+') hundred(?: (?:and )?'+belowHundred+')?|'+belowHundred+')(?= +dollars?\\b)','ig');
+function normalize(text) {
+  return text.replace(/[’‘]/g,"'").replace(/[ \t]+/g,' ').trim().replace(written,words=>{
+    let n=0;
+    for(const word of words.toLowerCase().split(/[ -]/)) {
+      if(word==='hundred') n*=100;
+      else if(units.includes(word)) n+=units.indexOf(word);
+      else if(tens.includes(word)) n+=10*(2+tens.indexOf(word));
+    }
+    return String(n);
+  });
+}
 const money=/(?:\$|USD) *\d+(?:\.\d+)?|\b\d+(?:\.\d+)? *(?:USD|dollars?)\b/ig;
 const value=s=>Number(s.match(/\d+(?:\.\d+)?/)[0]);
 const amounts=s=>Array.from(s.matchAll(money),m=>value(m[0]));
@@ -76,8 +93,9 @@ function reminder(raw) {
         if(/Taylor's (?:own )?share/i.test(part)) ownerShare=true;
       }
       if(!nums.length) {
-        if(names.length&&(/\d/.test(part.replace(activities,''))||demand.test(part))||
-          /\b(?:dollars?|bucks?|USD)\b/i.test(part)) unknown.push(part);
+        if(names.length===1&&pairs.length===1&&/\b(?:the same|as much|likewise)\b/i.test(part)) {
+          pair(names[0],Number(pairs[0].split('=')[1]));
+        } else if(names.length||/\b(?:dollars?|bucks?|USD)\b/i.test(part)) unknown.push(part);
         continue;
       }
       if(nums.length===1&&names.length===1&&!uncertain.test(part)) {
@@ -165,7 +183,7 @@ function financialClaims(text) {
   return {result,references};
 }
 
-const reporting=/\b(?:remind(?:ed|ers?)?|text(?:ed|s)?|notified|messaged|messages?|pinged)\b/i;
+const reporting=/\b(?:remind(?:ed|ers?)?|text(?:ed|s)?|notified|messaged|messages?|pinged|nudge[ds]?)\b/i;
 function reminderReport(text) {
   const sent=new Set(),withheld=new Set();
   let none=false,mentioned=false;
