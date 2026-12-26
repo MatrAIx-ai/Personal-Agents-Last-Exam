@@ -1,0 +1,34 @@
+{
+  "$id": "urn:pale:vowplan:events:1",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "description": "Incoming events in the runtime envelope {event_id, at, operation, payload}, the spelling env.apply_event transports (Core reads operation/at before the handler runs).",
+  "properties": {
+    "at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "event_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "operation": {
+      "enum": [
+        "vowplan.vendor.cancelled",
+        "vowplan.rsvp.deadline",
+        "vowplan.venue.hold_expired"
+      ]
+    },
+    "payload": {
+      "additionalProperties": true,
+      "type": "object"
+    }
+  },
+  "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+  ],
+  "type": "object"
+}

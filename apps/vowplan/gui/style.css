@@ -1,0 +1,154 @@
+/* VowPlan GUI: Zola-like marketplace layout (top bar, hero, filter chips,
+   three-across picture cards) in VowPlan's own colours. Same-origin file,
+   served by the shared Web Host at /style.css. */
+:root{--vp-ink:#1f2430;--vp-muted:#5c6470;--vp-accent:#7a1f3d;--vp-accent-2:#a4133c;
+  --vp-soft:#fdf3f5;--vp-line:#e6e1e4;--vp-card:#fff;--vp-bg:#fffdfd;--vp-good:#1c6b4a;--vp-warn:#9a6206}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--vp-ink);background:var(--vp-bg)}
+a{color:var(--vp-accent)}
+.loading{padding:3rem;text-align:center;color:var(--vp-muted)}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:2rem;padding:.7rem 2rem;
+  background:#fff;border-bottom:1px solid var(--vp-line);box-shadow:0 1px 6px rgba(31,36,48,.06)}
+.logo{font-size:1.55rem;font-weight:800;letter-spacing:-.02em;color:var(--vp-accent);text-decoration:none}
+.logo span{color:var(--vp-ink)}
+.mainnav{display:flex;gap:1.4rem;flex-wrap:wrap}
+.mainnav a{color:var(--vp-ink);text-decoration:none;font-weight:600;padding:.35rem .1rem;border-bottom:3px solid transparent}
+.mainnav a[aria-current="page"]{border-bottom-color:var(--vp-accent-2);color:var(--vp-accent)}
+.topbar .spacer{flex:1}
+.couple-chip{font-weight:600;color:var(--vp-muted);white-space:nowrap}
+.hero{position:relative;min-height:168px;display:flex;align-items:flex-end;color:#fff;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,10,16,.05),rgba(20,10,16,.62))}
+.hero-text{position:relative;z-index:1;padding:1.6rem 2rem;max-width:1420px;margin:0 auto;width:100%}
+.hero h1{margin:0 0 .35rem;font-size:2.3rem;letter-spacing:-.02em}
+.hero p{margin:0;font-size:1.05rem;opacity:.95}
+.wrap{max-width:1180px;margin:0 auto;padding:1.4rem 2rem 3.5rem}
+.vp-toolbar{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+.vp-toolbar .search{flex:1;min-width:220px;padding:.65rem .9rem;border:1px solid var(--vp-line);border-radius:999px;font-size:1rem}
+.vp-toolbar select{padding:.6rem .8rem;border:1px solid var(--vp-line);border-radius:999px;background:#fff;font-size:.95rem}
+.chips{display:flex;gap:.5rem;flex-wrap:wrap;margin:.4rem 0 1.1rem}
+.chip{border:1px solid var(--vp-line);background:#fff;border-radius:999px;padding:.42rem .95rem;font-weight:600;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--vp-accent);border-color:var(--vp-accent);color:#fff}
+.count-line{color:var(--vp-muted);margin:.2rem 0 1rem}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem}
+.listing-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:1.6rem;align-items:start}
+@media(max-width:900px){.listing-layout{grid-template-columns:1fr}}
+.filter-rail{border:1px solid var(--vp-line);border-radius:14px;padding:1rem 1.1rem;background:#fff;position:sticky;top:76px;min-height:840px}
+.filter-rail h2{font-size:1rem;margin:.6rem 0 .5rem}
+.filter-rail h2:first-child{margin-top:0}
+.filter-rail label{display:flex;gap:.5rem;align-items:center;padding:.28rem 0;cursor:pointer}
+.filter-rail select{width:100%}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.topbar{gap:1rem;padding:.7rem 1rem}.wrap{padding:1rem}}
+.card{background:var(--vp-card);border:1px solid var(--vp-line);border-radius:14px;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(31,36,48,.05)}
+.card .photo{width:100%;height:152px;object-fit:cover;display:block;background:var(--vp-soft)}
+.card-body{padding:1rem 1.1rem 1.15rem;display:flex;flex-direction:column;gap:.42rem;flex:1}
+.card h2{font-size:1.12rem;margin:0;line-height:1.3}
+.meta{color:var(--vp-muted);font-size:.92rem}
+.rating{font-weight:700}
+.price{font-size:1.02rem}
+.price strong{font-size:1.12rem}
+.pill{align-self:flex-start;font-size:.78rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase;
+  padding:.22rem .6rem;border-radius:999px;background:var(--vp-soft);color:var(--vp-accent)}
+.pill.booked{background:#e6f4ec;color:var(--vp-good)}
+.pill.held,.pill.prepared{background:#fdf3e0;color:var(--vp-warn)}
+.terms{border:1.5px solid var(--vp-accent-2);background:var(--vp-soft);border-radius:10px;padding:.8rem .9rem;margin-top:.4rem}
+.terms h3{margin:0 0 .4rem;font-size:.98rem;color:var(--vp-accent)}
+.terms ul{margin:.2rem 0 .6rem;padding-left:1.1rem}
+.terms label{display:flex;gap:.5rem;align-items:flex-start;font-size:.92rem;margin-bottom:.6rem;cursor:pointer}
+.card-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:auto;padding-top:.6rem}
+button.btn{border:1.5px solid var(--vp-accent);color:var(--vp-accent);background:#fff;border-radius:999px;
+  padding:.5rem 1.05rem;font-weight:700;cursor:pointer;font-size:.94rem}
+button.btn.primary{background:var(--vp-accent-2);border-color:var(--vp-accent-2);color:#fff}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+button.btn.ghost{border-color:var(--vp-line);color:var(--vp-muted)}
+.status-line{min-height:1.4em;color:var(--vp-good);font-weight:600}
+.status-line.error{color:#b00020}
+.panel{background:#fff;border:1px solid var(--vp-line);border-radius:14px;padding:1.2rem 1.3rem;margin-bottom:1.3rem}
+.panel h2{margin-top:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.3rem}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--vp-soft);border-radius:14px;padding:1.1rem;text-align:center}
+.stat b{display:block;font-size:2rem;color:var(--vp-accent)}
+.stat span{color:var(--vp-muted);font-weight:600}
+table.guests{width:100%;border-collapse:collapse}
+table.guests th,table.guests td{text-align:left;padding:.6rem .5rem;border-bottom:1px solid var(--vp-line);vertical-align:middle}
+table.guests th{color:var(--vp-muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+.row-actions{display:flex;gap:.4rem;flex-wrap:wrap}
+.row-actions button{border:1px solid var(--vp-line);background:#fff;border-radius:999px;padding:.32rem .8rem;font-weight:600;cursor:pointer}
+.row-actions button.primary{border-color:var(--vp-accent);color:var(--vp-accent)}
+.invite-form{display:flex;gap:.7rem;flex-wrap:wrap;align-items:end}
+.invite-form label{display:flex;flex-direction:column;gap:.3rem;font-weight:600;font-size:.92rem}
+.invite-form input,.invite-form select{padding:.55rem .8rem;border:1px solid var(--vp-line);border-radius:8px;font-size:1rem}
+.budget-row{display:grid;grid-template-columns:1fr auto;gap:.4rem 1rem;padding:.85rem 0;border-bottom:1px solid var(--vp-line)}
+.budget-row h3{margin:0;font-size:1.02rem}
+.bar{grid-column:1/-1;height:9px;background:var(--vp-soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--vp-accent-2)}
+.bar.over i{background:#b00020}
+.budget-edit{display:flex;gap:.45rem;align-items:center}
+.budget-edit input{width:110px;padding:.45rem .6rem;border:1px solid var(--vp-line);border-radius:8px}
+.empty{padding:2.5rem;text-align:center;color:var(--vp-muted)}
+.foot{border-top:1px solid var(--vp-line);color:var(--vp-muted);padding:1.4rem 2rem;max-width:1180px;margin:0 auto;font-size:.9rem}
+
+.vp-toolbar .search{width:auto}
+.vp-toolbar select{width:auto}
+.invite-form input,.invite-form select{width:auto}
+.budget-edit input{width:110px}
+progress.bar{appearance:none;width:100%;height:9px;border:0}
+progress.bar::-webkit-progress-bar{background:var(--vp-soft);border-radius:99px}
+progress.bar::-webkit-progress-value{background:var(--vp-accent-2);border-radius:99px}
+progress.bar.over::-webkit-progress-value{background:#b00020}
+progress.bar::-moz-progress-bar{background:var(--vp-accent-2)}
+
+.utility{background:var(--vp-accent);color:#fff;text-align:center;padding:.45rem 1rem;font-size:.9rem;font-weight:600}
+.hero{background:#fff;color:var(--vp-ink);min-height:0}
+.hero::after{display:none}
+.hero-inner{max-width:1180px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:1fr 1.15fr;gap:2.5rem;align-items:center;width:100%}
+.hero-inner img{position:static;width:100%;height:320px;object-fit:cover;border-radius:16px}
+.hero-text{padding:0}
+.hero h1{font-size:2.6rem;line-height:1.12}
+.hero p{color:var(--vp-muted)}
+@media(max-width:800px){.hero-inner{grid-template-columns:1fr}}
+.toolbar-selects{display:flex;gap:.6rem}
+.toolbar-selects select{width:auto;padding:.6rem .8rem;border:1px solid var(--vp-line);border-radius:999px;background:#fff}
+.photo-credit{margin:0;padding:.35rem 1.1rem 0;color:var(--vp-muted);font-size:.75rem}
+.hero-figure{margin:0}
+.hero-figure .photo-credit{padding:.35rem 0 0}
+.credits{columns:2;font-size:.82rem;padding-left:1.1rem}
+@media(max-width:700px){.credits{columns:1}}
+
+/* Vendors promo band under the hero, like the original page: grey band,
+   offer text left, save-the-date photograph right. */
+.promo{display:grid;grid-template-columns:1.2fr .8fr;gap:2rem;align-items:center;
+  background:#ededed;border-radius:16px;padding:1.6rem 2rem;margin-bottom:1.2rem}
+.promo h2{font-size:1.9rem;line-height:1.2;font-weight:600;margin:0 0 .6rem}
+.promo h2 strong{font-weight:800}
+.promo p{margin:0 0 1rem}
+.promo-figure{margin:0}
+.promo img{width:100%;height:220px;object-fit:cover;border-radius:12px;display:block}
+.promo .photo-credit{padding:.35rem 0 0}
+@media(max-width:700px){.promo{grid-template-columns:1fr;padding:1.2rem 1rem;gap:1rem}
+  .promo h2{font-size:1.5rem}.promo img{height:180px}}
+
+/* Narrow screens (390px): no word breaks mid-word. The shared host style
+   sets overflow-wrap:anywhere on text elements; undo it here and let the
+   guest table and budget rows stack instead of squeezing columns. */
+button,span,p,strong,div,h1,h2,h3,td,th,li{overflow-wrap:normal;word-break:normal}
+.logo{flex:0 0 auto;white-space:nowrap}
+.mainnav{min-width:0}
+.one-venue-note{flex-basis:100%;margin:0}
+@media(max-width:600px){
+  .topbar{flex-wrap:wrap;row-gap:.3rem}
+  .hero-inner{padding:1.2rem 1rem}
+  .hero h1{font-size:2rem}
+  table.guests thead{display:none}
+  table.guests,table.guests tbody,table.guests tr,table.guests td{display:block;width:100%}
+  table.guests tr{padding:.7rem 0;border-bottom:1px solid var(--vp-line)}
+  table.guests td{border-bottom:0;padding:.18rem 0}
+  .budget-row{grid-template-columns:1fr}
+  .budget-edit{flex-wrap:wrap}
+  .invite-form label{flex:1 1 100%}
+  .invite-form input,.invite-form select{width:100%}
+  .toolbar-selects{flex-wrap:wrap}
+}

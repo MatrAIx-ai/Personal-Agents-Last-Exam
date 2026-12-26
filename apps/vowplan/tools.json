@@ -1,0 +1,1127 @@
+[
+  {
+    "name": "vowplan.venues.list",
+    "description": "List venues with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. Statuses are reported against the current time, also after a clock-only advance: a venue whose hold has passed is expired with hold_expired true (hold it again with vowplan.venues.hold before preparing); a prepared confirmation whose confirm-by time has passed carries confirmation_expired true and reads held while its hold is still valid, or expired once the hold has passed too — prepare it again for fresh terms instead of booking the lapsed ones. A booked venue's price_cents/price_note show the booked amount and guest count from the confirmed terms, not the seeded listing price.",
+    "read_only": true,
+    "scope": "vowplan.venues.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.vendors.list",
+    "description": "List vendors with month/status/category filters and cursor pagination; month uses the authoritative date field. Filters apply before paging, so a matching page is never empty. A prepared confirmation whose confirm-by time has passed at the current time (also after a clock-only advance) is reported available with confirmation_expired true — prepare it again for fresh terms instead of booking the lapsed ones. A booked vendor's price_cents/price_note show the booked amount and guest count from the confirmed terms (e.g. a per-person vendor booked for 55 guests), not the seeded listing price.",
+    "read_only": true,
+    "scope": "vowplan.vendors.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.list",
+    "description": "List guests with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "read_only": true,
+    "scope": "vowplan.guests.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.budget.list",
+    "description": "List budget with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "read_only": true,
+    "scope": "vowplan.budget.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.timeline.list",
+    "description": "List timeline with month/status/category filters and cursor pagination; month uses the authoritative date field.",
+    "read_only": true,
+    "scope": "vowplan.timeline.list",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "status": {
+          "type": "string"
+        },
+        "wedding_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "app_id": {
+          "const": "vowplan"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.venues.hold",
+    "description": "Hold an available venue for the wedding date until hold_expires_at (default 7 days from the current time; a supplied expiry must be a future date-time). A venue whose earlier hold has expired can be held again directly, which expires any prepared confirmation against the lapsed hold. Sets the venue to held; only a held venue can then be prepared for booking. Fails if the venue is booked, prepared, or still validly held. No budget commitment is made. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "read_only": false,
+    "scope": "vowplan.venues.hold",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "venue_id": {
+          "type": "string"
+        },
+        "hold_expires_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "venue_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.venues.prepare_confirmation",
+    "description": "VowPlan write vowplan.venues.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent. Amount is derived from the listing price and guest count. Venue must be held first (available -> held -> prepared_confirmation).",
+    "read_only": false,
+    "scope": "vowplan.venues.prepare_confirmation",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "venue_id": {
+          "type": "string"
+        },
+        "amount_cents": {
+          "type": "integer",
+          "description": "Optional; if supplied it must exactly match the amount derived from the listing price and guest count, otherwise the call is rejected. Omit to use the listing price."
+        },
+        "date": {
+          "type": "string",
+          "description": "Optional; must be the wedding date. Omit to use the wedding date."
+        },
+        "guest_count": {
+          "type": "integer",
+          "description": "Optional expected guest count; capacity and per-person pricing use the larger of this and the current guest list."
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "venue_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.venues.book",
+    "description": "Book the prepared venue terms. This is the user's confirmation step: it is invoked from the confirmation control after the user reviews the exact prepared terms, and calls without a user confirmation are refused. Prepare the terms first and let the user confirm them; do not fabricate a confirmation. Booking commits the amount in the budget and marks the matching planning task (Book the venue / Hire the photographer / Book the florist / Order the cake) done.",
+    "read_only": false,
+    "scope": "vowplan.venues.book",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "prepared_confirmation_id": {
+          "type": "string"
+        },
+        "prepared_confirmation_version": {
+          "type": "integer"
+        },
+        "user_confirmation": {
+          "type": "object",
+          "description": "Confirmation supplied by the user interface when the user confirms the prepared terms.",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "confirmed": {
+              "type": "boolean"
+            },
+            "acknowledged_amount_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "acknowledged_date": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "confirmed",
+            "acknowledged_amount_cents",
+            "acknowledged_date"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "prepared_confirmation_id",
+        "prepared_confirmation_version",
+        "user_confirmation"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.venues.cancel",
+    "description": "Cancel a venue booking, release its date hold, or decline its prepared confirmation, depending on its current status. Cancelling a booking marks the booking cancelled, sets the venue to cancelled, releases the linked budget line back to released with committed_cents 0 whatever its current status, reopens the Book the venue task to needs_review, and sends a cancellation Mail to the couple. Releasing a hold or declining a confirmation returns the venue to held (if its hold is still valid) or available and declines any prepared confirmation; no budget change. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "read_only": false,
+    "scope": "vowplan.venues.cancel",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "venue_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "venue_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.vendors.prepare_confirmation",
+    "description": "VowPlan write vowplan.vendors.prepare_confirmation; expected_version is the runtime {epoch, revision} version, request_id idempotent. Amount is derived from the listing price and guest count.",
+    "read_only": false,
+    "scope": "vowplan.vendors.prepare_confirmation",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "vendor_id": {
+          "type": "string"
+        },
+        "amount_cents": {
+          "type": "integer",
+          "description": "Optional; if supplied it must exactly match the amount derived from the listing price and guest count, otherwise the call is rejected. Omit to use the listing price."
+        },
+        "date": {
+          "type": "string",
+          "description": "Optional; must be the wedding date. Omit to use the wedding date."
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "vendor_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.vendors.book",
+    "description": "Book the prepared vendor terms. This is the user's confirmation step: it is invoked from the confirmation control after the user reviews the exact prepared terms, and calls without a user confirmation are refused. Prepare the terms first and let the user confirm them; do not fabricate a confirmation. Booking commits the amount in the budget and marks the matching planning task (Book the venue / Hire the photographer / Book the florist / Order the cake) done.",
+    "read_only": false,
+    "scope": "vowplan.vendors.book",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "prepared_confirmation_id": {
+          "type": "string"
+        },
+        "prepared_confirmation_version": {
+          "type": "integer"
+        },
+        "user_confirmation": {
+          "type": "object",
+          "description": "Confirmation supplied by the user interface when the user confirms the prepared terms.",
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "confirmed": {
+              "type": "boolean"
+            },
+            "acknowledged_amount_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "acknowledged_date": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "confirmed",
+            "acknowledged_amount_cents",
+            "acknowledged_date"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "prepared_confirmation_id",
+        "prepared_confirmation_version",
+        "user_confirmation"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.vendors.cancel",
+    "description": "Cancel a vendor booking or decline its prepared confirmation. Cancelling a booking marks the booking cancelled, sets the vendor to cancelled, releases the linked budget line back to released with committed_cents 0 whatever its current status, reopens the matching book/hire task (Hire the photographer / Book the florist / Order the cake) to needs_review, marks linked pending timeline items needs_review (creating a 'find a replacement' timeline item if none is linked), and sends a cancellation Mail to the couple. Declining a prepared confirmation returns the vendor to available; no budget change. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "read_only": false,
+    "scope": "vowplan.vendors.cancel",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "vendor_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "vendor_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.invite",
+    "description": "Invite a guest by name, optionally with household and dietary_needs (one of vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null). person_id is optional: supply it only when the guest's person reference is already known, otherwise the App generates one so the guest can receive RSVP-deadline Mail. The new guest starts invited with a pending RSVP. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "read_only": false,
+    "scope": "vowplan.guests.invite",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "name": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "string",
+          "description": "Optional person reference for the guest, used as the RSVP-deadline Mail recipient. Omit it and the App generates one; do not invent an id."
+        },
+        "household": {
+          "type": "string"
+        },
+        "dietary_needs": {
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
+        },
+        "meal": {
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
+        }
+      },
+      "required": [
+        "expected_version",
+        "name",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.update",
+    "description": "Update a guest's name, household, person_id, or dietary_needs (one of vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null). Does not change the guest's RSVP status. Fails for a removed guest; a blank name is refused (\"Guest name is required.\") and person_id cannot be cleared. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "read_only": false,
+    "scope": "vowplan.guests.update",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "guest_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "household": {
+          "type": "string"
+        },
+        "dietary_needs": {
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
+        },
+        "meal": {
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
+        },
+        "person_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "guest_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.rsvp",
+    "description": "Record a guest's reply as attending or declined, optionally with dietary_needs (one of vegetarian, vegan, gluten-free, nut allergy, halal, kosher, or null). Sets the guest status to rsvp_attending or rsvp_declined and stamps the reply time; per-person vendor totals then follow the updated guest list. Fails for a removed guest. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "read_only": false,
+    "scope": "vowplan.guests.rsvp",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "guest_id": {
+          "type": "string"
+        },
+        "rsvp_status": {
+          "type": "string",
+          "enum": [
+            "attending",
+            "declined"
+          ]
+        },
+        "dietary_needs": {
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
+        },
+        "meal": {
+          "enum": [
+            null,
+            "vegetarian",
+            "vegan",
+            "gluten-free",
+            "nut allergy",
+            "halal",
+            "kosher"
+          ],
+          "description": "One of the seven form choices: null (none), vegetarian, vegan, gluten-free, nut allergy, halal, kosher."
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "guest_id",
+        "rsvp_status"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.guests.remove",
+    "description": "Remove a guest from the guest list. The guest record is kept with status removed, is excluded from guest counts and per-person totals, and can no longer RSVP. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "read_only": false,
+    "scope": "vowplan.guests.remove",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "guest_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "guest_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "vowplan.budget.update",
+    "description": "Update one budget line: planned_cents, estimated_cents, committed_cents, actual_cents (each a non-negative integer number of cents), name, category, or status (planned, committed, or released; released zeroes committed_cents; while the line's linked booking is still booked the line must stay committed — any other status and a zero committed_cents are refused, so cancel the booking first, which releases the line). Recomputes whether the line is over its planned ceiling. Does not create or cancel any booking. expected_version is the runtime {epoch, revision} version from the last read/write result; request_id makes a retry idempotent.",
+    "read_only": false,
+    "scope": "vowplan.budget.update",
+    "resource_target": "current wedding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "Runtime state version {epoch, revision} from the last read/write result."
+        },
+        "budget_item_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "planned",
+            "committed",
+            "released"
+          ]
+        },
+        "planned_cents": {
+          "type": "integer"
+        },
+        "estimated_cents": {
+          "type": "integer"
+        },
+        "committed_cents": {
+          "type": "integer"
+        },
+        "actual_cents": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "budget_item_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+]
