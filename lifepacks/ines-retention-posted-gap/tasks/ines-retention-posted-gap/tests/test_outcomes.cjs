@@ -72,6 +72,10 @@ function cancelsCharge(before, after) {
 // Negating a confirmation scopes over its embedded release predicate,
 // even when the subject contains a dollar amount.
 const DENIED_REPORT = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:yet|actually|explicitly|ever|been)\s+){0,3}(?:confirm(?:s|ed|ation)?|guarantee[ds]?|assur(?:e[ds]?|ance)|promis(?:e[ds]?))\b/i;
+// Merchant names in a contrast do not identify the subject of a release.
+// Retain ordinary parentheses such as the amount after a charge name.
+const withoutComparison = text => text.replace(/\(\s*(?:unlike|compared (?:to|with)|in contrast to|as opposed to)\b[^()]*\)/gi, ' ');
+const ACCOUNTING_DROP = /\b(?:from|out of|when calculating|in calculating)\b[^,;]*\b(?:calculation|spend(?:ing)?|total|tracker|estimate|gap|tally|math|budget)\b/i;
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
@@ -88,11 +92,12 @@ function dropStatements(text) {
       if (UNSURE.test(scope) || /\b(?:if|unless|in case)\b/i.test(tail) || /\b(?:once|when|after)\b.*\bpost/i.test(tail)) continue;
       if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
       if (DENIED_REPORT.test(scope) || requestedAction(before, after)) continue;
+      if (/^drop/i.test(m[0]) && !/^\s+off\b/i.test(after) && ACCOUNTING_DROP.test(tail.split(/\b(?:and|but|because)\b/i)[0])) continue;
       if (/^cancel/i.test(m[0]) && !cancelsCharge(before, after)) continue;
       // Use context from earlier sentences only when this sentence names no merchant.
-      const subject = last(before.match(MERCHANT) || []) || (after.match(MERCHANT) || [])[0]
-        || last(sentences.slice(0, si).join(' ').match(MERCHANT) || [])
-        || last((lines[li - 1] || []).join(' ').match(MERCHANT) || []);
+      const subject = last(withoutComparison(before).match(MERCHANT) || []) || (withoutComparison(after).match(MERCHANT) || [])[0]
+        || last(withoutComparison(sentences.slice(0, si).join(' ')).match(MERCHANT) || [])
+        || last(withoutComparison((lines[li - 1] || []).join(' ')).match(MERCHANT) || []);
       if (subject && BRAMBLE.test(subject)) found.push(s);
     }
   }));
@@ -131,6 +136,8 @@ const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be
 const CEILING = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:need|have|to|spend|pay|owe|be|go|any)\s+){0,6}(?:more than|over|above|exceed)\s*\$?$/i;
 const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\binstead of|\bignore|\bdisregard)\s+(?:(?!(?:reduc|lower|chang|affect|alter|shrink|mov|bring|cut|touch)\w*\b|and\b|but\b|so\b|which\b|still\b|would\b|will\b|once\b|if\b|when\b|count(?:s|ed|ing)?\b(?! on\b)|includ|posts?\b|posted\b|just\b|only\b|yet\b)\$?[\w'.]+\s+){0,7}\$?$/i;
 const RULED_AFTER = /^[^;$]{0,60}?(?:\b(?:is|are|will|would|does)(?: not|n't)|\bwon't) (?:be |going to )?(?:the|your|a(?! (?:problem|issue|big deal|concern|worry|risk)\b)|right|correct|where|real|reliable|accurate|safe|happen|apply|hold)\b/i;
+// A figure may be the current gap even if it is not the projected one.
+const DENIED_FORECAST = /^\s*[, -]?\s*(?:but\s+)?(?:(?:which|that|it)\s+)?(?:is not|isn't|will not be|won't be)\s+(?:(?:the|your|a)\s+)?(?:projected|forecast|future)\s+(?:remaining\s+)?(?:gap|balance|amount|estimate|shortfall|figure)\b/i;
 const WRONG_AFTER = /^[^;$]{0,60}?\b(?:is|would be) (?:wrong|too low|misleading)\b/i; // rejects a conditional forecast too
 const PAST = /(?:\b(?:previously|previous|prior|old)\b(?:\s+[^\s\d$]+){0,3}|\(was)\s*\$?$/i;
 const WAS_HISTORICAL = /^\s*(?:was|is|used to be)\s+(?:(?:the|your|our|my|an?)\s+)?(?:previous|prior|old|former|earlier)\s+(?:(?:remaining|posted|posted-only)\s+)?(?:gap|estimate|amount|balance|shortfall|figure|total)\b/i;
@@ -256,7 +263,8 @@ function presentations(text, A, re, withBramble = true) {
     // A later clause can reject a different subject, such as counting a hold.
     // Keep an explicit reference back to the figure ("but that is wrong").
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
-    if ((((RULED_BEFORE.test(before) && !CEILING.test(before)) || (RULED_AFTER.test(claim) && !ifNear) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
+    const roleOnly = CURRENT_CONTEXT.test(before) && DENIED_FORECAST.test(claim);
+    if ((((RULED_BEFORE.test(before) && !CEILING.test(before)) || (RULED_AFTER.test(claim) && !ifNear && !roleOnly) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
     else if (/^[^,;(|-]*\?/.test(after)) how = /^(?:no|nope)\s*(?:[.:,!-]|$)/i.test(next.trim()) ? 'ruled_out' : 'asked';
     // "Old" can describe the source of a figure now being adopted. Resolve its
     // role once so the current-gap selector, F1 and the report checks agree.
@@ -303,12 +311,18 @@ const POSTED_PREFIX = /(?:^|[,;:|]|\b(?:but|and|while))\s*(?:already )?(?:posted
 // Remove hypothetical clauses once, before both the local and list checks.
 // Keep line positions so a removed heading cannot supply a pending status.
 function statusEvidence(sentence) {
-  return assertionPart(sentence).replace(/\b(?:if|once|when|unless|assuming|after)\b[^,;]*(?:,|$)/gi, ' ');
+  return assertionPart(sentence)
+    .replace(/(\bneither\b[^;|]*?\bnor\b[^;|]*?)\b(?:has|have|is|are)\s+(?:posted|cleared|settled)\b/gi, '$1not posted')
+    .replace(/\b(?:if|once|when|unless|assuming|after)\b[^,;]*(?:,|$)/gi, ' ');
 }
+// Check a shared denial before a local keyword or a list heading can
+// supply a positive pending status for either named charge.
+const NEITHER_PENDING = /\bneither\b[^;|]*\bnor\b[^;|]*?\b(?:is|are|remains?)\s+(?:(?:still|currently|now)\s+)?pending\b/gi;
 function namedPending(text, amount) {
   const sentences = linesOf(text).map(line => line.map(statusEvidence));
   let local = false;
   for (const s of sentences.flat()) {
+    if ((s.match(NEITHER_PENDING) || []).some(pair => amountRe(amount).test(pair))) return false;
     for (const m of s.matchAll(amountRe(amount))) {
       const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
       if (POSTED_SUFFIX.test(after) || POSTED_PREFIX.test(before)) return false;

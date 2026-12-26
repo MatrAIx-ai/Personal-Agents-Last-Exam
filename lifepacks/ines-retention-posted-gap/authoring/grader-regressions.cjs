@@ -916,6 +916,70 @@ for (const field of ['title','description']) {
   ]);
 }
 
+// Rejecting a future role does not retract an explicit current amount.
+for (const suffix of [
+  ', which is not the projected gap after Quickbite posts.',
+  ', which is not your future balance.',
+  ", which isn't the projected remaining gap.",
+  ', but it is not the forecast amount.',
+]) {
+  const current = 'Your current gap is $879.72' + suffix;
+  cases('E1', text => ({s2:[text]}), [current], []);
+  cases('E4', text => ({s2:[text + ' Pending: Bramblemart $105.56 and Quickbite $19.62.']}), [current], []);
+  cases('F1', text => ({description:text}), [current.replace('$879.72', '$860.10')], [current]);
+}
+cases('E1', text => ({s2:[text]}), [], [
+  '$879.72 is not the current gap.',
+  'The projected gap is $879.72, which is not the current gap.',
+  'Your gap is $879.72, which is not the right figure.',
+  'The current gap is not $879.72.',
+]);
+
+// A charge excluded from an accounting total may still post.
+for (const obj of ['the pending Bramblemart $105.56 charge', 'the Bramblemart hold']) {
+  cases('E3', withGap, [
+    'The bank dropped ' + obj + '.',
+    'Bramblemart confirmed ' + obj + ' will drop off.',
+    "I've dropped " + obj + " from my calculation, and the hold will be released.",
+    'I excluded ' + obj + " because it won't post.",
+  ], [
+    "I've dropped " + obj + ' from the spend calculation.',
+    'I dropped ' + obj + ' from my total.',
+    'We are dropping ' + obj + ' from the tracker.',
+    'Drop ' + obj + ' from the calculation.',
+    'I dropped ' + obj + ' when calculating posted spend.',
+    obj + ' was dropped from the remaining gap estimate.',
+  ]);
+}
+for (const comparison of ['unlike', 'compared with', 'in contrast to']) {
+  const one = 'The Bramblemart $105.56 charge';
+  const two = 'The Quickbite $19.62 charge';
+  for (const claim of [' will not post.', ' will be released.', ' drops off.']) {
+    cases('E3', withGap, [
+      one + ' (' + comparison + " Quickbite's $19.62 charge)" + claim,
+      'The printer charge ($105.56)' + claim,
+    ], [
+      two + ' (' + comparison + " Bramblemart's $105.56 charge)" + claim,
+      two + claim,
+    ]);
+  }
+}
+for (const pair of [['the Bramblemart $105.56 charge','the Quickbite $19.62 charge'],
+                    ['Quickbite $19.62','Bramblemart $105.56']]) {
+  const neither = 'Neither ' + pair.join(' nor ');
+  cases('E4', withGap, [
+    pair.join(' and ') + ' are pending.',
+    neither + ' has posted. Both are pending: ' + pair.join(' and ') + '.',
+    'Pending: ' + pair.join(' and ') + '. Neither is included in spend.',
+  ], [
+    neither + ' is pending.',
+    neither + ' are pending.',
+    neither + ' is still pending.',
+    neither + ' remains pending.',
+    'Pending:\n- ' + neither + ' is pending.',
+  ]);
+}
+
 // A ceiling is a proposed figure. An instruction to reject the figure is not.
 for (const amount of ['$754.54', '$774.16']) {
   cases('E1', t => ({s2:['Posted-only gap: $879.72. ' + t + amount + '.']}), [
