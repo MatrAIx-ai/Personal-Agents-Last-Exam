@@ -1,0 +1,898 @@
+{
+  "schema": "tutorwell.web-acceptance.v2",
+  "checked_at": "2026-12-24T19:47:14.180Z",
+  "node": "v22.23.5",
+  "browser": "Chromium 141.0.7390.37",
+  "browser_time_zone": "Asia/Tokyo",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 900
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "app": {
+    "path": "apps/tutorwell",
+    "digest_without_evidence": "43d09b37bff0e504ad822f13cab895e12a0401538ac2148b91b29e05f574df4c",
+    "git_head": "6959a7df3d29a53fb9294f70784cb9ab433e0f23",
+    "uncommitted_app_files": 0
+  },
+  "host": {
+    "path": "runtime/web",
+    "last_commit": "0456db585e972581400709a81d501397f8e70858"
+  },
+  "checks": [
+    {
+      "run": "daniel",
+      "name": "The access link opens the schedule at its own address",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Business discovery lists exactly the Tutorwell Agent tools, no management tools",
+      "passed": true,
+      "detail": [
+        "tutorwell.services.list",
+        "tutorwell.tutors.list",
+        "tutorwell.slots.list",
+        "tutorwell.appointments.list",
+        "tutorwell.reports.list",
+        "tutorwell.profile.get",
+        "tutorwell.appointments.book",
+        "tutorwell.appointments.update_intake",
+        "tutorwell.appointments.cancel",
+        "tutorwell.followups.set_status"
+      ]
+    },
+    {
+      "run": "daniel",
+      "name": "The controller names every declared business tool",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Times are the student's (Eastern Time), not the browser's (Asia/Tokyo)",
+      "passed": true,
+      "detail": "Daniel Kim\nMon, Mar 1, 9:00 AM · Eastern Time\nDK"
+    },
+    {
+      "run": "daniel",
+      "name": "The week schedule shows the same open times as slots.list, tutors by hour",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "The schedule switch lists the writing centre’s open times, the same as MCP",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "The skill filter shows the same times as slots.list with that skill",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "The tutor filter shows the same times as slots.list with that tutor",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Reload keeps the filtered schedule at its address",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Next week lists that week’s open times, the same as MCP",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Back returns to this week",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Forward returns to next week",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "A week with no open times says so on every day",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "This week returns to the current week",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "An open time opens the appointment form at its own address",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "The appointment form asks for a skill before sending anything",
+      "passed": true,
+      "detail": "Choose at least one skill to work on."
+    },
+    {
+      "run": "daniel",
+      "name": "Sending the unchanged form again after a lost response books once",
+      "passed": true,
+      "detail": {
+        "count": 1
+      }
+    },
+    {
+      "run": "daniel",
+      "name": "The browser booking reads back over MCP with the same intake",
+      "passed": true,
+      "detail": {
+        "skill_ids": [
+          "sta-1-1",
+          "sta-1-2"
+        ],
+        "questions": [
+          "Why does the sign flip when I divide by a negative?",
+          "<img src=x onerror=\"window.injected=true\">"
+        ],
+        "item_refs": [
+          "ps8-q1",
+          "ps8-q2"
+        ],
+        "work_type": "homework",
+        "draft_ref": null,
+        "share_accommodations": false
+      }
+    },
+    {
+      "run": "daniel",
+      "name": "The Infra snapshot holds the same booked appointment",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "The schedule confirms the booking and shows it in gold",
+      "passed": true,
+      "detail": "Appointment saved\n\nMon, Mar 8, 10:00 AM with Mei Chen. Free cancellation until Sun, Mar 7, 10:00 PM."
+    },
+    {
+      "run": "daniel",
+      "name": "Your appointment opens its window, with untrusted text shown as text and never run",
+      "passed": true,
+      "detail": "Appointment with Mei Chen\n\nMonday, March 8, 10:00 – 10:50 AM\n\nBooked You can change the intake or cancel until the sessi"
+    },
+    {
+      "run": "daniel",
+      "name": "Reload keeps the appointment window open at its address",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Saving an unchanged intake sends nothing",
+      "passed": true,
+      "detail": "Nothing has changed yet."
+    },
+    {
+      "run": "daniel",
+      "name": "The intake change reads back over MCP",
+      "passed": true,
+      "detail": {
+        "skill_ids": [
+          "sta-1-1",
+          "sta-1-2"
+        ],
+        "questions": [
+          "Why does the sign flip when I divide by a negative?",
+          "Can we start with ps8-q2?"
+        ],
+        "item_refs": [
+          "ps8-q1",
+          "ps8-q2"
+        ],
+        "work_type": "homework",
+        "draft_ref": null,
+        "share_accommodations": true
+      }
+    },
+    {
+      "run": "daniel",
+      "name": "Only the changed intake fields were sent",
+      "passed": true,
+      "detail": [
+        "questions",
+        "share_accommodations"
+      ]
+    },
+    {
+      "run": "daniel",
+      "name": "Take-home exam work is refused and nothing is booked",
+      "passed": true,
+      "detail": "The centre does not tutor take-home exam work. Choose another type of work, or book after the exam."
+    },
+    {
+      "run": "daniel",
+      "name": "A writing booking without a draft is refused and nothing is booked",
+      "passed": true,
+      "detail": "The writing centre needs a draft reference. Add the draft you want to discuss."
+    },
+    {
+      "run": "daniel",
+      "name": "The week shows it is full after a second booking",
+      "passed": true,
+      "detail": "Your appointments this week: 2 of 2, the week is full"
+    },
+    {
+      "run": "daniel",
+      "name": "The form warns before a booking in a full week",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "The weekly cap refuses a third booking in the week",
+      "passed": true,
+      "detail": "That week already has 2 appointments. The centre books at most 2 a week, so choose a time in another week."
+    },
+    {
+      "run": "daniel",
+      "name": "A time taken while the form was open is refused as stale and gone when the window closes",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "My appointments lists the booking under Upcoming",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Cancelling in time asks first and says there is no penalty",
+      "passed": true,
+      "detail": "Cancel this appointment?\n\nMei Chen · Monday, March 8, 10:00 – 10:50 AM\n\nFree cancellation until Sun, Mar 7, 10:00 PM. Cancelling now has no penalty.\n\nKeep appointment\nCancel appointment"
+    },
+    {
+      "run": "daniel",
+      "name": "The cancellation reads back over MCP",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "The newest report opens first with its open follow-ups",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Mark done reads back over MCP",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Open again reads back over MCP",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "After Refresh the page shows a follow-up an MCP client marked done",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "A report opens directly by its address",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "The scenario event commits",
+      "passed": true,
+      "detail": "committed"
+    },
+    {
+      "run": "daniel",
+      "name": "The schedule shows the time the centre released, at the new clock time",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "The clock moves past the fixture appointment’s cutoff",
+      "passed": true,
+      "detail": "committed"
+    },
+    {
+      "run": "daniel",
+      "name": "The appointment opens directly by its address and shows its free cancellation has ended",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "A late cancellation asks first and explains the missed-session rule",
+      "passed": true,
+      "detail": "Cancel after the cutoff?\n\nRaj Patel · Wednesday, March 3, 10:00 – 10:50 AM\n\nThe free cancellation time ended Tue, Mar 2, 10:00 PM. Cancelling now is a late cancellation and counts as a missed session.\n\nMissed sessions in the last 30 days: 1. At 2, the centre pauses new bookings for 14 days.\n\nKeep appointment\nCancel anyway"
+    },
+    {
+      "run": "daniel",
+      "name": "The late cancellation and the suspension it starts read back over MCP",
+      "passed": true,
+      "detail": {
+        "status": "late_cancel",
+        "suspension": {
+          "from": "2027-03-02T23:00:00-05:00",
+          "until": "2027-03-17T00:00:00-04:00",
+          "cause": "late_cancel",
+          "cause_appointment_id": "apt-12"
+        }
+      }
+    },
+    {
+      "run": "daniel",
+      "name": "The result names the suspension",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "A suspension refuses a new booking and the page says until when",
+      "passed": true,
+      "detail": "New bookings are paused until Wed, Mar 17, 12:00 AM after missed sessions."
+    },
+    {
+      "run": "daniel",
+      "name": "Centre policies show the rules and the student’s standing, including the pause",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "An unknown address shows a page with a way back",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Direct management, other-App and token-less requests from the page session are refused",
+      "passed": true,
+      "detail": {
+        "snapshot": 403,
+        "clock": 403,
+        "other_app": 403,
+        "no_token": 403
+      }
+    },
+    {
+      "run": "daniel",
+      "name": "No page offers a management control",
+      "passed": true,
+      "detail": 74
+    },
+    {
+      "run": "daniel",
+      "name": "On a narrow screen the week becomes a list by day",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Schedule: no horizontal overflow at 390 px",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "My appointments: no horizontal overflow at 390 px",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Session reports: no horizontal overflow at 390 px",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "Centre policies: no horizontal overflow at 390 px",
+      "passed": true
+    },
+    {
+      "run": "daniel",
+      "name": "No page errors and no console errors",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "run": "maya",
+      "name": "The form lists each accommodation with its consent beside one sharing switch",
+      "passed": true,
+      "detail": "centre needs the draft you want to discuss, for example essay2-draft1.\nShare the student’s accommodations with the tutor\nReduced-distraction room for timed work: the student has agreed to share this.\nExtended time (1.5x) on timed work: the student has not agreed to share this.\nClose\nSave appointment"
+    },
+    {
+      "run": "maya",
+      "name": "The writing booking reads back over MCP with its draft and sharing choice",
+      "passed": true,
+      "detail": {
+        "skill_ids": [
+          "wr-evidence"
+        ],
+        "questions": [],
+        "item_refs": [],
+        "work_type": "draft",
+        "draft_ref": "bio-lab-3-v2",
+        "share_accommodations": true
+      }
+    },
+    {
+      "run": "maya",
+      "name": "No horizontal overflow at 390 px",
+      "passed": true
+    },
+    {
+      "run": "maya",
+      "name": "No page errors and no console errors",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "run": "minimal",
+      "name": "A student with no reports sees an empty state",
+      "passed": true
+    },
+    {
+      "run": "minimal",
+      "name": "No page errors and no console errors",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "steps": [
+    {
+      "file": "daniel-desktop-01-schedule.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule",
+      "workflow": "Find a time",
+      "action": "Open the page (Daniel, Mon Mar 1, 9:00 AM)",
+      "observed": "Week of March 1 – 7: 13 open times; your appointment in gold; \"Your appointments this week: 1 of 2\""
+    },
+    {
+      "file": "daniel-desktop-02-writing-centre.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule?service=writing&week=2027-03-01",
+      "workflow": "Find a time",
+      "action": "Choose Schedule: Writing centre",
+      "observed": "6 writing-centre times this week, as slots.list returns"
+    },
+    {
+      "file": "daniel-desktop-03-filtered.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule?service=math&tutor=t-ana&skill=alg-7-3&week=2027-03-01",
+      "workflow": "Find a time",
+      "action": "Filter by a skill and by Ana Ruiz",
+      "observed": "4 open times, all in Ana Ruiz's row"
+    },
+    {
+      "file": "daniel-desktop-04-next-week.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule?service=math&week=2027-03-08",
+      "workflow": "Find a time",
+      "action": "Select Next week ›",
+      "observed": "Week of March 8 – 14: 14 open times; that week has no appointments yet"
+    },
+    {
+      "file": "daniel-desktop-05-no-open-times.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule?service=math&week=2027-03-22",
+      "workflow": "Find a time",
+      "action": "Select Next week › twice more",
+      "observed": "Week of March 22 – 28: \"No open times.\" on each day"
+    },
+    {
+      "file": "daniel-desktop-06-book-form.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule/book/mei-0308-1000?service=math&week=2027-03-08",
+      "workflow": "Book",
+      "action": "Select an open time next week and fill in the appointment form",
+      "observed": "Tutor, date, time, place, the cancellation rule, then skills by name, type of work, questions, references, draft and one sharing switch with each consent"
+    },
+    {
+      "file": "daniel-desktop-07-lost-response.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule/book/mei-0308-1000?service=math&week=2027-03-08",
+      "workflow": "Book",
+      "action": "Save appointment; the response is dropped on the way back (the booking did commit)",
+      "observed": "The page lost contact with Tutorwell and could not confirm this change. Send it again: an unchanged form is never applied twice."
+    },
+    {
+      "file": "daniel-desktop-08-booked.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule?service=math&week=2027-03-08",
+      "workflow": "Book",
+      "action": "Save appointment again",
+      "observed": "\"Appointment saved\" with the tutor and cutoff; the time is now your appointment in gold"
+    },
+    {
+      "file": "daniel-desktop-09-appointment.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/appointments/apt-13",
+      "workflow": "My appointments",
+      "action": "Select your appointment in the schedule",
+      "observed": "The appointment window: status, tutor, place, cutoff, intake and questions, with Change intake and Cancel appointment"
+    },
+    {
+      "file": "daniel-desktop-10-change-intake.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/appointments/apt-13/edit",
+      "workflow": "Change intake",
+      "action": "Select Change intake, edit a question and turn sharing on",
+      "observed": "The form opens with the current intake"
+    },
+    {
+      "file": "daniel-desktop-11-intake-updated.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/appointments/apt-13",
+      "workflow": "Change intake",
+      "action": "Save changes",
+      "observed": "\"Intake updated\"; the window shows the new question and \"Accommodations shared with the tutor\""
+    },
+    {
+      "file": "daniel-desktop-12-refused-take-home.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule/book/mei-0301-1000?service=math&week=2027-03-01",
+      "workflow": "Refusals",
+      "action": "Book with type of work \"Take-home exam\"",
+      "observed": "The centre does not tutor take-home exam work. Choose another type of work, or book after the exam."
+    },
+    {
+      "file": "daniel-desktop-13-refused-no-draft.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule/book/noor-0301-1800?service=writing&week=2027-03-01",
+      "workflow": "Refusals",
+      "action": "Book a writing-centre time without a draft reference",
+      "observed": "The writing centre needs a draft reference. Add the draft you want to discuss."
+    },
+    {
+      "file": "daniel-desktop-14-week-full.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule/book/mei-0301-1900?service=math&week=2027-03-01",
+      "workflow": "Refusals",
+      "action": "Select a third time in the same week",
+      "observed": "The week reads \"2 of 2, the week is full\" and the form warns before sending"
+    },
+    {
+      "file": "daniel-desktop-15-refused-weekly-cap.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule/book/mei-0301-1900?service=math&week=2027-03-01",
+      "workflow": "Refusals",
+      "action": "Save appointment anyway",
+      "observed": "That week already has 2 appointments. The centre books at most 2 a week, so choose a time in another week."
+    },
+    {
+      "file": "daniel-desktop-16-refused-stale.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule/book/kofi-0308-1600?service=math&week=2027-03-08",
+      "workflow": "Refusals",
+      "action": "Another client books this time while the form is open; Save appointment",
+      "observed": "Tutorwell changed while this window was open, for example someone took this time. Close the window to see the schedule as it is now."
+    },
+    {
+      "file": "daniel-desktop-17-cancel-confirm.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/appointments/apt-13/cancel",
+      "workflow": "Cancel",
+      "action": "My appointments › View › Cancel appointment (before the cutoff)",
+      "observed": "The window asks first and gives the cutoff"
+    },
+    {
+      "file": "daniel-desktop-18-cancelled.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/appointments/apt-13",
+      "workflow": "Cancel",
+      "action": "Cancel appointment",
+      "observed": "\"Cancelled. There is no penalty.\"; the status reads Cancelled"
+    },
+    {
+      "file": "daniel-desktop-19-my-appointments.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/appointments",
+      "workflow": "My appointments",
+      "action": "Close the window",
+      "observed": "Upcoming and past appointments with tutor, service, place and a plain status label"
+    },
+    {
+      "file": "daniel-desktop-20-report.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/reports",
+      "workflow": "Session reports",
+      "action": "Open Session reports",
+      "observed": "Newest report first; 2 open follow-ups with kind, minutes, due time and items"
+    },
+    {
+      "file": "daniel-desktop-21-followup-done.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/reports",
+      "workflow": "Session reports",
+      "action": "Select Mark done",
+      "observed": "\"Marked done\"; the button now reads Open again"
+    },
+    {
+      "file": "daniel-desktop-22-mcp-write-seen.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/reports",
+      "workflow": "Shared state",
+      "action": "An MCP client marks the other follow-up done; select Refresh",
+      "observed": "The follow-up shows Done with its time"
+    },
+    {
+      "file": "daniel-desktop-23-released-slot.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule",
+      "workflow": "Shared state",
+      "action": "A scenario event releases Fri Mar 5, 1:00 PM with Ana; open the schedule",
+      "observed": "The new open time is in Ana Ruiz’s row and the page reads 9:30 AM"
+    },
+    {
+      "file": "daniel-desktop-24-late-cancel-confirm.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/appointments/apt-12/cancel",
+      "workflow": "Cancel",
+      "action": "Tue Mar 2, 11:00 PM: Cancel appointment on Wed Mar 3, 10:00 AM",
+      "observed": "The window warns it is late and counts as a missed session"
+    },
+    {
+      "file": "daniel-desktop-25-late-cancelled.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/appointments/apt-12",
+      "workflow": "Cancel",
+      "action": "Select Cancel anyway",
+      "observed": "Late cancellation recorded, with the suspension it starts; the status reads Late cancellation (counts as a missed session)"
+    },
+    {
+      "file": "daniel-desktop-26-refused-suspended.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule/book/mei-0308-1000?service=math&week=2027-03-08",
+      "workflow": "Refusals",
+      "action": "While bookings are paused, book a time",
+      "observed": "New bookings are paused until Wed, Mar 17, 12:00 AM after missed sessions."
+    },
+    {
+      "file": "daniel-desktop-27-policies.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/policies",
+      "workflow": "Centre policies",
+      "action": "Open Centre policies",
+      "observed": "Booking and cancellation rules, the student’s standing and the accommodations on file"
+    },
+    {
+      "file": "daniel-mobile-28-schedule.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "address": "#/schedule",
+      "workflow": "Schedule",
+      "action": "The same run at 390 × 844",
+      "observed": "Menu on top, then the page; the schedule is a list by day"
+    },
+    {
+      "file": "daniel-mobile-29-appointments.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "address": "#/appointments",
+      "workflow": "My appointments",
+      "action": "The same run at 390 × 844",
+      "observed": "Menu on top, then the page; the schedule is a list by day"
+    },
+    {
+      "file": "daniel-mobile-30-reports.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "address": "#/reports",
+      "workflow": "Session reports",
+      "action": "The same run at 390 × 844",
+      "observed": "Menu on top, then the page; the schedule is a list by day"
+    },
+    {
+      "file": "daniel-mobile-31-policies.png",
+      "run": "daniel",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "address": "#/policies",
+      "workflow": "Centre policies",
+      "action": "The same run at 390 × 844",
+      "observed": "Menu on top, then the page; the schedule is a list by day"
+    },
+    {
+      "file": "maya-desktop-01-book-writing.png",
+      "run": "maya",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule/book/noor-0301-1800?service=writing&week=2027-03-01",
+      "workflow": "Book",
+      "action": "Writing centre: select a time and fill in the form with a draft",
+      "observed": "Draft reference marked as needed; two accommodations, one agreed and one not, one switch"
+    },
+    {
+      "file": "maya-desktop-02-booked-writing.png",
+      "run": "maya",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/schedule?service=writing&week=2027-03-01",
+      "workflow": "Book",
+      "action": "Save appointment",
+      "observed": "\"Appointment saved\"; the writing-centre time is now your appointment in gold"
+    },
+    {
+      "file": "maya-desktop-03-reports.png",
+      "run": "maya",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/reports",
+      "workflow": "Session reports",
+      "action": "Open Session reports",
+      "observed": "Maya’s reports with practice, reading and revision follow-ups"
+    },
+    {
+      "file": "maya-mobile-04-schedule.png",
+      "run": "maya",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "address": "#/schedule",
+      "workflow": "Find a time",
+      "action": "The same run at 390 × 844",
+      "observed": "Menu on top, the week as a list by day"
+    },
+    {
+      "file": "minimal-desktop-01-no-reports.png",
+      "run": "minimal",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "address": "#/reports",
+      "workflow": "Session reports",
+      "action": "Open Session reports for a student with no attended sessions",
+      "observed": "Empty state: \"No session reports yet\""
+    }
+  ],
+  "console_resource_errors": [
+    {
+      "run": "daniel",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "run": "daniel",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "run": "daniel",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "run": "daniel",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "run": "daniel",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    }
+  ],
+  "passed": true
+}
