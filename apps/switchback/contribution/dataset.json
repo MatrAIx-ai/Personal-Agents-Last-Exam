@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "switchback-minimal",
   "version": "0.4.0",
-  "description": "Campground, account and reservation records for reproducible checks and for the Environment dataset window 2025-01-01..2026-12-31; not a benchmark task. Three reset fixtures from one generator; the manifest seed is fixtures/minimal.json. The catalogues of the two larger fixtures (high-country and desert-rivers: facilities, sites and their attributes, fees, seasons and reservation seasons, cancellation terms, alerts and closures) come from the Recreation Information Database export and federal agency pages, collected 2026-12-08 and written by scripts/extract-real-data.cjs (fixtures/real/extract.json, sources in fixtures/real/provenance.json); fixtures/provenance/<fixture>.json labels each of those records real, mixed or synthetic with its source. Public names (campgrounds, recreation areas, loops, sites), coordinates and listing links are kept as published; ratings and review counts are invented and no person is named. The account's own records (wallet, equipment, companions, reservations, payments), other bookers' claims and the scenario schedules are synthetic, as is the whole manifest seed fixtures/minimal.json (the proposal's worked example, clock 2027-05-20). The pages show public-domain federal photos of real public campgrounds mostly as stand-ins, which the pages say (gui/web/photos/credits.json). Coverage by kind, month and source: evidence/coverage.md (script scripts/coverage-report.cjs).",
+  "description": "Campground, account and reservation records for reproducible checks and for the Environment dataset window 2025-01-01..2026-12-31; not a benchmark task. Three reset fixtures from one generator; the manifest seed is fixtures/minimal.json. The catalogues of the two larger fixtures (high-country and desert-rivers: facilities, sites and their attributes, fees, seasons and reservation seasons, cancellation terms, alerts and closures) come from the Recreation Information Database export and federal agency pages, collected 2026-12-08 and written by scripts/extract-real-data.cjs (fixtures/real/extract.json, sources in fixtures/real/provenance.json); fixtures/provenance/<fixture>.json labels each of those records real, mixed or synthetic with its source. Public names (campgrounds, recreation areas, loops, sites), coordinates and listing links are kept as published; ratings and review counts are invented and no person is named. The account's own records (wallet, equipment, companions, reservations, payments), other bookers' claims (calibrated on real availability, fixtures/calibration/claims.json) and the scenario schedules are synthetic, as is the whole manifest seed fixtures/minimal.json (the proposal's worked example, clock 2027-05-20). The pages show public-domain federal photos of real public campgrounds mostly as stand-ins, which the pages say (gui/web/photos/credits.json). Coverage by kind, month and source: evidence/coverage.md (script scripts/coverage-report.cjs).",
   "record_source_ids": [
     "authored"
   ],
@@ -43,7 +43,7 @@
     {
       "source_id": "fixture-high-country",
       "kind": "collected",
-      "description": "Reset fixture fixtures/high-country.json, written by fixtures/generate.cjs: 7 campgrounds with 341 sites, 2 policy records, 21 season and reservation-season closures and 3 alerts (2 real, 1 synthetic) from the real extract (sources ridb-full-export, agency-fs, agency-nps); 13 reservations and 14 payments of one account and 874 competing claims in the 180-day released window, synthetic and placed only on open nights at the real fees. Labels per record: fixtures/provenance/high-country.json. Loaded by Infra with env.load_seed at its own clock (2026-06-12, inside the coverage window); not the manifest seed. The URI is the provenance file of its real records.",
+      "description": "Reset fixture fixtures/high-country.json, written by fixtures/generate.cjs: 7 campgrounds with 341 sites, 2 policy records, 21 season and reservation-season closures and 3 alerts (2 real, 1 synthetic) from the real extract (sources ridb-full-export, agency-fs, agency-nps); 13 reservations and 14 payments of one account and 1119 competing claims in the 180-day released window, synthetic, calibrated on real availability (source recgov-availability) and placed only on open nights. Labels per record: fixtures/provenance/high-country.json. Loaded by Infra with env.load_seed at its own clock (2026-06-12, inside the coverage window); not the manifest seed. The URI is the provenance file of its real records.",
       "uri": "fixtures/real/provenance.json",
       "license": "Catalogue: US federal works and open data (see the collected sources); synthetic records: CC0-1.0",
       "usage": "permitted",
@@ -62,7 +62,7 @@
           "clock": "2026-06-12T08:00:00-06:00",
           "schedule": "fixtures/schedules/high-country.json",
           "schedule_events": 38,
-          "sha256": "e0ba3fc0c15a803189239608880c52660cab9e8188d550e1b1c35914877348ed",
+          "sha256": "dfa345c8c12f412cc5b984e5009ea645dddc3ff767aca5c21dd279439700639b",
           "extract": "fixtures/real/extract.json",
           "extract_sha256": "45b50fc8ccddf29ca21af29799d21ad7db7155084579fe7da46780fa5f14ff7c",
           "labels": "fixtures/provenance/high-country.json",
@@ -77,14 +77,16 @@
           ],
           "provenance": "mixed: real catalogue, synthetic account records",
           "language_model_assistance": "The generator fixtures/generate.cjs, the extract script scripts/extract-real-data.cjs and their fixed text (descriptions, alert and rule text rewritten from the source pages, invented ratings, companion and cardholder names) were written by the author with AI assistance (Claude through Claude Code). No language model writes records: catalogue records come from the extract and account records from the script with its fixed seed; claim instants were drawn once from OS entropy.",
-          "coverage_report": "evidence/coverage.md"
+          "coverage_report": "evidence/coverage.md",
+          "calibration": "fixtures/calibration/claims.json",
+          "calibration_sha256": "1a409b087cb73410e94a9983a1d64bce6667cc9331dc3e2ca875d4143822b5d7"
         }
       }
     },
     {
       "source_id": "fixture-desert-rivers",
       "kind": "collected",
-      "description": "Reset fixture fixtures/desert-rivers.json, written by fixtures/generate.cjs: 6 campgrounds with 345 sites, 2 policy records, 15 season and reservation-season closures and 10 alerts from the real extract (sources ridb-full-export, agency-fs, agency-nps, agency-usace); 14 reservations and 14 payments of one account and 1086 competing claims in the 180-day released window, synthetic and placed only on open nights at the real fees. Labels per record: fixtures/provenance/desert-rivers.json. Loaded by Infra with env.load_seed at its own clock (2026-10-02, inside the coverage window); not the manifest seed. The URI is the provenance file of its real records.",
+      "description": "Reset fixture fixtures/desert-rivers.json, written by fixtures/generate.cjs: 6 campgrounds with 345 sites, 2 policy records, 15 season and reservation-season closures and 10 alerts from the real extract (sources ridb-full-export, agency-fs, agency-nps, agency-usace); 14 reservations and 14 payments of one account and 1070 competing claims in the 180-day released window, synthetic, calibrated on real availability (source recgov-availability) and placed only on open nights. Labels per record: fixtures/provenance/desert-rivers.json. Loaded by Infra with env.load_seed at its own clock (2026-10-02, inside the coverage window); not the manifest seed. The URI is the provenance file of its real records.",
       "uri": "fixtures/real/provenance.json",
       "license": "Catalogue: US federal works and open data (see the collected sources); synthetic records: CC0-1.0",
       "usage": "permitted",
@@ -103,7 +105,7 @@
           "clock": "2026-10-02T07:30:00-07:00",
           "schedule": "fixtures/schedules/desert-rivers.json",
           "schedule_events": 38,
-          "sha256": "d4533501c466259fc0b1c1a44e30065729a38d0d08aec6de4f7195325cff8ba5",
+          "sha256": "6210ba6670a12fc1570186c39f7e483eb762a87c23a10a968bbef4e02946a275",
           "extract": "fixtures/real/extract.json",
           "extract_sha256": "45b50fc8ccddf29ca21af29799d21ad7db7155084579fe7da46780fa5f14ff7c",
           "labels": "fixtures/provenance/desert-rivers.json",
@@ -115,7 +117,9 @@
           ],
           "provenance": "mixed: real catalogue, synthetic account records",
           "language_model_assistance": "The generator fixtures/generate.cjs, the extract script scripts/extract-real-data.cjs and their fixed text (descriptions, alert and rule text rewritten from the source pages, invented ratings, companion and cardholder names) were written by the author with AI assistance (Claude through Claude Code). No language model writes records: catalogue records come from the extract and account records from the script with its fixed seed; claim instants were drawn once from OS entropy.",
-          "coverage_report": "evidence/coverage.md"
+          "coverage_report": "evidence/coverage.md",
+          "calibration": "fixtures/calibration/claims.json",
+          "calibration_sha256": "1a409b087cb73410e94a9983a1d64bce6667cc9331dc3e2ca875d4143822b5d7"
         }
       }
     },
@@ -185,6 +189,19 @@
       "generation": null
     },
     {
+      "source_id": "recgov-availability",
+      "kind": "collected",
+      "description": "Recreation.gov availability pages of four campgrounds in the two larger fixtures (Buffalo, Mammoth, Cholla, Callville Bay), ten nights each. Only counts of reserved and open site-nights are kept (fixtures/calibration/claims.json, with each page's address, save time and SHA-256); they set the density of the synthetic claims. Mammoth showed no reservable night and sets nothing. No text, picture or booking was copied.",
+      "uri": "https://www.recreation.gov/camping/campgrounds/232219",
+      "license": "Counts of public facts only; no page content redistributed",
+      "usage": "permitted",
+      "collection": {
+        "method": "Opened and saved by hand from the author's own browser; no script or API request. Counted by scripts/availability-summary.cjs. Pages kept outside the repository.",
+        "collected_at": "2026-12-26T20:48:22Z"
+      },
+      "generation": null
+    },
+    {
       "source_id": "recgov-rules",
       "kind": "collected",
       "description": "Recreation.gov Reservation Rules and Policies page, read for one modelled rule: a $10 change fee for switching to dates entirely outside the original reservation. No text, data or assets were copied.",
@@ -224,6 +241,6 @@
   "review": {
     "status": "approved",
     "reviewer": "Rohan Pandey (@Rohan-Pandey1729)",
-    "notes": "Approved by Rohan Pandey on 2026-12-26 after a human read-through of the two larger fixtures (high-country and desert-rivers) on the business pages at commit 9366ac93, with the published names; nothing was flagged. minimal.json is unchanged byte for byte since Rohan Pandey's read-through of all three fixtures on 2026-11-29, which still covers it. The read was of the pages, not row by row: the other bookers' claims are checked by script. The comparison of every hand-transcribed fact in fixtures/real/extract.json with the saved page it cites was a separate source check on 2026-12-15 (README, Data, \"Source check, 2026-12-15\"). Calibration of the claims on real availability is still open (evidence/coverage.md) and would change the claims in both larger fixtures. Check (f), which the reviewer counted from their own reruns, is separate. Automated checks do not replace the read, and this approval does not cover reuse permissions, which each source records."
+    "notes": "Approved by Rohan Pandey on 2026-12-26 after a human read-through of the two larger fixtures (high-country and desert-rivers) on the business pages at commit 9366ac93, with the published names; nothing was flagged. minimal.json is unchanged byte for byte since Rohan Pandey's read-through of all three fixtures on 2026-11-29, which still covers it. The read was of the pages, not row by row: the other bookers' claims are checked by script. The comparison of every hand-transcribed fact in fixtures/real/extract.json with the saved page it cites was a separate source check on 2026-12-15 (README, Data, \"Source check, 2026-12-15\"). Later the same day the other bookers' claims in both larger fixtures were redrawn at a density calibrated on real availability (evidence/coverage.md); nothing else in the fixtures or schedules changed, and the redrawn nights were checked by script, not read again. Check (f), which the reviewer counted from their own reruns, is separate. Automated checks do not replace the read, and this approval does not cover reuse permissions, which each source records."
   }
 }

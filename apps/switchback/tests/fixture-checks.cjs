@@ -26,11 +26,30 @@ test('the generator reproduces every committed fixture, schedule and the manifes
   assert.equal(load('app.json').fixtures.seed, 'fixtures/minimal.json');
 });
 
-test('an optional claims calibration file changes only the other bookers\' density; without one the bytes are the committed ones', () => {
+test('the committed calibration comes from its own counts and changes only the other bookers\' claims; without a file the built-in density applies', () => {
   const os = require('node:os');
-  assert.ok(!fs.existsSync(path.join(root, 'fixtures/calibration/claims.json')), 'no calibration is committed yet: the default density is in force');
-  const absent = generator.build({calibration: null});
-  for (const [rel, content] of Object.entries(absent)) assert.equal(fs.readFileSync(path.join(root, 'fixtures', rel), 'utf8'), content, rel);
+  const {takenShare} = require('../scripts/availability-summary.cjs');
+  const committed = load('fixtures/calibration/claims.json');
+  for (const name of ['high-country', 'desert-rivers']) {
+    const own = committed.observed.filter(o => o.fixture === name);
+    assert.deepEqual(committed.fixtures[name].taken_share, takenShare(own), name + ': the shares follow from the counts');
+    assert.equal(load(`fixtures/provenance/${name}.json`).claims_calibration.file, 'fixtures/calibration/claims.json');
+    // The drawn nights land near the shares: claimed over open nights, all campgrounds together.
+    const seed = seedOf(name), clock = generator.LARGE[name].clock.slice(0, 10), days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const closed = (s, d) => seed.closures.some(c => c.facility_id === s.facility_id && (!c.site_ids.length || c.site_ids.includes(s.id)) && c.from <= d && d < c.to);
+    const held = new Set(seed.claims.flatMap(c => c.nights.map(d => c.site_id + '|' + d))), sum = Object.fromEntries(days.map(d => [d, [0, 0]]));
+    for (const s of seed.sites) for (let n = 0; n < 180; n++) {
+      const d = addDays(clock, n), cell = sum[days[new Date(`${d}T00:00:00Z`).getUTCDay()]];
+      if (!closed(s, d)) { cell[1]++; if (held.has(s.id + '|' + d)) cell[0]++; }
+    }
+    for (const d of days) assert.ok(Math.abs(sum[d][0] / sum[d][1] - committed.fixtures[name].taken_share[d]) < 0.03, `${name} ${d}: ${sum[d][0]} of ${sum[d][1]}`);
+  }
+  const absent = generator.build({calibration: null}), current = generator.build();
+  for (const name of FIXTURES) {
+    const a = JSON.parse(absent[`${name}.json`]), b = JSON.parse(current[`${name}.json`]);
+    assert.deepEqual(Object.keys(b).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])), name === 'minimal' ? [] : ['claims'], name);
+    assert.equal(absent[`schedules/${name}.json`], current[`schedules/${name}.json`], name);
+  }
   // The built-in density written out as a file gives the same fixtures, apart from the label naming the file.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'switchback-calibration-'));
   const write = (name, body) => { const f = path.join(dir, name); fs.writeFileSync(f, JSON.stringify({schema: 'switchback.claims-calibration.v1', ...body})); return generator.readCalibration(f); };

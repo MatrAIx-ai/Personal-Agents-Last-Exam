@@ -18,11 +18,10 @@
 // Run: node fixtures/generate.cjs          writes every file
 //      node fixtures/generate.cjs --check  fails if any committed file differs
 //
-// Other bookers' claims follow a density (busy weekends, quiet weekdays, nights
-// near the clock fuller than far ones). Without a calibration file it is the
-// built-in one below, and the output is byte-identical to earlier runs. An
-// optional summary of hand-saved availability pages, fixtures/calibration/claims.json
-// (or --calibration <file>), replaces it; see readCalibration.
+// Other bookers' claims follow a density, the share of open nights taken by night of
+// the week. It comes from fixtures/calibration/claims.json (or --calibration <file>),
+// a summary of hand-saved availability pages written by scripts/availability-summary.cjs;
+// see readCalibration. Without that file the built-in density below applies.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -298,7 +297,8 @@ const DEFAULT_TAKEN = {mon: 0.06, tue: 0.06, wed: 0.06, thu: 0.06, fri: 0.42, sa
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const CALIBRATION_FILE = path.join(__dirname, 'calibration', 'claims.json');
 
-// The optional calibration, a small JSON summary of hand-saved availability pages:
+// The calibration, a small JSON summary of hand-saved availability pages (an
+// "observed" list with the counts behind the shares is kept in the file, unread here):
 //   {"schema": "switchback.claims-calibration.v1",
 //    "taken_share": {"mon": .., "tue": .., "wed": .., "thu": .., "fri": .., "sat": .., "sun": ..},
 //    "lead_factor": [{"max_days": 14, "factor": 1.6}, {"max_days": 60, "factor": 1.1}, {"max_days": 180, "factor": 0.7}],
@@ -478,10 +478,10 @@ function large(name, calibration = null) {
     }
   }
 
-  // Other bookers in the 180-day released window: busy weekends, quiet weekdays,
+  // Other bookers in the 180-day released window, at the calibrated density and
   // only on open nights. One claim per site per 45-day block lists the nights
-  // taken in that block. One draw per open night whatever the density, so the
-  // built-in density gives the same draws, and bytes, as before.
+  // taken in that block. One draw per open night whatever the density, so a
+  // density change alters only the claims.
   const claims = [], density = claimDensity(name, calibration, clockDate);
   const released = nights(clockDate, addDays(clockDate, 180));
   for (const s of sites) {

@@ -234,8 +234,8 @@ function report() {
       density: calibrated.some(Boolean) ? 'calibrated' : 'built-in',
       calibration: calibrated.find(Boolean) || null,
       note: calibrated.some(Boolean)
-        ? 'Other bookers\' claims are synthetic, drawn at the density of the calibration file named, a summary of hand-saved availability pages.'
-        : 'Other bookers\' claims are synthetic, drawn at the generator\'s built-in density (Friday and Saturday nights 42% taken, Sunday 12%, other nights 6%, alike over the 180-day window). Calibration on real availability is pending a hand capture: fixtures/generate.cjs reads an optional fixtures/calibration/claims.json (busy weekends, quiet weekdays, lead time to fill) when one is committed; none is yet.',
+        ? 'Other bookers\' claims are synthetic, calibrated on real availability: each open night is drawn taken with the share of reservable site-nights that Recreation.gov\'s own availability pages showed reserved, by night of the week. Which site is taken on which night is made up.'
+        : 'Other bookers\' claims are synthetic, drawn at the generator\'s built-in density (Friday and Saturday nights 42% taken, Sunday 12%, other nights 6%, alike over the 180-day window). No calibration file was used.',
     },
   };
 }
@@ -298,6 +298,19 @@ function markdown(r) {
   for (const e of r.edits) L.push(`| ${e.fixture} | ${e.kind} | ${e.label} | ${e.ids.length}: ${e.ids.join(', ')} | ${(e.note || '').replace(/\|/g, '/')} |`);
   L.push('', '## Other bookers\' claims', '');
   L.push(r.claims.note + (r.claims.calibration ? ` File: \`${r.claims.calibration.file}\` (SHA-256 \`${r.claims.calibration.sha256}\`).` : ''));
+  if (r.claims.calibration) {
+    const c = JSON.parse(fs.readFileSync(path.join(ROOT, r.claims.calibration.file), 'utf8')), pct = v => v === undefined ? 'none' : (v * 100).toFixed(1) + '%';
+    const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+    L.push('', '| Page saved | Campground | Used for | Nights shown | Sites shown | First-come only | Closed | Reserved of reservable site-nights |', '| :--- | :--- | :--- | :--- | ---: | ---: | ---: | :--- |');
+    for (const o of c.observed) {
+      const taken = o.nights.reduce((n, x) => n + x.reserved, 0), all = o.nights.reduce((n, x) => n + x.reserved + x.open, 0);
+      L.push(`| ${o.saved_at} | [${o.name}](${o.url}) | ${all ? o.fixture : 'nothing: no reservable night shown'} | ${o.nights[0].date} to ${o.nights.at(-1).date} | ${o.sites_shown} | ${o.first_come_only_sites} | ${o.closed_sites} | ${all ? `${taken} of ${all} (${pct(taken / all)})` : 'none'} |`);
+    }
+    L.push('', '| Share taken | Mon | Tue | Wed | Thu | Fri | Sat | Sun |', '| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+    for (const [name, f] of Object.entries(c.fixtures)) L.push(`| ${name} | ${days.map(d => pct(f.taken_share[d])).join(' | ')} |`);
+    L.push('', c.source.note, '');
+    L.push('What the pages say about how far ahead sites fill: Buffalo, five months out, was 16% reserved on the ordinary nights of May 22 to 25 and 53% on the Friday to Sunday of Memorial Day weekend. Cholla and Callville Bay, zero to nine days out in winter, were mostly open, and at Cholla the unreserved sites are first-come, first-served for nights less than four days ahead.');
+  }
   L.push('', '## Sources', '');
   L.push('| Source | File | Provenance | SHA-256 | Clock | Records counted | In window | Outside window | Invalid | Distinct dates | Earliest | Latest | Empty months |');
   L.push('| :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- |');
