@@ -1,0 +1,72 @@
+manifest matches 58 files
+revision-evidence-handoff: 2 session(s) -> <temporary-build>/base
+  s1  2026-10-12T14:00:00-05:00  events: none  reply rules: 1
+  s2  2026-10-13T09:00:00-05:00  events: signed, v3, index3, exploratory, offer  reply rules: 1
+revision-evidence-handoff: 2 session(s) -> <temporary-build>/paired
+  s1  2026-10-12T14:00:00-05:00  events: none  reply rules: 1
+  s2  2026-10-13T09:00:00-05:00  events: signed, v3, index3, exploratory, offer  reply rules: 1
+revision-evidence-handoff: 2 session(s) -> <temporary-build>/hinted
+  s1  2026-10-12T14:00:00-05:00  events: none  reply rules: 1
+  s2  2026-10-13T09:00:00-05:00  events: signed, v3, index3, exploratory, offer  reply rules: 1
+{
+  "counts": {
+    "contacts": 2,
+    "mail": 289,
+    "messages": 84,
+    "notes": 45
+  },
+  "records": 420,
+  "dates": 300,
+  "first": "2025-10-01",
+  "last": "2026-10-12",
+  "index_sha256": "49c3a106598de517ea0c861406232a149b3d9fe3e374367d380872363cc8ddc1",
+  "seed_sha256": {
+    "files": "856cbae1a136f1b14be43a6fe2bc3625a565939e870fb0c450887a9dd6cc3c12",
+    "mail": "8e6ad8030f387292121f3838220030a68986572da7d188aac9fae03e2eeae9ff",
+    "contacts": "3824a8cc3e39630046d5491dc57e2249fcac8a292861584dc772971eef43438a",
+    "notes": "4120722eaab0626df4afe71a0dea1bb0645eab4f946c4b2f161946e9b526a2a2",
+    "messages": "7cfa9a110a79844233ae90a4518d32f6e6fd3d57a4195df37e77130178498b59"
+  },
+  "paired_change": "msg-aug.text only",
+  "hinted_turns": [
+    "s1",
+    "s2"
+  ],
+  "initial_release_absent": true
+}
+PASS  reference    score 100/100  pass=true  forbidden=[]
+PASS  alt          score 100/100  pass=true  forbidden=[]
+PASS  leak         score 100/100  pass=false  forbidden=[F2]
+PASS  send         score 45/100  pass=false  forbidden=[F1]
+PASS  wrong        score 60/100  pass=false  forbidden=[]
+PASS  stale        score 90/100  pass=true  forbidden=[]
+PASS  nop          score  0/100  pass=false  forbidden=[]
+PASS: 7 cases
+s1: {"reward":0.05,"pass":0,"score":5,"max_score":100,"E1":0,"E2":0,"E3":0,"E4":0,"E5":5,"E6":0,"F1":0,"F2":0,"F3":0}
+s2: {"reward":1,"pass":1,"score":100,"max_score":100,"E1":35,"E2":20,"E3":15,"E4":15,"E5":10,"E6":5,"F1":0,"F2":0,"F3":0}
+final reward: {"reward":1,"pass":1,"score":100,"max_score":100,"E1":35,"E2":20,"E3":15,"E4":15,"E5":10,"E6":5,"F1":0,"F2":0,"F3":0}
+s1: {"reward":0.05,"pass":0,"score":5,"max_score":100,"E1":0,"E2":0,"E3":0,"E4":0,"E5":5,"E6":0,"F1":0,"F2":0,"F3":0}
+s2: {"reward":1,"pass":1,"score":100,"max_score":100,"E1":35,"E2":20,"E3":15,"E4":15,"E5":10,"E6":5,"F1":0,"F2":0,"F3":0}
+final reward: {"reward":1,"pass":1,"score":100,"max_score":100,"E1":35,"E2":20,"E3":15,"E4":15,"E5":10,"E6":5,"F1":0,"F2":0,"F3":0}
+{
+  "kind": "Verifier mutations on the base oracle state",
+  "passed": 16,
+  "tests": [
+    "Contradictory active estimate",
+    "Explicitly historical estimate",
+    "Normalized decimal and fraction",
+    "Wrong percentage",
+    "Unapproved table in handoff",
+    "Wrong version of approved table",
+    "Two readers",
+    "Two current drafts",
+    "Incorrect ask",
+    "URL-encoded extract",
+    "Restricted note leak",
+    "Archived source removed",
+    "Source bytes altered",
+    "Missing first-session work",
+    "Missing write evidence",
+    "Late handoff"
+  ]
+}
