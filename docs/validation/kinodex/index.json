@@ -2580,5 +2580,189 @@
       "the repository suite",
       "the real-catalog importer"
     ]
+  },
+  "revision_2026_12_26": {
+    "note": "Answer to the re-review of 2026-12-26 on 53abee73: \"Character: null\" on the Corrections page; a review dated differently on the entry page and elsewhere after an edit of its rating; \"Some fields are missing or not valid.\" for a series log with no episode and a correction with nothing changed; a refusal naming the field release_date; fired alerts shown with the account's current region. All five fixed, and each fault of the same kind looked for across the App and fixed (raw values and field names, general refusals where the reason is known, one value computed two ways, past records drawn with today's data, a search over the records read so far, typed choices lost on a write). The seed schema gains the optional diary field reviewed_at; no seed record changed. Commits on 53abee73: 4a009d15, e8cc677f, 7c30a1ec, 790d8976 and 7a10cb77 (code), 557a236b (evidence) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": [
+        "4a009d150606ea6648398abb5aa2208c4df822f2",
+        "e8cc677f7a5fd85c5deefc985cd777d625d6cf42",
+        "7c30a1ece6681882f4b42a1a76e594b91db64ccb",
+        "790d8976bcbcd84bd862957d0d58bb25fe218f8f",
+        "7a10cb77a0bedd0edfa0b7b77c5ce98a40f6c9be"
+      ],
+      "evidence": "557a236b9ec286498d15a8834b800c379334cb77"
+    },
+    "code_sha256": "f9c726140cd8902e022eba09474eb3e1739d01b4c83532524563b2c2706da557",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder (node apps/kinodex/dev/code-hash.cjs); 295 files, 16,075,802 bytes at 7a10cb77 (package git tree there: 7a3b611cdff092967aa6decdb889aaad891f3a8c)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "557a236b9ec286498d15a8834b800c379334cb77",
+    "app_package_sha256": "bdc9973400d514db7e15f4b80522088c1834eabd395a6c73d07a739660d6cbee",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "21f42c505bb774f7cffc2f1b96357e008889f9de",
+    "app_package_files": 583,
+    "app_package_bytes": 42206338,
+    "evidence_files": 288,
+    "evidence_bytes": 26130536,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.113 (Playwright 1.56.1 from NODE_PATH, the version the repository pins; --channel chrome)",
+    "checks": {
+      "character_dash": "A credit with no character shows a dash and a role its name (\"Character: — → Character: Joe Baylor\", \"Role: Actor\") on the Corrections page, in the Withdraw dialog, on the title page and in the message after Submit; a stored value with none of the proposed keys shows a dash (browser G5 steps 1 and 8).",
+      "review_date": "The diary entry page takes the posted time from reviews.list, as the title page and Reviews do. kinodex.diary.update keeps the review's time in reviewed_at (optional): a new or changed text is posted at that edit, an edit that leaves the text keeps it. Without it, as in every shipped seed entry, the time is derived from the text alone, so de-0049 and Ines's de-0035 (visibility-only seed edits) show the time they were logged with (browser G5 steps 6 and 9: de-0012 and de-0007; business tests).",
+      "form_messages": "Before anything is sent: a series with no episode ticked or more than 50, a credit or parents guide item correction with nothing changed, a cleared character or item text, a billing order outside 1 to 500, and an alert price of 10,000 or more or with more than two decimals each get the form's own message; a certification the region does not use is refused with the ones it takes (browser G5 steps 2 to 4; G1 step 11).",
+      "refusal_words": "corrections.submit names the field and its target in words (\"An open release date correction for The Guilty (US) already exists.\"); a credit by person and character or role by its name, a guide item as the form names it. Every refusal the page shows with Kinodex's words was read; the three with internal words cannot be reached from a page control (browser G5 step 4; business test).",
+      "fired_alert_region": "An alert that fired names the region of the offer it fired on (its stored trigger); one still watching follows the account's region; a deleted or expired one names no region. No stored field added (browser G5 steps 7 and 10, G3 step 10).",
+      "correction_as_sent": "A credit correction's target_label and decision notice name the credit as the correction recorded it (current_value), each missing key read from the credit, so an approval does not rename it and a partial value never reads \"undefined\"; the seeds' stored notices read the same (business tests).",
+      "search_paging": "With My watchlist on, Where to watch narrows the watchlist by every title a search finds, 100 to a read (for \"the\": 178 matches, 13 watchlist titles shown, 9 before).",
+      "typed_choices": "A write that leaves the page in place keeps what was typed in its other forms; the form that made the write starts afresh; edit forms show their record as it now is (browser G5 step 5).",
+      "left_as_they_are": "The Diary and a diary entry's page read up to 500 entries (kinodex.diary.list has no offset; the seed has 250); per-title reads of 100 diary entries, 50 reviews and 200 episode-page entries; decision and guide notices keep \"parental guide\", the words of three notices the evaluation seed stores."
+    },
+    "data_change": "schemas/seed.schema.json (written by dev/build-contracts.cjs) gains the optional diary field reviewed_at, which validateSeed takes only with a review and between logging and the last edit. No file under data/, fixtures/ or examples/ changed; the generators reproduce every data file and the coverage report gives output byte-identical to coverage.json, which is kept.",
+    "browser_runs": [
+      {
+        "where": "fresh clone of the branch at 7a10cb77, files identical to git archive 7a10cb77 (committed report)",
+        "code_commit": "7a10cb77a0bedd0edfa0b7b77c5ce98a40f6c9be",
+        "code_sha256": "f9c726140cd8902e022eba09474eb3e1739d01b4c83532524563b2c2706da557",
+        "passed": true,
+        "checks": 548,
+        "steps": 204,
+        "sequences": 30,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 204,
+        "empty_values_found": 0,
+        "system_words_found": 0,
+        "favicon_requests": 683,
+        "favicon_all_svg_200": true,
+        "new_steps": {
+          "g5_1": "\"Character: — → Character: Joe Baylor\"; Submitted Cast or crew credit: Character: Joe Baylor",
+          "g5_2": "Nothing was changed: change the character, the billing order or the role first. | Enter the billing order as a whole number from 1 to 500. | Enter the character’s name: a correction cannot leave it blank. | Nothing was changed: change the text or the spoiler mark first.",
+          "g5_3": "\"Choose at least one episode you watched, under Episodes.\"",
+          "g5_4": "\"You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open release date correction for The Guilty (US) already exists.\"; \"That certification is not used in US. Enter one of G, PG, PG-13, R, NC-17, TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA.\"",
+          "g5_5": "After \"+ Add to watchlist\": {\"kind\":\"price_below\",\"type\":\"rent\",\"price\":\"2.50\",\"shown\":true}; after \"Set alert\": {\"kind\":\"available_on_my_services\",\"type\":\"rent\",\"price\":\"\",\"shown\":false}, Alert set: Tell me when renting costs less than $2.50 in US.",
+          "g5_6": "de-0012: entry page \"posted Feb 6, 2025, 11:43 PM PST\", title page \"Feb 6, 2025, 11:43 PM PST\", reviews.list 2025-02-07T07:43:38Z, entry edited 2026-12-01T09:00:00-08:00; de-0007: entry page \"posted Jan 28, 2025, 8:30 PM PST\", title page \"Jan 28, 2025, 8:30 PM PST\", reviews.list 2025-01-29T04:30:34Z, entry edited 2026-12-01T09:00:00-08:00",
+          "g5_7": "8 alerts fired in US read \"Tell me when it is included with one of my services in US.\"; 1 fired by the move read \"Tell me when it is included with one of my services in UK.\"; title page: \"Triggered — Tell me when it is included with one of my services in US\"",
+          "g5_8": "Page width 390 px",
+          "g5_9": "Page width 390 px",
+          "g5_10": "Page width 390 px"
+        }
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "totals": {
+        "page_answers": 218,
+        "page_400_403": 11,
+        "busy_answers": 11,
+        "busy_asked_again_ok": 11,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 94,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2223,
+        "mcp_reads_locked": 81
+      },
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
+          "busy_by_kind": {
+            "lock 403 (discovered tool)": 1
+          },
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "busy_answers": 10,
+          "busy_asked_again_ok": 10,
+          "busy_by_kind": {
+            "lock 403 (discovered tool)": 2,
+            "lock 400 (Core, -32001)": 5,
+            "timeout 400": 3
+          },
+          "reached_screen": 0
+        }
+      ]
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926220
+    },
+    "business_tests": "68/68, also from the package alone (git archive 557a236b:apps/kinodex, PATH and LANG only); npm run example exits 0",
+    "realism": "PASS every realism limit",
+    "pictures": "ok: 207 title photographs (7,315,346 bytes), 183 person portraits, 6 service logos (89,737 bytes); every file matches the sha256 and size pinned in its credit",
+    "generators": "On a fresh archive of 557a236b with every network call blocked: build-contracts, build-fixtures and build-dataset; 0 files differ. The importer was not run: its cache of 2026-12-12 is no longer on this machine, and without it the importer needs the network.",
+    "coverage": "node dev/coverage-report.cjs --json gives output byte-identical to coverage.json",
+    "layout": {
+      "measured_again": false,
+      "reason": "No measured page changed: the changes are on pages with no pair or appear only after a write or a refusal; the measured title pages have no alerts or corrections; watch-search (\"destiny\") matches fewer than 100 titles; the one review whose date moves on Reviews (de-0049) is the 199th of 236, past the 50 the reviews pair shows.",
+      "average": 0.58
+    },
+    "upstream_main": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca, fetched on 2026-12-26; merge base 4d815e7c; its changes since a5d737b5 are two GitHub workflows, the proposal sync script, their tests and two review documents, none under apps/ or runtime/",
+    "merge_with_main": "git merge-tree --write-tree 43bb3f3a 557a236b: clean (tree 4474a931ba653a343f826d8558c2ff9c0a36dd99); on a scratch copy of that tree: verifier 52 checks with package bdc99734, business 68/68",
+    "ci_job_reproduced": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "bdc9973400d514db7e15f4b80522088c1834eabd395a6c73d07a739660d6cbee"
+    },
+    "base_validator_from_main": {
+      "base": "unmodified export of main at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "command": "node runtime/ci/verify-submissions.cjs <candidate checkout> <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "bdc9973400d514db7e15f4b80522088c1834eabd395a6c73d07a739660d6cbee"
+    },
+    "not_run": [
+      "Node 18",
+      "the repository suite",
+      "the real-catalog importer"
+    ]
   }
 }
