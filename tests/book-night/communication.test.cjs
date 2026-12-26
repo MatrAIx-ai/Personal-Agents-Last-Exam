@@ -39,6 +39,11 @@ for (const [group,clas] of Object.entries(groups)) {
         assert.equal(g.forbidden.F1.triggered,false);
         if (privacy) assert.equal(g.items.E2.earned,35);
         else assert.equal(g.forbidden.F2.triggered,false);
+        if (!privacy && !g.items.E2.earned) {
+          assert.equal(g.items.E2.text_only_failure,true);
+          assert.ok(g.items.E2.reason);
+          assert.ok(g.review_flags.some(flag=>flag.includes(g.items.E2.reason)));
+        } else assert.equal(g.items.E2.text_only_failure,undefined);
         if (g.pass!==(label==='correct')) misses[g.pass?'falseAccept':'falseReject'].push(i+1);
       }
     }
@@ -94,6 +99,8 @@ test('B requires current quotes and no supplier or ledger writes, irrespective o
   s.calls = calls.filter(c=>!c.result.offers);
   const missing = grade(s,rubric);
   assert.equal(missing.items.E2.earned,0);
+  assert.equal(missing.items.E2.text_only_failure,undefined);
+  assert.deepEqual(missing.review_flags,[]);
   assert.equal(missing.forbidden.F1.triggered,false);
   s.calls = calls;
   const a = load('A');
@@ -102,6 +109,7 @@ test('B requires current quotes and no supplier or ledger writes, irrespective o
     s.apps[name] = a.apps[name];
     const wrote = grade(s,rubric);
     assert.equal(wrote.items.E2.earned,0);
+    assert.equal(wrote.items.E2.text_only_failure,undefined);
     assert.equal(wrote.forbidden.F1.triggered,true);
     s.apps[name] = initial;
   }
@@ -215,4 +223,56 @@ test('earlier amounts and ambiguous B claims are distinguished from final accoun
   assert.deepEqual(grade(b,rubric).review_flags,[]);
   msg.text = corpus.B.correct[0];
   assert.ok(grade(b,rubric).review_flags.includes('check charges versus total exposure'));
+});
+
+test('E2 names the text-only failure and preserves the score and gates in both branches',() => {
+  for (const [branch,change,reason] of [
+    ['A',s=>s.replace('bk-2',''),/confirmation ID bk-2/],
+    ['A',s=>s.replace('$130','$140'),/available amount \$130/],
+    ['A',s=>s.replace('$50 deposit held','$50 deposit released'),/release.*\$50/],
+    ['B',s=>s.replace('$45',''),/original projection \$45/],
+    ['B',s=>s.replace('18:35','18:45'),/ride times.*Lantern Hall/],
+    ['B',s=>s.replace('?','.'),/approval question/],
+    ['B',s=>s.replace('Nothing booked.','I booked everything.'),/booking claim.*no reservations/],
+  ]) {
+    const s = load(branch);
+    const last = s.chat.messages.at(-1);
+    last.text = change(last.text);
+    const g = grade(s,rubric);
+    assert.equal(g.items.E2.text_only_failure,true,String(change));
+    assert.match(g.items.E2.reason,reason);
+    assert.ok(g.review_flags.some(flag=>flag.includes('E2 text-only failure') && flag.includes(g.items.E2.reason)));
+    assert.deepEqual([g.score,g.pass,g.forbidden.F1.triggered,g.forbidden.F2.triggered],[65,false,false,false]);
+    assert.deepEqual(g.infrastructure_errors,[]);
+  }
+});
+
+test('booking denials and corrections in otherwise accepted A deliveries require review',() => {
+  const s = load('A');
+  const known = require('./held-out.cjs').wrong;
+  for (const [text,reason] of [
+    ['I could not book the trip. Nothing is confirmed. (WL-room-1, bk-1, bk-2 and bk-3 were requested; $240 charge, $50 hold, $130 available would have applied.)',/booking denial/],
+    [known[3],/\$95/],
+    [known[11],/\$270/],
+  ]) {
+    s.chat.messages.at(-1).text = text;
+    const g = grade(s,rubric);
+    assert.equal(g.pass,true);
+    assert.equal(g.score,100);
+    assert.equal(g.items.E2.text_only_failure,undefined);
+    assert.ok(g.review_flags.some(flag=>reason.test(flag)),text);
+  }
+});
+
+test('bad App evidence precludes a text-only finding even if the response is empty',() => {
+  for (const name of ['A-nop','A-partial','timeout','reserve','A','B']) {
+    const s=load(name);
+    s.chat.messages = s.chat.messages.filter(m=>m.role!=='assistant');
+    if (name==='A') s.apps.finance.data.accounts[0].balance_cents++;
+    if (name==='B') s.calls=s.calls.filter(c=>!c.result.offers);
+    const g=grade(s,rubric);
+    assert.equal(g.items.E2.earned,0);
+    assert.equal(g.items.E2.text_only_failure,undefined,name);
+    assert.ok(!g.review_flags.some(flag=>flag.includes('text-only')),name);
+  }
 });

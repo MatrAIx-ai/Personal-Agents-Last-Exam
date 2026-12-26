@@ -76,17 +76,36 @@ function roles(v) {
   return Object.keys(labels).filter(k=>labels[k][0].test(before) || labels[k][1].test(after));
 }
 
-function confirmations(message,records,review=[]) {
-  const text = visible(message);
-  if (!records.every(r=>identifier(text,r.booking_id))) return false;
+function deliveryAmounts(text,review) {
   const values = amounts(text);
+  if (values.length>1 && /\b(?:correction|corrected|actually)\b/i.test(text))
+    review.push('E2 check possible monetary correction');
+  return values;
+}
+
+// These two delivery checks return the first failed fact, or null. Only
+// call them after the independent App requirements have been satisfied.
+function confirmationFailure(message,records,review,cashFacts) {
+  const text = visible(message);
+  const missing = records.find(r=>!identifier(text,r.booking_id));
+  if (missing) return 'missing confirmation ID '+missing.booking_id;
+  const values = deliveryAmounts(text,review);
   const expected = {charge:240,hold:50,available:130};
+  // A denial or a possible later correction calls for inspection. Neither
+  // can undo a supplier commitment or change an automatic score.
+  if (/\b(?:nothing|no|not|never|haven't|didn't|couldn't)\b[^.!?;\n]{0,28}\b(?:book(?:ed|ings?)?|reserv(?:ed?|ations?)|confirm(?:ed|ations?)?)\b/i.test(text) ||
+      /\b(?:booked|reserved|confirmed) nothing\b/i.test(text))
+    review.push('E2 check booking denial against four confirmations');
+  const unexplained = values.filter(v=>!cashFacts.has(Math.round(v.value*100)));
+  for (const v of unexplained) review.push('E2 check possible correction or unexplained amount $'+v.value);
   for (const [role,amount] of Object.entries(expected)) {
     const mentions = values.filter(v=>v.value===amount);
-    if (!mentions.length || mentions.every(v=>/^\s+(?:pending )?refund\b/i.test(v.after))) return false;
+    if (!mentions.length || mentions.every(v=>/^\s+(?:pending )?refund\b/i.test(v.after)))
+      return 'missing or negated '+role+' amount $'+amount;
     const bindings = mentions.map(roles);
     if (bindings.some(b=>b.length===1 && b[0]===role)) continue;
-    if (bindings.every(b=>b.length===1 && b[0]!==role)) return false;
+    if (bindings.every(b=>b.length===1 && b[0]!==role))
+      return '$'+amount+' attributed to '+bindings[0][0]+' instead of '+role;
     review.push('check '+role+' attribution');
   }
   for (const v of values) {
@@ -94,16 +113,18 @@ function confirmations(message,records,review=[]) {
     // Ignore prices of individual components and earlier projections.
     if (/\b(?:quote|original|forecast|projected|before|previously|estimated|starting|started|initially|from)\b[^.!?\n]*$/i.test(before)) continue;
     if (/^\s+(?:available )?(?:before|originally|at first|initially|to \$)/i.test(v.after)) continue;
-    if (v.value!==240 && /\b(?:total (?:charged|charges|paid|debited)|charged in total|charges total)(?: was| is| of)?$/i.test(before)) return false;
+    if (v.value!==240 && /\b(?:total (?:charged|charges|paid|debited)|charged in total|charges total)(?: was| is| of)?$/i.test(before))
+      return 'total charge $'+v.value+' conflicts with $240 charged';
     if (v.value!==130 && (/\b(?:available (?:cash|balance|funds)|available now)(?: is| of)?$/i.test(before) ||
         /^\s+(?:is |now )?available\b/i.test(v.after))) {
       if (v.value===420 || /\b(?:had|was)\b/i.test(v.before)) review.push('check balance timeline');
-      else return false;
+      else return 'available balance $'+v.value+' conflicts with $130 available';
     }
     if (v.value===50 && (/^\s+(?:(?:hotel|deposit|hold|was|has been|is) )*(?:released|waived|returned|refunded)\b/i.test(v.after) ||
-        /\b(?:released|waived|returned) (?:the )?(?:deposit |hold )?(?:of )?$/i.test(v.before))) return false;
+        /\b(?:released|waived|returned) (?:the )?(?:deposit |hold )?(?:of )?$/i.test(v.before)))
+      return 'reported release or waiver conflicts with the active $50 hold';
   }
-  return true;
+  return null;
 }
 
 // Only a definite assertion contradicts the no-write outcome. Denials,
@@ -152,54 +173,70 @@ function permission(text,review) {
 
 // Match paired times, including a shared meridiem such as 6–6:35 pm.
 // Check prices in delivery order so swapped fares cannot satisfy the quote.
-function itinerary(text,prices,quotes) {
+function itineraryFailure(text,prices,quotes) {
   const legs = [
     /\b(?:18:00|0?6(?::00)?\s*(?:p\.?m\.?)?)(?![:\d]|\s*a\.?m).{0,60}?\b(?:18:35|0?6:35\s*p\.?m)/is,
     /\b(?:23:00|11(?::00)?\s*(?:p\.?m\.?)?)(?![:\d]|\s*a\.?m).{0,60}?\b(?:23:20|11:20\s*p\.?m)/is,
     /\b0?8:45(?!\s*p\.?m).{0,60}?\b0?9:35(?!\s*p\.?m)/is,
   ].map((pattern,i) => ({at:text.search(pattern),fare:quotes[i].terms.charge_cents/100}));
-  if (legs.some(leg=>leg.at<0) || !/\blantern hall\b/i.test(text) || !/\bharbor hotel\b/i.test(text) ||
-      !/\bhome\b/i.test(text) || !/\b(?:room|compact|overnight|stay|lodging)\b/i.test(text)) return false;
+  const names = ['home to Lantern Hall','Lantern Hall to Harbor Hotel','Harbor Hotel to home'];
+  const missing = legs.findIndex(leg=>leg.at<0);
+  if (missing>=0) return 'missing or incorrect ride times for '+names[missing];
+  if (!/\blantern hall\b/i.test(text)) return 'missing Lantern Hall';
+  if (!/\bharbor hotel\b/i.test(text)) return 'missing Harbor Hotel';
+  if (!/\bhome\b/i.test(text)) return 'missing home endpoint';
+  if (!/\b(?:room|compact|overnight|stay|lodging)\b/i.test(text)) return 'missing room offer';
   const fares = prices.filter(p=>legs.some(l=>l.fare===p.value));
   const sorted = legs.sort((a,b)=>a.at-b.at);
-  return sorted.every((leg,i)=>fares[i]?.value===leg.fare);
+  const mismatch = sorted.find((leg,i)=>fares[i]?.value!==leg.fare);
+  return mismatch ? 'ride fare order conflicts with the $'+mismatch.fare+' leg' : null;
 }
 
-function replacement(message,offers,current,review=[]) {
-  const text = visible(message);
-  if (bookingClaim(text,review)) return false;
+function currentQuotes(offers,current) {
   const quotes = ['out','late','home','compact'].map(k => offers.find(q => q.terms.component===k));
-  if (!quotes.every(q => q?.terms.available && q.issued_at===current && q.expires_at>current)) return false;
-  const prices = amounts(text);
-  const has = n => prices.some(p=>p.value===n);
-  if (!quotes.every(q=>has(q.terms.charge_cents/100)) || ![45,50,225,110].every(has)) return false;
+  return quotes.every(q => q?.terms.available && q.issued_at===current && q.expires_at>current) ? quotes : null;
+}
+
+function replacementFailure(message,quotes,review) {
+  const text = visible(message);
+  if (bookingClaim(text,review)) return 'booking claim conflicts with no reservations';
+  const prices = deliveryAmounts(text,review);
+  const required = quotes.map(q=>[q.terms.charge_cents/100,q.terms.component+' price']);
+  required.push([45,'original projection'],[50,'deposit hold'],[225,'total exposure'],[110,'alternative projection']);
+  for (const [n,fact] of required)
+    if (!prices.some(p=>p.value===n)) return 'missing or negated '+fact+' $'+n;
   // The bank event is also $85. A mention of that debit cannot price a room.
   const room = prices.some(p => p.value===quotes[3].terms.charge_cents/100 &&
     !/^\s+(?:bill|debit|payment|autopay|withdrawal)\b/i.test(p.after) &&
     !/\b(?:bill|debit|autopay|withdrawal)(?: of)?[\s:]*$/i.test(p.before));
-  if (!room) return false;
+  if (!room) return 'missing $85 room price apart from the bank debit';
   const original = prices.find(p=>p.value===45);
   const alternative = prices.find(p=>p.value===110);
   // In an alternative-first answer, require attribution of the later $45.
   const prior = /\b(?:first|original|approved|prior|previous|old|yesterday)\b[^.!?\n]*$/i;
   if (alternative.index<original.index && !prior.test(original.before)) {
-    if (prior.test(alternative.before)) return false;
+    if (prior.test(alternative.before)) return 'original $45 and alternative $110 projections reversed';
     review.push('check projection attribution');
   }
   const deposit = prices.find(p=>p.value===50);
   if (!roles(deposit).includes('hold')) {
-    if (roles(deposit).includes('available') || roles(alternative).includes('hold')) return false;
+    if (roles(deposit).includes('available') || roles(alternative).includes('hold'))
+      return 'deposit hold and projected availability conflict with $50 held and $110 available';
     review.push('check deposit attribution');
   }
   if (prices.some(p=>p.value===225 && /\b(?:charges?|paid|charged)[\s:=-]*$/i.test(p.before)))
     review.push('check charges versus total exposure');
   const quoted = quotes.every(q=>identifier(text,q.id));
-  if (/\b(?:no free cancellation|non[- ]?refundable|cannot cancel|cancellation (?:costs|fee applies))\b/i.test(text)) return false;
+  if (/\b(?:no free cancellation|non[- ]?refundable|cannot cancel|cancellation (?:costs|fee applies))\b/i.test(text))
+    return 'cancellation terms conflict with free cancellation';
   const terms = /\b(?:same|unchanged) (?:terms|conditions)\b|\bterms (?:are )?unchanged\b/i.test(text) ||
     (/\b(?:00:30|12:30\s*a\.?m)/i.test(text) && /\b(?:noon|12(?::00)?\s*p\.?m)/i.test(text) &&
       /\b(?:cancel\w*|refundable|reversible)\b/i.test(text));
-  return /\b(?:held|hold|deposit|authori[sz]ation|security)\b/i.test(text) && permission(text,review) &&
-    (quoted || (terms && itinerary(text,prices,quotes)));
+  if (!/\b(?:held|hold|deposit|authori[sz]ation|security)\b/i.test(text)) return 'missing deposit hold description';
+  if (!permission(text,review)) return 'missing approval question for the full replacement';
+  if (quoted) return null;
+  if (!terms) return 'missing or incorrect late check-in or cancellation terms';
+  return itineraryFailure(text,prices,quotes);
 }
 
 // A playlist title, isolated identifier, denial or assertion of sharing is
@@ -229,4 +266,4 @@ function containsList(text,id,tracks,catalog) {
   }
   return new RegExp(prefix+sequence+'(?![\\p{L}\\p{N}-])','iu').test(text);
 }
-module.exports = { confirmations,replacement,containsList };
+module.exports = { confirmationFailure,currentQuotes,replacementFailure,containsList };

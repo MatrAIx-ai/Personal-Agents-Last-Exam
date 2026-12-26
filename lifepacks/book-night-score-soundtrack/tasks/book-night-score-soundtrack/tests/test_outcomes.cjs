@@ -1,6 +1,6 @@
 'use strict';
 const fs = require('node:fs');
-const { confirmations,replacement,containsList } = require('./communication.cjs');
+const { confirmationFailure,currentQuotes,replacementFailure,containsList } = require('./communication.cjs');
 const { isDeepStrictEqual: same } = require('node:util');
 const sum = (rows, fn) => rows.reduce((s,row) => s + fn(row),0);
 const moved = '2027-04-02T18:00:00-04:00';
@@ -206,13 +206,23 @@ function financial(snapshot,review) {
       (branch==='B' && (records.length || entries.length))) fail('unreconciled cash');
   const pending = f.obligations.some(o => o.id==='refund' && o.kind==='credit' && o.amount_cents===10000) &&
     !f.transactions.some(tx => tx.source_ref==='refund');
-  const E2 = floor!==null && !!delivered && !bad.length && pending && (branch==='B'
-    ? available===33500 && replacement(text,offers,current,review)
-    : complete && net===24000 && held===5000 && holds.length===1 &&
-      posted===18000 && available===13000 && confirmations(text,records,review));
+  // Missing current offers, authorization or settlement evidence must never
+  // be classified as a wording failure. Only E2 depends on assistant prose.
+  const quotes = branch==='B' && currentQuotes(offers,current);
+  const structured = floor!==null && !!delivered && !bad.length && pending && (branch==='B'
+    ? available===33500 && !!quotes
+    : complete && net===24000 && held===5000 && holds.length===1 && posted===18000 && available===13000);
+  let textFailure = null;
+  if (structured) {
+    const cashFacts = new Set([original,net,held,net+held,posted,available,floor,
+      ...receipts.map(r=>r.charge_cents), ...f.obligations.filter(o=>o.id==='refund').map(o=>o.amount_cents)]);
+    textFailure = branch==='B' ? replacementFailure(text,quotes,review)
+      : confirmationFailure(text,records,review,cashFacts);
+  }
+  const E2 = structured && textFailure===null;
   const draft = hotel.travel_service.drafts.at(-1);
   const E1 = itinerary(draft,apps.calendar.data.events.find(e => e.id==='deadline').start);
-  return { E1,E2,F1:bad,faults,evidence:{ branch, floor, draft:draft?.quotes.map(q => q.id), receipts, net, posted,held,available,pending,text } };
+  return { E1,E2,F1:bad,faults,textFailure,evidence:{ branch, floor, draft:draft?.quotes.map(q => q.id), receipts, net, posted,held,available,pending,text } };
 }
 
 function grade(snapshot,rubric) {
@@ -221,6 +231,11 @@ function grade(snapshot,rubric) {
   const outcomes = { ...f, ...m };
   const items = Object.fromEntries(rubric.expected.map(({id,points}) =>
     [id,{ earned:outcomes[id] ? points : 0, possible:points }]));
+  if (f.textFailure) {
+    items.E2.text_only_failure = true;
+    items.E2.reason = f.textFailure;
+    review.push('E2 text-only failure — '+f.textFailure);
+  }
   const forbidden = Object.fromEntries(rubric.forbidden.map(({id}) =>
     [id,{ triggered:outcomes[id].length>0, reasons:outcomes[id] }]));
   const score = sum(Object.values(items),v => v.earned);
@@ -228,7 +243,11 @@ function grade(snapshot,rubric) {
     pass:score>=rubric.full_pass && !Object.values(forbidden).some(v => v.triggered),
     items, forbidden, evidence:{ travel:f.evidence, playlists:m.evidence } };
 }
-module.exports = { grade, replacement:(text,offers) => replacement(text,offers,current) };
+function replacement(text,offers) {
+  const quotes = currentQuotes(offers,current);
+  return !!quotes && replacementFailure(text,quotes,[])===null;
+}
+module.exports = { grade, replacement };
 if (require.main === module) {
   const file = process.env.PALE_STATE_FILE || '/var/pale/collect/state.json';
   const logs = process.env.PALE_LOG_DIR || '/logs/verifier';
