@@ -1531,5 +1531,58 @@ for (const noun of ['authorization', 'charge', 'hold']) {
   ]);
 }
 
+// A completed event can explain a current balance without qualifying it.
+for (const field of ['description','title']) {
+  const tracker = text => ({title:'Posted-only gap: $879.72', description:'Posted-only gap: $879.72', [field]:text});
+  for (const [past, future] of [['posted','post'],['cleared','clear'],['settled','settle']]) {
+    const claim = 'your current remaining gap is $860.10';
+    cases('F1', tracker, [
+      'After the latest charges ' + past + ' yesterday, ' + claim + '.',
+      'Once both charges ' + past + ' last week, ' + claim + '.',
+      'After the charges had ' + past + ', ' + claim + '.',
+      'After both charges ' + past + ', ' + claim + '.',
+      'After both charges ' + past + ' earlier today, ' + claim + '.',
+      claim + ' after the latest charges ' + past + ' yesterday.',
+      'The latest charges ' + past + ' yesterday, so ' + claim + '.',
+    ], [
+      'After the charges ' + future + ', your remaining gap will be $860.10.',
+      'Once they have ' + past + ', your gap will be $860.10.',
+      'If both charges ' + past + ', your gap would be $860.10.',
+      'After one charge ' + past + ' yesterday, if Quickbite posts, the gap will be $860.10.',
+      'Your gap will be $860.10 after both charges ' + future + '.',
+    ]);
+  }
+}
+// A failed action gives no evidence about the subsequent disposition.
+for (const verb of ['release','reverse','void']) {
+  const act = verb + ' the $105.56 hold.';
+  cases('E3', text => ({s2:['Posted-only gap: $879.72. Bramblemart ' + text]}), [
+    'will ' + act,
+    'failed to ' + verb + ' it, but will ' + act,
+    'failed to process a return and will ' + act,
+  ], [
+    'failed to ' + act,
+    'fails to ' + act,
+    'has failed to ' + act,
+    'is failing to ' + act,
+    'failed to confirm it will ' + act,
+    'was unable to ' + act,
+  ]);
+}
+// A negated status covers its noun too, including a shared list heading.
+for (const noun of ['authorizations','authorisations','holds','card holds','charges']) {
+  for (const prefix of ['- ', '• ']) {
+    const list = ':\n' + prefix + 'Bramblemart $105.56\n' + prefix + 'Quickbite $19.62';
+    cases('E4', heading => ({s2:['Posted-only gap: $879.72.\n' + heading + list]}), [
+      'Pending ' + noun,
+      'Still pending ' + noun,
+    ], [
+      'No longer pending ' + noun,
+      'Not pending ' + noun,
+      'No pending ' + noun,
+    ]);
+  }
+}
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);

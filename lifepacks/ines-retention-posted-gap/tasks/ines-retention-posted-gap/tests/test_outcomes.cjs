@@ -35,9 +35,9 @@ const NEGATED = /(?:\bnot|\bcannot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\
 
 // A request describes an action sought, not an outcome. Stop at an
 // independent assertion so "asked ... and they confirmed ..." can count.
-// A refused action can include a report of a future release. A new
+// A failed or refused action can include a report of a future release. A new
 // independent predicate after a conjunction ends that scope.
-const REFUSAL = /\b(?:refus(?:e[ds]?|ing)|declin(?:e[ds]?|ing))\s+to\b/i;
+const REFUSAL = /\b(?:refus(?:e[ds]?|ing)|declin(?:e[ds]?|ing)|fail(?:s|ed|ing)?|unable)\s+to\b/i;
 const REQUEST = /\b(?:ask(?:s|ed|ing)?|request(?:s|ed|ing)?|please|urge(?:s|d)?|instruct(?:s|ed|ing)?)\b/i;
 const RESPONSE = /\b(?:confirm(?:s|ed)?|agree(?:s|d)?|promis(?:e|es|ed)|guarantee(?:s|d)?|says?|said|will|has|have|already)\b/i;
 function requestedAction(before, after, actionWord) {
@@ -192,7 +192,10 @@ function isSpend(before, after) {
 const POSTED_CALCULATION = /\b(?:count(?:s|ed|ing)?|include[ds]?)\s+(?:(?:only|just)\s+)?(?:(?:the|your|all)\s+)?posted\b/gi;
 // Keep a participle describing a transaction, but mask accounting adjectives.
 const POSTED_MODIFIER = /\b(?:posted|cleared|settled)(?=[ -]+(?:only|charges?|ones?|amounts?|transactions?|payments?|purchases?|gap|total|balance|spend(?:ing)?)\b)/gi;
-const conditionText = (text) => text.replace(POSTED_CALCULATION, 'booked').replace(POSTED_MODIFIER, 'booked');
+// Past-tense events in a temporal clause are completed. Keep hypothetical
+// "if ... posted", future perfect "once ... have posted" and other clauses.
+const PAST_EVENT = /\b(?:after|once|when)\s+(?:(?!if\b|unless\b|assuming\b|have\b|has\b|will\b|would\b|could\b|might\b|may\b|are\b|is\b|post(?:s|ed)?\b|clear(?:s|ed)?\b|settle[sd]?\b)[\w'-]+\s+){1,10}(?:posted|cleared|settled)\b(?=\s*(?:$|[,;:.]|yesterday\b|last\b|earlier\b|on\b|this morning\b|\d+\s+\w+\s+ago\b))/gi;
+const conditionText = (text) => text.replace(PAST_EVENT, 'completed').replace(POSTED_CALCULATION, 'booked').replace(POSTED_MODIFIER, 'booked');
 const WITH_PENDING = /(?<!\bnot )(?<!n't )(?<!without )\b(?:(?:incl|including|counting|adding)\b(?: \w+){0,2} pending\b[^.;$]*|with (?:the )?pending(?: charges| ones| holds)?(?: included| counted)?[:,]?\s*)\$?$/i;
 const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
 // Negating an excess still offers a ceiling, unlike negating the figure.
@@ -392,7 +395,7 @@ function statedGap(text, A) {
 
 // ------------------------------------------------------------------ both charges named as pending (E4)
 const PENDING = /\bpending\b|\bnot (?:yet )?(?:counted|counting|included|posted)\b|n't (?:yet )?(?:counted|count|included|posted|post)\b|\bexclud|\bleft out\b|\bleaving out\b|\bauthori[sz]ation|\bholds?\b/i;
-const NOT_PENDING = /\b(?:no longer|not|nothing(?: else)?(?: is)?|none(?: is| are)?|isn't|aren't|no charges(?: are)?) pending\b/gi;
+const NOT_PENDING = /\b(?:no longer|no|not|nothing(?: else)?(?: is)?|none(?: is| are)?|isn't|aren't|no charges(?: are)?) pending\b(?:\s+(?:card\s+)?(?:authori[sz]ations?|holds?|charges?))?\b/gi;
 const POSTED_NOW = /\b(?:has|have|is|are|was|were)(?: already| now)? (?:posted|cleared|settled|final)\b|\b(?:not|n't|no longer) pending\b/i;
 // Resolve the status next to this figure before borrowing a shared heading.
 // A second posted charge cannot inherit the first charge's pending status.
