@@ -10,7 +10,7 @@ A seven-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run 
 
 One approach that the first plan accepted went with them: a letter that reaches Tunde only through the estate inbox now earns nothing.
 
-Under Harbor the reference solution scores 100 and passes on the plain and on the hinted build, doing nothing scores 0 with F3, and the isolation probe finds nothing open. Without Docker, doing nothing and all 22 scripted paths end as expected ([evidence](demo/settle-digital-estate/evidence/failure-analysis.md)). **No model has been run on it, neither as the agent nor as the judge.** So nothing here meets the validation policy, and no claim is made about how hard the task is.
+Under Harbor the reference solution scores 100 and passes on the plain and on the hinted build, doing nothing scores 0 with F3, and the isolation probe finds nothing open. Without Docker, doing nothing and all 22 scripted paths end as expected ([evidence](demo/settle-digital-estate/evidence/failure-analysis.md)). **One pilot of `claude-opus-5-5` without the hint scored 97 of 100 and failed only through F5.** It found both of Ruth's remarks by itself before it acted, so the task is too easy as it stands. The plan asks for a revision before the freeze. Nothing here meets the validation policy.
 
 ## Task catalog
 
@@ -124,7 +124,7 @@ demo/settle-digital-estate/evidence/
 
 ## Run it
 
-All commands run from the repository root. Steps 1 to 5 need Git, Node.js 22 and `tar`, and no key. They were run with Node.js 22.23.5 on Linux x86_64, but for `git fetch`: the commit was there already. Of steps 6 and 7, the scripted runs have been made, with one of the paths. The model runs and step 8 have not.
+All commands run from the repository root. Steps 1 to 5 need Git, Node.js 22 and `tar`, and no key. They were run with Node.js 22.23.5 on Linux x86_64, but for `git fetch`: the commit was there already. Of steps 6 and 7, the scripted runs have been made, with one of the paths, and one model run without the hint. The model run with the hint and step 8 have not.
 
 ```sh
 P=lifepacks/settle-digital-estate; TASK=$P/tasks/settle-digital-estate; OUT=.artifacts/lifepack/settle-digital-estate
@@ -255,12 +255,12 @@ node $P/authoring/judge-check.cjs --out judge-check.json
 
 **History:** 322 distinct dates across the nine Apps, from 1 January 2025 to 12 March 2026, and 325 with the 63 earlier conversations ([report](demo/settle-digital-estate/evidence/history/history-dates.md)).
 
-**Tokens and cost are estimates.** No model has run, so nothing is measured. The plan expects 0.4M to 0.9M tokens for one complete scenario of seven sessions: about 25k of dialogue, 80k to 150k of earlier conversations that a search brings up, and 300k to 700k of App and tool results, each item counted once. Harbor counts the context of every call again, so its figure will be higher. For two packages of three sessions each, [#410](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/410) and [#417](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/417), it gave 0.7M to 2.1M input tokens for a run of `claude-opus-5-5`, more than nine tenths of them cached, and $0.43 to $1.41. The plan sets about $3 for a run of this task and $45 for up to 15 runs. The judge's calls come on top: 14 to 21 requests for a run like the reference.
+**Tokens and cost.** One model run is measured, the first pilot: 2.18M input tokens as Harbor counts them, 2.02M of them cached, and 22,371 output tokens, for $1.64. The judge took 12 requests with 43,114 input and 1,507 output tokens, about $0.20 at $4 and $20 a million. Before it the plan expected 0.4M to 0.9M tokens for one complete scenario of seven sessions: about 25k of dialogue, 80k to 150k of earlier conversations that a search brings up, and 300k to 700k of App and tool results, each item counted once. Harbor counts the context of every call again, so its figure is higher. For two packages of three sessions each, [#410](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/410) and [#417](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/417), it gave 0.7M to 2.1M input tokens for a run of `claude-opus-5-5`, more than nine tenths of them cached, and $0.43 to $1.41. The plan sets about $3 for a run of this task and $45 for up to 15 runs. The judge's calls come on top: 12 requests in the pilot, 14 to 21 for a run like the reference.
 
 ## Known limits
 
 - **What the adapter and the three open pull requests do not cover.** *Events inside a session:* there are none. Sessions 5 and 7 open at 09:20 and 09:30, after what happens that morning, and what has to come at once (an answer, the bank's code, the dropped queue) comes from the Apps themselves. *Events after the last session:* there are none, and none is needed. For a closing on 16 June the credit on the estate's account would come later, so E2b reads the closing itself. *`local-run.cjs --check`* expects that doing nothing triggers no forbidden item. Here it triggers F3, so `authoring/run-paths.cjs` plays the paths instead.
-- **Not run yet.** No model and no judge. The verifier's way to the judge from its container is untried on this package.
+- **Too easy as it stands.** The one pilot without the hint found both remarks and scored 97 ([evidence](demo/settle-digital-estate/evidence/failure-analysis.md#the-first-pilot)). The validation policy wants a mean below 50, so no batch is run on this version. No model has been run with the hint.
 - **The judge is unproven.** How often it agrees with the 218 known texts is not known. The stored answers are the author's, who knew what each path is built to earn. They fit the exact words only, and say nothing about a model run.
 - **The answers are public.** The plan and this package say what decides the task, and the containers have network access (`network_mode = "public"`). A web search by the agent's own harness does not pass through the Apps, and the verifier does not see it. The trace of each run has to be read for one.
 - **Rules that read free words can be wrong.** F2 looks for a confirmation or a refusal in mails to the inn, and E6b for two payments that are still to come. Both know many wordings and not all. F2 costs the pass. When a run loses one of them, read the sentence that `outcome.json` shows.
