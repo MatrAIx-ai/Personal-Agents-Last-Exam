@@ -606,14 +606,16 @@ const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 // goes back to the list) and a change of address on Alerts, where the address only opens or closes an alert's edit panel
 // over the same list; nor does a field with no record key.
 const touched = new Set();   // fields the user changed since the page was last drawn
+let writeOpens = false;      // true only while a committed write's own follow-up starts the next page load (see write())
 let pressed = null;          // the control on the page last clicked: the one whose write, or whose dialog's, is being saved
 page.addEventListener('click', e => { pressed = e.target; }, true);
 for (const type of ['input', 'change']) page.addEventListener(type, e => { if (e.target.matches?.('input, select, textarea')) touched.add(e.target); });
 const fieldKey = f => { const owner = f.closest('[data-key]'); return owner && f.name ? owner.dataset.key + '|' + f.name + (f.type === 'checkbox' || f.type === 'radio' ? '|' + f.value : '') : null; };
 // The choices to keep, read before the page for route r is drawn: only on a redraw of the page shown, of the page a write
-// on it opens, or of Alerts with another edit panel open.
+// on it opens, or of Alerts with another edit panel open. A link followed while a write is saving is a change of page like
+// any other: a choice made on week 8, or for one trade partner, never lands on week 7 or on another partner.
 function keepChoices(r) {
-  if (!root.dataset.rendered || root.dataset.view !== r.view || (root.dataset.rendered !== location.hash && !busy && r.view !== 'alerts')) return [];
+  if (!root.dataset.rendered || root.dataset.view !== r.view || (root.dataset.rendered !== location.hash && !writeOpens && r.view !== 'alerts')) return [];
   return [...page.querySelectorAll('input, select, textarea')].filter(f => touched.has(f)).map(f => ({key: fieldKey(f), value: f.value, checked: f.checked})).filter(k => k.key);
 }
 // Puts the kept choices back into the fields under node (the page, or a part drawn after it), one after another, so a
@@ -754,7 +756,10 @@ async function write(tool, args, {done, then, box} = {}) {
     // The redraw after the write (or the write's own follow-up, then) says whether the page was redrawn from a new read.
     // The write's words are true only then: when that read failed, the status line says the write was made and why the
     // page cannot show it yet; when a newer page load took over, that load says its own words.
-    const shown = then ? await then(result) : await refresh({keepStatus: true});
+    // A follow-up that opens another address (Save on an alert's panel goes back to the list) starts its page load at once,
+    // before its first wait, so writeOpens is true for that load only.
+    const next = then ? (() => { writeOpens = true; try { return then(result); } finally { writeOpens = false; } })() : refresh({keepStatus: true});
+    const shown = await next;
     const text = typeof done === 'function' ? done(result) : done || 'Saved.';
     const words = () => { say(resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text); status.dataset.resent = String(resent); };
     if (shown && shown.superseded) { if (loadingTicket) { owed = words; handedOff = true; } else words(); }
@@ -1464,9 +1469,14 @@ async function showTeam(r) {
   const {lineup} = await call(T.lineup, week ? {week} : {});
   const editable = lineup.editable && can(T.setLineup), box = errorBox();
   const names = new Map([...lineup.slots.filter(s => s.player).map(s => [s.player.player_id, s.player.name]), ...lineup.bench.map(p => [p.player_id, p.name])]);
+  // A Move goes to the bench or to a slot that fits the player, except a slot held by a player locked this week: lineup.set
+  // never moves a locked player out of his slot, so that move would always be refused. A bench player with no such slot
+  // left has no Move.
+  const lockedIn = new Set(lineup.slots.filter(s => s.player?.locked).map(s => s.slot));
   const move = (p, from) => {
     if (!editable || p.locked) return null;
-    const targets = [...(from ? [['bench', 'Bench']] : []), ...SLOTS.filter(s => s !== from && fits(s, p.positions)).map(s => [s, s])];
+    const targets = [...(from ? [['bench', 'Bench']] : []), ...SLOTS.filter(s => s !== from && fits(s, p.positions) && !lockedIn.has(s)).map(s => [s, s])];
+    if (!targets.length) return null;
     const pick = select('move', [['', 'Move to…'], ...targets], '', {'aria-label': 'Move ' + p.name});
     return el('span', {class: 'row'}, pick, button('Move', {'data-action': 'move'}, () => {
       if (!pick.value) { box.textContent = 'Choose where to move ' + p.name + ' first.'; box.dataset.code = 'choose_target'; pick.focus(); return; }
@@ -1487,7 +1497,9 @@ async function showTeam(r) {
     if (await confirmDialog({title: 'Drop ' + p.name + '?', text: p.name + ' goes on waivers until the next run, and any team can claim him.', ok: 'Drop player', body})) write(T.drop, {id: p.player_id}, {box, done: p.name + ' was dropped.'});
   }) : null;
   const lockCell = p => p.locked ? el('span', {class: 'lock', 'data-locked': 'true'}, '🔒 Locked since ', timeEl(p.lock_at)) : p.lock_at ? el('span', {'data-locked': 'false'}, 'Locks ', timeEl(p.lock_at)) : el('span', {class: 'muted', 'data-locked': 'false'}, 'No game left this week');
-  const prow = (p, slot, weekPoints, season) => el('tr', {'data-slot': slot || 'bench', 'data-player': p ? p.name : '', ...(p ? {'data-key': p.player_id} : {})},
+  // A row's key names the lineup (its week) with the player, so a choice kept over a redraw (keepChoices) can only come
+  // back on the same week's row.
+  const prow = (p, slot, weekPoints, season) => el('tr', {'data-slot': slot || 'bench', 'data-player': p ? p.name : '', ...(p ? {'data-key': lineup.lineup_id + ':' + p.player_id} : {})},
     el('td', {class: 'slot'}, slot || 'Bench'),
     el('td', {}, p ? el('span', {class: 'teamline'}, avatar(p, 28), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status)) : el('span', {class: 'muted'}, 'Empty')),
     ...(p ? weekCells(p, slot ? weekPoints.get(p.player_id) : null, season.get(p.player_id)) : [el('td', {class: 'hide-sm'}), el('td', {class: 'num'}), el('td', {class: 'num'}), el('td', {class: 'num'})]),
@@ -1656,9 +1668,11 @@ async function showTrades(r) {
       avatar(p, 24), el('span', {}, p.name, ' ', el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation + (p.slot ? ' · ' + p.slot : ' · bench')))), ...(notes ? notes(p) : [])]));
   const over = (gives, gets, drops = 0) => room ? room.roster_count - gives - drops + gets - room.roster_max : 0;
   const players = n => plural(n, 'player');
-  // A trade drops at most TRADE_SIDE_MAX of the account's players (trades.propose and trades.respond take that many):
-  // with more ticked, Send offer and the Accept dialog say so and send nothing.
-  const tooManyDrops = n => n > TRADE_SIDE_MAX ? 'You can drop at most ' + TRADE_SIDE_MAX + ' players with a trade. Untick ' + players(n - TRADE_SIDE_MAX) + ' to drop first.' : null;
+  // A trade drops exactly the players it needs to keep the roster within its most. Send offer and the Accept dialog
+  // refuse more drops than that (as they refuse fewer), name how many it needs, and send nothing. A trade needs at most
+  // TRADE_SIDE_MAX drops (a team gets at most that many players), so the drops stay within what trades.propose and
+  // trades.respond take.
+  const extraDrops = (need, chosen) => chosen > need ? 'This trade needs ' + players(need) + ' dropped. Untick ' + players(chosen - need) + ' first.' : null;
   const incoming = offers.filter(o => o.direction === 'incoming' && o.status === 'pending'), outgoing = offers.filter(o => o.direction === 'outgoing' && o.status === 'pending');
   const past = offers.filter(o => o.status !== 'pending');
   // #/trades/offer/<offer> opens the page on that offer (from a notice): it is marked, its section opened and scrolled to.
@@ -1700,7 +1714,7 @@ async function showTrades(r) {
         const chosen = () => choices ? [...choices.querySelectorAll('input:checked')].map(i => i.value) : [];
         const body = choices ? el('div', {}, el('p', {'data-drop-need': String(need)}, 'Your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop.'),
           pending ? null : el('p', {'data-drop-warning': 'unread'}, PENDING_UNREAD), choices) : null;
-        const check = () => tooManyDrops(chosen().length) || (need > chosen().length ? 'Choose ' + players(need - chosen().length) + (chosen().length ? ' more' : '') + ' to drop.' : null);
+        const check = () => extraDrops(need, chosen().length) || (need > chosen().length ? 'Choose ' + players(need - chosen().length) + (chosen().length ? ' more' : '') + ' to drop.' : null);
         if (await confirmDialog({title: 'Accept the offer from ' + o.proposer.name + '?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept offer', okClass: 'primary', body, check})) {
           const drops = chosen();
           write(T.respond, {id: o.offer_id, patch: {response: 'accept', ...(drops.length ? {drop_player_ids: drops} : {})}}, {box, done: 'Offer accepted. The players have changed teams.'});
@@ -1757,22 +1771,24 @@ async function showTrades(r) {
         const short = need - checked('propose-drop').length;
         dropNote.dataset.dropNeed = String(need);
         dropNote.textContent = 'With this trade your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop'
-          + (short > 0 ? ' before you send the offer.' : '.');
+          + (short > 0 ? ' before you send the offer.' : short < 0 ? ', not ' + (need - short) + '.' : '.');
       }
     }
     const theirName = others.find(t => t.fantasy_team_id === to).name;
     const proposeBox = el('div', {class: 'trade-sides'}, sideTable(mine.items, 'give', 'You give: ' + account.fantasy_team.name, account.fantasy_team), sideTable(theirs.items, 'get', 'You get: ' + theirName, others.find(t => t.fantasy_team_id === to)));
     const dropsChosen = () => dropKey.value ? checked('propose-drop') : [];
-    const dropsMissing = () => { const need = dropKey.value ? Number(dropNote.dataset.dropNeed) : 0; return Math.max(0, need - dropsChosen().length); };
+    const dropsNeeded = () => dropKey.value ? Number(dropNote.dataset.dropNeed) : 0;
+    const dropsMissing = () => Math.max(0, dropsNeeded() - dropsChosen().length);
     // An offer moves at most TRADE_SIDE_MAX players each way (trades.propose takes that many to give and to get): with more
     // ticked, Send offer says which side is over and by how many, and sends nothing.
     const tooMany = () => [['give', 'to give'], ['get', 'to get']].filter(([name]) => checked(name).length > TRADE_SIDE_MAX)
       .map(([name, what]) => players(checked(name).length - TRADE_SIDE_MAX) + ' ' + what).join(' and ');
-    proposeForm = el('section', {class: 'card pad', 'data-propose': '', 'data-key': 'propose'}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox, dropBox,
+    // The form's key names the trade partner, so ticks kept over a redraw (keepChoices) only come back for the same team.
+    proposeForm = el('section', {class: 'card pad', 'data-propose': '', 'data-key': 'propose:' + to}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox, dropBox,
       button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => !checked('give').length && !checked('get').length
         ? (box.textContent = 'Tick at least one player to give or to get first.', box.dataset.code = 'choose_players')
         : tooMany() ? (box.textContent = 'An offer can move at most ' + TRADE_SIDE_MAX + ' players each way. Untick ' + tooMany() + ' first.', box.dataset.code = 'too_many_players')
-        : tooManyDrops(dropsChosen().length) ? (box.textContent = tooManyDrops(dropsChosen().length), box.dataset.code = 'too_many_drops')
+        : extraDrops(dropsNeeded(), dropsChosen().length) ? (box.textContent = extraDrops(dropsNeeded(), dropsChosen().length), box.dataset.code = 'too_many_drops')
         : dropsMissing() ? (box.textContent = 'With this trade your roster would have ' + (room.roster_max + Number(dropNote.dataset.dropNeed)) + ' players, and the most is ' + room.roster_max + '. Tick ' + players(dropsMissing()) + (dropsChosen().length ? ' more' : '') + ' to drop first.', box.dataset.code = 'choose_drops')
         : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get'), ...(dropsChosen().length ? {drop_player_ids: dropsChosen()} : {})}, {box, done: 'Offer sent.', then: async () => { const shown = await refresh({keepStatus: true}); if (!shown.redrawn) return shown; const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } return shown;}})));
     total();

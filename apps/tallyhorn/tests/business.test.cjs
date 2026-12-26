@@ -921,6 +921,24 @@ test('A Move from one starting slot to another, as My Team sends it (the old slo
   }
 });
 
+test('At 7:30 pm on 30 November no player can move into a week 7 slot held by a locked starter, which My Team therefore does not offer; week 8 has no lock yet and takes the same moves', () => {
+  const f = through(fixture(), '2026-11-30T19:30:00-08:00', events), W08 = 'lu-alder-street-w08';
+  const lockedSlots = id => lineup(f, {lineup_id: id}).slots.filter(s => s.player?.locked).map(s => s.slot);
+  // The page leaves out the slots whose player lineup.get marks locked for that week.
+  assert.deepEqual(lockedSlots(W07), ['F1', 'C']);
+  assert.deepEqual(lockedSlots(W08), []);
+  // From the bench, and from another starting slot (the old slot emptied, as My Team sends it), each is refused.
+  for (const patch of [{F1: 'pl-rafe-castellan'}, {UTIL2: null, F1: 'pl-niall-sorensen'}, {UTIL1: null, C: 'pl-silas-renner'}]) {
+    unchanged(f, () => f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch}), {code: 'player_locked'});
+  }
+  // In week 8 (carried from week 7 until saved) the same slots take him.
+  assert.deepEqual(f.call('tallyhorn.fantasy.lineup.set', {id: W08, patch: {F1: 'pl-rafe-castellan'}}).moved_to_bench, ['pl-tobias-oyelaran']);
+  assert.deepEqual(f.call('tallyhorn.fantasy.lineup.set', {id: W08, patch: {UTIL1: null, C: 'pl-silas-renner'}}).moved_to_bench, ['pl-gunnar-ilves']);
+  // In week 7 an unlocked slot still takes him: Rafe Castellan into F2, where Marek Sallis is.
+  assert.deepEqual(f.call('tallyhorn.fantasy.lineup.set', {id: W07, patch: {F2: 'pl-rafe-castellan'}}).moved_to_bench, ['pl-marek-sallis']);
+  assert.deepEqual(lockedSlots(W07), ['F1', 'C']);
+});
+
 test('Lock time and fantasy week after changes: a postponement before tip-off and a reschedule move the lock; a game moved out of the week moves its week; no game left means never locked', () => {
   const f = through(fixture(), '2026-11-30T17:00:00-08:00', events);
   const rafe = () => inLineup(lineup(f, {lineup_id: W07}), 'pl-rafe-castellan');

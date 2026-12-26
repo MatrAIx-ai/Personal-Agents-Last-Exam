@@ -2527,42 +2527,64 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && narrow.text === 'An offer can move at most 6 players each way. Untick 1 player to give and 1 player to get first.' && narrow.code === 'too_many_players' && narrow.sent === 1 && !narrow.wide);
       return '1360 px, 7 to give: "' + wide.text + '" (' + wide.sent + ' sent). With 6: ' + said + ' Over MCP the offer gives ' + (offer ? offer.proposer_gives.map(p => p.name).join(', ') : 'nothing') + '. 390 px, 7 each way: "' + narrow.text + '" (no more sent: ' + (narrow.sent === 1) + ').';
     });
-    // A trade drops at most 6 of the account's players: with more ticked, Send offer and the Accept dialog say so and send
-    // nothing.
-    await step(rp, 'Infra resets the run. At 1360 px in Propose a trade (Glass Cleaners), give a bench player and get two of theirs, tick 7 players to drop and click Send offer. Glass Cleaners then offers two players for one bench player; at 390 px click Accept on it, tick 7 players to drop and click Accept offer; then Cancel.',
-      'Send offer says "You can drop at most 6 players with a trade. Untick 1 player to drop first." and sends nothing. The Accept dialog stays open with the same sentence and sends nothing; Cancel closes it and the offer stays pending. The page does not scroll sideways at either width.', async () => {
+    // A trade drops exactly the players it needs, at 7:30 pm Pacific on 30 November (two starters locked): with more ticked
+    // than that, as with fewer, Send offer and the Accept dialog name how many it needs and send nothing.
+    await step(rp, 'Infra resets the run and moves the clock to 7:30 pm Pacific on 30 November. At 1360 px in Propose a trade (Glass Cleaners), get one of their players and give nobody (1 drop needed); tick 2 players to drop and click Send offer, then 7, then untick to 1 and click Send offer. Glass Cleaners then offers two players for one bench player; at 390 px click Accept on it, tick 2 to drop and click Accept offer, then 7, then untick to 1 and click Accept offer.',
+      'With 2 ticked the drop note says "Choose 1 player to drop, not 2."; Send offer says "This trade needs 1 player dropped. Untick 1 player first." and with 7 "… Untick 6 players first.", sending nothing; with 1 "Offer sent." follows and the offer over MCP drops that one player. The Accept dialog stays open with the same sentences and sends nothing; with 1 the trade is accepted and the roster has 12 players, without the one dropped. No locked starter is offered as a drop. The page does not scroll sideways at either width.', async () => {
       await reset();
+      await rr.advance('2026-12-01T03:30:00Z');
       let sent = 0;
       const count = q => { if (new URL(q.url()).pathname === '/api/call' && ['tallyhorn.fantasy.trades.propose', 'tallyhorn.fantasy.trades.respond'].includes(q.postDataJSON().name)) sent++; };
       const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players, theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players.filter(p => !(p.slot && p.locked));
-      const bench = mine.filter(p => !p.slot);
+      const lockedStarters = mine.filter(p => p.slot && p.locked).map(p => p.player_id), bench = mine.filter(p => !p.slot);
       const wide = () => rp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      const tickOnly = async (sel, n) => { const boxes = await rp.$$(sel); for (const [i, b] of boxes.entries()) { if (i < n) await b.check(); else await b.uncheck(); } return boxes.length; };
+      const formError = async () => ({text: await text(rp, '[role=alert].inline-error:not([data-dialog-error])'), code: await rp.locator('[role=alert].inline-error:not([data-dialog-error])').first().getAttribute('data-code')});
       rp.on('request', count);
       await go(rp, '#/trades/ft-glass-cleaners');
-      await rp.check('[data-trade-player="' + bench[0].name + '"] input[name=give]');
-      for (const p of theirs.slice(0, 2)) await rp.check('[data-trade-player="' + p.name + '"] input[name=get]');
-      for (const box of (await rp.$$('[data-propose-drops] input[name=propose-drop]')).slice(0, 7)) await box.check();
-      await rp.click('[data-action=propose]'); await rp.waitForTimeout(400);
-      const form = {text: await text(rp, '[role=alert].inline-error:not([data-dialog-error])'), code: await rp.locator('[role=alert].inline-error:not([data-dialog-error])').first().getAttribute('data-code'), sent, wide: await wide()};
-      await rr.advance('2026-11-30T20:05:00Z');
-      await rr.apply({event_id: 'drops-cap-offer', at: '2026-11-30T20:06:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-drops-cap', proposer_team_id: 'ft-glass-cleaners',
-        recipient_team_id: 'ft-alder-street', proposer_player_ids: theirs.slice(2, 4).map(p => p.player_id), recipient_player_ids: [bench[1].player_id], expires_at: '2026-12-02T20:00:00Z'}});
+      await rp.check('[data-trade-player="' + theirs[0].name + '"] input[name=get]');
+      const offered = await rp.$$eval('[data-propose-drops] input[name=propose-drop]', xs => xs.map(x => x.value));
+      const propose = {};
+      await tickOnly('[data-propose-drops] input[name=propose-drop]', 2);
+      propose.note2 = await text(rp, '[data-propose-drops] [data-drop-need]');
+      await rp.click('[data-action=propose]'); await rp.waitForTimeout(300); propose.two = await formError();
+      await tickOnly('[data-propose-drops] input[name=propose-drop]', 7);
+      await rp.click('[data-action=propose]'); await rp.waitForTimeout(300); propose.seven = await formError();
+      propose.sentBefore = sent;
+      await tickOnly('[data-propose-drops] input[name=propose-drop]', 1);
+      await rp.click('[data-action=propose]'); await soft(statusIs(rp, 'Offer sent.'));
+      propose.said = await text(rp, '#status'); propose.wide = await wide();
+      const offer = (await rr.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers.find(o => o.recipient_gives.some(p => p.player_id === theirs[0].player_id));
+      await rr.apply({event_id: 'drops-exact-offer', at: '2026-12-01T03:31:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-drops-exact', proposer_team_id: 'ft-glass-cleaners',
+        recipient_team_id: 'ft-alder-street', proposer_player_ids: theirs.slice(1, 3).map(p => p.player_id), recipient_player_ids: [bench[0].player_id], expires_at: '2026-12-03T03:30:00Z'}});
       await rp.setViewportSize(PHONE);
       await go(rp, '#/trades');
-      await rp.click('[data-key="to-glass-drops-cap"] [data-action=accept]');
+      const sentBeforeAccept = sent, accept = {};
+      await rp.click('[data-key="to-glass-drops-exact"] [data-action=accept]');
       await rp.waitForSelector('dialog[open]');
-      for (const box of (await rp.$$('dialog [data-drop-pick=accept-drop] input')).slice(0, 7)) await box.check();
-      await rp.click('dialog [data-action=dialog-ok]'); await rp.waitForTimeout(300);
-      const dialog = await rp.evaluate(() => ({open: document.querySelector('dialog').open, why: document.querySelector('dialog [data-dialog-error]')?.textContent || ''}));
-      const sentInDialog = sent, narrow = await wide();
-      await rp.click('dialog [data-action=dialog-cancel]');
+      const dialogBoxes = 'dialog [data-drop-pick=accept-drop] input', inDialog = await rp.$$eval(dialogBoxes, xs => xs.map(x => x.value));
+      const why = async () => { await rp.click('dialog [data-action=dialog-ok]'); await rp.waitForTimeout(300); return rp.evaluate(() => ({open: document.querySelector('dialog').open, why: document.querySelector('dialog [data-dialog-error]')?.textContent || ''})); };
+      await tickOnly(dialogBoxes, 2); accept.two = await why();
+      await tickOnly(dialogBoxes, 7); accept.seven = await why();
+      accept.sentBefore = sent - sentBeforeAccept;
+      await tickOnly(dialogBoxes, 1);
+      const dropped = inDialog[0];
+      await rp.click('dialog [data-action=dialog-ok]'); await soft(statusIs(rp, 'Offer accepted.'));
+      accept.said = await text(rp, '#status'); accept.wide = await wide();
       rp.off('request', count);
       await rp.setViewportSize(DESKTOP);
-      const offer = (await rr.read('tallyhorn.fantasy.trades.list', {})).offers.find(o => o.offer_id === 'to-glass-drops-cap');
-      const words = 'You can drop at most 6 players with a trade. Untick 1 player to drop first.';
-      check('Seven players ticked to drop: Send offer and the Accept dialog each say at most 6 can be dropped, and send nothing; the offer stays pending. Send offer: "' + form.text + '"; dialog: "' + dialog.why + '"',
-        form.text === words && form.code === 'too_many_drops' && form.sent === 0 && !form.wide && dialog.open && dialog.why === words && sentInDialog === 0 && !narrow && offer?.status === 'pending');
-      return 'Send offer at 1360 px: "' + form.text + '" (' + form.sent + ' sent). Accept dialog at 390 px: ' + (dialog.open ? 'open' : 'closed') + ', "' + dialog.why + '" (' + sentInDialog + ' sent); after Cancel the offer is ' + (offer ? offer.status : 'missing') + '.';
+      const roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster, done = (await rr.read('tallyhorn.fantasy.trades.list', {})).offers.find(o => o.offer_id === 'to-glass-drops-exact');
+      check('At 7:30 pm Pacific with 1 drop needed: 2 or 7 ticked are refused on Send offer ("' + propose.two.text + '" / "' + propose.seven.text + '") and in the Accept dialog ("' + accept.two.why + '" / "' + accept.seven.why + '"), nothing sent; 1 goes through on both, and no locked starter is offered as a drop',
+        lockedStarters.length === 2 && !offered.some(id => lockedStarters.includes(id)) && !inDialog.some(id => lockedStarters.includes(id))
+        && propose.note2 === 'With this trade your roster would have 13 players, and the most is 12. Choose 1 player to drop, not 2.'
+        && propose.two.text === 'This trade needs 1 player dropped. Untick 1 player first.' && propose.two.code === 'too_many_drops'
+        && propose.seven.text === 'This trade needs 1 player dropped. Untick 6 players first.' && propose.seven.code === 'too_many_drops' && propose.sentBefore === 0
+        && propose.said === 'Offer sent.' && offer?.proposer_drops.length === 1 && offer.proposer_drops[0].player_id === offered[0] && !propose.wide
+        && accept.two.open && accept.two.why === 'This trade needs 1 player dropped. Untick 1 player first.' && accept.seven.open && accept.seven.why === 'This trade needs 1 player dropped. Untick 6 players first.' && accept.sentBefore === 0
+        && accept.said === 'Offer accepted. The players have changed teams.' && done?.status === 'completed' && done.recipient_drops.map(p => p.player_id).join() === dropped
+        && roster.roster_count === 12 && !roster.players.some(p => p.player_id === dropped) && !accept.wide);
+      return 'Send offer at 1360 px: note "' + propose.note2 + '"; 2 ticked "' + propose.two.text + '"; 7 ticked "' + propose.seven.text + '" (' + propose.sentBefore + ' sent); 1 ticked: ' + propose.said + ' Over MCP the offer drops ' + (offer ? offer.proposer_drops.map(p => p.name).join(', ') : 'nothing')
+        + '. Accept at 390 px: 2 ticked "' + accept.two.why + '"; 7 ticked "' + accept.seven.why + '" (' + accept.sentBefore + ' sent); 1 ticked: ' + accept.said + ' Over MCP the offer is ' + (done ? done.status : 'missing') + ', dropping ' + (done ? done.recipient_drops.map(p => p.name).join(', ') : 'nobody') + '; roster ' + roster.roster_count + '.';
     });
     // A choice not sent yet survives when another control on the same page saves; the control that saved starts afresh.
     // Settings at 1360 px, Alerts at 390 px, My Team at 1360 px.
@@ -2623,6 +2645,73 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         + ', Alerts ' + (alertsOk ? 'kept' : 'lost') + ', My Team ' + (teamOk ? 'kept' : 'lost'), settingsOk && alertsOk && teamOk);
       return 'Settings: after the spoiler change ' + JSON.stringify(afterToggle) + ', over MCP before Save ' + unsaved.time_zone + ', after Save ' + saved.time_zone + ' with the service ' + (saved.services.some(x => x.service_id === service) ? 'held' : 'missing')
         + '. Alerts at 390 px: with another alert\'s edit panel open ' + withPanel + ', after Cancel ' + panelClosed + ', after the delete ' + JSON.stringify(kept) + '; after Add alert the form shows ' + JSON.stringify(afresh) + '. My Team: after Anton Reyes\'s move Dario Venn\'s choice is "' + dario + '"; then G1 ' + (slots.G1 || 'empty') + ', G2 ' + slots.G2 + ', UTIL1 ' + slots.UTIL1 + '.';
+    });
+    // At 7:30 pm Pacific on 30 November, Tobias Oyelaran (F1) and Gunnar Ilves (C) are locked for week 7: My Team
+    // does not offer their slots as Move targets, since lineup.set never moves a locked player out. Week 8 has no lock yet.
+    await step(rp, 'Infra resets the run and moves the clock to 7:30 pm Pacific on 30 November. Open My Team for week 7 at 1360 and 390 px and read the Move lists of Rafe Castellan (bench), Niall Sorensen (UTIL2) and Silas Renner (UTIL1); move Rafe Castellan to F2. Then open week 8 at 1360 px, read the same lists, and move Rafe Castellan to F1.',
+      'In week 7 no Move list offers F1 or C (each still offers the unlocked slots that fit), and Tobias Oyelaran and Gunnar Ilves have no Move; Rafe Castellan to F2 says "Lineup saved. Marek Sallis moved to the bench." In week 8 the lists offer F1 and C where they fit, and Rafe Castellan to F1 says "Lineup saved. Tobias Oyelaran moved to the bench."; week 7 is left as it was. The page does not scroll sideways at either width.', async () => {
+      await reset();
+      await rr.advance('2026-12-01T03:30:00Z');
+      const names = ['Rafe Castellan', 'Niall Sorensen', 'Silas Renner'];
+      const lists = () => rp.evaluate(ns => ({wide: document.documentElement.scrollWidth > window.innerWidth + 1,
+        moves: Object.fromEntries(ns.map(n => [n, [...document.querySelectorAll('tr[data-player="' + n + '"] select[name=move] option')].map(o => o.value).filter(Boolean)])),
+        lockedMoves: ['Tobias Oyelaran', 'Gunnar Ilves'].map(n => document.querySelectorAll('tr[data-player="' + n + '"] select[name=move]').length).reduce((a, b) => a + b, 0)}), names);
+      const settle = words => soft(rp.waitForFunction(t => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#status').textContent.includes(t), words, {timeout: 30000}));
+      const {lineup: w7} = await rr.read('tallyhorn.fantasy.lineup.get', {week: 7});
+      const locked = w7.slots.filter(x => x.player?.locked).map(x => x.slot + ' ' + x.player.name);
+      await go(rp, '#/team');
+      const wide7 = await lists();
+      await rp.setViewportSize(PHONE);
+      await go(rp, '#/team');
+      const narrow7 = await lists();
+      await rp.setViewportSize(DESKTOP);
+      await go(rp, '#/team');
+      await rp.selectOption('tr[data-player="Rafe Castellan"] select[name=move]', 'F2'); await rp.click('tr[data-player="Rafe Castellan"] [data-action=move]');
+      await settle('Marek Sallis moved to the bench'); const said7 = await text(rp, '#status');
+      const after7 = await lineupOf(rr, {week: 7});
+      await go(rp, '#/team/8');
+      const wide8 = await lists();
+      await rp.selectOption('tr[data-player="Rafe Castellan"] select[name=move]', 'F1'); await rp.click('tr[data-player="Rafe Castellan"] [data-action=move]');
+      await settle('Tobias Oyelaran moved to the bench'); const said8 = await text(rp, '#status');
+      const after8 = await lineupOf(rr, {week: 8}), w7End = await lineupOf(rr, {week: 7});
+      const noLocked = x => names.every(n => !x.moves[n].includes('F1') && !x.moves[n].includes('C')) && x.lockedMoves === 0 && !x.wide;
+      check('At 7:30 pm Pacific (locked: ' + locked.join(', ') + '), week 7 Move lists leave out F1 and C at 1360 and 390 px, and an unlocked slot still saves; week 8 offers them and saves. Week 7 lists: ' + JSON.stringify(wide7.moves) + '; week 8: ' + JSON.stringify(wide8.moves),
+        locked.join() === 'F1 Tobias Oyelaran,C Gunnar Ilves' && noLocked(wide7) && noLocked(narrow7) && JSON.stringify(narrow7.moves) === JSON.stringify(wide7.moves)
+        && wide7.moves['Rafe Castellan'].join() === 'G1,G2,F2,UTIL1,UTIL2' && wide7.moves['Niall Sorensen'].join() === 'bench,F2,UTIL1' && wide7.moves['Silas Renner'].join() === 'bench,F2,UTIL2'
+        && said7 === 'Lineup saved. Marek Sallis moved to the bench.' && after7.slots.F2 === 'Rafe Castellan' && after7.slots.F1 === 'Tobias Oyelaran'
+        && wide8.moves['Rafe Castellan'].includes('F1') && wide8.moves['Silas Renner'].includes('C') && !wide8.wide
+        && said8 === 'Lineup saved. Tobias Oyelaran moved to the bench.' && after8.slots.F1 === 'Rafe Castellan' && JSON.stringify(w7End) === JSON.stringify(after7));
+      return 'Locked in week 7: ' + locked.join(', ') + '. Week 7 Move lists (1360 px): ' + JSON.stringify(wide7.moves) + '; at 390 px ' + (JSON.stringify(narrow7.moves) === JSON.stringify(wide7.moves) ? 'the same' : JSON.stringify(narrow7.moves))
+        + '. Rafe Castellan to F2: ' + said7 + ' Week 8 lists: ' + JSON.stringify(wide8.moves) + '. Rafe Castellan to F1 in week 8: ' + said8 + ' Week 7 afterwards: F1 ' + w7End.slots.F1 + ', F2 ' + w7End.slots.F2 + '.';
+    });
+    // A choice not sent yet stays only on its own page: following a link while a write is redrawing opens the other page
+    // without it. Here the My Team tab (week 7) is clicked while a week 8 Move's redraw is still reading.
+    await step(rp, 'Infra resets the run. On My Team for week 8, choose UTIL1 for Gunnar Ilves without moving him; move Dario Venn to the bench, and while the page is still reading after that save (its lineup read held for 2.5 s), click the My Team tab, which opens week 7.',
+      'Week 7 opens with no Move chosen for Gunnar Ilves; nothing was saved to week 7, and week 8 has Dario Venn on the bench.', async () => {
+      await reset();
+      await go(rp, '#/team/8');
+      let armed = false, held = null;
+      const hold = new Promise(resolve => { held = resolve; });
+      const slow = async route => {
+        const name = route.request().postDataJSON()?.name;
+        if (name === 'tallyhorn.fantasy.lineup.set') armed = true;
+        else if (armed && name === 'tallyhorn.fantasy.lineup.get') { armed = false; held(); await new Promise(z => setTimeout(z, 2500)); }
+        return route.continue();
+      };
+      await rp.route('**/api/call', slow);
+      const w7Before = await lineupOf(rr, {week: 7});
+      await rp.selectOption('tr[data-player="Gunnar Ilves"] select[name=move]', 'UTIL1');
+      await rp.selectOption('tr[data-player="Dario Venn"] select[name=move]', 'bench');
+      await rp.click('tr[data-player="Dario Venn"] [data-action=move]');
+      await Promise.race([hold, new Promise(z => setTimeout(z, 15000))]);
+      await rp.click('.th-nav a[href="#/team"]');
+      await rp.waitForFunction(() => location.hash === '#/team' && document.querySelector('#app').dataset.rendered === '#/team' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
+      await rp.unroute('**/api/call', slow);
+      const chosen = await rp.evaluate(() => document.querySelector('tr[data-player="Gunnar Ilves"] select[name=move]')?.value ?? null);
+      const w7After = await lineupOf(rr, {week: 7}), w8 = await lineupOf(rr, {week: 8});
+      check('A Move chosen on week 8 is not carried to week 7 when the My Team tab is followed while a week 8 save is redrawing: Gunnar Ilves\'s choice on week 7 is "' + chosen + '"',
+        chosen === '' && JSON.stringify(w7After) === JSON.stringify(w7Before) && w8.bench.includes('Dario Venn') && w8.slots.G1 === null);
+      return 'Week 7 opened with Gunnar Ilves\'s Move "' + chosen + '"; week 7 ' + (JSON.stringify(w7After) === JSON.stringify(w7Before) ? 'unchanged' : 'changed') + '; week 8 G1 ' + (w8.slots.G1 || 'empty') + ', Dario Venn ' + (w8.bench.includes('Dario Venn') ? 'on the bench' : 'not on the bench') + '.';
     });
     await rp.close();
 
