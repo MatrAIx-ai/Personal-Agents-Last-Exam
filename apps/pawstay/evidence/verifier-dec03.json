@@ -1,0 +1,194 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "pawstay",
+  "app_version": "1.0.0",
+  "package_sha256": "6116552d37151f48a466c2dbf6f1f831bb8d64dcbf4ba07d0529cb4b759b7b77",
+  "node": "v24.18.1",
+  "verified_at": "2026-12-03T22:19:32.319Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for pawstay.overview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for pawstay.provider_search",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for pawstay.stay_get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for pawstay.activity_list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for pawstay.coverage",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for pawstay.preview",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Declared incoming event commits",
+      "status": "passed"
+    },
+    {
+      "name": "Event changes business data",
+      "status": "passed"
+    },
+    {
+      "name": "Committed event is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Identical event retry is deduplicated",
+      "status": "passed"
+    },
+    {
+      "name": "Duplicate has no additional state change",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with changed content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Old version cannot reset a changed App",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "✔ all six snapshots validate, contain prior history only, and the full delivered dataset reaches both endpoints (29.5112ms)\n✔ a request does not reserve, charge or cancel any existing stay; only a compatible effective offer can confirm (16.4509ms)\n✔ two unanswered requests reserve distinct stay and care identities (5.9713ms)\n✔ foreign pets, incompatible requirements, out-of-window dates and empty intervals fail atomically (5.3819ms)\n✔ last-slot holds prevent a second offer and withdrawing one releases capacity (13.7866ms)\n✔ half-open adjacent reservations do not consume the same overnight slot (7.395ms)\n✔ clock expiry and all reads are pure; a later successful write materializes notices once (16.5916ms)\n✔ profile edit never silently changes accepted stay care (4.2556ms)\n✔ accepting an older care revision cannot accept a newer proposal or regress the last accepted revision (9.881ms)\n✔ rejected and pending extensions retain original dates; confirmed extension adds only its interval and cost (11.0788ms)\n✔ capability change invalidates effective offer compatibility without a partial reservation or charge (7.1479ms)\n✔ cancellation preview exposes fees and uncovered intervals; cancellation does not end in-progress service (8.6362ms)\n✔ provider events alone create actual service; invalid provider, premature checkout and agent injection fail (9.5801ms)\n✔ adjacent bookings do not invent a handover; actual handover updates both stays atomically (12.0189ms)\n✔ provider cancellation exposes a future gap and cannot impersonate departure (3.5019ms)\n✔ preview token changes with action, targets and clock; abandoned preview has no effect (5.0561ms)\n✔ initial accepted instructions cannot later be rejected as a pending care proposal (4.7524ms)\n✔ unrecorded departure blocks post-end capacity until provider checkout (15.4227ms)\n✔ seed validation rejects future history, foreign accounts and cross-pet care references (4.6943ms)\nℹ tests 19\nℹ suites 0\nℹ pass 19\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 304.5655\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "{\n  \"demonstration\": \"App-only domain functions; see tests/integration.cjs for actual MCP\",\n  \"request_id\": \"request-3\",\n  \"receipt\": {\n    \"id\": \"stay-3\",\n    \"receipt\": {\n      \"action\": \"confirm_offer\",\n      \"target\": \"stay-3\",\n      \"at\": \"2026-01-01T00:00:00Z\",\n      \"cost_cents\": 13600,\n      \"quoted_cents\": 13600,\n      \"refund_cents\": 0,\n      \"currency\": \"USD\",\n      \"care_revisions\": [\n        {\n          \"pet_id\": \"pet-01\",\n          \"care_revision_id\": \"care-3\"\n        }\n      ]\n    }\n  },\n  \"accepted_care\": [\n    \"care-3\"\n  ]\n}\n",
+      "errors": ""
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

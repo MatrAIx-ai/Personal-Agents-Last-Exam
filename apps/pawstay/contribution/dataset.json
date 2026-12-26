@@ -1,0 +1,48 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "pawstay-synthetic-v1",
+  "version": "1.0.0",
+  "description": "December 22 revision (PR #250, comment 7971664511). Target at least three cities, 20 or more sitters per city and at least five records per filter value within each city. Keep published neighborhood, city, state, ZIP, rate, home facts, calendar and policy. Show rating, review count and repeat clients. Full reviews and maps are excluded. Use permitted public facts, fictional display names where necessary and synthetic private household history. Report selection, filter counts, product counts and seed request size under 2 MiB. Revised scope 2026-12-17 (PR #250, comment 7826504080): permitted anonymized public sitter directory, individual cancellation terms and 11% booking fee capped at $50. The 60 test listings, ZIP placeholders, summaries and calendar blocks are simulated pending permitted public records. Household data is private and simulated. Nine original JPEGs generated with OpenAI ImageGen on 2026-12-07 and two ImageGen sheets on 2026-12-22 are distributed under MIT to the extent of contributor rights.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Deterministic monthly household stays, provider care assertions and synthetic receipt reviews; no website records collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic",
+        "tool": "PawStay scripts/dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": "250",
+        "parameters": {
+          "timezone": "Etc/UTC",
+          "start": "2025-01-01",
+          "end": "2026-12-31"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Snapshot history is cut strictly before 2026-01-01T00:00:00Z; future dataset records are not loaded into early snapshots."
+  ],
+  "expected_counts": {
+    "records": 661,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Public catalog coverage is pending. See evidence/data/record-kinds.md for provenance and limits."
+  }
+}
