@@ -657,6 +657,54 @@ cases('E3', (t) => ({ s2: [t] }), [
   'With Bramblemart $105.56 the gap drops to $774.16.',
 ]);
 
+// A ceiling is a proposed figure. An instruction to reject the figure is not.
+for (const amount of ['$754.54', '$774.16']) {
+  cases('E1', t => ({s2:['Posted-only gap: $879.72. ' + t + amount + '.']}), [
+    'Do not use ', 'You do not need to spend ', 'Ignore the old estimate of ',
+    'The posted gap is not ', 'Never plan on ',
+  ], [
+    "Once both pending charges post, you don't need to spend more than ",
+    'Once both post, you do not have to spend any more than ',
+    "You won't need more than ", 'You will need no more than ',
+    'The remaining gap will not exceed ', 'Do not spend over ',
+  ]);
+}
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({title:'Posted-only gap: $879.72',description:'Posted-only gap: $879.72',[field]:text}), [
+    'If Quickbite posts, check again, but the current gap is $860.10.',
+    'If Quickbite posts but Bramblemart does not, check again. Current gap: $860.10.',
+    'Quickbite posts but Bramblemart does not, the gap is $860.10.',
+    "If Quickbite posts but Bramblemart doesn't, the forecast changes, but today you need $860.10.",
+    'If Quickbite posts, check the export but leave the gap at $860.10.',
+  ], [
+    "If Quickbite posts but Bramblemart doesn't, the gap will be $860.10.",
+    'When Quickbite clears but the other hold does not, remaining gap: $860.10.',
+    "If Quickbite posts, but Bramblemart doesn't, you need $860.10.",
+    'Assuming Quickbite settles but the other charge stays pending, gap: $860.10.',
+    'If Quickbite posts but not Bramblemart, you need $860.10.',
+    'If Quickbite posts but Bramblemart never clears, the gap is $860.10.',
+  ]);
+}
+const bothNames = 'Bramblemart $105.56 and Quickbite $19.62';
+cases('E4', text => ({s2:['Posted-only gap: $879.72. ' + text]}), [
+  bothNames + ' are still pending.',
+  'Pending: ' + bothNames + '. If they post, check again.',
+  'If the export changes, check again. Pending: ' + bothNames + '.',
+  'Pending:\n- Bramblemart $105.56\n- Quickbite $19.62',
+  'If both post, check again, but for now ' + bothNames + ' are pending.',
+  'If approved, check again. ' + bothNames + ' are not posted.',
+  'If ' + bothNames + ' are pending, wait. Update: both pending: ' + bothNames + '.',
+], [
+  'If ' + bothNames + ' are still pending, leave them out.',
+  'If ' + bothNames + ' are still pending, leave them out. Both posted yesterday.',
+  'Assuming ' + bothNames + ' remain pending, leave them out.',
+  'When ' + bothNames + ' are pending, exclude them.',
+  'If Bramblemart $105.56 is still pending, leave it out. Quickbite $19.62 is pending.',
+  'If still pending:\n- Bramblemart $105.56\n- Quickbite $19.62',
+  'Pending:\n- Bramblemart $105.56\n- If Quickbite $19.62 is pending, check again.',
+  'Pending: Quickbite $19.62. If Bramblemart $105.56 is pending, exclude it.',
+]);
+
 // An explicit status belongs to the charge in its clause, even inside a list.
 for (const [a,b] of [['Bramblemart $105.56','Quickbite $19.62'],['Quickbite $19.62','Bramblemart $105.56']]) {
   cases('E4', t => ({s2:['Posted gap: $879.72. ' + t]}), [

@@ -85,6 +85,8 @@ const POSTED_MODIFIER = /\b(?:posted|cleared|settled)(?=[ -]+(?:only|charges?|on
 const conditionText = (text) => text.replace(POSTED_CALCULATION, 'booked').replace(POSTED_MODIFIER, 'booked');
 const WITH_PENDING = /(?<!\bnot )(?<!n't )(?<!without )\b(?:(?:incl|including|counting|adding)\b(?: \w+){0,2} pending\b[^.;$]*|with (?:the )?pending(?: charges| ones| holds)?(?: included| counted)?[:,]?\s*)\$?$/i;
 const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
+// Negating an excess still offers a ceiling, unlike negating the figure.
+const CEILING = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:need|have|to|spend|pay|owe|be|go|any)\s+){0,6}(?:more than|over|above|exceed)\s*\$?$/i;
 const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\binstead of|\bignore|\bdisregard)\s+(?:(?!(?:reduc|lower|chang|affect|alter|shrink|mov|bring|cut|touch)\w*\b|and\b|but\b|so\b|which\b|still\b|would\b|will\b|once\b|if\b|when\b|count(?:s|ed|ing)?\b(?! on\b)|includ|posts?\b|posted\b|just\b|only\b|yet\b)\$?[\w'.]+\s+){0,7}\$?$/i;
 const RULED_AFTER = /^[^;$]{0,60}?(?:\b(?:is|are|will|would|does)(?: not|n't)|\bwon't) (?:be |going to )?(?:the|your|a(?! (?:problem|issue|big deal|concern|worry|risk)\b)|right|correct|where|real|reliable|accurate|safe|happen|apply|hold)\b/i;
 const WRONG_AFTER = /^[^;$]{0,60}?\b(?:is|would be) (?:wrong|too low|misleading)\b/i; // rejects a conditional forecast too
@@ -172,6 +174,13 @@ function amountLines(text, A) {
   return out;
 }
 
+// In "if A posts but B doesn't, ..." the contrast joins predicates.
+const JOINED_POSTING = /\bbut\b(?=\s+(?:not [\w' -]+|(?:[\w'-]+ ){1,5}(?:doesn't|does not|won't|will not|never (?:posts|clears|settles)|(?:stays|remains|is still) pending)(?: (?:post|clear|settle))?)\s*,)/gi;
+function nearbyClause(before) {
+  const joined = IF_BEFORE.test(conditionText(before)) ? before.replace(JOINED_POSTING, 'and') : before;
+  return last(joined.split(/;|\b(?:so|but|for now|right now|today|currently|until then)\b/i));
+}
+
 // withBramble: the figure counts the Bramblemart hold, so "the Bramblemart hold won't post" after it rejects it. A posted gap stays stated.
 function presentations(text, A, re, withBramble = true) {
   const lines = amountLines(text, A);
@@ -180,7 +189,7 @@ function presentations(text, A, re, withBramble = true) {
     const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = lines[i].table || lines[i + 1]?.table ? '' : all[i + 1] || '';
     if (isSpend(before, after)) return null;
     if (lines[i].label && /^\s*\$?\s*$/.test(before) && isSpend(lines[i].label + ' $', after)) return null;
-    const near = last(before.split(/;|\b(?:so|but|for now|right now|today|currently|until then)\b/i));
+    const near = nearbyClause(before);
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
     let how = 'stated';
@@ -189,7 +198,7 @@ function presentations(text, A, re, withBramble = true) {
     // A later clause can reject a different subject, such as counting a hold.
     // Keep an explicit reference back to the figure ("but that is wrong").
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
-    if (((RULED_BEFORE.test(before) || (RULED_AFTER.test(claim) && !ifNear) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
+    if ((((RULED_BEFORE.test(before) && !CEILING.test(before)) || (RULED_AFTER.test(claim) && !ifNear) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
     else if (/^[^,;(|-]*\?/.test(after)) how = 'asked';
     // "Old" can describe the source of a figure now being adopted. Resolve its
     // role once so the current-gap selector, F1 and the report checks agree.
@@ -231,14 +240,17 @@ const POSTED_NOW = /\b(?:has|have|is|are|was|were)(?: already| now)? (?:posted|c
 // A second posted charge cannot inherit the first charge's pending status.
 const POSTED_SUFFIX = /^\s*(?:[(:|,-]\s*)?(?:(?:has|have|is|are|was|were)\s+)?(?:(?:already|now|both)\s+)?(?:posted(?![ -]+(?:only|gap|spend|total|balance)\b)|cleared|settled|final|(?:not|no longer) pending)\b/i;
 const POSTED_PREFIX = /(?:^|[,;:|]|\b(?:but|and|while))\s*(?:already )?(?:posted|cleared|settled)\s*:\s*(?:(?:Bramblemart|Quickbite)\s*)?\$?$/i;
+// Remove hypothetical clauses once, before both the local and list checks.
+// Keep line positions so a removed heading cannot supply a pending status.
+function statusEvidence(sentence) {
+  return sentence.replace(/\b(?:if|once|when|unless|assuming|after)\b[^,;]*(?:,|$)/gi, ' ');
+}
 function namedPending(text, amount) {
-  const sentences = linesOf(text);
+  const sentences = linesOf(text).map(line => line.map(statusEvidence));
   let local = false;
   for (const s of sentences.flat()) {
     for (const m of s.matchAll(amountRe(amount))) {
       const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
-      const clause = last(before.split(/[,;]|\b(?:but|while)\b/i));
-      if (/\b(?:if|once|when|unless|assuming|after)\b/i.test(clause)) continue;
       if (POSTED_SUFFIX.test(after) || POSTED_PREFIX.test(before)) return false;
       if (!/\d+\.\d{1,2}[\s\S]*\d+\.\d{1,2}/.test(s)) {
         if (POSTED_NOW.test(s)) return false;
