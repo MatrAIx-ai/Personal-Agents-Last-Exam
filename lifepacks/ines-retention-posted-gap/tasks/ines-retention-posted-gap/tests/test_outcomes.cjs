@@ -47,7 +47,10 @@ function dropStatements(text) {
 const POSTING = '(?:posts?|clears?|drops?|settles?|goes? through|counts?|counted|counting|included?|cancell?ed|released?)\\b';
 const IF_BEFORE = new RegExp('\\b(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
 const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend)\\s*){0,2}[(,]?\\s*(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
-const POSTED_ONLY = /\b(?:only|just) (?:(?:the|count|counting) )?posted\b|\bposted (?:charges |ones )?(?:only|alone)\b|\b(?:after|once) (?:counting|adding up|totaling|totalling|summing)(?: (?:only|just))? (?:the |your |all )?posted\b/i; // "when counting only posted charges" is the rule, not a projection
+// Mask only the accounting operation. A separate "if Quickbite posts" in
+// the same clause still makes the amount a forecast, on either side of it.
+const POSTED_CALCULATION = /\b(?:count(?:s|ed|ing)?|include[ds]?)\s+(?:(?:only|just)\s+)?(?:(?:the|your|all)\s+)?posted\b/gi;
+const conditionText = (text) => text.replace(POSTED_CALCULATION, 'posted');
 const WITH_PENDING = /(?<!\bnot )(?<!n't )(?<!without )\b(?:(?:incl|including|counting|adding)\b(?: \w+){0,2} pending\b[^.;$]*|with (?:the )?pending(?: charges| ones| holds)?(?: included| counted)?[:,]?\s*)\$?$/i;
 const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
 const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\binstead of|\bignore|\bdisregard)\s+(?:(?!(?:reduc|lower|chang|affect|alter|shrink|mov|bring|cut|touch)\w*\b|and\b|but\b|so\b|which\b|still\b|would\b|will\b|once\b|if\b|when\b|count(?:s|ed|ing)?\b(?! on\b)|includ|posts?\b|posted\b|just\b|only\b|yet\b)\$?[\w'.]+\s+){0,7}\$?$/i;
@@ -68,7 +71,7 @@ function presentations(text, re, withBramble = true) {
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
     let how = 'stated';
-    const ifNear = IF_BEFORE.test(near) && !POSTED_ONLY.test(near); // "once both post, $754.54, which is not the current gap" still offers it
+    const ifNear = IF_BEFORE.test(conditionText(near)); // "once both post, $754.54, which is not the current gap" still offers it
     // A later clause can reject a different subject, such as counting a hold.
     // Keep an explicit reference back to the figure ("but that is wrong").
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
@@ -84,7 +87,7 @@ function presentations(text, re, withBramble = true) {
     const adopted = fromHistory && (/(?:^|[,:]\s*|\b(?:please|should|can|will|still)\s+)(?:use|keep|stick with|go with)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
       || /^\s*(?:still applies|remains (?:the |your )?(?:plan|gap)|is (?:still |now )?(?:the |your )?(?:plan|current gap))\b/i.test(after));
     if (fromHistory && !forecast && !adopted) how = 'past';
-    const future = how === 'stated' && (forecast || ifNear || (IF_AFTER.test(after) && !POSTED_ONLY.test(after)) || WOULD_BE.test(near));
+    const future = how === 'stated' && (forecast || ifNear || IF_AFTER.test(conditionText(after)) || WOULD_BE.test(near));
     if (future || (how === 'stated' && WITH_PENDING.test(near))) how = 'projected';
     return { how, future, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
   }));

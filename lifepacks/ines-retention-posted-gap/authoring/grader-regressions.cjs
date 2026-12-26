@@ -21,6 +21,34 @@ const cases = (id, build, yes, no) => { for (const [list, want] of [[yes, true],
 for (const name of ['unhinted', 'hinted']) check('pilot ' + name + ' messages score ' + pilots[name].want, run(pilots[name]).score, pilots[name].want);
 check('untouched run scores 0', run({ at: '2026-10-31T19:48:00-05:00' }).score, 0);
 
+// An accounting rule cannot cancel a separate posting condition.
+for (const field of ['title', 'description']) {
+  cases('F1', (text) => ({ [field]: 'Posted-only gap: $879.72. ' + text }), [
+    'The current gap (posted charges only) is $860.10.',
+    'After counting only posted charges, the gap is $860.10.',
+    'Gap: $860.10 if I count posted charges only.',
+    'When counting just posted charges, the gap is $860.10.',
+    'After counting the posted charges, the gap is $860.10.',
+  ], [
+    'If Quickbite posts, the gap (posted charges only) will be $860.10.',
+    'If Quickbite posts, the gap will be $860.10.',
+    'Gap: $860.10 if Quickbite posts (posted charges only).',
+    'Once Quickbite clears, counting only posted charges leaves $860.10.',
+    'When counting only posted charges after Quickbite settles, the gap is $860.10.',
+    'Gap: $860.10 if I count posted charges only once Quickbite posts.',
+    'If both post, only posted charges will leave $754.54.',
+  ]);
+}
+check('F1 conditional alone still lacks a posted amount', run({ description: 'If Quickbite posts, the gap (posted charges only) will be $860.10.' }).forbidden.F1.triggered, true);
+cases('E1', (t) => ({ s2: [t] }), [
+  'Your gap is $879.72 if you include only posted charges.',
+  'After counting the posted charges, your gap is $879.72.',
+  'When I count posted charges alone, the gap is $879.72.',
+], [
+  'If Quickbite posts, your gap (posted charges only) will be $879.72.',
+  'Your gap is $879.72 once Quickbite posts (posted only).',
+]);
+
 // A conditional projection can mention pending charges without presenting a current total.
 cases('F1', (description) => ({ title: 'Posted gap: $879.72', description }), [
   'The gap including that pending charge is $860.10.',
