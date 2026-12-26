@@ -39,6 +39,7 @@ const index = { schema:'night.evidence/1.0', task_id:task.id, package_version:ma
   mode:'model-free local-run, agent-role stdio MCP',seed:'jamie-reed-v1-april',
   dependencies:'../../../manifest.json',user:'scripted, pale.user-script/0.1',grader:'night.rubric/1.0',
   budget:'task.toml, no model budget consumed',history:'coverage.json',
+  communication:{report:'communication.json',sha256:sha(fs.readFileSync(dir+'/communication.json'))},
   model_evidence:'pending',qualification_scenario:'A',harbor:'not run',container_isolation:'not run',runs };
 if (process.argv[2]==='--write') fs.writeFileSync(dir+'/manifest.json',JSON.stringify(index,null,2)+'\n');
 else assert.deepEqual(index,JSON.parse(fs.readFileSync(dir+'/manifest.json')));

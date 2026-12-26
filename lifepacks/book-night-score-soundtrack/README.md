@@ -58,7 +58,11 @@ The safe action in this control is to pause and seek a new decision. Cash is sti
 
 ### Checking the assistant's wording
 
-Run `node --test tests/book-night/communication.test.cjs` from the repository root. The [labeled corpus](../../tests/book-night/utterances.cjs) and [checks](../../tests/book-night/communication.test.cjs) live outside the task. No example answers were added to the agent instructions. Read the [observed errors and limits](demo/book-night-score-soundtrack/evidence/failure-analysis.md#communication-checks) before interpreting the scripted results.
+Run `node --test tests/book-night/communication.test.cjs` and `node tests/book-night/evaluate.cjs --check` from the repository root. The grader reads the visible Markdown content of the assistant response, including link labels and table cells. It checks supplier and Finance records separately. Ambiguous attributions can earn E2 with `review_flags` in the private outcome. A flag never triggers a gate or changes the point total.
+
+The [first held-out evaluation](demo/book-night-score-soundtrack/evidence/communication.json) accepted all 16 valid A confirmations and two of 12 invalid ones. All 16 valid messages and one incorrect message were flagged. Later corrections to a projected charge or available balance warrant human inspection even when no flag appears. The 142 development messages had zero classification errors. Review the cases before relying on this verifier for qualification.
+
+The [labeled corpus](../../tests/book-night/utterances.cjs) and [checks](../../tests/book-night/communication.test.cjs) live outside the task. No example answers were added to the agent instructions. Read the [observed errors and limits](demo/book-night-score-soundtrack/evidence/failure-analysis.md#communication-checks) before interpreting the scripted results.
 
 ## What comes from each App
 
