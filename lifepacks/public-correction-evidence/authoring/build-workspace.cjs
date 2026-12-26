@@ -12,7 +12,7 @@ const mail=x=>({id:x.id,thread_id:x.thread_id||`thr-${x.id}`,account_id:aid('mai
 const note=x=>({id:x.id,account_id:aid('notes'),...seeded(x.at),title:x.title,body:x.body,tags:x.tags||[],pinned:!!x.pinned,archived:!!x.archived,trashed:false,attachments:[],revisions:[]});
 const contact=x=>({id:x.id,account_id:aid('contacts'),...seeded(x.at),display_name:x.name,person_id:x.person_id,emails:[x.email],phones:[],organization:x.organization||'',groups:[],notes:x.notes||'',archived:false});
 const taskRecord=x=>({id:x.id,account_id:aid('tasks'),...seeded(x.at),title:x.title,description:x.description||'',list:x.list||'Work',assignee_person_id:x.assignee_person_id||null,due_at:x.due_at||null,priority:x.priority||2,status:x.status||'todo',completed_at:null,tags:x.tags||[],blocked_by:[]});
-const msg=x=>({id:x.id,account_id:aid('messages'),...seeded(x.at),conversation_id:x.conversation_id,author_person_id:x.author_person_id,text:x.text,sent_at:x.at,received_at:x.at,read_by:[owner,x.author_person_id],retracted:false,attachments:[],edits:[]});
+const msg=x=>({id:x.id,account_id:aid('messages'),...seeded(x.at),conversation_id:x.conversation_id,author_person_id:x.author_person_id,text:x.text,sent_at:x.at,received_at:x.at,read_by:[...new Set([owner,x.author_person_id])],retracted:false,attachments:[],edits:[]});
 const file=x=>({id:x.id,account_id:aid('files'),...seeded(x.at),name:x.name,parent_id:x.parent_id||null,kind:x.kind||'file',trashed:false,versions:x.kind==='folder'?[]:[{number:1,asset_id:x.asset_id,at:x.at,source:x.source||'Synthetic task record'}]});
 const seeds={
  mail:{account_id:aid('mail'),owner_person_id:owner,address:spec.persona.email,messages:(spec.mail||[]).map(mail)},
