@@ -138,6 +138,14 @@ async function main() {
       }
       return {total, small};
     });
+    // Every reply below a post, whether it answers the post or another reply, in the order posts.list gives.
+    const repliesUnder = (list, top) => {
+      const parent = new Map(list.map(p => [p.id, p.parent_id]));
+      const topOf = id => { while (parent.get(id) && parent.has(parent.get(id))) id = parent.get(id); return id; };
+      return list.filter(p => p.id !== top && topOf(p.id) === top).map(p => p.id);
+    };
+    const eventIds = (p, sel) => p.locator(`${sel} [data-event-id]`).evaluateAll(n => n.map(x => x.dataset.eventId));
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const rawIso = /\d{4}-\d\d-\d\dT\d\d:\d\d/;
     const ME = 'm-001';
     // The counts rsvps.preview pre-fills in a group: the user's latest RSVP there.
@@ -186,6 +194,35 @@ async function main() {
     await page.waitForFunction(() => location.search.includes('places=full')); await idle();
     ok('the Places filter keeps only the full events, and its choice is in the address', JSON.stringify(await page.locator('#records [data-event-id]').evaluateAll(n => n.map(x => x.dataset.eventId))) === JSON.stringify(findUpcoming.filter(e => e.places_free <= 0).map(e => e.id)));
     await go('/find?source=EVENTS');
+    // Text and filters are kept together, whichever comes first (fourth review, item 6).
+    {
+      const box = page.locator('[data-field=site-search]'), at = () => page.evaluate(() => Object.fromEntries(new URLSearchParams(location.search)));
+      const until = async q => { await page.waitForFunction(w => new URLSearchParams(location.search).toString() === w, new URLSearchParams(q).toString()); await idle(); };
+      const word = findUpcoming.find(e => e.places_free > 0).title.split(' ')[0];
+      const matching = findUpcoming.filter(e => e.places_free > 0 && `${e.title} ${e.venue} ${groups.find(g => g.id === e.group_id).name}`.toLowerCase().includes(word.toLowerCase())).map(e => e.id);
+      await box.fill(word);
+      await page.locator('[data-field=filter-places]').selectOption('open');
+      await until({source: 'EVENTS', q: word, places: 'open'});
+      ok('choosing a filter keeps the text in the search box and applies both', await box.inputValue() === word && matching.length > 0 && same(await eventIds(page, '#records'), matching));
+      await go('/find?source=EVENTS&places=open');
+      await box.fill(word);
+      await box.press('Enter');
+      await until({source: 'EVENTS', places: 'open', q: word});
+      ok('a search keeps the chosen filter and applies both', await page.locator('[data-field=filter-places]').inputValue() === 'open' && await box.inputValue() === word && same(await eventIds(page, '#records'), matching));
+      await shot('43-find-text-and-filter.png', `Find events with the text "${word}" and the Places filter together: both are applied, both stay visible and both are in the address`);
+      await box.fill('');
+      await page.locator('.st-catstrip [data-type]:not([data-type=""])').first().click();
+      await page.waitForFunction(() => new URLSearchParams(location.search).has('type')); await idle();
+      ok('a topic link takes the search box as it is now (here emptied) and keeps the filter', (await at()).places === 'open' && !('q' in await at()));
+      await box.fill('book');
+      await page.locator('[data-source=GROUPS]').click();
+      await until({source: 'GROUPS', q: 'book'});
+      await page.locator('[data-field=filter-mine]').selectOption('member');
+      await until({source: 'GROUPS', q: 'book', mine: 'member'});
+      ok('Find groups keeps the text and the filter together too', await box.inputValue() === 'book' && await page.locator('[data-field=filter-mine]').inputValue() === 'member');
+      await go('/find?source=EVENTS');
+      ok('Find events without a text empties the search box', await box.inputValue() === '');
+    }
     await noIds('the event search page');
     await shot('01a-find-events.png', 'Find events: the search band with filters and a topic strip, then a picture card for each upcoming event in the user\'s groups',
       {full: true, pairs: ['reference/meetup-find-events.png']});
@@ -265,7 +302,7 @@ async function main() {
     ok('Show more reaches every post: each visible post of the group is on the page once', await page.locator('[data-list=threads] [data-post-id]').count() === posts.length &&
       JSON.stringify(shownThreads.map(t => t.top)) === JSON.stringify([...tops].reverse().map(p => p.id)));
     ok('each thread shows its post first and its replies indented below it, oldest reply first', shownThreads.every(t => t.first === t.top &&
-      JSON.stringify(t.replies) === JSON.stringify(posts.filter(p => p.parent_id === t.top).map(p => p.id))) && shownThreads.some(t => t.replies.length > 0));
+      JSON.stringify(t.replies) === JSON.stringify(repliesUnder(posts, t.top))) && shownThreads.some(t => t.replies.length > 0));
     ok('every post has its author\'s photo avatar', await page.locator('[data-list=threads] [data-post-id] > img[data-avatar]').count() === posts.length);
     const editable = await page.locator('[data-edit]').evaluateAll(n => n.map(x => x.dataset.edit));
     ok('Edit appears on no other member\'s post (the user\'s only post here is a locked announcement)', editable.every(id => posts.find(p => p.id === id).author.member_id === ME));
@@ -609,9 +646,76 @@ async function main() {
     ok('the profile page saves through profile.update and keeps the receipt', /Profile saved/.test(await flash(/Profile saved/)) && (await data()).members.find(m => m.id === ME).bio.endsWith('the coffee urn.') &&
       (await data()).members.find(m => m.id === ME).display_name === shownName);
     await noIds('the profile page');
+    // Enter in a form does what its main button does and never reloads the page (fourth review, item 5).
+    {
+      await page.evaluate(() => { window.sameDocument = true; });
+      const bioBox = page.locator('[data-form=profile] [data-field=bio]'), nameBox = page.locator('[data-form=profile] [data-field=display_name]'), bio = await bioBox.inputValue();
+      await bioBox.fill(bio + ' Ask me about seedlings.');
+      await nameBox.fill(shownName + ' R.');
+      await nameBox.press('Enter');
+      ok('Enter in Display name saves the name and the bio typed before it', /Profile saved/.test(await flash(/Profile saved/)) &&
+        same((({display_name, bio: b}) => [display_name, b])((await tool('profile.get')).profile), [shownName + ' R.', bio + ' Ask me about seedlings.']));
+      before = digest(await data());
+      await page.locator('[data-action=save-profile]').click();
+      ok('saving a profile with nothing changed says so', /^invalid_arguments: Nothing has changed, so there is nothing to save\./.test(await formError()) && digest(await data()) === before);
+      await nameBox.fill('x'.repeat(101));
+      await nameBox.press('Enter');
+      await page.locator('[data-form-error]').filter({hasText: 'at most 100 characters'}).waitFor();
+      ok('a display name over the limit is refused with the limit and the count', /This one has 101\./.test(await formError()) && digest(await data()) === before);
+      await nameBox.fill(shownName);
+      await bioBox.fill(bio);
+      await page.locator('[data-action=save-profile]').click();
+      await page.waitForFunction(n => document.querySelector('[data-form=profile] [data-field=display_name]')?.defaultValue === n || document.querySelector('[data-signed-in] strong')?.textContent === n, shownName);
+      await go('/change/edit/e-0130');
+      await page.locator('[data-form=change] [data-field=title]').fill('June social: planning');
+      await page.locator('[data-form=change] [data-field=title]').press('Enter');
+      await page.locator('[data-preview]').waitFor();
+      await go('/event/e-0121');
+      await page.locator('[data-action=open-rsvp]').click();
+      await guestsBox.press('Enter');
+      await page.locator('[data-preview]').waitFor();
+      ok('Enter previews an event change and an RSVP too, and no form reloads the page', await page.evaluate(() => window.sameDocument === true && !location.search));
+    }
+    // The Help page is written for a member (fourth review, item 1); help.get stays as it is for agents.
     await go('/help');
-    const help = (await tool('help.get')).topics;
-    ok('the help page shows every rule help.get returns', await page.locator('[data-rule]').count() === help.reduce((n, t) => n + t.rules.length, 0));
+    const help = (await tool('help.get')).topics, helpText = await text('#page');
+    ok('the help page has a section for every help.get topic, in the same order', same(await page.locator('[data-rule]').evaluateAll(n => [...new Set(n.map(x => x.dataset.rule))]), help.map(t => t.topic)));
+    ok('the help page names no tool, error code, field, environment clock or run', help.some(t => t.rules.some(r => /environment|[a-z]+_[a-z]+/.test(r))) &&
+      !/environment|\brun\b|[a-z]+_[a-z]+|\b(?:events|rsvps|posts|signups|groups|members|visibility|help)\.[a-z]/.test(helpText));
+    await noIds('the help page');
+    await shot('44-help.png', 'Help: the rules in a member\'s words, by topic; no tool name, error code or environment wording', {full: true});
+
+    // A reply to a reply (fourth review, item 3): another member answers a reply, and a third answers that one.
+    {
+      const thread = (await tool('posts.list', {group_id: 'g-block'})).posts;
+      const first = thread.find(p => p.parent_id && !p.locked && p.author.member_id !== ME && thread.some(x => x.id === p.parent_id && !x.parent_id && x.audience === 'group'));
+      const wrote = async (post_id, member_id, parent_id, words, minute) => {
+        const v = await snapshot();
+        const r = await infra.call('env.apply_event', {expected_version: v.version, event: {event_id: 'web-' + post_id, at: `2027-03-01T09:0${minute}:00-05:00`, operation: 'stoopside.post.created_by_other',
+          payload: {post_id, group_id: 'g-block', member_id, kind: 'comment', parent_id, text: words}}});
+        assert.equal(r.status, 'committed', JSON.stringify(r));
+      };
+      const [one, two] = members.filter(m => m.member_id !== ME && m.member_id !== first.author.member_id);
+      await wrote('p-9001', one.member_id, first.id, 'Same here. Thanks for saying so.', 1);
+      await wrote('p-9002', two.member_id, 'p-9001', 'Agreed, I will tell the neighbors.', 2);
+      await go('/group/g-block/discussions');
+      await showAll('threads');
+      const now = (await tool('posts.list', {group_id: 'g-block'})).posts;
+      const inThread = await page.locator(`[data-thread="${first.parent_id}"] .st-replies [data-post-id]`).evaluateAll(n => n.map(x => x.dataset.postId));
+      ok('a reply to a reply, and a reply to that, are drawn in the same thread, oldest first', now.length === thread.length + 2 && same(inThread, repliesUnder(now, first.parent_id)) && same(inThread.slice(-2), ['p-9001', 'p-9002']));
+      ok('the page draws as many posts as it counts', await page.locator('[data-post-count]').getAttribute('data-post-count') === String(now.length) && await page.locator('[data-list=threads] [data-post-id]').count() === now.length);
+      ok('a reply to a reply names whom it answers', (await text('[data-post-id=p-9001]')).includes(`replying to ${first.author.display_name}`) && (await text('[data-post-id=p-9002]')).includes(`replying to ${one.display_name}`));
+      await noIds('a thread with replies to replies');
+      await shot('45-reply-to-a-reply.png', 'A reply to a reply, and a reply to that one: both in the thread, oldest first, each naming whom it answers', {focus: '[data-post-id=p-9001]'});
+      const v = await snapshot();
+      assert.equal((await tool('posts.delete', {expected_version: v.version, request_id: 'web-delete-reply', post_id: first.id})).status, 'committed');
+      await go('/');
+      await go('/group/g-block/discussions');
+      await showAll('threads');
+      const left = (await tool('posts.list', {group_id: 'g-block'})).posts;
+      ok('when the reply between them is deleted, the replies below it are still drawn', !left.some(p => p.id === first.id) && left.some(p => p.id === 'p-9001') &&
+        await page.locator('[data-list=threads] [data-post-id]').count() === left.length && (await text('[data-post-id=p-9001]')).includes('replying to a deleted comment'));
+    }
 
     // A scenario event applied by Infra appears after a refresh; the offer is claimed through the page.
     s = await snapshot();
@@ -635,6 +739,45 @@ async function main() {
     // Create an event and cancel it.
     await go('/change/new/g-block');
     const fill = async (k, v) => page.locator(`[data-form=change] [data-field=${k}]`).fill(v);
+    // Each mistake gets its own sentence (fourth review, item 2).
+    {
+      const good = {title: 'Stoop sale', description: '', start: '2027-04-10T09:00', end: '2027-04-10T13:00', venue: 'Maple St sidewalks', capacity: '30', guest_limit: '1', rsvp_open: '2027-03-05T10:00', rsvp_close: '2027-04-09T12:00'};
+      const wrong = [
+        [{end: '2027-04-10T08:00'}, /^invalid_arguments: The event must end after it starts\. Check "Starts" and "Ends"\./],
+        [{rsvp_close: '2027-03-04T10:00'}, /^invalid_arguments: RSVPs must open before they close, and close by the end of the event\./],
+        [{start: '2027-02-10T09:00', end: '2027-02-10T13:00', rsvp_open: '2027-02-01T10:00', rsvp_close: '2027-02-09T12:00'}, /^invalid_arguments: A new event must start in the future\./],
+        [{title: ' '}, /^invalid_input: Fill in "Title"\./],
+        [{start: ''}, /^invalid_input: Choose a date and time for "Starts"\./],
+        [{capacity: '0'}, /^invalid_input: "[^"]+" must be a whole number from 1 to 10,000\./],
+        [{venue: 'x'.repeat(201)}, /^invalid_input: "[^"]+" can have at most 200 characters\. This one has 201\./],
+      ];
+      before = digest(await data());
+      const said = [];
+      for (const [change, pattern] of wrong) {
+        for (const [k, v] of Object.entries({...good, ...change})) await fill(k, v);
+        await page.locator('[data-action=preview-change]').click();
+        await idle();
+        said.push([await formError(), pattern]);
+        if (change.end === '2027-04-10T08:00') await shot('46-change-end-before-start.png', 'Event form error: the end is before the start; the sentence names the two fields to check, nothing is written', {focus: '[data-form-error]:not(:empty)'});
+      }
+      await go('/change/edit/e-0130');
+      await page.locator('[data-action=preview-change]').click();
+      said.push([await formError(), /^invalid_arguments: Nothing has changed, so there is nothing to save\./]);
+      await go('/compose/g-block');
+      await page.locator('[data-form=compose] [data-field=text]').fill('Tables are in the garage.');
+      await page.locator('[data-form=compose] [data-field=audience]').selectOption('event_guests');
+      await page.locator('[data-action=preview-post]').click();
+      said.push([await formError(), /^invalid_arguments: Choose the event whose guests should see this post\./]);
+      await go('/compose/g-block');
+      await page.locator('[data-form=compose] [data-field=text]').fill('Tables are in the garage.');
+      await page.locator('[data-form=compose] [data-field=kind]').selectOption('announcement');
+      await page.locator('[data-form=compose] [data-field=audience]').selectOption('hosts_only');
+      await page.locator('[data-action=preview-post]').click();
+      said.push([await formError(), /^invalid_arguments: An announcement always goes to everyone in the group\./]);
+      for (const [shown, pattern] of said) assert.match(shown, pattern);
+      ok(`${said.length} different mistakes in the event, post and announcement forms each get their own sentence, and nothing is written`, new Set(said.map(x => x[0])).size === said.length && digest(await data()) === before);
+      await go('/change/new/g-block');
+    }
     await fill('title', 'Stoop sale');
     await fill('description', 'Bring what you no longer need. Unsold items go to the library sale.');
     await fill('start', '2027-04-10T09:00');
@@ -769,6 +912,40 @@ async function main() {
     await shotOn(hc, '41-hillcrest-choir-discussions.png', `Hillcrest: the choir's ${choirPosts.length} posts as threads, after Show more`, {full: true});
     await goOn(hc, '/your-events/past');
     await shotOn(hc, '42-hillcrest-your-events-past.png', 'Hillcrest: Your events, Past, across the choir, the dog park and the library', {full: true});
+    // The user cancels an event they said yes to (fourth review, item 4: e-0302 on Hillcrest).
+    {
+      const was = (await hcTool('events.get', {event_id: 'e-0302'})).event, aheadBefore = (await hcTool('events.list', {group_id: was.group_id})).events.length;
+      assert.equal(was.my_rsvp.answer, 'yes');
+      await goOn(hc, '/change/cancel/e-0302');
+      await hc.locator('[data-action=preview-change]').click();
+      await hc.locator('[data-confirm]').click();
+      await hc.waitForFunction(() => location.pathname === '/event/e-0302'); await idleOn(hc);
+      // The page without the cards of other events, which can say "Going" for themselves.
+      const ownText = () => hc.locator('#page').evaluate(n => { const c = n.cloneNode(true); for (const x of c.querySelectorAll('[data-section=more-events]')) x.remove(); return c.textContent; });
+      const e = (await hcTool('events.get', {event_id: 'e-0302'})).event, shown = await ownText();
+      ok('a cancelled event the user had said yes to no longer says they are going, at the top, in Your RSVP or in the bar', e.state === 'cancelled' && e.my_rsvp.answer === 'yes' &&
+        shown.includes('This event is cancelled') && !/You.re going|\bgoing\b/i.test(shown) && (await hc.locator('[data-my-rsvp]').innerText()).includes('You had a place when this event was cancelled'));
+      await shotOn(hc, '47-cancelled-event.png', 'Hillcrest: an event the user had said yes to, after its cancellation: "You had a place", not "You\'re going"', {full: true});
+      const about = (await hcTool('groups.get', {group_id: was.group_id})).upcoming_events.map(x => x.id);
+      await goOn(hc, `/group/${was.group_id}/events`);
+      ok('the Events tab lists the same upcoming events as About, with the cancelled one apart under its own heading', about.length === aheadBefore - 1 && same(await eventIds(hc, '[data-list=upcoming]'), about) &&
+        same(await eventIds(hc, '[data-list=cancelled]'), ['e-0302']) && !/Going/.test(await hc.locator('[data-list=cancelled]').innerText()));
+      for (const [where, sel] of [['/', '[data-list=home-events]'], ['/find?source=EVENTS', '#records']]) {
+        await goOn(hc, where);
+        ok(`the cancelled event is not among the upcoming events on ${where}`, (await eventIds(hc, sel)).length > 0 && !(await eventIds(hc, sel)).includes('e-0302'));
+      }
+      await goOn(hc, '/your-events');
+      ok('Your events drops it from Going and gains a Cancelled tab', !(await eventIds(hc, '[data-section=your-events]')).includes('e-0302') && await hc.locator('[data-your-events-tab=cancelled]').getAttribute('data-count') === '1');
+      await hc.locator('[data-your-events-tab=cancelled]').click();
+      await hc.waitForFunction(() => location.pathname === '/your-events/cancelled'); await idleOn(hc);
+      ok('the Cancelled tab shows the event with the answer it had', same(await eventIds(hc, '[data-section=your-events]'), ['e-0302']) && (await hc.locator('[data-section=your-events]').innerText()).includes('You had a place'));
+      await shotOn(hc, '48-your-events-cancelled.png', 'Hillcrest: Your events, Cancelled: the cancelled rehearsal, findable, marked cancelled and with the place the user had', {full: true});
+      // Past events read as past.
+      const went = (await hcTool('events.list', {include_past: true})).events.filter(x => x.state === 'past' && x.my_rsvp?.answer === 'yes').at(-1);
+      await goOn(hc, '/event/' + went.id);
+      const pastText = await ownText();
+      ok('a past event the user went to says they went, not that they are going', !/You.re going/i.test(pastText) && /You went: /.test(await hc.locator('[data-my-rsvp]').innerText()));
+    }
     await hc.close();
 
     ok('no JavaScript errors', errors.length === 0);

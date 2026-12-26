@@ -495,3 +495,20 @@ test('photos: the picture map is current, no photo repeats on neighbouring cards
     for (const l of PM.lists(f, map)) assert.equal(l.repeats, 0, `${f.key} ${l.name}`);
   }
 });
+
+// ---- Help page ---------------------------------------------------------------------
+
+test('help: the page has its own text for every help.get topic, with no tool name, error code, field or environment word', async () => {
+  const text = fs.readFileSync(path.join(__dirname, '../gui/src/help.js'), 'utf8');
+  const {HELP_PAGE} = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
+  const {HELP} = require('../src/views.cjs');
+  assert.deepEqual(Object.keys(HELP_PAGE), Object.keys(HELP));
+  const tools = require('../tools.json').map(t => t.name.replace('stoopside.', ''));
+  for (const [topic, {title, rules}] of Object.entries(HELP_PAGE)) {
+    assert.ok(title && rules.length, topic);
+    for (const rule of rules) {
+      assert.doesNotMatch(rule, /_|environment|\bclock\b|\btool\b|\brun\b|\bagent\b/i, rule);
+      for (const name of tools) assert.ok(!rule.includes(name), `${rule} names ${name}`);
+    }
+  }
+});

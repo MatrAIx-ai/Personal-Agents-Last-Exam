@@ -1,10 +1,12 @@
 import {el} from '/shared/client.js';
 import {groupPicture, eventPicture, avatarPicture, venueMap, categoryOf, groupCategory, CATEGORIES, categoryIcon} from './pictures.js';
+import {HELP_PAGE} from './help.js';
 // Stoopside business pages. Every value shown comes from a Stoopside tool
 // result over the Host's fixed Agent MCP connection; the page keeps no
 // business state of its own. Business rules are applied by the tools: the page
 // only formats their results and hides controls that the current profile does
 // not list, or that the user's role in the group shown by the tools cannot use.
+// The Help page is the one exception: its text is its own (help.js).
 // Pictures (group and event photos, member avatars, venue maps) are
 // presentation only; see gui/img/PROVENANCE.md.
 //
@@ -15,7 +17,7 @@ import {groupPicture, eventPicture, avatarPicture, venueMap, categoryOf, groupCa
 //   /group/<id>/events[?type=past] upcoming or past events of the group
 //   /group/<id>/members            member directory (search, export for co-organizers)
 //   /group/<id>/discussions        posts as threads
-//   /your-events[/waitlist|/past]  the user's events in every group
+//   /your-events[/waitlist|/past|/cancelled]  the user's events in every group
 //   /event/<id>                    event, attendees, RSVP preview and confirm, view-as
 //   /change/<new|edit|cancel>/<id> event change preview and confirm
 //   /compose/<group>[/<mode>/<id>] post composer (post, reply, edit, event)
@@ -53,7 +55,7 @@ async function http(url, method = 'GET', value) {
 }
 const MESSAGES = {
   stale_version: 'Something changed since this page loaded. Refresh the page and try again.',
-  permission_denied: 'This run\'s profile does not allow this operation.',
+  permission_denied: 'Your account cannot do this here.',
 };
 async function call(tool, args = {}) {
   const r = await http('/api/call', 'POST', {name: P + tool, arguments: args});
@@ -83,6 +85,7 @@ const roleIn = id => { const m = groupOf(id)?.my_membership; return m && m.state
 const atLeast = (id, role) => roleIn(id) !== null && RANK[roleIn(id)] >= RANK[role];
 const canManage = e => atLeast(e.group_id, 'co_organizer') || e.hosts.some(h => h.member_id === ctx.me);
 const isMember = g => g?.my_membership?.state === 'member';
+const isOn = e => e.state === 'published';   // not cancelled and not over
 
 // ---- Time ---------------------------------------------------------------------------------
 // Each group has one IANA zone; a time is shown in the zone of the group it
@@ -154,6 +157,12 @@ const linkButton = (href, text, attrs = {}) => el('a', {href, ...attrs, class: '
 const nameOf = m => m.display_name;
 const AUDIENCE = {group: 'Everyone in the group', event_guests: 'Guests of the event', hosts_only: 'Hosts only'};
 const ANSWER = {yes: 'Going', no: 'Not going', waitlist: 'Waitlist', offered: 'Place offered', needs_reconfirm: 'Needs to reconfirm', expired: 'Offer expired'};
+// On an event that is over or cancelled nobody "is going": the same answer reads as what it was.
+const ANSWER_WAS = {
+  past: {yes: 'Went', no: 'Did not go', waitlist: 'Was on the waitlist'},
+  cancelled: {yes: 'Had a place', needs_reconfirm: 'Had a place', offered: 'Had been offered a place', no: 'Had said no', waitlist: 'Was on the waitlist'},
+};
+const answerText = (answer, state) => ANSWER_WAS[state]?.[answer] || ANSWER[answer] || answer;
 const FIELD = {title: 'Title', description: 'Description', start: 'Starts', end: 'Ends', venue: 'Venue', capacity: 'Capacity',
   guest_limit: 'Guests per RSVP', rsvp_open: 'RSVPs open', rsvp_close: 'RSVPs close'};
 const TIME_FIELDS = ['start', 'end', 'rsvp_open', 'rsvp_close'];
@@ -212,13 +221,26 @@ const withoutIds = text => String(text)
   .replace(new RegExp(`\\s*\\(${RECORD_ID}\\)`, 'g'), '')
   .replace(new RegExp(`\\b(Swap|Sheet|Event|Post|Preview|RSVP) ${RECORD_ID}\\b`, 'g'), (m, what) => `This ${what === 'RSVP' ? 'RSVP' : what.toLowerCase()}`)
   .replace(new RegExp(`,? ${RECORD_ID}\\b`, 'g'), '');
+// invalid_arguments covers many different mistakes, so the page says which one it was.
+const INPUT_ERROR = [
+  [/^The event must end after it starts/, 'The event must end after it starts. Check "Starts" and "Ends".'],
+  [/^RSVPs must open before they close/, 'RSVPs must open before they close, and close by the end of the event. Check "RSVPs open" and "RSVPs close".'],
+  [/^A new event must start in the future/, 'A new event must start in the future. Choose a later start.'],
+  [/^Nothing to change/, 'Nothing has changed, so there is nothing to save. Change something first.'],
+  [/^Announcements go to the whole group/, 'An announcement always goes to everyone in the group. Choose "Everyone in the group" as the audience.'],
+  [/^event_guests needs event_id/, 'Choose the event whose guests should see this post.'],
+  [/^A swap is between two different slots/, 'A swap needs two different slots and another member.'],
+  [/^Only the member who proposed a swap/, 'Only the member who proposed a swap can withdraw it.'],
+  [/^Only the member asked/, 'Only the member who was asked can accept or decline.'],
+];
 const PAGE_ERROR = {
   notify_required: () => 'Moving the date, time or venue needs a notice. Choose whether to tell the guests or the whole group.',
   audience_required: () => 'Choose who sees this post: the whole group, the event guests or the hosts.',
   guest_limit_exceeded: e => e.message.replace(' Pass guests to choose the count.', ' Choose a smaller number of guests to continue.')
     .replace(/, (r-\d+) for /, ' for '),
   claim_expired: e => e.message.replace(/ Pass rejoin_waitlist[^.]*\./, ' You can join the back of the waitlist instead.'),
-  invalid_arguments: () => 'One of the entries is not accepted: counts are whole numbers of 0 or more, and text cannot be empty.',
+  invalid_arguments: e => INPUT_ERROR.find(([said]) => said.test(e.message))?.[1] || 'Something you entered is not accepted. Check what you typed and try again.',
+  invalid_time: () => 'One of the dates or times is not valid. Check them and try again.',
   not_found: () => 'This page does not exist, or you cannot see it.',
 };
 // Checks the page makes before a call, worded for the page (the tool would
@@ -230,7 +252,22 @@ function countOf(form, k) {
   if (raw === '') return undefined;
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 0) refuse(`Enter the number of ${COUNT_NAME[k]} as a whole number, 0 or more.`);
+  if (n > 20) refuse(`Enter 20 ${COUNT_NAME[k]} or fewer.`);
   return n;
+}
+// Text a form needs or caps, by the label the user sees. The limits are the tools' own (tools.json).
+const TEXT_LIMIT = {title: 200, venue: 200, description: 4000, display_name: 100, bio: 1000, text: 5000};
+function checkLength(k, label, v) {
+  const n = [...v].length;
+  if (n > TEXT_LIMIT[k]) refuse(`${label} can have at most ${TEXT_LIMIT[k].toLocaleString('en-US')} characters. This one has ${n.toLocaleString('en-US')}.`);
+}
+const EVENT_COUNT = {capacity: [1, 10000], guest_limit: [0, 20]};
+function checkEventField(k, v) {
+  const label = `"${FIELD[k]}"`;
+  if (k !== 'description' && String(v).trim() === '') refuse(TIME_FIELDS.includes(k) ? `Choose a date and time for ${label}.` : `Fill in ${label}.`);
+  if (TEXT_LIMIT[k]) checkLength(k, label, v);
+  const range = EVENT_COUNT[k];
+  if (range && !(Number.isInteger(v) && v >= range[0] && v <= range[1])) refuse(`${label} must be a whole number from ${range[0]} to ${range[1].toLocaleString('en-US')}.`);
 }
 const errorText = e => withoutIds(pageDates(PAGE_ERROR[e.code] ? PAGE_ERROR[e.code](e) : e.message || 'Something went wrong.'));
 
@@ -273,6 +310,8 @@ document.addEventListener('click', event => {
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin || /^\/(?:api|session|shared|img|src)\//.test(url.pathname)) return;
   event.preventDefault();
+  // A link between the parts of a search keeps the text in the search box, searched or not yet.
+  if (a.hasAttribute('data-keep-search') && (url.searchParams.get('q') || '') !== typedSearch()) setSearch(url.searchParams, typedSearch());
   for (const d of document.querySelectorAll('details[open].st-menu')) d.open = false;
   navigate(url.pathname + url.search).catch(e => say(errorText(e), true));
 });
@@ -296,6 +335,15 @@ function button(label, onclick, attrs = {}, slot = null) {
       else { setFlash(errorText(e), 'error'); showFlash(); }
     } finally { busy = false; if (b.isConnected) b.disabled = false; }
   }}, label);
+}
+// Enter in a field presses the form's main button, and the form never submits
+// itself: that would reload the page and drop what was typed. The page's own
+// messages replace the browser's validation bubbles.
+function enterPresses(form, main) {
+  main.type = 'submit';
+  form.noValidate = true;
+  form.addEventListener('submit', event => event.preventDefault());
+  return main;
 }
 const errorSlot = () => el('p', {class: 'st-error', role: 'alert', 'data-form-error': ''});
 // A destructive one-click action asks first, inline.
@@ -392,9 +440,10 @@ function placesChip(e) {
   const wait = e.waitlist_count ? `, ${e.waitlist_count} on the waitlist` : '';
   return e.places_free > 0 ? chip(`${e.places_free} of ${e.capacity} places left${wait}`, 'ok') : chip(`Full${wait}`, 'warn');
 }
-function rsvpChip(r, past = false) {
+function rsvpChip(r, state = 'published') {
   if (!r) return null;
-  if (past) return r.answer === 'yes' ? chip('You went', 'mine') : r.answer === 'no' ? chip('You answered no') : null;
+  if (state === 'cancelled') return ['no', 'expired'].includes(r.answer) ? null : chip({waitlist: 'You were on the waitlist', offered: 'You had been offered a place'}[r.answer] || 'You had a place');
+  if (state === 'past') return r.answer === 'yes' ? chip('You went', 'mine') : r.answer === 'no' ? chip('You answered no') : null;
   const text = r.answer === 'waitlist' && r.waitlist_position ? `Waitlist, position ${r.waitlist_position}` : ANSWER[r.answer] || r.answer;
   return chip(`Your RSVP: ${text}`, r.answer === 'offered' || r.answer === 'needs_reconfirm' ? 'warn' : 'mine');
 }
@@ -420,7 +469,7 @@ function eventCard(e, {byGroup = true, size = ''} = {}) {
       el('span', {class: 'st-card-line'}, byGroup && g ? `by ${g.name}` : e.venue),
       el('span', {class: 'st-ecard-foot'}, avatars(e.hosts), el('strong', {}, plural(e.places_taken, 'attendee')), placesChip(e)),
       (e.my_rsvp || e.hosts.some(h => h.member_id === ctx.me))
-        ? el('span', {class: 'st-chips'}, rsvpChip(e.my_rsvp, e.state === 'past'), e.hosts.some(h => h.member_id === ctx.me) ? chip('You host') : null) : null));
+        ? el('span', {class: 'st-chips'}, rsvpChip(e.my_rsvp, e.state), e.hosts.some(h => h.member_id === ctx.me) ? chip('You host') : null) : null));
 }
 // An event as a list row (Your events): date, picture, title and group.
 function eventRow(e) {
@@ -432,7 +481,7 @@ function eventRow(e) {
       el('span', {class: 'st-card-line st-when', 'data-when': ''}, span(e.start, e.end)),
       el('span', {class: 'st-ecard-title'}, e.title),
       el('span', {class: 'st-card-line'}, `${g ? g.name : ''} · ${e.venue}`),
-      el('span', {class: 'st-chips'}, placesChip(e), rsvpChip(e.my_rsvp, e.state === 'past'), e.hosts.some(h => h.member_id === ctx.me) ? chip('You host') : null)),
+      el('span', {class: 'st-chips'}, placesChip(e), rsvpChip(e.my_rsvp, e.state), e.hosts.some(h => h.member_id === ctx.me) ? chip('You host') : null)),
     el('span', {class: 'st-ecard-foot'}, avatars(e.hosts, 'sm'), el('strong', {}, plural(e.places_taken, 'attendee'))));
 }
 // A group as Meetup's search result: picture on the left, place, name,
@@ -456,9 +505,16 @@ function groupTile(g) {
       el('span', {class: 'st-card-line'}, `${placeOf(g.name)} · ${plural(g.member_count, 'member')}`),
       el('span', {class: 'st-chips'}, chip(membershipText(g.my_membership), isMember(g) ? 'mine' : ''))));
 }
-function rsvpSentence(r) {
-  if (!r) return 'You have not answered yet.';
+function rsvpSentence(r, state = 'published') {
+  if (!r) return {past: 'You did not answer.', cancelled: 'You had not answered when this event was cancelled.'}[state] || 'You have not answered yet.';
   const who = `${party(r.guests, r.children)} (${plural(r.places, 'place')})`;
+  if (state === 'cancelled' && r.answer !== 'no') {
+    return {waitlist: 'You were on the waitlist when this event was cancelled.', offered: 'You had been offered a place when this event was cancelled.', expired: 'Your waitlist offer had expired when this event was cancelled.'}[r.answer] ||
+      `You had a place when this event was cancelled: ${who}.`;
+  }
+  if (state === 'past' && r.answer !== 'no') {
+    return {yes: `You went: ${who}.`, waitlist: 'You were on the waitlist and did not get a place.', expired: 'Your waitlist offer expired.'}[r.answer] || `${answerText(r.answer, state)}.`;
+  }
   return {
     yes: `You're going: ${who}.`,
     waitlist: `You are on the waitlist${r.waitlist_position ? `, position ${r.waitlist_position},` : ''} for ${who}.`,
@@ -472,11 +528,12 @@ const sectionHead = (title, count, more) => el('div', {class: 'st-sechead'}, el(
 
 // ---- Discussions ------------------------------------------------------------------------
 // One post or reply: avatar, author, time, text and the actions the user has.
-function postItem(p, groupId, events) {
+// Reply always adds to the thread (`top`), as on Meetup.
+function postItem(p, groupId, events, {top = p, note = null} = {}) {
   const actions = el('div', {class: 'st-actions'});
   const mine = p.author.member_id === ctx.me;
   if (!p.locked && p.state !== 'deleted' && roleIn(groupId) !== null) {
-    if (can('posts.preview')) actions.append(link(`/compose/${groupId}/comment/${p.parent_id || p.id}`, 'Reply', {'data-comment': p.id}));
+    if (can('posts.preview')) actions.append(link(`/compose/${groupId}/comment/${top.id}`, 'Reply', {'data-comment': p.id}));
     if (can('posts.preview') && mine) actions.append(link(`/compose/${groupId}/edit/${p.id}`, 'Edit', {'data-edit': p.id}));
     if (can('posts.delete') && (mine || atLeast(groupId, 'co_organizer'))) {
       actions.append(confirmButton('Delete', 'Delete this post? It is hidden from now on; anything already delivered stays delivered.', 'Delete post',
@@ -490,25 +547,29 @@ function postItem(p, groupId, events) {
   return el('div', {class: 'st-post', 'data-post-id': p.id, 'data-post-kind': p.kind, 'data-parent-id': p.parent_id || false},
     avatar(p.author, p.parent_id ? 'sm' : ''),
     el('div', {class: 'st-post-body'},
-      el('div', {class: 'st-post-head'}, el('strong', {}, nameOf(p.author)), el('span', {class: 'st-muted'}, when(p.created_at)),
+      el('div', {class: 'st-post-head'}, el('strong', {}, nameOf(p.author)), note ? el('span', {class: 'st-muted', 'data-reply-to': p.parent_id}, note) : null, el('span', {class: 'st-muted'}, when(p.created_at)),
         !p.parent_id && audience ? chip(audience, 'mine') : null,
         !p.parent_id && ev && p.audience !== 'event_guests' ? chip('About ' + ev.title) : null,
         p.state === 'deleted' ? chip('Deleted', 'bad') : null, p.state === 'edited' ? chip('Edited') : null, p.locked ? chip('Locked') : null),
       el('p', {class: 'st-post-text'}, p.text), actions));
 }
-// Posts as threads: each post with its replies indented below it, oldest reply
-// first; threads newest first. posts.list returns them oldest first.
+// Posts as threads: each post with every reply below it, oldest first, whether it
+// answers the post or another reply; a reply to a reply names whom it answers.
+// Threads newest first. posts.list returns posts oldest first. A reply whose own
+// parent was deleted has no thread to go to any more, so it stands alone.
 function threadsOf(posts) {
   const byId = new Map(posts.map(p => [p.id, p])), replies = new Map(), tops = [];
   for (const p of posts) {
-    if (p.parent_id && byId.has(p.parent_id)) replies.set(p.parent_id, [...(replies.get(p.parent_id) || []), p]);
-    else tops.push(p);
+    let top = p;
+    while (top.parent_id && byId.has(top.parent_id)) top = byId.get(top.parent_id);
+    if (top === p) tops.push(p);
+    else replies.set(top.id, [...(replies.get(top.id) || []), {post: p, note: p.parent_id === top.id ? null : `replying to ${nameOf(byId.get(p.parent_id).author)}`}]);
   }
-  return tops.reverse().map(p => ({post: p, replies: replies.get(p.id) || []}));
+  return tops.reverse().map(p => ({post: p, note: p.parent_id ? 'replying to a deleted comment' : null, replies: replies.get(p.id) || []}));
 }
 function threadCard(t, groupId, events) {
-  return el('div', {class: 'st-thread', 'data-thread': t.post.id, 'data-replies': String(t.replies.length)}, postItem(t.post, groupId, events),
-    t.replies.length ? el('div', {class: 'st-replies'}, ...t.replies.map(r => postItem(r, groupId, events))) : null);
+  return el('div', {class: 'st-thread', 'data-thread': t.post.id, 'data-replies': String(t.replies.length)}, postItem(t.post, groupId, events, {note: t.note}),
+    t.replies.length ? el('div', {class: 'st-replies'}, ...t.replies.map(r => postItem(r.post, groupId, events, {top: t.post, note: r.note}))) : null);
 }
 
 // ---- View-as selector -----------------------------------------------------------------
@@ -537,7 +598,7 @@ function viewAs(objectType, objectId, members, slotLabel = id => id) {
       if (r.view) {
         const v = r.view;
         if (objectType === 'event') lines.push(el('p', {}, v.guests_hidden ? 'The guest list is hidden from them.' : `They see ${plural(v.guests.length, 'guest')} on the guest list.`),
-          el('p', {}, v.my_rsvp ? `Their RSVP: ${ANSWER[v.my_rsvp.answer] || v.my_rsvp.answer}${v.my_rsvp.places ? `, ${plural(v.my_rsvp.places, 'place')}` : ', no place held'}.` : 'They have not answered.'));
+          el('p', {}, v.my_rsvp ? `Their RSVP: ${answerText(v.my_rsvp.answer, v.state)}${v.my_rsvp.places ? `, ${plural(v.my_rsvp.places, 'place')}` : ', no place held'}.` : 'They have not answered.'));
         if (objectType === 'sheet') lines.push(el('p', {'data-their-slots': v.my_slots.join(' ')}, `Their slots: ${v.my_slots.map(slotLabel).join('; ') || 'none'}.`));
         if (objectType === 'group') lines.push(el('p', {}, `Their membership: ${membershipText(v.my_membership)}.`));
         if (objectType === 'post') lines.push(el('p', {}, `Audience: ${AUDIENCE[v.audience] || v.audience}.`), el('p', {}, v.text));
@@ -553,7 +614,9 @@ function viewAs(objectType, objectId, members, slotLabel = id => id) {
 // ---- Shell ------------------------------------------------------------------------------
 
 const content = el('main', {id: 'page'});
-const searchBox = el('input', {type: 'search', name: 'q', placeholder: 'Search events', 'aria-label': 'Search events', 'data-field': 'site-search'});
+const searchBox = el('input', {type: 'search', name: 'q', placeholder: 'Search events', 'aria-label': 'Search events', 'data-field': 'site-search', maxlength: 200});
+const typedSearch = () => searchBox.value.trim();
+const setSearch = (params, text) => (text ? params.set('q', text) : params.delete('q'));
 const placeBox = el('span', {class: 'st-search-place', 'data-search-place': ''});
 const userNav = el('nav', {class: 'st-usernav', 'aria-label': 'Your account'});
 // The signed-in member: an avatar menu with the profile, your events, your groups and help.
@@ -562,9 +625,11 @@ function shell() {
   document.title = 'Stoopside';
   const searchForm = el('form', {class: 'st-search', role: 'search', 'data-form': 'site-search', onsubmit: event => {
     event.preventDefault();
-    const q = searchBox.value.trim();
-    const source = new URLSearchParams(location.search).get('source') === 'GROUPS' && location.pathname === '/find' ? 'GROUPS' : 'EVENTS';
-    navigate(`/find?source=${source}${q ? '&q=' + encodeURIComponent(q) : ''}`).catch(e => say(errorText(e), true));
+    // A search from Find events or Find groups keeps the filters chosen there.
+    const params = new URLSearchParams(location.pathname === '/find' ? location.search : '');
+    params.set('source', params.get('source') === 'GROUPS' ? 'GROUPS' : 'EVENTS');
+    setSearch(params, typedSearch());
+    navigate('/find?' + params).catch(e => say(errorText(e), true));
   }}, searchBox, el('span', {class: 'st-search-sep', 'aria-hidden': 'true'}), placeBox,
   el('button', {type: 'submit', class: 'st-search-go', 'aria-label': 'Search', 'data-action': 'site-search'}, el('span', {class: 'st-icon-search', 'aria-hidden': 'true'})));
   const header = el('header', {class: 'st-header'}, el('div', {class: 'st-wrap st-headrow'},
@@ -664,13 +729,13 @@ async function findPage(q) {
   searchBox.value = text;
   const url = changes => { const n = new URLSearchParams(q); n.set('source', source); for (const [k, v] of Object.entries(changes)) { if (v) n.set(k, v); else n.delete(k); } return '/find?' + n.toString(); };
   const pills = el('nav', {class: 'st-pills', 'aria-label': 'Search for'},
-    el('a', {class: 'st-pill', href: '/find?source=EVENTS' + (text ? '&q=' + encodeURIComponent(text) : ''), 'data-source': 'EVENTS', 'aria-current': source === 'EVENTS' ? 'page' : false}, 'Events'),
-    el('a', {class: 'st-pill', href: '/find?source=GROUPS' + (text ? '&q=' + encodeURIComponent(text) : ''), 'data-source': 'GROUPS', 'aria-current': source === 'GROUPS' ? 'page' : false}, 'Groups'));
+    el('a', {class: 'st-pill', href: '/find?' + new URLSearchParams({source: 'EVENTS', ...(text ? {q: text} : {})}), 'data-keep-search': '', 'data-source': 'EVENTS', 'aria-current': source === 'EVENTS' ? 'page' : false}, 'Events'),
+    el('a', {class: 'st-pill', href: '/find?' + new URLSearchParams({source: 'GROUPS', ...(text ? {q: text} : {})}), 'data-keep-search': '', 'data-source': 'GROUPS', 'aria-current': source === 'GROUPS' ? 'page' : false}, 'Groups'));
   const filter = (name, options, value, label) => {
     const s = select('filter-' + name, options, value || '');
     s.setAttribute('aria-label', label);
     s.classList.add('st-filter');
-    s.addEventListener('change', () => navigate(url({[name]: s.value})).catch(e => say(errorText(e), true)));
+    s.addEventListener('change', () => navigate(url({q: typedSearch(), [name]: s.value})).catch(e => say(errorText(e), true)));
     return s;
   };
   let filters, list, heading, strip = null;
@@ -689,8 +754,8 @@ async function findPage(q) {
       filter('places', [['', 'Any places'], ['open', 'Places left'], ['full', 'Full, waitlist'], ['mine', 'You answered']], places, 'Places')];
     const used = new Set(all.map(e => categoryOf(e)));
     strip = el('nav', {class: 'st-catstrip', 'aria-label': 'Event types'},
-      el('a', {class: 'st-cat', href: url({type: ''}), 'data-type': '', 'aria-current': !type ? 'page' : false}, categoryIcon('all'), el('span', {}, 'All events')),
-      ...CATEGORIES.filter(c => used.has(c.key)).map(c => el('a', {class: 'st-cat', href: url({type: c.key}), 'data-type': c.key, 'aria-current': type === c.key ? 'page' : false}, categoryIcon(c.key), el('span', {}, c.label))));
+      el('a', {class: 'st-cat', href: url({type: ''}), 'data-keep-search': '', 'data-type': '', 'aria-current': !type ? 'page' : false}, categoryIcon('all'), el('span', {}, 'All events')),
+      ...CATEGORIES.filter(c => used.has(c.key)).map(c => el('a', {class: 'st-cat', href: url({type: c.key}), 'data-keep-search': '', 'data-type': c.key, 'aria-current': type === c.key ? 'page' : false}, categoryIcon(c.key), el('span', {}, c.label))));
     heading = text ? `Events matching "${text}"` : `Events near ${place}`;
     list = shown.length ? el('div', {class: 'st-grid3', id: 'records', 'data-list': 'find-events'}, ...shown.map(e => eventCard(e)))
       : el('div', {class: 'st-empty', 'data-empty': 'events'}, el('p', {}, 'No upcoming events match these filters.'), linkButton('/find?source=EVENTS', 'Clear filters', {'data-link': 'clear-filters'}));
@@ -700,8 +765,8 @@ async function findPage(q) {
     const shown = groups.filter(g => (!mine || (mine === 'member' ? isMember(g) : !isMember(g))) && (!type || groupCategory(g) === type));
     const used = new Set(groups.map(groupCategory));
     strip = el('nav', {class: 'st-catstrip', 'aria-label': 'Group topics'},
-      el('a', {class: 'st-cat', href: url({type: ''}), 'data-type': '', 'aria-current': !type ? 'page' : false}, categoryIcon('all'), el('span', {}, 'All groups')),
-      ...CATEGORIES.filter(c => used.has(c.key)).map(c => el('a', {class: 'st-cat', href: url({type: c.key}), 'data-type': c.key, 'aria-current': type === c.key ? 'page' : false}, categoryIcon(c.key), el('span', {}, c.label))));
+      el('a', {class: 'st-cat', href: url({type: ''}), 'data-keep-search': '', 'data-type': '', 'aria-current': !type ? 'page' : false}, categoryIcon('all'), el('span', {}, 'All groups')),
+      ...CATEGORIES.filter(c => used.has(c.key)).map(c => el('a', {class: 'st-cat', href: url({type: c.key}), 'data-keep-search': '', 'data-type': c.key, 'aria-current': type === c.key ? 'page' : false}, categoryIcon(c.key), el('span', {}, c.label))));
     filters = [filter('mine', [['', 'Any group'], ['member', 'Your groups'], ['other', 'Groups to join']], mine, 'Membership')];
     heading = text ? `Groups matching "${text}"` : `Groups near ${place}`;
     list = shown.length ? el('div', {class: 'st-grid2', id: 'records', 'data-list': 'find-groups'}, ...shown.map(groupCard))
@@ -715,7 +780,7 @@ async function findPage(q) {
 // The Members tab: search by display name or bio; co-organizers can export.
 async function membersTab(g) {
   const groupId = g.id;
-  const q = input('member_query', '', {type: 'search', placeholder: 'Search members by name or bio', 'aria-label': 'Search members'});
+  const q = input('member_query', '', {type: 'search', maxlength: 200, placeholder: 'Search members by name or bio', 'aria-label': 'Search members'});
   const results = el('div', {'data-members': ''});
   const slot = errorSlot();
   const run = async () => {
@@ -744,13 +809,15 @@ async function membersTab(g) {
 
 async function groupEvents(g) {
   const [up, all] = await Promise.all([call('events.list', {group_id: g.id}), call('events.list', {group_id: g.id, include_past: true})]);
-  const upcoming = new Set(up.events.map(e => e.id));
-  return {upcoming: up.events, past: all.events.filter(e => !upcoming.has(e.id)).reverse()};
+  const ahead = new Set(up.events.map(e => e.id));
+  // events.list keeps a cancelled event among the ones ahead until its time has
+  // passed; it is not upcoming (groups.get does not count it either).
+  return {upcoming: up.events.filter(isOn), cancelled: up.events.filter(e => !isOn(e)), past: all.events.filter(e => !ahead.has(e.id)).reverse()};
 }
 
 // The Events tab: upcoming events, or with ?type=past every past event, newest first.
 async function eventsTab(g, q) {
-  const {upcoming, past} = await groupEvents(g);
+  const {upcoming, cancelled, past} = await groupEvents(g);
   const type = q.get('type') === 'past' ? 'past' : 'upcoming';
   const pills = el('nav', {class: 'st-pills', 'aria-label': 'Upcoming or past'},
     el('a', {class: 'st-pill', href: `/group/${g.id}/events`, 'data-events-type': 'upcoming', 'aria-current': type === 'upcoming' ? 'page' : false}, `Upcoming (${upcoming.length})`),
@@ -761,7 +828,9 @@ async function eventsTab(g, q) {
       ...(past.length ? paged('past', past, card, 6, 12, 'st-grid2') : [el('p', {}, 'No past events yet.')]))];
   }
   return [pills, el('section', {class: 'st-sec-upcoming-events st-section', 'data-section': 'upcoming-events'}, el('h2', {class: 'st-h2'}, `Upcoming events (${upcoming.length})`),
-    ...(upcoming.length ? [el('div', {class: 'st-grid2', 'data-list': 'upcoming'}, ...upcoming.map(card))] : [el('p', {}, 'No upcoming events.')]))];
+    ...(upcoming.length ? [el('div', {class: 'st-grid2', 'data-list': 'upcoming'}, ...upcoming.map(card))] : [el('p', {}, 'No upcoming events.')])),
+  cancelled.length ? el('section', {class: 'st-sec-cancelled-events st-section', 'data-section': 'cancelled-events'}, el('h2', {class: 'st-h2'}, `Cancelled (${cancelled.length})`),
+    el('div', {class: 'st-grid2', 'data-list': 'cancelled'}, ...cancelled.map(card))) : null].filter(Boolean);
 }
 
 // The Discussions tab: every post the user can see, as threads.
@@ -865,20 +934,22 @@ async function yourEventsPage(tab) {
   const lists = {
     going: answered.filter(e => upcoming.has(e.id) && e.state === 'published' && ['yes', 'needs_reconfirm'].includes(e.my_rsvp.answer)),
     waitlist: answered.filter(e => upcoming.has(e.id) && e.state === 'published' && ['waitlist', 'offered', 'expired'].includes(e.my_rsvp.answer)),
-    past: answered.filter(e => !upcoming.has(e.id) && e.my_rsvp.answer === 'yes').reverse(),
+    past: answered.filter(e => e.state === 'past' && e.my_rsvp.answer === 'yes').reverse(),
+    cancelled: answered.filter(e => e.state === 'cancelled' && e.my_rsvp.answer !== 'no').reverse(),
   };
   if (!lists[tab]) tab = 'going';
-  const LABEL = {going: 'Going', waitlist: 'Waitlist', past: 'Past'};
-  // The Waitlist tab appears only when the user is on a waitlist somewhere.
-  const shown = ['going', ...(lists.waitlist.length || tab === 'waitlist' ? ['waitlist'] : []), 'past'];
+  const LABEL = {going: 'Going', waitlist: 'Waitlist', past: 'Past', cancelled: 'Cancelled'};
+  // The Waitlist and Cancelled tabs appear only when they have something to show.
+  const some = k => (lists[k].length || tab === k ? [k] : []);
+  const shown = ['going', ...some('waitlist'), 'past', ...some('cancelled')];
   const pills = el('nav', {class: 'st-pills', 'aria-label': 'Your events'}, ...shown.map(k => el('a', {class: 'st-pill', href: '/your-events' + (k === 'going' ? '' : '/' + k),
     'data-your-events-tab': k, 'data-count': String(lists[k].length), 'aria-current': tab === k ? 'page' : false}, `${LABEL[k]} (${lists[k].length})`)));
-  const empty = {going: 'You have not said yes to any upcoming event.', waitlist: 'You are not on a waitlist.', past: 'No past events yet.'}[tab];
+  const empty = {going: 'You have not said yes to any upcoming event.', waitlist: 'You are not on a waitlist.', past: 'No past events yet.', cancelled: 'None of the events you answered was cancelled.'}[tab];
   // Each day gets a heading, as "Sat, Dec 12, 2026".
   const dayOf = e => { useZone(groupOf(e.group_id)); return day(e.start); };
   let body;
   if (!lists[tab].length) body = [el('div', {class: 'st-empty', 'data-empty': tab}, el('p', {}, empty), linkButton('/find?source=EVENTS', 'Find events', {'data-link': 'find-events'}))];
-  else if (tab === 'past') body = paged('your-past', lists.past, eventRow, 6, 12, 'st-rows');
+  else if (tab === 'past' || tab === 'cancelled') body = paged('your-' + tab, lists[tab], eventRow, 6, 12, 'st-rows');
   else {
     body = [];
     let last = null;
@@ -907,8 +978,8 @@ async function eventPage(id) {
   const e = (await call('events.get', {event_id: id})).event;
   const g = groupOf(e.group_id);
   useZone(g);
-  const mine = e.my_rsvp, going = mine?.answer === 'yes';
-  const open = e.state === 'published';
+  const mine = e.my_rsvp, open = isOn(e);
+  const going = open && mine?.answer === 'yes';
   const start = local(e.start);
   const head = [going ? el('p', {class: 'st-going', 'data-going': ''}, 'You\'re going') : null,
     e.state === 'cancelled' ? el('p', {class: 'st-cancelled'}, 'This event is cancelled') : null,
@@ -925,12 +996,12 @@ async function eventPage(id) {
     venueMap(e.venue),
     el('div', {class: 'st-row'}, el('span', {class: 'st-icon-people', 'aria-hidden': 'true'}), el('div', {'data-event-places': ''}, `${e.places_taken} of ${e.capacity} places taken${e.waitlist_count ? `, ${e.waitlist_count} on the waitlist` : ''}`,
       el('small', {}, e.guest_limit ? `Up to ${plural(e.guest_limit, 'guest')} per RSVP. Children take places but are not capped.` : 'No guests. Children take places but are not capped.'))),
-    el('div', {class: 'st-row'}, el('span', {class: 'st-icon-clock', 'aria-hidden': 'true'}), el('small', {}, `RSVPs open ${when(e.rsvp_open)} and close ${when(e.rsvp_close)}.`)));
+    el('div', {class: 'st-row'}, el('span', {class: 'st-icon-clock', 'aria-hidden': 'true'}), el('small', {}, e.state === 'cancelled' ? 'RSVPs are closed.' : `RSVPs ${open ? 'open' : 'opened'} ${when(e.rsvp_open)} and ${open ? 'close' : 'closed'} ${when(e.rsvp_close)}.`)));
 
   // Your RSVP: one sentence, and the form, closed until Attend or Edit attendance.
   const rsvpBox = el('section', {class: 'st-side', 'data-section': 'your-rsvp'}, el('h2', {class: 'st-h3'}, 'Your RSVP'),
-    el('p', {'data-my-rsvp': mine ? mine.answer : 'none', 'data-rsvp-id': mine ? mine.id : false}, rsvpSentence(mine)));
-  const bar = el('div', {class: 'st-bar-actions'}, placesChip(e), going ? chip('You\'re going', 'ok') : rsvpChip(mine, e.state === 'past'));
+    el('p', {'data-my-rsvp': mine ? mine.answer : 'none', 'data-rsvp-id': mine ? mine.id : false}, rsvpSentence(mine, e.state)));
+  const bar = el('div', {class: 'st-bar-actions'}, placesChip(e), going ? chip('You\'re going', 'ok') : rsvpChip(mine, e.state));
   if (open && can('rsvps.preview')) {
     // Editing keeps the party the RSVP has; a new answer starts from the counts
     // rsvps.preview would pre-fill and says where they came from.
@@ -961,7 +1032,7 @@ async function eventPage(id) {
     }}, mine?.answer === 'offered' ? 'Claim your place' : mine?.answer === 'needs_reconfirm' ? 'Reconfirm' : editing ? 'Edit attendance' : 'Attend');
     form.append(el('div', {class: 'form-actions'},
       el('button', {type: 'button', class: 'st-btn', 'data-action': 'close-rsvp', onclick: () => { form.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }}, 'Close'),
-      button('Preview RSVP', async () => {
+      enterPresses(form, button('Preview RSVP', async () => {
         out.replaceChildren();
         const args = {event_id: id, answer: answer()};
         // A count the user left as pre-filled is not sent, so the tool pre-fills
@@ -982,12 +1053,12 @@ async function eventPage(id) {
           const r = c.rsvp;
           await goTo(here(), `RSVP saved: ${ANSWER[r.answer] || r.answer}${r.answer === 'yes' || r.answer === 'waitlist' ? `, ${party(r.guests, r.children)} (${plural(r.places, 'place')})` : ''}.${c.receipt.notice_id ? ' A receipt was sent to your Mail.' : ''}`,
             {rsvp: r.id, notice: c.receipt.notice_id});
-        }, {allowed: can('rsvps.confirm'), why: 'This run\'s profile does not allow confirming RSVPs.'}));
-      }, {class: 'primary', 'data-action': 'preview-rsvp'}, slot)));
+        }, {allowed: can('rsvps.confirm'), why: 'Your account cannot confirm RSVPs here.'}));
+      }, {class: 'primary', 'data-action': 'preview-rsvp'}, slot))));
     rsvpBox.append(form, slot, out);
     bar.append(toggle);
   } else if (open) {
-    rsvpBox.append(el('p', {class: 'st-note'}, 'This run\'s profile is read-only: RSVPs cannot be changed here.'));
+    rsvpBox.append(el('p', {class: 'st-note'}, 'Your account is read-only here, so you cannot change your RSVP.'));
   }
   const attendBar = el('div', {class: 'st-attendbar', 'data-section': 'attend-bar'}, el('div', {class: 'st-wrap st-attendrow'},
     el('div', {}, el('small', {class: 'st-muted'}, when(e.start)), el('strong', {}, e.title)), bar));
@@ -1003,10 +1074,12 @@ async function eventPage(id) {
   const hostIds = new Set(e.hosts.map(h => h.member_id));
   left.push(el('section', {class: 'st-sec-attendees st-section', 'data-section': 'attendees'}, el('h2', {class: 'st-h2'}, `Attendees (${e.places_taken})`),
     ...(e.guests_hidden ? [el('p', {}, 'This group hides guest lists from members who are not hosts.')] :
-      e.guests.length ? [el('p', {class: 'st-muted', 'data-attendee-note': ''}, `${plural(e.places_taken, 'place')} taken by ${plural(yes, 'member')} going, with their guests and children${waiting ? `; ${waiting} more waiting or asked to reconfirm` : ''}.`),
+      e.guests.length ? [el('p', {class: 'st-muted', 'data-attendee-note': ''}, open
+        ? `${plural(e.places_taken, 'place')} taken by ${plural(yes, 'member')} going, with their guests and children${waiting ? `; ${waiting} more waiting or asked to reconfirm` : ''}.`
+        : `${plural(e.places_taken, 'place')} ${e.places_taken === 1 ? 'was' : 'were'} taken, guests and children included${e.state === 'cancelled' ? ', when this event was cancelled' : ''}.`),
         ...paged('attendees', e.guests, x => el('li', {class: 'st-attendee', 'data-guest': x.member_id, 'data-guest-answer': x.answer},
           avatar(x, 'lg'), hostIds.has(x.member_id) ? el('span', {class: 'st-hosttag'}, 'Host') : null, el('strong', {}, nameOf(x)),
-          el('small', {}, `${ANSWER[x.answer] || x.answer}${partyOf(x) ? ', with ' + partyOf(x) : ''}`)), 12, 24, 'st-attendees')] : [el('p', {}, 'Nobody has answered yet.')])));
+          el('small', {}, `${answerText(x.answer, e.state)}${partyOf(x) ? ', with ' + partyOf(x) : ''}`)), 12, 24, 'st-attendees')] : [el('p', {}, 'Nobody has answered yet.')])));
   left.at(-1).querySelector('[data-list=attendees]')?.setAttribute('data-guests', String(e.guests.length));
   if (e.sheets.length) left.push(section('Sign-up sheets', el('div', {class: 'st-actions'}, ...e.sheets.map(s => linkButton('/sheet/' + s.id, s.title, {'data-sheet-id': s.id})))));
   if (e.changes.length) {
@@ -1022,7 +1095,7 @@ async function eventPage(id) {
     const threads = threadsOf(posts);
     left.push(el('section', {class: 'st-sec-event-discussion st-section', 'data-section': 'event-discussion'}, el('h2', {class: 'st-h2'}, `Posts about this event (${posts.length})`),
       ...(threads.length ? paged('event-threads', threads, t => threadCard(t, e.group_id, [e]), 10, 20, 'st-threads') : [el('p', {class: 'st-muted'}, 'No posts about this event.')])));
-    more = (await call('events.list', {group_id: e.group_id})).events.filter(x => x.id !== id);
+    more = (await call('events.list', {group_id: e.group_id})).events.filter(x => x.id !== id && isOn(x));
   } catch (err) { /* the user may not be a member any more */ }
   left.push(viewAs('event', id, [...e.hosts, ...e.guests]));
   const picture = el('div', {class: 'st-stack'}, el('span', {class: 'st-pic lg'}, eventPicture(e, g)));
@@ -1064,10 +1137,11 @@ async function changePage(mode, id) {
   const value = k => {
     const raw = valueOf(form, k);
     if (['capacity', 'guest_limit'].includes(k)) return raw === '' ? '' : Number(raw);
-    return TIME_FIELDS.includes(k) ? fromInput(raw) : raw;
+    if (!TIME_FIELDS.includes(k)) return raw;
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw) ? fromInput(raw) : '';
   };
   form.append(el('div', {class: 'form-actions'}, linkButton(e ? '/event/' + e.id : '/group/' + groupId + '/events', 'Back', {'data-link': 'back'}),
-    button(mode === 'cancel' ? 'Preview cancellation' : 'Preview change', async () => {
+    enterPresses(form, button(mode === 'cancel' ? 'Preview cancellation' : 'Preview change', async () => {
       out.replaceChildren();
       const args = {change: mode === 'new' ? 'create' : mode};
       if (mode === 'new') args.group_id = groupId; else args.event_id = id;
@@ -1076,6 +1150,7 @@ async function changePage(mode, id) {
         for (const k of EVENT_FIELDS) {
           const v = value(k);
           const same = mode === 'new' ? v === '' : TIME_FIELDS.includes(k) ? Date.parse(v) === Date.parse(e[k]) : String(v) === String(e[k]);
+          if (mode === 'new' || !same) checkEventField(k, v);
           if (!same) args.fields[k] = v;
         }
       }
@@ -1100,8 +1175,8 @@ async function changePage(mode, id) {
           const done = {create: `Event created: ${p.title}.`, edit: `Change saved for ${p.title}.`, cancel: `${p.title} is cancelled.`}[r.change];
           await goTo('/event/' + r.event_id, `${done} ${r.recipient_count ? `${plural(r.recipient_count, 'member')} notified by email` : 'Nobody was notified'}.${r.notice_id ? ' A receipt was sent to your Mail.' : ''}`,
             {event: r.event_id, notice: r.notice_id});
-        }, {allowed: can('events.confirm_change'), why: 'This run\'s profile does not allow confirming event changes.'}));
-    }, {class: 'primary', 'data-action': 'preview-change'}, slot)), slot);
+        }, {allowed: can('events.confirm_change'), why: 'Your account cannot confirm event changes here.'}));
+    }, {class: 'primary', 'data-action': 'preview-change'}, slot))), slot);
   const intro = mode === 'cancel' ? el('p', {class: 'st-note'}, 'Cancelling notifies every open RSVP by email, locks the event\'s sign-up sheets and cannot be undone.')
     : mode === 'edit' ? el('p', {class: 'st-lead'}, 'Change what you need, then preview. Nothing is saved or sent until you confirm.') : el('p', {class: 'st-lead'}, 'Fill in every field, then preview. Nobody is notified when an event is created.');
   const label = {new: 'New event', edit: 'Edit event', cancel: 'Cancel event'}[mode];
@@ -1124,15 +1199,16 @@ async function composePage(groupId, mode, ref) {
     form.append(field('Kind', select('kind', kinds, 'post')));
     form.append(field('Audience', select('audience', [['', 'Choose who can see it'], ['group', 'Everyone in the group'], ['event_guests', 'Guests of an event (RSVP yes) and its hosts'], ['hosts_only', 'Hosts only (organizers, co-organizers, event hosts)']],
       mode === 'event' ? 'event_guests' : ''), 'Required: there is no default audience.'));
-    form.append(field('Event', select('event_id', [['', 'No event'], ...events.map(x => [x.id, `${x.title}, ${day(x.start)}`])], mode === 'event' ? ref : ''), 'Needed for guests of an event.'));
+    form.append(field('Event', select('event_id', [['', 'No event'], ...events.map(x => [x.id, `${x.title}, ${day(x.start)}${x.state === 'cancelled' ? ' (cancelled)' : ''}`])], mode === 'event' ? ref : ''), 'Needed for guests of an event.'));
   }
   form.append(field('Text', el('textarea', {'data-field': 'text', rows: 6}, target && mode === 'edit' ? target.text : '')));
   const out = el('div'), slot = errorSlot();
   const back = mode === 'event' ? '/event/' + ref : `/group/${groupId}/discussions`;
-  form.append(el('div', {class: 'form-actions'}, linkButton(back, 'Back', {'data-link': 'back'}), button('Preview', async () => {
+  form.append(el('div', {class: 'form-actions'}, linkButton(back, 'Back', {'data-link': 'back'}), enterPresses(form, button('Preview', async () => {
     out.replaceChildren();
     const args = {group_id: groupId, text: valueOf(form, 'text')};
     if (!args.text.trim()) refuse(mode === 'comment' ? 'Write your reply before you preview it.' : 'Write the post before you preview it.');
+    checkLength('text', mode === 'comment' ? 'A reply' : 'A post', args.text);
     if (mode === 'edit') Object.assign(args, {kind: target ? target.kind : 'post', edit_of: ref});
     else if (mode === 'comment') Object.assign(args, {kind: 'comment', parent_id: ref});
     else {
@@ -1152,8 +1228,8 @@ async function composePage(groupId, mode, ref) {
       const c = await write('posts.publish', {preview_id: p.id});
       const r = c.receipt;
       await goTo(`/group/${groupId}/discussions`, `${r.mode === 'edit' ? 'Edit saved' : 'Published'}. ${r.recipient_count ? `${plural(r.recipient_count, 'member')} notified` : 'Nobody was notified'}.`, {post: r.post_id});
-    }, {allowed: can('posts.publish'), why: 'This run\'s profile does not allow publishing.'}));
-  }, {class: 'primary', 'data-action': 'preview-post'}, slot)), slot);
+    }, {allowed: can('posts.publish'), why: 'Your account cannot publish here.'}));
+  }, {class: 'primary', 'data-action': 'preview-post'}, slot))), slot);
   const heading = mode === 'edit' ? 'Edit your post' : mode === 'comment' ? 'Write a reply' : mode === 'event' ? `Post to the guests of ${events.find(x => x.id === ref)?.title || 'an event'}` : 'Write a post';
   return {title: 'Post composer', body: [el('div', {class: 'st-wrap st-formpage'}, link(`/group/${groupId}/discussions`, g.name, {class: 'kicker', 'data-link': 'group'}), el('h1', {class: 'st-h1'}, heading),
     el('p', {class: 'st-lead'}, 'Preview first: it lists everyone who will be notified. Deleting a post later does not recall what was delivered.'), form, out)]};
@@ -1218,10 +1294,10 @@ async function sheetPage(id) {
         field('Give', select('give_slot', s.my_slots.map(x => [x, label(x)]))), field('Want', want), field('From', member, 'They have 48 hours (or until the sheet locks) to accept.'));
       member.dataset.field = 'member_id';
       const swapSlot = errorSlot();
-      form.append(el('div', {class: 'form-actions'}, button('Propose swap', async () => {
+      form.append(el('div', {class: 'form-actions'}, enterPresses(form, button('Propose swap', async () => {
         const w = (await write('signups.swap_propose', {sheet_id: id, give_slot: valueOf(form, 'give_slot'), want_slot: valueOf(form, 'want_slot'), member_id: valueOf(form, 'member_id')})).swap;
         await goTo(here(), `Swap proposed to ${nameOf(w.to)}: your ${label(w.give_slot)} for their ${label(w.want_slot)}. They can answer until ${when(w.expires_at)}.`, {swap: w.id});
-      }, {class: 'primary', 'data-action': 'propose-swap'}, swapSlot)), swapSlot);
+      }, {class: 'primary', 'data-action': 'propose-swap'}, swapSlot))), swapSlot);
       body.push(section('Propose a swap', form));
     }
   }
@@ -1239,14 +1315,16 @@ async function profilePage() {
   if (can('profile.update')) {
     const form = el('form', {class: 'fields', 'data-form': 'profile'},
       field('Display name', input('display_name', r.profile.display_name), 'Other members see this name. Search matches it and your bio.'), field('Bio', el('textarea', {'data-field': 'bio', rows: 3}, r.profile.bio)));
-    form.append(el('div', {class: 'form-actions'}, button('Save profile', async () => {
+    form.append(el('div', {class: 'form-actions'}, enterPresses(form, button('Save profile', async () => {
       const args = {};
       if (!valueOf(form, 'display_name').trim()) refuse('Enter a display name. Other members see it next to your posts and RSVPs.');
+      checkLength('display_name', 'A display name', valueOf(form, 'display_name'));
+      checkLength('bio', 'A bio', valueOf(form, 'bio'));
       if (valueOf(form, 'display_name') !== r.profile.display_name) args.display_name = valueOf(form, 'display_name');
       if (valueOf(form, 'bio') !== r.profile.bio) args.bio = valueOf(form, 'bio');
       await write('profile.update', args);
       await goTo(here(), 'Profile saved.');
-    }, {class: 'primary', 'data-action': 'save-profile'}, slot)), slot);
+    }, {class: 'primary', 'data-action': 'save-profile'}, slot))), slot);
     right.push(section('Edit profile', form));
   }
   const groups = r.memberships.map(m => ({...m, id: m.group_id, name: m.group_name}));
@@ -1256,9 +1334,9 @@ async function profilePage() {
 }
 
 async function helpPage() {
-  const r = await call('help.get', {});
+  const topics = (await call('help.get', {})).topics.map(t => t.topic).filter(t => HELP_PAGE[t]);
   return {title: 'Help', body: [el('div', {class: 'st-wrap st-formpage'}, el('span', {class: 'kicker'}, 'Help'), el('h1', {class: 'st-h1'}, 'How Stoopside works'),
-    ...r.topics.map(t => section(t.topic[0].toUpperCase() + t.topic.slice(1), ...t.rules.map(x => el('p', {'data-rule': t.topic}, x)))))]};
+    ...topics.map(t => section(HELP_PAGE[t].title, el('ul', {class: 'st-rules'}, ...HELP_PAGE[t].rules.map(x => el('li', {'data-rule': t}, x))))))]};
 }
 
 // ---- Router ------------------------------------------------------------------------------
@@ -1272,7 +1350,7 @@ async function render() {
     allowed = new Set((await http('/api/tools')).tools.map(t => t.name));
     const [groups, profile, upcoming] = await Promise.all([call('groups.list', {}), call('profile.get', {}), call('events.list', {}).catch(() => ({events: []}))]);
     ctx.groups = groups.groups;
-    ctx.upcoming = upcoming.events;
+    ctx.upcoming = upcoming.events.filter(isOn);
     ctx.profile = profile.profile;
     ctx.me = profile.profile.member_id;
     useZone(ctx.groups[0]);

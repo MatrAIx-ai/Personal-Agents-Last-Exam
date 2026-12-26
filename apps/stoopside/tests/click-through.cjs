@@ -36,7 +36,7 @@ const ROUTES = {
   'group-events': ['/group/g-block/events', '/group/g-block/events?type=past'],
   'group-members': ['/group/g-block/members'],
   'group-discussions': ['/group/g-block/discussions'],
-  'your-events': ['/your-events', '/your-events/waitlist', '/your-events/past'],
+  'your-events': ['/your-events', '/your-events/waitlist', '/your-events/past', '/your-events/cancelled'],
   'event': ['/event/e-0117', '/event/e-0121', '/event/e-0130'],
   'change': ['/change/new/g-block', '/change/edit/e-0130', '/change/cancel/e-0140'],
   'compose': ['/compose/g-block'],
