@@ -1,0 +1,3432 @@
+{
+  "schema": "fernshelf.coverage.v1",
+  "scope": "Environment dataset coverage of the delivered reference fixture (the package seed every run starts from), not a Task history selection.",
+  "dataset": {
+    "dataset_id": "fernshelf-reference",
+    "version": "1.0.0",
+    "seed_file": "fixtures/reference.json",
+    "clock": "2026-11-20T09:00:00-08:00"
+  },
+  "time_zone": "America/Los_Angeles",
+  "window": {
+    "start": "2025-01-01",
+    "end": "2026-12-31"
+  },
+  "method": "Each record family's authoritative date field is read from the seed file, normalised from its UTC offset to a calendar date in America/Los_Angeles with Intl.DateTimeFormat, and counted if it falls in the window. A date with several records or families counts once in the global count. Due times stored for the future (purge_at, expires_at) are reported separately and never counted as history.",
+  "files": {
+    "fixtures/reference.json": "sha256:4d6618a6fe138357686b293fd6fb5a9448824165fc3ca9b6b7efb7617a4c5de3",
+    "fixtures/clock.json": "sha256:6e64b34c16186925c710004053efc0893792d60ade9a2b13dd791b8b02d79e0b",
+    "contribution/dataset.json": "sha256:cbf60949316188c589a58bf615b81fb5e309d210d758e777c8892b94f35389e3",
+    "contribution/assets.catalog.json": "sha256:4c1145b4530d74a17b0007588df9971bb01693ff2c55a75180b41146cd8c2c2b",
+    "scripts/build-reference-fixture.cjs": "sha256:58770a2f8c5a9d11be00d8f09fdd9795c94996807f42eb98e7a4daa5a6c24493",
+    "scripts/reference-history.cjs": "sha256:abea0d6d888f7b72e52c72a2cfbca1ffadfacb2783f6b4920b2a4e56918a58ac",
+    "scripts/pattern-audit.cjs": "sha256:d40e5ac77752957640921125321a9182efd82d73b9419e82172e15c280b2e239",
+    "dev/places.cjs": "sha256:75230438e8fef163a0bc3d60be1b7aff95b9f66f06cf0dafecf2bd0f33634a65",
+    "dev/image-prompts.cjs": "sha256:bd1b4cf1c557946624d562b2fd7138439be1fa815695afaf653c9b8e19c41554"
+  },
+  "totals": {
+    "records": 2387,
+    "counted": 2387,
+    "global_distinct_dates": 225,
+    "earliest": "2025-01-04",
+    "latest": "2026-11-19",
+    "months_with_records": 23,
+    "months_without_records": [
+      "2026-12"
+    ]
+  },
+  "sources": [
+    {
+      "source": "items",
+      "date_field": "added_at",
+      "represents": "arrival in the library (backup by the phone, or a save from a shared album)",
+      "records": 428,
+      "counted": 428,
+      "records_after_clock": 0,
+      "distinct_dates": 100,
+      "earliest": "2025-01-04",
+      "latest": "2026-11-19",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "authored",
+          "procedural",
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 149,
+          "distinct_dates": 4
+        },
+        "2025-02": {
+          "records": 16,
+          "distinct_dates": 6
+        },
+        "2025-03": {
+          "records": 23,
+          "distinct_dates": 5
+        },
+        "2025-04": {
+          "records": 8,
+          "distinct_dates": 3
+        },
+        "2025-05": {
+          "records": 7,
+          "distinct_dates": 3
+        },
+        "2025-06": {
+          "records": 8,
+          "distinct_dates": 3
+        },
+        "2025-07": {
+          "records": 18,
+          "distinct_dates": 4
+        },
+        "2025-08": {
+          "records": 9,
+          "distinct_dates": 4
+        },
+        "2025-09": {
+          "records": 5,
+          "distinct_dates": 2
+        },
+        "2025-10": {
+          "records": 7,
+          "distinct_dates": 4
+        },
+        "2025-11": {
+          "records": 6,
+          "distinct_dates": 2
+        },
+        "2025-12": {
+          "records": 11,
+          "distinct_dates": 2
+        },
+        "2026-01": {
+          "records": 14,
+          "distinct_dates": 5
+        },
+        "2026-02": {
+          "records": 15,
+          "distinct_dates": 5
+        },
+        "2026-03": {
+          "records": 9,
+          "distinct_dates": 6
+        },
+        "2026-04": {
+          "records": 18,
+          "distinct_dates": 6
+        },
+        "2026-05": {
+          "records": 10,
+          "distinct_dates": 6
+        },
+        "2026-06": {
+          "records": 13,
+          "distinct_dates": 5
+        },
+        "2026-07": {
+          "records": 14,
+          "distinct_dates": 6
+        },
+        "2026-08": {
+          "records": 29,
+          "distinct_dates": 4
+        },
+        "2026-09": {
+          "records": 7,
+          "distinct_dates": 3
+        },
+        "2026-10": {
+          "records": 14,
+          "distinct_dates": 4
+        },
+        "2026-11": {
+          "records": 18,
+          "distinct_dates": 8
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "item_history",
+      "date_field": "at",
+      "represents": "one change to one item (added, edited, trashed, restored, purged, cover chosen)",
+      "records": 593,
+      "counted": 593,
+      "records_after_clock": 0,
+      "distinct_dates": 185,
+      "earliest": "2025-01-04",
+      "latest": "2026-11-19",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 210,
+          "distinct_dates": 22
+        },
+        "2025-02": {
+          "records": 26,
+          "distinct_dates": 12
+        },
+        "2025-03": {
+          "records": 32,
+          "distinct_dates": 11
+        },
+        "2025-04": {
+          "records": 8,
+          "distinct_dates": 3
+        },
+        "2025-05": {
+          "records": 9,
+          "distinct_dates": 5
+        },
+        "2025-06": {
+          "records": 10,
+          "distinct_dates": 5
+        },
+        "2025-07": {
+          "records": 22,
+          "distinct_dates": 6
+        },
+        "2025-08": {
+          "records": 13,
+          "distinct_dates": 7
+        },
+        "2025-09": {
+          "records": 7,
+          "distinct_dates": 4
+        },
+        "2025-10": {
+          "records": 8,
+          "distinct_dates": 5
+        },
+        "2025-11": {
+          "records": 8,
+          "distinct_dates": 2
+        },
+        "2025-12": {
+          "records": 11,
+          "distinct_dates": 2
+        },
+        "2026-01": {
+          "records": 23,
+          "distinct_dates": 13
+        },
+        "2026-02": {
+          "records": 20,
+          "distinct_dates": 10
+        },
+        "2026-03": {
+          "records": 10,
+          "distinct_dates": 7
+        },
+        "2026-04": {
+          "records": 20,
+          "distinct_dates": 8
+        },
+        "2026-05": {
+          "records": 12,
+          "distinct_dates": 8
+        },
+        "2026-06": {
+          "records": 17,
+          "distinct_dates": 9
+        },
+        "2026-07": {
+          "records": 19,
+          "distinct_dates": 10
+        },
+        "2026-08": {
+          "records": 35,
+          "distinct_dates": 7
+        },
+        "2026-09": {
+          "records": 11,
+          "distinct_dates": 4
+        },
+        "2026-10": {
+          "records": 24,
+          "distinct_dates": 10
+        },
+        "2026-11": {
+          "records": 38,
+          "distinct_dates": 15
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "stacks",
+      "date_field": "created_at",
+      "represents": "arrival of the first version of the shot",
+      "records": 26,
+      "counted": 26,
+      "records_after_clock": 0,
+      "distinct_dates": 12,
+      "earliest": "2025-01-04",
+      "latest": "2026-11-14",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "procedural",
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 14,
+          "distinct_dates": 1
+        },
+        "2025-02": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-03": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "2025-04": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-05": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-06": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-07": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-08": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-09": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-11": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-12": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-05": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-08": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-11": {
+          "records": 2,
+          "distinct_dates": 1
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "albums",
+      "date_field": "created_at",
+      "represents": "album created",
+      "records": 12,
+      "counted": 12,
+      "records_after_clock": 0,
+      "distinct_dates": 12,
+      "earliest": "2025-03-02",
+      "latest": "2026-11-14",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "authored",
+          "procedural",
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-03": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-05": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-08": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-11": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-12": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-01": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "2026-02": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "2026-03": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "2026-04": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-05": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-08": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-11": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "album_members",
+      "date_field": "invited_at",
+      "represents": "invitation sent (later joins, declines and departures are in the member's history and in activity)",
+      "records": 11,
+      "counted": 11,
+      "records_after_clock": 0,
+      "distinct_dates": 7,
+      "earliest": "2025-06-14",
+      "latest": "2026-11-14",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "authored",
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-05": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-06": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-07": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-08": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-11": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-12": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-02": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-05": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-08": {
+          "records": 2,
+          "distinct_dates": 1
+        },
+        "2026-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-10": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-11": {
+          "records": 4,
+          "distinct_dates": 1
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "contributions",
+      "date_field": "added_at",
+      "represents": "a member added an item to a shared album",
+      "records": 14,
+      "counted": 14,
+      "records_after_clock": 0,
+      "distinct_dates": 3,
+      "earliest": "2026-05-04",
+      "latest": "2026-11-15",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "authored"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-05": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-08": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-11": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-12": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-05": {
+          "records": 2,
+          "distinct_dates": 1
+        },
+        "2026-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-08": {
+          "records": 6,
+          "distinct_dates": 1
+        },
+        "2026-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-11": {
+          "records": 6,
+          "distinct_dates": 1
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "links",
+      "date_field": "created_at",
+      "represents": "share link created",
+      "records": 6,
+      "counted": 6,
+      "records_after_clock": 0,
+      "distinct_dates": 6,
+      "earliest": "2025-06-14",
+      "latest": "2026-11-15",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "authored",
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-05": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-06": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-07": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-08": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-11": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-12": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-02": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-04": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-05": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-08": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-11": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "views",
+      "date_field": "at",
+      "represents": "a view (with any saves) through a link or by a joined member",
+      "records": 16,
+      "counted": 16,
+      "records_after_clock": 0,
+      "distinct_dates": 14,
+      "earliest": "2025-06-15",
+      "latest": "2026-11-17",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "authored",
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-05": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-06": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "2025-07": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-08": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-09": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-11": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-12": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-02": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-03": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-05": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-08": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "2026-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-11": {
+          "records": 6,
+          "distinct_dates": 4
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "removals",
+      "date_field": "requested_at",
+      "represents": "a removal request arrived",
+      "records": 8,
+      "counted": 8,
+      "records_after_clock": 0,
+      "distinct_dates": 8,
+      "earliest": "2025-06-16",
+      "latest": "2026-11-19",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "authored",
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-05": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-06": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-08": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-11": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-12": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-04": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-05": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-08": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-09": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-10": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-11": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "notifications",
+      "date_field": "at",
+      "represents": "a notice written for what others or the device did",
+      "records": 27,
+      "counted": 27,
+      "records_after_clock": 0,
+      "distinct_dates": 20,
+      "earliest": "2025-06-16",
+      "latest": "2026-11-19",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-02": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-04": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-05": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-06": {
+          "records": 2,
+          "distinct_dates": 1
+        },
+        "2025-07": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-08": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2025-09": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-10": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-11": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2025-12": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-01": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-02": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-03": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-04": {
+          "records": 1,
+          "distinct_dates": 1
+        },
+        "2026-05": {
+          "records": 3,
+          "distinct_dates": 3
+        },
+        "2026-06": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-07": {
+          "records": 0,
+          "distinct_dates": 0
+        },
+        "2026-08": {
+          "records": 5,
+          "distinct_dates": 3
+        },
+        "2026-09": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "2026-10": {
+          "records": 2,
+          "distinct_dates": 2
+        },
+        "2026-11": {
+          "records": 8,
+          "distinct_dates": 4
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    },
+    {
+      "source": "activity",
+      "date_field": "at",
+      "represents": "one activity-log row (an event, an effect, or the account holder's write)",
+      "records": 1246,
+      "counted": 1246,
+      "records_after_clock": 0,
+      "distinct_dates": 225,
+      "earliest": "2025-01-04",
+      "latest": "2026-11-19",
+      "provenance": {
+        "kind": "synthetic",
+        "generated_by": [
+          "history"
+        ]
+      },
+      "months": {
+        "2025-01": {
+          "records": 399,
+          "distinct_dates": 22
+        },
+        "2025-02": {
+          "records": 44,
+          "distinct_dates": 12
+        },
+        "2025-03": {
+          "records": 61,
+          "distinct_dates": 12
+        },
+        "2025-04": {
+          "records": 18,
+          "distinct_dates": 3
+        },
+        "2025-05": {
+          "records": 20,
+          "distinct_dates": 6
+        },
+        "2025-06": {
+          "records": 30,
+          "distinct_dates": 8
+        },
+        "2025-07": {
+          "records": 51,
+          "distinct_dates": 8
+        },
+        "2025-08": {
+          "records": 27,
+          "distinct_dates": 9
+        },
+        "2025-09": {
+          "records": 15,
+          "distinct_dates": 5
+        },
+        "2025-10": {
+          "records": 16,
+          "distinct_dates": 5
+        },
+        "2025-11": {
+          "records": 16,
+          "distinct_dates": 2
+        },
+        "2025-12": {
+          "records": 25,
+          "distinct_dates": 3
+        },
+        "2026-01": {
+          "records": 41,
+          "distinct_dates": 15
+        },
+        "2026-02": {
+          "records": 46,
+          "distinct_dates": 15
+        },
+        "2026-03": {
+          "records": 29,
+          "distinct_dates": 10
+        },
+        "2026-04": {
+          "records": 50,
+          "distinct_dates": 12
+        },
+        "2026-05": {
+          "records": 34,
+          "distinct_dates": 11
+        },
+        "2026-06": {
+          "records": 32,
+          "distinct_dates": 10
+        },
+        "2026-07": {
+          "records": 35,
+          "distinct_dates": 11
+        },
+        "2026-08": {
+          "records": 86,
+          "distinct_dates": 10
+        },
+        "2026-09": {
+          "records": 26,
+          "distinct_dates": 8
+        },
+        "2026-10": {
+          "records": 43,
+          "distinct_dates": 13
+        },
+        "2026-11": {
+          "records": 102,
+          "distinct_dates": 15
+        },
+        "2026-12": {
+          "records": 0,
+          "distinct_dates": 0
+        }
+      }
+    }
+  ],
+  "monthly": {
+    "2025-01": {
+      "records": 772,
+      "distinct_dates": 22
+    },
+    "2025-02": {
+      "records": 87,
+      "distinct_dates": 12
+    },
+    "2025-03": {
+      "records": 119,
+      "distinct_dates": 12
+    },
+    "2025-04": {
+      "records": 35,
+      "distinct_dates": 3
+    },
+    "2025-05": {
+      "records": 38,
+      "distinct_dates": 6
+    },
+    "2025-06": {
+      "records": 56,
+      "distinct_dates": 8
+    },
+    "2025-07": {
+      "records": 96,
+      "distinct_dates": 8
+    },
+    "2025-08": {
+      "records": 53,
+      "distinct_dates": 9
+    },
+    "2025-09": {
+      "records": 29,
+      "distinct_dates": 5
+    },
+    "2025-10": {
+      "records": 31,
+      "distinct_dates": 5
+    },
+    "2025-11": {
+      "records": 31,
+      "distinct_dates": 2
+    },
+    "2025-12": {
+      "records": 48,
+      "distinct_dates": 3
+    },
+    "2026-01": {
+      "records": 80,
+      "distinct_dates": 15
+    },
+    "2026-02": {
+      "records": 87,
+      "distinct_dates": 15
+    },
+    "2026-03": {
+      "records": 51,
+      "distinct_dates": 10
+    },
+    "2026-04": {
+      "records": 92,
+      "distinct_dates": 12
+    },
+    "2026-05": {
+      "records": 64,
+      "distinct_dates": 11
+    },
+    "2026-06": {
+      "records": 62,
+      "distinct_dates": 10
+    },
+    "2026-07": {
+      "records": 68,
+      "distinct_dates": 11
+    },
+    "2026-08": {
+      "records": 168,
+      "distinct_dates": 10
+    },
+    "2026-09": {
+      "records": 47,
+      "distinct_dates": 8
+    },
+    "2026-10": {
+      "records": 85,
+      "distinct_dates": 13
+    },
+    "2026-11": {
+      "records": 188,
+      "distinct_dates": 15
+    },
+    "2026-12": {
+      "records": 0,
+      "distinct_dates": 0
+    }
+  },
+  "dates": {
+    "2025-01-04": {
+      "records": 618,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-01-05": {
+      "records": 53,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-06": {
+      "records": 9,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-07": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-08": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-09": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-11": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-12": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-13": {
+      "records": 6,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-14": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-15": {
+      "records": 8,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-16": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-17": {
+      "records": 8,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-18": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-19": {
+      "records": 8,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-20": {
+      "records": 16,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-21": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-22": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-23": {
+      "records": 8,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-25": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-28": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-01-31": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-02": {
+      "records": 20,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-04": {
+      "records": 6,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-05": {
+      "records": 22,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-02-06": {
+      "records": 9,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-11": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-12": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-14": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-15": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-16": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-19": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-25": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-02-28": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-03-02": {
+      "records": 3,
+      "sources": [
+        "albums",
+        "activity"
+      ]
+    },
+    "2025-03-17": {
+      "records": 20,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-03-18": {
+      "records": 9,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-03-19": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-03-21": {
+      "records": 20,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-03-22": {
+      "records": 15,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-03-24": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-03-25": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-03-28": {
+      "records": 36,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-03-29": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-03-30": {
+      "records": 6,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-03-31": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-04-14": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-04-15": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-04-27": {
+      "records": 27,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-05-03": {
+      "records": 3,
+      "sources": [
+        "albums",
+        "activity"
+      ]
+    },
+    "2025-05-06": {
+      "records": 12,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-05-07": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-05-16": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-05-17": {
+      "records": 15,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-05-23": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-06-04": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-06-07": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-06-14": {
+      "records": 6,
+      "sources": [
+        "item_history",
+        "album_members",
+        "links",
+        "activity"
+      ]
+    },
+    "2025-06-15": {
+      "records": 2,
+      "sources": [
+        "views",
+        "activity"
+      ]
+    },
+    "2025-06-16": {
+      "records": 16,
+      "sources": [
+        "items",
+        "item_history",
+        "removals",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2025-06-17": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2025-06-21": {
+      "records": 2,
+      "sources": [
+        "views",
+        "activity"
+      ]
+    },
+    "2025-06-22": {
+      "records": 23,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-07-01": {
+      "records": 24,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-07-05": {
+      "records": 35,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-07-06": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-07-08": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2025-07-18": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-07-19": {
+      "records": 16,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-07-20": {
+      "records": 4,
+      "sources": [
+        "album_members",
+        "links",
+        "activity"
+      ]
+    },
+    "2025-07-21": {
+      "records": 8,
+      "sources": [
+        "item_history",
+        "views",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2025-08-02": {
+      "records": 2,
+      "sources": [
+        "views",
+        "activity"
+      ]
+    },
+    "2025-08-04": {
+      "records": 23,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-08-16": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-08-18": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-08-20": {
+      "records": 4,
+      "sources": [
+        "removals",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2025-08-21": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-08-22": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-08-25": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-08-27": {
+      "records": 10,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-09-04": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-09-10": {
+      "records": 2,
+      "sources": [
+        "views",
+        "activity"
+      ]
+    },
+    "2025-09-16": {
+      "records": 19,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-09-22": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-09-25": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-10-02": {
+      "records": 16,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-10-05": {
+      "records": 5,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-10-18": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-10-27": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-10-30": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-11-18": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-11-24": {
+      "records": 23,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "activity"
+      ]
+    },
+    "2025-12-01": {
+      "records": 4,
+      "sources": [
+        "notifications",
+        "activity"
+      ]
+    },
+    "2025-12-05": {
+      "records": 12,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2025-12-27": {
+      "records": 32,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-01": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-02": {
+      "records": 24,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-04": {
+      "records": 3,
+      "sources": [
+        "albums",
+        "activity"
+      ]
+    },
+    "2026-01-06": {
+      "records": 3,
+      "sources": [
+        "albums",
+        "activity"
+      ]
+    },
+    "2026-01-08": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-09": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-14": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-17": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-19": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-20": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-22": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-23": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-27": {
+      "records": 12,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-28": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-01-31": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-02-01": {
+      "records": 3,
+      "sources": [
+        "albums",
+        "activity"
+      ]
+    },
+    "2026-02-03": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-02-05": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-02-07": {
+      "records": 16,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-02-09": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-02-10": {
+      "records": 2,
+      "sources": [
+        "links",
+        "activity"
+      ]
+    },
+    "2026-02-11": {
+      "records": 2,
+      "sources": [
+        "views",
+        "activity"
+      ]
+    },
+    "2026-02-12": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-02-14": {
+      "records": 29,
+      "sources": [
+        "items",
+        "item_history",
+        "albums",
+        "album_members",
+        "activity"
+      ]
+    },
+    "2026-02-15": {
+      "records": 4,
+      "sources": [
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-02-16": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-02-17": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-02-18": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2026-02-22": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-02-24": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-03-01": {
+      "records": 3,
+      "sources": [
+        "albums",
+        "activity"
+      ]
+    },
+    "2026-03-02": {
+      "records": 18,
+      "sources": [
+        "items",
+        "item_history",
+        "views",
+        "activity"
+      ]
+    },
+    "2026-03-03": {
+      "records": 6,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-03-04": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-03-05": {
+      "records": 2,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2026-03-12": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-03-13": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-03-14": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2026-03-15": {
+      "records": 7,
+      "sources": [
+        "items",
+        "item_history",
+        "albums",
+        "activity"
+      ]
+    },
+    "2026-03-27": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-04-03": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-04-09": {
+      "records": 4,
+      "sources": [
+        "removals",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-04-10": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-04-11": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-04-15": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-04-18": {
+      "records": 25,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-04-19": {
+      "records": 5,
+      "sources": [
+        "albums",
+        "links",
+        "activity"
+      ]
+    },
+    "2026-04-21": {
+      "records": 13,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-04-22": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-04-23": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2026-04-26": {
+      "records": 21,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-04-27": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2026-05-02": {
+      "records": 5,
+      "sources": [
+        "albums",
+        "album_members",
+        "activity"
+      ]
+    },
+    "2026-05-03": {
+      "records": 4,
+      "sources": [
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-05-04": {
+      "records": 10,
+      "sources": [
+        "items",
+        "item_history",
+        "contributions",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-05-05": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-05-08": {
+      "records": 3,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-05-10": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-05-12": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-05-14": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-05-15": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-05-20": {
+      "records": 2,
+      "sources": [
+        "views",
+        "activity"
+      ]
+    },
+    "2026-05-21": {
+      "records": 18,
+      "sources": [
+        "items",
+        "item_history",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-06-05": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-06-07": {
+      "records": 20,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-06-08": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2026-06-09": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-06-10": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-06-12": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-06-13": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-06-20": {
+      "records": 5,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-06-22": {
+      "records": 20,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-06-27": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-01": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-04": {
+      "records": 16,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-05": {
+      "records": 9,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-06": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-07": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2026-07-09": {
+      "records": 10,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-12": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-14": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-15": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-16": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-07-28": {
+      "records": 16,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-08-04": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-08-15": {
+      "records": 42,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-08-16": {
+      "records": 70,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-08-18": {
+      "records": 11,
+      "sources": [
+        "albums",
+        "album_members",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-08-19": {
+      "records": 18,
+      "sources": [
+        "contributions",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-08-20": {
+      "records": 2,
+      "sources": [
+        "links",
+        "activity"
+      ]
+    },
+    "2026-08-21": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "views",
+        "activity"
+      ]
+    },
+    "2026-08-22": {
+      "records": 6,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-08-24": {
+      "records": 9,
+      "sources": [
+        "item_history",
+        "views",
+        "removals",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-08-28": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-09-01": {
+      "records": 5,
+      "sources": [
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-09-02": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2026-09-04": {
+      "records": 4,
+      "sources": [
+        "removals",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-09-05": {
+      "records": 1,
+      "sources": [
+        "activity"
+      ]
+    },
+    "2026-09-07": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-09-09": {
+      "records": 16,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-09-13": {
+      "records": 6,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-09-27": {
+      "records": 10,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-03": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-05": {
+      "records": 20,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-06": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-08": {
+      "records": 16,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-14": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-20": {
+      "records": 2,
+      "sources": [
+        "album_members",
+        "activity"
+      ]
+    },
+    "2026-10-21": {
+      "records": 4,
+      "sources": [
+        "removals",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-10-22": {
+      "records": 3,
+      "sources": [
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-10-23": {
+      "records": 18,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-24": {
+      "records": 6,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-25": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-28": {
+      "records": 6,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-10-29": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-11-01": {
+      "records": 8,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-11-02": {
+      "records": 11,
+      "sources": [
+        "item_history",
+        "views",
+        "activity"
+      ]
+    },
+    "2026-11-03": {
+      "records": 4,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-11-04": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-11-07": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-11-08": {
+      "records": 6,
+      "sources": [
+        "items",
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-11-09": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-11-10": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-11-12": {
+      "records": 2,
+      "sources": [
+        "item_history",
+        "activity"
+      ]
+    },
+    "2026-11-14": {
+      "records": 61,
+      "sources": [
+        "items",
+        "item_history",
+        "stacks",
+        "albums",
+        "album_members",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-11-15": {
+      "records": 36,
+      "sources": [
+        "items",
+        "item_history",
+        "contributions",
+        "links",
+        "views",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-11-16": {
+      "records": 22,
+      "sources": [
+        "items",
+        "item_history",
+        "views",
+        "activity"
+      ]
+    },
+    "2026-11-17": {
+      "records": 4,
+      "sources": [
+        "item_history",
+        "views",
+        "activity"
+      ]
+    },
+    "2026-11-18": {
+      "records": 10,
+      "sources": [
+        "items",
+        "item_history",
+        "removals",
+        "notifications",
+        "activity"
+      ]
+    },
+    "2026-11-19": {
+      "records": 14,
+      "sources": [
+        "items",
+        "item_history",
+        "removals",
+        "notifications",
+        "activity"
+      ]
+    }
+  },
+  "after_clock": {
+    "clock": "2026-11-20T09:00:00-08:00",
+    "clock_local": "2026-11-20 09:00 America/Los_Angeles",
+    "clock_month": "2026-11",
+    "last_history_date": "2026-11-19",
+    "history_records_after_clock": 0,
+    "gap": "The fixture clock is 2026-11-20 09:00 (America/Los_Angeles; `2026-11-20T09:00:00-08:00`). The part of the window after the clock, the rest of 2026-11 and all of 2026-12 (to 2026-12-31), holds no history record: no record of what happened is dated after the clock, and history dates end on 2026-11-19. That part of the window is covered only by scheduled due times stored in the fixture: 16 purge dates (`purge_at`, when a trashed item is deleted for good: 4 in the rest of 2026-11, 12 in 2026-12) and 1 link expiry (`expires_at`, when a share link stops working: 0 in the rest of 2026-11, 1 in 2026-12). These are counted from the fixture below and are not history.",
+    "before_opening": "The window starts on 2025-01-01, but the account opens on 2025-01-04, so 2025-01-01 to 2025-01-03 hold no record.",
+    "due_after_clock": [
+      {
+        "field": "purge_at",
+        "label": [
+          "purge date",
+          "purge dates"
+        ],
+        "meaning": "a trashed item is deleted for good",
+        "records": 16,
+        "rest_of_clock_month": 4,
+        "later_months": 12
+      },
+      {
+        "field": "expires_at",
+        "label": [
+          "link expiry",
+          "link expiries"
+        ],
+        "meaning": "a share link stops working",
+        "records": 1,
+        "rest_of_clock_month": 0,
+        "later_months": 1
+      }
+    ],
+    "scheduled": [
+      {
+        "field": "purge_at",
+        "label": [
+          "purge date",
+          "purge dates"
+        ],
+        "meaning": "a trashed item is deleted for good",
+        "records": 16,
+        "by_month": {
+          "2026-11": 4,
+          "2026-12": 12
+        },
+        "dates": [
+          "2026-11-23",
+          "2026-11-23",
+          "2026-11-23",
+          "2026-11-28",
+          "2026-12-02",
+          "2026-12-02",
+          "2026-12-02",
+          "2026-12-02",
+          "2026-12-07",
+          "2026-12-07",
+          "2026-12-10",
+          "2026-12-12",
+          "2026-12-16",
+          "2026-12-16",
+          "2026-12-16",
+          "2026-12-19"
+        ]
+      },
+      {
+        "field": "expires_at",
+        "label": [
+          "link expiry",
+          "link expiries"
+        ],
+        "meaning": "a share link stops working",
+        "records": 1,
+        "by_month": {
+          "2026-12": 1
+        },
+        "dates": [
+          "2026-12-31"
+        ]
+      }
+    ]
+  },
+  "exclusions": [],
+  "not_counted": [
+    {
+      "field": "items[].taken_at",
+      "reason": "capture time of the photo, not when the account received it; 141 items were captured before 2025-01-01 and arrived in the phone's first sync on 2025-01-04"
+    },
+    {
+      "field": "items[].trashed_at, purged_at; members[].joined_at, ended_at; removals[].answers[].at; links[].revoked_at",
+      "reason": "state changes; each also has its own item_history or activity row, which is counted"
+    },
+    {
+      "field": "items[].purge_at, links[].expires_at",
+      "reason": "stored due times; past ones are counted through the purge or expiry rows, future ones are listed under after_clock.scheduled"
+    }
+  ],
+  "provenance": {
+    "real_records": 0,
+    "statement": "Every record is synthetic. Fernshelf is one fictional person's private photo library; no real account, website or photo was collected. The records were written by hand or generated from fixed seeds by the scripts named below. The image files are synthetic pictures made with an image-generation model from prompts built out of each item's own fields (dev/image-prompts.cjs); no real photograph and no real person is depicted.",
+    "real_anchor": "none",
+    "split": "Not computed per record: the fixture stores no source tag, and many records combine hand-written content with generated dates and history (for example a hand-written item whose arrival time and edits come from scripts/reference-history.cjs). The \"Generated by\" column of the Sources table lists the sources that wrote records of each family.",
+    "sources": [
+      {
+        "source_id": "authored",
+        "kind": "synthetic",
+        "method": "manual",
+        "tool": "scripts/build-reference-fixture.cjs",
+        "seed": null,
+        "seed_note": "written by hand",
+        "description": "Story records written out by hand in scripts/build-reference-fixture.cjs. Items: the November 2026 reunion and the other dated photos. Albums: the four albums shared now, with their members and contributions. Links and views: the four links of 2026 (ln-0003, ln-0007, ln-0010, ln-0012) and the 11 views of 2026 (through a link or by a member), with their 5 saves. Removal requests: the six of 2026, with their messages. People, places and captions are fictional; no external collection."
+      },
+      {
+        "source_id": "procedural",
+        "kind": "synthetic",
+        "method": "procedural",
+        "tool": "scripts/build-reference-fixture.cjs",
+        "seed": 20261122,
+        "seed_note": null,
+        "description": "The rest of the library generated by scripts/build-reference-fixture.cjs from a fixed seed. Items: outings with capture times from January 2024 to October 2026, screenshots and downloads, sizes and captions. Stacks and exact duplicates. Albums: the private albums and which items each holds. The 2026 trash."
+      },
+      {
+        "source_id": "history",
+        "kind": "synthetic",
+        "method": "procedural",
+        "tool": "scripts/reference-history.cjs",
+        "seed": 20250104,
+        "seed_note": null,
+        "description": "The account history from its opening on 2025-01-04 to the fixture clock, generated by scripts/reference-history.cjs from its own fixed seed. Items: arrival times, edits, the cover chosen in each stack, the items trashed and restored in 2025 and the 8 purged records. Albums: creation times of Trail days and Pip and the time each item entered each album. Members: Theo (declined, Trail days) and Ruth (joined and left, Pip). Links and views: the two links of 2025 (ln-0001, ln-0002) and the 5 views of 2025 (through a link or by a member), with their 2 saves. Removal requests: the two of 2025 (rr-0010 honoured, rr-0011 declined). Every notification and the whole activity log."
+      },
+      {
+        "source_id": "generated",
+        "kind": "synthetic",
+        "method": "generative_model",
+        "tool": "image generation model; prompts from dev/image-prompts.cjs",
+        "seed": null,
+        "seed_note": "deterministic; no random seed",
+        "description": "Synthetic JPEG images (64 files, 923050 bytes) produced with an image-generation model from prompts built by dev/image-prompts.cjs out of each item's own fields (place, caption, month, time of day, labelled people, orientation; template in that file). No real photograph and no real person is depicted; the people are invented. Versions of one stack share one generated picture, reframed, recoloured or re-encoded. Images were checked by eye for text, watermarks, logos and a match with their record, scaled to a long edge of 360 pixels and stored under the phone file name. Only these 64 of the 428 item records carry a file: the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle."
+      },
+      {
+        "source_id": "previews",
+        "kind": "synthetic",
+        "method": "generative_model",
+        "tool": "image generation models; prompts from dev/preview-scenes.cjs",
+        "seed": null,
+        "seed_note": "deterministic; no random seed",
+        "description": "Preview pictures of the web page (434 JPEG files, 11905495 bytes, in gui/public/previews/): one per item that is not deleted for good and one per member contribution, served by the Web Host as page assets and never returned over MCP; they are not records and not in the asset catalogue. The 64 previews of items with an image file are those files. The others are synthetic images produced with image-generation models (two models; the scenes were split between them), one per distinct scene of the library (dev/preview-scenes.cjs: the versions of a stack, exact copies and bursts share one scene), from prompts derived from each record's fields (place, people by appearance, caption, month and time of day, orientation and aspect ratio, kind); the other members of a scene are derived from its picture by a crop, a tone change or black and white. No real photograph and no real person is depicted. Every picture was checked by eye for text, watermarks, logos, malformed subjects and a match with its record. Built by scripts/build-previews.cjs."
+      }
+    ]
+  },
+  "images": {
+    "files": 64,
+    "bytes": 923050,
+    "items": 428,
+    "items_with_file": 64,
+    "cap": {
+      "max_assets": 64,
+      "max_bundle_bytes": 1048576,
+      "defined_in": "runtime/profiles/local-reference.json",
+      "enforced_by": "runtime/core/assets.cjs"
+    },
+    "note": "The runtime reference profile accepts at most 64 assets and 1,048,576 bytes per bundle, so 64 of the 428 item records carry a file: the photos a person sees first (the newest months of the Photos grid, every album cover, the photos the workflows open, and every version of their stacks). Older items, videos, screenshots and downloads have none."
+  },
+  "pattern_audit": {
+    "script": "scripts/pattern-audit.cjs",
+    "values": {
+      "top3_gap_share": 0.038,
+      "burst_share": 0.235,
+      "trash_arithmetic_run": 0,
+      "identical_second_pairs": 0,
+      "captions_at_several_places": 0,
+      "round_size_share": 0,
+      "portrait_share": 0.348,
+      "resolutions": 11,
+      "top_resolution_share": 0.181,
+      "top_edit_hour_share": 0.101,
+      "edits_outside_waking_hours": 0,
+      "whole_minute_share": 0,
+      "places_with_coordinates": 0.9
+    },
+    "limits": {
+      "top3_gap_share": {
+        "min": null,
+        "max": 0.12,
+        "what": "share of the three most common same-day gaps (10 s and longer)"
+      },
+      "burst_share": {
+        "min": null,
+        "max": 0.3,
+        "what": "share of same-day gaps under 10 s (bursts)"
+      },
+      "trash_arithmetic_run": {
+        "min": null,
+        "max": 2,
+        "what": "longest run of equal steps between trash times"
+      },
+      "identical_second_pairs": {
+        "min": null,
+        "max": 1,
+        "what": "trash/restore or trash/purge pairs a whole number of minutes apart"
+      },
+      "captions_at_several_places": {
+        "min": null,
+        "max": 0,
+        "what": "captions of camera items used at more than one place"
+      },
+      "round_size_share": {
+        "min": null,
+        "max": 0.02,
+        "what": "share of sizes that are a multiple of 10,000 bytes"
+      },
+      "portrait_share": {
+        "min": 0.2,
+        "max": 0.6,
+        "what": "share of camera photos in portrait orientation"
+      },
+      "resolutions": {
+        "min": 4,
+        "max": null,
+        "what": "distinct pixel sizes of camera photos"
+      },
+      "top_resolution_share": {
+        "min": null,
+        "max": 0.6,
+        "what": "share of the most common pixel size of camera photos"
+      },
+      "top_edit_hour_share": {
+        "min": null,
+        "max": 0.18,
+        "what": "share of edits in their most common local hour"
+      },
+      "edits_outside_waking_hours": {
+        "min": null,
+        "max": 0,
+        "what": "edits outside 07:00-23:00 local time"
+      },
+      "whole_minute_share": {
+        "min": null,
+        "max": 0.1,
+        "what": "share of hand-written times with zero seconds"
+      },
+      "places_with_coordinates": {
+        "min": 0.6,
+        "max": null,
+        "what": "share of places that carry coordinates"
+      }
+    },
+    "failures": [],
+    "most_common_gaps": [
+      {
+        "seconds": 16,
+        "count": 3
+      },
+      {
+        "seconds": 319,
+        "count": 3
+      },
+      {
+        "seconds": 18,
+        "count": 2
+      }
+    ],
+    "edit_hours": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7,
+      7,
+      4,
+      5,
+      8,
+      12,
+      6,
+      6,
+      5,
+      4,
+      6,
+      5,
+      11,
+      11,
+      12,
+      10,
+      0
+    ],
+    "resolution_counts": {
+      "4032x3024": 63,
+      "3264x2448": 58,
+      "4080x3060": 50,
+      "3024x4032": 37,
+      "3088x2316": 35,
+      "3060x4080": 33,
+      "2448x3264": 24,
+      "4000x3000": 20,
+      "2316x3088": 16,
+      "3000x4000": 11,
+      "3400x2550": 1
+    }
+  }
+}
