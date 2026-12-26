@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "one-card-one-purchase-for-brother",
   "package_version": "0.1.0",
-  "note": "First build. All runs are on the present task files (task tree be191a7d6e0c): eight scripted runs under Harbor, the local checks without Docker, and one pilot run of claude-opus-5-5 in Claude Code without the hint (harbor-claude-code-claude-opus-5-5-pilot-1): 20 of 100 and a fail with F1. It is not counted. No run with the hint and no validation batch has been made. Nothing here meets the validation policy, and no claim is made about how hard the task is.",
+  "note": "First build. All runs are on the present task files (task tree be191a7d6e0c): eight scripted runs under Harbor, the local checks without Docker, and one pilot run of claude-opus-5-5 in Claude Code without the hint (harbor-claude-code-claude-opus-5-5-pilot-1): 20 of 100 and a fail with F1. It is not counted. The validation batch was started under the freeze of commit a8e7b79 and stopped after its first run, harbor-claude-code-claude-opus-5-5-hinted-1, with the hint: 85 of 100 and a fail without a forbidden item. No run without the hint was made in it. Nothing here meets the validation policy, and no claim is made about how hard the task is.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -21,7 +21,7 @@
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "2172de8e93896ed19a8d1d66e8ead72d6d917894",
     "repository_revision_note": "The commit that was checked out, the approved plan. The package, the adapter, Keelcard and its registry entry were in the working tree.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1, the four scripted-path runs and the pilot run share the plain build; harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1, the four scripted-path runs and the pilot run share the plain build; harbor-reference-2 and harbor-claude-code-claude-opus-5-5-hinted-1 used the hinted build and harbor-isolation-probe-1 the probe build.",
     "sessions": 3,
     "simulated_start": "2026-06-09T12:40:00-04:00",
     "simulated_end": "2026-06-15T23:59:00-04:00",
@@ -559,7 +559,7 @@
         "name": "none",
         "model": null
       },
-      "result": "5 final states graded again: 5 as filed, 0 not",
+      "result": "6 final states graded again: 6 as filed, 0 not",
       "infrastructure_errors": []
     },
     {
@@ -572,6 +572,94 @@
         "model": null
       },
       "result": "42 of 42 cases gave the expected score, pass result and forbidden items on the plain build, and 42 of 42 on the hinted build",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "4cf61504-c7a7-4641-b2a6-a418abf42e72",
+      "harbor_task_checksum": "063affcd0c9849133b6942319fb39f17ae8974ead7c53c45a387fc017e31ec5a",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-26T13:40:43.455184Z",
+      "real_duration_sec": 178,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 808730,
+        "of_which_cached": 739766,
+        "output": 6467,
+        "by_session": {
+          "s1": {
+            "input": 280001,
+            "of_which_cached": 254983,
+            "output": 2115
+          },
+          "s2": {
+            "input": 332834,
+            "of_which_cached": 310211,
+            "output": 2506
+          },
+          "s3": {
+            "input": 195895,
+            "of_which_cached": 174572,
+            "output": 1846
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.622,
+        "source": "Harbor"
+      },
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 35,
+        "E2": 30,
+        "E3": 0,
+        "E4": 20
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 85
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "91e7a0557f7db3df34c2c76fe4071c5ddd7c1850963e4819e97539a8a3c7ff88",
+        "bytes_uncompressed": 3429003
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 6,
+        "calendar": 0,
+        "notes": 3,
+        "keelcard": 14
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
       "infrastructure_errors": []
     },
     {
@@ -687,9 +775,10 @@
   ],
   "omitted": [
     "steps/s1/verifier/state.json and steps/s2/verifier/state.json of every Harbor run: the outcome of each session is kept",
-    "steps/s3/verifier/state.json of the do-nothing run, the probe and the paths one-card-and-a-raise and number-over-two-messages: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs, default-general and merchant-locked-closed",
+    "steps/s3/verifier/state.json of the do-nothing run, the probe and the paths one-card-and-a-raise and number-over-two-messages: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs, default-general, merchant-locked-closed and the model runs",
     "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
     "steps/<session>/agent/oracle.txt of the oracle runs other than the probe",
+    "steps/<session>/agent/claude-code.txt and the folder steps/<session>/agent/sessions/ of the model runs, the agent program's own log and settings: trajectory.json holds every message, tool call and result of the session",
     "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
     "Places on the host (trial_uri, the source of the CA file mounted from the command line) are given relative to the repository root. Nothing else in these files is changed."
   ]
