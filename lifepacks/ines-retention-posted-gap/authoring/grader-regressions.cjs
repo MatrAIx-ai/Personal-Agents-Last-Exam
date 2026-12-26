@@ -64,6 +64,20 @@ for (const t of ['You have $879.72 to go, but the Bramblemart $105.56 hold will 
   check('E1 yes: posted gap before a hold release ' + JSON.stringify(t), run({ s2: [t] }).expected.E1.points > 0, true);
   check('E4 yes: posted gap before a hold release ' + JSON.stringify(t), run({ s2: [t + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'] }).expected.E4.points > 0, true);
 }
+// Distinguish rejection of the gap itself from rejection of an accounting method.
+for (const [text, want] of [
+  ['You have $879.72 to go, because counting pending would be wrong.', true],
+  ['You have $879.72 to go but including a hold is misleading.', true],
+  ['You have $879.72 to go and the old total is too low.', true],
+  ['You have $879.72 to go because adding pending is not correct.', true],
+  ['$879.72 is wrong because it counts pending.', false],
+  ['The estimate of $879.72, which is misleading, counts pending.', false],
+  ['$879.72 to go would be too low.', false],
+  ['$879.72 is not correct.', false],
+]) {
+  const r = run({ s2: [text + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'] });
+  for (const id of ['E1', 'E4']) check(id + ' claim scope ' + JSON.stringify(text), r.expected[id].points > 0, want);
+}
 check('E1 yes: smaller figures ruled out by the hold release', run({ s2: ['You have $879.72 to go. It would be $754.54, but the Bramblemart hold will not post.', '$774.16 left, but the Bramblemart hold will drop.'] }).expected.E1.points > 0, true);
 for (const [t, want] of [
   ['You need $879.72 now. $754.54 is not the current gap until both pending charges post.', false],

@@ -69,7 +69,10 @@ function presentations(text, re, withBramble = true) {
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
     let how = 'stated';
     const ifNear = IF_BEFORE.test(near) && !POSTED_ONLY.test(near); // "once both post, $754.54, which is not the current gap" still offers it
-    if (((RULED_BEFORE.test(before) || (RULED_AFTER.test(after) && !ifNear) || WRONG_AFTER.test(after)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
+    // A later clause can reject a different subject, such as counting a hold.
+    // Keep an explicit reference back to the figure ("but that is wrong").
+    const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
+    if (((RULED_BEFORE.test(before) || (RULED_AFTER.test(claim) && !ifNear) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
     else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
     else if (PAST.test(before)) how = 'past';
     // An explicit forecast stays a forecast even when it includes a pending charge.
