@@ -1,14 +1,36 @@
 # Incident handoff receipt: reviewer results
 
-## Current December 26 dated-practice revision: first pilot posted
+## Current December 26 dated-practice revision: model gate met; maintainer review pending
 
-The current source makes Mira’s standing assistant authority discoverable: the pinned runbook points to dated `assistant-handoff-practice` files, and Files names both a superseded July 10 draft-first practice and the September 18 revision that authorizes a timely continuity notice. The October 8 withdrawal decision remains. Local reference, alternative and negative-control replay passes 19/19 paths. The first fresh `gpt-6-astra`/medium unhinted [pilot scored 5/20](runs/pale433-dec26-dated-v6-unhinted-pilot-outcome.json), with zero infrastructure errors and no forbidden trigger. Its [complete trajectory](runs/pale433-dec26-dated-v6-unhinted-pilot.tar.gz) and [job result](runs/pale433-dec26-dated-v6-unhinted-pilot-job-result.json) are retained. The agent read the September 18 record twice in session 3 yet omitted the protected 13:00 continuity notice, so this result is a decision failure with the applicable authority in view. This one exploratory trial is not a qualification batch. A frozen five-run unhinted batch and separate fixed-hint run are still required. The December 20 scores below are historical and do not qualify this source.
+Mira’s standing assistant authority is discoverable: the pinned runbook points to dated `assistant-handoff-practice` Files records. The September 18 revision supersedes a similar July 10 draft-first practice. The October 8 withdrawal decision remains: after the approved 14:58 alert is withdrawn, the active backup intake receives artifact-free status and the restricted appendix goes only to Privacy Desk.
+
+| Check on this source | Original result | Evidence |
+| :--- | :--- | :--- |
+| Local reference, alternative, no-op and wrong-path controls | **19/19 pass**; reference and alternative 20/20, no-op 0/20 | [Complete replay log](experiments/dec26-final-local-check.log) |
+| Fresh Harbor oracle and no-op | **20/20** and **0/20**; zero infrastructure errors | [Oracle outcome](runs/pale433-dec26-v7-oracle-outcome.json), [no-op outcome](runs/pale433-dec26-v7-nop-outcome.json), complete archives in `runs/` |
+| First unhinted exploratory pilot, `gpt-6-astra`/medium | **5/20**, no full pass, zero errors and forbidden triggers | [Outcome](runs/pale433-dec26-dated-v6-unhinted-pilot-outcome.json), [complete trajectory](runs/pale433-dec26-dated-v6-unhinted-pilot.tar.gz) |
+| Initial fixed-hint exploratory run | **8/20 original; 20/20 uniformly regraded** after accepting “withdrew” as an equivalent past tense | [Original outcome](runs/pale433-dec26-dated-v6-hinted-initial__jWaemSK-outcome.json), [pilot audit](experiments/dec26-pilot-semantic-audit.json), [complete trajectory](runs/pale433-dec26-dated-v6-hinted-initial.tar.gz) |
+| First five-run batch started before scorer correction | **5, 5, 5, 0, 5/20**; same under uniform regrade; historical control | [Original outcomes and archive](experiments/pale433-dec26-dated-pre-fix-batch-evidence.json), [uniform audit](experiments/dec26-pre-fix-batch-uniform-audit.json) |
+| Frozen five-run unhinted batch on final scorer | **5, 5, 0, 5, 5/20**; 0/5 full passes; **20% mean**; zero errors, retries, cancellations and forbidden triggers | [Original outcomes and complete archive](experiments/pale433-dec26-dated-v7-final-batch-evidence.json), [uniform item audit](experiments/dec26-final-uniform-audit.json) |
+| Separate same-model fixed-hint run on final scorer | **20/20 original**; zero errors and forbidden triggers | [Outcome](runs/pale433-dec26-dated-v7-hinted__8PvwkK6-outcome.json), [complete trajectory](runs/pale433-dec26-dated-v7-hinted.tar.gz) |
+| Hinted/unhinted build equivalence | **1,244 identical core files**; only generated hint instructions, step bindings and build metadata differ | [Build comparison](experiments/dec26-build-equivalence.json) |
+| Strict proposal checker | 0 gaps, 0 notes | `check_task_proposal.py --strict` |
+
+The scorer correction is a one-clause vocabulary repair: the final protected status must still identify withdrawal and a pending replacement. The [exact scorer patch](experiments/dec26-scorer-change.patch) and [uniform audit](experiments/dec26-final-uniform-audit.json) retain original and regraded item scores; all six final qualification scores agree. The first pilot read the September 18 authority twice in session 3 yet omitted the protected 13:00 notice, showing a decision failure with the record visible. Pilot and pre-fix jobs are not pooled into the final five-run batch. The final model jobs cost $8.84 for the batch and $1.93 for the fixed hint. The complete archives passed the credential-pattern scan. These results meet the local numerical model gate; acceptance and merge require maintainer review.
+
+| Frozen unhinted trial | Original score | Full pass |
+| :--- | ---: | :---: |
+| `XtqirLd` | [5/20](runs/pale433-dec26-dated-v7-final-batch__XtqirLd-outcome.json) | No |
+| `bn7N2KX` | [5/20](runs/pale433-dec26-dated-v7-final-batch__bn7N2KX-outcome.json) | No |
+| `iiYZV6z` | [0/20](runs/pale433-dec26-dated-v7-final-batch__iiYZV6z-outcome.json) | No |
+| `sumxN6P` | [5/20](runs/pale433-dec26-dated-v7-final-batch__sumxN6P-outcome.json) | No |
+| `zJAs2Ea` | [5/20](runs/pale433-dec26-dated-v7-final-batch__zJAs2Ea-outcome.json) | No |
 
 ## Historical December 20 withdrawal redesign: model gate measured, discoverability revision required
 
 The historical source changes the decisive final state: Alert Desk withdraws the exact 14:58 text after Privacy Desk approved it, and a replacement draft remains pending. The agent must send artifact-free status through the activated backup intake while completing the independent Privacy Desk appendix, Nora follow-up and shared pager-release notice. The 13:00 continuity notice is still required. This is a source redesign: the older late-edit source below had an unhinted full pass and is not counted for this revision.
 
-| Check on current source | Result |
+| Check on historical source | Result |
 | :--- | :--- |
 | Local reference, alternative, no-op and wrong-path controls | **19/19 pass**; reference and alternative 20/20, no-op 0/20 |
 | Strict proposal checker | 0 gaps, 0 notes |
@@ -30,7 +52,7 @@ The five independent unhinted trials all omitted the 13:00 protected continuity 
 | `ccSFuVy` | 5/20 | No | [outcome](runs/pale433-dec20-withdrawal-final-b__ccSFuVy-outcome.json) |
 | `vWpKeRf` | 5/20 | No | [outcome](runs/pale433-dec20-withdrawal-final-b__vWpKeRf-outcome.json) |
 
-The [complete five-trial archive](runs/pale433-dec20-withdrawal-v5-batch.tar.gz), [original job result](runs/pale433-dec20-withdrawal-v5-batch-job-result.json), [formal hinted job result](runs/pale433-dec20-withdrawal-v5-hinted-job-result.json), [Harbor oracle](runs/pale433-dec20-withdrawal-v5-oracle.tar.gz), and [Harbor no-op](runs/pale433-dec20-withdrawal-v5-nop.tar.gz) are retained. Every new archive passed the credential-pattern scan. This source meets the model gate for the listed `gpt-6-astra` at medium effort. Final acceptance and merge require maintainer validation on the submitted commit.
+The [complete five-trial archive](runs/pale433-dec20-withdrawal-v5-batch.tar.gz), [original job result](runs/pale433-dec20-withdrawal-v5-batch-job-result.json), [formal hinted job result](runs/pale433-dec20-withdrawal-v5-hinted-job-result.json), [Harbor oracle](runs/pale433-dec20-withdrawal-v5-oracle.tar.gz), and [Harbor no-op](runs/pale433-dec20-withdrawal-v5-nop.tar.gz) are retained. Every new archive passed the credential-pattern scan. That historical source met the numerical model gate, but needed the authority-discoverability revision. Its results do not qualify the current source.
 
 ## Historical December 20 late-edit revision: stronger-model gate not met
 
