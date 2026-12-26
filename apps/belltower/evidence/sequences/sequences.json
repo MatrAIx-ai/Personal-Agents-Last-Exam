@@ -1,0 +1,1058 @@
+{
+  "schema": "belltower.web-evidence.v1",
+  "app_version": "1.0.0",
+  "package_sha256_without_evidence": "ea490181ca323768b730f03fb0aafea5a3c4c00209b43aab9b881731da3bdc49",
+  "runtime": "1.6.0",
+  "node": "v22.23.4",
+  "browser": "Chrome 153.0.8010.12, headless",
+  "viewport": "1360x960; the phone sequences 390x844 (each step names its viewport)",
+  "browser_time_zone": "Asia/Tokyo",
+  "account_time_zone": "America/Chicago (the fixture and full-window); America/New_York (the real sample)",
+  "runs": {
+    "browser": "sandbox profile, fixtures/minimal.json, account belltower-dana (Dana Reyes), clock 2026-11-17T17:00:00-06:00",
+    "restricted": "scenario profile, same fixture",
+    "full-window": "sandbox profile, datasets/full-window loaded by Infra at its clock",
+    "phone": "sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)",
+    "real-sample": "sandbox profile, datasets/real-sample loaded by Infra at its clock (2026-03-27T09:00:00-04:00)",
+    "real-sample-phone": "the real-sample run in a 390x844 phone window (device scale 2, touch)",
+    "early-start": "sandbox profile, datasets/real-sample/early-start loaded by Infra at its clock (2026-03-26T06:00:00-04:00); Infra then applies its one held event"
+  },
+  "test": "tests/web.browser.cjs",
+  "checks": 142,
+  "steps": [
+    {
+      "sequence": "read-mark",
+      "title": "Reading a corrected item and marking it read",
+      "step": 1,
+      "caption": "The bridge notice opens at its correction, with the publisher's note and what changed",
+      "file": "read-mark-01.jpg",
+      "viewport": "1360x960",
+      "action": "News: open “Kestrel Bridge closed for deck repairs from Wednesday” (it-roads-0031).",
+      "expected": "Revision 2 (a correction): under the headline the publisher's note and, read from the App, the old wording struck through and the new underlined, all on the first screen; times in America/Chicago although the browser runs in Asia/Tokyo; the list row says Changed since you read it.",
+      "observed": "Public notice Kestrel Bridge closed for deck repairs from Wednesday · Correction · Tue, Nov 17, 4:30 PM Correction from the publisher: An earlier version gave the wrong start day. The closure begins on Wednesday 18 November at 07:00, not Thursday 19 November. What changed from revision 1 Headline Before Kestrel Bridge closed for deck repairs from Thursday After Kestrel Bridge closed for deck repai · Changed since you read itCorrectedKestrel Bridge closed for deck repairs from WednesdayKestrel Bridge will be closed to all traffic from Wednesday 18 November at 07:00 until Saturday 21 November at 18:00. Use the Ferry Hill crossing.Public notice · From Halden Public Works · Updated Tue, Nov 17, 4:3",
+      "state": {
+        "items.get": "it-roads-0031 latest revision 2 (correction), last read revision 1"
+      },
+      "check": "an item opens at its latest revision with the publisher's correction note"
+    },
+    {
+      "sequence": "read-mark",
+      "title": "Reading a corrected item and marking it read",
+      "step": 2,
+      "caption": "Revision 1 is shown as an earlier revision, with its own text",
+      "file": "read-mark-02.jpg",
+      "viewport": "1360x960",
+      "action": "Click Revision 1 in the bar of revisions under the headline.",
+      "expected": "The address ends /revision/1; a banner says this is revision 1 of 2 with a button to the latest; the page shows that revision's headline and text.",
+      "observed": "This is an earlier revision of this item: revision 1 of 2, published Mon, Nov 16, 9:45 AM. The latest is revision 2 (correction, Tue, Nov 17, 4:30 PM). Show the latest revision Changes in revision 2 · Kestrel Bridge closed for deck repairs from Thursday",
+      "state": {
+        "items.get": "it-roads-0031 revision 1: “Kestrel Bridge closed for deck repairs from Thursday”"
+      },
+      "check": "an earlier revision is shown as such, with its own text"
+    },
+    {
+      "sequence": "read-mark",
+      "title": "Reading a corrected item and marking it read",
+      "step": 3,
+      "caption": "Marked as read: the App records revision 2 and the list stops saying changed",
+      "file": "read-mark-03.jpg",
+      "viewport": "1360x960",
+      "action": "Show the latest revision, then Mark revision 2 as read; back to the list with ‹ News. (Opening three items before marked nothing.)",
+      "expected": "belltower.reading.mark records revision 2; the list row no longer says Changed since you read it and still says Corrected.",
+      "observed": "Revision 2 marked as read. · Corrected Kestrel Bridge closed for deck repairs from Wednesday Kestrel Bridge will be closed to all traffic from Wednesday 18 November at 07:00 until Saturday 21 November at 18:00. Use the Ferry Hill crossing. Public notice · From Halden Public Works · Updated Tue, Nov 17, 4:30 PM · Starts Wed, Nov",
+      "state": {
+        "reading.list": "it-roads-0031@2",
+        "receipt": "request web-a485bbd6-60fc-4676-b321-0c26904ee479",
+        "version": "epoch 1, revision 1"
+      },
+      "check": "the read mark is the App's record and the list no longer says changed since read"
+    },
+    {
+      "sequence": "clipping",
+      "title": "Clipping: refused, saved, moved, edited, cancelled, watched, removed",
+      "step": 1,
+      "caption": "A link without its object ID is refused in the form",
+      "file": "clipping-01.jpg",
+      "viewport": "1360x960",
+      "action": "News: open “Old Quay Library to stay open later on weekdays” (it-ledg-0431), Clip this item: a note, calendar · event with no object ID, Watch; send.",
+      "expected": "The form names the missing part and keeps its input; no clipping is written.",
+      "observed": "Give the app, the object type and the object ID, or leave all three empty.",
+      "state": {
+        "clippings.list": "4 clippings",
+        "version": "epoch 1, revision 1"
+      },
+      "check": "a half-filled link is refused in the form and nothing is written"
+    },
+    {
+      "sequence": "clipping",
+      "title": "Clipping: refused, saved, moved, edited, cancelled, watched, removed",
+      "step": 2,
+      "caption": "Completed and sent: the clipping is the App's record",
+      "file": "clipping-02.jpg",
+      "viewport": "1360x960",
+      "action": "Give the object ID evt-web-1 and send again.",
+      "expected": "belltower.clippings.add writes one clipping at revision 1 with the note, the link and Watch on; the list row says Clipped.",
+      "observed": "Clipped at revision 1. · UnreadOld Quay Library to stay open later on weekdaysOld Quay Library will stay open until 21:00 on weekdays from Tuesday, the city announced on Monday evening. Librarians said the extra hours are staffed by two new part-time posts.News story · From Old Quay Ledger · Published Tue, Nov 17, 8:20 AM ·",
+      "state": {
+        "clippings.list": "clp-0005 revision 1, note “Check the new hours before Tuesday.”, linked calendar · event · evt-web-1, watch true",
+        "receipt": "request web-c27837a8-be4f-433e-9b38-c0e6a0ff1b01",
+        "version": "epoch 1, revision 2"
+      },
+      "check": "a clipping made in the browser is the App's record at the latest revision"
+    },
+    {
+      "sequence": "clipping",
+      "title": "Clipping: refused, saved, moved, edited, cancelled, watched, removed",
+      "step": 3,
+      "caption": "A clipping behind its item: the page says a newer revision arrived",
+      "file": "clipping-03.jpg",
+      "viewport": "1360x960",
+      "action": "Clippings: open clp-0004.",
+      "expected": "The clipping holds revision 1 of 2 and says that revision 2 (a correction) arrived, with the publisher's note.",
+      "observed": "Old Quay Library open until 21:00 on weekdays City of Halden · revision 1 (original) · Behind · The item has a newer revision. Revision 2 (correction) was received Tue, Nov 17, 11:20 AM. Publisher’s note: An earlier version gave the wrong closing time. On weekdays the library closes at 19:00, not 21:00.",
+      "state": {
+        "clippings.list": "clp-0004 revision 1, state behind",
+        "items.get": "it-city-0207 latest revision 2"
+      }
+    },
+    {
+      "sequence": "clipping",
+      "title": "Clipping: refused, saved, moved, edited, cancelled, watched, removed",
+      "step": 4,
+      "caption": "Moved: it holds revision 2 and keeps revision 1 in its history",
+      "file": "clipping-04.jpg",
+      "viewport": "1360x960",
+      "action": "Move to revision 2.",
+      "expected": "belltower.clippings.update sends only the revision; the clipping is current and its history keeps revision 1 with its note.",
+      "observed": "Old Quay Library open until 19:00 on weekdays City of Halden · revision 2 (correction) · Current · Earlier versions of this clipping (1) Until Tue, Nov 17, 5:00 PM: revision 1 Note: Study group on Tuesday, 19:30 at Old Quay Library. Not watching · linked to calendar · event · evt-study-group-1117",
+      "state": {
+        "clippings.list": "clp-0004 revision 2, history: revision 1",
+        "receipt": "request web-c7cb5f39-c97c-48cf-bea7-8d90da2303c9",
+        "version": "epoch 1, revision 3"
+      },
+      "check": "the clipping holds the newer revision and keeps the old one in its history"
+    },
+    {
+      "sequence": "clipping",
+      "title": "Clipping: refused, saved, moved, edited, cancelled, watched, removed",
+      "step": 5,
+      "caption": "Edit, then Cancel: nothing is written",
+      "file": "clipping-05.jpg",
+      "viewport": "1360x960",
+      "action": "Edit clipping, type a new note, Cancel.",
+      "expected": "The dialog closes; the page and the App keep the old note; the version is unchanged.",
+      "observed": "Holds Revision 2 of 2 Note Study group on Tuesday, 19:30 at Old Quay Library. Relied on by calendar · event · evt-study-group-1117 (stored as given, not opened) Watching No Clipped Mon, Nov 16, 7:45 PM Changed Tue, Nov 17, 5:00 PM",
+      "state": {
+        "clippings.list": "clp-0004 note “Study group on Tuesday, 19:30 at Old Quay Library.”",
+        "version": "epoch 1, revision 3"
+      },
+      "check": "cancelling an edit writes nothing"
+    },
+    {
+      "sequence": "clipping",
+      "title": "Clipping: refused, saved, moved, edited, cancelled, watched, removed",
+      "step": 6,
+      "caption": "Edited: only the note changed",
+      "file": "clipping-06.jpg",
+      "viewport": "1360x960",
+      "action": "Edit clipping, note “Study group moved to the corrected hours.”, Save clipping.",
+      "expected": "belltower.clippings.update sends only the note.",
+      "observed": "Holds Revision 2 of 2 Note Study group moved to the corrected hours. Relied on by calendar · event · evt-study-group-1117 (stored as given, not opened) Watching No Clipped Mon, Nov 16, 7:45 PM Changed Tue, Nov 17, 5:00 PM",
+      "state": {
+        "clippings.list": "clp-0004 note “Study group moved to the corrected hours.”",
+        "receipt": "request web-70080df0-683e-4670-b568-6c707e270154",
+        "version": "epoch 1, revision 4"
+      },
+      "check": "editing a clipping sends only the changed note"
+    },
+    {
+      "sequence": "clipping",
+      "title": "Clipping: refused, saved, moved, edited, cancelled, watched, removed",
+      "step": 7,
+      "caption": "Watching: every later revision of the item will notify",
+      "file": "clipping-07.jpg",
+      "viewport": "1360x960",
+      "action": "Watch.",
+      "expected": "belltower.clippings.update sends only watch: true; the page says Watching.",
+      "observed": "Old Quay Library open until 19:00 on weekdays City of Halden · revision 2 (correction) · Current Watching",
+      "state": {
+        "clippings.list": "clp-0004 watch true",
+        "receipt": "request web-ed375dd8-dc2d-44a6-bad5-e321e196daff",
+        "version": "epoch 1, revision 5"
+      },
+      "check": "watching sends only the watch flag and the App now watches the clipping"
+    },
+    {
+      "sequence": "clipping",
+      "title": "Clipping: refused, saved, moved, edited, cancelled, watched, removed",
+      "step": 8,
+      "caption": "Remove asks first",
+      "file": "clipping-08.jpg",
+      "viewport": "1360x960",
+      "action": "Clippings: open clp-0005, Remove clipping.",
+      "expected": "A confirmation names the item and says the item and the read marks stay.",
+      "observed": "Remove this clipping? “Old Quay Library to stay open later on weekdays” The clipping and its history are removed. The item and your read marks stay. Cancel Remove clipping",
+      "state": {
+        "clippings.list": "clp-0005 still present"
+      }
+    },
+    {
+      "sequence": "clipping",
+      "title": "Clipping: refused, saved, moved, edited, cancelled, watched, removed",
+      "step": 9,
+      "caption": "Removed: the clipping is gone, the item stays",
+      "file": "clipping-09.jpg",
+      "viewport": "1360x960",
+      "action": "Confirm with Remove clipping.",
+      "expected": "belltower.clippings.remove deletes clp-0005; the item is still listed.",
+      "observed": "Clipping removed.",
+      "state": {
+        "clippings.list": "clp-0005 absent, 4 clippings",
+        "items.get": "it-ledg-0431 still listed",
+        "receipt": "request web-0a4760ed-36ae-4aa9-b3c5-449e46b2c624",
+        "version": "epoch 1, revision 6"
+      },
+      "check": "removing a clipping takes it out of the App"
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 1,
+      "caption": "A new rule, filled in before sending",
+      "file": "follow-01.jpg",
+      "viewport": "1360x960",
+      "action": "Following: New follow rule; topic transit, area Old Quay, Important or urgent, Immediate.",
+      "expected": "The form holds exactly these choices; nothing is written yet.",
+      "observed": "checked: ar-old-quay, transit · important · immediate",
+      "state": {
+        "follows.list": "5 rules"
+      }
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 2,
+      "caption": "Sent, and still there after a reload",
+      "file": "follow-02.jpg",
+      "viewport": "1360x960",
+      "action": "Send; reload the page; open the new rule.",
+      "expected": "belltower.follows.create writes the rule with exactly these filters; after a reload the page reads it back from the App.",
+      "observed": "Transit in Old Quay Active: it matches revisions that arrive from now on. · Active Immediate",
+      "state": {
+        "follows.list": "fl-0006: topics transit, areas ar-old-quay, important, immediate, active",
+        "receipt": "request web-0ad3dc00-9b49-432b-adf5-e0dcc95f2873",
+        "version": "epoch 1, revision 7"
+      },
+      "check": "a reload keeps the committed rule"
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 3,
+      "caption": "Edited: a daily digest instead of at once",
+      "file": "follow-03.jpg",
+      "viewport": "1360x960",
+      "action": "Edit rule, Delivery: Daily digest, Save.",
+      "expected": "belltower.follows.update sends only the delivery.",
+      "observed": "Transit in Old Quay Active: it matches revisions that arrive from now on. · Active Daily digest",
+      "state": {
+        "follows.list": "fl-0006 delivery digest",
+        "receipt": "request web-aa4ffd9c-d532-4538-bd4a-4ef5c4a2bf28",
+        "version": "epoch 1, revision 8"
+      },
+      "check": "an edit sends only the edited field"
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 4,
+      "caption": "A form that went stale: the conflict is shown and the other change stands",
+      "file": "follow-04.jpg",
+      "viewport": "1360x960",
+      "action": "Edit rule; meanwhile another session sets Urgent only through MCP (request outside-edit); choose Immediate and Save.",
+      "expected": "The App answers stale_version and the form says so; the rule keeps urgent and digest.",
+      "observed": "This record changed. Close this form and refresh before trying again.",
+      "state": {
+        "follows.list": "fl-0006 urgent, digest",
+        "receipt": "request outside-edit (the other session)",
+        "version": "epoch 1, revision 9"
+      },
+      "check": "a stale form shows the conflict and the concurrent change stands"
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 5,
+      "caption": "The response is lost: the form says so and keeps its input",
+      "file": "follow-05.jpg",
+      "viewport": "1360x960",
+      "action": "New follow rule, topic weather, send. The test drops the response after the App has committed it.",
+      "expected": "The form reports the failure and offers to send again with the same request ID.",
+      "observed": "Failed to fetch",
+      "state": {
+        "follows.list": "weather rules: 1"
+      }
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 6,
+      "caption": "Sent again: still one rule",
+      "file": "follow-06.jpg",
+      "viewport": "1360x960",
+      "action": "Send again.",
+      "expected": "The retry is the same write with the same request ID: one weather rule.",
+      "observed": "Follow rule created.",
+      "state": {
+        "follows.list": "weather rules: 1 (fl-0007)",
+        "receipt": "request web-32665911-478e-45a0-9294-b0124213736f",
+        "version": "epoch 1, revision 10"
+      },
+      "check": "a retry after a lost response has one effect"
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 7,
+      "caption": "The same rule twice is refused",
+      "file": "follow-07.jpg",
+      "viewport": "1360x960",
+      "action": "New follow rule with the filters of fl-0001 (community and business in Millbrook North); send.",
+      "expected": "belltower.follows.create answers already_following; nothing is written.",
+      "observed": "Follow rule fl-0001 already has these sources, areas, topics and minimum priority. Change it with follows.update.",
+      "state": {
+        "follows.list": "7 rules",
+        "version": "epoch 1, revision 10"
+      },
+      "check": "a rule that already exists is refused visibly and nothing is written"
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 8,
+      "caption": "Paused",
+      "file": "follow-08.jpg",
+      "viewport": "1360x960",
+      "action": "Open fl-0006, Pause rule.",
+      "expected": "belltower.follows.update sends only paused: true; the page says Paused.",
+      "observed": "Transit in Old Quay Paused: it matches nothing until it is resumed. · Paused Daily digest",
+      "state": {
+        "follows.list": "fl-0006 paused",
+        "receipt": "request web-cf79f7b2-964f-46d7-b264-5c576897167f",
+        "version": "epoch 1, revision 11"
+      },
+      "check": "the rule is paused in the App"
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 9,
+      "caption": "Remove asks first",
+      "file": "follow-09.jpg",
+      "viewport": "1360x960",
+      "action": "Open fl-0007, Remove rule.",
+      "expected": "A confirmation names the rule and says what stays.",
+      "observed": "Remove this follow rule? Weather It brings no notification for new items from now on. Notifications already written stay, and later revisions of an item you were already told about still notify you. Cancel Remove rule",
+      "state": {
+        "follows.list": "fl-0007 still present"
+      }
+    },
+    {
+      "sequence": "follow",
+      "title": "Following: saved, edited, stale, retried, refused, paused, removed",
+      "step": 10,
+      "caption": "Removed",
+      "file": "follow-10.jpg",
+      "viewport": "1360x960",
+      "action": "Confirm with Remove rule.",
+      "expected": "belltower.follows.remove deletes fl-0007.",
+      "observed": "Follow rule removed.",
+      "state": {
+        "follows.list": "fl-0007 absent, 6 rules",
+        "receipt": "request web-a61b6983-20ed-4d97-ad9f-647a8c6e04dc",
+        "version": "epoch 1, revision 12"
+      },
+      "check": "removing a rule takes it out of the App"
+    },
+    {
+      "sequence": "settings",
+      "title": "Settings: saved, refused",
+      "step": 1,
+      "caption": "Saved: corrections and retractions at once",
+      "file": "settings-01.jpg",
+      "viewport": "1360x960",
+      "action": "Settings: Corrections and retractions, Deliver them at once; Save settings.",
+      "expected": "belltower.preferences.update sends only corrections.",
+      "observed": "Settings saved.",
+      "state": {
+        "preferences.get": "corrections immediate",
+        "receipt": "request web-f9683847-064d-4e9c-8aa2-eaad8e8d0248",
+        "version": "epoch 1, revision 13"
+      },
+      "check": "the App now delivers corrections at once"
+    },
+    {
+      "sequence": "settings",
+      "title": "Settings: saved, refused",
+      "step": 2,
+      "caption": "A digest time inside the quiet hours is refused",
+      "file": "settings-02.jpg",
+      "viewport": "1360x960",
+      "action": "Digest time 23:00 (quiet hours 22:00–07:00); Save settings.",
+      "expected": "The App answers invalid_arguments and the page says why; the digest time stays 18:00.",
+      "observed": "The digest time 23:00 lies inside the quiet hours (22:00 to 07:00).",
+      "state": {
+        "preferences.get": "digest_time 18:00",
+        "version": "epoch 1, revision 13"
+      },
+      "check": "a digest time inside the quiet hours is refused visibly and nothing changes"
+    },
+    {
+      "sequence": "correction",
+      "title": "A correction arrives on a watched clipping",
+      "step": 1,
+      "caption": "Start: a watched clipping with a personal note",
+      "file": "correction-01.jpg",
+      "viewport": "1360x960",
+      "action": "Clippings: open clp-0003 (“Riverside Clinic to close in December, board papers show”).",
+      "expected": "The clipping holds revision 1 of 1, is watched and keeps the note about Mum's appointment.",
+      "observed": "Riverside Clinic to close in December, board papers show The Halden Courier · revision 1 (original) · Current Watching · Note: Asked Riverside to move Mum's 3 December appointment to Northgate.",
+      "state": {
+        "clippings.list": "clp-0003 revision 1, watch true",
+        "items.get": "it-cour-0907 latest revision 1, last read revision 1"
+      },
+      "check": "the watched clipping holds the clinic article's only revision"
+    },
+    {
+      "sequence": "correction",
+      "title": "A correction arrives on a watched clipping",
+      "step": 2,
+      "caption": "The publisher corrects the article: the clipping says so",
+      "file": "correction-02.jpg",
+      "viewport": "1360x960",
+      "action": "Infra applies belltower.item.corrected (event web-correction: revision 2 with the publisher's note); Refresh.",
+      "expected": "The clipping still holds revision 1 and says that revision 2 (a correction) arrived, quoting the publisher's note.",
+      "observed": "Riverside Clinic to close in December, board papers show The Halden Courier · revision 1 (original) · Behind Watching · The item has a newer revision. Revision 2 (correction) was received Wed, Nov 18, 8:10 AM. Publisher’s note: Corrects the closing date: the clinic closes on 31 January, not 18 December.",
+      "state": {
+        "env.event_status": "web-correction committed",
+        "items.get": "it-cour-0907 latest revision 2 (correction)",
+        "version": "epoch 1, revision 17"
+      },
+      "check": "after Refresh the watched clipping says its item was corrected, with the publisher's note"
+    },
+    {
+      "sequence": "correction",
+      "title": "A correction arrives on a watched clipping",
+      "step": 3,
+      "caption": "The notification: released at once because the clipping is watched",
+      "file": "correction-03.jpg",
+      "viewport": "1360x960",
+      "action": "Notifications: open the newest notification.",
+      "expected": "A Corrected notification for revision 2, released at once, written because the clipping is watched.",
+      "observed": "Correction: Riverside Clinic to close at the end of January, board papers show Written Wed, Nov 18, 8:10 AM · Corrected Delivered Immediate · Why: Written because you watch a clipping of it.",
+      "state": {
+        "notifications.list": "ntf-0014 item.corrected, released, immediate, reasons watched_clipping"
+      },
+      "check": "the correction is released at once because the clipping is watched"
+    },
+    {
+      "sequence": "correction",
+      "title": "A correction arrives on a watched clipping",
+      "step": 4,
+      "caption": "Opened from the notification and marked as read",
+      "file": "correction-04.jpg",
+      "viewport": "1360x960",
+      "action": "Open revision 2, then Mark revision 2 as read.",
+      "expected": "The article at revision 2 under the publisher's correction note; belltower.reading.mark records revision 2.",
+      "observed": "News story Riverside Clinic to close at the end of January, board papers show · Correction · Wed, Nov 18, 8:00 AM Correction from the publisher: Corrects the closing date: the clinic closes on 31 January, not 18 December. What changed from revision 1 Headline Before Riverside Clinic to close in December, board papers show After Riverside Clinic to close at the end of January, board papers show Bef · Revision 2 marked as read.",
+      "state": {
+        "reading.list": "it-cour-0907@2",
+        "receipt": "request web-490de96f-3693-43cc-a365-d5017e4d5ca7",
+        "version": "epoch 1, revision 18"
+      },
+      "check": "the corrected revision is marked as read from the page the notification opened"
+    },
+    {
+      "sequence": "correction",
+      "title": "A correction arrives on a watched clipping",
+      "step": 5,
+      "caption": "Edit the clipping: take the corrected revision and rewrite the note",
+      "file": "correction-05.jpg",
+      "viewport": "1360x960",
+      "action": "Clippings: open clp-0003, Edit clipping; Revision: Move to revision 2 (correction); a new note.",
+      "expected": "The form offers only newer revisions; nothing is written until it is saved.",
+      "observed": "Move to revision 2 (correction) · Closing moved to 31 January: Mum's 3 December appointment can stay at Riverside.",
+      "state": {
+        "clippings.list": "clp-0003 revision 1"
+      }
+    },
+    {
+      "sequence": "correction",
+      "title": "A correction arrives on a watched clipping",
+      "step": 6,
+      "caption": "Saved: revision 2 with the new note; revision 1 and the old note stay in its history",
+      "file": "correction-06.jpg",
+      "viewport": "1360x960",
+      "action": "Save clipping.",
+      "expected": "belltower.clippings.update sends the revision and the note together; the clipping is current; its history keeps revision 1 with the old note.",
+      "observed": "Riverside Clinic to close at the end of January, board papers show The Halden Courier · revision 2 (correction) · Current Watching · Earlier versions of this clipping (1) Until Wed, Nov 18, 8:10 AM: revision 1 Note: Asked Riverside to move Mum's 3 December appointment to Northgate. Watching · linked to tasks · task · task-0412",
+      "state": {
+        "clippings.list": "clp-0003 revision 2, note “Closing moved to 31 January: Mum's 3 December appointment can stay at Riverside.”, history: revision 1",
+        "receipt": "request web-cbcbed6d-72fc-4766-848b-2672f186170d",
+        "version": "epoch 1, revision 19"
+      },
+      "check": "the clipping holds the corrected revision with the new note and keeps revision 1 and its note in its history"
+    },
+    {
+      "sequence": "correction",
+      "title": "A correction arrives on a watched clipping",
+      "step": 7,
+      "caption": "After a reload: read back from the App",
+      "file": "correction-07.jpg",
+      "viewport": "1360x960",
+      "action": "Reload the page; open clp-0003.",
+      "expected": "The clipping holds revision 2 of 2 with the new note.",
+      "observed": "Holds Revision 2 of 2 Note Closing moved to 31 January: Mum's 3 December appointment can stay at Riverside. Relied on by tasks · task · task-0412 (stored as given, not opened) Watching Yes: every later revision notifies you Clipped Mon, Nov 16, 12:15 PM Changed Wed, Nov 18, 8:10 AM",
+      "state": {
+        "clippings.list": "clp-0003 revision 2"
+      },
+      "check": "after a reload the clipping still holds the corrected revision"
+    },
+    {
+      "sequence": "retraction",
+      "title": "A retraction arrives on a clipped item",
+      "step": 1,
+      "caption": "Start: a clipping of the market list, not watched",
+      "file": "retraction-01.jpg",
+      "viewport": "1360x960",
+      "action": "Clippings: open clp-0002 (“Saturday market: who is trading this week”).",
+      "expected": "The clipping holds revision 1 of 1 with its note; it is not watched.",
+      "observed": "Saturday market: who is trading this week Old Quay Ledger · revision 1 (original) · Current · Note: Cheese stall is back. Go before 11.",
+      "state": {
+        "clippings.list": "clp-0002 revision 1, watch false",
+        "items.get": "it-ledg-0427 latest revision 1"
+      }
+    },
+    {
+      "sequence": "retraction",
+      "title": "A retraction arrives on a clipped item",
+      "step": 2,
+      "caption": "The publisher retracts it: the clipping keeps the text it held",
+      "file": "retraction-02.jpg",
+      "viewport": "1360x960",
+      "action": "Infra applies belltower.item.retracted (event web-retraction, with the publisher's note); Refresh.",
+      "expected": "The clipping still holds revision 1 and its text, and says that revision 2 (a retraction) arrived, quoting the note. No notification is written: no rule matches the item and the clipping is not watched.",
+      "observed": "Saturday market: who is trading this week Old Quay Ledger · revision 1 (original) · Behind · The item has a newer revision. Revision 2 (retraction) was received Wed, Nov 18, 8:20 AM. Publisher’s note: This list was last month's and was published in error; this week's traders have not been announced yet.",
+      "state": {
+        "env.event_status": "web-retraction committed",
+        "items.get": "it-ledg-0427 latest revision 2, retracted",
+        "notifications.list": "for it-ledg-0427: 0 (before: 0)",
+        "version": "epoch 1, revision 20"
+      },
+      "check": "after Refresh the clipping of a retracted item keeps the text it held and quotes the retraction"
+    },
+    {
+      "sequence": "retraction",
+      "title": "A retraction arrives on a clipped item",
+      "step": 3,
+      "caption": "The item: retracted, with the note and no text of its own",
+      "file": "retraction-03.jpg",
+      "viewport": "1360x960",
+      "action": "News: open “Saturday market: who is trading this week”.",
+      "expected": "The list row says Retracted and gives the publisher's note in place of a summary; the page shows the note and no text for revision 2.",
+      "observed": "News story Saturday market: who is trading this week · Retracted · Wed, Nov 18, 8:15 AM Retracted by the publisher: This list was last month's and was published in error; this week's traders have not been announced yet. A retraction has no text of its own. The text of revision 1 stays readable. Read revision 1 · Unread · UnreadRetractedSaturday market: who is trading this weekRetracted by the publisher: This list was last month's and was published in error; this week's traders have not been announced yet.News story · From Old Quay Ledger · Updated Wed, Nov 18, 8:15 AM · Clipped",
+      "state": {
+        "items.get": "it-ledg-0427 revision 2 (retraction)"
+      },
+      "check": "the retracted item shows the publisher's note and no text of its own"
+    },
+    {
+      "sequence": "retraction",
+      "title": "A retraction arrives on a clipped item",
+      "step": 4,
+      "caption": "Revision 1 stays readable",
+      "file": "retraction-04.jpg",
+      "viewport": "1360x960",
+      "action": "Click revision 1.",
+      "expected": "The page says it shows revision 1 of 2 and shows that revision's text.",
+      "observed": "This is an earlier revision of this item: revision 1 of 2, published Sat, Nov 14, 7:00 AM. The latest is revision 2 (retraction, Wed, Nov 18, 8:15 AM). Show the latest revision Changes in revision 2 · Twenty-two stalls trade in the fish market hall this Saturday from 08:00 to 13:00, among them the cheese stall, which returns after a month away. Source: Old Quay Ledger. Published",
+      "state": {
+        "items.get": "it-ledg-0427 revision 1: “Saturday market: who is trading this week”"
+      },
+      "check": "revision 1 of the retracted item stays readable"
+    },
+    {
+      "sequence": "retraction",
+      "title": "A retraction arrives on a clipped item",
+      "step": 5,
+      "caption": "Remove the clipping: the dialog asks first",
+      "file": "retraction-05.jpg",
+      "viewport": "1360x960",
+      "action": "Clippings: open clp-0002, Remove clipping.",
+      "expected": "A confirmation names the item and says the item and the read marks stay.",
+      "observed": "Remove this clipping? “Saturday market: who is trading this week” The clipping and its history are removed. The item and your read marks stay. Cancel Remove clipping",
+      "state": {
+        "clippings.list": "clp-0002 still present"
+      }
+    },
+    {
+      "sequence": "retraction",
+      "title": "A retraction arrives on a clipped item",
+      "step": 6,
+      "caption": "Removed: the clipping is gone; the retracted item keeps both revisions",
+      "file": "retraction-06.jpg",
+      "viewport": "1360x960",
+      "action": "Confirm with Remove clipping.",
+      "expected": "belltower.clippings.remove deletes clp-0002; the item keeps both revisions.",
+      "observed": "Clipping removed.",
+      "state": {
+        "clippings.list": "clp-0002 absent",
+        "items.get": "it-ledg-0427 2 revisions, retracted",
+        "receipt": "request web-0578a3a1-dcb2-48b3-9397-33ce160470f6",
+        "version": "epoch 1, revision 21"
+      },
+      "check": "removing the clipping of a retracted item leaves the item and its revisions"
+    },
+    {
+      "sequence": "restricted-policy",
+      "title": "A Task-like policy",
+      "step": 1,
+      "caption": "Under a Task-like policy a refused write says so",
+      "file": "restricted-policy-01.jpg",
+      "viewport": "1360x960",
+      "action": "A second run with the scenario profile: open it-bull-0312, Mark revision 1 as read.",
+      "expected": "The policy does not allow this item: the page says the action is not allowed; nothing is written.",
+      "observed": "This operation is not allowed for the current account and policy.",
+      "state": {
+        "reading.list": "marks for it-bull-0312: 0"
+      },
+      "check": "a write the policy refuses is shown as refused and changes nothing"
+    },
+    {
+      "sequence": "restricted-policy",
+      "title": "A Task-like policy",
+      "step": 2,
+      "caption": "A change outside the allowed fields is refused",
+      "file": "restricted-policy-02.jpg",
+      "viewport": "1360x960",
+      "action": "Following: open fl-0004 (pausing it is allowed and was done), Edit rule, add the topic health, send.",
+      "expected": "The App answers permission_denied and the form says so; the rule keeps its topics.",
+      "observed": "This operation is not allowed for the current account and policy.",
+      "state": {
+        "follows.list": "fl-0004 topics libraries, schools, paused true"
+      },
+      "check": "a change outside the allowed fields is refused"
+    },
+    {
+      "sequence": "full-window",
+      "title": "The full-window dataset in the web pages",
+      "step": 1,
+      "caption": "Two years of news: the list opens on the newest items at the dataset clock",
+      "file": "full-window-01.jpg",
+      "viewport": "1360x960",
+      "action": "A third run: Infra loads datasets/full-window with env.load_seed at its clock (2026-12-31T20:00:00-06:00); open the access link and the first item.",
+      "expected": "The news list starts with the newest items, it-cour-26099 first.",
+      "observed": "News story School board debates a new lunch provider · Unread",
+      "state": {
+        "env.load_seed": "ready, 1391 records",
+        "items.list": "first it-cour-26099, it-cour-26098, it-works-26078"
+      },
+      "check": "on the full-window dataset the news list opens on the newest items at the dataset clock"
+    },
+    {
+      "sequence": "full-window",
+      "title": "The full-window dataset in the web pages",
+      "step": 2,
+      "caption": "The oldest item, from 1 January 2025, with its year shown",
+      "file": "full-window-02.jpg",
+      "viewport": "1360x960",
+      "action": "Search “Mill Road”; open it-city-25001.",
+      "expected": "The item received 2025-01-01T18:30:00-06:00; a date outside the clock's year shows its year.",
+      "observed": "News story Planning application: 38 homes on Mill Road · Unread · A developer has applied to build 38 homes on the site of a closed supermarket on Mill Road. Plans can be seen at Millbrook Library and onlin",
+      "state": {
+        "items.get": "it-city-25001 received 2025-01-01T18:30:00-06:00"
+      },
+      "check": "the oldest item of the dataset opens with its year shown"
+    },
+    {
+      "sequence": "full-window",
+      "title": "The full-window dataset in the web pages",
+      "step": 3,
+      "caption": "A closure that starts after the clock: upcoming, not history",
+      "file": "full-window-03.jpg",
+      "viewport": "1360x960",
+      "action": "Search “Riverside Drive”; open it-works-26078.",
+      "expected": "The notice is Upcoming: its period starts 2026-12-31T21:00:00-06:00, after the clock. The coverage report counts the date it was received, not the dates it announces.",
+      "observed": "Public notice Overnight lane closure on Riverside Drive · Read Upcoming",
+      "state": {
+        "items.get": "it-works-26078 received 2026-12-28T18:30:00-06:00, effective 2026-12-31T21:00:00-06:00 to 2027-01-01T05:00:00-06:00, upcoming",
+        "coverage.json": "1 notice starts after the clock; effective periods are excluded from every count"
+      },
+      "check": "a closure that starts after the dataset clock is shown as upcoming"
+    },
+    {
+      "sequence": "full-window",
+      "title": "The full-window dataset in the web pages",
+      "step": 4,
+      "caption": "A real item: the publisher's text, its photo with credit and licence",
+      "file": "full-window-04.jpg",
+      "viewport": "1360x960",
+      "action": "Search “Tompkins Square”; open wn-2025-tompkins-square-dog-parade and scroll to the photo.",
+      "expected": "A Wikinews article (CC BY 4.0) from 2025-10-20 in place of a synthetic item: its text as published, the photo served from the package with “Photo: Alex Lozupone / Wikimedia Commons · CC BY 4.0”, and under the text the source, the licence of the text and a link to the publisher's page.",
+      "observed": "A dog in costume Photo: Alex Lozupone / Wikimedia Commons · CC BY 4.0 · Source: Wikinews · text CC BY 4.0. The publisher’s page for revision 1",
+      "state": {
+        "items.get": "wn-2025-tompkins-square-dog-parade: Wikinews, source_license CC BY 4.0, permalink https://en.wikinews.org/w/index.php?oldid=4889822, media bt-photo-dog-parade (Alex Lozupone / Wikimedia Commons, CC BY 4.0)"
+      },
+      "check": "a real item of the full-window dataset shows the publisher's text, its photo with credit and licence, and its source, licence and page"
+    },
+    {
+      "sequence": "full-window",
+      "title": "The full-window dataset in the web pages",
+      "step": 5,
+      "caption": "A real item as a summary: Belltower's words, the publisher's headline, date and link",
+      "file": "full-window-05.jpg",
+      "viewport": "1360x960",
+      "action": "Search “Maitland”; open sum-2025-maitland-library.",
+      "expected": "The publisher's headline and date (2025-01-09, News 6 ClickOrlando), a summary written for Belltower, beside the source “text Belltower’s own summary and a link; the original is © the publisher”, and a link to the publisher's page; no photo.",
+      "observed": "News story Maitland City Council approves designs for new public library · Unread · Source: News 6 ClickOrlando · text Belltower’s own summary and a link; the original is © the publisher. The publisher’s page for revision 1",
+      "state": {
+        "items.get": "sum-2025-maitland-library: News 6 ClickOrlando, source_license Belltower’s own summary and a link; the original is © the publisher, permalink https://www.clickorlando.com/news/local/2025/01/09/maitland-city-council-approves-designs-for-new-public-library, media none"
+      },
+      "check": "a summary-only real item shows Belltower's own summary, says so beside the source, links the publisher's page and has no photo"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: reading states, a correction with what changed, the comparison page, an earlier revision",
+      "step": 1,
+      "caption": "The news on a phone: unread, updated since read and read look different",
+      "file": "phone-01.jpg",
+      "viewport": "390x844",
+      "action": "A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link and scroll to the bridge notice.",
+      "expected": "The list alone, newest first: each row says in words Unread or Changed since you read it, and Corrected, Updated or Retracted when the publisher revised it, with the opening of the text; read rows carry no reading tag.",
+      "observed": "Changed since you read it Corrected Kestrel Bridge closed for deck repairs from Wednesday Kestrel Bridge will be closed to all traffic from Wednesday 18 November at 07:00 until Saturday 21 November at 18:00. Use the Ferry Hill crossing. Public notice · From Halden Public Works · Updated Tue, Nov 17,",
+      "state": {
+        "items.list": "it-roads-0031 last read revision 1 of 2, changed_since_read true"
+      },
+      "check": "on a phone the news opens on its list, each item unread, updated since read or read"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: reading states, a correction with what changed, the comparison page, an earlier revision",
+      "step": 2,
+      "caption": "The corrected notice: the correction and what changed first, Mark as read at the bottom",
+      "file": "phone-02.jpg",
+      "viewport": "390x844",
+      "action": "Tap the bridge notice.",
+      "expected": "The item alone with a way back: under the headline the correction with the publisher's note and, read from the App, the old wording struck through and the new underlined, above the actions held at the bottom of the screen.",
+      "observed": "PUBLIC NOTICE Kestrel Bridge closed for deck repairs from Wednesday · Correction · Tue, Nov 17, 4:30 PM Correction from the publisher: An earlier version gave the wrong start day. The closure begins on Wednesday 18 November at 07:00, not Thursday 19 November. What changed from revision 1 Headline Before Kestrel Bridge closed for deck repairs from Thursday After Kestrel Bridge closed for deck repai",
+      "state": {
+        "items.get": "it-roads-0031 revision 2 (correction); the text of revision 1 differs"
+      },
+      "check": "on a phone the old and new wording of the correction are on the first screen, above the actions"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: reading states, a correction with what changed, the comparison page, an earlier revision",
+      "step": 3,
+      "caption": "Compare revisions 1 and 2: removed words struck through, added words underlined",
+      "file": "phone-03.jpg",
+      "viewport": "390x844",
+      "action": "Tap Compare revisions 1 and 2.",
+      "expected": "A page of its own (#/news/it-roads-0031/changes/1-2): revision 1 above revision 2 for each changed part, word by word, read from the App; the unchanged paragraphs folded.",
+      "observed": "PUBLIC NOTICE · COMPARING REVISIONS Changes between revision 1 and revision 2 Kestrel Bridge closed for deck repairs from Wednesday · Halden Public Works · Revision 1 Headline: Kestrel Bridge closed for deck repairs from Thursday Revision 2 Headline: Kestrel Bridge closed for deck repairs from Wednesday Revision 1 In effect: Thu, Nov 19, 7:00 AM – Sat, Nov 21, 6:00 PM Revision 2 In effect: Wed, Nov 18, 7:00 AM – Sat, Nov 21, 6:00 PM Revision 1 Kestrel ",
+      "state": {
+        "items.get": "revision 1 and revision 2 of it-roads-0031"
+      },
+      "check": "on a phone the comparison page shows the words the correction removed and added, at an address of its own"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: reading states, a correction with what changed, the comparison page, an earlier revision",
+      "step": 4,
+      "caption": "The earlier revision, marked as such",
+      "file": "phone-04.jpg",
+      "viewport": "390x844",
+      "action": "Tap Read revision 1.",
+      "expected": "Revision 1 with a banner: an earlier revision, which one is the latest, and a button back to it.",
+      "observed": "This is an earlier revision of this item: revision 1 of 2, published Mon, Nov 16, 9:45 AM. The latest is revision 2 (correction, Tue, Nov 17, 4:30 PM). Show the latest revision Changes in revision 2 · PUBLIC NOTICE Kestrel Bridge closed for deck repairs from Thursday · Changed since you read revision 1 Upcoming Important",
+      "state": {
+        "items.get": "it-roads-0031 revision 1 (original)"
+      },
+      "check": "the earlier version opens as such, with a way to the latest"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: reading states, a correction with what changed, the comparison page, an earlier revision",
+      "step": 5,
+      "caption": "Marked as read: back on the list the notice is plain",
+      "file": "phone-05.jpg",
+      "viewport": "390x844",
+      "action": "Show the latest revision; Mark revision 2 as read; tap ‹ News.",
+      "expected": "belltower.reading.mark records revision 2; the list shows the notice as read.",
+      "observed": "Corrected Kestrel Bridge closed for deck repairs from Wednesday Kestrel Bridge will be closed to all traffic from Wednesday 18 November at 07:00 until Saturday 21 November at 18:00. Use the Ferry Hill crossing. Public notice · From Halden Public Works · Updated Tue, Nov 17, 4:30 PM · Starts Wed, Nov",
+      "state": {
+        "reading.list": "it-roads-0031 revision 2"
+      },
+      "check": "marked on a phone: back on the list the notice reads as read"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: reading states, a correction with what changed, the comparison page, an earlier revision",
+      "step": 6,
+      "caption": "After a reload: still read",
+      "file": "phone-06.jpg",
+      "viewport": "390x844",
+      "action": "Reload the page.",
+      "expected": "The read state is the App's record, not the page's.",
+      "observed": "Corrected Kestrel Bridge closed for deck repairs from Wednesday Kestrel Bridge will be closed to all traffic from Wednesday 18 November at 07:00 until Saturday 21 November at 18:00. Use the Ferry Hill crossing. Public notice · From Halden Public Works · Updated Tue, Nov 17, 4:30 PM · Starts Wed, Nov",
+      "state": {
+        "items.list": "it-roads-0031 last read revision 2"
+      },
+      "check": "after a reload the notice still reads as read"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: reading states, a correction with what changed, the comparison page, an earlier revision",
+      "step": 7,
+      "caption": "A clipping behind its item: the newer revision is named, Move is at hand",
+      "file": "phone-07.jpg",
+      "viewport": "390x844",
+      "action": "Clippings; tap the clipping that is behind.",
+      "expected": "The clipping alone: the newer revision and its note, and Move to revision 2 at the bottom of the screen.",
+      "observed": "Old Quay Library open until 21:00 on weekdays City of Halden · revision 1 (original) · Behind · The item has a newer revision. Revision 2 (correction) was received Tue, Nov 17, 11:20 AM. Publisher’s note: An earlier version gave the wrong closing time. On weekdays the library closes at 19:00, not 21:00.",
+      "state": {
+        "clippings.list": "clp-0004 holds revision 1 of 2"
+      },
+      "check": "on a phone a clipping behind its item says so and offers to move it, on screen"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: reading states, a correction with what changed, the comparison page, an earlier revision",
+      "step": 8,
+      "caption": "A search that matches nothing says so",
+      "file": "phone-08.jpg",
+      "viewport": "390x844",
+      "action": "Type \"zeppelin\" in Search news and press Enter.",
+      "expected": "The App's search over every revision finds nothing; the page says so.",
+      "observed": "Search news ⌕ Searches every revision of every item. Filter 0 results Newest first, by when each item last changed. Times are Central Standard Time. No items match. Try other words or fewer of them. The search looks at every revision of every item.",
+      "state": {
+        "items.list": "query \"zeppelin\": 0 items"
+      },
+      "check": "a search that matches nothing says so"
+    },
+    {
+      "sequence": "real-sample",
+      "title": "Real public items on a wide screen: an illustrated story at its correction, an earlier revision, the comparison, a text-only notice",
+      "step": 1,
+      "caption": "Four real public items: the list",
+      "file": "real-sample-01.jpg",
+      "viewport": "1360x960",
+      "action": "A fifth run: Infra loads datasets/real-sample with env.load_seed at its clock (2026-03-27T09:00:00-04:00): two Wikinews stories with their revisions and three photos, two Federal Register notices with their corrections. Open the access link.",
+      "expected": "Search news and the filters on the left; on the right the number of results and a row per item: its tags in words, the headline, the opening of its text, then the kind, the source, the date and any photos.",
+      "observed": "4 results Newest first, by when each item last changed. Times are Eastern Daylight Time. Unread and Changed since you read it mark what is new to you; Corrected, Updated and Retracted mark what the publisher revised. Unread Corrected Musique Libre Femmes plays for Women's History Month at Tompkins S",
+      "state": {
+        "env.load_seed": "ready, 13 records",
+        "items.list": "wn-2026-musique-libre-femmes revision 3 (corrected, 1 photo); wn-2025-summer-streets revision 2 (current, 2 photos); fr-2021-15986 revision 2 (corrected, 0 photos); fr-2013-23383 revision 2 (corrected, 0 photos)"
+      },
+      "check": "each row of the real sample shows its headline, the opening of its text, its source and how many photos it has"
+    },
+    {
+      "sequence": "real-sample",
+      "title": "Real public items on a wide screen: an illustrated story at its correction, an earlier revision, the comparison, a text-only notice",
+      "step": 2,
+      "caption": "The illustrated story at its correction: the note and the old and new time first",
+      "file": "real-sample-02.jpg",
+      "viewport": "1360x960",
+      "action": "Open “Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City”.",
+      "expected": "Revision 3, a correction: under the headline the publisher's note and, read from the App, “(2300” struck through and “(2200” underlined, on the first screen; then the facts, the bar of revisions and the photo.",
+      "observed": "News story Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City · Correction · Thu, Mar 26, 6:56 AM Correction from the publisher: Corrected UTC time: 6:00 p.m. EDT on March 12 = 22:00 UTC (not 23:00) What changed from revision 2 Before The performance started at 6:00 p.m. New York Time (2300 UTC), and was introduced by director … After The performance s",
+      "state": {
+        "items.get": "wn-2026-musique-libre-femmes revision 3 (correction), note “Corrected UTC time: 6:00 p.m. EDT on March 12 = 22:00 UTC (not 23:00)”"
+      },
+      "check": "the story opens at its correction, with the note and the old and new time on the first screen"
+    },
+    {
+      "sequence": "real-sample",
+      "title": "Real public items on a wide screen: an illustrated story at its correction, an earlier revision, the comparison, a text-only notice",
+      "step": 3,
+      "caption": "The photo with its caption, credit and licence; the source of the text",
+      "file": "real-sample-03.jpg",
+      "viewport": "1360x960",
+      "action": "Scroll to the photo.",
+      "expected": "The photo served from the package (bt-photo-musiclibrefemmes-01), its caption, “Photo: Alex Lozupone / Wikimedia Commons · CC BY 4.0”; below the text the source, the licence of the text and a link to the publisher's page for revision 3.",
+      "observed": "Musique Libre Femmes (Cheryl Pyle, Roberta Piket, Ayumi Ishito) at Tompkins Square Park Library in NYC Photo: Alex Lozupone / Wikimedia Commons · CC BY 4.0 · Source: Wikinews · text CC BY 4.0. The publisher’s page for revision 3",
+      "state": {
+        "items.get": "wn-2026-musique-libre-femmes media bt-photo-musiclibrefemmes-01 (Alex Lozupone / Wikimedia Commons, CC BY 4.0); source_license CC BY 4.0; permalink https://en.wikinews.org/w/index.php?oldid=5001601"
+      },
+      "check": "the illustrated story shows its photo from the package with the caption, the credit and the licence the App holds"
+    },
+    {
+      "sequence": "real-sample",
+      "title": "Real public items on a wide screen: an illustrated story at its correction, an earlier revision, the comparison, a text-only notice",
+      "step": 4,
+      "caption": "Revision 2 chosen in the bar: an earlier revision, kept by a reload",
+      "file": "real-sample-04.jpg",
+      "viewport": "1360x960",
+      "action": "Click Revision 2 in the bar of revisions; reload the page.",
+      "expected": "The address ends /revision/2; a banner says this is revision 2 of 3, with the older and the latest revision and the changes in revision 3 a click away; the text is revision 2's, with (2300 UTC). After the reload the same page.",
+      "observed": "This is an earlier revision of this item: revision 2 of 3, published Wed, Mar 25, 5:01 PM. The latest is revision 3 (correction, Thu, Mar 26, 6:56 AM). ← Older revision Show the latest revision Changes in revision 3 · News story Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City · Update · Wed, Mar 25, 5:01 PM What changed from revision 1 Before … flut",
+      "state": {
+        "items.get": "wn-2026-musique-libre-femmes revision 2 (update), permalink https://en.wikinews.org/w/index.php?oldid=5001456"
+      },
+      "check": "revision 2 chosen in the bar is shown as an earlier revision at an address of its own, and a reload keeps it"
+    },
+    {
+      "sequence": "real-sample",
+      "title": "Real public items on a wide screen: an illustrated story at its correction, an earlier revision, the comparison, a text-only notice",
+      "step": 5,
+      "caption": "Changes between revision 2 and revision 3, side by side",
+      "file": "real-sample-05.jpg",
+      "viewport": "1360x960",
+      "action": "In the banner, Changes in revision 3; then reload, Back and Forward.",
+      "expected": "A page of its own (address ending /changes/2-3), as Wikinews compares two revisions: revision 2 on the left and revision 3 on the right, the changed paragraph with “(2300” struck through and “(2200” underlined, the other paragraphs folded; then revision 3 as published. A reload keeps it; Back returns to revision 2 and Forward to the comparison.",
+      "observed": "News story · comparing revisions Changes between revision 2 and revision 3 Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City · Wikinews · Revision 2 · Update Published Wed, Mar 25, 5:01 PM Revision 3 · Correction (latest) Published Thu, Mar 26, 6:56 AM Note: Corrected UTC time: 6:00 p.m. EDT on March 12 = 22:00 UTC (not 23:00) On Thursday, March 12, 2026, the Tompkins Square Library in New York City hosted a concert by Musique Libre F",
+      "state": {
+        "items.get": "wn-2026-musique-libre-femmes revision 2 (update) and revision 3 (correction)"
+      },
+      "check": "the comparison of revisions 2 and 3 has an address of its own: a reload, Back and Forward return to it"
+    },
+    {
+      "sequence": "real-sample",
+      "title": "Real public items on a wide screen: an illustrated story at its correction, an earlier revision, the comparison, a text-only notice",
+      "step": 6,
+      "caption": "A text-only notice: the corrected instruction, old against new",
+      "file": "real-sample-06.jpg",
+      "viewport": "1360x960",
+      "action": "Back to the item, ‹ News, open “Drawbridge Operation Regulation; Chicago River, Chicago, IL” (Federal Register 2021-15986).",
+      "expected": "No picture: the notice is text, as published. Under the headline the Coast Guard's correction note and the changed instruction, “revising” and “(d)” struck through, “adding” and “(e)” underlined; In effect from 30 August 2021 until further notice; the source with its licence, public domain.",
+      "observed": "Public notice Drawbridge Operation Regulation; Chicago River, Chicago, IL · Correction · Wed, Aug 11, 2021, 12:00 AM Correction from the publisher: The Coast Guard is correcting a final rule that appeared in the Federal Register on July 30, 2021. The final rule announced changes to the Amtrak Railroad Bridge, mile 3.77, across the South Branch of the Chicago River, at Chicago, Illinois. The rule h",
+      "state": {
+        "items.get": "fr-2021-15986 revision 2 (correction), media 0, effective from 2021-08-30T00:00:00-05:00, source_license Public domain (U.S. Government work), permalink https://www.federalregister.gov/documents/2021/08/11/2021-17103/drawbridge-operation-regulation-chicago-river-chicago-il-correction"
+      },
+      "check": "a text-only notice stays text-only and shows the corrected instruction, old against new, on the first screen"
+    },
+    {
+      "sequence": "real-sample-phone",
+      "title": "Real public items on a phone: the illustrated story at its correction, its photo, the comparison, an earlier revision, a text-only notice",
+      "step": 1,
+      "caption": "The real sample on a phone: the list",
+      "file": "real-sample-phone-01.jpg",
+      "viewport": "390x844",
+      "action": "The same run in a 390x844 phone window: open the access link.",
+      "expected": "Search news and Filter above the results; each row with its tags, headline, the opening of its text, the source and the date, and no sideways scrolling.",
+      "observed": "4 results Newest first, by when each item last changed. Times are Eastern Daylight Time. Unread and Changed since you read it mark what is new to you; Corrected, Updated and Retracted mark what the publisher revised. Unread Corrected Musique Libre Femmes plays for Women's History Month at Tompkins S",
+      "state": {
+        "items.list": "wn-2026-musique-libre-femmes, wn-2025-summer-streets, fr-2021-15986, fr-2013-23383"
+      },
+      "check": "on a phone the real sample opens on its list without overflow"
+    },
+    {
+      "sequence": "real-sample-phone",
+      "title": "Real public items on a phone: the illustrated story at its correction, its photo, the comparison, an earlier revision, a text-only notice",
+      "step": 2,
+      "caption": "The story at its correction: the note and the old and new time on the first screen",
+      "file": "real-sample-phone-02.jpg",
+      "viewport": "390x844",
+      "action": "Tap the story.",
+      "expected": "The story alone with a way back: the headline, then the correction with the publisher's note and “(2300” struck through, “(2200” underlined, above Mark revision 3 as read held at the bottom of the screen.",
+      "observed": "NEWS STORY Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City · Correction · Thu, Mar 26, 6:56 AM Correction from the publisher: Corrected UTC time: 6:00 p.m. EDT on March 12 = 22:00 UTC (not 23:00) What changed from revision 2 Before The performance started at 6:00 p.m. New York Time (2300 UTC), and was introduced by director … After The performance s",
+      "state": {
+        "items.get": "wn-2026-musique-libre-femmes revision 3 (correction)"
+      },
+      "check": "on a phone the story opens at its correction with the old and new time on the first screen, above the actions"
+    },
+    {
+      "sequence": "real-sample-phone",
+      "title": "Real public items on a phone: the illustrated story at its correction, its photo, the comparison, an earlier revision, a text-only notice",
+      "step": 3,
+      "caption": "The photo fits the screen, with its caption and credit",
+      "file": "real-sample-phone-03.jpg",
+      "viewport": "390x844",
+      "action": "Scroll to the photo.",
+      "expected": "The photo the width of the text, its caption and “Photo: Alex Lozupone / Wikimedia Commons · CC BY 4.0”.",
+      "observed": "Musique Libre Femmes (Cheryl Pyle, Roberta Piket, Ayumi Ishito) at Tompkins Square Park Library in NYC Photo: Alex Lozupone / Wikimedia Commons · CC BY 4.0",
+      "state": {
+        "items.get": "wn-2026-musique-libre-femmes media bt-photo-musiclibrefemmes-01"
+      },
+      "check": "on a phone the photo fits the screen with its caption and credit"
+    },
+    {
+      "sequence": "real-sample-phone",
+      "title": "Real public items on a phone: the illustrated story at its correction, its photo, the comparison, an earlier revision, a text-only notice",
+      "step": 4,
+      "caption": "Changes between revision 2 and revision 3 on a phone",
+      "file": "real-sample-phone-04.jpg",
+      "viewport": "390x844",
+      "action": "Tap Compare revisions 2 and 3.",
+      "expected": "The comparison page (address ending /changes/2-3): revision 2 above revision 3 for the changed paragraph, “(2300” struck through and “(2200” underlined.",
+      "observed": "NEWS STORY · COMPARING REVISIONS Changes between revision 2 and revision 3 Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City · Wikinews · Revision 2 On Thursday, March 12, 2026, the Tompkins Square Library in New York City hosted a concert by Musique Libre Femmes, in its basement performance space. This performance featured Cheryl Pyle on flute, Ayumi Ishito on saxophones, and Roberta Piket on piano. There were approximately fifteen p",
+      "state": {
+        "items.get": "wn-2026-musique-libre-femmes revisions 2 and 3"
+      },
+      "check": "on a phone the comparison of revisions 2 and 3 shows the old and new time without sideways scrolling"
+    },
+    {
+      "sequence": "real-sample-phone",
+      "title": "Real public items on a phone: the illustrated story at its correction, its photo, the comparison, an earlier revision, a text-only notice",
+      "step": 5,
+      "caption": "Revision 2, an earlier revision, on a phone",
+      "file": "real-sample-phone-05.jpg",
+      "viewport": "390x844",
+      "action": "Tap Read revision 2.",
+      "expected": "The address ends /revision/2; a banner says this is revision 2 of 3, with Show the latest revision and the other revisions a tap away; the text is revision 2's, with (2300 UTC).",
+      "observed": "This is an earlier revision of this item: revision 2 of 3, published Wed, Mar 25, 5:01 PM. The latest is revision 3 (correction, Thu, Mar 26, 6:56 AM). ← Older revision Show the latest revision Changes in revision 3 · NEWS STORY Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City · Update · Wed, Mar 25, 5:01 PM What changed from revision 1 Before … flut",
+      "state": {
+        "items.get": "wn-2026-musique-libre-femmes revision 2 (update)"
+      },
+      "check": "on a phone revision 2 opens as an earlier revision at its address, with the latest a tap away"
+    },
+    {
+      "sequence": "real-sample-phone",
+      "title": "Real public items on a phone: the illustrated story at its correction, its photo, the comparison, an earlier revision, a text-only notice",
+      "step": 6,
+      "caption": "The text-only notice on a phone: the corrected instruction first",
+      "file": "real-sample-phone-06.jpg",
+      "viewport": "390x844",
+      "action": "‹ News; tap “Drawbridge Operation Regulation; Chicago River, Chicago, IL”.",
+      "expected": "No picture. Under the headline the Coast Guard's correction note and “revising … (d)” struck through, “adding … (e)” underlined, above the actions held at the bottom of the screen.",
+      "observed": "PUBLIC NOTICE Drawbridge Operation Regulation; Chicago River, Chicago, IL · Correction · Wed, Aug 11, 2021, 12:00 AM Correction from the publisher: The Coast Guard is correcting a final rule that appeared in the Federal Register on July 30, 2021. The final rule announced changes to the Amtrak Railroad Bridge, mile 3.77, across the South Branch of the Chicago River, at Chicago, Illinois. The rule h",
+      "state": {
+        "items.get": "fr-2021-15986 revision 2 (correction), media 0"
+      },
+      "check": "on a phone the text-only notice shows its corrected instruction first, old against new, above the actions"
+    },
+    {
+      "sequence": "early-start",
+      "title": "An early start on the real sample: a later correction is not there until it arrives",
+      "step": 1,
+      "caption": "An early start: the story is at revision 2; the correction has not arrived",
+      "file": "early-start-01.jpg",
+      "viewport": "1360x960",
+      "action": "A sixth run: Infra loads datasets/real-sample/early-start at its clock (2026-03-26T06:00:00-04:00), an hour before the correction of 2026-03-26T06:56:59-04:00; open the story.",
+      "expected": "Revision 2, an update, is the latest: the row says Unread and Updated, not Corrected; the page shows (2300 UTC) and no correction; the App refuses revision 3.",
+      "observed": "News story Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City · Update · Wed, Mar 25, 5:01 PM What changed from revision 1 Before … flute, Ayumi Ishito on saxophones, and Robert Piket on piano. There were approximately 15 people in attendance. A Wikimedian -- a volunteer contributor to Wikimedia projects -- attended the event, took notes and several ph · row: Unread Updated",
+      "state": {
+        "items.get": "wn-2026-musique-libre-femmes latest revision 2 (update); revision 3: not_found",
+        "events.json": "1 held event: rs-wn-2026-musique-libre-femmes-3 (belltower.item.corrected) at 2026-03-26T06:56:59-04:00"
+      },
+      "check": "before the held correction arrives the story is at revision 2: no correction, no note, and revision 3 cannot be read"
+    },
+    {
+      "sequence": "early-start",
+      "title": "An early start on the real sample: a later correction is not there until it arrives",
+      "step": 2,
+      "caption": "The held correction arrives: after Refresh the story shows it",
+      "file": "early-start-02.jpg",
+      "viewport": "1360x960",
+      "action": "Infra applies the held event rs-wn-2026-musique-libre-femmes-3 (belltower.item.corrected) with env.apply_event; Refresh; reload.",
+      "expected": "Revision 3, the correction, with the publisher's note and “(2300” struck through, “(2200” underlined; the row says Corrected. A reload shows the same: it is the App's record.",
+      "observed": "News story Musique Libre Femmes plays for Women's History Month at Tompkins Square Library in New York City · Correction · Thu, Mar 26, 6:56 AM Correction from the publisher: Corrected UTC time: 6:00 p.m. EDT on March 12 = 22:00 UTC (not 23:00) What changed from revision 2 Before The performance started at 6:00 p.m. New York Time (2300 UTC), and was introduced by director … After The performance s · row: Unread Corrected",
+      "state": {
+        "env.event_status": "rs-wn-2026-musique-libre-femmes-3 committed",
+        "items.get": "wn-2026-musique-libre-femmes latest revision 3 (correction), note “Corrected UTC time: 6:00 p.m. EDT on March 12 = 22:00 UTC (not 23:00)”",
+        "version": "epoch 2, revision 1"
+      },
+      "check": "after Infra delivers the held correction and the page is refreshed, the story shows revision 3 with the note and the new time, and a reload keeps it"
+    }
+  ]
+}
