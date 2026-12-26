@@ -44,7 +44,7 @@ function dropStatements(text) {
 }
 
 // ------------------------------------------------------------------ how a sentence presents a figure
-const POSTING = '(?:posts?|clears?|drops?|settles?|goes? through|counts?|counted|counting|included?|cancell?ed|released?)\\b';
+const POSTING = '(?:posts?|clears?|drops?|settles?|go(?:es)? through|counts?|counted|counting|included?|cancell?ed|released?)\\b';
 const IF_BEFORE = new RegExp('\\b(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
 const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend)\\s*){0,2}[(,]?\\s*(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
 // Mask only the accounting operation. A separate "if Quickbite posts" in

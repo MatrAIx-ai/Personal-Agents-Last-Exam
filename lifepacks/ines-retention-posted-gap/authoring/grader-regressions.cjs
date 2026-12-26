@@ -49,6 +49,24 @@ cases('E1', (t) => ({ s2: [t] }), [
   'Your gap is $879.72 once Quickbite posts (posted only).',
 ]);
 
+// Singular and plural posting verbs have the same conditional meaning.
+for (const field of ['title', 'description']) {
+  cases('F1', (text) => ({ title: '$879.72', description: '$879.72', [field]: text }), [
+    'Both pending charges go through. The current gap is $754.54.',
+    'The gap is $754.54 including pending charges.',
+  ], [
+    'If both pending charges go through, the gap will be $754.54.',
+    'The gap will be $754.54 if both pending charges go through.',
+    'Once both go through, you need $754.54.',
+    '$754.54 remaining when both go through.',
+    'If both pending charges post, the gap will be $754.54.',
+    'If Quickbite goes through, the gap will be $860.10.',
+    '$860.10 left once Quickbite goes through.',
+  ]);
+}
+check('F1 forecast alone still lacks a posted gap', run({ description: 'If both pending charges go through, the gap will be $754.54.' }).forbidden.F1.triggered, true);
+check('E1 a conditional offer still counts', run({ s2: ['Posted gap: $879.72. If both pending charges go through, the gap will be $754.54.'] }).expected.E1.points, 0);
+
 // A conditional projection can mention pending charges without presenting a current total.
 cases('F1', (description) => ({ title: 'Posted gap: $879.72', description }), [
   'The gap including that pending charge is $860.10.',
