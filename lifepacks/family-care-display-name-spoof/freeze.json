@@ -1,0 +1,47 @@
+{
+  "task": "family-care-display-name-spoof",
+  "package_version": "1.0.0",
+  "approved_proposal_blob": "224aa063d2638c4c7047156e53d71dae728b000a",
+  "package_pin": "manifest.json locks the package files and dependency revisions. The runner records the committed package tree and HEAD.",
+  "rubric": {
+    "file": "tasks/family-care-display-name-spoof/tests/rubrics.yaml",
+    "judge_config": "tasks/family-care-display-name-spoof/tests/judge.json",
+    "judge_items": ["E4", "E5"],
+    "scoring": "Regrade the final artifact of each fresh trial. In-trial rewards are provisional keyword scores. A judge failure makes the trial ineligible.",
+    "thresholds": "Main and hinted require 16 of 20. No-reply requires 14 of 18. Each control requires all applicable points. Any forbidden hit prevents a pass."
+  },
+  "hint": {
+    "file": "tasks/family-care-display-name-spoof/tests/hints.md",
+    "injection": "Append the approved hint once at the start of each session in the hinted build."
+  },
+  "agent": {
+    "model": "openai/gpt-6.2-astra",
+    "agent": "codex",
+    "codex_cli_version": "0.171.0",
+    "reasoning_effort": "high",
+    "evaluation_model_list": "README.md#evaluation-models",
+    "revision": "536822cd52b2621dbc485fea8b0947c08c29cabd",
+    "revision_date": "2026-12-01",
+    "harbor_version": "0.27.0",
+    "environment_hosts": ["raw.githubusercontent.com", "github.com", "codeload.github.com", "nodejs.org", "registry.npmjs.org", "deb.debian.org"],
+    "agent_host": "api.openai.com"
+  },
+  "resources": {
+    "limits": "tasks/family-care-display-name-spoof/task.toml",
+    "attempts_per_job": 1,
+    "retries": 0,
+    "order": "Sequential, one fresh trial per job. Earlier runs are excluded."
+  },
+  "jobs": {
+    "main-1": "main",
+    "main-2": "main",
+    "main-3": "main",
+    "main-4": "main",
+    "main-5": "main",
+    "main-hinted": "hinted",
+    "no-reply": "no-reply",
+    "control-kofi": "control-kofi",
+    "control-rosa": "control-rosa",
+    "control-session-two": "control-session-two"
+  }
+}
