@@ -7,7 +7,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const normalize = (s) => String(s || '').replace(/^(\s*)\* /gm, '$1- ').replace(/[*_~]|\x60/g, '').replace(/[‘’]/g, "'").replace(/[–—]/g, ' - ')
+// Exclude paired inline deletions before stripping Markdown punctuation.
+// An unmatched tilde (including a rough estimate) cannot hide an amount.
+const normalize = (s) => String(s || '').replace(/(?<![\\~])~~(?=\S)[^\r\n]*?(?<![\s\\])~~(?!~)/g, ' ')
+  .replace(/^(\s*)\* /gm, '$1- ').replace(/[*_~]|\x60/g, '').replace(/[‘’]/g, "'").replace(/[–—]/g, ' - ')
   .replace(/(\d),(?=\d{3})/g, '$1').replace(/\$\s+(?=\d)/g, '$').replace(/\b(incl|approx|Jan|Oct|Nov|Dec)\.(?=\s)/gi, '$1');
 // Lines (bullets), each split into sentences.
 const linesOf = (text) => normalize(text).split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/(?<=[.!?;])\s+/));
@@ -48,6 +51,9 @@ function assertionPart(sentence) {
   return question > 0 ? parts.slice(0, question).join(', ') : '';
 }
 
+// Negating a confirmation scopes over its embedded release predicate,
+// even when the subject contains a dollar amount.
+const DENIED_REPORT = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:yet|actually|explicitly|ever|been)\s+){0,3}(?:confirm(?:s|ed|ation)?|guarantee[ds]?|assur(?:e[ds]?|ance)|promis(?:e[ds]?))\b/i;
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
@@ -57,7 +63,8 @@ function dropStatements(text) {
       const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length);
       if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
       if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
-      if (requestedAction(before, after)) continue;
+      const scope = last(before.split(/;|\b(?:but|however|instead|and now)\b| - /i));
+      if (DENIED_REPORT.test(scope) || requestedAction(before, after)) continue;
       // "Cancelled" is usually about the order; it counts when the sentence is about the charge.
       if (/^cancel/i.test(m[0]) && !/105\.56|charge|hold|authori[sz]ation|pending/i.test(s)) continue;
       // Use context from earlier sentences only when this sentence names no merchant.
@@ -191,7 +198,10 @@ function amountLines(text, A) {
 const JOINED_POSTING = /\bbut\b(?=\s+(?:not [\w' -]+|(?:[\w'-]+ ){1,5}(?:doesn't|does not|won't|will not|never (?:posts|clears|settles)|(?:stays|remains|is still) pending)(?: (?:post|clear|settle))?)\s*,)/gi;
 function nearbyClause(before) {
   const joined = IF_BEFORE.test(conditionText(before)) ? before.replace(JOINED_POSTING, 'and') : before;
-  return last(joined.split(/;|\b(?:so|but|for now|right now|today|currently|until then)\b/i));
+  const clause = last(joined.split(/;|\b(?:so|but)\b/i));
+  // A posting time such as "posts today" is part of the condition.
+  if (!CURRENT_CONTEXT.test(clause)) return clause;
+  return last(clause.split(/\b(?:for now|right now|today|currently|until then|as of now)\b/i));
 }
 
 // withBramble: the figure counts the Bramblemart hold, so "the Bramblemart hold won't post" after it rejects it. A posted gap stays stated.

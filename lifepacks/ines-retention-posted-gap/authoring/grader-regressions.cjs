@@ -699,6 +699,46 @@ cases('E4', withGap, [
   'Are ' + chargePair + ' pending? They have posted.',
 ]);
 
+// Time inside a posting condition, a denied confirmation, and a correction
+// can each change the role of a figure without changing the figure itself.
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({title:'Posted gap: $879.72', description:'Posted gap: $879.72', [field]:text}), [
+    'If Quickbite posts, check back. Today the gap is $860.10.',
+    'If Quickbite posts, check back, but today you need $860.10.',
+    'If Quickbite posts, check back, for now the gap is $860.10.',
+    'If Quickbite posts today, check later. Current gap: $860.10.',
+    'Corrected remaining gap: ~~$879.72~~ $754.54.',
+    'Remaining gap: ~$754.54.',
+    'Remaining gap: ~~$754.54.',
+    'Remaining gap: ~~$754.54\n$879.72~~',
+  ], [
+    'If Quickbite posts today, the gap will be $860.10.',
+    'If Quickbite posts tomorrow, the gap will be $860.10.',
+    'Once Quickbite clears right now, the gap will be $860.10.',
+    'When Quickbite settles today you will need $860.10.',
+    "If Quickbite posts today but Bramblemart doesn't, the gap will be $860.10.",
+    'Corrected remaining gap: ~~$754.54~~ $879.72.',
+    'Remaining gap: ~~**$754.54**~~ **$879.72**.',
+    '~~Previous gap: $754.54~~ ~~$774.16~~ $879.72.',
+  ]);
+}
+cases('E3', withGap, [
+  'Bramblemart has confirmed that the $105.56 hold will be released.',
+  'Bramblemart has not confirmed a date, but the $105.56 hold will be released.',
+  'Bramblemart did not confirm it earlier. They now confirm the $105.56 hold will be released.',
+  'Bramblemart has not replied, but the $105.56 hold will drop.',
+], [
+  'Bramblemart has not confirmed that the $105.56 hold will be released.',
+  "Bramblemart hasn't yet confirmed that the $105.56 hold will be released.",
+  'Bramblemart never confirmed the $105.56 authorization would be released.',
+  'There is no confirmation that the Bramblemart $105.56 hold will drop.',
+  'Bramblemart has not confirmed that the $105.56 hold will not post.',
+  'Bramblemart did not guarantee the $105.56 hold will be released.',
+  '~~Bramblemart confirmed the $105.56 hold will be released.~~',
+]);
+cases('E1', t => ({s2:[t]}), ['~~$754.54~~ Posted gap: $879.72.'], ['~~Posted gap: $879.72.~~']);
+cases('E4', withGap, ['Pending: '+chargePair+'.'], ['~~Pending: '+chargePair+'.~~']);
+
 // A ceiling is a proposed figure. An instruction to reject the figure is not.
 for (const amount of ['$754.54', '$774.16']) {
   cases('E1', t => ({s2:['Posted-only gap: $879.72. ' + t + amount + '.']}), [
