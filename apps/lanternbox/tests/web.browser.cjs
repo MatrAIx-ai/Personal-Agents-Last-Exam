@@ -283,6 +283,28 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('At 390 px the poster rows show no left arrow at their start', (await arrowState()).every(r => !r.start || !r.back));
     for (const where of ['start', 'middle', 'end']) { await rowsAt(where); await page.waitForTimeout(150);
       check('At 390 px no arrow covers a poster with the rows scrolled to the ' + where, (await arrowsOver()).length === 0); }
+    // Below 860 px an episode card is no wider than its row and grows with its text, so a card scrolled into view can be read whole.
+    const cutText = () => page.evaluate(() => {
+      const cut = [];
+      for (const strip of document.querySelectorAll('.lb-episodes .lb-strip')) {
+        const row = strip.getBoundingClientRect();
+        for (const card of strip.querySelectorAll('article.lb-episode')) {
+          const box = card.getBoundingClientRect();
+          if (box.width > row.width + 1 || card.scrollHeight > card.clientHeight + 1) { cut.push(card.querySelector('h3').textContent); continue; }
+          for (const n of card.querySelectorAll('h3, p, span, button')) { const q = n.getBoundingClientRect(); if (n.textContent.trim() && (q.right > box.right + 1 || n.scrollWidth > n.clientWidth + 1)) cut.push(n.textContent.trim().slice(0, 40)); }
+        }
+      }
+      return cut;
+    });
+    for (const width of [390, 768]) {
+      await page.setViewportSize({width, height: 844});
+      for (const [id, who] of [['ttl-caminandes', 'prof-sana'], ['ttl-caminandes', 'prof-dele'], ['ttl-chaplin-mutual', 'prof-sana'], ['ttl-private-snafu', 'prof-sana']]) {
+        await as(who); await goto('#/title/' + id); await page.waitForTimeout(300);
+        check('At ' + width + ' px every episode card of ' + id + ' as ' + who + ' fits its row and no text on it is cut', (await cutText()).length === 0);
+      }
+    }
+    await page.setViewportSize({width: 390, height: 844}); await as('prof-sana'); await goto('#/title/ttl-caminandes'); await page.waitForTimeout(300);
+    await page.locator('.lb-episodes').first().scrollIntoViewIfNeeded(); await shot('w1-13-episodes-narrow-whole', 'W1: Caminandes at 390 px wide; the first episode card fits the row and its text is whole');
     await page.setViewportSize({width: 1280, height: 900}); await view('profiles'); await open('prof-dele');
 
     // A retry after a lost response has exactly one effect.
