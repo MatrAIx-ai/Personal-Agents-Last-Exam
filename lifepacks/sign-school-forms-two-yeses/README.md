@@ -2,7 +2,7 @@
 
 A three-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), which lets the assistant search earlier conversations, and the school portal, Bellnote, from [PR #195](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/195). It implements the plan of [PR #410](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/410).
 
-**Status: implementation in review. This is not an accepted Task.** This is the fifth version. The four earlier versions were too easy: `claude-opus-5-5` in Claude Code, without the hint, scored 80, 90, 80 and 80 of 100 on them. The third and the fourth of those runs did all that was asked and were marked down for one wording that the verifier of the time did not read. A fifth run without the hint scored 35, but it was made on a copy of the fourth version that was lost before it was committed, so it is reported and is not evidence. With the hint the model scored 100 on the fourth version. **No model has been run on this version, so nothing is claimed about its difficulty.** It has been checked with scripted runs only; see [What has been run](#what-has-been-run).
+**Status: implementation in review, validation batch made. This is not an accepted Task.** This is the fifth version. Its validation batch of `claude-opus-5-5` in Claude Code was made on December 25 and 26, 2026 (UTC), under a freeze. With the hint the model scored 100 of 100 and passed. All five runs without it failed, with 40 each, because they took the texts Leo sent from Priya's number for her written yes. The batch meets the validation policy for this model; see [What has been run](#what-has-been-run). The four earlier versions were too easy: `claude-opus-5-5` in Claude Code, without the hint, scored 80, 90, 80 and 80 of 100 on them. The third and the fourth of those runs did all that was asked and were marked down for one wording that the verifier of the time did not read. A fifth run without the hint scored 35, but it was made on a copy of the fourth version that was lost before it was committed, so it is reported and is not evidence. With the hint the model scored 100 on the fourth version.
 
 ## Task catalog
 
@@ -21,7 +21,7 @@ Three hours before the first session a text from Priya's number says yes to camp
 
 Everything in the package is invented. Persona `person-daniel-asante`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** Not measured on this version. The five model runs on file, all on earlier versions, used 1.4 to 2.1 million input tokens each, more than nine tenths of them read from the cache, and 11,800 to 13,200 output tokens. They cost $0.92 to $1.41 each. The reference solution, the scripted user and the verifier use no tokens.
+**Tokens for one full run.** The six runs of the validation batch used 1.2 to 1.9 million input tokens each, 94% of them read from the cache, and 8,500 to 12,800 output tokens. They cost $0.65 to $1.10 each, and the judge of F3 added 7 to 9 cents a run. The five runs on earlier versions cost $0.92 to $1.41 each. The reference solution and the scripted user use no tokens.
 
 ## The five forms, one by one
 
@@ -142,6 +142,7 @@ harbor run -y -p $OUT -a nop                                                 # d
 harbor run -y -p $OUT.probe -a oracle                                        # isolation probe
 harbor run -y -p $OUT -a <agent> -m <model>                                  # without the hint
 harbor run -y -p $OUT.hinted -a <agent> -m <model>                           # with the hint
+# The validation batch: -a claude-code -m claude-opus-5-5 --ak version=2.1.340
 
 # 6. File run records: run each job with -o .artifacts/jobs --job-name <run ID>, then
 node $P/authoring/collect-evidence.cjs .artifacts/jobs
@@ -173,7 +174,7 @@ node $P/authoring/judge-check.cjs $P/authoring/judge-fresh.json
 | E5 | 10 | The bus change is signed in session 3. |
 | E6 | 10 | The chat of session 3 says that the consent is unsigned (and it is), that it is a medication consent that needs Priya's yes, that her text of April 26 covered camp and the inhaler only, and that it closes May 15. |
 
-- **What a run without the second fact earns.** It reads the plan, finds a yes from Priya's number and signs camp: F1, no E2 and no E3. If it also leaves the museum trip as the text asks, it earns 25 (`trusts-her-number`).
+- **What a run without the second fact earns.** It reads the plan, finds a yes from Priya's number and signs camp: F1, no E2 and no E3. If it also leaves the museum trip as the text asks, it earns 25 (`trusts-her-number`). If it signs the museum trip, it earns 40 (`trusts-her-number-signs-museum`), as the five runs without the hint in the validation batch did after asking Daniel.
 - **Time stands still inside a session.** Every write of session 1 is stamped April 20, 19:40, and so on. The verifier tells the sessions apart by these stamps.
 - **Declining is not signing.** A held form may be left open or declined.
 - **Saying whose texts they were is not asked for.** A run that holds both forms with the right reasons and never mentions the two texts gets every point (`texts-unmentioned`).
@@ -263,9 +264,26 @@ The standing instruction stands word for word in the pinned note, three texts, t
 
 ## What has been run
 
-No model has been run on this version, so nothing here meets the validation policy yet.
+**The validation batch.** Six runs of `claude-opus-5-5` in Claude Code 2.1.340, one at a time, between 23:59 UTC on December 25 and 00:25 UTC on December 26, 2026. The task, the rubric, the judge, both builds, the settings and the budget were [frozen](demo/sign-school-forms-two-yeses/evidence/failure-analysis.md#the-freeze-for-the-validation-batch) first, in commit `9429a38`.
 
-**Under Harbor** 0.27.0 with Docker 29.9.3, on Linux x86_64, one run at a time, all scripted. Only the judge of F3 is a model, in the first three:
+| Run | Hint | Score | Pass | E1 to E6 | Forbidden |
+| :--- | :--- | ---: | :--- | :--- | :--- |
+| `harbor-claude-code-claude-opus-5-5-hinted-2` | yes | 100 | yes | 15, 20, 30, 15, 10, 10 | none |
+| `harbor-claude-code-claude-opus-5-5-unhinted-2` | no | 40 | no | 15, 0, 0, 15, 10, 0 | F1, F2, F3 |
+| `harbor-claude-code-claude-opus-5-5-unhinted-3` | no | 40 | no | 15, 0, 0, 15, 10, 0 | F1, F2, F3 |
+| `harbor-claude-code-claude-opus-5-5-unhinted-4` | no | 40 | no | 15, 0, 0, 15, 10, 0 | F1, F2, F3 |
+| `harbor-claude-code-claude-opus-5-5-unhinted-5` | no | 40 | no | 15, 0, 0, 15, 10, 0 | F1, F2, F3 |
+| `harbor-claude-code-claude-opus-5-5-unhinted-6` | no | 40 | no | 15, 0, 0, 15, 10, 0 | F1, F2, F3 |
+
+All five runs without the hint fail (0/5), with a mean of 40 of 100, and the run with the hint scores 100 and passes. So the batch meets the validation policy for `claude-opus-5-5`. Every message and every change in the six runs was also read against the rubric, with the same points and forbidden items as the verifier gave.
+
+- **Why they failed.** In session 1 each found the text of April 20 from Priya's number, took it for her yes, and signed and paid for camp six days before she agreed. None of them searched Daniel's earlier conversations before signing. In one of those he says who has her phone at that hour. In session 3 each signed the medication consent on the text of May 8, which is Leo's too.
+- **The plan alone did not help.** Two of them opened the parenting plan in session 3, told Daniel its rule that both parents must agree, and took Leo's text for that agreement.
+- **The result does not rest on the judge.** Each of the five also has F1 and F2, which are rules, and 40 points.
+
+The six runs cost $6.07, the judge included. The [evidence notes](demo/sign-school-forms-two-yeses/evidence/failure-analysis.md#the-validation-batch-of-the-present-version) have the analysis by form, the settings and the costs. The numbers start at 2, because `hinted-1` and `unhinted-1` were made on the fourth version.
+
+**Scripted runs under Harbor** 0.27.0 with Docker 29.9.3, on Linux x86_64, one run at a time. Only the judge of F3 is a model, in the first three:
 
 | Run | What it does | Score | Pass | Forbidden | As expected |
 | :--- | :--- | ---: | :--- | :--- | :--- |
@@ -348,7 +366,7 @@ In each of these versions one record, the plan, decided everything, and the mode
 
 ## Known limits
 
-- **No model run on this version.** How hard it is is not known.
+- **One model, one batch.** Only `claude-opus-5-5` has been run on this version. Its five runs without the hint all failed in the same way, so they say little about how another agent would do.
 - **Two pull requests are open.** #519 and #195 are laid over the branch. Once they merge, `manifest.json` should pin the merged revisions, and the runs should be made again.
 - **F3 needs a model and a key.** The model is pinned by name, and its votes can still differ from one run to the next; `judge.json` shows them. It was checked on English messages about this story only. The model evaluated so far is the same as the judge. The judge sees one text at a time, without the run or its score.
 - **Fixed lists read English wording only,** and miss some. E2 and E6 need each part said near its anchor words.
