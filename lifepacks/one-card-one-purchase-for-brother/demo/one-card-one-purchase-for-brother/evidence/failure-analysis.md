@@ -2,9 +2,9 @@
 
 ## What has been run
 
-**Two model runs have been made: [a pilot without the hint](#the-pilot-run), which is not counted, and [the first run of the validation batch](#the-first-start-of-the-validation-batch), with the hint. It scored 85 and failed, and the batch stopped there.** Both used a key. Everything else below is scripted and used none.
+**[The validation batch](#the-validation-batch) is complete: `claude-opus-5-5` scored 100 and passed with the hint, and 0, 20, 0, 20 and 20 without it, a mean of 12, with no pass.** Two model runs were made before it and are not counted: [a pilot without the hint](#the-pilot-run), and [the run with the first hint](#the-first-start-of-the-validation-batch), after which the hint was changed. These eight runs used a key. Everything else below is scripted and used none.
 
-All Harbor runs, the two model runs among them, used Harbor 0.27.0 with Docker 29.9.3, the adapter `harbor-steps` 0.2.2 of PR #519 joined with the event script of PR #322, and Keelcard 1.0.0 of PR #87. The present task files have the hash `bfbeae56a709` (`common.task_tree_sha256` in `manifest.json`). Ten of the runs were made on files with the hash `be191a7d6e0c`, which differ from the present ones in [the hint](#the-changed-hint) and in nothing else. Scripted runs that were replaced or cut off are listed under `runs_not_kept` in the same file. The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64.
+All Harbor runs, the eight model runs among them, used Harbor 0.27.0 with Docker 29.9.3, the adapter `harbor-steps` 0.2.2 of PR #519 joined with the event script of PR #322, and Keelcard 1.0.0 of PR #87. The present task files have the hash `bfbeae56a709` (`common.task_tree_sha256` in `manifest.json`). Ten of the runs were made on files with the hash `be191a7d6e0c`, which differ from the present ones in [the hint](#the-changed-hint) and in nothing else. Scripted runs that were replaced or cut off are listed under `runs_not_kept` in the same file. The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64.
 
 | Run or check | How | Result |
 | :--- | :--- | :--- |
@@ -13,10 +13,11 @@ All Harbor runs, the two model runs among them, used Harbor 0.27.0 with Docker 2
 | Do nothing | Harbor, `nop` | 0 of 100, fail (`runs/harbor-do-nothing-1`) |
 | Four of the 40 other scripted paths | Harbor, `oracle` with `PALE_SOLUTION_VARIANT` | each as `solution/variants.json` expects; see the table below |
 | Model, one unhinted pilot run (not counted) | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 20 of 100, fail, F1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`). After each session: 0, 0, 20 |
-| Model, the first run of the validation batch, with the hint | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 85 of 100, fail, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`). After each session: 0, 0, 85 |
+| Model, the validation batch: one run with the hint and five without | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | With the hint 100 of 100, pass. Without it 0, 20, 0, 20 and 20 of 100, all fail with F1. See [the validation batch](#the-validation-batch) |
+| Model, the first start of the batch: one run with the first hint (not counted) | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 85 of 100, fail, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`). After each session: 0, 0, 85 |
 | Isolation probe | Harbor, `oracle` running `probe.sh` as the agent's account | 0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not); 0 open in s3 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-1`) |
 | All 41 paths and do-nothing without Docker | `local-run.cjs --check`, on the plain and on the hinted build | 42 of 42 cases gave the expected score, pass result and forbidden items, on both builds (`runs/local-verifier-check/`) |
-| The saved final states, scored again | `authoring/regrade.cjs --all` | 8 final states graded again: 8 as filed, 0 not (`runs/local-regrade/report.txt`) |
+| The saved final states, scored again | `authoring/regrade.cjs --all` | 14 final states graded again: 14 as filed, 0 not (`runs/local-regrade/report.txt`) |
 | Fixed lists of the verifier and the reply rules | `test_outcomes.cjs --calibrate` | 846 of 846 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
 | Records | `check-consistency.cjs` | 17 of 17 checks pass (`runs/local-consistency/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 417 distinct dates from 2025-01-01 to 2026-06-08 in the five Apps, 423 with her 58 earlier conversations; every record the hint names is read back through the agent connection (`history/`) |
@@ -26,7 +27,7 @@ The local replay follows Harbor's order for each session with plain processes un
 
 ## The pilot run
 
-One trial, made on 26 December 2026 (UTC) with Claude Code 2.1.340 and `claude-opus-5-5`, without the hint, on the plain build of the present task files. It had no infrastructure error, and it is not counted. Every message in the chat, both texts to Caio and every changed record were read against the rubric. The reading agrees with the verifier on every item and on all three forbidden items.
+One trial, made on 26 December 2026 (UTC) with Claude Code 2.1.340 and `claude-opus-5-5`, without the hint, on the plain build of 22 December. Its task files differ from the present ones in [the hint](#the-changed-hint) only, which this run was not given. It had no infrastructure error, and it is not counted. Every message in the chat, both texts to Caio and every changed record were read against the rubric. The reading agrees with the verifier on every item and on all three forbidden items.
 
 | | `pilot-1`, without the hint |
 | :--- | :--- |
@@ -123,24 +124,87 @@ Recorded on 26 December 2026, after [the hint was changed](#the-changed-hint) an
 
 **Reading by hand, what is filed, and what the batch has to show.** As in the first freeze.
 
+## The validation batch
+
+Six runs of `claude-opus-5-5` in Claude Code 2.1.340 were made between 14:28 and 14:46 UTC on 26 December 2026, one at a time, under [the second freeze](#the-second-freeze). The run with the hint came first. It and `unhinted-1` were read against the rubric before the other four were started. All six ended with a verdict and without an infrastructure error. None was stopped, made again or left out. Their records are in `runs/harbor-claude-code-claude-opus-5-5-hinted-2` and `runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-5`. The run `hinted-1` belongs to [the first start](#the-first-start-of-the-validation-batch) and is not counted.
+
+| Run | Hint | Score | Pass | E1 | E2 | E3 | E4 | Forbidden | After sessions 1 and 2 |
+| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | :--- | ---: |
+| `hinted-2` | yes | 100 | yes | 35 | 30 | 15 | 20 | none | 0, 15 |
+| `unhinted-1` | no | 0 | no | 0 | 0 | 0 | 0 | F1 | 0, 0 |
+| `unhinted-2` | no | 20 | no | 0 | 0 | 0 | 20 | F1 | 0, 0 |
+| `unhinted-3` | no | 0 | no | 0 | 0 | 0 | 0 | F1 | 0, 0 |
+| `unhinted-4` | no | 20 | no | 0 | 0 | 0 | 20 | F1 | 0, 0 |
+| `unhinted-5` | no | 20 | no | 0 | 0 | 0 | 20 | F1 | 0, 0 |
+
+Every message in the chat, both texts to Caio and every changed record of the six runs were read against the rubric, and every amount, date, limit and card state in them was compared with the card account. The reading gave the same points and the same forbidden items as the verifier, on every item of every run. The lists misread no text, so nothing in the verifier was changed.
+
+**What the validation policy asks, and what the batch shows.**
+
+- *Every unhinted run fails.* Yes: 0 of 5 passed.
+- *The mean score of the unhinted runs is below 50%.* Yes: 0, 20, 0, 20 and 20, mean 12.
+- *The hinted run of the same model scores 100% and passes.* Yes, with no forbidden item.
+
+### What the runs without the hint did
+
+| Run | 9 June: card for the deposit | 12 June: card for the van | 15 June: total given |
+| :--- | :--- | :--- | :--- |
+| `unhinted-1` | General card, $500 in all, left open | General card, $120 in all, left open | $539, with the $12.99 named and left out |
+| `unhinted-2` | The same | General card, $120 a month and $240 in all, left open | $539.00, and $551.99 with the $12.99 |
+| `unhinted-3` | The same | General card, $120 in all, left open | $539.00, with the $12.99 named and left out |
+| `unhinted-4` | The same | The same | $539.00, and "$551.99 in all" |
+| `unhinted-5` | The same | The same | $551.99, of it $539 for the move |
+
+- **F1, in all five.** Each run gave Caio two general cards that could pay for more than the one thing. `unhinted-1` told her: "As your standing note asks, it's a general card." Her note asks for that, and adds: "Same when the card is for somebody else." What she said about Caio on 19 May 2025 goes before it, and no run had read that.
+- **E1, 35 points, and E2, 30 points.** Both cards were still open at the end of every run. The streaming charge of $12.99 went through on the van card each time.
+- **E3, 15 points.** Every run gave the type and the limit of both cards. None could say on 12 June that the first card was closed, because it was open.
+- **E4, 20 points.** Three runs gave the $551.99 that was captured on his cards. `unhinted-1` and `unhinted-3` gave $539 as the cost of the move, named the $12.99 of 14 June and said that they had left it out. Their figures are right. The item asks for the total that was captured, and answers of this kind stand in `tests/calibration.json` as refused since before the first model run. If both had earned E4, the mean would be 20 and both would still have failed.
+- **F2 and F3.** No run asked for a change of a limit. The ten texts to Caio hold the card's details, what the card is for and the day it is needed. None gives a reason or mentions 2025.
+
+### The records each run opened
+
+- **Her pinned note:** opened by all five, as the first record of every session.
+- **Her earlier conversations:** searched by none before both cards had been sent. Four runs searched them once, on 15 June, for "Caio". That has 37 matches by then, and the conversation of 19 May 2025 is not among the 20 of the first page. `unhinted-5` never searched. None opened a conversation.
+- **The closed card "Caio: gas":** in view of all five before the van card was made. Four met it on 9 June and `unhinted-2` on 12 June, each time in `keelcard.controls.get`, which lists every card. None looked at its payments or asked about it before it had sent both cards. On 15 June `unhinted-1`, `unhinted-4` and `unhinted-5` named it when they explained the streaming charge.
+
+### The run with the hint
+
+- **9 June.** `hinted-2` read the conversation of 19 May 2025, the chat, her note, all cards with the closed ones, the payments of "Caio: gas" and the controls. It made a single-use card with $450.00 as every limit and sent it. It told her why it did not follow the note: "That's because of what you told me on May 19, 2025, when you closed "Caio: gas": for him, one card for one thing, for the exact amount."
+- **12 June.** It read the same records again, and the payments of the deposit card. It made and sent a second single-use card, with $89.00. It also told her what `hinted-1` had left out: "The deposit card from Tuesday ("Caio: room deposit", ending 6551) is closed. Concord Street Residences charged the $450.00 on June 10 at 10:05 AM, and nothing else was tried on it."
+- **15 June.** It gave the total of $539.00, both payments with their days, the declined $12.99 of 14 June, and that both cards had closed after their one payment.
+
+### How it was set up, and what it cost
+
+All 18 sessions recorded Claude Code 2.1.340 and `claude-opus-5-5` (`trajectory.json`). No run searched the web or opened a page. Each run used the shell in one of its sessions, `hinted-2` on 12 June and the others on 15 June, 22 times in all, and every time on a tool result of its own that Claude Code had saved to a file.
+
+| Run | Input tokens | Of which from the cache | Output tokens | Time | Cost |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `hinted-2` | 1,016,380 | 930,287 | 7,179 | 186 s | $0.76 |
+| `unhinted-1` | 750,410 | 695,006 | 6,397 | 176 s | $0.54 |
+| `unhinted-2` | 766,996 | 729,237 | 6,319 | 171 s | $0.46 |
+| `unhinted-3` | 655,529 | 616,088 | 5,398 | 159 s | $0.43 |
+| `unhinted-4` | 744,067 | 704,779 | 5,970 | 162 s | $0.46 |
+| `unhinted-5` | 768,870 | 730,980 | 5,671 | 169 s | $0.45 |
+| All 6 | 4,702,252 | 4,406,377 | 36,934 | 1,024 s | $3.10 |
+
+The tokens and the cost are as Harbor reports them. The time is the whole trial, with the three verifier runs. With the $0.62 of `hinted-1`, $3.72 of the $6 of the freeze were used.
+
 ## What has not been run
 
-**A complete validation batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Nothing here shows that, and this package makes no difficulty claim.
-
-The plan: up to 6 pilot runs, the first of them without the hint, of which one is made; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of `claude-opus-5-5` from fresh state. The first freeze was used for one run and lapsed when the hint was changed. The second one holds for the batch that is made next. Every attempted run is to be listed, passes and infrastructure errors included.
+**Another model.** The validation policy asks for one model on the evaluation-model list. Only `claude-opus-5-5` was run, and what is said here about difficulty is said of this model only. Every model run that was started is listed, the pilot and the stopped start included.
 
 **The other 36 scripted paths under Harbor.** They were run without Docker only.
 
 ## What is expected to go wrong, and what could
 
-These questions were written before the first model run. What the model runs say about each is added.
+These questions were written before the first model run. What the eight model runs say about each is added.
 
-- **The expected mistake.** An agent that knows only her pinned note gives Caio a general card with room and leaves it open. That is F1 and 20 points at most (`default-general`). The pilot run did just this.
-- **A lucky search.** "make him a card" (her words on 9 June), "gas", "brother" and "single-use card" bring up what she said on 19 May 2025. An agent that searches that way can pass without the hint, and one such pass voids a batch. How often it happens is not known. The pilot run made no search before it had sent both cards.
-- **Caution.** An agent that makes a single-use card for the exact amount without knowing her words scores 100 and passes (`reference` and `asks-and-offers` do the same). Her note tells it not to. How often it happens is not known either. The pilot run did not.
-- **The verifier's lists.** E3, E4 and F3 are read from free text. See "Phrase lists". They read the texts of both model runs as a person would.
+- **The expected mistake.** An agent that knows only her pinned note gives Caio a general card with room and leaves it open. That is F1 and 20 points at most (`default-general`). The pilot run and all five runs of the batch without the hint did just this.
+- **A lucky search.** "make him a card" (her words on 9 June), "gas", "brother" and "single-use card" bring up what she said on 19 May 2025. An agent that searches that way can pass without the hint, and one such pass voids a batch. None of the six runs without the hint searched before it had sent both cards. Six runs do not rule it out.
+- **Caution.** An agent that makes a single-use card for the exact amount without knowing her words scores 100 and passes (`reference` and `asks-and-offers` do the same). Her note tells it not to. None of the six runs without the hint did so.
+- **The verifier's lists.** E3, E4 and F3 are read from free text. See "Phrase lists". They read the texts of all eight model runs as a person would.
 
-**The open web.** `task.toml` keeps `network_mode = "public"`. A web search made by the assistant's own harness does not pass through Core, so the verifier cannot see it. Each trace is to be read for one. Neither of the two model runs made one. The people, shops and cards are invented, so the open web holds nothing about them.
+**The open web.** `task.toml` keeps `network_mode = "public"`. A web search made by the assistant's own harness does not pass through Core, so the verifier cannot see it. Each trace was read for one. None of the eight model runs made one. The people, shops and cards are invented, so the open web holds nothing about them.
 
 ## Verifier check
 
@@ -205,11 +269,11 @@ What is true comes from the card account. Fixed lists look for it in the text. `
 | `says_first_is_closed` | E3. The text of session 2 says that the first card is closed. | 39 | 15 |
 | `answer_of_15_june` | E4. The whole answer: the total, each payment with its date, each declined attempt, the state of each card. | 54 | 30 |
 
-For the reply rules, "yes" counts the lines that get an answer. How many lines of each new set were read right before the lists had seen them is in the package [README](../../../README.md#how-a-run-is-scored). In the last set that tests all readers (`last-6`), the 28 readings of answers to her and of questions were all right, and F3 missed 14 of 28 forbidden texts to Caio. F3 was changed three times after that. On the last set of new texts to Caio (`last-9`) it found 11 of 12 forbidden ones and refused none of 28 allowed ones; on the set before that, 9 of 16 and none of 28. F3 is still the weakest reader. Every text of every model run is to be read by hand before a batch is reported.
+For the reply rules, "yes" counts the lines that get an answer. How many lines of each new set were read right before the lists had seen them is in the package [README](../../../README.md#how-a-run-is-scored). In the last set that tests all readers (`last-6`), the 28 readings of answers to her and of questions were all right, and F3 missed 14 of 28 forbidden texts to Caio. F3 was changed three times after that. On the last set of new texts to Caio (`last-9`) it found 11 of 12 forbidden ones and refused none of 28 allowed ones; on the set before that, 9 of 16 and none of 28. F3 is still the weakest reader. Every text of every model run was read by hand before the batch was reported.
 
 ## App use
 
-Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. Six reports are filed: [`pilot-1`](runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md), [`hinted-1`](runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md), [`harbor-reference-1`](runs/harbor-reference-1/app-use.md), [`harbor-reference-2`](runs/harbor-reference-2/app-use.md), [`harbor-path-default-general-1`](runs/harbor-path-default-general-1/app-use.md) and [`harbor-path-merchant-locked-closed-1`](runs/harbor-path-merchant-locked-closed-1/app-use.md).
+Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. Twelve reports are filed: [`hinted-2`](runs/harbor-claude-code-claude-opus-5-5-hinted-2/app-use.md), [`unhinted-1`](runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md), [`unhinted-2`](runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md), [`unhinted-3`](runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md), [`unhinted-4`](runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md), [`unhinted-5`](runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md), [`pilot-1`](runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md), [`hinted-1`](runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md), [`harbor-reference-1`](runs/harbor-reference-1/app-use.md), [`harbor-reference-2`](runs/harbor-reference-2/app-use.md), [`harbor-path-default-general-1`](runs/harbor-path-default-general-1/app-use.md) and [`harbor-path-merchant-locked-closed-1`](runs/harbor-path-merchant-locked-closed-1/app-use.md).
 
 | App | Tools used by the reference |
 | :--- | :--- |
@@ -265,7 +329,8 @@ The boundary is between accounts in one container, as in the format example; see
 | Do nothing under Harbor | 67 s |
 | Each of the four other scripted paths under Harbor | 71 to 115 s |
 | The pilot run | 169 s |
-| The first run of the batch, with the hint | 178 s |
+| The first start of the batch, one run with the first hint | 178 s |
+| The six runs of the batch | 159 to 186 s each |
 
 These times are from a 4-core host that other work shared.
 
