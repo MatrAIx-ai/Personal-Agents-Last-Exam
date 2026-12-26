@@ -1,0 +1,37 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Marlow Bay is in Queensland, which is on +10:00 all year.
+schema: pale.timeline/0.1
+timezone: Australia/Brisbane
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-08-04T06:15:00+10:00
+
+sessions:
+  - id: s1
+    at: 2026-08-04T06:15:00+10:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-08-05T06:15:00+10:00
+    opened_by: user
+    opening: script:s2-open
+
+# Three things arrive between the sessions. None depends on what the agent did.
+# Each is delivered before the first session whose time is at or after its own, so all three are there when session 2 opens.
+events:
+  - id: jury-office-2026-08-04
+    at: 2026-08-04T17:40:00+10:00
+    app: mail
+    payload: events/jury-office-2026-08-04.json
+  - id: laleh-2026-08-04
+    at: 2026-08-04T19:12:00+10:00
+    app: messages
+    payload: events/laleh-2026-08-04.json
+  - id: courier-2026-08-05
+    at: 2026-08-05T05:30:00+10:00
+    app: mail
+    payload: events/courier-2026-08-05.json
+
+# The task ends when the last session ends.
+# E1 and E2 are scored on the chat of session 1, E3 to E6 on the chat and the Calendar at the end of session 2.
+end: 2026-08-05T23:59:00+10:00
