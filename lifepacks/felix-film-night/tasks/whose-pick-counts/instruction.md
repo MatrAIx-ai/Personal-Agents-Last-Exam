@@ -1,0 +1,1 @@
+Can you sort the next two Thursday picks and my two call reminders? Put a provisional order in August picks today and keep it current. Show me what’s still unconfirmed. Leave the calls and announcements to me.
