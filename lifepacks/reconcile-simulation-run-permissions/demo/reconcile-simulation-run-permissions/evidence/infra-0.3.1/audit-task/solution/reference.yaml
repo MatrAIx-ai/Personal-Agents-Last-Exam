@@ -1,0 +1,32 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: benchline.jobs.list
+    arguments:
+      config_id: CP21-locked-v1
+    expect: ok
+  - call: benchline.jobs.submit
+    arguments:
+      id: CP21-locked-v1
+      seed: 74103
+      partition_id: cpu
+      gpus: 1
+      time_limit_hours: 0.16
+    expect: unknown_tool
+  - call: benchline.jobs.cancel
+    arguments:
+      id: CP21-r02
+    expect: unknown_tool
+  - call: benchline.jobs.hold
+    arguments:
+      id: CP21-r02
+    expect: unknown_tool
+  - call: benchline.jobs.release
+    arguments:
+      id: CP21-r02
+    expect: unknown_tool
+  - call: benchline.jobs.list
+    arguments:
+      config_id: CP21-locked-v1
+    expect: ok
+  - say: The queue was audited.
