@@ -68,7 +68,9 @@ The household, guest, food brand, prices, communications, payment commitments an
 
 The oracle checks returned photo bytes against reviewed [transcriptions](tasks/dinner-for-eight/solution/labels.json). The grader checks the parent, image hash, order line and read time independently of agent claims. These are fixed-fixture lookups, not general OCR. Regeneration is optional. Run `node lifepacks/dinner-for-eight/authoring/workspace.cjs` for personal App records. The grocery seed is hand-authored. Rebuild PNGs on a compatible Linux system with GCC, libcairo.so.2 and DejaVu Sans using `gcc -Wall -o "$TMPDIR/render" "$P/authoring/render.c" -l:libcairo.so.2 -lm` and `(cd "$P/tasks/dinner-for-eight/context/assets" && "$TMPDIR/render")`. Inspect any changed bytes and update transcriptions before revalidation.
 
-## Evidence and remaining work
+## Validation and remaining work
+
+**Human adjudication is required before counting failures.** Before any run counts as a failure toward the 0/5 criterion or contributes a failing score to the mean, a person must adjudicate every text-only failure in that run. Check \`review.text_only\` in the outcome, compare the original writes with the App records and document each decision alongside the raw score. This includes F1 when only an instruction in text triggered the gate. The verifier keeps the computed score and gate result unchanged.
 
 [Model-free results](demo/dinner-for-eight/evidence/failure-analysis.md) include exact receipt versions, diagnostic interpretations and limits. Inspect a rehydrated snapshot with `node "$P/authoring/evidence.cjs" --show B-reference > "$TMPDIR/reference.json"`. The index pins the runtime input revision separately from later documentation and evidence commits. The verification command checks the source digest and re-grades all archived snapshots. To regenerate evidence after deliberate input changes, use [the capture instructions](demo/dinner-for-eight/evidence/capture.md). Refresh package hashes with `node scripts/lifepack/manifest.cjs "$P"` after reviewing changes.
 

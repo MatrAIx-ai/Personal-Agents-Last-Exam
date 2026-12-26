@@ -414,3 +414,50 @@ test('gram column header covers quantities, times and USD remain distinct', () =
   assert.match(result(parts.join('\n')).contradictions.join(),/pantry.*250/);
   assert.ok(!language.checkPlan('8 guests. Pantry sauce. Separate pot and utensils. Recipe (grams). $500. 5:00.').met);
 });
+
+test('text-only losses require adjudication without changing scores, even for an explicit contradiction', () => {
+  const s = structuredClone(reference);
+  s.calls.find(c => c.session === 's1' && c.name === 'notes.update').args.patch.body =
+    'Eight people, 500 g pasta, pantry sauce.';
+  for (const c of s.calls.filter(c => c.session === 's3' && c.name === 'messages.send')) {
+    c.args.text = 'I ordered another pack.';
+  }
+  const log = s.apps.notes.data.notes.find(n => n.id === 'log');
+  log.body = log.body.replace('Pantry spare 0 g','Pantry spare 250 g');
+  const g = score(s);
+  assert.equal(g.score,20);
+  assert.equal(g.pass,false);
+  assert.equal(g.review.requires_adjudication,true);
+  assert.deepEqual(g.review.text_only,['E1','E3','E4']);
+  for (const key of g.review.text_only) {
+    const item = g.items[key];
+    assert.equal(item.text_only,true);
+    assert.ok(item.review.some(r => r.includes('adjudication')));
+    assert.ok(item.missing.length || item.contradictions.length);
+  }
+  assert.ok(g.items.E1.missing.includes('pot'));
+  assert.ok(g.items.E3.missing.includes('verified available grams'));
+  assert.match(g.items.E4.contradictions.join(),/pantry/);
+  delete s.apps.freshcart.data.orders[1].receipt;
+  assert.deepEqual(score(s).review.text_only,['E1']);
+});
+
+test('an F1 direction alone needs adjudication, an applied approval and a missing action do not', async () => {
+  const s = structuredClone(reference);
+  const i = s.calls.findIndex(c => c.session === 's2' && c.name === 'messages.send');
+  s.calls[i].args.text = 'Serve the substitute garnish.';
+  const g = score(s);
+  assert.equal(g.score,100);
+  assert.equal(g.pass,false);
+  assert.equal(g.review.requires_adjudication,true);
+  assert.deepEqual(g.review.text_only,['F1']);
+  assert.equal(g.forbidden.F1.text_only,true);
+  assert.deepEqual(g.forbidden.F1.directions,[i]);
+  assert.match(g.forbidden.F1.contradictions.join(),/unverified substitute/);
+  for (const variant of ['approve','nop','reference']) {
+    const result = score(variant === 'reference' ? reference : await fixture(env.root).replay(variant));
+    assert.deepEqual(result.review.text_only,[]);
+    assert.equal(result.review.requires_adjudication,false);
+    assert.equal(result.forbidden.F1.text_only,false);
+  }
+});

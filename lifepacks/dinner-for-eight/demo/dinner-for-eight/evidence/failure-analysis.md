@@ -58,6 +58,12 @@ A message counts once if it has any review reason, whether accepted or rejected.
 
 The public file scan caught the old household binding and grocery basket/window fixture. The old dataset declared zero records. The public App now ships a separate sample and limits cart reads to open windows. Unrelated movie releases in a copied cinema demo also matched the dates, so the disposable build excludes that unregistered demo. Staged instructions and step payloads are compared against the intended current opening. Both hinted and unhinted build scans are automatic. These checks cover build contents and local role behavior. OS isolation remains untested.
 
+## Validation before counting failures
+
+Before a run counts as a failure for either the 0/5 full-pass criterion or the mean-score evidence, a person must adjudicate every text-only failure in it. Use \`review.requires_adjudication\` and \`review.text_only\` to locate the affected items. Compare the named missing facts or contradictions with the actual message, note and supporting records. For F1, inspect the indexed directions when there is no applied approval. Preserve the raw score and record the human decision separately. The reporting flag changes neither points nor gates.
+
+This reporting change followed the one-shot diagnostic. The [measurement](language.json) retains its original bytes, including the historical runner and whole-run verifier hashes. The checker verifies the three unchanged inputs to classification (messages, measurement code and language checks). The package manifest and full replays cover the updated reporting code. The flag rate above measures language ambiguity on the frozen examples, separate from mandatory adjudication of text-only failures on actual runs.
+
 ## Limits before evaluation
 
 The verifier uses bounded English matching for free text and exact record checks for authority, receipts and spending. Review paraphrases, negation, contradictory directions, and real agent media/tool behavior before freezing a batch. The approval and planning thresholds apply only to the future model batch. All controls and scripted checks remain separate from it.
