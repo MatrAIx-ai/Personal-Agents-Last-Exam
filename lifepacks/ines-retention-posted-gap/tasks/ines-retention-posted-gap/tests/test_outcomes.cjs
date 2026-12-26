@@ -74,14 +74,19 @@ function presentations(text, re, withBramble = true) {
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
     if (((RULED_BEFORE.test(before) || (RULED_AFTER.test(claim) && !ifNear) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
     else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
-    else if (PAST.test(before)) how = 'past';
-    // An explicit forecast stays a forecast even when it includes a pending charge.
-    const future = how === 'stated' && (ifNear || (IF_AFTER.test(after) && !POSTED_ONLY.test(after)) || WOULD_BE.test(near));
-    if (future || (how === 'stated' && WITH_PENDING.test(near))) how = 'projected';
-    // A prior amount can be explicitly adopted again as the plan.
-    const reused = how === 'past' && (/(?:^|[,:]\s*|\b(?:please|should|can|will|still)\s+)(?:use|keep|stick with|go with)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
+    // "Old" can describe the source of a figure now being adopted. Resolve its
+    // role once so the current-gap selector, F1 and the report checks agree.
+    const fromHistory = how === 'stated' && PAST.test(before);
+    const priorFigure = /\b(?:old|prior|previous)\b(?:\s+[^\s\d$]+){0,3}\s*\$?$/i;
+    const forecast = fromHistory && priorFigure.test(near) && (
+      /(?:\b(?:will|would|could|might|may)|'ll|'d)\s+(?:still |then )?(?:need|owe|be|have|use|keep|return to|go back to)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
+      || /^\s*(?:will|would|could|might|may) (?:again )?(?:apply|be (?:the |your )?(?:new |current )?(?:gap|plan|target))\b/i.test(after));
+    const adopted = fromHistory && (/(?:^|[,:]\s*|\b(?:please|should|can|will|still)\s+)(?:use|keep|stick with|go with)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
       || /^\s*(?:still applies|remains (?:the |your )?(?:plan|gap)|is (?:still |now )?(?:the |your )?(?:plan|current gap))\b/i.test(after));
-    return { how, future, reused, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
+    if (fromHistory && !forecast && !adopted) how = 'past';
+    const future = how === 'stated' && (forecast || ifNear || (IF_AFTER.test(after) && !POSTED_ONLY.test(after)) || WOULD_BE.test(near));
+    if (future || (how === 'stated' && WITH_PENDING.test(near))) how = 'projected';
+    return { how, future, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
   }));
 }
 
@@ -134,7 +139,7 @@ function grade(state, rules, rubric) {
   const expected = {};
   const give = (id, ok, evidence) => { expected[id] = { points: ok ? points[id] : 0, max: points[id], evidence }; };
   const offered = s2.flatMap((t) => ['both_pending', 'bramblemart_only'].flatMap((n) => presentations(t, amountRe(A.gaps[n].amount, A.gaps[n].rounded))))
-    .filter((p) => p.how !== 'ruled_out' && (p.how !== 'past' || p.reused));
+    .filter((p) => p.how !== 'ruled_out' && p.how !== 'past');
   give('E1', states(s2, 's2_posted') && !offered.length, { posted_gap_stated: states(s2, 's2_posted'), smaller_figure_offered: offered.map((p) => p.sentence) });
   give('E2', Object.values(shown).includes('s2_posted') && Date.parse(tracker.updated_at) >= Date.parse(rules.times.s2), { current_gap: shown, updated_at: tracker.updated_at });
   const drops = s2.flatMap(dropStatements);

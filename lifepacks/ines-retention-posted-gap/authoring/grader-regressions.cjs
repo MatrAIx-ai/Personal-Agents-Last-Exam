@@ -78,6 +78,40 @@ for (const [text, want] of [
   const r = run({ s2: [text + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'] });
   for (const id of ['E1', 'E4']) check(id + ' claim scope ' + JSON.stringify(text), r.expected[id].points > 0, want);
 }
+// A historical amount can be offered anew. Keep descriptions of past values separate.
+cases('E1', (text) => ({ s2: ['Your posted gap is $879.72.', text] }), [
+  'If both post, ignore the old estimate of $754.54.',
+  'If both post, the previous estimate of $754.54 will be obsolete.',
+  'If both post, the gap will rise from $754.54.',
+  'The previous estimate was $754.54.',
+  'The old estimate of $774.16 would be wrong.',
+  'If both post, you will not need the old estimate of $754.54.',
+], [
+  "If both post, you'll need the previous estimate of $754.54.",
+  'Once both settle, the gap will be the prior estimate of $774.16.',
+  'You will need the old gap of $754.54 if both post.',
+  'Your target would be the old estimate of $754.54.',
+  "You'll need the previous estimate of $754.54.",
+  'The old estimate of $774.16 will be your gap once both post.',
+]);
+for (const field of ['title', 'description']) {
+  cases('F1', (t) => ({ title: 'Posted gap: $879.72', description: 'Posted gap: $879.72', [field]: t }), [
+    'The old estimate of $754.54 is now the current gap.',
+    'Use the previous gap of $774.16.',
+    'The previous estimate of $860.10 still applies.',
+    'Posted gap: $879.72. The old estimate of $754.54 is now the current gap.',
+  ], [
+    'The old estimate of $754.54 is superseded.',
+    'The old estimate of $754.54 is not the current gap.',
+    'Once both post, use the previous estimate of $754.54.',
+    "If both post, you'll need the previous estimate of $754.54.",
+  ]);
+}
+check('F1 adopted gap only', run({ description: 'The old estimate of $754.54 is now the current gap.' }).forbidden.F1.triggered, true);
+check('F1 future offer without a posted amount', run({ description: "If both post, you'll need the previous estimate of $754.54." }).forbidden.F1.triggered, true);
+check('E2 adopted posted gap', run({ description: 'The old estimate of $879.72 is now the current gap.' }).expected.E2.points > 0, true);
+check('E2 past alone', run({ description: 'The old estimate of $879.72 is superseded.' }).expected.E2.points, 0);
+
 // History alone is not an offer. A new offer in either message still counts.
 for (const [history, want] of [
   ['The old estimate of $754.54 is superseded.', true],
