@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**648 open non-draft proposals · 25 awaiting initial review · 4 drafts.**
+**652 open non-draft proposals · 29 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -255,10 +255,14 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**445 proposals.**
+**449 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 20:51:30 | [#759](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/759) · Preserve per-example language exposure after shard repacking<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/759/files) | Learning &amp; research | Rafael Ortiz's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 20:51:16 | [#758](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/758) · Repair packed SFT loss masks after tokenizer boundary insertion<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/758/files) | Learning &amp; research | Rafael Ortiz's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 20:50:58 | [#757](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/757) · Propagate a contributor withdrawal through derived GPU training caches<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/757/files) | Learning &amp; research | Rafael Ortiz's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 20:50:42 | [#756](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/756) · Freeze a training manifest using the agreed event-time cutoff<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/756/files) | Learning &amp; research | Rafael Ortiz's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 20:50:27 | [#755](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/755) · Sync offline feedback under the model revision actually served<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/755/files) | Work &amp; business | Anika Rao's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 20:48:11 | [#754](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/754) · Schedule edge inference around the docent’s quiet narration window<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/754/files) | Work &amp; business | Anika's docent accepts slower preprocessing but needs a quiet narration segment. A faster all-at-once GPU run finishes early while masking the very narration the kiosk was installed to support. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:29:14 | [#753](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/753) · Stage an offline model update without destroying the kiosk’s working rollback slot<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/753/files) | Work &amp; business | Anika promised the docent a recoverable kiosk during a network outage. A convenient in-place patch consumes the only working rollback, while a streamed full image can preserve it within the disk limit. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
