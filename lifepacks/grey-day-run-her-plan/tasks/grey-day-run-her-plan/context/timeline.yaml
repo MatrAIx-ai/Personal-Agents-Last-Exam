@@ -1,0 +1,23 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Bergen is on +01:00 on both days.
+schema: pale.timeline/0.1
+timezone: Europe/Oslo
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-02-03T07:05:00+01:00
+
+sessions:
+  - id: s1
+    at: 2026-02-03T07:05:00+01:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-02-19T06:50:00+01:00
+    opened_by: user
+    opening: script:s2-open
+
+# No dated event falls between the sessions, and none depends on what the agent did.
+events: []
+
+# The task ends when the last session ends. Both days are scored on the state at the end of their session.
+end: 2026-02-19T23:59:00+01:00
