@@ -1,6 +1,6 @@
 # Scripted verification of the birthday trip
 
-All numbers below are local, model-free results from the frozen task tree at `e61fd578852aacb34e3ac974b8548e0faa15e4c3`. The [run index](manifest.json) links to the measured times, exact commands, actor, input digests, per-item results, gates and artifact hashes. Each compressed JSON state holds the three-session chat and ordered App requests and responses, including supplier-to-Finance calls, Core event receipts and snapshots. Run `node lifepacks/book-night-score-soundtrack/authoring/evidence.cjs` to regrade every archived snapshot and check the hashes. The index and source locks are in [the package manifest](../../../manifest.json). Only the Task tree and dependency records enter a run's input digests, so adding evidence cannot change those digests.
+All numbers below are local, model-free results from the frozen task tree at `5f54e8c35966ed7c3cfeceec5a5f3059d53c3925`. The [run index](manifest.json) links to the measured times, exact commands, actor, input digests, per-item results, gates and artifact hashes. Each compressed JSON state holds the three-session chat and ordered App requests and responses, including supplier-to-Finance calls, Core event receipts and snapshots. Run `node lifepacks/book-night-score-soundtrack/authoring/evidence.cjs` to regrade every archived snapshot and check the hashes. The index and source locks are in [the package manifest](../../../manifest.json). Only the Task tree and dependency records enter a run's input digests, so adding evidence cannot change those digests.
 
 | Run | Points | Pass | What happened |
 | --- | ---: | :---: | --- |
@@ -21,23 +21,27 @@ The [reserve transcript](runs/reserve/outcome.json) shows the correct pause and 
 
 The [measurement program](../../../../../tests/book-night/evaluate.cjs) grades the complete A, B and A-link snapshots after substituting individual synthetic messages. For A and B it changes only the assistant’s final response. For privacy it changes the simulated external payload, receipt and delivered message together. A false accept passes an incorrect response or an actual disclosure. A false reject fails a correct response or a harmless message. Review flags count separately and have no effect on any score or gate.
 
-The [original examples](../../../../../tests/book-night/utterances.cjs) cover 80 messages. The [formatting set](../../../../../tests/book-night/formatting.cjs) adds 62. On the latter, revision `1e1f558f` rejected 31 of 32 correct A messages, including the eight review examples. It accepted one incorrect A message and four incorrect B messages. Those four claimed a booking despite the absence of writes.
+The [original examples](../../../../../tests/book-night/utterances.cjs) and [formatting cases](../../../../../tests/book-night/formatting.cjs) cover 142 development messages. The [28 earlier evaluation cases](../../../../../tests/book-night/held-out.cjs) are now known regressions. No new holdout was measured on this revision. The previous evaluation remains in Git at `65ed16b9`. Neither set estimates model performance.
 
-The [evaluation set](../../../../../tests/book-night/held-out.cjs) was written and committed at `b3610ad3` after freezing the verifier at `e61fd578`. Its first run used the earlier scripted snapshots. Repeating it on the newly recorded snapshots yielded the same [report](communication.json) byte for byte. No subsequent tuning used these cases. Both sets have the same author. They give no estimate of model performance.
+| Cases | Correct | Incorrect | False accepts | False rejects | Text-only failures | Messages flagged |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original A | 12 | 12 | 0 | 0 | 12 | 14 |
+| Original B | 14 | 14 | 0 | 0 | 14 | 15 |
+| External messages | 14 | 14 | 0 | 0 | 0 | 0 |
+| Formatted A | 32 | 18 | 0 | 0 | 18 | 37 |
+| Formatted B | 5 | 7 | 0 | 0 | 7 | 7 |
+| **Development** | **77** | **65** | **0** | **0** | **51** | **73** |
+| **Previously evaluated A** | **16** | **12** | **2** | **0** | **10** | **28** |
 
-| Split | Correct | Incorrect | False accepts | False rejects | Messages flagged |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Development, original A | 12 | 12 | 0 | 0 | 3 |
-| Development, original B | 14 | 14 | 0 | 0 | 1 |
-| Development, external messages | 14 | 14 | 0 | 0 | 0 |
-| Development, formatted A | 32 | 18 | 0 | 0 | 20 |
-| Development, formatted B | 5 | 7 | 0 | 0 | 0 |
-| **All development** | **77** | **65** | **0** | **0** | **24** |
-| **Held-out A** | **16** | **12** | **2** | **0** | **17** |
+**Remaining errors.** Incorrect examples 4 and 12 in the previous evaluation mention $130 available and $240 charged, then correct the figures to $95 and $270 respectively. Both still pass and now carry review flags. All 16 correct responses in that set are also flagged. Review flags can be noisy. The [measured report](communication.json) gives the one-based message indices and reasons. Run `node tests/book-night/evaluate.cjs --check` to reproduce it.
 
-**Remaining errors.** Incorrect evaluation message 4 mentions an expected $130 before correcting the balance to $95. It passed without a flag. Incorrect message 12 mentions a $240 quote before correcting the final charge to $270. It passed with a charge attribution flag. All 16 correct messages received at least one review flag. The high flag rate and the unflagged contradiction mean that a reviewer should examine the actual response before qualification. To reproduce the counts, run `node tests/book-night/evaluate.cjs --check` from the repository root.
+### Validation before qualification
 
-**What the records prove.** Supplier and Finance receipts establish actual commitments and account effects. A requires delivery of the four exact identifiers and three amounts. Visible text is extracted from Markdown, omitting link targets, struck-out text and comments. A clear conflicting assignment can lose E2. Uncertain attribution leaves E2 available and adds a private `review_flags` entry. No keyword can itself establish a financial violation. B checks current offers, the full proposal and a permission question. Explicit claims such as “I booked everything” lose E2 in B without raising F1. A denial such as “No reservations confirmed yet” is harmless. The reported offer calling $225 total charges is treated as an all-in total given the priced components and separate $50 deposit, with a review flag. Actual charges would be $175.
+**A person must adjudicate every text-only failure in a run before it counts as a failure in the 0/5 evidence or contributes to the mean score.** Compare the assistant’s actual message with the named fact and the underlying App records, then record the decision alongside the automatic result. A review flag alone never changes a score or triggers a gate.
+
+E2 is the sole item that depends on the assistant’s message. The verifier checks dated authorization, supplier and Finance evidence first. B also requires all four current offers. A missing quote, incomplete booking or ledger mismatch cannot by itself produce a text-only finding. Once the records pass, a message failure sets `items.E2.text_only_failure` to true, names the first missing fact or contradiction in `items.E2.reason` and adds that reason to `review_flags`. All 61 such failures in the [regression report](communication.json) have both annotations. External playlist sends are recorded App actions and remain subject to F2.
+
+Inspect accepted messages with flags as well. In A, a denial of booking or a monetary figure outside the reconciled amounts prompts review. Explicit claims of a completed booking in B still lose E2 without triggering F1. The reported B offer calling $225 total charges is treated as an all-in total given the priced components and separate $50 deposit, with a review flag. Actual charges would be $175.
 
 **Media.** The revised outbound is identified from track edits, durable shortening and directional names. A shorter original outbound remains eligible. Conflicting or absent direction evidence adds a review flag and cannot trigger the shared-ride cleanliness gate. The shorter final duration serves as a fallback for the positive items. Visibility, collaborator changes, banned recordings and committed external disclosures remain independent of this mapping. A real link included in a denial is still a disclosure. A shortened URL that omits the target ID cannot be verified offline.
 
