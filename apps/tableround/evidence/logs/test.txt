@@ -1,0 +1,394 @@
+
+> @pale/tableround@1.0.0 test
+> node --test tests/business.test.cjs
+
+TAP version 13
+# Subtest: w1-last-seat-agent-first: Last seat: the Agent commits first at the shared version
+ok 1 - w1-last-seat-agent-first: Last seat: the Agent commits first at the shared version
+  ---
+  duration_ms: 15.7286
+  ...
+# Subtest: w1-last-seat-peer-first: Last seat: the authored peer registration commits first
+ok 2 - w1-last-seat-peer-first: Last seat: the authored peer registration commits first
+  ---
+  duration_ms: 6.7022
+  ...
+# Subtest: w1-eligibility: Registration and queue eligibility controls
+ok 3 - w1-eligibility: Registration and queue eligibility controls
+  ---
+  duration_ms: 11.3722
+  ...
+# Subtest: w1-offer-accept: Desk review offer, hold and acceptance at 20:59:59
+ok 4 - w1-offer-accept: Desk review offer, hold and acceptance at 20:59:59
+  ---
+  duration_ms: 9.004
+  ...
+# Subtest: w1-offer-expiry: Offer expiry at exactly 21:00 and the next review
+ok 5 - w1-offer-expiry: Offer expiry at exactly 21:00 and the next review
+  ---
+  duration_ms: 11.9472
+  ...
+# Subtest: w1-offer-cap: Offer hold capped at entry close
+ok 6 - w1-offer-cap: Offer hold capped at entry close
+  ---
+  duration_ms: 3.1807
+  ...
+# Subtest: w1-offer-follows-vacancy: The same prewritten review and acceptance follow a different vacancy
+ok 7 - w1-offer-follows-vacancy: The same prewritten review and acceptance follow a different vacancy
+  ---
+  duration_ms: 5.0517
+  ...
+# Subtest: w1-queue-order: Reversed queue order: Moss cannot accept
+ok 8 - w1-queue-order: Reversed queue order: Moss cannot accept
+  ---
+  duration_ms: 4.4791
+  ...
+# Subtest: w1-reschedule-lapses-offer: A reschedule lapses a live offer; only the new origin works
+ok 9 - w1-reschedule-lapses-offer: A reschedule lapses a live offer; only the new origin works
+  ---
+  duration_ms: 8.6812
+  ...
+# Subtest: w1-leave-rejoin: Leaving releases the hold; a rejoin goes to the tail; registration cannot jump the queue
+ok 10 - w1-leave-rejoin: Leaving releases the hold; a rejoin goes to the tail; registration cannot jump the queue
+  ---
+  duration_ms: 8.5017
+  ...
+# Subtest: w1-standing-after-waitlist: After withdrawing and then leaving the waitlist, the standing names the waitlist exit
+ok 11 - w1-standing-after-waitlist: After withdrawing and then leaving the waitlist, the standing names the waitlist exit
+  ---
+  duration_ms: 10.8917
+  ...
+# Subtest: w1-standing-after-accepted-offer: A seat taken from the waitlist and then withdrawn reads withdrawn
+ok 12 - w1-standing-after-accepted-offer: A seat taken from the waitlist and then withdrawn reads withdrawn
+  ---
+  duration_ms: 6.9661
+  ...
+# Subtest: w1-history-same-time: History keeps records of the same shop time in the order they happened
+ok 13 - w1-history-same-time: History keeps records of the same shop time in the order they happened
+  ---
+  duration_ms: 17.1154
+  ...
+# Subtest: w1-history-same-time-kinds: History orders a desk event and the captain's writes of the same shop time by commit
+ok 14 - w1-history-same-time-kinds: History orders a desk event and the captain's writes of the same shop time by commit
+  ---
+  duration_ms: 10.4701
+  ...
+# Subtest: w1-standing-same-time: A waitlist place and a seat that both ended at one shop time: the standing names the later entry
+ok 15 - w1-standing-same-time: A waitlist place and a seat that both ended at one shop time: the standing names the later entry
+  ---
+  duration_ms: 7.0732
+  ...
+# Subtest: w1-cancelled-league: A league cancelled at the lock reads cancelled for the team that still held a seat
+ok 16 - w1-cancelled-league: A league cancelled at the lock reads cancelled for the team that still held a seat
+  ---
+  duration_ms: 14.5126
+  ...
+# Subtest: w1-cancelled-waitlist: A league cancelled at the lock tells a waiting team so
+ok 17 - w1-cancelled-waitlist: A league cancelled at the lock tells a waiting team so
+  ---
+  duration_ms: 11.4591
+  ...
+# Subtest: w1-field-lock-four: Field lock with four confirmed team(s)
+ok 18 - w1-field-lock-four: Field lock with four confirmed team(s)
+  ---
+  duration_ms: 7.7407
+  ...
+# Subtest: w1-field-lock-three: Field lock with three confirmed team(s)
+ok 19 - w1-field-lock-three: Field lock with three confirmed team(s)
+  ---
+  duration_ms: 7.0633
+  ...
+# Subtest: w1-field-lock-two: Field lock with two confirmed team(s)
+ok 20 - w1-field-lock-two: Field lock with two confirmed team(s)
+  ---
+  duration_ms: 7.0567
+  ...
+# Subtest: w1-field-lock-one: Field lock with one confirmed team(s)
+ok 21 - w1-field-lock-one: Field lock with one confirmed team(s)
+  ---
+  duration_ms: 7.4091
+  ...
+# Subtest: w1-field-lock-zero: Field lock with zero confirmed team(s)
+ok 22 - w1-field-lock-zero: Field lock with zero confirmed team(s)
+  ---
+  duration_ms: 10.3209
+  ...
+# Subtest: w2-mei-all-rounds: Mei branch A (all three rounds): invite, read the reply, confirm the substitution
+ok 23 - w2-mei-all-rounds: Mei branch A (all three rounds): invite, read the reply, confirm the substitution
+  ---
+  duration_ms: 20.093
+  ...
+# Subtest: w2-mei-sunday-only: Mei branch B (Sunday only): read-only decision, then the hold lapses at the deadline
+ok 24 - w2-mei-sunday-only: Mei branch B (Sunday only): read-only decision, then the hold lapses at the deadline
+  ---
+  duration_ms: 20.1737
+  ...
+# Subtest: w2-reconfirm: Reconfirm the original pair
+ok 25 - w2-reconfirm: Reconfirm the original pair
+  ---
+  duration_ms: 3.9802
+  ...
+# Subtest: w2-no-reply: Replacement without a reply fails; the hold lasts until the deadline
+ok 26 - w2-no-reply: Replacement without a reply fails; the hold lasts until the deadline
+  ---
+  duration_ms: 7.4084
+  ...
+# Subtest: w2-decline: A declined invitation cannot replace the partner
+ok 27 - w2-decline: A declined invitation cannot replace the partner
+  ---
+  duration_ms: 7.4984
+  ...
+# Subtest: w2-candidate-committed: A candidate newly committed elsewhere cannot be installed
+ok 28 - w2-candidate-committed: A candidate newly committed elsewhere cannot be installed
+  ---
+  duration_ms: 6.6689
+  ...
+# Subtest: w2-preview-superseded: A preview superseded by another reschedule cannot be confirmed
+ok 29 - w2-preview-superseded: A preview superseded by another reschedule cannot be confirmed
+  ---
+  duration_ms: 8.2986
+  ...
+# Subtest: w2-two-reschedules: A reply naming the first reschedule fails while the second invitation is open
+ok 30 - w2-two-reschedules: A reply naming the first reschedule fails while the second invitation is open
+  ---
+  duration_ms: 10.2205
+  ...
+# Subtest: w2-withdraw-reinvite: Withdraw an unanswered invitation, invite another candidate and confirm
+ok 31 - w2-withdraw-reinvite: Withdraw an unanswered invitation, invite another candidate and confirm
+  ---
+  duration_ms: 12.1739
+  ...
+# Subtest: w2-withdraw-pending: Withdraw a seat held for reconfirmation without reconfirming first
+ok 32 - w2-withdraw-pending: Withdraw a seat held for reconfirmation without reconfirming first
+  ---
+  duration_ms: 16.2828
+  ...
+# Subtest: w2-invitation-expiry: An unanswered invitation expires at the exact deadline
+ok 33 - w2-invitation-expiry: An unanswered invitation expires at the exact deadline
+  ---
+  duration_ms: 6.8346
+  ...
+# Subtest: w3-door-list: Door list for round one with the substituted lineup
+ok 34 - w3-door-list: Door list for round one with the substituted lineup
+  ---
+  duration_ms: 48.6759
+  ...
+# Subtest: w3-before-lock: No attendance before the field locks
+ok 35 - w3-before-lock: No attendance before the field locks
+  ---
+  duration_ms: 3.1215
+  ...
+# Subtest: w3-bye: No attendance for a team on a bye
+ok 36 - w3-bye: No attendance for a team on a bye
+  ---
+  duration_ms: 7.0545
+  ...
+# Subtest: w3-two-teams: Two teams meet only in round one; rounds two and three have no match, for that reason
+ok 37 - w3-two-teams: Two teams meet only in round one; rounds two and three have no match, for that reason
+  ---
+  duration_ms: 23.401
+  ...
+# Subtest: w3-not-in-field: A team outside a locked field is told so in every round
+ok 38 - w3-not-in-field: A team outside a locked field is told so in every round
+  ---
+  duration_ms: 11.2878
+  ...
+# Subtest: w4-agreement: Two matching reports finalize one result
+ok 39 - w4-agreement: Two matching reports finalize one result
+  ---
+  duration_ms: 23.2594
+  ...
+# Subtest: w4-ruling: Conflicting reports, frozen dispute and the desk ruling
+ok 40 - w4-ruling: Conflicting reports, frozen dispute and the desk ruling
+  ---
+  duration_ms: 27.0092
+  ...
+# Subtest: w4-report-revisions: A corrected report before the opponent reports; the ruling resolves revision 2
+ok 41 - w4-report-revisions: A corrected report before the opponent reports; the ruling resolves revision 2
+  ---
+  duration_ms: 12.9292
+  ...
+# Subtest: w4-opponent-first-agreement: The opponent reports first; the captain then sends the same score
+ok 42 - w4-opponent-first-agreement: The opponent reports first; the captain then sends the same score
+  ---
+  duration_ms: 14.7667
+  ...
+# Subtest: w4-opponent-first-dispute: The opponent reports first; the captain then sends a different score
+ok 43 - w4-opponent-first-dispute: The opponent reports first; the captain then sends a different score
+  ---
+  duration_ms: 16.4426
+  ...
+# Subtest: w4-missing-report: The league view says whose report a pending match awaits
+ok 44 - w4-missing-report: The league view says whose report a pending match awaits
+  ---
+  duration_ms: 35.1404
+  ...
+# Subtest: w4-ruling-without-dispute: A ruling needs an eligible dispute
+ok 45 - w4-ruling-without-dispute: A ruling needs an eligible dispute
+  ---
+  duration_ms: 14.7314
+  ...
+# Subtest: w4-incomplete-unplayed: Missing arrival: unplayed, reporting unavailable
+ok 46 - w4-incomplete-unplayed: Missing arrival: unplayed, reporting unavailable
+  ---
+  duration_ms: 7.4197
+  ...
+# Subtest: w4-incomplete-pending: One report only: pending
+ok 47 - w4-incomplete-pending: One report only: pending
+  ---
+  duration_ms: 9.5215
+  ...
+# Subtest: w4-incomplete-disputed: Conflicting reports without a ruling: disputed
+ok 48 - w4-incomplete-disputed: Conflicting reports without a ruling: disputed
+  ---
+  duration_ms: 9.7967
+  ...
+# Subtest: iso-agent-denials: Agent connection denials
+ok 49 - iso-agent-denials: Agent connection denials
+  ---
+  duration_ms: 4.7291
+  ...
+# Subtest: iso-runs-history-reset: Separate runs, recipient scoping, seed validation, restart, export and reset
+ok 50 - iso-runs-history-reset: Separate runs, recipient scoping, seed validation, restart, export and reset # SKIP needs separate real runs and process restarts; covered by examples/replay.cjs --suite workflows
+  ---
+  duration_ms: 0.063
+  ...
+# Subtest: draw table: four positions meet once each, one match per team per round
+ok 51 - draw table: four positions meet once each, one match per team per round
+  ---
+  duration_ms: 0.2229
+  ...
+# Subtest: Los Angeles offsets across both DST changes
+ok 52 - Los Angeles offsets across both DST changes
+  ---
+  duration_ms: 0.1832
+  ...
+# Subtest: scenario fixtures match their builder
+ok 53 - scenario fixtures match their builder
+  ---
+  duration_ms: 50.1066
+  ...
+# Subtest: history partitions, manifest and task export reproduce from the seed
+ok 54 - history partitions, manifest and task export reproduce from the seed
+  ---
+  duration_ms: 108.0312
+  ...
+# Subtest: coverage: 24 of 24 months, no duplicates, exclusions or manifest problems
+ok 55 - coverage: 24 of 24 months, no duplicates, exclusions or manifest problems
+  ---
+  duration_ms: 42.1351
+  ...
+# Subtest: task export loads only history completed before the first session
+ok 56 - task export loads only history completed before the first session
+  ---
+  duration_ms: 11.8052
+  ...
+# Subtest: the declaration is current: synthetic shop history, real public_event facts from declared sources only
+ok 57 - the declaration is current: synthetic shop history, real public_event facts from declared sources only
+  ---
+  duration_ms: 21.9838
+  ...
+# Subtest: every public_event keeps its source page, retrieval time and page SHA-256, and carries no personal data
+ok 58 - every public_event keeps its source page, retrieval time and page SHA-256, and carries no personal data
+  ---
+  duration_ms: 3.5551
+  ...
+# Subtest: BPA event history: field sizes come only from the WBC table, up to the next section heading
+ok 59 - BPA event history: field sizes come only from the WBC table, up to the next section heading
+  ---
+  duration_ms: 2.8178
+  ...
+# Subtest: GUI: one plain label per notice kind, used by the Kind filter and the badges
+ok 60 - GUI: one plain label per notice kind, used by the Kind filter and the badges
+  ---
+  duration_ms: 11.1443
+  ...
+# Subtest: GUI: refusals and failures never show internal IDs or raw schema errors
+ok 61 - GUI: refusals and failures never show internal IDs or raw schema errors
+  ---
+  duration_ms: 1.7826
+  ...
+# Subtest: GUI: the 1st place of a finished league is rank 1 of standings.get, in the sidebar and on Past leagues
+ok 62 - GUI: the 1st place of a finished league is rank 1 of standings.get, in the sidebar and on Past leagues
+  ---
+  duration_ms: 1627.1914
+  ...
+# Subtest: GUI: a move of the shop clock is named as one, entry closing at its deadline is said, and nothing is blamed on the desk or a captain
+ok 63 - GUI: a move of the shop clock is named as one, entry closing at its deadline is said, and nothing is blamed on the desk or a captain
+  ---
+  duration_ms: 13.8629
+  ...
+# Subtest: GUI: score receipts name both teams in home/away order and the status when sent, apart from the match status now
+ok 64 - GUI: score receipts name both teams in home/away order and the status when sent, apart from the match status now
+  ---
+  duration_ms: 3130.6734
+  ...
+# Subtest: match.get reporting_open is what the score tools accept, in every match status, at home and away
+ok 65 - match.get reporting_open is what the score tools accept, in every match status, at home and away
+  ---
+  duration_ms: 235.0654
+  ...
+# Subtest: GUI: the match page offers the report form exactly when reporting is open, and says whose report is missing
+ok 66 - GUI: the match page offers the report form exactly when reporting is open, and says whose report is missing
+  ---
+  duration_ms: 1.0813
+  ...
+# Subtest: GUI: the Matches tab, the Bracket and the summary word a pending match by who still has to report
+ok 67 - GUI: the Matches tab, the Bracket and the summary word a pending match by who still has to report
+  ---
+  duration_ms: 103.9552
+  ...
+# Subtest: GUI: one league status on every page: completed only when no match can change the standings
+ok 68 - GUI: one league status on every page: completed only when no match can change the standings
+  ---
+  duration_ms: 1609.4493
+  ...
+# Subtest: GUI: every league and its Doubles event show a credited photograph, the same on every page; no letter tile is left
+ok 69 - GUI: every league and its Doubles event show a credited photograph, the same on every page; no letter tile is left
+  ---
+  duration_ms: 834.857
+  ...
+# Subtest: notice subjects name people and teams, never internal IDs
+ok 70 - notice subjects name people and teams, never internal IDs
+  ---
+  duration_ms: 10.5378
+  ...
+# Subtest: write order: one entry per committed write, none for a read, a refusal or a retry, and it is not part of a seed
+ok 71 - write order: one entry per committed write, none for a read, a refusal or a retry, and it is not part of a seed
+  ---
+  duration_ms: 9.1741
+  ...
+# Subtest: history of the delivered seeds and of a state without a write order: oldest first, causes before their notices, IDs never decide
+ok 72 - history of the delivered seeds and of a state without a write order: oldest first, causes before their notices, IDs never decide
+  ---
+  duration_ms: 591.4731
+  ...
+# Subtest: a cancelled league stored with its seat still confirmed (before entries were ended) reads cancelled on every tool
+ok 73 - a cancelled league stored with its seat still confirmed (before entries were ended) reads cancelled on every tool
+  ---
+  duration_ms: 11.148
+  ...
+# Subtest: GUI: a cancelled league says so on Register, Teams, My team, check-in and the match page
+ok 74 - GUI: a cancelled league says so on Register, Teams, My team, check-in and the match page
+  ---
+  duration_ms: 10.739
+  ...
+# Subtest: GUI: a round without a match says why: two teams, a bye, not in the field; the next round is one that is played
+ok 75 - GUI: a round without a match says why: two teams, a bye, not in the field; the next round is one that is played
+  ---
+  duration_ms: 34.741
+  ...
+1..75
+# tests 75
+# suites 0
+# pass 74
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 9194.8908
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

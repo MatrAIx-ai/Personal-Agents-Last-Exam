@@ -1,0 +1,124 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "tableround-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "tableround"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "league",
+      "path": "/league/:edition",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "league-register",
+      "path": "/league/:edition/register",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "league-teams",
+      "path": "/league/:edition/teams",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "league-team",
+      "path": "/league/:edition/team",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "league-checkin",
+      "path": "/league/:edition/checkin",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "event",
+      "path": "/league/:edition/event",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "event-bracket",
+      "path": "/league/:edition/event/bracket",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "event-standings",
+      "path": "/league/:edition/event/standings",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "event-matches",
+      "path": "/league/:edition/event/matches",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "match",
+      "path": "/league/:edition/match/:round",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notices",
+      "path": "/notices",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "history",
+      "path": "/history",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "help",
+      "path": "/help",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "icon": "gui/favicon.svg",
+        "root": "gui",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/src/app.js"
+}
