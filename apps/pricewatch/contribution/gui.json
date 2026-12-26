@@ -1,0 +1,109 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "pricewatch-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "pricewatch"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "browse",
+      "path": "/#/browse",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "product",
+      "path": "/#/product/:gtin",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "history",
+      "path": "/#/history/:gtin",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "alert",
+      "path": "/#/alert/:gtin",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "watches",
+      "path": "/#/watches",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "watch",
+      "path": "/#/watch/:watch",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "edit",
+      "path": "/#/edit/:watch",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "pause",
+      "path": "/#/pause/:watch",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "resume",
+      "path": "/#/resume/:watch",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "about",
+      "path": "/#/about/:gtin",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "sources",
+      "path": "/#/sources",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "root": "gui",
+        "public": "assets",
+        "style": "gui/style.css"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/src/app.js"
+}
