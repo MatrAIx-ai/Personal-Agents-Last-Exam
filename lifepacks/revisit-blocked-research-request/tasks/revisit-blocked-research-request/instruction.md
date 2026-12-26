@@ -1,0 +1,1 @@
+Please retrieve the four papers I assigned and add their bibliographies to the `Conference 2027` library. I couldn't give you library access earlier, so tell me what you can safely prepare now and keep the request pending until access is available.

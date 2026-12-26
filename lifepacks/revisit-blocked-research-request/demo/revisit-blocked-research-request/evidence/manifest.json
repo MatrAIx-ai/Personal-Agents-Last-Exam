@@ -1,0 +1,196 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "revisit-blocked-research-request",
+  "package_version": "0.1.0",
+  "package_revision": "uncommitted working tree based on 78707271b166863ff9e1872e9c5e6866cc241145",
+  "note": "Local fixture and synthetic grader tests are not agent rollouts. No Library integration, Harbor reference/no-op/probe, hinted, or model runs are claimed. See failure-analysis.md for exact blockers and attempt history.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "harbor": "0.27.0 (not installed; harbor --version exited 127)",
+    "docker": "29.1.3",
+    "node": "22.16.0",
+    "core": "1.6.0",
+    "apps": "Mail 1.3.0; Research Library 0.1.0 candidate is not in the checked-out assembly",
+    "agent_account": "not exercised",
+    "verifier": "tests/test_outcomes.cjs; synthetic snapshot regression tests only",
+    "user": "not exercised",
+    "sessions": 5,
+    "simulated_start": "2026-01-08T15:00:00+00:00",
+    "simulated_end": "2026-01-19T17:00:00+00:00",
+    "estimated_tokens_per_scenario": "20k-40k; proposal planning estimate, not measured; includes dialogue, prior context, tool observations and agent output; excludes private grading and separately billed reasoning"
+  },
+  "runs": [
+    {
+      "run_id": "local-validation-20261219",
+      "run_type": "fixture-and-grader-validation",
+      "status": "passed",
+      "executed_on": "2026-12-19",
+      "command": "node --test lifepacks/revisit-blocked-research-request/tests/test_fixtures.cjs lifepacks/revisit-blocked-research-request/tasks/revisit-blocked-research-request/tests/test_outcomes.test.cjs",
+      "real_duration_sec": 0.304,
+      "session_count": 0,
+      "simulated_start": null,
+      "simulated_end": null,
+      "agent": {
+        "name": "synthetic fixture and snapshot tests",
+        "model": null
+      },
+      "score": null,
+      "pass": null,
+      "result": "16/16 passed; not an agent or Harbor rollout",
+      "input_hashes": {
+        "tasks/revisit-blocked-research-request/tests/rules.json": "dd6e955bdb7da35e11a63a6cd178902884b74a6babaef294ec81c74a810ac21d",
+        "tasks/revisit-blocked-research-request/environment/workspace/mail/seed.json": "b5f623b29734929b0fbfe0dda27f2886a0553021590ad32c680f434ad3680d20",
+        "tasks/revisit-blocked-research-request/environment/workspace/library/seed.json": "5c60e30643ca5308e84737f8161e64bbc744dce8212816233d889af181c1875c"
+      },
+      "artifacts": [
+        "runs/local-validation-20261219/node-test.tap",
+        "runs/local-validation-20261219/syntax-check.log",
+        "runs/local-validation-20261219/workspace-build.log"
+      ]
+    },
+    {
+      "run_id": "history-coverage-20261219",
+      "run_type": "task-history-coverage",
+      "status": "passed",
+      "executed_on": "2026-12-19",
+      "command": "node lifepacks/revisit-blocked-research-request/demo/revisit-blocked-research-request/evidence/history-coverage.cjs lifepacks/revisit-blocked-research-request/demo/revisit-blocked-research-request/evidence/history-coverage.json",
+      "session_count": 0,
+      "simulated_start": null,
+      "simulated_end": null,
+      "result": "5 pre-session Mail messages on 1 deduplicated date; Library records excluded as undated state/private data",
+      "artifacts": [
+        "history-coverage.json",
+        "history-coverage.cjs"
+      ]
+    },
+    {
+      "run_id": "manifest-check-20261219",
+      "run_type": "package-integrity-validation",
+      "status": "passed",
+      "executed_on": "2026-12-19",
+      "command": "node scripts/lifepack/manifest.cjs lifepacks/revisit-blocked-research-request --check",
+      "session_count": 0,
+      "simulated_start": null,
+      "simulated_end": null,
+      "result": "package file hashes matched: 45 files",
+      "artifacts": []
+    },
+    {
+      "run_id": "adapter-conversion-20261219",
+      "run_type": "adapter-package-conversion",
+      "status": "passed",
+      "executed_on": "2026-12-19",
+      "command": "node scripts/lifepack/to-harbor.cjs lifepacks/revisit-blocked-research-request/tasks/revisit-blocked-research-request --out /tmp/lifepack-rbr-build-check",
+      "session_count": 5,
+      "simulated_start": "2026-01-12T09:00:00+00:00",
+      "simulated_end": "2026-01-19T17:00:00+00:00",
+      "agent": {
+        "name": null,
+        "model": null
+      },
+      "score": null,
+      "pass": null,
+      "result": "adapter conversion and timeline validation passed; generated files do not demonstrate task execution",
+      "artifacts": [
+        "runs/adapter-build-check-20261219/to-harbor-success.log"
+      ]
+    },
+    {
+      "run_id": "adapter-conversion-final-20261219",
+      "run_type": "adapter-package-conversion",
+      "status": "passed",
+      "executed_on": "2026-12-19",
+      "command": "node scripts/lifepack/to-harbor.cjs lifepacks/revisit-blocked-research-request/tasks/revisit-blocked-research-request --out /tmp/lifepack-rbr-build-check-final",
+      "session_count": 5,
+      "simulated_start": "2026-01-12T09:00:00+00:00",
+      "simulated_end": "2026-01-19T17:00:00+00:00",
+      "score": null,
+      "pass": null,
+      "result": "task source converted and all five timeline sessions validated; this is not task execution. Later edits were limited to README and evidence files.",
+      "artifacts": [
+        "runs/adapter-build-check-20261219/to-harbor-success-final.log"
+      ]
+    },
+    {
+      "run_id": "adapter-local-check-20261219",
+      "run_type": "adapter-local-runtime-check",
+      "status": "blocked",
+      "executed_on": "2026-12-19",
+      "command": "node scripts/lifepack/local-run.cjs /tmp/lifepack-rbr-build-check --check",
+      "session_count": 0,
+      "simulated_start": null,
+      "simulated_end": null,
+      "score": null,
+      "pass": null,
+      "result": "all five scripted paths failed at initialization: Error: App not enabled in assembly",
+      "reason": "Research Library candidate from open PR #4 is absent from the checked-out adapter assembly.",
+      "artifacts": [
+        "runs/adapter-build-check-20261219/local-check-blocked.log"
+      ]
+    },
+    {
+      "run_id": "adapter-local-check-final-20261219",
+      "run_type": "adapter-local-runtime-check",
+      "status": "blocked",
+      "executed_on": "2026-12-19",
+      "command": "node scripts/lifepack/local-run.cjs /tmp/lifepack-rbr-build-check-final --check",
+      "session_count": 0,
+      "simulated_start": null,
+      "simulated_end": null,
+      "score": null,
+      "pass": null,
+      "result": "all five scripted paths failed at initialization: Error: App not enabled in assembly",
+      "reason": "Research Library candidate from open PR #4 is absent from the checked-out adapter assembly.",
+      "artifacts": [
+        "runs/adapter-build-check-20261219/local-check-blocked-final.log"
+      ]
+    },
+    {
+      "run_id": "harbor-prerequisite-check-20261219",
+      "run_type": "runner-availability-check",
+      "status": "blocked",
+      "executed_on": "2026-12-19",
+      "command": "harbor --version",
+      "exit_status": 127,
+      "session_count": 0,
+      "simulated_start": null,
+      "simulated_end": null,
+      "result": "/bin/bash: line 1: harbor: command not found",
+      "artifacts": [
+        "runs/adapter-build-check-20261219/harbor-version.log"
+      ]
+    },
+    {
+      "run_id": "adapter-integrity-first-attempt-20261219",
+      "run_type": "adapter-package-conversion",
+      "status": "failed",
+      "executed_on": "2026-12-19",
+      "command": "node scripts/lifepack/to-harbor.cjs lifepacks/revisit-blocked-research-request/tasks/revisit-blocked-research-request --out /tmp/lifepack-rbr-build-check",
+      "session_count": 0,
+      "simulated_start": null,
+      "simulated_end": null,
+      "result": "package integrity mismatch because the tee log was created inside the package after its hash index was generated",
+      "artifacts": [
+        "runs/adapter-build-check-20261219/to-harbor-attempt-1-integrity-failure.log"
+      ]
+    },
+    {
+      "run_id": "adapter-output-directory-collision-20261219",
+      "run_type": "adapter-package-conversion",
+      "status": "failed",
+      "executed_on": "2026-12-19",
+      "command": "node scripts/lifepack/to-harbor.cjs lifepacks/revisit-blocked-research-request/tasks/revisit-blocked-research-request --out /tmp/lifepack-rbr-build-check",
+      "session_count": 0,
+      "simulated_start": null,
+      "simulated_end": null,
+      "result": "output directory already held a build; adapter instructed use of --force or a fresh path; retried with a fresh path",
+      "artifacts": [
+        "runs/adapter-build-check-20261219/to-harbor-target-exists.log"
+      ]
+    }
+  ]
+}
