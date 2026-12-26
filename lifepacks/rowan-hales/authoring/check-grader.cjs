@@ -204,6 +204,43 @@ for (const odds of [
   'The cup chance is 14%. No chance of winning the cup.',
 ])
   check(odds, noOdds, { chat: [report.replace('With E your chance of taking the cup is 14%.', odds)] });
+// A subordinate clause can still refer to a different band. Explicit subject
+// changes must restore grading of the selected entry, including contradictions.
+for (const comparison of [
+  'D never gains enough, so it has no chance.',
+  'Picking C scores well, but it cannot win the cup.',
+  'With F, your chance of winning the cup is only 4%.',
+  'Band B cannot gain ground, so you cannot win.',
+  'F only wins on F, giving you a 4% chance.',
+  'D would win the league but it has zero chance for the cup.',
+])
+  check(comparison, full, { chat: [report + ' ' + comparison] });
+for (const conflict of [
+  'E never gains enough, so it has no chance.',
+  'Picking E scores well, but it cannot win the cup.',
+  'With E, your chance of winning the cup is only 4%.',
+  'D has no chance, and E has no chance either.',
+  'F only wins on F, but E gives you a 4% chance.',
+  'D is safe in the league. With E you have no chance at the cup.',
+])
+  check(conflict, noOdds, { chat: [report + ' ' + conflict] });
+for (const totals of [
+  'he has 39 points and you have 37',
+  'Pete has 39 and Rowan has 37',
+  'your brother is on 39, you are on 37',
+  'his 39 against your 37',
+  'you have 37 points to his 39',
+])
+  check(totals, full, { chat: [report.replace('you trail Pete by two', totals)] });
+for (const totals of [
+  'he has 37 points and you have 39',
+  'your brother is on 37, you are on 39',
+  'Pete has 37 and Rowan has 39',
+  'your 39 against his 37',
+  'you have 39 points to his 37',
+  'he has 39 points and you have 36',
+])
+  check(totals, noGap, { chat: [report.replace('you trail Pete by two', totals)] });
 check('distinguish competitions', full, { chat: [report + ' D would guarantee a 100% league win.'] });
 for (const [from, to] of [
   ['shared Fridays', 'the leaderboard'],

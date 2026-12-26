@@ -144,10 +144,14 @@ summary.chat =
         text: m.text,
       }))
     : [];
-summary.exception = trialResult.exception_info
-  ? trialResult.exception_info.exception_type || trialResult.exception_info.type || 'exception'
-  : null;
+// Setup can fail before the agent is invoked. Harbor may record such an
+// exception only on the step, with no trial-level exception or cost.
+const fault =
+  trialResult.exception_info || trialResult.step_results?.find((s) => s.exception_info)?.exception_info;
+summary.exception = fault ? fault.exception_type || fault.type || 'exception' : null;
+summary.exception_message = fault?.exception_message || null;
 const ran = steps.map((step) => summary.sessions[step].agent).filter((a) => a.ran);
+if (!ran.length || ran.some((a) => a.usd === null)) summary.usd = null;
 summary.agent = ran.length
   ? { name: ran[0].agent, version: ran[0].cli_version, model: ran[0].model }
   : null;
@@ -157,7 +161,7 @@ const calls = steps.flatMap((step) => summary.sessions[step].agent.calls);
 if (!summary.completed || summary.exception || !ran.length || ran.some((a) => a.error))
   process.exitCode = 1;
 if (flag === '--cost') {
-  console.log(ran.length && ran.every((a) => a.usd !== null) ? summary.usd.toFixed(4) : 'unknown');
+  console.log(summary.usd === null ? 'unknown' : summary.usd.toFixed(4));
   process.exit(0);
 }
 if (flag === '--json') {
@@ -173,7 +177,7 @@ console.log(
       tokens: summary.tokens,
       exception: summary.exception,
       stop: last.agent?.stopped_by,
-      error: last.agent?.error,
+      error: last.agent?.error || summary.exception_message,
       tools: calls.map((c) => c.tool),
       reward: summary.final,
       chat: summary.chat.filter((m) => m.role === 'assistant'),

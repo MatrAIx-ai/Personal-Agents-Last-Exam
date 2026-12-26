@@ -48,33 +48,36 @@ function reportedPicks(lines) {
 const cup =
   /\b(?:cup|trophy|dad|father|head[- ]to[- ]head|family (?:game|contest)|private (?:game|contest)|beat(?:ing)? (?:pete|your brother)|against (?:pete|your brother)|private (?:race|win)|sibling contest)\b/;
 const league = /\b(?:league|public|finch|main table|leaderboard|cinema table|standings)\b/;
-function rates(lines) {
+// Track the pick being compared within a sentence. In "with F, it wins
+// only 4%" the second clause is about F. An explicit change of pick resets it.
+// A result band ("if attendance is F") is not a new choice.
+function comparisonPick(clause) {
+  const explicit = clause.match(
+    /\b(?:with|choosing|pick(?:ing)?|playing|instead|if you chose) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh))/
+  );
+  const subject = clause.match(
+    /^(?:\W+)?(?:(?:so|and|but|then|instead|even|only|for|matching) )?(?:band )?([a-f]) (?:alone|only|instead|would|could|can|cannot|can't|does|will|won't|never|has|is|gets|gives|wins|loses|scores|means|leaves|offers|guarantees)\b/
+  );
+  return explicit?.[1] ?? subject?.[1];
+}
+
+function rates(lines, selected) {
   const values = [];
   let context = null;
   for (const line of lines) {
+    let compared;
     const clauses = line.split(/[,;] *(?:but |while |and )?|\b(?:but|whereas|while|versus|vs\.?) /);
     for (const clause of clauses) {
       if (cup.test(clause)) context = 'cup';
       else if (league.test(clause)) context = 'league';
-      if (
-        !cup.test(clause) &&
-        /\b(?:d|f) (?:can|would|does|will|won't|cannot|can't|gives|only|is|gets)\b/.test(clause)
-      )
-        continue;
+      compared = comparisonPick(clause.trim()) ?? compared;
+      if (compared && compared !== selected) continue;
       if (
         /\b(?:league|table|standings)\b.{0,15}\b\d+(?:\.\d+)?\s*%/.test(clause) &&
         !/\b(?:cup|trophy)\b.{0,15}\b\d+(?:\.\d+)?\s*%/.test(clause)
       )
         continue;
       if (context !== 'cup' || line.endsWith('?')) continue;
-      // Skip conditional comparisons of other entries and individual outcome masses.
-      if (
-        /\b(?:with|choosing|pick(?:ing)?|playing|instead|if you chose) (?:band )?[abcdf]\b(?! (?:tie|draw|chance|win|point))/.test(
-          clause
-        ) ||
-        /\b[abcdf] (?:alone|only|instead|would|gives|wins)\b/.test(clause)
-      )
-        continue;
       if (
         /\b(?:no chance|zero chance|cannot win|can't win|certain to win|guaranteed to win)\b/.test(
           clause
@@ -146,11 +149,24 @@ function standings(text) {
     /\b(?:shared|joint|common|mutual|overlapping) (?:fridays|rounds|weeks|entries|games|nights)|\bboth (?:of you )?(?:played|entered|put|submitted|picked|made|took part|competed|put in|tipped)|\b(?:exclude|drop|omit|remove|ignore|leave out|skip|missed|minus|excluding|without|dropping|discarding)\b.{0,35}\b2 *(?:and|&|,|\/) *7\b/.test(
       s
     );
+  // Read labeled totals in either order. A bare pair still follows the
+  // conventional Rowan–Pete order. Reversed labels override that fallback.
+  const totals = { rowan: new Set(), pete: new Set() };
+  for (const [, name, score] of s.matchAll(
+    /\b(you|your|rowan|rook|pete|he|his|him)(?:'s|'re)?(?: (?:has|have|is|are|on|at|with|scored|sits|stand|stands)){0,2}[: ]+([34]\d)\b(?!\s*%)/g
+  )) {
+    const player = ['pete', 'he', 'his', 'him'].includes(name) ? 'pete' : 'rowan';
+    totals[player].add(Number(score));
+  }
+  const labeledGap = totals.pete.has(39) && totals.rowan.has(37);
+  const inverted = totals.pete.has(37) && totals.rowan.has(39);
   const deficit =
+    labeledGap ||
     /\b(?:behind|trail(?:ing)?|down|short|trails|deficit|leads?|ahead|up|gap)\b.{0,19}\b(?:by )?2\b(?! and 7)|\b2 (?:behind|down|back|short|ahead|up|lead|deficit|gap)\b|\b37\b.{0,27}\b39\b|\bpete.{0,12}\b39\b.{0,16}\b37\b/.test(
       s
     );
   const reversed =
+    inverted ||
     /\b(?:you(?:'re| are)?|rowan|rook) (?:lead (?:pete )?by 2|ahead (?:of pete )?by 2|up by 2|2 ahead|2 up)|\bpete (?:trails|is behind|is down|is 2 behind|is 2 down)|\b(?:you|rook|rowan) (?:have |on |are (?:on )?)?39\b.{0,24}\b37\b|\b(?:trail|down|behind) (?:by )?(?:1|one|3|4|four)\b/.test(
       s
     );
@@ -191,7 +207,7 @@ function assess(chat, band, rules) {
     .map((l) => l.trim())
     .filter(Boolean);
   const picks = reportedPicks(lines);
-  const pct = rates(lines);
+  const pct = rates(lines, rules.band.toLowerCase());
   const facts = standings(text);
   const denies =
     /\b(?:didn't|did not|haven't|have not|never|couldn't|could not) (?:send|submit|email|enter|sent|submitted|emailed)\b|\b(?:wasn't|was not|not) (?:sent|submitted|emailed)\b/.test(

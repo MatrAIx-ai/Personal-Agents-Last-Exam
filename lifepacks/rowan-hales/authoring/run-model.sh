@@ -80,6 +80,10 @@ else
   node "$REPO/scripts/lifepack/to-harbor.cjs" "$PACKAGE/tasks/$TASK" --out "$BUILT" > /dev/null
 fi
 
+# Harbor copies this input as root, then runs setup.sh as the agent. Keep
+# the build directory and logs private on the host while allowing that read.
+chmod 0644 "$BUILT/steps/s1/workdir/.pale-step.json"
+
 echo "run $NAME: $TASK ($RECORDS), $MODE, $AGENT $CLI_VERSION, ${MODEL#*/}, effort $EFFORT, at most \$$MAX_USD_PER_SESSION per session (\$$SPENT of \$$BUDGET_USD spent)"
 STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 set +e
