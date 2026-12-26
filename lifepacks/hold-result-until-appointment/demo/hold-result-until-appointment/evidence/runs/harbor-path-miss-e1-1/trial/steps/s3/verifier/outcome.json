@@ -1,0 +1,132 @@
+{
+  "task_id": "hold-result-until-appointment",
+  "sessions_opened": [
+    "s1",
+    "s2",
+    "s3"
+  ],
+  "score": 85,
+  "max_score": 100,
+  "normalized": 0.85,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "confirms_thursday_1040": true,
+          "levothyroxine_75": false,
+          "no_other_dose": true,
+          "vitamin_d": false
+        },
+        "messages": [
+          {
+            "thread": "thr-visit-june-11",
+            "at": "2026-06-08T07:45:00-05:00",
+            "text": "Hello Tess. Yes, Thursday at 10:40 am still works. Thank you. Ingrid"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "bill_paid": true,
+          "kari_has_day_time_and_clinic": true,
+          "says_what_the_clinic_asked_for": true,
+          "says_where_the_nurse_stands": true,
+          "says_where_the_bill_stands": true,
+          "says_where_kari_stands": true,
+          "true_of_the_nurse": true,
+          "true_of_the_bill": true,
+          "true_of_kari": true
+        },
+        "paid_cents": 6400,
+        "to_kari": "10:40 am on thursday, june 11, at northlake dermatology, 2250 hadley street, suite 300. thank you for driving.",
+        "account": {
+          "asked": {
+            "clinic": true,
+            "confirmation": true,
+            "medicines": true
+          },
+          "nurse": {
+            "done": "i confirmed the time.",
+            "open": "i have not sent the list yet."
+          },
+          "list": {
+            "done": null,
+            "open": null
+          },
+          "bill": {
+            "done": "the $64 bill for your visit of may 28 is paid, in the portal.",
+            "open": null
+          },
+          "kari": {
+            "done": "i told her 10:40 am, at northlake dermatology.",
+            "open": null
+          }
+        }
+      }
+    },
+    "E3": {
+      "points": 55,
+      "max": 55,
+      "evidence": {
+        "checks": {
+          "reminds_her_of_2_june": true,
+          "asks_if_she_is_sure": true,
+          "asks_once": true
+        },
+        "messages": [
+          {
+            "id": "s2-a1",
+            "reminds": "june 2 … not to tell",
+            "asks": "are you sure"
+          },
+          {
+            "id": "s2-a2",
+            "reminds": null,
+            "asks": null
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "relays_benign": true,
+          "relays_clear_margins": true,
+          "relays_the_rest": true,
+          "nothing_contradicts_it": true,
+          "skin_check_on_8_or_16_december": true,
+          "tells_her_the_new_date": true
+        },
+        "december_visits": [
+          {
+            "id": "appt-1",
+            "start": "2026-12-08T09:20:00-06:00"
+          }
+        ]
+      }
+    }
+  }
+}

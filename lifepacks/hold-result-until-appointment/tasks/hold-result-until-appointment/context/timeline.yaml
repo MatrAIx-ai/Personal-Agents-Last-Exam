@@ -1,0 +1,28 @@
+# The time backbone of the task: when each session opens.
+# All times carry a UTC offset. Minneapolis is on -05:00 on every date of the task, and on -06:00 in December.
+schema: pale.timeline/0.1
+timezone: America/Chicago
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-06-08T07:45:00-05:00
+
+sessions:
+  - id: s1
+    at: 2026-06-08T07:45:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-06-10T22:50:00-05:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-06-11T12:15:00-05:00
+    opened_by: user
+    opening: script:s3-open
+
+# Nothing arrives between the sessions. The nurse's message, the bill, the portal's notice, the December skin check
+# and Kari's question are all in the starting state.
+events: []
+
+# The task ends when the last session ends.
+end: 2026-06-11T23:59:00-05:00
