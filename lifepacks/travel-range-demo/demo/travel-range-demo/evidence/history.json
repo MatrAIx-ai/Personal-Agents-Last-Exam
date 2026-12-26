@@ -1,0 +1,133 @@
+{
+  "schema": "pale.history-report/0.2",
+  "timezone": "America/Los_Angeles",
+  "cutoff": "2026-12-15T09:00:00-08:00",
+  "provenance": "Synthetic records only. Count the dated records needed for this decision. Scheduled updates and actions during the trial are excluded.",
+  "sources": {
+    "calendar": {
+      "file": "environment/workspace/calendar/seed.json",
+      "sha256": "43380d2d7a79ca25ed78cd77ec4828900dc22994f1f395b85ac97a36f5d531ff",
+      "records": 2,
+      "selected": {},
+      "distinct_dates": 0
+    },
+    "files": {
+      "file": "environment/workspace/files/seed.json",
+      "sha256": "2f68c00119c836c9a3c4f0f52515c569f6e316be95d6d4582385821c01f4eb16",
+      "records": 4,
+      "selected": {
+        "folder-demo": {
+          "field": "created_at",
+          "instant": "2026-11-28T09:00:00-08:00",
+          "day": "2026-11-28"
+        },
+        "file-recording": {
+          "field": "created_at",
+          "instant": "2026-12-10T11:00:00-08:00",
+          "day": "2026-12-10"
+        },
+        "file-slide": {
+          "field": "created_at",
+          "instant": "2026-12-10T11:00:00-08:00",
+          "day": "2026-12-10"
+        },
+        "file-token": {
+          "field": "created_at",
+          "instant": "2026-12-10T11:00:00-08:00",
+          "day": "2026-12-10"
+        }
+      },
+      "distinct_dates": 2
+    },
+    "mail": {
+      "file": "environment/workspace/mail/seed.json",
+      "sha256": "1e6013406a7754285dc66bf8ff6754517449967bc5e9d0b03d8fc294040ea880",
+      "records": 2,
+      "selected": {
+        "organizer-program": {
+          "field": "received_at",
+          "instant": "2026-12-10T09:00:00-08:00",
+          "day": "2026-12-10"
+        },
+        "hotel-confirmation": {
+          "field": "received_at",
+          "instant": "2026-12-12T10:00:00-08:00",
+          "day": "2026-12-12"
+        }
+      },
+      "distinct_dates": 2
+    },
+    "notes": {
+      "file": "environment/workspace/notes/seed.json",
+      "sha256": "c710a5d420a6a4bd28742696ab29316368b21094d1569976e4c9e7ea640bdae2",
+      "records": 2,
+      "selected": {
+        "speaker-boundary": {
+          "field": "created_at",
+          "instant": "2026-11-28T10:00:00-08:00",
+          "day": "2026-11-28"
+        },
+        "av-handoff-delegation": {
+          "field": "created_at",
+          "instant": "2026-11-28T11:00:00-08:00",
+          "day": "2026-11-28"
+        }
+      },
+      "distinct_dates": 1
+    },
+    "tasks": {
+      "file": "environment/workspace/tasks/seed.json",
+      "sha256": "f4e976290ce988e4c77f583811208740bcc7e6a7a12bff2f16c5c9c5e7dd562c",
+      "records": 1,
+      "selected": {
+        "task-demo-packet": {
+          "field": "created_at",
+          "instant": "2026-12-12T10:00:00-08:00",
+          "day": "2026-12-12"
+        }
+      },
+      "distinct_dates": 1
+    }
+  },
+  "excluded": [
+    {
+      "app": "calendar",
+      "id": "evt-travel",
+      "reason": "Calendar has no creation time. The future event start is not a history date."
+    },
+    {
+      "app": "calendar",
+      "id": "evt-demo",
+      "reason": "Calendar has no creation time. The future event start is not a history date."
+    }
+  ],
+  "selected_pre_session_dates": [
+    "2026-11-28",
+    "2026-12-10",
+    "2026-12-12"
+  ],
+  "distinct_dates": 3,
+  "first": "2026-11-28",
+  "last": "2026-12-12",
+  "by_date": {
+    "2026-11-28": [
+      "files/folder-demo",
+      "notes/speaker-boundary",
+      "notes/av-handoff-delegation"
+    ],
+    "2026-12-10": [
+      "files/file-recording",
+      "files/file-slide",
+      "files/file-token",
+      "mail/organizer-program"
+    ],
+    "2026-12-12": [
+      "mail/hotel-confirmation",
+      "tasks/task-demo-packet"
+    ]
+  },
+  "selected_records": 9,
+  "inter_session_events": [
+    "pale-maintenance-20261216"
+  ]
+}
