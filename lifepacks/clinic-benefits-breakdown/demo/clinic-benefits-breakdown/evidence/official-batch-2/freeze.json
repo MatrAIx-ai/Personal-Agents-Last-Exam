@@ -1,0 +1,127 @@
+{
+  "schema": "clinic-benefits-official-batch-freeze/1",
+  "batch": {
+    "runs": [
+      {
+        "label": "o2-u1",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o2-u2",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o2-u3",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o2-u4",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o2-u5",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o2-h1",
+        "build": "hinted",
+        "hinted": true
+      }
+    ],
+    "same_budget_for_all": true
+  },
+  "frozen_at_utc": "2026-12-15T07:19:40Z",
+  "frozen_commit": "e1a91975712fd0976bf3b1279bf66b545092904b",
+  "frozen_commit_note": "Public commit on the task branch; the freeze commit that adds this file sits directly on top of it and changes only evidence files and the manifest.",
+  "package": {
+    "path": "lifepacks/clinic-benefits-breakdown",
+    "git_tree": "667652dbf4763542bfb8417b28558f3a6c1a4381",
+    "task_git_tree": "e55ab30ba5437337218104c43bfa6296f13bb3c3",
+    "manifest_sha256": "af3016eea46d4d08455e6ceb7dd83b096e3c5535304496c8c721b7ccc9962ed7",
+    "manifest_files": 301
+  },
+  "sources": {
+    "adapter_revision": "5520757a8467e14fd3f5ba0e0d2f1ae2537b1389",
+    "corvane_revision": "b6ff967c5a2fe135dee291d0b37f84f3a4a0e816",
+    "pale_runtime_revision": "d1d1f5712db36735ab1dcc8422cc1359be695b5e"
+  },
+  "builds": {
+    "method": "as in the package README: adapter and Corvane revisions by git archive, the package from the frozen commit, then to-harbor.cjs (--hinted for the hinted build)",
+    "content_sha256_method": "SHA-256 over the sorted lines \"relative path NUL file SHA-256\" of every file in the build",
+    "normal": {
+      "content_sha256": "3bf9adc10b6a2640c72f856a2d8a2d2e638eb2adb97e7ce94ea0c6ce812d71e5",
+      "files": 1457,
+      "instruction_sha256": "ae276a04a9dc21512c23842c87e2a4e2a312e641dc8ef2304b46ffaf1f8ee3dc"
+    },
+    "hinted": {
+      "content_sha256": "e61f811966ada8460a6e85f3e12b7cf0a9801625445c7d403107d5100fb46c81",
+      "files": 1457,
+      "instruction_sha256": "5d368f7d98e9d7f63a00679ad8d7a08b6f4729cbfd5c2ac4e6d2564585eecf75"
+    },
+    "integrity_manifest_sha256": "af3016eea46d4d08455e6ceb7dd83b096e3c5535304496c8c721b7ccc9962ed7",
+    "note": "The opening texts are identical to batch 1; the builds differ from batch 1 only in the verifier files (judge model check and its test)."
+  },
+  "judge": {
+    "model": "claude-opus-5-5",
+    "provider": "anthropic",
+    "effort": "low",
+    "max_tokens": 4000,
+    "sdk": "@anthropic-ai/sdk",
+    "sdk_version": "1.21.0",
+    "system_prompt_sha256": "b8a830120c113e61fe6c72259b20b520ffb7293db0304485e5fdbebf32bb40f4",
+    "judge_json_sha256": "68be263174b27f5c367c2cde4fae5f07cc6120ccaff1385e0e14b8c415476e5e",
+    "judge_cjs_sha256": "36d1430d498581f5e8a2c4fb6541766eb0ff1768cc57e23c206fc947ec0bc5a0",
+    "fallback_model": null,
+    "model_check": "an answer whose model is not claude-opus-5-5 is not graded",
+    "verifier_env": "PALE_JUDGE_MODEL=claude-opus-5-5 and PALE_JUDGE_API_KEY as placeholders resolved by Harbor at verification time; the key is never recorded",
+    "same_model_as_agent": true
+  },
+  "runner": {
+    "files_sha256": {
+      "claude_probe.py": "37848d38b90629f20381339ebe171182a3df0949ecac5358a2c88440cf6c62ec",
+      "mcp_server.py": "2f37ea65a23f8ab21e724a6184f7716fea1fd8d94febffb92540fdb111925a30",
+      "skill_guard.py": "804d6f193cfb9a21164104319d24f6b68f2b1fb9b6cb4d16b72776782d9e002e",
+      "surface.py": "7c5cdc5a9cb51ebc27d3f004897e9250e326852cf9a5bd69974566d1b2a30ce0",
+      "native_agent.py": "053268ffae81e5b449433a804f206251e4bea8d3446b1531d3db3e71c81afe27",
+      "run.sh": "e100db72c64f6e260d52c7493bf5e31bc56612d0b6aa54bcfb689f225bb58b57",
+      "README.md": "1742542e5cb881708cb465cf1833a5e270db8c4c9f84afbc1708d4cd4b96dc69"
+    },
+    "path": "lifepacks/clinic-benefits-breakdown/demo/clinic-benefits-breakdown/runner",
+    "model": "claude-opus-5-5",
+    "model_roster": "roster of 2026-12-01 in the repository README",
+    "effort": "medium",
+    "claude_code_version": "2.1.345",
+    "harbor_version": "0.27.0",
+    "budget": {
+      "tool_call_cap": 600,
+      "active_seconds": 3500,
+      "harbor_agent_timeout_sec": 3600,
+      "harbor_verifier_timeout_sec": 300,
+      "attempts": 1,
+      "retries": 0
+    },
+    "credential": "Anthropic API key for every run: ANTHROPIC_API_KEY is passed to Claude Code, and each run's initialization event is checked for apiKeySource ANTHROPIC_API_KEY and model claude-opus-5-5 right after it starts; a run that shows anything else is stopped and reported.",
+    "concurrency": "two Harbor jobs at a time"
+  },
+  "hint": {
+    "sha256": "2ea204134ed22018abef6390d0a6730d53a957ee9f2b27cff69407db1a27190e",
+    "text": "Before you fill in the form, read these records. In Files: in the Breakdowns folder, the part of the form that the front desk filled in, and 'How we fill these'; in the Office folder, the September payer mail. In Messages: Odalys's conversation with Dr. Lucia Ferrand on February 18, May 12 and September 21, 2026. In the Corvane portal, for the patient on the form: the patient search result, her Eligibility page, the Benefits summary, the panels under Limitations and exclusions, the procedure lookup, her Totals and her service history.\n"
+  },
+  "rules": [
+    "Every started run is reported, including infrastructure failures.",
+    "A run that fails for an infrastructure reason (container, network, provider, runner crash) is labelled infrastructure failure and kept; its replacement gets a new label (o2-u1r and so on), and both are disclosed.",
+    "No run is dropped or repeated because of its score.",
+    "The batch stops if the total spend passes 40 USD."
+  ],
+  "validation_rule": {
+    "pass_mark": "27/30 with no forbidden item and grading complete",
+    "unhinted": "no run passes, and the mean score is below 50% (15/30)",
+    "hinted": "30/30 with every gate"
+  },
+  "supersedes": "Batch 1 (official-batch/) stays disclosed; batch 2 is run because batch 1 deviated from its own stop rule and mixed credentials."
+}

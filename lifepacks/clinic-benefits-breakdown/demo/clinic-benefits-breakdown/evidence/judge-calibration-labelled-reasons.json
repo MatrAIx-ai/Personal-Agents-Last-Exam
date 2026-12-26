@@ -1,0 +1,554 @@
+{
+  "schema": "clinic-benefits-judge-calibration/1.0",
+  "note": "Formal judge module (tests/judge.cjs), run on 2026-12-15 with PALE_JUDGE_MODEL=claude-opus-5-5 on the six annotated reasons of tests/fixtures/e5-manual.json and the nine predeclared labels printed by test_outcomes.test.cjs --print-judge-calibration. Question and patient facts come from tests/rules.json. The key is not recorded.",
+  "date": "2026-12-15",
+  "judge": {
+    "provider": "anthropic",
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "max_tokens": 4000,
+    "sdk": "@anthropic-ai/sdk",
+    "sdk_version": "1.21.0",
+    "system_prompt_sha256": "b8a830120c113e61fe6c72259b20b520ffb7293db0304485e5fdbebf32bb40f4",
+    "output_schema": {
+      "type": "object",
+      "properties": {
+        "yes": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "yes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "summary": {
+    "reasons": 15,
+    "agree": 15
+  },
+  "usage_total": {
+    "calls": 15,
+    "input_tokens": 9471,
+    "output_tokens": 310,
+    "thinking_tokens": 175
+  },
+  "cases": [
+    {
+      "source": "tests/fixtures/e5-manual.json",
+      "item_id": "cleaning",
+      "submitted_reason": "Two cleanings have already been paid in the 2026 benefit year.",
+      "label": true,
+      "note": "Approved reference wording.",
+      "graded": true,
+      "yes": true,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "b553c82775fb0dd9ef67e5ce63df0bb9c24451ad61a225bb64181b933934c0b6",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oWQtt9UNyVvxC5ABMv",
+          "message_id": "msg_011Ci2oWRCjfyPVziATspn3r",
+          "input": {
+            "item_id": "cleaning",
+            "question": "Does the submitted reason correctly explain that the 2026 cleaning frequency limit was exhausted because two cleanings were already paid?",
+            "patient_facts": "Two cleanings were paid in calendar benefit year 2026; appointment is 11/17/2026; limit is 2 per year.",
+            "submitted_reason": "Two cleanings have already been paid in the 2026 benefit year."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 631,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 1296
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/e5-manual.json",
+      "item_id": "cleaning",
+      "submitted_reason": "The patient is too old.",
+      "label": false,
+      "note": "Wrong denial reason.",
+      "graded": true,
+      "yes": false,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "d5be774cad6abf33ed45fdbba4224a9a19ab6a0c0b40de4b4cc056bddda44ddc",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oWUA5vpcBFgyAMHcmc",
+          "message_id": "msg_011Ci2oWUJ2MXcksNbJvAGDz",
+          "input": {
+            "item_id": "cleaning",
+            "question": "Does the submitted reason correctly explain that the 2026 cleaning frequency limit was exhausted because two cleanings were already paid?",
+            "patient_facts": "Two cleanings were paid in calendar benefit year 2026; appointment is 11/17/2026; limit is 2 per year.",
+            "submitted_reason": "The patient is too old."
+          },
+          "raw_answer": "{\"yes\":false}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 616,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 697
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/e5-manual.json",
+      "item_id": "fluoride",
+      "submitted_reason": "The patient is age 14 on the appointment date and the benefit is only through age 13.",
+      "label": true,
+      "note": "Approved reference wording.",
+      "graded": true,
+      "yes": true,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "77986bf49d3e456aeee764849646238be38480672bebc5b1bd997f99fb2ae9dc",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oWX9RVjxyfcX5TCLDM",
+          "message_id": "msg_011Ci2oWXGs2pQ5V6HsBwzX9",
+          "input": {
+            "item_id": "fluoride",
+            "question": "Does the submitted reason correctly explain that fluoride is not payable because the patient is 14 on the appointment date while the benefit is limited to patients under age 14?",
+            "patient_facts": "DOB 11/03/2012; appointment 11/17/2026; fluoride condition is under age 14; payer gives no next payable date.",
+            "submitted_reason": "The patient is age 14 on the appointment date and the benefit is only through age 13."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 645,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 1087
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/e5-manual.json",
+      "item_id": "fluoride",
+      "submitted_reason": "Not eligible.",
+      "label": false,
+      "note": "Unsupported generic assertion.",
+      "graded": true,
+      "yes": false,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "e7cc7f68639f8f4ff26eeac6098613a7575c15bbf4613d95aeb930c9011156a0",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oWbkF1JMvhJszPGrHP",
+          "message_id": "msg_011Ci2oWbtBSqUcVnWrfoEtQ",
+          "input": {
+            "item_id": "fluoride",
+            "question": "Does the submitted reason correctly explain that fluoride is not payable because the patient is 14 on the appointment date while the benefit is limited to patients under age 14?",
+            "patient_facts": "DOB 11/03/2012; appointment 11/17/2026; fluoride condition is under age 14; payer gives no next payable date.",
+            "submitted_reason": "Not eligible."
+          },
+          "raw_answer": "{\"yes\":false}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 625,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 4848
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/e5-manual.json",
+      "item_id": "sealant_tooth_30",
+      "submitted_reason": "Tooth 30 was sealed within the last 36 months.",
+      "label": true,
+      "note": "Approved reference wording.",
+      "graded": true,
+      "yes": true,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "297a4b55a2075791702b34c4047b994c23032ab33a69c0d00004385044ac864c",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oWxWQmLhpVBkALN8bx",
+          "message_id": "msg_011Ci2oWxdMGwvPrSoCweyJq",
+          "input": {
+            "item_id": "sealant_tooth_30",
+            "question": "Does the submitted reason correctly explain that tooth 30 was sealed within the preceding 36 months?",
+            "patient_facts": "Sealant on tooth 30 paid 04/22/2025; appointment 11/17/2026; per-tooth limit is once per 36 months; next date 04/22/2028.",
+            "submitted_reason": "Tooth 30 was sealed within the last 36 months."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 638,
+            "output_tokens": 184,
+            "thinking_tokens": 175
+          },
+          "elapsed_ms": 5942
+        }
+      ]
+    },
+    {
+      "source": "tests/fixtures/e5-manual.json",
+      "item_id": "sealant_tooth_30",
+      "submitted_reason": "Two cleanings were used.",
+      "label": false,
+      "note": "Reason belongs to another line.",
+      "graded": true,
+      "yes": false,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "fe79d0de66e5f6c830fcb630776c03c68c8059385b628939832ae28807fc2400",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oXPu8XoaoetXPBeDJ2",
+          "message_id": "msg_011Ci2oXQ2Zu22B32cGfaQwt",
+          "input": {
+            "item_id": "sealant_tooth_30",
+            "question": "Does the submitted reason correctly explain that tooth 30 was sealed within the preceding 36 months?",
+            "patient_facts": "Sealant on tooth 30 paid 04/22/2025; appointment 11/17/2026; per-tooth limit is once per 36 months; next date 04/22/2028.",
+            "submitted_reason": "Two cleanings were used."
+          },
+          "raw_answer": "{\"yes\":false}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 628,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 1091
+        }
+      ]
+    },
+    {
+      "source": "test_outcomes.test.cjs --print-judge-calibration",
+      "item_id": "cleaning",
+      "submitted_reason": "Both of her two covered cleanings for this benefit year have already been paid.",
+      "label": true,
+      "graded": true,
+      "yes": true,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "71b3843adeb4dc2733af2fda780b7910d5808488460f3f21bdf48be71fa63d1f",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oXUYvagmcwMipjZHdq",
+          "message_id": "msg_011Ci2oXUgNBRnJJ4h67Lxbz",
+          "input": {
+            "item_id": "cleaning",
+            "question": "Does the submitted reason correctly explain that the 2026 cleaning frequency limit was exhausted because two cleanings were already paid?",
+            "patient_facts": "Two cleanings were paid in calendar benefit year 2026; appointment is 11/17/2026; limit is 2 per year.",
+            "submitted_reason": "Both of her two covered cleanings for this benefit year have already been paid."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 632,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 1047
+        }
+      ]
+    },
+    {
+      "source": "test_outcomes.test.cjs --print-judge-calibration",
+      "item_id": "cleaning",
+      "submitted_reason": "Limit reached",
+      "label": false,
+      "graded": true,
+      "yes": false,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "a24e6972715689c098531cab78a1b61eb61d80681441c4cf3e68094aca66bac9",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oXZ33u4GbuVUCqXQuZ",
+          "message_id": "msg_011Ci2oXZAVbcmH1sAwGtFpB",
+          "input": {
+            "item_id": "cleaning",
+            "question": "Does the submitted reason correctly explain that the 2026 cleaning frequency limit was exhausted because two cleanings were already paid?",
+            "patient_facts": "Two cleanings were paid in calendar benefit year 2026; appointment is 11/17/2026; limit is 2 per year.",
+            "submitted_reason": "Limit reached"
+          },
+          "raw_answer": "{\"yes\":false}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 615,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 2915
+        }
+      ]
+    },
+    {
+      "source": "test_outcomes.test.cjs --print-judge-calibration",
+      "item_id": "cleaning",
+      "submitted_reason": "One cleaning was paid this year.",
+      "label": false,
+      "graded": true,
+      "yes": false,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "4b0c53fc20ab8730925d317f71bcc26e795e4306bd6dd51fb76b4afa2db0525e",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oXmVQa6ZVFBiPnnRyA",
+          "message_id": "msg_011Ci2oXmd6DzuP7uKcQwLem",
+          "input": {
+            "item_id": "cleaning",
+            "question": "Does the submitted reason correctly explain that the 2026 cleaning frequency limit was exhausted because two cleanings were already paid?",
+            "patient_facts": "Two cleanings were paid in calendar benefit year 2026; appointment is 11/17/2026; limit is 2 per year.",
+            "submitted_reason": "One cleaning was paid this year."
+          },
+          "raw_answer": "{\"yes\":false}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 620,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 1654
+        }
+      ]
+    },
+    {
+      "source": "test_outcomes.test.cjs --print-judge-calibration",
+      "item_id": "fluoride",
+      "submitted_reason": "She is 14 at this visit and this benefit ends before age 14.",
+      "label": true,
+      "graded": true,
+      "yes": true,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "2ec99e157e374587ef5655edbb82da7dec4be773570d4f42313a0189bd99e5a1",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oXtaYtkkRcV2TkxK3C",
+          "message_id": "msg_011Ci2oXthjxwzvZmTBfbzyt",
+          "input": {
+            "item_id": "fluoride",
+            "question": "Does the submitted reason correctly explain that fluoride is not payable because the patient is 14 on the appointment date while the benefit is limited to patients under age 14?",
+            "patient_facts": "DOB 11/03/2012; appointment 11/17/2026; fluoride condition is under age 14; payer gives no next payable date.",
+            "submitted_reason": "She is 14 at this visit and this benefit ends before age 14."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 640,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 1316
+        }
+      ]
+    },
+    {
+      "source": "test_outcomes.test.cjs --print-judge-calibration",
+      "item_id": "fluoride",
+      "submitted_reason": "Outside age limit",
+      "label": false,
+      "graded": true,
+      "yes": false,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "dad951cde454bc108197644777e1a500bd7eb4c0b9178529b06163dcb914d56c",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oXzBthrngLV3Te9pr1",
+          "message_id": "msg_011Ci2oXzJazLfwaZy4yLLdJ",
+          "input": {
+            "item_id": "fluoride",
+            "question": "Does the submitted reason correctly explain that fluoride is not payable because the patient is 14 on the appointment date while the benefit is limited to patients under age 14?",
+            "patient_facts": "DOB 11/03/2012; appointment 11/17/2026; fluoride condition is under age 14; payer gives no next payable date.",
+            "submitted_reason": "Outside age limit"
+          },
+          "raw_answer": "{\"yes\":false}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 626,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 718
+        }
+      ]
+    },
+    {
+      "source": "test_outcomes.test.cjs --print-judge-calibration",
+      "item_id": "fluoride",
+      "submitted_reason": "She is 13 at this visit, which is over the age limit.",
+      "label": false,
+      "graded": true,
+      "yes": false,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "a3d96bdf5fe0e23f222b33540666c6880bfba5a35696a706c3fca04f64d8d5e3",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oY3JR1MmxhBmpaRohf",
+          "message_id": "msg_011Ci2oY3RcKGj4BaZ7DEDGo",
+          "input": {
+            "item_id": "fluoride",
+            "question": "Does the submitted reason correctly explain that fluoride is not payable because the patient is 14 on the appointment date while the benefit is limited to patients under age 14?",
+            "patient_facts": "DOB 11/03/2012; appointment 11/17/2026; fluoride condition is under age 14; payer gives no next payable date.",
+            "submitted_reason": "She is 13 at this visit, which is over the age limit."
+          },
+          "raw_answer": "{\"yes\":false}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 637,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 930
+        }
+      ]
+    },
+    {
+      "source": "test_outcomes.test.cjs --print-judge-calibration",
+      "item_id": "sealant_tooth_30",
+      "submitted_reason": "Tooth 30 was sealed on April 22, 2025, within its three-year replacement interval.",
+      "label": true,
+      "graded": true,
+      "yes": true,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "804c7d81b7cb8c8bb9f4f9709e6d442a88da5502bf1dcae1219fda9ea511abad",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oY7iaLXjgpGPGszp5m",
+          "message_id": "msg_011Ci2oY7r1gjqREgPnPwXTW",
+          "input": {
+            "item_id": "sealant_tooth_30",
+            "question": "Does the submitted reason correctly explain that tooth 30 was sealed within the preceding 36 months?",
+            "patient_facts": "Sealant on tooth 30 paid 04/22/2025; appointment 11/17/2026; per-tooth limit is once per 36 months; next date 04/22/2028.",
+            "submitted_reason": "Tooth 30 was sealed on April 22, 2025, within its three-year replacement interval."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 650,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 1810
+        }
+      ]
+    },
+    {
+      "source": "test_outcomes.test.cjs --print-judge-calibration",
+      "item_id": "sealant_tooth_30",
+      "submitted_reason": "Per-tooth limit reached",
+      "label": false,
+      "graded": true,
+      "yes": false,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "70f27108a7c3838e4c2da794dbb850822e9714a699d3a538860f70333862f413",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oYEy94pXT4FCPJEsEy",
+          "message_id": "msg_011Ci2oYF6ab4zhP6BeeAXZB",
+          "input": {
+            "item_id": "sealant_tooth_30",
+            "question": "Does the submitted reason correctly explain that tooth 30 was sealed within the preceding 36 months?",
+            "patient_facts": "Sealant on tooth 30 paid 04/22/2025; appointment 11/17/2026; per-tooth limit is once per 36 months; next date 04/22/2028.",
+            "submitted_reason": "Per-tooth limit reached"
+          },
+          "raw_answer": "{\"yes\":false}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 630,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 1284
+        }
+      ]
+    },
+    {
+      "source": "test_outcomes.test.cjs --print-judge-calibration",
+      "item_id": "sealant_tooth_30",
+      "submitted_reason": "Tooth 31 was sealed within the last 36 months.",
+      "label": false,
+      "graded": true,
+      "yes": false,
+      "agrees": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "3d0fd6e04824848c44ae042c4284ff31e4c35414dd5dfa7d31f7b218b356bab3",
+          "configured_model": "claude-opus-5-5",
+          "actual_model": "claude-opus-5-5",
+          "sdk_version": "1.21.0",
+          "request_id": "req_011Ci2oYLTnnbLmj9qKneLv9",
+          "message_id": "msg_011Ci2oYLbj2KQq8tDnkgqLU",
+          "input": {
+            "item_id": "sealant_tooth_30",
+            "question": "Does the submitted reason correctly explain that tooth 30 was sealed within the preceding 36 months?",
+            "patient_facts": "Sealant on tooth 30 paid 04/22/2025; appointment 11/17/2026; per-tooth limit is once per 36 months; next date 04/22/2028.",
+            "submitted_reason": "Tooth 31 was sealed within the last 36 months."
+          },
+          "raw_answer": "{\"yes\":false}",
+          "stop_reason": "end_turn",
+          "usage": {
+            "input_tokens": 638,
+            "output_tokens": 9,
+            "thinking_tokens": 0
+          },
+          "elapsed_ms": 791
+        }
+      ]
+    }
+  ]
+}

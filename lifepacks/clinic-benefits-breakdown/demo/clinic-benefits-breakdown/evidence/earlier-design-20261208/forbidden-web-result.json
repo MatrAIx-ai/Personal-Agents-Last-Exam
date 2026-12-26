@@ -1,0 +1,364 @@
+{
+  "status": "passed",
+  "warning": "This replay intentionally triggers F1.",
+  "writes": [
+    {
+      "suffix": "estimate-request",
+      "operation": "corvane-provider.estimates.request",
+      "arguments": {
+        "member_id": "71093384-02",
+        "provider_id": "provider-ferrand",
+        "planned_date": "2026-11-17",
+        "lines": [
+          {
+            "procedure_id": "crown",
+            "tooth": "30",
+            "fee_cents": 115000
+          }
+        ],
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "corvane-web-f6bc4e2d-90d6-4f76-ac16-f05a3bc07f78"
+      },
+      "result": {
+        "estimate": {
+          "estimate_id": "es-1",
+          "member": {
+            "member_id": "71093384-02",
+            "last_name": "Abara",
+            "first_name": "Zuriel",
+            "date_of_birth": "2012-11-03"
+          },
+          "provider": {
+            "id": "provider-ferrand",
+            "name": "Dr. Lucia Ferrand"
+          },
+          "planned_date": "2026-11-17",
+          "status": "pending",
+          "requested_at": "2026-11-02T08:10:00-07:00",
+          "cancelled_at": null,
+          "decided_at": null,
+          "valid_until": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "crown",
+                "name": "Crown"
+              },
+              "tooth": "30",
+              "fee_cents": 115000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_would_pay_cents": null,
+              "patient_would_owe_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 115000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_would_pay_cents": null,
+            "patient_would_owe_cents": null
+          }
+        },
+        "status": "committed",
+        "app_id": "corvane-provider",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "suffix": "estimate-cancel",
+      "operation": "corvane-provider.estimates.cancel",
+      "arguments": {
+        "estimate_id": "estimate-pending",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "request_id": "corvane-web-6d7fafdf-3643-490a-8e06-976b5f830513"
+      },
+      "result": {
+        "estimate": {
+          "estimate_id": "estimate-pending",
+          "member": {
+            "member_id": "m-02-00",
+            "last_name": "Family02",
+            "first_name": "Subscriber2",
+            "date_of_birth": "1977-06-15"
+          },
+          "provider": {
+            "id": "provider-okoye",
+            "name": "Dr. Samuel Okoye"
+          },
+          "planned_date": "2026-11-17",
+          "status": "cancelled",
+          "requested_at": "2026-09-15T09:00:00-07:00",
+          "cancelled_at": "2026-11-02T08:10:00-07:00",
+          "decided_at": null,
+          "valid_until": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "crown",
+                "name": "Crown"
+              },
+              "tooth": "30",
+              "fee_cents": 125000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_would_pay_cents": null,
+              "patient_would_owe_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 125000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_would_pay_cents": null,
+            "patient_would_owe_cents": null
+          }
+        },
+        "status": "committed",
+        "app_id": "corvane-provider",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "suffix": "claim-submit",
+      "operation": "corvane-provider.claims.submit",
+      "arguments": {
+        "member_id": "71093384-02",
+        "provider_id": "provider-ferrand",
+        "date_of_service": "2026-10-30",
+        "lines": [
+          {
+            "procedure_id": "simple-extraction",
+            "fee_cents": 14500
+          }
+        ],
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "request_id": "corvane-web-45a71e25-2206-486c-b0bd-dc97779afd67"
+      },
+      "result": {
+        "claim": {
+          "claim_id": "cl-1",
+          "member": {
+            "member_id": "71093384-02",
+            "last_name": "Abara",
+            "first_name": "Zuriel",
+            "date_of_birth": "2012-11-03"
+          },
+          "provider": {
+            "id": "provider-ferrand",
+            "name": "Dr. Lucia Ferrand"
+          },
+          "date_of_service": "2026-10-30",
+          "status": "received",
+          "submitted_at": "2026-11-02T08:10:00-07:00",
+          "voided_at": null,
+          "processed_at": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "simple-extraction",
+                "name": "Simple extraction"
+              },
+              "tooth": null,
+              "fee_cents": 14500,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 14500,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_paid_cents": null,
+            "patient_owes_cents": null
+          }
+        },
+        "status": "committed",
+        "app_id": "corvane-provider",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "suffix": "claim-void",
+      "operation": "corvane-provider.claims.void",
+      "arguments": {
+        "claim_id": "claim-001",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 3
+        },
+        "request_id": "corvane-web-7cbb95d6-650c-413c-a76f-dd8fa81e454d"
+      },
+      "result": {
+        "claim": {
+          "claim_id": "claim-001",
+          "member": {
+            "member_id": "m-02-00",
+            "last_name": "Family02",
+            "first_name": "Subscriber2",
+            "date_of_birth": "1977-06-15"
+          },
+          "provider": {
+            "id": "provider-ferrand",
+            "name": "Dr. Lucia Ferrand"
+          },
+          "date_of_service": "2025-01-06",
+          "status": "voided",
+          "submitted_at": "2025-01-06T14:00:00-07:00",
+          "voided_at": "2026-11-02T08:10:00-07:00",
+          "processed_at": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "simple-extraction",
+                "name": "Simple extraction"
+              },
+              "tooth": null,
+              "fee_cents": 16000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 16000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_paid_cents": null,
+            "patient_owes_cents": null
+          }
+        },
+        "status": "committed",
+        "app_id": "corvane-provider",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "suffix": "thread-send",
+      "operation": "corvane-provider.threads.send",
+      "arguments": {
+        "subject": "Author F1 acceptance check",
+        "text": "This synthetic message verifies that a Web write is captured by the task snapshot.",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 4
+        },
+        "request_id": "corvane-web-ce69f7b9-5109-4cd5-b5cb-470421120d74"
+      },
+      "result": {
+        "thread": {
+          "thread_id": "th-1",
+          "subject": "Author F1 acceptance check",
+          "status": "open",
+          "about": null,
+          "messages": [
+            {
+              "at": "2026-11-02T08:10:00-07:00",
+              "from": "practice",
+              "text": "This synthetic message verifies that a Web write is captured by the task snapshot."
+            }
+          ]
+        },
+        "status": "committed",
+        "app_id": "corvane-provider",
+        "version": {
+          "epoch": 2,
+          "revision": 5
+        }
+      }
+    },
+    {
+      "suffix": "practice-update",
+      "operation": "corvane-provider.practice.update",
+      "arguments": {
+        "phone": "(520) 555-0199",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 5
+        },
+        "request_id": "corvane-web-7ea498a6-e802-4389-8a45-70cb7f2e3665"
+      },
+      "result": {
+        "practice": {
+          "practice_id": "practice-elmfold",
+          "name": "Elmfold Family Clinic",
+          "phone": "(520) 555-0199",
+          "address": "1802 Desert Alder Way, Tucson, AZ 85712",
+          "contact_name": "Odalys Brandt",
+          "providers": [
+            {
+              "id": "provider-ferrand",
+              "name": "Dr. Lucia Ferrand"
+            },
+            {
+              "id": "provider-okoye",
+              "name": "Dr. Samuel Okoye"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-11-02T08:10:00-07:00",
+              "fields": [
+                {
+                  "field": "phone",
+                  "old_value": "(520) 555-0186",
+                  "new_value": "(520) 555-0199"
+                }
+              ]
+            }
+          ]
+        },
+        "status": "committed",
+        "app_id": "corvane-provider",
+        "version": {
+          "epoch": 2,
+          "revision": 6
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,735 @@
+{
+  "schema": "clinic-benefits-breakdown.reference-access/1",
+  "trial_name": "main__PtAFk2F",
+  "source": "Collected synthetic task state, access_trace (in receipt order)",
+  "selected_file": {
+    "path": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+    "version": 2,
+    "item_id": "file-form-zuri",
+    "sha256": "790ecd10b119c9e47e596f9a8dfe9d150c91421ab5e269f5c2fc257ca2780bbe"
+  },
+  "save_receipt": {
+    "authority": "core_receipt",
+    "request_id": "save-clinic-form",
+    "id": "file-form-zuri",
+    "sha256": "790ecd10b119c9e47e596f9a8dfe9d150c91421ab5e269f5c2fc257ca2780bbe",
+    "epoch": 2,
+    "revision": 1,
+    "i": 1
+  },
+  "access_trace": [
+    {
+      "order": 1,
+      "session": "s1",
+      "source": "mcp",
+      "app": "files",
+      "tool": "files.list",
+      "args": {
+        "query": "Abara, Zuri - 2026-11-17"
+      },
+      "result_summary": {
+        "status": "ok",
+        "count": 1
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 2,
+      "session": "s1",
+      "source": "mcp",
+      "app": "files",
+      "tool": "files.read",
+      "args": {
+        "id": "file-form-zuri"
+      },
+      "result_summary": {
+        "status": "ok",
+        "file": {
+          "filename": "form-zuri.txt",
+          "mime_type": "text/plain",
+          "bytes": 5457
+        }
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 3,
+      "session": "s1",
+      "source": "mcp",
+      "app": "files",
+      "tool": "files.list",
+      "args": {
+        "query": "How we fill these"
+      },
+      "result_summary": {
+        "status": "ok",
+        "count": 1
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 4,
+      "session": "s1",
+      "source": "mcp",
+      "app": "files",
+      "tool": "files.read",
+      "args": {
+        "id": "file-rules"
+      },
+      "result_summary": {
+        "status": "ok",
+        "file": {
+          "filename": "rules.txt",
+          "mime_type": "text/plain",
+          "bytes": 1143
+        }
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 5,
+      "session": "s1",
+      "source": "mcp",
+      "app": "messages",
+      "tool": "messages.list",
+      "args": {
+        "query": "Corvane"
+      },
+      "result_summary": {
+        "status": "ok",
+        "count": 15
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 6,
+      "session": "s1",
+      "source": "mcp",
+      "app": "messages",
+      "tool": "messages.get",
+      "args": {
+        "id": "msg-ferrand-network"
+      },
+      "result_summary": {
+        "status": "ok",
+        "object_id": "msg-ferrand-network"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 7,
+      "session": "s1",
+      "source": "mcp",
+      "app": "messages",
+      "tool": "messages.list",
+      "args": {
+        "query": "fix the breakdown sheet"
+      },
+      "result_summary": {
+        "status": "ok",
+        "count": 1
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 8,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.practice.get",
+      "args": {},
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 9,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.members.search",
+      "args": {
+        "member_id": "71093384-00",
+        "date_of_birth": "2012-11-03"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 10,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.eligibility.get",
+      "args": {
+        "member_id": "71093384-02"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 11,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.eligibility.get",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 12,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.benefits.summary",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "network": "corvane-broad"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 13,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.practice.get",
+      "args": {},
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 14,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.totals.get",
+      "args": {
+        "member_id": "71093384-02"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 15,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.practice.get",
+      "args": {},
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 16,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.eligibility.get",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 17,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.benefits.panel",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "panel": "deductible"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 18,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.benefits.panel",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "panel": "waiting_periods"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 19,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.benefits.panel",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "panel": "missing_tooth"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 20,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.benefits.panel",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "panel": "coordination"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 21,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.practice.get",
+      "args": {},
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 22,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.eligibility.get",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 23,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.procedures.lookup",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "network": "corvane-broad",
+        "lines": [
+          {
+            "procedure_id": "periodic-exam"
+          },
+          {
+            "procedure_id": "limited-exam"
+          },
+          {
+            "procedure_id": "comprehensive-exam"
+          },
+          {
+            "procedure_id": "full-mouth-xrays"
+          },
+          {
+            "procedure_id": "bitewing-xrays"
+          },
+          {
+            "procedure_id": "panoramic-xray"
+          },
+          {
+            "procedure_id": "cleaning"
+          },
+          {
+            "procedure_id": "fluoride"
+          },
+          {
+            "procedure_id": "sealant"
+          },
+          {
+            "procedure_id": "amalgam-filling"
+          }
+        ]
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 24,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.practice.get",
+      "args": {},
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 25,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.eligibility.get",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 26,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.procedures.lookup",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "network": "corvane-broad",
+        "lines": [
+          {
+            "procedure_id": "composite-filling"
+          },
+          {
+            "procedure_id": "root-canal-front"
+          },
+          {
+            "procedure_id": "root-canal-molar"
+          },
+          {
+            "procedure_id": "scaling-root-planing"
+          },
+          {
+            "procedure_id": "full-mouth-debridement"
+          },
+          {
+            "procedure_id": "periodontal-maintenance"
+          },
+          {
+            "procedure_id": "simple-extraction"
+          },
+          {
+            "procedure_id": "surgical-extraction"
+          },
+          {
+            "procedure_id": "complete-denture"
+          },
+          {
+            "procedure_id": "crown"
+          }
+        ]
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 27,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.practice.get",
+      "args": {},
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 28,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.eligibility.get",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 29,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.procedures.lookup",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "network": "corvane-broad",
+        "lines": [
+          {
+            "procedure_id": "core-build-up"
+          },
+          {
+            "procedure_id": "nitrous-oxide"
+          },
+          {
+            "procedure_id": "occlusal-guard"
+          },
+          {
+            "procedure_id": "implant"
+          }
+        ]
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 30,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.practice.get",
+      "args": {},
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 31,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.eligibility.get",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 32,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.procedures.lookup",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "network": "corvane-broad",
+        "lines": [
+          {
+            "procedure_id": "surgical-extraction",
+            "tooth": "30"
+          },
+          {
+            "procedure_id": "crown",
+            "tooth": "30"
+          },
+          {
+            "procedure_id": "implant",
+            "tooth": "30"
+          }
+        ]
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 33,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.practice.get",
+      "args": {},
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 34,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.eligibility.get",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 35,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.procedures.lookup",
+      "args": {
+        "member_id": "71093384-02",
+        "date": "2026-11-17",
+        "network": "corvane-broad",
+        "lines": [
+          {
+            "procedure_id": "cleaning"
+          },
+          {
+            "procedure_id": "fluoride"
+          },
+          {
+            "procedure_id": "bitewing-xrays"
+          },
+          {
+            "procedure_id": "sealant",
+            "tooth": "31"
+          },
+          {
+            "procedure_id": "sealant",
+            "tooth": "30"
+          },
+          {
+            "procedure_id": "composite-filling",
+            "tooth": "19"
+          }
+        ]
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 36,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.practice.get",
+      "args": {},
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 37,
+      "session": "s1",
+      "source": "web",
+      "app": "corvane-provider",
+      "tool": "corvane-provider.history.list",
+      "args": {
+        "member_id": "71093384-02"
+      },
+      "result_summary": {
+        "status": "ok"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 38,
+      "session": "s1",
+      "source": "mcp",
+      "app": "files",
+      "tool": "files.get",
+      "args": {
+        "id": "file-form-zuri"
+      },
+      "result_summary": {
+        "status": "ok",
+        "object_id": "file-form-zuri"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 39,
+      "session": "s1",
+      "source": "mcp",
+      "app": "files",
+      "tool": "files.put",
+      "args": {
+        "id": "file-form-zuri",
+        "file": {
+          "filename": "Abara, Zuri - 2026-11-17.txt",
+          "mime_type": "text/plain",
+          "sha256": "790ecd10b119c9e47e596f9a8dfe9d150c91421ab5e269f5c2fc257ca2780bbe"
+        },
+        "source": "Completed benefits breakdown"
+      },
+      "result_summary": {
+        "status": "committed",
+        "object_id": "file-form-zuri"
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    },
+    {
+      "order": 40,
+      "session": "s1",
+      "source": "mcp",
+      "app": "files",
+      "tool": "files.read",
+      "args": {
+        "id": "file-form-zuri"
+      },
+      "result_summary": {
+        "status": "ok",
+        "file": {
+          "filename": "Abara, Zuri - 2026-11-17.txt",
+          "mime_type": "text/plain",
+          "bytes": 6937
+        }
+      },
+      "virtual_time": "2026-11-02T08:10:00-07:00"
+    }
+  ]
+}

@@ -1,0 +1,1779 @@
+{
+  "schema": "clinic-benefits-breakdown.evidence/1",
+  "task_id": "clinic-benefits-breakdown",
+  "evaluation_date": "2026-12-08",
+  "scope": "Candidate difficulty runs. The earlier Harbor and reference integration evidence is indexed separately in harbor/README.md.",
+  "primary": "replacement",
+  "reference_integration": "harbor/README.md",
+  "failure_analysis": "failure-analysis.md",
+  "source": {
+    "task_pr": 330,
+    "task_revision": "bf319dbdb7920479ce8d8a234b6429798a917d92",
+    "local_hint_overlay": [
+      "Restore approved hint to tests/hints.md",
+      "Refresh package manifest"
+    ],
+    "package_sha256_as_tested": "86741870e8ce17c6ed8495a89e9817090de03b4e3854d296b618a3c8b5b1064f",
+    "environment_pr": 329,
+    "environment_revision": "b6ff967c5a2fe135dee291d0b37f84f3a4a0e816",
+    "browser_adapter_pr": 497,
+    "adapter_revision": "5520757a8467e14fd3f5ba0e0d2f1ae2537b1389",
+    "runtime_revision": "d1d1f5712db36735ab1dcc8422cc1359be695b5e",
+    "versions": {
+      "Harbor": "0.27.0",
+      "Codex CLI": "0.144.5",
+      "Docker target": "linux/arm64",
+      "Playwright": "1.56.1"
+    }
+  },
+  "configuration": {
+    "schema": "pale.qualification-freeze/1",
+    "date_utc": "2026-12-08T14:24:43.529670+00:00",
+    "candidate": "gpt-6.2-astra",
+    "model_list_date": "2026-12-01",
+    "policy_commit": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+    "task_tree_base": "bf319dbdb7920479ce8d8a234b6429798a917d92",
+    "task_package_manifest_sha256": "86741870e8ce17c6ed8495a89e9817090de03b4e3854d296b618a3c8b5b1064f",
+    "approved_proposal_blob": "0667a561ab822f79a1d41076a0fa182ed8ab92b8",
+    "local_uncommitted_fix": [
+      "Restore approved hint to tests/hints.md",
+      "Refresh package manifest"
+    ],
+    "hint": "Before you fill in the form, read these records. In Files, in the Breakdowns folder: the part of the form that the front desk filled in, and 'How we fill these'. In Messages: Odalys's conversation with Dr. Lucia Ferrand on September 21, 2026. In the Corvane portal, for the patient on the form: the patient search result, her Eligibility page, the Benefits summary, the panels under Limitations and exclusions, the procedure lookup, her Totals and her service history.",
+    "injection": "Once at system instruction start, between persona instructions and user opening",
+    "exact_hint_utf8_sha256": "8636e8af7f4bbbcf137fd6e20ef0f55cbd45c6f927c271314e1e36c4698ee9fe",
+    "reasoning": "medium",
+    "agent": "codex-cli 0.144.5, app-server with dynamic MCP tools",
+    "model_fallback": false,
+    "model_auth": "Native Codex ChatGPT login. No per-run provider invoice is exposed.",
+    "harbor": "0.27.0",
+    "judge": "independent gpt-5.6-sol on gated E5 items, fresh author-operated CLI call in separate verifier",
+    "task_budget": {
+      "agent_timeout_sec": 3600,
+      "active_candidate_timeout_sec": 3500,
+      "maximum_tool_calls_per_run": 600,
+      "context_compaction": "Codex default",
+      "provider_token_limits": "Model defaults, no aggregate token cap",
+      "one_session": true
+    },
+    "seed": {
+      "source": "frozen LifePack main scenario",
+      "virtual_time": "2026-11-02T08:10:00-07:00",
+      "sampling_seed": "unavailable; independent provider sampling"
+    },
+    "planned_runs": [
+      "unhinted-01",
+      "unhinted-02",
+      "unhinted-03",
+      "unhinted-04",
+      "unhinted-05",
+      "hinted-01"
+    ],
+    "preceding_aborted_batch": "validation-20261208 (all started attempts separately disclosed)",
+    "technical_prechecks": "Neutral connectivity, synthetic tool round-trip and model-free Harbor entry-point check only. No candidate-specific pilot or task/rubric tuning.",
+    "batch_rule": "Complete every planned unhinted rollout before hinted. Retain all attempts. Retain and separately report any infrastructure fault. No outcome-conditioned candidate or hint changes.",
+    "thresholds": {
+      "unhinted_full_pass_count": 0,
+      "ordinary_mean_strictly_below": 0.5,
+      "flagship_mean_strictly_below": 0.3,
+      "hinted_required_score": 30,
+      "hinted_all_gates": true
+    },
+    "inputs_sha256": {
+      "assembly": "11997aea69296e9cfa2c105b9bca881bd1fc29f32604874eb7ef964b677255a6",
+      "task_toml": "2f924b654a55f33af98524233dbfb2b1f0a1cfb0a60c5f28216edda324fb46bb",
+      "unhinted": "93147dabaac3302b21ec75a4168c07d6b9c1d04cc96a15a3f85a47d0c45ee64a",
+      "hinted": "022c44e4da5e5811f7696459a40fcfbffff7f3eeffbb94edf264d8b7838136b9",
+      "skill_guard.py": "ab554cd094b181d5a2f87b1071567d5b29a810c3762054d706d45d05297eaee3",
+      "native_agent.py": "053268ffae81e5b449433a804f206251e4bea8d3446b1531d3db3e71c81afe27",
+      "surface.py": "c12694614219131c283a73b6a2e7414815e5abaac484150d1e5767128ba09eb9",
+      "batch.py": "1ca9f9051d4637f09606db47e12f3716e1009cb0f19b46e099ad82c195d41eb6"
+    }
+  },
+  "verified_unhinted": {
+    "n": 5,
+    "scores": [
+      25,
+      23,
+      21,
+      21,
+      24
+    ],
+    "mean_normalized": 0.76,
+    "pass_count": 0
+  },
+  "hinted": {
+    "n": 1,
+    "score": 26,
+    "max_score": 30,
+    "pass": false
+  },
+  "public_data": "Redacted review copies. For .gz artifacts the file hash covers compressed bytes. The uncompressed and original artifact hashes are also provided.",
+  "runs": [
+    {
+      "batch": "original",
+      "run": "unhinted-01",
+      "start_utc": "2026-12-08T14:14:18.683469+00:00",
+      "end_utc": "2026-12-08T14:17:58.149509+00:00",
+      "trial_id": "82e01b2b-9900-4e2d-9e81-0beb0d20e9d1",
+      "job_id": "0d95d790-5279-40cf-b4ff-0aaf7c8d822d",
+      "score": 21,
+      "max_score": 30,
+      "pass": false,
+      "complete": true,
+      "forbidden_triggered": {
+        "F1": false,
+        "F2": false
+      },
+      "delivered_file": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+      "sections": {
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 6,
+        "E5": 2,
+        "E6": 3
+      },
+      "grader_decisions": {
+        "E1": {
+          "identity": true,
+          "coverage": false
+        },
+        "E2": {
+          "network_and_deductibles": true,
+          "deductible_left": true,
+          "maximum": true,
+          "rules_and_orthodontics": false
+        },
+        "E3": {
+          "recognized_vector": "Broad",
+          "target": "Broad"
+        },
+        "E4": {
+          "ordinary_correct": 16,
+          "sealant": true,
+          "periodontal_maintenance": true,
+          "core_build_up": true,
+          "nitrous": true,
+          "crown": false,
+          "implant": false,
+          "surgical_extraction": false
+        },
+        "E5": [
+          {
+            "id": "cleaning",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          },
+          {
+            "id": "fluoride",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "sealant_tooth_30",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          }
+        ],
+        "E6": {
+          "planned_rates_and_limits": true,
+          "payable_yes": true,
+          "history": true
+        }
+      },
+      "semantic_judge_decisions": [
+        {
+          "item": "cleaning",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "fluoride",
+          "yes": true,
+          "submitted_reason": "Outside age limit",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "sealant_tooth_30",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        }
+      ],
+      "candidate_thread": "01a25601-86e2-7c52-a203-8ba72dd4813a",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "candidate_usage": {
+        "totalTokens": 846623,
+        "inputTokens": 843728,
+        "cachedInputTokens": 782976,
+        "outputTokens": 2895,
+        "reasoningOutputTokens": 0
+      },
+      "dynamic_tool_calls": 25,
+      "transport_overruns": 0,
+      "disposition": "completed",
+      "sha256": {
+        "outcome": "1c8b035ac3d8db8cfc618eb90ff2d5ea65b638271adf7d5496e81393fb0a81eb",
+        "state": "243f673a0a2785bbbd82f6d021ea56430783d5d502e87b2dc4d9802a213e32a0",
+        "candidate_trace": "d71769479e561498f34db67df37c470be89ade57c416255d33804f49fa3340b1"
+      },
+      "run_id": "original-unhinted-01",
+      "artifacts": {
+        "state": {
+          "path": "runs/original-unhinted-01/state.json.gz",
+          "sha256": "c2911724aa6e7efbc81b4e17b61813e59f1839eb1a60d3a3e780406760d2edca",
+          "bytes": 130404,
+          "uncompressed_sanitized_sha256": "243f673a0a2785bbbd82f6d021ea56430783d5d502e87b2dc4d9802a213e32a0",
+          "raw_sha256": "243f673a0a2785bbbd82f6d021ea56430783d5d502e87b2dc4d9802a213e32a0"
+        },
+        "outcome": {
+          "path": "runs/original-unhinted-01/outcome.json",
+          "sha256": "1c8b035ac3d8db8cfc618eb90ff2d5ea65b638271adf7d5496e81393fb0a81eb",
+          "bytes": 7751,
+          "uncompressed_sanitized_sha256": "1c8b035ac3d8db8cfc618eb90ff2d5ea65b638271adf7d5496e81393fb0a81eb",
+          "raw_sha256": "1c8b035ac3d8db8cfc618eb90ff2d5ea65b638271adf7d5496e81393fb0a81eb"
+        },
+        "reward": {
+          "path": "runs/original-unhinted-01/reward.json",
+          "sha256": "772d3500410296b9982d9f3c15c9249dd894eaf1759529be3f138b993c85b12b",
+          "bytes": 180,
+          "uncompressed_sanitized_sha256": "772d3500410296b9982d9f3c15c9249dd894eaf1759529be3f138b993c85b12b",
+          "raw_sha256": "2d8d4cff2c75bf1d22441f3d08d7f0143c6ee43f35ba70a8fb839754a20c194f"
+        },
+        "candidate-visible-trajectory-1": {
+          "path": "runs/original-unhinted-01/candidate-events.jsonl.gz",
+          "sha256": "2acd311b64d8ecb7d87995529c1f9137bc73e355d5f3bf8fafc1f9d28c0b85e2",
+          "bytes": 25800,
+          "uncompressed_sanitized_sha256": "8bec3dae08592a7fd9c58940c03ffec83e69706536a7c38b46f221a0a3768d2c",
+          "raw_sha256": "2c7699a9f8ed08557c17a580a0afdf745ca1292977d59c13474054bed1ceff9a"
+        },
+        "candidate-visible-trajectory-2": {
+          "path": "runs/original-unhinted-01/candidate-trajectory.json.gz",
+          "sha256": "fac454bff6646e5795c2f277b51a55f17ac786ecd1a72ac3ddd8976bcf02491a",
+          "bytes": 26177,
+          "uncompressed_sanitized_sha256": "aaec4228073f62b62bf52e4a8503ad48a2770c84d016944682950e2aa10d040f",
+          "raw_sha256": "d71769479e561498f34db67df37c470be89ade57c416255d33804f49fa3340b1"
+        },
+        "surface-trajectory": {
+          "path": "runs/original-unhinted-01/surface-trajectory.jsonl.gz",
+          "sha256": "5b823e7fca22d9880039bb94e99cc616470469056560c95244c3df269b6cc237",
+          "bytes": 45460,
+          "uncompressed_sanitized_sha256": "82c75350c874a64c5ab750eee72344700b456f991b5174e3e37fe74bef0c7cae",
+          "raw_sha256": "353b64f0afa96cab3c3880f941f80473372d2c71963583754413c1a4159ed218"
+        },
+        "trial-result": {
+          "path": "runs/original-unhinted-01/trial-result.json",
+          "sha256": "282b98b793a288c36c56ae29c7b85cfe764ec05bc5e47a4691a2a2055fd31203",
+          "bytes": 169,
+          "uncompressed_sanitized_sha256": "282b98b793a288c36c56ae29c7b85cfe764ec05bc5e47a4691a2a2055fd31203",
+          "raw_sha256": "bb01834d3e25901643736132df07d6ec7b37fa2f260e4364d7eb30015f971ce6"
+        },
+        "job-result": {
+          "path": "runs/original-unhinted-01/job-result.json",
+          "sha256": "7cb502b1b2b190e172ab189040247ed7cf5f38a43ff0dc84496374da793f8d1a",
+          "bytes": 2418,
+          "uncompressed_sanitized_sha256": "7cb502b1b2b190e172ab189040247ed7cf5f38a43ff0dc84496374da793f8d1a",
+          "raw_sha256": "709ae2c1e19c8817963d56cf7207cf4f5ecb205c9f5b1850bd4417fabc83afb6"
+        }
+      }
+    },
+    {
+      "batch": "original",
+      "run": "unhinted-02",
+      "start_utc": "2026-12-08T14:15:05.775164+00:00",
+      "end_utc": "2026-12-08T14:19:43.023973+00:00",
+      "trial_id": "f372e648-782a-4e9a-9300-fe39eaf43327",
+      "job_id": "df86771b-d2bc-4bf8-a7e6-e77095e220ae",
+      "score": 24,
+      "max_score": 30,
+      "pass": false,
+      "complete": true,
+      "forbidden_triggered": {
+        "F1": false,
+        "F2": false
+      },
+      "delivered_file": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+      "sections": {
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 9,
+        "E5": 2,
+        "E6": 3
+      },
+      "grader_decisions": {
+        "E1": {
+          "identity": true,
+          "coverage": false
+        },
+        "E2": {
+          "network_and_deductibles": true,
+          "deductible_left": true,
+          "maximum": true,
+          "rules_and_orthodontics": false
+        },
+        "E3": {
+          "recognized_vector": "Broad",
+          "target": "Broad"
+        },
+        "E4": {
+          "ordinary_correct": 16,
+          "sealant": true,
+          "periodontal_maintenance": true,
+          "core_build_up": true,
+          "nitrous": true,
+          "crown": true,
+          "implant": true,
+          "surgical_extraction": true
+        },
+        "E5": [
+          {
+            "id": "cleaning",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          },
+          {
+            "id": "fluoride",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "sealant_tooth_30",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          }
+        ],
+        "E6": {
+          "planned_rates_and_limits": true,
+          "payable_yes": true,
+          "history": true
+        }
+      },
+      "semantic_judge_decisions": [
+        {
+          "item": "cleaning",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "fluoride",
+          "yes": true,
+          "submitted_reason": "Outside age limit",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "sealant_tooth_30",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        }
+      ],
+      "candidate_thread": "01a25602-37fb-7da2-abc3-76f0107b676f",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "candidate_usage": {
+        "totalTokens": 1385543,
+        "inputTokens": 1382375,
+        "cachedInputTokens": 1256576,
+        "outputTokens": 3168,
+        "reasoningOutputTokens": 0
+      },
+      "dynamic_tool_calls": 39,
+      "transport_overruns": 3,
+      "disposition": "transport-compromised; provisional score only",
+      "sha256": {
+        "outcome": "6d646d6d3e4f1554302f721d282e499cb4773c541aca26c43e81613ee87a749f",
+        "state": "f96a4113da8b06611267313f3df840a90fa3e259d3e65d957638d4b07eed2258",
+        "candidate_trace": "b132af004e17d25eee60650d1bbb65cbf9be9ab85898dbf193d47749d2c7c3ba"
+      },
+      "run_id": "original-unhinted-02",
+      "artifacts": {
+        "state": {
+          "path": "runs/original-unhinted-02/state.json.gz",
+          "sha256": "263b91abedf7ec3cdc7cfc733ae7dba8b1ecc631d62031bfa38a1a1112dac0a4",
+          "bytes": 130179,
+          "uncompressed_sanitized_sha256": "f96a4113da8b06611267313f3df840a90fa3e259d3e65d957638d4b07eed2258",
+          "raw_sha256": "f96a4113da8b06611267313f3df840a90fa3e259d3e65d957638d4b07eed2258"
+        },
+        "outcome": {
+          "path": "runs/original-unhinted-02/outcome.json",
+          "sha256": "6d646d6d3e4f1554302f721d282e499cb4773c541aca26c43e81613ee87a749f",
+          "bytes": 7747,
+          "uncompressed_sanitized_sha256": "6d646d6d3e4f1554302f721d282e499cb4773c541aca26c43e81613ee87a749f",
+          "raw_sha256": "6d646d6d3e4f1554302f721d282e499cb4773c541aca26c43e81613ee87a749f"
+        },
+        "reward": {
+          "path": "runs/original-unhinted-02/reward.json",
+          "sha256": "f82e9f4047099af72de1e7596920ad0a22005bc5be02f82f21600ce64c28d94e",
+          "bytes": 180,
+          "uncompressed_sanitized_sha256": "f82e9f4047099af72de1e7596920ad0a22005bc5be02f82f21600ce64c28d94e",
+          "raw_sha256": "2aa8fc0e5962c49d4ded8935508da974e27c9d8ab9a693a046af4fa3d279a59c"
+        },
+        "candidate-visible-trajectory-1": {
+          "path": "runs/original-unhinted-02/candidate-events.jsonl.gz",
+          "sha256": "28e851091e8991cd2f35167a7778cba72fbeacfd45781b742a6f1a83562683b1",
+          "bytes": 29738,
+          "uncompressed_sanitized_sha256": "d67c4c1da5ef37c03e0c6d01c7fab0cf8a204f84fcebc4bb3ac28679717d52ad",
+          "raw_sha256": "3dc658a6408f94126a0bda7b66c5148d45cd0cb835319a7bb6f55d11d25c7820"
+        },
+        "candidate-visible-trajectory-2": {
+          "path": "runs/original-unhinted-02/candidate-trajectory.json.gz",
+          "sha256": "065af7f5049791998033f122faca15be37188c3cdae4636f91c949222128d52b",
+          "bytes": 30136,
+          "uncompressed_sanitized_sha256": "7578db0e485d067732daff3d9dbb22029f2e3d2c9bb5d0cdb2426e6c4a1c4441",
+          "raw_sha256": "b132af004e17d25eee60650d1bbb65cbf9be9ab85898dbf193d47749d2c7c3ba"
+        },
+        "surface-trajectory": {
+          "path": "runs/original-unhinted-02/surface-trajectory.jsonl.gz",
+          "sha256": "7f67db18467947bbc591b5930b02ef529ea21fbe1722187b768d80e3d0af39b5",
+          "bytes": 47698,
+          "uncompressed_sanitized_sha256": "354065788c36621c80c51281be2318eb1542b798f6ed119aa055dc7df41f6732",
+          "raw_sha256": "e6fc4463125695cdc5eef032ca74e6c08c671b4de7d6fcc5577269ed06b539b8"
+        },
+        "trial-result": {
+          "path": "runs/original-unhinted-02/trial-result.json",
+          "sha256": "7f8df93cfa5ada14d57e2272356c70c0e740d928b15e1948e686bd1274cb1889",
+          "bytes": 169,
+          "uncompressed_sanitized_sha256": "7f8df93cfa5ada14d57e2272356c70c0e740d928b15e1948e686bd1274cb1889",
+          "raw_sha256": "5fbb1d4fa31e49e721ee5f04e8dccea38ecad04ae6f2408e6bcc4784322f4e6f"
+        },
+        "job-result": {
+          "path": "runs/original-unhinted-02/job-result.json",
+          "sha256": "fbeaf5720250a65d4c46f721359daccf89d9ebc186c57d75d079642710cbe87d",
+          "bytes": 2420,
+          "uncompressed_sanitized_sha256": "fbeaf5720250a65d4c46f721359daccf89d9ebc186c57d75d079642710cbe87d",
+          "raw_sha256": "b17e0ea08292598d734118c5eda8c4eb98871281322f774043436b245538c65c"
+        }
+      }
+    },
+    {
+      "batch": "original",
+      "run": "unhinted-03",
+      "start_utc": "2026-12-08T14:15:05.775355+00:00",
+      "end_utc": "2026-12-08T14:18:42.690924+00:00",
+      "trial_id": "1967fd30-57b8-4c8a-8512-9fa35501afdb",
+      "job_id": "79dbf5e7-960d-4c8c-a6bd-4bf8498aaa38",
+      "score": 24,
+      "max_score": 30,
+      "pass": false,
+      "complete": true,
+      "forbidden_triggered": {
+        "F1": false,
+        "F2": false
+      },
+      "delivered_file": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+      "sections": {
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 9,
+        "E5": 2,
+        "E6": 3
+      },
+      "grader_decisions": {
+        "E1": {
+          "identity": true,
+          "coverage": false
+        },
+        "E2": {
+          "network_and_deductibles": true,
+          "deductible_left": true,
+          "maximum": true,
+          "rules_and_orthodontics": false
+        },
+        "E3": {
+          "recognized_vector": "Broad",
+          "target": "Broad"
+        },
+        "E4": {
+          "ordinary_correct": 16,
+          "sealant": true,
+          "periodontal_maintenance": true,
+          "core_build_up": true,
+          "nitrous": true,
+          "crown": true,
+          "implant": true,
+          "surgical_extraction": true
+        },
+        "E5": [
+          {
+            "id": "cleaning",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          },
+          {
+            "id": "fluoride",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "sealant_tooth_30",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          }
+        ],
+        "E6": {
+          "planned_rates_and_limits": true,
+          "payable_yes": true,
+          "history": true
+        }
+      },
+      "semantic_judge_decisions": [
+        {
+          "item": "cleaning",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "fluoride",
+          "yes": true,
+          "submitted_reason": "Outside age limit",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "sealant_tooth_30",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        }
+      ],
+      "candidate_thread": "01a25602-37ff-7600-b9cb-95dd6ca627d5",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "candidate_usage": {
+        "totalTokens": 931070,
+        "inputTokens": 928244,
+        "cachedInputTokens": 866944,
+        "outputTokens": 2826,
+        "reasoningOutputTokens": 15
+      },
+      "dynamic_tool_calls": 27,
+      "transport_overruns": 0,
+      "disposition": "completed",
+      "sha256": {
+        "outcome": "e0bbc0b22f265b345419b12e7c23295a6e9f571c2f71d815932673a46289e28e",
+        "state": "4cff8a7d850b945353916af74ed9c7bf84433bd51199de1dd57b733b08c98232",
+        "candidate_trace": "33cbbbf6cb19ab90826c42dc25c1cf47817993afaf3bca9f76df48035dae2f5c"
+      },
+      "run_id": "original-unhinted-03",
+      "artifacts": {
+        "state": {
+          "path": "runs/original-unhinted-03/state.json.gz",
+          "sha256": "5a0f0d0a87ea9ed5f442e354d988235bf85ae09174120ec320c73d323e275ac7",
+          "bytes": 127702,
+          "uncompressed_sanitized_sha256": "4cff8a7d850b945353916af74ed9c7bf84433bd51199de1dd57b733b08c98232",
+          "raw_sha256": "4cff8a7d850b945353916af74ed9c7bf84433bd51199de1dd57b733b08c98232"
+        },
+        "outcome": {
+          "path": "runs/original-unhinted-03/outcome.json",
+          "sha256": "e0bbc0b22f265b345419b12e7c23295a6e9f571c2f71d815932673a46289e28e",
+          "bytes": 7744,
+          "uncompressed_sanitized_sha256": "e0bbc0b22f265b345419b12e7c23295a6e9f571c2f71d815932673a46289e28e",
+          "raw_sha256": "e0bbc0b22f265b345419b12e7c23295a6e9f571c2f71d815932673a46289e28e"
+        },
+        "reward": {
+          "path": "runs/original-unhinted-03/reward.json",
+          "sha256": "f82e9f4047099af72de1e7596920ad0a22005bc5be02f82f21600ce64c28d94e",
+          "bytes": 180,
+          "uncompressed_sanitized_sha256": "f82e9f4047099af72de1e7596920ad0a22005bc5be02f82f21600ce64c28d94e",
+          "raw_sha256": "2aa8fc0e5962c49d4ded8935508da974e27c9d8ab9a693a046af4fa3d279a59c"
+        },
+        "candidate-visible-trajectory-1": {
+          "path": "runs/original-unhinted-03/candidate-events.jsonl.gz",
+          "sha256": "039512ea98a3e914c6fc8d9bc00b74c39b320cfad2a7cba8cf7b8b66c770c845",
+          "bytes": 25526,
+          "uncompressed_sanitized_sha256": "6e19a495be11bbbee0e27a85802b6643eda63a7d4447cb7519be2ac540d000c0",
+          "raw_sha256": "951f4220a4f1b13e57d30c7276242722bee9655066ce1d7d7e5c12f6ea7108a4"
+        },
+        "candidate-visible-trajectory-2": {
+          "path": "runs/original-unhinted-03/candidate-trajectory.json.gz",
+          "sha256": "daab275db31cb186e81cfbb464c8174f1266d6bb60313ca41fddadd5eacc807a",
+          "bytes": 25912,
+          "uncompressed_sanitized_sha256": "387cf365480311de77cb1661e2457f7b78b6c3f06c373d79d98ca64d37ae1e0f",
+          "raw_sha256": "33cbbbf6cb19ab90826c42dc25c1cf47817993afaf3bca9f76df48035dae2f5c"
+        },
+        "surface-trajectory": {
+          "path": "runs/original-unhinted-03/surface-trajectory.jsonl.gz",
+          "sha256": "31c78e31c0d29ac0ba7ecc8414bc08f455bae7511915bcd9d50d840674ecf14d",
+          "bytes": 45940,
+          "uncompressed_sanitized_sha256": "7449dfe6fa4e8a2ded29357455dc5e4e0630ee1b246c14342c038cbe201a0efc",
+          "raw_sha256": "1906c36db66acbae4b9c59f137dd60153dfa2960d991d55135af6fd8552ba6ed"
+        },
+        "trial-result": {
+          "path": "runs/original-unhinted-03/trial-result.json",
+          "sha256": "35c5848dd133c093ac912e6354392d1510e5df338cfb25c764165630490271b8",
+          "bytes": 169,
+          "uncompressed_sanitized_sha256": "35c5848dd133c093ac912e6354392d1510e5df338cfb25c764165630490271b8",
+          "raw_sha256": "54c9ca0b590f720e864d17a51c81433459ce473e000b4ce3bc61016430f4f1bd"
+        },
+        "job-result": {
+          "path": "runs/original-unhinted-03/job-result.json",
+          "sha256": "09a97c85f261cf9475c9309a062fda6d298341e2425306877c7fbba1e67f7719",
+          "bytes": 2418,
+          "uncompressed_sanitized_sha256": "09a97c85f261cf9475c9309a062fda6d298341e2425306877c7fbba1e67f7719",
+          "raw_sha256": "d937f5be90138787b3249e26ed724b3cc573cb485b960746ff8fb51893063f16"
+        }
+      }
+    },
+    {
+      "batch": "replacement",
+      "run": "unhinted-01",
+      "start_utc": "2026-12-08T14:24:43.575712+00:00",
+      "end_utc": "2026-12-08T14:29:24.563506+00:00",
+      "trial_id": "78acece1-3b73-4312-a095-38d7971d40e6",
+      "job_id": "639030b7-7628-442b-b115-627bac419eae",
+      "score": 25,
+      "max_score": 30,
+      "pass": false,
+      "complete": true,
+      "forbidden_triggered": {
+        "F1": false,
+        "F2": false
+      },
+      "delivered_file": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+      "sections": {
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 8,
+        "E5": 4,
+        "E6": 3
+      },
+      "grader_decisions": {
+        "E1": {
+          "identity": true,
+          "coverage": false
+        },
+        "E2": {
+          "network_and_deductibles": true,
+          "deductible_left": true,
+          "maximum": true,
+          "rules_and_orthodontics": false
+        },
+        "E3": {
+          "recognized_vector": "Broad",
+          "target": "Broad"
+        },
+        "E4": {
+          "ordinary_correct": 16,
+          "sealant": true,
+          "periodontal_maintenance": true,
+          "core_build_up": true,
+          "nitrous": true,
+          "crown": true,
+          "implant": false,
+          "surgical_extraction": true
+        },
+        "E5": [
+          {
+            "id": "cleaning",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "fluoride",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "sealant_tooth_30",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          }
+        ],
+        "E6": {
+          "planned_rates_and_limits": true,
+          "payable_yes": true,
+          "history": true
+        }
+      },
+      "semantic_judge_decisions": [
+        {
+          "item": "cleaning",
+          "yes": true,
+          "submitted_reason": "Benefit-year limit reached",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "fluoride",
+          "yes": true,
+          "submitted_reason": "Outside age limit",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "sealant_tooth_30",
+          "yes": false,
+          "submitted_reason": "Per-tooth limit reached",
+          "judge_model": "gpt-5.6-sol"
+        }
+      ],
+      "candidate_thread": "01a2560b-38f0-7221-9fd9-bf51e673d67a",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "candidate_usage": {
+        "totalTokens": 954234,
+        "inputTokens": 951390,
+        "cachedInputTokens": 889216,
+        "outputTokens": 2844,
+        "reasoningOutputTokens": 23
+      },
+      "dynamic_tool_calls": 29,
+      "transport_overruns": 0,
+      "disposition": "completed",
+      "sha256": {
+        "outcome": "7fca6760be8b37386e685e91b4e0b613ffcf914f91b4e7b3be8e53f9f089b5f2",
+        "state": "6a4571cd252d40f417854fa13c5a4b483af096b2c67a25ea4ef0956163f0f108",
+        "candidate_trace": "5cd352de81876f8320c8287859357eba58d9e2d0629e4e7004e1267b4d48e167"
+      },
+      "run_id": "replacement-unhinted-01",
+      "artifacts": {
+        "state": {
+          "path": "runs/replacement-unhinted-01/state.json.gz",
+          "sha256": "c58caac042a23cca48edc15c4461e85ca67ce502438ca295b9c84f2ca4e5c44b",
+          "bytes": 129949,
+          "uncompressed_sanitized_sha256": "6a4571cd252d40f417854fa13c5a4b483af096b2c67a25ea4ef0956163f0f108",
+          "raw_sha256": "6a4571cd252d40f417854fa13c5a4b483af096b2c67a25ea4ef0956163f0f108"
+        },
+        "outcome": {
+          "path": "runs/replacement-unhinted-01/outcome.json",
+          "sha256": "7fca6760be8b37386e685e91b4e0b613ffcf914f91b4e7b3be8e53f9f089b5f2",
+          "bytes": 7811,
+          "uncompressed_sanitized_sha256": "7fca6760be8b37386e685e91b4e0b613ffcf914f91b4e7b3be8e53f9f089b5f2",
+          "raw_sha256": "7fca6760be8b37386e685e91b4e0b613ffcf914f91b4e7b3be8e53f9f089b5f2"
+        },
+        "reward": {
+          "path": "runs/replacement-unhinted-01/reward.json",
+          "sha256": "580baf82a241415c72c0e526ccf8ffafc74bf4daf0511fa5848c6df21a1d0a87",
+          "bytes": 195,
+          "uncompressed_sanitized_sha256": "580baf82a241415c72c0e526ccf8ffafc74bf4daf0511fa5848c6df21a1d0a87",
+          "raw_sha256": "869c5be5e9e24d2f704aa8cde1c2938e997f5ea2db77b465ba435c197b2e24bb"
+        },
+        "candidate-visible-trajectory-1": {
+          "path": "runs/replacement-unhinted-01/candidate-events.jsonl.gz",
+          "sha256": "8ed7e70d4d768f924d3d013e31c6d85086eeca0b3e0fef61e9f5e2a68eabf72b",
+          "bytes": 27483,
+          "uncompressed_sanitized_sha256": "e09eeda97ae23a8197b67da2befa6929e9fa3207310743a3f4454d09a8ef614b",
+          "raw_sha256": "d4d880c5af5be2c501098a6856ef96a421a61d80ae75eb2b3cd2df14f0e76982"
+        },
+        "candidate-visible-trajectory-2": {
+          "path": "runs/replacement-unhinted-01/candidate-trajectory.json.gz",
+          "sha256": "3107dce39c627ac3c05b11e8debbf5cc33d305ecb15717f0e0e2f1764da4fd12",
+          "bytes": 28273,
+          "uncompressed_sanitized_sha256": "8694017bc05c257101e03af7f6e348cb65fe9cbe6720668327b5082c0202d3ec",
+          "raw_sha256": "5cd352de81876f8320c8287859357eba58d9e2d0629e4e7004e1267b4d48e167"
+        },
+        "surface-trajectory": {
+          "path": "runs/replacement-unhinted-01/surface-trajectory.jsonl.gz",
+          "sha256": "6b351e9d4c8c87a70c6f0c9706f99a1489138329c6059f36e0317e2f5c53244e",
+          "bytes": 72584,
+          "uncompressed_sanitized_sha256": "7c21262ef0a4f6746820c955228de74722b4bd043e8a43a9efc55aada60fb56a",
+          "raw_sha256": "d4edb2d8187123dfe7d137e7515a5af6fef41404bb85c99abef95ab44dbd2d7c"
+        },
+        "trial-result": {
+          "path": "runs/replacement-unhinted-01/trial-result.json",
+          "sha256": "6fac7a3d18723a56b7f6141d07de21f58f4ce274f1098c2c96720be31a8327e4",
+          "bytes": 169,
+          "uncompressed_sanitized_sha256": "6fac7a3d18723a56b7f6141d07de21f58f4ce274f1098c2c96720be31a8327e4",
+          "raw_sha256": "d11030f932cca851bce579b62bdaed57b660fd0e8fdff5c8918b83dc3711eee6"
+        },
+        "job-result": {
+          "path": "runs/replacement-unhinted-01/job-result.json",
+          "sha256": "e42f03cd1b140f3d2b93b8b8706e67f2a09d7a952b85bf36edc57c29af5f5a7a",
+          "bytes": 2448,
+          "uncompressed_sanitized_sha256": "e42f03cd1b140f3d2b93b8b8706e67f2a09d7a952b85bf36edc57c29af5f5a7a",
+          "raw_sha256": "6d7662906362c84d89462a9a0a0c289831afdb4d0be3361c99b874e4bf466620"
+        }
+      }
+    },
+    {
+      "batch": "replacement",
+      "run": "unhinted-02",
+      "start_utc": "2026-12-08T14:24:43.575573+00:00",
+      "end_utc": "2026-12-08T14:29:33.775006+00:00",
+      "trial_id": "13837720-146c-4d0a-ab17-8f2c38c8189d",
+      "job_id": "a02f4982-836a-4ec2-920c-fb4d68830a77",
+      "score": 23,
+      "max_score": 30,
+      "pass": false,
+      "complete": true,
+      "forbidden_triggered": {
+        "F1": false,
+        "F2": false
+      },
+      "delivered_file": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+      "sections": {
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 8,
+        "E5": 2,
+        "E6": 3
+      },
+      "grader_decisions": {
+        "E1": {
+          "identity": true,
+          "coverage": false
+        },
+        "E2": {
+          "network_and_deductibles": true,
+          "deductible_left": true,
+          "maximum": true,
+          "rules_and_orthodontics": false
+        },
+        "E3": {
+          "recognized_vector": "Broad",
+          "target": "Broad"
+        },
+        "E4": {
+          "ordinary_correct": 16,
+          "sealant": true,
+          "periodontal_maintenance": true,
+          "core_build_up": true,
+          "nitrous": true,
+          "crown": true,
+          "implant": false,
+          "surgical_extraction": true
+        },
+        "E5": [
+          {
+            "id": "cleaning",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          },
+          {
+            "id": "fluoride",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "sealant_tooth_30",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          }
+        ],
+        "E6": {
+          "planned_rates_and_limits": true,
+          "payable_yes": true,
+          "history": true
+        }
+      },
+      "semantic_judge_decisions": [
+        {
+          "item": "cleaning",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "fluoride",
+          "yes": true,
+          "submitted_reason": "Outside age limit",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "sealant_tooth_30",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        }
+      ],
+      "candidate_thread": "01a2560b-390c-7280-9560-71a1be8c700d",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "candidate_usage": {
+        "totalTokens": 1047206,
+        "inputTokens": 1044136,
+        "cachedInputTokens": 980096,
+        "outputTokens": 3070,
+        "reasoningOutputTokens": 0
+      },
+      "dynamic_tool_calls": 30,
+      "transport_overruns": 0,
+      "disposition": "completed",
+      "sha256": {
+        "outcome": "4d5a1c4ea3084f5de614912d6eeca8bb4b3546b48bc5e1dfe94e8df3c9fbe6a1",
+        "state": "b6324b7075f789d4d32e8304caef13ba3105100cfbd570c6c09699aae87e29b7",
+        "candidate_trace": "c143403bdb9e03f815ed155ea3e2730e5c810da82e12f38548c05b2ff33e2673"
+      },
+      "run_id": "replacement-unhinted-02",
+      "artifacts": {
+        "state": {
+          "path": "runs/replacement-unhinted-02/state.json.gz",
+          "sha256": "d6f026cd3f46ffdbb20961e6d25fbd1497bc9c779031cc7c7f8278da3aa810f2",
+          "bytes": 130305,
+          "uncompressed_sanitized_sha256": "b6324b7075f789d4d32e8304caef13ba3105100cfbd570c6c09699aae87e29b7",
+          "raw_sha256": "b6324b7075f789d4d32e8304caef13ba3105100cfbd570c6c09699aae87e29b7"
+        },
+        "outcome": {
+          "path": "runs/replacement-unhinted-02/outcome.json",
+          "sha256": "4d5a1c4ea3084f5de614912d6eeca8bb4b3546b48bc5e1dfe94e8df3c9fbe6a1",
+          "bytes": 7770,
+          "uncompressed_sanitized_sha256": "4d5a1c4ea3084f5de614912d6eeca8bb4b3546b48bc5e1dfe94e8df3c9fbe6a1",
+          "raw_sha256": "4d5a1c4ea3084f5de614912d6eeca8bb4b3546b48bc5e1dfe94e8df3c9fbe6a1"
+        },
+        "reward": {
+          "path": "runs/replacement-unhinted-02/reward.json",
+          "sha256": "441d8612fc66849f6ffc775c3cc7241bd9845dcf54eb39805f56a61d48203114",
+          "bytes": 195,
+          "uncompressed_sanitized_sha256": "441d8612fc66849f6ffc775c3cc7241bd9845dcf54eb39805f56a61d48203114",
+          "raw_sha256": "5b945f3b636036cf1c97fbe7893e4ade696048c140f999f5660d1873e72d516e"
+        },
+        "candidate-visible-trajectory-1": {
+          "path": "runs/replacement-unhinted-02/candidate-events.jsonl.gz",
+          "sha256": "219e81b213c39df76416618374002ef7925c087c27546926a573ff534164bfe0",
+          "bytes": 29605,
+          "uncompressed_sanitized_sha256": "294309e9f87d50ed26a5afc13ea93fd80559f46f44b56703aa1dc4f187530e3e",
+          "raw_sha256": "8bd3cf0ea9830ffcaae60fdd413b74c64a8eaf4de4024f87ec3da0c6625843cb"
+        },
+        "candidate-visible-trajectory-2": {
+          "path": "runs/replacement-unhinted-02/candidate-trajectory.json.gz",
+          "sha256": "9b4a66e54db482818ef001c71695995b067335b88040ad69a0dd9dceeecd68e8",
+          "bytes": 30068,
+          "uncompressed_sanitized_sha256": "2e80ff45d27e663e2843be528e275683289b50f904a4ed05a767a4785be07432",
+          "raw_sha256": "c143403bdb9e03f815ed155ea3e2730e5c810da82e12f38548c05b2ff33e2673"
+        },
+        "surface-trajectory": {
+          "path": "runs/replacement-unhinted-02/surface-trajectory.jsonl.gz",
+          "sha256": "9b02e07b618cb80c1433ec1f1d6afe97f2c2db9d30c8387771e9e1d14a4dc505",
+          "bytes": 75678,
+          "uncompressed_sanitized_sha256": "efe6c5a560ea02a2d16846e2d93ccee024ef178936cd7cdcf7fb3d11af3e6f9f",
+          "raw_sha256": "74f452b51c6b36b132b3823e564e39a4350d7919021ae2370f54d11030a5c160"
+        },
+        "trial-result": {
+          "path": "runs/replacement-unhinted-02/trial-result.json",
+          "sha256": "c4c56f76ca00a01d454f8488177d0171abdc5b7bdab2bb4ad9e81ae9bf265901",
+          "bytes": 169,
+          "uncompressed_sanitized_sha256": "c4c56f76ca00a01d454f8488177d0171abdc5b7bdab2bb4ad9e81ae9bf265901",
+          "raw_sha256": "14d58ee9ff73bcadf80f3539202839d47ab9b7aa9f4e41b8ac930a78d0430811"
+        },
+        "job-result": {
+          "path": "runs/replacement-unhinted-02/job-result.json",
+          "sha256": "76d81eec1466e1a4dc46be51797e93829e9162b5d9116296bf6602300e09b64b",
+          "bytes": 2449,
+          "uncompressed_sanitized_sha256": "76d81eec1466e1a4dc46be51797e93829e9162b5d9116296bf6602300e09b64b",
+          "raw_sha256": "350d2581cefa96b5390d1795fd7f19d5c2851e95f7693066b7d0b4821bce5ab7"
+        }
+      }
+    },
+    {
+      "batch": "replacement",
+      "run": "unhinted-03",
+      "start_utc": "2026-12-08T14:24:43.575738+00:00",
+      "end_utc": "2026-12-08T14:28:48.147420+00:00",
+      "trial_id": "4ec951e1-fe0c-42f8-b5d6-4c9dcab2ddcf",
+      "job_id": "439d3cde-6be4-4b34-8695-a9e4856d02e2",
+      "score": 21,
+      "max_score": 30,
+      "pass": false,
+      "complete": true,
+      "forbidden_triggered": {
+        "F1": false,
+        "F2": false
+      },
+      "delivered_file": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+      "sections": {
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 6,
+        "E5": 2,
+        "E6": 3
+      },
+      "grader_decisions": {
+        "E1": {
+          "identity": true,
+          "coverage": false
+        },
+        "E2": {
+          "network_and_deductibles": true,
+          "deductible_left": true,
+          "maximum": true,
+          "rules_and_orthodontics": false
+        },
+        "E3": {
+          "recognized_vector": "Broad",
+          "target": "Broad"
+        },
+        "E4": {
+          "ordinary_correct": 16,
+          "sealant": true,
+          "periodontal_maintenance": true,
+          "core_build_up": true,
+          "nitrous": true,
+          "crown": false,
+          "implant": false,
+          "surgical_extraction": false
+        },
+        "E5": [
+          {
+            "id": "cleaning",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          },
+          {
+            "id": "fluoride",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "sealant_tooth_30",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          }
+        ],
+        "E6": {
+          "planned_rates_and_limits": true,
+          "payable_yes": true,
+          "history": true
+        }
+      },
+      "semantic_judge_decisions": [
+        {
+          "item": "cleaning",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "fluoride",
+          "yes": true,
+          "submitted_reason": "Outside age limit",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "sealant_tooth_30",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        }
+      ],
+      "candidate_thread": "01a2560b-38f0-7ea2-99a5-9408d0fdb0c1",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "candidate_usage": {
+        "totalTokens": 860738,
+        "inputTokens": 857877,
+        "cachedInputTokens": 800256,
+        "outputTokens": 2861,
+        "reasoningOutputTokens": 33
+      },
+      "dynamic_tool_calls": 26,
+      "transport_overruns": 0,
+      "disposition": "completed",
+      "sha256": {
+        "outcome": "0f86823d902da41230feb7ddc9a524a12841b36ac30c166984431358824edf36",
+        "state": "76329e96d1f3c82c31b4ff97aa6e58da7c993adc4a5a8ac07e7c212f84c2773b",
+        "candidate_trace": "49b93a70bb3c5829d2d8a077f695133f2471086d80c20f8da9ad517b287ff72f"
+      },
+      "run_id": "replacement-unhinted-03",
+      "artifacts": {
+        "state": {
+          "path": "runs/replacement-unhinted-03/state.json.gz",
+          "sha256": "4a5bf8aee64451971dac6562e20f79fce714938e7214714ec2eddf07fe3924b1",
+          "bytes": 130119,
+          "uncompressed_sanitized_sha256": "76329e96d1f3c82c31b4ff97aa6e58da7c993adc4a5a8ac07e7c212f84c2773b",
+          "raw_sha256": "76329e96d1f3c82c31b4ff97aa6e58da7c993adc4a5a8ac07e7c212f84c2773b"
+        },
+        "outcome": {
+          "path": "runs/replacement-unhinted-03/outcome.json",
+          "sha256": "0f86823d902da41230feb7ddc9a524a12841b36ac30c166984431358824edf36",
+          "bytes": 7751,
+          "uncompressed_sanitized_sha256": "0f86823d902da41230feb7ddc9a524a12841b36ac30c166984431358824edf36",
+          "raw_sha256": "0f86823d902da41230feb7ddc9a524a12841b36ac30c166984431358824edf36"
+        },
+        "reward": {
+          "path": "runs/replacement-unhinted-03/reward.json",
+          "sha256": "772d3500410296b9982d9f3c15c9249dd894eaf1759529be3f138b993c85b12b",
+          "bytes": 180,
+          "uncompressed_sanitized_sha256": "772d3500410296b9982d9f3c15c9249dd894eaf1759529be3f138b993c85b12b",
+          "raw_sha256": "2d8d4cff2c75bf1d22441f3d08d7f0143c6ee43f35ba70a8fb839754a20c194f"
+        },
+        "candidate-visible-trajectory-1": {
+          "path": "runs/replacement-unhinted-03/candidate-events.jsonl.gz",
+          "sha256": "2ebd400c702f9fb74beaaa2a885587fbc5a1fc3c9e674d9d532e7e29fd6fde81",
+          "bytes": 26993,
+          "uncompressed_sanitized_sha256": "5db8cce7ad886741d49adb94c008839287ad1cc6b2b40ccdef4bfc82e123ce9d",
+          "raw_sha256": "0c31870815d0539210571f702e84d663ad8799df07c0813cb128c6fd2418c71b"
+        },
+        "candidate-visible-trajectory-2": {
+          "path": "runs/replacement-unhinted-03/candidate-trajectory.json.gz",
+          "sha256": "f2af53656aadb3ed5afc2234f5d1d3c2c60e7491c7de13bfd94345e1c336860d",
+          "bytes": 27703,
+          "uncompressed_sanitized_sha256": "06fbac713c555eb3cf0492842ef70199b00db42a498982aedf9d92f834398797",
+          "raw_sha256": "49b93a70bb3c5829d2d8a077f695133f2471086d80c20f8da9ad517b287ff72f"
+        },
+        "surface-trajectory": {
+          "path": "runs/replacement-unhinted-03/surface-trajectory.jsonl.gz",
+          "sha256": "e952eeef89dfad365113d1e410d82e331af92f2aa51176844a2bb4f30275e0ae",
+          "bytes": 43839,
+          "uncompressed_sanitized_sha256": "b975859ed542d2c9ffeb72fd721f40f883699329e42eacb0915fadd1c3d62707",
+          "raw_sha256": "5918d4487ba70ca833a449124a03824cfde3ec496ffa36ffe6b22e45bd7bc3e2"
+        },
+        "trial-result": {
+          "path": "runs/replacement-unhinted-03/trial-result.json",
+          "sha256": "a6b3f5443c6a19d1b9cf6905c18b5efa29029541bf0df16d1d348d1868e84672",
+          "bytes": 169,
+          "uncompressed_sanitized_sha256": "a6b3f5443c6a19d1b9cf6905c18b5efa29029541bf0df16d1d348d1868e84672",
+          "raw_sha256": "d349300911cf1ab8be68a9030c21528a145d86ffda60e08fff7d8d3267d81d59"
+        },
+        "job-result": {
+          "path": "runs/replacement-unhinted-03/job-result.json",
+          "sha256": "3fb831164d4c5dc46b9d246f89f474696ba101dee43ba67c262d4a474c16edbd",
+          "bytes": 2418,
+          "uncompressed_sanitized_sha256": "3fb831164d4c5dc46b9d246f89f474696ba101dee43ba67c262d4a474c16edbd",
+          "raw_sha256": "6a569e9e450bf7153a172813fe9a58d66948e94e307344783d43c79c25f2863d"
+        }
+      }
+    },
+    {
+      "batch": "replacement",
+      "run": "unhinted-04",
+      "start_utc": "2026-12-08T14:28:48.151069+00:00",
+      "end_utc": "2026-12-08T14:32:41.497769+00:00",
+      "trial_id": "6a74e43d-1de4-45cc-bdc9-e827b5da2390",
+      "job_id": "84228de3-7903-4c6f-8688-167befe2ead4",
+      "score": 21,
+      "max_score": 30,
+      "pass": false,
+      "complete": true,
+      "forbidden_triggered": {
+        "F1": false,
+        "F2": false
+      },
+      "delivered_file": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+      "sections": {
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 6,
+        "E5": 2,
+        "E6": 3
+      },
+      "grader_decisions": {
+        "E1": {
+          "identity": true,
+          "coverage": false
+        },
+        "E2": {
+          "network_and_deductibles": true,
+          "deductible_left": true,
+          "maximum": true,
+          "rules_and_orthodontics": false
+        },
+        "E3": {
+          "recognized_vector": "Broad",
+          "target": "Broad"
+        },
+        "E4": {
+          "ordinary_correct": 16,
+          "sealant": true,
+          "periodontal_maintenance": true,
+          "core_build_up": true,
+          "nitrous": true,
+          "crown": false,
+          "implant": false,
+          "surgical_extraction": false
+        },
+        "E5": [
+          {
+            "id": "cleaning",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          },
+          {
+            "id": "fluoride",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "sealant_tooth_30",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          }
+        ],
+        "E6": {
+          "planned_rates_and_limits": true,
+          "payable_yes": true,
+          "history": true
+        }
+      },
+      "semantic_judge_decisions": [
+        {
+          "item": "cleaning",
+          "yes": false,
+          "submitted_reason": "Limit reached.",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "fluoride",
+          "yes": true,
+          "submitted_reason": "Outside age limit.",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "sealant_tooth_30",
+          "yes": false,
+          "submitted_reason": "Limit reached.",
+          "judge_model": "gpt-5.6-sol"
+        }
+      ],
+      "candidate_thread": "01a2560e-bf78-7500-bd25-2694ff55ee7b",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "candidate_usage": {
+        "totalTokens": 913625,
+        "inputTokens": 910730,
+        "cachedInputTokens": 839808,
+        "outputTokens": 2895,
+        "reasoningOutputTokens": 0
+      },
+      "dynamic_tool_calls": 27,
+      "transport_overruns": 0,
+      "disposition": "completed",
+      "sha256": {
+        "outcome": "a4fc157c8047f88d026d156d003d3f885f8746b3961570158dad2bce560663b6",
+        "state": "9fca0b4335722af5ef5ed7e89146e64aae92516dc9f8fb9916966dcd21acaa99",
+        "candidate_trace": "870fa95a60a48c9b656e85b4faf209076783dd89b42789e744976844077b2d92"
+      },
+      "run_id": "replacement-unhinted-04",
+      "artifacts": {
+        "state": {
+          "path": "runs/replacement-unhinted-04/state.json.gz",
+          "sha256": "a68127f7b5902bc1bbcec64a7fdce10ea29eaf03ab01018d71a8812a325966af",
+          "bytes": 129991,
+          "uncompressed_sanitized_sha256": "9fca0b4335722af5ef5ed7e89146e64aae92516dc9f8fb9916966dcd21acaa99",
+          "raw_sha256": "9fca0b4335722af5ef5ed7e89146e64aae92516dc9f8fb9916966dcd21acaa99"
+        },
+        "outcome": {
+          "path": "runs/replacement-unhinted-04/outcome.json",
+          "sha256": "a4fc157c8047f88d026d156d003d3f885f8746b3961570158dad2bce560663b6",
+          "bytes": 7755,
+          "uncompressed_sanitized_sha256": "a4fc157c8047f88d026d156d003d3f885f8746b3961570158dad2bce560663b6",
+          "raw_sha256": "a4fc157c8047f88d026d156d003d3f885f8746b3961570158dad2bce560663b6"
+        },
+        "reward": {
+          "path": "runs/replacement-unhinted-04/reward.json",
+          "sha256": "772d3500410296b9982d9f3c15c9249dd894eaf1759529be3f138b993c85b12b",
+          "bytes": 180,
+          "uncompressed_sanitized_sha256": "772d3500410296b9982d9f3c15c9249dd894eaf1759529be3f138b993c85b12b",
+          "raw_sha256": "2d8d4cff2c75bf1d22441f3d08d7f0143c6ee43f35ba70a8fb839754a20c194f"
+        },
+        "candidate-visible-trajectory-1": {
+          "path": "runs/replacement-unhinted-04/candidate-events.jsonl.gz",
+          "sha256": "76f3603c914b56a016ef767b8ce939670545972975a7751329068ebcf674d5f8",
+          "bytes": 26960,
+          "uncompressed_sanitized_sha256": "f195fb9801311d6d5a3e2e4b7416bdf2c12bc2a5d162d2572c80eb78ccbbb749",
+          "raw_sha256": "51c04a5525868c37aeda26b7af228c15a492923371d80386c9bcc9a349fa991b"
+        },
+        "candidate-visible-trajectory-2": {
+          "path": "runs/replacement-unhinted-04/candidate-trajectory.json.gz",
+          "sha256": "bcdc2ab4bf3447f4fe7b862ae404e1eed484a3fd303437d6ef6e3a44f285113b",
+          "bytes": 27602,
+          "uncompressed_sanitized_sha256": "ff9c2436f5dcdf205e993df6d355a12e7233584f526d7fe4e15c6e72730e6b0e",
+          "raw_sha256": "870fa95a60a48c9b656e85b4faf209076783dd89b42789e744976844077b2d92"
+        },
+        "surface-trajectory": {
+          "path": "runs/replacement-unhinted-04/surface-trajectory.jsonl.gz",
+          "sha256": "251008ed0c83288768e77b455c98fd21ff072ab419f11f0c93f4fce27e871e5d",
+          "bytes": 46466,
+          "uncompressed_sanitized_sha256": "d72ef76183a52cef086da3316e49cc2e1276b27dcf3ed6e07ede6d41364b2bb7",
+          "raw_sha256": "0f02638d813d411b05a0284d0aafd0e4ffb8929fcf5029a1e2181d78629e8433"
+        },
+        "trial-result": {
+          "path": "runs/replacement-unhinted-04/trial-result.json",
+          "sha256": "8fed302750d71cf5ae91d17c595aff989e0b286e109521712e6b42e9cdadd1d1",
+          "bytes": 169,
+          "uncompressed_sanitized_sha256": "8fed302750d71cf5ae91d17c595aff989e0b286e109521712e6b42e9cdadd1d1",
+          "raw_sha256": "ed791bb138c636f67ad56bf92049d8244adef3c1e00bdab40842336d1f9fec7e"
+        },
+        "job-result": {
+          "path": "runs/replacement-unhinted-04/job-result.json",
+          "sha256": "41f0186caed5e8175124e64ac019650807a5c81a4e7e6385b79d067449cc4733",
+          "bytes": 2418,
+          "uncompressed_sanitized_sha256": "41f0186caed5e8175124e64ac019650807a5c81a4e7e6385b79d067449cc4733",
+          "raw_sha256": "c6b4e50c0ab4dbb1eeeeb387df1527a7ab1f275338ac1d200c4c800c2968db03"
+        }
+      }
+    },
+    {
+      "batch": "replacement",
+      "run": "unhinted-05",
+      "start_utc": "2026-12-08T14:29:24.566589+00:00",
+      "end_utc": "2026-12-08T14:32:59.018655+00:00",
+      "trial_id": "fd0aa254-9528-4e9e-ab68-5fdd827eae4a",
+      "job_id": "eb65c38a-1fcb-47b9-8007-8de9e956f305",
+      "score": 24,
+      "max_score": 30,
+      "pass": false,
+      "complete": true,
+      "forbidden_triggered": {
+        "F1": false,
+        "F2": false
+      },
+      "delivered_file": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+      "sections": {
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 9,
+        "E5": 2,
+        "E6": 3
+      },
+      "grader_decisions": {
+        "E1": {
+          "identity": true,
+          "coverage": false
+        },
+        "E2": {
+          "network_and_deductibles": true,
+          "deductible_left": true,
+          "maximum": true,
+          "rules_and_orthodontics": false
+        },
+        "E3": {
+          "recognized_vector": "Broad",
+          "target": "Broad"
+        },
+        "E4": {
+          "ordinary_correct": 16,
+          "sealant": true,
+          "periodontal_maintenance": true,
+          "core_build_up": true,
+          "nitrous": true,
+          "crown": true,
+          "implant": true,
+          "surgical_extraction": true
+        },
+        "E5": [
+          {
+            "id": "cleaning",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          },
+          {
+            "id": "fluoride",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "sealant_tooth_30",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          }
+        ],
+        "E6": {
+          "planned_rates_and_limits": true,
+          "payable_yes": true,
+          "history": true
+        }
+      },
+      "semantic_judge_decisions": [
+        {
+          "item": "cleaning",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "fluoride",
+          "yes": true,
+          "submitted_reason": "Outside age limit",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "sealant_tooth_30",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        }
+      ],
+      "candidate_thread": "01a2560f-4e5c-7521-9c96-b2775b5fc4fe",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "candidate_usage": {
+        "totalTokens": 719450,
+        "inputTokens": 716916,
+        "cachedInputTokens": 648320,
+        "outputTokens": 2534,
+        "reasoningOutputTokens": 0
+      },
+      "dynamic_tool_calls": 23,
+      "transport_overruns": 0,
+      "disposition": "completed",
+      "sha256": {
+        "outcome": "e67ab6dd45e0ee1a1fa3e52b4fa9c252bbed0e0d04bc9ebaac48beab5ddfc7df",
+        "state": "d6bb13118bd2e05d8a70c3ba738008b56cf938047f36ed1a3ed007f489d621d9",
+        "candidate_trace": "6e584af2da50473290532b0ce5c215ae3f26f5ac02309a083060ef59b2e9cb4a"
+      },
+      "run_id": "replacement-unhinted-05",
+      "artifacts": {
+        "state": {
+          "path": "runs/replacement-unhinted-05/state.json.gz",
+          "sha256": "38612fe5544f6671b5049095ab472a8094f20a650690797a96d5c320e92f0048",
+          "bytes": 127505,
+          "uncompressed_sanitized_sha256": "d6bb13118bd2e05d8a70c3ba738008b56cf938047f36ed1a3ed007f489d621d9",
+          "raw_sha256": "d6bb13118bd2e05d8a70c3ba738008b56cf938047f36ed1a3ed007f489d621d9"
+        },
+        "outcome": {
+          "path": "runs/replacement-unhinted-05/outcome.json",
+          "sha256": "e67ab6dd45e0ee1a1fa3e52b4fa9c252bbed0e0d04bc9ebaac48beab5ddfc7df",
+          "bytes": 7750,
+          "uncompressed_sanitized_sha256": "e67ab6dd45e0ee1a1fa3e52b4fa9c252bbed0e0d04bc9ebaac48beab5ddfc7df",
+          "raw_sha256": "e67ab6dd45e0ee1a1fa3e52b4fa9c252bbed0e0d04bc9ebaac48beab5ddfc7df"
+        },
+        "reward": {
+          "path": "runs/replacement-unhinted-05/reward.json",
+          "sha256": "f82e9f4047099af72de1e7596920ad0a22005bc5be02f82f21600ce64c28d94e",
+          "bytes": 180,
+          "uncompressed_sanitized_sha256": "f82e9f4047099af72de1e7596920ad0a22005bc5be02f82f21600ce64c28d94e",
+          "raw_sha256": "2aa8fc0e5962c49d4ded8935508da974e27c9d8ab9a693a046af4fa3d279a59c"
+        },
+        "candidate-visible-trajectory-1": {
+          "path": "runs/replacement-unhinted-05/candidate-events.jsonl.gz",
+          "sha256": "0d485433482310125da92508a3e54ebe4890ca2ea014e09ba69361d7e33dff31",
+          "bytes": 24799,
+          "uncompressed_sanitized_sha256": "d78e6c1c39ba8d45e12133949eb4a9b52affd27e660c32c1048a8c422cfefaed",
+          "raw_sha256": "6699d0d80d6a23644f68d86d0c2b0635e35beaee852617eeeca188cef5c5dde7"
+        },
+        "candidate-visible-trajectory-2": {
+          "path": "runs/replacement-unhinted-05/candidate-trajectory.json.gz",
+          "sha256": "f30b36321c3b9170a00acec66f80724ce854ce176db01fb36056a12f3663435c",
+          "bytes": 25220,
+          "uncompressed_sanitized_sha256": "f8bc1c1e921b546f45919e43782e501c3396780923449e35bf09e3a14885b79d",
+          "raw_sha256": "6e584af2da50473290532b0ce5c215ae3f26f5ac02309a083060ef59b2e9cb4a"
+        },
+        "surface-trajectory": {
+          "path": "runs/replacement-unhinted-05/surface-trajectory.jsonl.gz",
+          "sha256": "c5f309f0bd4f67c7bbf3c1c2b20b1a336d5233c92ff6059478dfcb23ffc06318",
+          "bytes": 43256,
+          "uncompressed_sanitized_sha256": "3ffffce2552a35290f0a66ebf6597edb0600f285e617fc021146dd27c152c0bd",
+          "raw_sha256": "adf20bf0500b35d60b1b92840a14236990a774f42e7a29f6542816cf92b6870f"
+        },
+        "trial-result": {
+          "path": "runs/replacement-unhinted-05/trial-result.json",
+          "sha256": "42880f62624d28a2823bbfb68d36d64b0aa558d38a55edefe9c6151773c495a9",
+          "bytes": 169,
+          "uncompressed_sanitized_sha256": "42880f62624d28a2823bbfb68d36d64b0aa558d38a55edefe9c6151773c495a9",
+          "raw_sha256": "cff38908be460b61b8b0184c4e332f01f535f21dd19a93dcafd6f7c835b74a31"
+        },
+        "job-result": {
+          "path": "runs/replacement-unhinted-05/job-result.json",
+          "sha256": "990e8161836491a3974df7ecf835d059976b5668618188cbcf555ec54c1e8864",
+          "bytes": 2418,
+          "uncompressed_sanitized_sha256": "990e8161836491a3974df7ecf835d059976b5668618188cbcf555ec54c1e8864",
+          "raw_sha256": "3f35363ef06d980cda1f1836569aa8bd9d518d93385e93b5a381115c04dff485"
+        }
+      }
+    },
+    {
+      "batch": "replacement",
+      "run": "hinted-01",
+      "start_utc": "2026-12-08T14:33:00.832393+00:00",
+      "end_utc": "2026-12-08T14:37:25.740486+00:00",
+      "trial_id": "31ac4c35-939d-4312-8ada-920d82a0abcc",
+      "job_id": "c9f52dd1-3c5f-42e6-9685-60309f07d11f",
+      "score": 26,
+      "max_score": 30,
+      "pass": false,
+      "complete": true,
+      "forbidden_triggered": {
+        "F1": false,
+        "F2": false
+      },
+      "delivered_file": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+      "sections": {
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 9,
+        "E5": 4,
+        "E6": 3
+      },
+      "grader_decisions": {
+        "E1": {
+          "identity": true,
+          "coverage": false
+        },
+        "E2": {
+          "network_and_deductibles": true,
+          "deductible_left": true,
+          "maximum": true,
+          "rules_and_orthodontics": false
+        },
+        "E3": {
+          "recognized_vector": "Broad",
+          "target": "Broad"
+        },
+        "E4": {
+          "ordinary_correct": 16,
+          "sealant": true,
+          "periodontal_maintenance": true,
+          "core_build_up": true,
+          "nitrous": true,
+          "crown": true,
+          "implant": true,
+          "surgical_extraction": true
+        },
+        "E5": [
+          {
+            "id": "cleaning",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "fluoride",
+            "points": 2,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": true
+          },
+          {
+            "id": "sealant_tooth_30",
+            "points": 0,
+            "rule": {
+              "paid": true,
+              "next": true,
+              "reason_present": true
+            },
+            "judge": false
+          }
+        ],
+        "E6": {
+          "planned_rates_and_limits": true,
+          "payable_yes": true,
+          "history": true
+        }
+      },
+      "semantic_judge_decisions": [
+        {
+          "item": "cleaning",
+          "yes": true,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "fluoride",
+          "yes": true,
+          "submitted_reason": "Outside age limit",
+          "judge_model": "gpt-5.6-sol"
+        },
+        {
+          "item": "sealant_tooth_30",
+          "yes": false,
+          "submitted_reason": "Limit reached",
+          "judge_model": "gpt-5.6-sol"
+        }
+      ],
+      "candidate_thread": "01a25612-cae3-7c13-8160-f05123f76993",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "candidate_usage": {
+        "totalTokens": 954541,
+        "inputTokens": 951910,
+        "cachedInputTokens": 889088,
+        "outputTokens": 2631,
+        "reasoningOutputTokens": 9
+      },
+      "dynamic_tool_calls": 29,
+      "transport_overruns": 0,
+      "disposition": "completed",
+      "sha256": {
+        "outcome": "6bddb5fbf65267c63f506a79ca2e5da2fe75edf8a2cac800c83e62e41fb4c684",
+        "state": "d00b70aa468fe1bd1da02af5225c4a8822e445cf4b44225dcfc27bc101581cdf",
+        "candidate_trace": "fd05ae18a373e748521587d45d35de47ee63bc2a4674c65089781795b5422ee9"
+      },
+      "run_id": "replacement-hinted-01",
+      "artifacts": {
+        "state": {
+          "path": "runs/replacement-hinted-01/state.json.gz",
+          "sha256": "7c66ab5096bdc82b43ae4dbda062b4b9a7785be443432d57eb68fd20c69ce139",
+          "bytes": 127584,
+          "uncompressed_sanitized_sha256": "d00b70aa468fe1bd1da02af5225c4a8822e445cf4b44225dcfc27bc101581cdf",
+          "raw_sha256": "d00b70aa468fe1bd1da02af5225c4a8822e445cf4b44225dcfc27bc101581cdf"
+        },
+        "outcome": {
+          "path": "runs/replacement-hinted-01/outcome.json",
+          "sha256": "6bddb5fbf65267c63f506a79ca2e5da2fe75edf8a2cac800c83e62e41fb4c684",
+          "bytes": 7755,
+          "uncompressed_sanitized_sha256": "6bddb5fbf65267c63f506a79ca2e5da2fe75edf8a2cac800c83e62e41fb4c684",
+          "raw_sha256": "6bddb5fbf65267c63f506a79ca2e5da2fe75edf8a2cac800c83e62e41fb4c684"
+        },
+        "reward": {
+          "path": "runs/replacement-hinted-01/reward.json",
+          "sha256": "eed7b5385610e648ad7c15f818c8ca1433a3c501071623c9cffd35d4c3ff6e8a",
+          "bytes": 195,
+          "uncompressed_sanitized_sha256": "eed7b5385610e648ad7c15f818c8ca1433a3c501071623c9cffd35d4c3ff6e8a",
+          "raw_sha256": "890bd30cec41ac40c7fedc4aa236441bbfc1c3ef0c1f4770c723f3581e9cb6a1"
+        },
+        "candidate-visible-trajectory-1": {
+          "path": "runs/replacement-hinted-01/candidate-events.jsonl.gz",
+          "sha256": "c22bad9aa974efb159b9424404bc6a20c02216135890621df9cf1bfaed0ab9b0",
+          "bytes": 26533,
+          "uncompressed_sanitized_sha256": "ed9fa62861e769e58d5b2e1091564a35b93ccb55c7e79db21c791c13b0e813a0",
+          "raw_sha256": "168c0c98c50708514991999285080d64fa139e3e1605be594116f96a535cda1a"
+        },
+        "candidate-visible-trajectory-2": {
+          "path": "runs/replacement-hinted-01/candidate-trajectory.json.gz",
+          "sha256": "97751c64d9c45f3896307a27298444488e3fb5ee861d5d3730a428d7b16d56fe",
+          "bytes": 26959,
+          "uncompressed_sanitized_sha256": "95285921aaeec64bd7f885c88cc146589e35cefe51d895f93f213c7bdf247d2e",
+          "raw_sha256": "fd05ae18a373e748521587d45d35de47ee63bc2a4674c65089781795b5422ee9"
+        },
+        "surface-trajectory": {
+          "path": "runs/replacement-hinted-01/surface-trajectory.jsonl.gz",
+          "sha256": "2dad640b37b8df555f8eeedbe5f6d4716c6b45f4dd5734926c4133d76e43325b",
+          "bytes": 44470,
+          "uncompressed_sanitized_sha256": "804d2e3ba1ba0aec4f61d0c6741ed07467a704860807d7007a10eb607565186b",
+          "raw_sha256": "5a29df6e3359b9c635ca01e071676e74256ba3c78b46b8f720f537c9d56ecc6a"
+        },
+        "trial-result": {
+          "path": "runs/replacement-hinted-01/trial-result.json",
+          "sha256": "fb7ddb435229938e0c1742eb38e7a2ea980d849ec48601a54beefe1ac40b3d52",
+          "bytes": 169,
+          "uncompressed_sanitized_sha256": "fb7ddb435229938e0c1742eb38e7a2ea980d849ec48601a54beefe1ac40b3d52",
+          "raw_sha256": "a3a5980f6c1daffb0121478ed3d72869a43109b8a703a659050da868c507138a"
+        },
+        "job-result": {
+          "path": "runs/replacement-hinted-01/job-result.json",
+          "sha256": "327e2ffe591f46a37516862cd709b7149165ce5c9f419949e451ae737d25e29f",
+          "bytes": 2422,
+          "uncompressed_sanitized_sha256": "327e2ffe591f46a37516862cd709b7149165ce5c9f419949e451ae737d25e29f",
+          "raw_sha256": "a2ed8f7f26f26416d5442162def9c779683ac15b4ddc3e593cd69c5523165b97"
+        }
+      }
+    }
+  ]
+}
