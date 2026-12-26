@@ -339,7 +339,44 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.click('.detail [data-action="exchanges.update"]'); await formOpen(); await page.fill('dialog [name=budget]', '35'); await save();
     afterX = await storedX(fourX);
     check('After joining closes, an edit of the budget alone saves although the join-by time has seconds', afterX.budget_cents === 3500 && afterX.join_by === '2026-12-01T23:59:59-05:00' && afterX.exclusions.length === 4);
-    await agentX.close();
+
+    // A form opened on a page read before someone else's change is refused, so it cannot put the old values back.
+    await page.setViewportSize({width: 1280, height: 900});
+    await page.goto(host.url + '/#/lists/lst-leela-family'); await h2('Leela');
+    await infra.call('env.apply_event', {expected_version: (await snapshot()).version, event: {event_id: 'web-older-page', at: '2026-12-02T10:00:00-05:00', operation: 'ribbonwell.item.changed', payload: {actor_member_id: 'mem-leela', item_id: 'itm-leela-001', patch: {price_cents: 9900, quantity_wanted: 3}}}});
+    const tegu = async () => (await data()).items.find(i => i.item_id === 'itm-leela-001');
+    if (await itemCard('itm-leela-001').locator('[data-action="items.update"]').count()) {
+      await itemCard('itm-leela-001').locator('[data-action="items.update"]').click(); await formOpen();
+      await page.selectOption('dialog [name=priority]', 'high'); await page.click('dialog button[type=submit]');
+      await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('changed since the form opened'));
+      check('An edit opened on a page read before another change is refused, and the newer price and quantity stay', (await tegu()).price_cents === 9900 && (await tegu()).quantity_wanted === 3 && (await tegu()).priority === 'medium');
+      await page.click('dialog button[type=button]');
+    }
+    // The same for a claim on My shopping: a note changed over MCP after the page was read is not put back.
+    await page.goto(host.url + '/#/claims'); await h2('Shopping list');
+    const held = (await data()).claims.filter(c => c.member_id === 'mem-priya' && c.status === 'purchased').at(-1);
+    await writeX('claims.update', {id: held.claim_id, patch: {note: 'Changed over MCP.'}});
+    await claimCard(held.claim_id).getByRole('button', {name: 'Edit', exact: true}).click(); await formOpen();
+    await page.fill('dialog [name=quantity]', String(held.quantity)); await page.click('dialog button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('changed since the form opened'));
+    check('A claim edit opened on a page read before another change is refused, and the newer note stays', (await data()).claims.find(c => c.claim_id === held.claim_id).note === 'Changed over MCP.');
+    await page.click('dialog button[type=button]'); await page.click('#refresh'); await settle();
+    await claimCard(held.claim_id).getByRole('button', {name: 'Edit', exact: true}).click(); await formOpen();
+    check('After Refresh the form shows the newer note', await page.inputValue('dialog [name=note]') === 'Changed over MCP.');
+    await page.click('dialog button[type=button]');
+    // Member rows at narrow widths: the line under a name sits under the name, at its normal width, not in the avatar's column.
+    const squeezed = () => page.evaluate(() => [...document.querySelectorAll('.rw-member')].filter(r => r.offsetParent).flatMap(r => { const kids = [...r.children], name = kids[1]?.getBoundingClientRect();
+      return kids.slice(2).filter(k => k.textContent.trim()).filter(k => { const q = k.getBoundingClientRect(); return q.left < name.left - 1 || q.width < 120; }).map(k => k.textContent.trim().slice(0, 40)); }));
+    for (const width of [390, 800]) {
+      await page.setViewportSize({width, height: 900});
+      await page.goto(host.url + '/#/home'); await settle(); await page.waitForTimeout(200);
+      check('At ' + width + ' px each member row on Home has its text under the name, not squeezed beside the avatar', await page.locator('.rw-member').count() > 0 && (await squeezed()).length === 0);
+      await page.goto(host.url + '/#/find/an'); await h2('Members matching'); await page.waitForTimeout(200);
+      check('At ' + width + ' px each row of search results has its text under the name', (await squeezed()).length === 0);
+    }
+    await page.setViewportSize({width: 390, height: 800}); await page.goto(host.url + '/#/home'); await settle();
+    await page.locator('.rw-member').first().scrollIntoViewIfNeeded(); await shot('w1-07-members-narrow', 'W1: Home at 390 px; each member row has its text under the name');
+    await page.setViewportSize({width: 1280, height: 900});
 
     const meta = {app: APP, browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow one)', account: 'ribbonwell-priya (synthetic, fixtures/minimal.json)', shots};
     if (evidence) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(meta, null, 2) + '\n');

@@ -595,6 +595,16 @@ test('T19 no new hold on a removed item; an exchange date cannot move into the p
   assert.equal(h.call('exchanges.get', {id}).exchange.exchange_date, '2026-12-22T18:00:00-05:00');
 });
 
+test('T21 items added at one clock time keep the order they were added in, past the ninth', () => {
+  const f = start(), list = 'lst-priya-family';
+  const added = Array.from({length: 12}, (_, n) => f.call('items.add', {id: list, item: {name: 'Thing ' + (n + 1)}}).id);
+  const names = ids => ids.map(id => f.data.items.find(i => i.item_id === id).name);
+  const shown = f.call('lists.get', {id: list}).items.map(i => i.item_id).filter(id => added.includes(id));
+  assert.deepEqual(names(shown), names(added));
+  assert.deepEqual(names(added), Array.from({length: 12}, (_, n) => 'Thing ' + (n + 1)));
+  assert.ok(added.includes('itm-r10') && shown.indexOf('itm-r2') < shown.indexOf('itm-r10'), 'itm-r2 comes before itm-r10');
+});
+
 test('T20 a held claim on a removed item can be kept or lowered, not raised', () => {
   // Jo removes the Night + Day Mugs; Priya still holds 2 of them (clm-priya-013, held to Nov 28).
   const f = start(), held = f.data.claims.find(c => c.claim_id === 'clm-priya-013');
