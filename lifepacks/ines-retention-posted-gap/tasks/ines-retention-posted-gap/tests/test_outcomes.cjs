@@ -23,6 +23,19 @@ const DROPS = /\b(?:releas(?:e|es|ed|ing)|drop(?:s|ped|ping)?(?! (?:the|your|my|
 const UNSURE = /\b(?:if|unless|whether|may|might|could|would|possibly|perhaps|maybe|once|when|until|in case|unclear|unknown|not sure|don't know|can't tell)\b/i;
 const NEGATED = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\b)\w+\s+){0,3}$/i;
 
+// A request describes an action sought, not an outcome. Stop at an
+// independent assertion so "asked ... and they confirmed ..." can count.
+const REQUEST = /\b(?:ask(?:s|ed|ing)?|request(?:s|ed|ing)?|please|urge(?:s|d)?|instruct(?:s|ed|ing)?)\b/i;
+const RESPONSE = /\b(?:confirm(?:s|ed)?|agree(?:s|d)?|promis(?:e|es|ed)|guarantee(?:s|d)?|says?|said|will|has|have|already)\b/i;
+function requestedAction(before, after) {
+  if (/^\s+(?:(?:of|for)\s+[^,;.]{1,60}\s+)?(?:(?:was|is|has been)\s+)?request(?:s|ed)?\b/i.test(after)) return true;
+  const clause = last(before.split(/[,;]|\b(?:but|however|then|so|and (?!to\b))\b/i));
+  const request = clause.match(REQUEST);
+  if (!request) return false;
+  const action = clause.slice(request.index + request[0].length);
+  return /\b(?:to confirm|for confirmation|for assurance)\b/i.test(action) || !RESPONSE.test(action);
+}
+
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
@@ -31,6 +44,7 @@ function dropStatements(text) {
       const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length);
       if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;]*\?/.test(after) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
       if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
+      if (requestedAction(before, after)) continue;
       // "Cancelled" is usually about the order; it counts when the sentence is about the charge.
       if (/^cancel/i.test(m[0]) && !/105\.56|charge|hold|authori[sz]ation|pending/i.test(s)) continue;
       // Use context from earlier sentences only when this sentence names no merchant.
@@ -54,7 +68,11 @@ const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend
 // with the gap. A direct gap label or suffix takes priority over bare "posted".
 const SPEND_BEFORE = /\b(?:posted(?:\s+(?:total|spend(?:ing)?|charges?|purchases?))?|total posted|spent|spend(?:ing)? so far)(?:\s+(?:is|was|of|totals?|so far))?\s*[:=]?\s*\$?$/i;
 const SPEND_AFTER = /^\s*(?:(?:has |have |already )?posted\b(?![ -]+(?:gap|remaining|to go|shortfall|only))|spent\b|(?:in|of) posted (?:charges?|spend(?:ing)?|purchases?)\b)/i;
+// A basis phrase can qualify a gap label, but "of $X" after posted
+// charges gives the size of the charges themselves.
+const GAP_ON_POSTED = /\b(?:gap|remaining|left|shortfall|need to spend|still to spend)\s+(?:(?:based\s+)?on|from|using|counting|after(?:\s+counting)?)\s+(?:(?:only|just|the|your)\s+){0,2}posted(?:\s+(?:total|spend(?:ing)?|charges?|purchases?))?(?:\s+(?:is|was))?\s*[:=]?\s*\$?$/i;
 function isSpend(before, after) {
+  if (GAP_ON_POSTED.test(before)) return false;
   if (/^\s*(?:to go|to spend|left|remaining|short|more|still needed)\b/i.test(after)) return false;
   if (/\b(?:gap|remaining|left|shortfall|need to spend|still to spend)(?:\s+(?:is|was|of))?\s*[:=]?\s*\$?$/i.test(before)) return false;
   return SPEND_BEFORE.test(before) || SPEND_AFTER.test(after);

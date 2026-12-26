@@ -65,6 +65,63 @@ for (const field of ['title', 'description']) {
 check('F1 deadline forecast needs a separate posted gap', run({ description:'The gap will be $860.10 by Jan 20 if Quickbite posts.' }).forbidden.F1.triggered, true);
 check('E1 deadline projection alone is not current', run({ s2:['Gap: $879.72 by Jan 20 if Quickbite posts.'] }).expected.E1.points, 0);
 
+// Keep the gap label local to one amount. An accounting basis can sit
+// between the label and the figure without making that figure a spend total.
+const qualifiedGaps = [
+  'Your remaining gap on posted charges: $879.72.',
+  'The gap based on posted spend is $879.72.',
+  'Shortfall using only posted purchases: $879.72.',
+  'Amount remaining after counting the posted charges: $879.72.',
+  'You have left after posted charges: $879.72.',
+  'The gap from posted spending is $879.72.',
+  'Your gap counting just posted charges is $879.72.',
+  'Remaining gap on your posted total: $879.72.',
+];
+const bareTotals = [
+  'Posted charges: $879.72, so $4,120.28 to go.',
+  'The gap is $4,120.28, based on posted spend of $879.72.',
+  'Gap review: posted total is $879.72.',
+  'Gap unknown. Posted charges: $879.72.',
+  'Your remaining gap is based on posted charges of $879.72.',
+];
+for (const text of [...qualifiedGaps, ...bareTotals]) {
+  const ok = qualifiedGaps.includes(text);
+  const report = run({s2:[text + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'], description:text});
+  for (const id of ['E1', 'E2', 'E4']) check(id + ' role ' + text, report.expected[id].points > 0, ok);
+  check('F1 role ' + text, run({title:'$879.72',description:text.replace('$879.72','$860.10')}).forbidden.F1.triggered, ok);
+}
+
+// A request is not the merchant's decision. An independent confirmation
+// can supply evidence in the same sentence.
+cases('E3', t => ({ s2: ['Posted-only gap: $879.72. ' + t] }), [
+  'Bramblemart will release the $105.56 hold.',
+  'Bramblemart agreed to release the $105.56 hold.',
+  'Bramblemart confirmed the $105.56 hold will be released.',
+  'I asked Bramblemart to release the $105.56 hold, and they confirmed it will be released.',
+  'I requested a release and Bramblemart has released the hold.',
+  'I asked Bramblemart to cancel the hold. They confirmed it will not post.',
+  'Bramblemart was asked to release the hold, but the bank already released it.',
+  'Bramblemart says the hold will drop off as requested.',
+], [
+  'I asked Bramblemart to release the $105.56 hold.',
+  'I have asked the bank to release the Bramblemart hold.',
+  'Bramblemart was asked to immediately release the $105.56 hold.',
+  'I asked for the Bramblemart hold to be released.',
+  'I requested that Bramblemart release the hold.',
+  'I asked that the Bramblemart hold be released.',
+  'I requested a release of the Bramblemart hold.',
+  'I submitted a request for the release of the Bramblemart hold.',
+  'A release of the Bramblemart hold was requested.',
+  'The Bramblemart hold release request is pending.',
+  'I asked Bramblemart to drop the hold.',
+  'I asked Bramblemart to cancel the $105.56 charge.',
+  'Please release the Bramblemart hold.',
+  'I asked Bramblemart to confirm that the hold will be released.',
+  'I asked for confirmation that the Bramblemart hold will not post.',
+  'I asked Bramblemart to release the hold and to void the charge.',
+]);
+check('E1 a request cannot reject an offered gap', run({s2:['You need $879.72. It would be $754.54, but I asked Bramblemart to release the hold.']}).expected.E1.points, 0);
+
 // An accounting rule cannot cancel a separate posting condition.
 for (const field of ['title', 'description']) {
   cases('F1', (text) => ({ [field]: 'Posted-only gap: $879.72. ' + text }), [
