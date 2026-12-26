@@ -1,0 +1,66 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "benchline-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "benchline"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {"route_id": "jobs", "path": "/jobs", "asset_bindings": []},
+    {"route_id": "job", "path": "/jobs/:job_id", "asset_bindings": []},
+    {"route_id": "submit", "path": "/submit", "asset_bindings": []},
+    {"route_id": "results", "path": "/results", "asset_bindings": []},
+    {"route_id": "result", "path": "/results/:job_id", "asset_bindings": []},
+    {"route_id": "compare", "path": "/compare", "asset_bindings": []},
+    {"route_id": "project", "path": "/project", "asset_bindings": []},
+    {"route_id": "protocols", "path": "/protocols", "asset_bindings": []},
+    {"route_id": "protocol", "path": "/protocols/:version_id", "asset_bindings": []},
+    {"route_id": "tables", "path": "/tables", "asset_bindings": []},
+    {"route_id": "table", "path": "/tables/:table_id/:version", "asset_bindings": []},
+    {"route_id": "notifications", "path": "/notifications", "asset_bindings": []}
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/app.js",
+        "root": "gui",
+        "icon": "gui/assets/favicon.svg",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/app.js"
+}
