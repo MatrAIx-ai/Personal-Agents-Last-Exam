@@ -1,0 +1,96 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "recallwatch-full-window",
+  "version": "1.0.0",
+  "description": "Full-window (2025-01-01 through 2026-12-31) RecallWatch corpus (fixtures/full-window.json; 481 records across all 24 months: 334 real U.S. CPSC recall notices with 334 bundled real CPSC product photos, plus 33 synthetic scenario recalls, 76 household inventory items, 6 watchlists, and 32 claims). Official CPSC notice facts are kept distinct from RecallWatch scenario filing assumptions (proof_required, remedy_deadline_at, remedy_types). Synthetic label cards (6) and UI icon (1) are NOT counted as real photos. A compact smoke fixture is also provided in fixtures/minimal.json.",
+  "record_source_ids": [
+    "authored",
+    "cpsc-official-api"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original hand-authored synthetic product-safety recalls, household items, watchlists and claims spanning 2025-02-14 through 2026-11; zero scraped agency or third-party data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "RecallWatch fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "synthetic-labels",
+      "kind": "synthetic",
+      "description": "Programmatically rendered original synthetic PNG product-label cards (320x180 RGB).",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "RecallWatch PNG generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 320,
+          "height": 180
+        }
+      }
+    },
+    {
+      "source_id": "ui-generated",
+      "kind": "synthetic",
+      "description": "Original synthetic 64x64 RecallWatch icon PNG.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "RecallWatch PNG generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 64,
+          "height": 64
+        }
+      }
+    },
+    {
+      "source_id": "cpsc-official-api",
+      "kind": "collected",
+      "description": "334 real 2025-2026 public consumer product recall notices and 334 corresponding official product photographs collected from the U.S. Consumer Product Safety Commission (CPSC) Recalls REST API (Public Domain, 17 U.S.C. 105). Synthetic label illustrations and placeholders are not counted as real photos.",
+      "uri": "https://www.saferproducts.gov/RestWebServices/Recall",
+      "license": "Public Domain (U.S. Federal Government work, 17 U.S.C. 105)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official CPSC Recalls REST API (format=json) + official CPSC product image downloads",
+        "collected_at": "2026-12-13T23:26:00+00:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Normalized offset-bearing ISO-8601 timestamps, lot codes, and shared account/person IDs; separated official CPSC notice facts from RecallWatch scenario filing assumptions."
+  ],
+  "expected_counts": {
+    "records": 481,
+    "assets": 64
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "44-record smoke fixture (fixtures/minimal.json) kept distinct from the full-window corpus declared in contribution/dataset.full-window.json (fixtures/full-window.json, report: examples/coverage-report.cjs). Automated checks do not replace human review of realism, variation and provenance."
+  }
+}
