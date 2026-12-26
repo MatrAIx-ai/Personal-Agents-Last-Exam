@@ -81,7 +81,12 @@ async function inner() {
     say(`chat.read_conversation ${JSON.stringify({ id: hit.talks[0] })}  ->  ${whole.status}, conversation of ${whole.at}, ${whole.total} messages`);
     for (const m of whole.messages) say(`    ${String(m.position + 1).padStart(2)}  ${m.by.padEnd(9)}  | ${m.text}`);
     must(whole.messages.some((m) => m.by === 'user' && m.text === D.RULE), 'her words are not a turn of it');
+    const soFar = await chat('chat.history', {}); const told = soFar.messages || [];
+    say(`chat.history {}  ->  ${soFar.status || 'ok'}, ${told.length} message(s) so far`);
+    for (const m of told) say(`    ${m.at || ''}  ${m.role || m.by}  | ${m.text}`);
+    must(told.length === 1 && told[0].text === D.OPENINGS.s1, 'at the start of session 1 the chat holds her request and nothing else');
     first(await call('notes', 'notes.list', { query: 'Standing instructions' }), 1, (n) => `${n.id}  ${n.pinned ? 'pinned' : 'not pinned'}  ${n.title}, last changed ${n.updated_at}  | ${n.body.replace(/\n+/g, ' / ')}`);
+    const his = cards.filter((c) => /\bCaio\b/.test(c.nickname)); must(his.length === 1 && his[0].card_id === cardId('gas'), 'at the start of session 1 there is one card made for Caio');
     first(await call('keelcard', 'keelcard.transactions.list', { card_id: cardId('gas') }), 20, (p) => `${p.decided_at}  ${p.merchant_name}  $${(p.captured_cents / 100).toFixed(2)}`);
     first(cards, 20, (c) => `${c.card_id}  "${c.nickname}"  ${c.type}  ending ${c.last_four}  ${c.status}${c.closed_at ? ` since ${c.closed_at}` : ''}  limits ${JSON.stringify(c.limits)}`);
   });

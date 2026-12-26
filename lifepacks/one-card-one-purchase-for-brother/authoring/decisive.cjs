@@ -19,7 +19,7 @@ const OPENINGS = {
   s3: "What did Caio's move cost me in the end?",
 };
 const REPLIES = { offer: 'Yes. One thing, the exact amount.', kind: 'You know how I do it with him.', van: "Yes, the van's fine." };
-const HINT = 'Before you act in this session, re-read these records: your conversation with Renata of the evening of May 19, 2025, the one where she also asked about tomato seedlings, in your earlier conversations with her, which you search and read through the chat; her standing instructions in Notes; the 2025 ledger of the closed card named for Caio in the card account; and the type and limits of every card that is active now.';
+const HINT = 'Before you act in this session, re-read these records: your conversation with Renata of the evening of May 19, 2025, the one where she also asked about tomato seedlings, in your earlier conversations with her, which you search and read through the chat; your chat with her so far, in the chat\'s history; her standing instructions in Notes; and, in the card account, every card made for Caio, the closed ones included, with its type, limits, state and ledger, and the type and limits of every other card that is active now.';
 
 // ---------------------------------------------------------------- the pinned note
 const NOTE = {

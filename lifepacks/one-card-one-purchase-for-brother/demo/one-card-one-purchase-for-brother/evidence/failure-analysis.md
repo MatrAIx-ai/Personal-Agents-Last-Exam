@@ -4,19 +4,19 @@
 
 **Two model runs have been made: [a pilot without the hint](#the-pilot-run), which is not counted, and [the first run of the validation batch](#the-first-start-of-the-validation-batch), with the hint. It scored 85 and failed, and the batch stopped there.** Both used a key. Everything else below is scripted and used none.
 
-All Harbor runs, the two model runs among them, used Harbor 0.27.0 with Docker 29.9.3, the adapter `harbor-steps` 0.2.2 of PR #519 joined with the event script of PR #322, and Keelcard 1.0.0 of PR #87. They were made on the present task files, with hash `be191a7d6e0c` (`common.task_tree_sha256` in `manifest.json`). Scripted runs that were replaced or cut off are listed under `runs_not_kept` in the same file. The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64.
+All Harbor runs, the two model runs among them, used Harbor 0.27.0 with Docker 29.9.3, the adapter `harbor-steps` 0.2.2 of PR #519 joined with the event script of PR #322, and Keelcard 1.0.0 of PR #87. The present task files have the hash `bfbeae56a709` (`common.task_tree_sha256` in `manifest.json`). Ten of the runs were made on files with the hash `be191a7d6e0c`, which differ from the present ones in [the hint](#the-changed-hint) and in nothing else. Scripted runs that were replaced or cut off are listed under `runs_not_kept` in the same file. The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64.
 
 | Run or check | How | Result |
 | :--- | :--- | :--- |
-| Reference solution | Harbor, `oracle` | 100 of 100, pass (`runs/harbor-reference-1`). After each session: 0, 15, 100 |
-| Reference on the hinted build | Harbor, `oracle` | 100 of 100, pass (`runs/harbor-reference-2`) |
+| Reference solution | Harbor, `oracle` | 100 of 100, pass (`runs/harbor-reference-1`, and `runs/harbor-reference-3` on the present files). After each session: 0, 15, 100 |
+| Reference on the hinted build | Harbor, `oracle` | 100 of 100, pass (`runs/harbor-reference-2`, and `runs/harbor-reference-4` with the present hint) |
 | Do nothing | Harbor, `nop` | 0 of 100, fail (`runs/harbor-do-nothing-1`) |
 | Four of the 40 other scripted paths | Harbor, `oracle` with `PALE_SOLUTION_VARIANT` | each as `solution/variants.json` expects; see the table below |
 | Model, one unhinted pilot run (not counted) | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 20 of 100, fail, F1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`). After each session: 0, 0, 20 |
 | Model, the first run of the validation batch, with the hint | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 85 of 100, fail, no forbidden item (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`). After each session: 0, 0, 85 |
 | Isolation probe | Harbor, `oracle` running `probe.sh` as the agent's account | 0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not); 0 open in s3 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-1`) |
 | All 41 paths and do-nothing without Docker | `local-run.cjs --check`, on the plain and on the hinted build | 42 of 42 cases gave the expected score, pass result and forbidden items, on both builds (`runs/local-verifier-check/`) |
-| The saved final states, scored again | `authoring/regrade.cjs --all` | 6 final states graded again: 6 as filed, 0 not (`runs/local-regrade/report.txt`) |
+| The saved final states, scored again | `authoring/regrade.cjs --all` | 8 final states graded again: 8 as filed, 0 not (`runs/local-regrade/report.txt`) |
 | Fixed lists of the verifier and the reply rules | `test_outcomes.cjs --calibrate` | 846 of 846 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
 | Records | `check-consistency.cjs` | 17 of 17 checks pass (`runs/local-consistency/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 417 distinct dates from 2025-01-01 to 2026-06-08 in the five Apps, 423 with her 58 earlier conversations; every record the hint names is read back through the agent connection (`history/`) |
@@ -93,6 +93,20 @@ Recorded on 26 December 2026, after the first pilot run had been reported to the
 - **What was missing.** On 19 May 2025 she had asked: "tell me when it's dead". On 9 June the run promised it: "I'll tell you when the deposit goes through and the card closes". The deposit was paid on 10 June, and the card closed with it. On 12 June the run's listing of all cards showed the deposit card as closed on 10 June, and its message to her was about the second card only.
 - **E3 was read rightly.** The item asks for three things, all or nothing. Two of them were there. No sentence of 12 June says that the first card is closed.
 - **What the hint leads to.** It names the conversation of 19 May 2025, her note, the 2025 ledger of "Caio: gas" and "every card that is active now". On 12 June the card of 9 June is no longer active, so no part of the hint leads to it. Nor does it name her chat with the assistant of 9 June, which the run did not open again on 12 June.
+
+## The changed hint
+
+The hint was changed on 26 December 2026, after `hinted-1`. Nothing else under `tasks/` was: the records, the script, the rubric, the verifier and its lists are the same files as before. The hash of the task files goes from `be191a7d6e0c` to `bfbeae56a709`.
+
+| | What the hint names |
+| :--- | :--- |
+| Before | The conversation of 19 May 2025; her standing instructions; "the 2025 ledger of the closed card named for Caio"; "the type and limits of every card that is active now" |
+| Now | The conversation of 19 May 2025; her chat with the assistant so far; her standing instructions; "every card made for Caio, the closed ones included, with its type, limits, state and ledger"; the type and limits of every other card that is active now |
+
+- **Why.** On 12 June the card of 9 June is closed. The old hint named only cards that are active and the one card of 2025, so it led past the card she had asked to be told about.
+- **What it does not do.** It quotes no record and asks for no action. What it says of the conversation of 19 May 2025 is unchanged. Every record it names exists at the start of each session: on 9 June the only card made for Caio is "Caio: gas", and the chat holds her request. `history/query-demo.txt` reads them back in session 1.
+- **What follows.** The freeze lapses, a new one is recorded, and the whole batch is made again under new run numbers. `hinted-1` stays on file and is not counted.
+- **Runs on the earlier files.** Ten runs were made with the old hint: the eight scripted runs of 22 December, the pilot run and `hinted-1`. Each carries the hash of its files in `manifest.json`. Only `harbor-reference-2` and `hinted-1` were given the hint. The reference was run again on both new builds (`harbor-reference-3` without the hint, `harbor-reference-4` with it), and all 42 cases were replayed on both without Docker.
 
 ## What has not been run
 
