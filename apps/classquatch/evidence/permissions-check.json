@@ -1,0 +1,83 @@
+{
+  "generated_by": "apps/classquatch/examples/permissions-check.cjs",
+  "node": "v18.20.8",
+  "checks": [
+    {
+      "label": "Agent tools/list has no env.* tool",
+      "passed": true,
+      "detail": {
+        "tools": 29,
+        "env_tools": []
+      }
+    },
+    {
+      "label": "Agent call to env.reset is refused",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "code": null,
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "Infra still reads env.snapshot (the refusal is about the role)",
+      "passed": true,
+      "detail": {}
+    },
+    {
+      "label": "narrowed policy loads",
+      "passed": true,
+      "detail": {
+        "status": "ready"
+      }
+    },
+    {
+      "label": "a policy without the quiz attempt tools hides them from tools/list",
+      "passed": true,
+      "detail": {
+        "listed": [
+          "classquatch.quizzes.get",
+          "classquatch.quizzes.attempts.get"
+        ]
+      }
+    },
+    {
+      "label": "a call to a hidden quiz tool is refused with permission_denied",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "code": null,
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "a discussions.post with an id outside the allowed list is refused",
+      "passed": true,
+      "detail": {
+        "id": "dsc-hist205-w13",
+        "rpc_error": null,
+        "status": "permission_denied",
+        "code": null,
+        "message": "The object or fields are outside the current task permissions.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "a discussions.post with the allowed id works",
+      "passed": true,
+      "detail": {
+        "id": "dsc-hist205-w14",
+        "rpc_error": null,
+        "status": "committed",
+        "code": null,
+        "message": "",
+        "is_error": false
+      }
+    }
+  ],
+  "passed": true
+}

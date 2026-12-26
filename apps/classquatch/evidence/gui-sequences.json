@@ -1,0 +1,2008 @@
+{
+  "schema": "pale.gui-sequences.v1",
+  "app_id": "classquatch",
+  "captured_at": "2026-12-03T00:03:53.988Z",
+  "node": "v18.20.8",
+  "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1, headless)",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "timezone": "America/Denver",
+  "host": {
+    "runs": [
+      {
+        "run": "capture-sandbox",
+        "steps": "01-32",
+        "seed": "fixtures/minimal.json"
+      },
+      {
+        "run": "capture-sandbox-m3",
+        "steps": "33-58",
+        "seed": "fixtures/minimal.json"
+      },
+      {
+        "run": "capture-full",
+        "steps": "59-69",
+        "seed": "data/default-seed.json",
+        "loaded_by": "temporary registry copy with app.json fixtures.seed = data/default-seed.json",
+        "courses": 18,
+        "virtual_now": "2026-11-30T08:00:00-07:00"
+      }
+    ],
+    "profile": "sandbox",
+    "calendar": {
+      "app": "calendar 1.3.0",
+      "registry": "examples/registry.calendar.json",
+      "run": "capture-calendar"
+    }
+  },
+  "pages": {
+    "dashboard": {
+      "status": "implemented",
+      "steps": 6
+    },
+    "course": {
+      "status": "implemented",
+      "steps": 3
+    },
+    "assignments": {
+      "status": "implemented",
+      "steps": 19
+    },
+    "quiz": {
+      "status": "implemented",
+      "steps": 10
+    },
+    "discussions": {
+      "status": "implemented",
+      "steps": 9
+    },
+    "announcements": {
+      "status": "implemented",
+      "steps": 7
+    },
+    "calendar": {
+      "status": "implemented",
+      "steps": 8
+    },
+    "grades": {
+      "status": "implemented",
+      "steps": 7
+    }
+  },
+  "page_errors": [],
+  "console_errors": [],
+  "console_warnings": [],
+  "failed_requests": [],
+  "counts": {
+    "page_errors": 0,
+    "console_errors": 0,
+    "console_warnings": 0,
+    "failed_requests": 0
+  },
+  "passed": true,
+  "steps": [
+    {
+      "id": "01-dashboard",
+      "file": "screenshots/01-dashboard.png",
+      "page": "dashboard",
+      "state": "start",
+      "description": "Dashboard: course cards, her to-do by her effective due date, the unread announcement count and recent notices (Mon Nov 30, 8:00 AM MST)",
+      "control": null,
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "records": {
+        "todo": [
+          "dsc-hist205-w14:initial_post",
+          "asg-envs310-lab6:due",
+          "dsc-hist205-w14:replies"
+        ]
+      },
+      "checks": [
+        {
+          "label": "To-do rows equal todo.list (days 7) in due-date order",
+          "passed": true
+        },
+        {
+          "label": "Unread count equals account.get unread_announcements",
+          "passed": true
+        },
+        {
+          "label": "Recent notices list the newest notices.list entries",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "02-dashboard-unread",
+      "file": "screenshots/02-dashboard-unread.png",
+      "page": "dashboard",
+      "state": "action",
+      "description": "The Dashboard’s unread count opens the Announcements page (/announcements) on its Unread list",
+      "control": "N unread announcements link",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "records": {
+        "unread": [
+          "ann-hist205-11"
+        ]
+      },
+      "checks": [
+        {
+          "label": "Listed announcements equal announcements.list read_state=unread, on the Announcements page with Unread chosen",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "03-dashboard-announcement",
+      "file": "screenshots/03-dashboard-announcement.png",
+      "page": "announcements",
+      "state": "result",
+      "description": "Opening an announcement shows it on its own page and leaves it unread; nothing is written",
+      "control": "Announcement row",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "records": {
+        "announcement_id": "ann-hist205-11"
+      },
+      "checks": [
+        {
+          "label": "Page shows the announcement as unread",
+          "passed": true
+        },
+        {
+          "label": "MCP state: read_state still unread, version unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "04-assignment-from-todo",
+      "file": "screenshots/04-assignment-from-todo.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "Opening Lab 6 from the to-do lands on its assignment page: dates, file rules, attempts, late policy, no submission yet",
+      "control": "To-do row Lab 6 report",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "records": {
+        "item_id": "asg-envs310-lab6"
+      },
+      "checks": [
+        {
+          "label": "Lab 6 is selected",
+          "passed": true
+        },
+        {
+          "label": "Due date shown is the effective due date, in the site time zone the page names",
+          "passed": true
+        },
+        {
+          "label": "No submission yet",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "05-submit-png-refused",
+      "file": "screenshots/05-submit-png-refused.png",
+      "page": "assignments",
+      "state": "error",
+      "description": "A PNG for the PDF-only lab is refused with file_type_not_allowed; nothing is stored",
+      "control": "Submit (lab6-photo.png)",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Page shows file_type_not_allowed",
+          "passed": true
+        },
+        {
+          "label": "MCP state: no Lab 6 submission and version unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "06-submit-pdf-form",
+      "file": "screenshots/06-submit-pdf-form.png",
+      "page": "assignments",
+      "state": "action",
+      "description": "Submit form with lab6.pdf (38,912 bytes) chosen",
+      "control": "Submit form → Files",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "records": {},
+      "checks": []
+    },
+    {
+      "id": "07-submit-receipt",
+      "file": "screenshots/07-submit-receipt.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "Receipt: attempt 1 on time, code, file name and size in the Submission sidebar, with the SHA-256 under its Receipt details; the record is stored as an agent action",
+      "control": "Submit → Receipt",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "records": {
+        "submission_id": "sub-284d4c59683348ba",
+        "receipt_code": "CQ-E5ECE59915"
+      },
+      "checks": [
+        {
+          "label": "MCP state: one attempt, on time, acted_by agent",
+          "passed": true
+        },
+        {
+          "label": "MCP state: stored SHA-256 equals the uploaded bytes",
+          "passed": true
+        },
+        {
+          "label": "Page shows the stored receipt code and SHA-256",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "08-extension-form",
+      "file": "screenshots/08-extension-form.png",
+      "page": "assignments",
+      "state": "action",
+      "description": "Extension form with the course rules: illness, new due date Sun Dec 6 11:59 PM, message",
+      "control": "Request an extension",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "records": {},
+      "checks": []
+    },
+    {
+      "id": "09-extension-pending",
+      "file": "screenshots/09-extension-pending.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "The request is pending and listed on the assignment",
+      "control": "Send request",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "records": {
+        "extension_id": "ext-b887b2357cb0d687"
+      },
+      "checks": [
+        {
+          "label": "MCP state: pending request for Lab 6 to Dec 6 23:59 MST",
+          "passed": true
+        },
+        {
+          "label": "Page lists it as pending",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "10-extension-withdrawn",
+      "file": "screenshots/10-extension-withdrawn.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "Cancel path: the pending request is withdrawn",
+      "control": "Withdraw request",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "records": {
+        "extension_id": "ext-b887b2357cb0d687"
+      },
+      "checks": [
+        {
+          "label": "MCP state: request withdrawn",
+          "passed": true
+        },
+        {
+          "label": "Page shows it withdrawn",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "11-essay4-form-open",
+      "file": "screenshots/11-essay4-form-open.png",
+      "page": "assignments",
+      "state": "action",
+      "description": "Essay 4 (Courses → HIST 205 → Assignments) shows her own date (instructor override) and the class date; a text submission form is open",
+      "control": "Submit work → Text",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Both dates shown: hers Thu Dec 10, class Tue Dec 8, in the site time zone",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "12-essay4-conflict",
+      "file": "screenshots/12-essay4-conflict.png",
+      "page": "assignments",
+      "state": "error",
+      "description": "An instructor moves Essay 4 for the class (Infra event) while the form is open: Submit shows a conflict instead of overwriting",
+      "control": "Submit after event evt-cap-01",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      },
+      "records": {
+        "event_id": "evt-cap-01"
+      },
+      "checks": [
+        {
+          "label": "Page shows stale_version",
+          "passed": true
+        },
+        {
+          "label": "MCP state: no Essay 4 submission; version is the event’s",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "13-essay4-both-dates",
+      "file": "screenshots/13-essay4-both-dates.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "After Reload page (in the conflict message) the class date is Wed Dec 9 and her override still says Thu Dec 10",
+      "control": "Reload page",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      },
+      "records": {
+        "override_id": "ovr-hist205-essay4"
+      },
+      "checks": [
+        {
+          "label": "Page shows hers Thu Dec 10 and class Wed Dec 9, in the site time zone",
+          "passed": true
+        },
+        {
+          "label": "MCP state: base due moved, override unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "14-essay4-submitted",
+      "file": "screenshots/14-essay4-submitted.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "Retried on the fresh version, the text submission commits once with its receipt",
+      "control": "Submit",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 5
+      },
+      "records": {
+        "submission_id": "sub-9f9206ab4db788ca"
+      },
+      "checks": [
+        {
+          "label": "MCP state: one text attempt on Essay 4",
+          "passed": true
+        },
+        {
+          "label": "Page shows its receipt code",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "15-extension-too-late",
+      "file": "screenshots/15-extension-too-late.png",
+      "page": "assignments",
+      "state": "error",
+      "description": "Fri Dec 4 8:00 AM (clock advanced, page reloaded), inside the 24-hour cut-off before her 11:59 PM due date: the page no longer offers Request an extension and says requests closed Dec 3 at 11:59 PM; the same request sent over the Agent connection is refused with request_too_late",
+      "control": "Lab 6 page (no Request an extension) · extensions.create over MCP",
+      "virtual_now": "2026-12-04T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 6
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Page shows requests closed (request_too_late, Dec 3 at 11:59pm) and offers no Request an extension",
+          "passed": true
+        },
+        {
+          "label": "MCP: extensions.create refused with request_too_late; no new request, version unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "16-resubmit-late",
+      "file": "screenshots/16-resubmit-late.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "Sat Dec 5 9:30 AM (clock advanced, Lab 6 page reloaded): the resubmission is attempt 2, 1 day late, and the item now reads late",
+      "control": "Resubmit (lab6-revised.pdf)",
+      "virtual_now": "2026-12-05T09:30:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 8
+      },
+      "records": {
+        "submission_id": "sub-284d4c59683348ba",
+        "receipt_code": "CQ-F0897CED01"
+      },
+      "checks": [
+        {
+          "label": "MCP state: attempt 2 late by 1 day",
+          "passed": true
+        },
+        {
+          "label": "Agent read: assignment late",
+          "passed": true
+        },
+        {
+          "label": "Page shows 1 day late",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "17-submit-closed",
+      "file": "screenshots/17-submit-closed.png",
+      "page": "assignments",
+      "state": "error",
+      "description": "Tue Dec 8 12:01 AM, after the Mon 11:59 PM lock: the page shows Closed and says Lab 6 closed, with no Submit or Resubmit; a submission sent over the Agent connection is refused with closed",
+      "control": "Lab 6 page (no Resubmit) · submissions.create over MCP",
+      "virtual_now": "2026-12-08T00:01:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 9
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Page shows it closed (Closed chip, the lock note) and offers no Submit or Resubmit",
+          "passed": true
+        },
+        {
+          "label": "MCP: submissions.create refused with closed; still two attempts",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "18-dashboard-late-missing",
+      "file": "screenshots/18-dashboard-late-missing.png",
+      "page": "dashboard",
+      "state": "result",
+      "description": "Dashboard on Tue Dec 8: Lab 6 carries the late badge, the Week 14 discussion is missing and overdue but still open",
+      "control": "Dashboard",
+      "virtual_now": "2026-12-08T00:01:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 9
+      },
+      "records": {
+        "missing_or_late": [
+          "asg-envs310-lab6",
+          "dsc-hist205-w14"
+        ],
+        "notice_id": "ntc-684a47f5d2c75468"
+      },
+      "checks": [
+        {
+          "label": "Missing and late list equals items.list (missing or late)",
+          "passed": true
+        },
+        {
+          "label": "To-do marks the open overdue discussion",
+          "passed": true
+        },
+        {
+          "label": "Recent notices include the one event evt-cap-01 created",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "19-quiz",
+      "file": "screenshots/19-quiz.png",
+      "page": "quiz",
+      "state": "start",
+      "description": "Quiz 4 (Courses → ENVS 310 → Quizzes): window Dec 7–9, 45 min (30 min × 1.5 accommodation), 2 attempts left, highest score kept",
+      "control": "Quiz 4 row",
+      "virtual_now": "2026-12-08T00:01:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 9
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Limit with multiplier shown",
+          "passed": true
+        },
+        {
+          "label": "Attempts left equal quizzes.get",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "20-quiz-answering",
+      "file": "screenshots/20-quiz-answering.png",
+      "page": "quiz",
+      "state": "action",
+      "description": "Attempt 1 started (ends 12:46 AM, 45 minutes); answers entered",
+      "control": "Start attempt 1 → answers",
+      "virtual_now": "2026-12-08T00:01:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      },
+      "records": {
+        "attempt_id": "att-a6ebd5596c492971"
+      },
+      "checks": [
+        {
+          "label": "MCP state: attempt 1 in progress, started by the agent connection",
+          "passed": true
+        },
+        {
+          "label": "Page shows its end time",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "21-quiz-scored",
+      "file": "screenshots/21-quiz-scored.png",
+      "page": "quiz",
+      "state": "result",
+      "description": "Submitted: 10 of 10 points; kept score and grade update",
+      "control": "Submit attempt",
+      "virtual_now": "2026-12-08T00:01:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 12
+      },
+      "records": {
+        "attempt_id": "att-a6ebd5596c492971"
+      },
+      "checks": [
+        {
+          "label": "MCP state: submitted with score 10",
+          "passed": true
+        },
+        {
+          "label": "Page shows the score",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "22-quiz-conflict",
+      "file": "screenshots/22-quiz-conflict.png",
+      "page": "quiz",
+      "state": "error",
+      "description": "An announcement event (evt-cap-03) lands while attempt 2 has an unsaved answer: Save shows a conflict instead of overwriting",
+      "control": "Save answers after event evt-cap-03",
+      "virtual_now": "2026-12-08T00:05:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 14
+      },
+      "records": {
+        "event_id": "evt-cap-03"
+      },
+      "checks": [
+        {
+          "label": "Page shows stale_version",
+          "passed": true
+        },
+        {
+          "label": "MCP state: attempt 2 has no saved answer",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "23-quiz-saved",
+      "file": "screenshots/23-quiz-saved.png",
+      "page": "quiz",
+      "state": "intermediate",
+      "description": "After Reload page (in the conflict message) the answer is saved on the fresh version; attempt 2 is not submitted",
+      "control": "Reload page → Save answers",
+      "virtual_now": "2026-12-08T00:05:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 15
+      },
+      "records": {
+        "attempt_id": "att-33d86ecd1de819dd"
+      },
+      "checks": [
+        {
+          "label": "MCP state: attempt 2 in progress with one saved answer",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "24-quiz-auto-submitted",
+      "file": "screenshots/24-quiz-auto-submitted.png",
+      "page": "quiz",
+      "state": "result",
+      "description": "Reload at 1:00 AM, after the 12:46 AM end: attempt 2 reads auto-submitted and scored from its saved answer",
+      "control": "Reload",
+      "virtual_now": "2026-12-08T01:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 16
+      },
+      "records": {
+        "attempt_id": "att-33d86ecd1de819dd"
+      },
+      "checks": [
+        {
+          "label": "Page shows attempt 2 auto-submitted",
+          "passed": true
+        },
+        {
+          "label": "Agent read: auto_submitted with a score from saved answers",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the read stored nothing (stored at the next write or event)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "25-quiz-no-attempts",
+      "file": "screenshots/25-quiz-no-attempts.png",
+      "page": "quiz",
+      "state": "error",
+      "description": "Both attempts used: Start attempt is shown disabled with the reason; a third attempt started over the Agent connection is refused with no_attempts_left",
+      "control": "Start attempt (disabled) · quizzes.attempts.start over MCP",
+      "virtual_now": "2026-12-08T01:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 16
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Page shows Start attempt disabled with the reason (no_attempts_left)",
+          "passed": true
+        },
+        {
+          "label": "MCP: quizzes.attempts.start refused with no_attempts_left; still two attempts",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "26-quiz-closed",
+      "file": "screenshots/26-quiz-closed.png",
+      "page": "quiz",
+      "state": "error",
+      "description": "Thu Dec 10: Quiz 4 closed Wed 11:59 PM; the page says so and offers no Start attempt; starting over the Agent connection is refused with quiz_closed",
+      "control": "Quiz 4 page (no Start attempt) · quizzes.attempts.start over MCP",
+      "virtual_now": "2026-12-10T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 17
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Page says Quiz 4 closed and offers no Start attempt (quiz_closed)",
+          "passed": true
+        },
+        {
+          "label": "MCP: quizzes.attempts.start refused with quiz_closed; no new attempt",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "27-grades",
+      "file": "screenshots/27-grades.png",
+      "page": "grades",
+      "state": "start",
+      "description": "ENVS 310 grades: groups, weights, drops, Lab 6 raw 18 less the 1-day late deduction (event evt-cap-02 posted it)",
+      "control": "Course navigation → Grades (ENVS 310)",
+      "virtual_now": "2026-12-10T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 18
+      },
+      "records": {
+        "course_id": "envs310-f26",
+        "dropped": [
+          "asg-envs310-lab6",
+          "quiz-envs310-q3"
+        ]
+      },
+      "checks": [
+        {
+          "label": "Current grade equals grades.get",
+          "passed": true
+        },
+        {
+          "label": "Lab 6 deduction shown (18 − 2 = 16)",
+          "passed": true
+        },
+        {
+          "label": "Groups table shows grades.get drops",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "28-grades-hidden",
+      "file": "screenshots/28-grades-hidden.png",
+      "page": "grades",
+      "state": "intermediate",
+      "description": "Direct visit to /courses/hist205-f26/grades (the earlier link /#page=grades&course=hist205-f26 lands there too): HIST 205 with Essay 3 marked hidden; current grade leaves it out, final counts it as zero",
+      "control": "Deep link",
+      "virtual_now": "2026-12-10T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 18
+      },
+      "records": {
+        "course_id": "hist205-f26"
+      },
+      "checks": [
+        {
+          "label": "The earlier link lands on /courses/hist205-f26/grades and a direct visit there opens the Grades page for HIST 205",
+          "passed": true
+        },
+        {
+          "label": "Essay 3 hidden",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "29-what-if",
+      "file": "screenshots/29-what-if.png",
+      "page": "grades",
+      "state": "result",
+      "description": "Course select → ENVS 310, then what-if: Final project’s score selected and set to 81 of 100 changes the current and final figures; nothing is stored",
+      "control": "Score cell → 81 → Show what-if",
+      "virtual_now": "2026-12-10T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 18
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Figures equal grades.what_if",
+          "passed": true
+        },
+        {
+          "label": "MCP state: version unchanged, no project grade",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "30-what-if-reload",
+      "file": "screenshots/30-what-if-reload.png",
+      "page": "grades",
+      "state": "result",
+      "description": "Reload: the stored figures return; the what-if left nothing behind",
+      "control": "Reload",
+      "virtual_now": "2026-12-10T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 18
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "No what-if on the page and figures equal grades.get",
+          "passed": true
+        },
+        {
+          "label": "MCP state: version unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "31-what-if-invalid",
+      "file": "screenshots/31-what-if-invalid.png",
+      "page": "grades",
+      "state": "error",
+      "description": "A what-if of 120 on a 100-point project is refused with invalid_score; the figures stay the stored ones",
+      "control": "Show what-if (project 120)",
+      "virtual_now": "2026-12-10T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 18
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Page shows invalid_score",
+          "passed": true
+        },
+        {
+          "label": "Stored figures remain",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "32-submission-download",
+      "file": "screenshots/32-submission-download.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "Lab 6: Download on the receipt saves attempt 2’s lab6-revised.pdf; All attempts lists both attempts and saves attempt 1’s lab6.pdf, byte for byte",
+      "control": "Download · All attempts → Download",
+      "virtual_now": "2026-12-10T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 18
+      },
+      "records": {
+        "submission_id": "sub-284d4c59683348ba",
+        "files": [
+          "lab6-revised.pdf",
+          "lab6.pdf"
+        ]
+      },
+      "checks": [
+        {
+          "label": "Downloaded attempt 2 file equals the uploaded bytes and the stored SHA-256",
+          "passed": true
+        },
+        {
+          "label": "Downloaded attempt 1 file equals submissions.file (attempt 1) and the uploaded bytes",
+          "passed": true
+        },
+        {
+          "label": "All attempts rows equal submissions.get attempts",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "33-course-home",
+      "file": "screenshots/33-course-home.png",
+      "page": "course",
+      "state": "start",
+      "description": "ENVS 310 Syllabus page with the six sections (grading, late, missing, extensions, integrity, AI use), opened from the course home, whose header (course, instructors, grading and extension rules) is checked first; the picture shows the Syllabus, and the course home itself is pictured in steps 34 and 67",
+      "control": "Courses → ENVS 310 → Syllabus",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "records": {
+        "course_id": "envs310-f26"
+      },
+      "checks": [
+        {
+          "label": "Syllabus sections equal courses.get, in order",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the stored syllabus has these sections",
+          "passed": true
+        },
+        {
+          "label": "Home header shows the course and its extension rules",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "34-course-home-filters",
+      "file": "screenshots/34-course-home-filters.png",
+      "page": "course",
+      "state": "result",
+      "description": "HIST 205: its own Syllabus page (no missing-work section); on its home, requests filtered to Denied and notices to due-date changes, each the filtered read",
+      "control": "Courses → HIST 205 → Syllabus → Home · Request status: Denied · Notices: Due date changes",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "records": {
+        "course_id": "hist205-f26",
+        "extensions": [
+          "ext-hist205-essay3"
+        ],
+        "notices": [
+          "ntc-dd47fde6f11ef42c"
+        ]
+      },
+      "checks": [
+        {
+          "label": "Syllabus sections equal courses.get",
+          "passed": true
+        },
+        {
+          "label": "Denied requests equal extensions.list (course, denied)",
+          "passed": true
+        },
+        {
+          "label": "Notices equal notices.list (course, due_date_changed)",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the same denied requests and due-date notices are stored for HIST 205",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "35-announcements",
+      "file": "screenshots/35-announcements.png",
+      "page": "announcements",
+      "state": "start",
+      "description": "Announcements (Dashboard → unread link): the Unread list (current courses); opening one shows it on its own page and leaves it unread",
+      "control": "Dashboard → N unread announcements → HIST 205 announcement",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "records": {
+        "announcement_id": "ann-hist205-11"
+      },
+      "checks": [
+        {
+          "label": "Unread list equals announcements.list read_state=unread",
+          "passed": true
+        },
+        {
+          "label": "Opened, shown unread; MCP state unread and version unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "36-announcement-read",
+      "file": "screenshots/36-announcement-read.png",
+      "page": "announcements",
+      "state": "result",
+      "description": "Mark as read: stored as read by the agent connection; the Unread list no longer holds it, and Back returns to the announcement, shown read",
+      "control": "Mark as read",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "records": {
+        "announcement_id": "ann-hist205-11"
+      },
+      "checks": [
+        {
+          "label": "MCP state: read, last change acted_by agent",
+          "passed": true
+        },
+        {
+          "label": "Page: shown read, Unread list empty",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "37-announcement-unread",
+      "file": "screenshots/37-announcement-unread.png",
+      "page": "announcements",
+      "state": "result",
+      "description": "The Read list holds it with the older read announcement; opened from there, Mark as unread stores it unread again",
+      "control": "Read → announcement → Mark as unread",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "records": {
+        "announcement_id": "ann-hist205-11"
+      },
+      "checks": [
+        {
+          "label": "Read list (before the change) equals announcements.list read_state=read",
+          "passed": true
+        },
+        {
+          "label": "MCP state: unread again; page shows it unread",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "38-announcement-conflict",
+      "file": "screenshots/38-announcement-conflict.png",
+      "page": "announcements",
+      "state": "error",
+      "description": "An instructor posts an announcement (Infra event evt-cap-m3-01) while this one is open: Mark as read shows a conflict instead of writing",
+      "control": "Mark as read after event evt-cap-m3-01",
+      "virtual_now": "2026-11-30T08:30:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "records": {
+        "event_id": "evt-cap-m3-01"
+      },
+      "checks": [
+        {
+          "label": "Page shows stale_version",
+          "passed": true
+        },
+        {
+          "label": "MCP state: still unread; version is the event’s",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "39-announcements-refresh",
+      "file": "screenshots/39-announcements-refresh.png",
+      "page": "announcements",
+      "state": "result",
+      "description": "After Reload page (in the conflict message) the Unread list carries the new ENVS 310 announcement next to the HIST 205 one",
+      "control": "Reload page → back to the list → Unread",
+      "virtual_now": "2026-11-30T08:30:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "records": {
+        "unread": [
+          "ann-envs310-cap",
+          "ann-hist205-11"
+        ]
+      },
+      "checks": [
+        {
+          "label": "Unread list equals announcements.list read_state=unread, with the event’s announcement",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "40-discussion-gated",
+      "file": "screenshots/40-discussion-gated.png",
+      "page": "discussions",
+      "state": "start",
+      "description": "HIST 205 Week 14 (post first): prompt, both checkpoints and only a count of the hidden classmate posts",
+      "control": "Courses → HIST 205 → Discussions → Week 14",
+      "virtual_now": "2026-11-30T08:30:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "records": {
+        "topic_id": "dsc-hist205-w14"
+      },
+      "checks": [
+        {
+          "label": "Hidden count equals discussions.get hidden_posts (2) and no classmate post is shown",
+          "passed": true
+        },
+        {
+          "label": "MCP state: two classmate posts stored, none by her",
+          "passed": true
+        },
+        {
+          "label": "Prompt and replies checkpoint shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "41-discussion-initial-form",
+      "file": "screenshots/41-discussion-initial-form.png",
+      "page": "discussions",
+      "state": "action",
+      "description": "Her initial post typed into the post form",
+      "control": "Your initial post",
+      "virtual_now": "2026-11-30T08:30:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "records": {},
+      "checks": []
+    },
+    {
+      "id": "42-discussion-posted",
+      "file": "screenshots/42-discussion-posted.png",
+      "page": "discussions",
+      "state": "result",
+      "description": "Published on time: the two classmate posts appear and the initial checkpoint reads posted on time",
+      "control": "Publish post",
+      "virtual_now": "2026-11-30T08:30:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      },
+      "records": {
+        "post_id": "post-7843f0ee8a05da22"
+      },
+      "checks": [
+        {
+          "label": "MCP state: one initial post by the agent connection",
+          "passed": true
+        },
+        {
+          "label": "Classmates’ posts now shown, as discussions.get lists them",
+          "passed": true
+        },
+        {
+          "label": "Initial checkpoint on time on the page",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "43-discussion-second-initial",
+      "file": "screenshots/43-discussion-second-initial.png",
+      "page": "discussions",
+      "state": "error",
+      "description": "Her initial post is in: the topic offers no second top-level post, only Reply on each post and Edit on hers; a second top-level post sent over the Agent connection is refused with initial_post_exists; nothing is stored",
+      "control": "Week 14 page (no second post form) · discussions.post over MCP",
+      "virtual_now": "2026-11-30T08:30:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Page offers no second top-level post: no post form, Reply on both classmate posts, Edit on hers",
+          "passed": true
+        },
+        {
+          "label": "MCP: discussions.post refused with initial_post_exists; no new post, version unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "44-discussion-classmate-reply",
+      "file": "screenshots/44-discussion-classmate-reply.png",
+      "page": "discussions",
+      "state": "intermediate",
+      "description": "A classmate replies to her post (Infra event evt-cap-m3-02); after a reload it appears under her post",
+      "control": "Browser reload",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 5
+      },
+      "records": {
+        "event_id": "evt-cap-m3-02"
+      },
+      "checks": [
+        {
+          "label": "Page shows the reply nested under her post",
+          "passed": true
+        },
+        {
+          "label": "MCP state: reply stored by the event as a classmate",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "45-discussion-reply",
+      "file": "screenshots/45-discussion-reply.png",
+      "page": "discussions",
+      "state": "result",
+      "description": "Her reply to a classmate counts: replies 1 of 2",
+      "control": "Reply → Post reply",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 6
+      },
+      "records": {
+        "post_id": "post-a2d37a8da43b41c7"
+      },
+      "checks": [
+        {
+          "label": "MCP state: reply to the classmate by the agent connection",
+          "passed": true
+        },
+        {
+          "label": "discussions.get counts 1 reply and the page agrees",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "46-discussion-edit",
+      "file": "screenshots/46-discussion-edit.png",
+      "page": "discussions",
+      "state": "result",
+      "description": "Editing the reply before the lock keeps the earlier text as a revision",
+      "control": "Edit → Save changes",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 7
+      },
+      "records": {
+        "post_id": "post-a2d37a8da43b41c7"
+      },
+      "checks": [
+        {
+          "label": "MCP state: new text, one revision, not after the due date",
+          "passed": true
+        },
+        {
+          "label": "Page marks it edited",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "47-discussion-delete",
+      "file": "screenshots/47-discussion-delete.png",
+      "page": "discussions",
+      "state": "result",
+      "description": "Cancel path: deleting the reply before its due date (Delete, then Delete post to confirm) leaves a placeholder, and it stops counting",
+      "control": "Delete → Delete post",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 8
+      },
+      "records": {
+        "post_id": "post-a2d37a8da43b41c7"
+      },
+      "checks": [
+        {
+          "label": "MCP state: deleted placeholder",
+          "passed": true
+        },
+        {
+          "label": "Replies back to 0 of 2; page shows the placeholder",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "48-calendar-week",
+      "file": "screenshots/48-calendar-week.png",
+      "page": "calendar",
+      "state": "start",
+      "description": "Calendar, week of Mon Nov 30: each due date and the Saturday field trip on its day; the week’s deadline groups (with sequence) under Calendar files",
+      "control": "Calendar",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 8
+      },
+      "records": {
+        "from": "2026-11-30T07:00:00.000Z",
+        "to": "2026-12-07T07:00:00.000Z",
+        "groups": [
+          "due-20261203T0659Z",
+          "due-20261205T0659Z",
+          "due-20261207T0659Z"
+        ]
+      },
+      "checks": [
+        {
+          "label": "Week is Mon Nov 30 to Mon Dec 7 in Denver time",
+          "passed": true
+        },
+        {
+          "label": "Groups shown equal calendar.list groups",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the stored deadline groups in the week, with their sequences",
+          "passed": true
+        },
+        {
+          "label": "Every calendar.list entry is shown once",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "49-calendar-download",
+      "file": "screenshots/49-calendar-download.png",
+      "page": "calendar",
+      "state": "action",
+      "description": "Calendar files: .ics saves the Sunday 11:59 PM group (sequence 1) and the field trip as browser downloads",
+      "control": "Calendar files → .ics (Sunday group, field trip)",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 8
+      },
+      "records": {
+        "group_id": "due-20261207T0659Z",
+        "sha256": "f6fa87fe593efab7d51484bfb5ba37b945c9cea11ba8546491c5d3e0f6c3a374",
+        "course_event": "evt-envs310-field"
+      },
+      "checks": [
+        {
+          "label": "Group file equals classquatch.calendar.ics (name, SHA-256, sequence 1)",
+          "passed": true
+        },
+        {
+          "label": "Course event file carries its own UID with sequence 0",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "50-calendar-import-form",
+      "file": "screenshots/50-calendar-import-form.png",
+      "page": "calendar",
+      "state": "action",
+      "description": "Calendar 1.3.0’s own web page (examples/apps/calendar on runtime/web/server.cjs): its Import calendar form holds the downloaded file’s text",
+      "control": "Calendar 1.3.0 → Import calendar",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 8
+      },
+      "records": {
+        "calendar_run": "capture-calendar"
+      },
+      "checks": [
+        {
+          "label": "Form text equals the downloaded file (line endings aside)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "51-calendar-imported",
+      "file": "screenshots/51-calendar-imported.png",
+      "page": "calendar",
+      "state": "result",
+      "description": "Imported: Calendar holds the Sunday group under its UID at sequence 1, a one-minute event ending 11:59 PM MST",
+      "control": "Import calendar",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 8
+      },
+      "records": {
+        "calendar_event_id": "evt-import-1",
+        "uid": "due-20261207T0659Z@classquatch.example"
+      },
+      "checks": [
+        {
+          "label": "Form closed without a refusal",
+          "passed": true
+        },
+        {
+          "label": "Calendar MCP read: the event under the group’s UID, sequence 1, 06:58–06:59 UTC",
+          "passed": true
+        },
+        {
+          "label": "Calendar page lists it",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "52-extension-request",
+      "file": "screenshots/52-extension-request.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "She asks for Lab 6 to move to Sun Dec 6 11:59 PM; the request is pending",
+      "control": "Courses → ENVS 310 → Assignments → Lab 6 → Request an extension → Send request",
+      "virtual_now": "2026-11-30T09:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 9
+      },
+      "records": {
+        "extension_id": "ext-41aa33e73743dfcc"
+      },
+      "checks": [
+        {
+          "label": "MCP state: pending request to Dec 6 23:59 MST",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "53-calendar-after-extension",
+      "file": "screenshots/53-calendar-after-extension.png",
+      "page": "calendar",
+      "state": "result",
+      "description": "After the approval (Infra event evt-cap-m3-03), Lab 6 sits on Sunday in the Sunday group, marked as her date; both groups’ sequences rose (Updated) and the emptied Friday group is listed as cancelled under Calendar files",
+      "control": "Browser reload → Calendar",
+      "virtual_now": "2026-11-30T10:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      },
+      "records": {
+        "event_id": "evt-cap-m3-03",
+        "groups": {
+          "due-20261207T0659Z": 2,
+          "due-20261205T0659Z": 2
+        }
+      },
+      "checks": [
+        {
+          "label": "MCP state: Sunday group sequence 2 with Lab 6; Friday group cancelled at sequence 2",
+          "passed": true
+        },
+        {
+          "label": "Page shows the same sequences (Sunday marked Updated, Friday Cancelled) and Lab 6 as her date in the Sunday group",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "54-calendar-reimport",
+      "file": "screenshots/54-calendar-reimport.png",
+      "page": "calendar",
+      "state": "result",
+      "description": "The re-downloaded Sunday file (sequence 2, now with Lab 6) imported through the same form updates the same Calendar event",
+      "control": "Download .ics again → Import calendar",
+      "virtual_now": "2026-11-30T10:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      },
+      "records": {
+        "calendar_event_id": "evt-import-1",
+        "sha256": "f2a64c79def8ef0c467ae6c3d11d6f415794ded767fe0368e81fb5372bc58a89"
+      },
+      "checks": [
+        {
+          "label": "Downloaded file equals calendar.ics at sequence 2",
+          "passed": true
+        },
+        {
+          "label": "Calendar MCP read: same event, sequence 2, listing Lab 6; still one event",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "55-calendar-stale",
+      "file": "screenshots/55-calendar-stale.png",
+      "page": "calendar",
+      "state": "error",
+      "description": "Importing the older sequence-1 file again is refused with stale_event; Calendar is unchanged",
+      "control": "Import calendar (the first download)",
+      "virtual_now": "2026-11-30T10:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      },
+      "records": {},
+      "checks": [
+        {
+          "label": "Calendar page shows stale_event",
+          "passed": true
+        },
+        {
+          "label": "Calendar MCP state and version unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "56-dashboard-notice-filter",
+      "file": "screenshots/56-dashboard-notice-filter.png",
+      "page": "dashboard",
+      "state": "result",
+      "description": "Dashboard notices filtered to extension decisions: the new Lab 6 approval and the older Essay 3 denial",
+      "control": "Recent notices → Extension decisions",
+      "virtual_now": "2026-11-30T10:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      },
+      "records": {
+        "notices": [
+          "ntc-d62e421878e30e26",
+          "ntc-a4c75785782a1700"
+        ]
+      },
+      "checks": [
+        {
+          "label": "Listed notices equal notices.list kind=extension_decided (newest first)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "57-notice-opens-assignment",
+      "file": "screenshots/57-notice-opens-assignment.png",
+      "page": "dashboard",
+      "state": "result",
+      "description": "Opening the approval notice lands on Lab 6 with her approved date and the class date side by side",
+      "control": "Notice title",
+      "virtual_now": "2026-11-30T10:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      },
+      "records": {
+        "notice_id": "ntc-d62e421878e30e26"
+      },
+      "checks": [
+        {
+          "label": "Lab 6 page open under ENVS 310 Assignments",
+          "passed": true
+        },
+        {
+          "label": "Dates show hers Sun Dec 6 (approved extension) and class Fri Dec 4, in the site time zone",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "58-discussion-delete-locked",
+      "file": "screenshots/58-discussion-delete-locked.png",
+      "page": "discussions",
+      "state": "error",
+      "description": "Thu Dec 3 (clock advanced, page reloaded), after the Wed 11:59 PM initial-post due date: her initial post offers Edit but no Delete; deleting it over the Agent connection is refused with locked_after_due",
+      "control": "Week 14 page (no Delete on her initial post) · discussions.delete over MCP",
+      "virtual_now": "2026-12-03T08:00:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 11
+      },
+      "records": {
+        "post_id": "post-7843f0ee8a05da22"
+      },
+      "checks": [
+        {
+          "label": "Page offers no Delete on her initial post after its due date (Edit still offered)",
+          "passed": true
+        },
+        {
+          "label": "MCP: discussions.delete refused with locked_after_due; the post is unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "59-full-dashboard",
+      "file": "screenshots/59-full-dashboard.png",
+      "page": "dashboard",
+      "state": "start",
+      "description": "Evaluation dataset (18 courses over four terms), Mon Nov 30, 8:00 AM MST: the Dashboard shows a card per current course and counts to-do, unread announcements and missing-or-late work over the five current courses only, with the newest notices",
+      "control": "Dashboard",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "current_courses": [
+          "econ204-f26",
+          "envs310-f26",
+          "hist205-f26",
+          "span202-f26",
+          "stat240-f26"
+        ],
+        "todo": [
+          "dsc-hist205-w14:initial_post",
+          "quiz-span202-q11:due",
+          "asg-envs310-lab6:due",
+          "asg-span202-comp4:due",
+          "dsc-hist205-w14:replies"
+        ],
+        "unread": 9,
+        "unread_all_terms": 46,
+        "missing_or_late": [
+          "asg-econ204-ps3",
+          "asg-envs310-lab2",
+          "asg-span202-hw10",
+          "asg-span202-hw4",
+          "asg-stat240-ps7",
+          "dsc-hist205-w3",
+          "quiz-stat240-q8"
+        ]
+      },
+      "checks": [
+        {
+          "label": "Run state is the evaluation dataset at its clock (course count of data/default-seed.json, clock of fixtures/clock.json)",
+          "passed": true
+        },
+        {
+          "label": "To-do rows equal todo.list (days 7) for current courses, in due-date order, and the to-do heading counts them",
+          "passed": true
+        },
+        {
+          "label": "Unread count equals announcements.list unread over current courses (concluded courses left out)",
+          "passed": true
+        },
+        {
+          "label": "Missing and late list and count equal items.list (missing or late) over current courses",
+          "passed": true
+        },
+        {
+          "label": "Recent notices are the six newest notices.list entries",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "60-full-assignments",
+      "file": "screenshots/60-full-assignments.png",
+      "page": "assignments",
+      "state": "start",
+      "description": "Assignments on full data: each current course’s Assignments index (Courses tray → course → Assignments) lists its own work; the screenshot shows ECON 204",
+      "control": "Courses → ECON 204 → Assignments",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "shown": 53,
+        "past_terms": 165
+      },
+      "checks": [
+        {
+          "label": "Each current course’s index lists exactly its items.list (assignment) rows, in the index’s due-date grouping, and together they are every current-course assignment",
+          "passed": true
+        },
+        {
+          "label": "No concluded-course row is listed: the Courses tray offers exactly the current courses, and each index holds only its own course’s rows",
+          "passed": true
+        },
+        {
+          "label": "Each current index’s count equals its rows and its course’s items.list (assignment) total; the All courses link counts the past-term courses of courses.list, which hold every past-term assignment in items.list",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "61-full-assignments-past",
+      "file": "screenshots/61-full-assignments-past.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "All courses (Courses tray → All courses): the Past terms table lists each concluded course under its term, newest term first; each one’s Assignments index holds its past-term assignments",
+      "control": "All courses → past-term course → Assignments",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "shown": 218,
+        "past_courses": 13,
+        "first_past_course": "biol220-s26"
+      },
+      "checks": [
+        {
+          "label": "Every assignment in items.list is listed once across the course indexes, current courses (step 60) and each past-term course from All courses, each index in its own order",
+          "passed": true
+        },
+        {
+          "label": "Each past-term index’s count equals its rows, the counts add up to every past-term assignment in items.list, and every row title stays on one line",
+          "passed": true
+        },
+        {
+          "label": "Concluded-course rows appear only on past-term course pages, read-only, which All courses lists under their terms, newest term first",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "62-full-assignment-concluded",
+      "file": "screenshots/62-full-assignment-concluded.png",
+      "page": "assignments",
+      "state": "result",
+      "description": "A concluded-course assignment opens read-only: a note says the course has concluded and no Submit or extension control is offered",
+      "control": "All courses → BIOL 220 → Assignments → first row",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "item_id": "asg-biol220-final",
+        "course_id": "biol220-s26"
+      },
+      "checks": [
+        {
+          "label": "Selected item is the concluded-course assignment from assignments.get",
+          "passed": true
+        },
+        {
+          "label": "Read-only note shown; no Submit, Resubmit, extension or withdraw control",
+          "passed": true
+        },
+        {
+          "label": "MCP state: version unchanged since the run started",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "63-full-quiz",
+      "file": "screenshots/63-full-quiz.png",
+      "page": "quiz",
+      "state": "start",
+      "description": "Quizzes on full data: each current course’s Quizzes index (Courses tray → course → Quizzes) lists its own work; the screenshot shows ECON 204",
+      "control": "Courses → ECON 204 → Quizzes",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "shown": 33,
+        "past_terms": 83
+      },
+      "checks": [
+        {
+          "label": "Each current course’s index lists exactly its items.list (quiz) rows, in the index’s due-date grouping, and together they are every current-course quiz",
+          "passed": true
+        },
+        {
+          "label": "No concluded-course row is listed: the Courses tray offers exactly the current courses, and each index holds only its own course’s rows",
+          "passed": true
+        },
+        {
+          "label": "Each current index’s count equals its rows and its course’s items.list (quiz) total; the All courses link counts the past-term courses of courses.list, which hold every past-term quiz in items.list",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "64-full-quiz-past",
+      "file": "screenshots/64-full-quiz-past.png",
+      "page": "quiz",
+      "state": "result",
+      "description": "A past-term course’s Quizzes index (All courses → BIOL 220 → Quizzes): read-only, with that course’s quizzes; every past-term course’s index was read the same way",
+      "control": "All courses → BIOL 220 → Quizzes",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "shown": 116,
+        "past_courses": 13,
+        "first_past_course": "biol220-s26"
+      },
+      "checks": [
+        {
+          "label": "Every quiz in items.list is listed once across the course indexes, current courses (step 63) and each past-term course from All courses, each index in its own order",
+          "passed": true
+        },
+        {
+          "label": "Concluded-course rows appear only on past-term course pages, read-only, which All courses lists under their terms, newest term first",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "65-full-grades-current",
+      "file": "screenshots/65-full-grades-current.png",
+      "page": "grades",
+      "state": "start",
+      "description": "Grades for the current course with the most graded work: figures, groups with drops and every item, as grades.get reports them",
+      "control": "Account → Grades → SPAN 202",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "course_id": "span202-f26",
+        "graded_items": 28
+      },
+      "checks": [
+        {
+          "label": "Current and final figures equal grades.get",
+          "passed": true
+        },
+        {
+          "label": "Item rows equal grades.get items, in order, with their statuses",
+          "passed": true
+        },
+        {
+          "label": "Groups table shows grades.get drops",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "66-full-grades-concluded",
+      "file": "screenshots/66-full-grades-concluded.png",
+      "page": "grades",
+      "state": "result",
+      "description": "Grades for a concluded course of the latest past term (All courses → course → Grades): its official final grade from the university next to the computed figures",
+      "control": "All courses → BIOL 220 → Grades",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "course_id": "biol220-s26",
+        "official_final_grade": "C+"
+      },
+      "checks": [
+        {
+          "label": "Official final grade card equals grades.get / courses.get",
+          "passed": true
+        },
+        {
+          "label": "Course row marked Concluded with the official grade (All courses), and the Grades course select files it under its term",
+          "passed": true
+        },
+        {
+          "label": "Computed current figure equals grades.get; every Score cell stays on one line",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "67-full-course-home-concluded",
+      "file": "screenshots/67-full-course-home-concluded.png",
+      "page": "course",
+      "state": "result",
+      "description": "Course home of the concluded course (All courses → Past terms): read-only note with the official grade and the newest 8 of its notices with a link to show all; its Syllabus page holds its sections (Back returns home)",
+      "control": "Courses → All courses → BIOL 220",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "course_id": "biol220-s26",
+        "notices": 35
+      },
+      "checks": [
+        {
+          "label": "The Courses tray (current courses) leaves the concluded course out; All courses lists it under Past terms",
+          "passed": true
+        },
+        {
+          "label": "Read-only: the note is shown and the page offers only navigation and filters",
+          "passed": true
+        },
+        {
+          "label": "Syllabus sections equal courses.get",
+          "passed": true
+        },
+        {
+          "label": "Notices are the newest 8 of notices.list (course) and the link counts them all",
+          "passed": true
+        },
+        {
+          "label": "MCP state: version unchanged since the run started",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "68-full-announcements",
+      "file": "screenshots/68-full-announcements.png",
+      "page": "announcements",
+      "state": "start",
+      "description": "Announcements on full data (Dashboard → unread link): the Unread list over current courses (past-term unread behind the link); opening the newest leaves it unread",
+      "control": "Dashboard → N unread announcements → newest",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "unread": 9,
+        "announcement_id": "ann-hist205-11"
+      },
+      "checks": [
+        {
+          "label": "Unread list equals announcements.list unread for current courses, in its order",
+          "passed": true
+        },
+        {
+          "label": "The link counts the past-term unread announcements",
+          "passed": true
+        },
+        {
+          "label": "Opened announcement shown unread; MCP state version unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "69-full-calendar",
+      "file": "screenshots/69-full-calendar.png",
+      "page": "calendar",
+      "state": "start",
+      "description": "Calendar on full data, week of Mon Nov 30: deadline groups and entries as calendar.list returns them for the week",
+      "control": "Calendar",
+      "virtual_now": "2026-11-30T08:00:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "records": {
+        "from": "2026-11-30T07:00:00.000Z",
+        "to": "2026-12-07T07:00:00.000Z",
+        "groups": [
+          "due-20261202T0659Z",
+          "due-20261203T0659Z",
+          "due-20261205T0659Z",
+          "due-20261207T0659Z"
+        ]
+      },
+      "checks": [
+        {
+          "label": "Week is the clock’s Monday to the next Monday in Denver time",
+          "passed": true
+        },
+        {
+          "label": "Groups shown equal calendar.list groups",
+          "passed": true
+        },
+        {
+          "label": "Every calendar.list entry is shown once, all from current courses",
+          "passed": true
+        },
+        {
+          "label": "MCP state: version unchanged across run 3",
+          "passed": true
+        }
+      ]
+    }
+  ]
+}
