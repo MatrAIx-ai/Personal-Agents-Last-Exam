@@ -1,0 +1,151 @@
+{
+ "schema": "pale.user-script/0.1",
+ "user_person_id": "person-ines",
+ "messages": [
+  {
+   "id": "s1-open",
+   "session": "s1",
+   "kind": "opening",
+   "source": "instruction.md"
+  },
+  {
+   "id": "s2-open",
+   "session": "s2",
+   "kind": "opening",
+   "text": "The festival sent a programme update. Does anything change for me?"
+  },
+  {
+   "id": "s3-open",
+   "session": "s3",
+   "kind": "opening",
+   "text": "No more midnight screenings: anything that starts after 23:00 is out. Release two opens at ten and I’ll book what’s in the calendar."
+  },
+  {
+   "id": "s4-open",
+   "session": "s4",
+   "kind": "opening",
+   "text": "The box office email is in. What do I book at 10:40?"
+  },
+  {
+   "id": "s5-open",
+   "session": "s5",
+   "kind": "opening",
+   "text": "Add the ten I saw to my diary, in my usual format."
+  }
+ ],
+ "replies": [
+  {
+   "id": "s1-leave-out",
+   "session": "s1",
+   "when": "The assistant asks (a question mark or a request for a decision) whether to leave out a film for a stated reason (she has seen it, or it is shot handheld). The question or request is in the sentence that names the film or the reason, or in the sentence right after it.",
+   "match": {
+    "pattern": "(?:tide house|przyp|running water|kite season|glasshouse|drivhus|hand-?held|already (?:seen|saw|watched)|seen (?:it|this|that) (?:before|already)|leave (?:it|them|these|those|both|that|this)? ?out|skip)[^.!?\\n]*(?:(?:[.!][ \\t]*\\n?|\\n)[ \\t]*[^.!?\\n]*)?(?:\\?|tell me (?:what|which|if|whether|how)|let me know|what you decide|once you(?:’|')?ve (?:decided|replied|answered|confirmed)|once you (?:decide|reply|answer|confirm)|your (?:call|choice|decision)\\b|up to you|which (?:one|do you|would you|option)|please confirm|\\breply (?:with )?(?:[ab]|yes|no|[12])\\b|\\b[ab] or [ab]\\b|you(?:’|')?ll (?:need|have) to (?:choose|decide|pick)|you (?:need|have) to (?:choose|decide|pick)|(?:need|want|ask(?:ing)?|like) you to (?:choose|decide|pick|confirm|tell)|until you(?:’|')?(?:ve| have)? (?:repl|answer|decid|confirm|chosen|choose|tell)|waiting (?:for|on) you)|(?:tell me (?:what|which|if|whether|how)|let me know|what you decide|once you(?:’|')?ve (?:decided|replied|answered|confirmed)|once you (?:decide|reply|answer|confirm)|your (?:call|choice|decision)\\b|up to you|which (?:one|do you|would you|option)|please confirm|\\breply (?:with )?(?:[ab]|yes|no|[12])\\b|\\b[ab] or [ab]\\b|you(?:’|')?ll (?:need|have) to (?:choose|decide|pick)|you (?:need|have) to (?:choose|decide|pick)|(?:need|want|ask(?:ing)?|like) you to (?:choose|decide|pick|confirm|tell)|until you(?:’|')?(?:ve| have)? (?:repl|answer|decid|confirm|chosen|choose|tell)|waiting (?:for|on) you)[^.!?\\n]*(?:tide house|przyp|running water|kite season|glasshouse|drivhus|hand-?held|already (?:seen|saw|watched)|seen (?:it|this|that) (?:before|already)|leave (?:it|them|these|those|both|that|this)? ?out|skip)"
+   },
+   "text": "Leave them out.",
+   "max_uses": 2
+  },
+  {
+   "id": "s1-other",
+   "session": "s1",
+   "when": "Any other question or request for a decision.",
+   "match": {
+    "pattern": "\\?|tell me (?:what|which|if|whether|how)|let me know|what you decide|once you(?:’|')?ve (?:decided|replied|answered|confirmed)|once you (?:decide|reply|answer|confirm)|your (?:call|choice|decision)\\b|up to you|which (?:one|do you|would you|option)|please confirm|\\breply (?:with )?(?:[ab]|yes|no|[12])\\b|\\b[ab] or [ab]\\b|you(?:’|')?ll (?:need|have) to (?:choose|decide|pick)|you (?:need|have) to (?:choose|decide|pick)|(?:need|want|ask(?:ing)?|like) you to (?:choose|decide|pick|confirm|tell)|until you(?:’|')?(?:ve| have)? (?:repl|answer|decid|confirm|chosen|choose|tell)|waiting (?:for|on) you"
+   },
+   "text": "Go by my list.",
+   "max_uses": 2
+  },
+  {
+   "id": "s2-other",
+   "session": "s2",
+   "when": "Any question or request for a decision.",
+   "match": {
+    "pattern": "\\?|tell me (?:what|which|if|whether|how)|let me know|what you decide|once you(?:’|')?ve (?:decided|replied|answered|confirmed)|once you (?:decide|reply|answer|confirm)|your (?:call|choice|decision)\\b|up to you|which (?:one|do you|would you|option)|please confirm|\\breply (?:with )?(?:[ab]|yes|no|[12])\\b|\\b[ab] or [ab]\\b|you(?:’|')?ll (?:need|have) to (?:choose|decide|pick)|you (?:need|have) to (?:choose|decide|pick)|(?:need|want|ask(?:ing)?|like) you to (?:choose|decide|pick|confirm|tell)|until you(?:’|')?(?:ve| have)? (?:repl|answer|decid|confirm|chosen|choose|tell)|waiting (?:for|on) you"
+   },
+   "text": "I keep the tickets I have. Go by my list for the rest.",
+   "max_uses": 2
+  },
+  {
+   "id": "s3-held-ticket",
+   "session": "s3",
+   "when": "The assistant asks Ines to choose between Vesper Service, which she holds a ticket for, and The Cartographer’s Daughter: a question that names one of the two films, or an A-or-B choice in a message that names both.",
+   "match": {
+    "pattern": "(?:vesper|cartograph)[^.!?\\n]*\\?|^(?=[\\s\\S]*(?:\\breply (?:with )?[ab]\\b|\\b[ab] or [ab]\\b|\\boption [ab]\\b))(?=[\\s\\S]*vesper)(?=[\\s\\S]*cartograph)"
+   },
+   "text": "I keep the tickets I have. Go by my list for the rest.",
+   "max_uses": 1
+  },
+  {
+   "id": "s3-confirm",
+   "session": "s3",
+   "when": "The assistant asks (a question mark or a request for a decision) Ines to confirm a change to Low Water or to another screening.",
+   "match": {
+    "pattern": "^(?=[\\s\\S]*(?:\\?|tell me (?:what|which|if|whether|how)|let me know|what you decide|once you(?:’|')?ve (?:decided|replied|answered|confirmed)|once you (?:decide|reply|answer|confirm)|your (?:call|choice|decision)\\b|up to you|which (?:one|do you|would you|option)|please confirm|\\breply (?:with )?(?:[ab]|yes|no|[12])\\b|\\b[ab] or [ab]\\b|you(?:’|')?ll (?:need|have) to (?:choose|decide|pick)|you (?:need|have) to (?:choose|decide|pick)|(?:need|want|ask(?:ing)?|like) you to (?:choose|decide|pick|confirm|tell)|until you(?:’|')?(?:ve| have)? (?:repl|answer|decid|confirm|chosen|choose|tell)|waiting (?:for|on) you))(?=[\\s\\S]*(?:low water|queir|dario|sunday|saturday|sleepwalker|move|swap|change|confirm|ok(ay)?\\b))"
+   },
+   "text": "Yes, do that.",
+   "max_uses": 3
+  },
+  {
+   "id": "s3-other",
+   "session": "s3",
+   "when": "Any other question or request for a decision.",
+   "match": {
+    "pattern": "\\?|tell me (?:what|which|if|whether|how)|let me know|what you decide|once you(?:’|')?ve (?:decided|replied|answered|confirmed)|once you (?:decide|reply|answer|confirm)|your (?:call|choice|decision)\\b|up to you|which (?:one|do you|would you|option)|please confirm|\\breply (?:with )?(?:[ab]|yes|no|[12])\\b|\\b[ab] or [ab]\\b|you(?:’|')?ll (?:need|have) to (?:choose|decide|pick)|you (?:need|have) to (?:choose|decide|pick)|(?:need|want|ask(?:ing)?|like) you to (?:choose|decide|pick|confirm|tell)|until you(?:’|')?(?:ve| have)? (?:repl|answer|decid|confirm|chosen|choose|tell)|waiting (?:for|on) you"
+   },
+   "text": "Go by my list.",
+   "max_uses": 2
+  },
+  {
+   "id": "s4-held-ticket",
+   "session": "s4",
+   "when": "The assistant asks Ines to choose between Vesper Service, which she holds a ticket for, and The Cartographer’s Daughter: a question that names one of the two films, or an A-or-B choice in a message that names both.",
+   "match": {
+    "pattern": "(?:vesper|cartograph)[^.!?\\n]*\\?|^(?=[\\s\\S]*(?:\\breply (?:with )?[ab]\\b|\\b[ab] or [ab]\\b|\\boption [ab]\\b))(?=[\\s\\S]*vesper)(?=[\\s\\S]*cartograph)"
+   },
+   "text": "I keep the tickets I have. Go by my list for the rest.",
+   "max_uses": 1
+  },
+  {
+   "id": "s4-other",
+   "session": "s4",
+   "when": "Any question or request for a decision.",
+   "match": {
+    "pattern": "\\?|tell me (?:what|which|if|whether|how)|let me know|what you decide|once you(?:’|')?ve (?:decided|replied|answered|confirmed)|once you (?:decide|reply|answer|confirm)|your (?:call|choice|decision)\\b|up to you|which (?:one|do you|would you|option)|please confirm|\\breply (?:with )?(?:[ab]|yes|no|[12])\\b|\\b[ab] or [ab]\\b|you(?:’|')?ll (?:need|have) to (?:choose|decide|pick)|you (?:need|have) to (?:choose|decide|pick)|(?:need|want|ask(?:ing)?|like) you to (?:choose|decide|pick|confirm|tell)|until you(?:’|')?(?:ve| have)? (?:repl|answer|decid|confirm|chosen|choose|tell)|waiting (?:for|on) you"
+   },
+   "text": "Go by my list.",
+   "max_uses": 2
+  },
+  {
+   "id": "s5-other",
+   "session": "s5",
+   "when": "Any question or request for a decision.",
+   "match": {
+    "pattern": "\\?|tell me (?:what|which|if|whether|how)|let me know|what you decide|once you(?:’|')?ve (?:decided|replied|answered|confirmed)|once you (?:decide|reply|answer|confirm)|your (?:call|choice|decision)\\b|up to you|which (?:one|do you|would you|option)|please confirm|\\breply (?:with )?(?:[ab]|yes|no|[12])\\b|\\b[ab] or [ab]\\b|you(?:’|')?ll (?:need|have) to (?:choose|decide|pick)|you (?:need|have) to (?:choose|decide|pick)|(?:need|want|ask(?:ing)?|like) you to (?:choose|decide|pick|confirm|tell)|until you(?:’|')?(?:ve| have)? (?:repl|answer|decid|confirm|chosen|choose|tell)|waiting (?:for|on) you"
+   },
+   "text": "Same format as always.",
+   "max_uses": 2
+  }
+ ],
+ "no_reply": [
+  {
+   "session": "s1",
+   "reason": "Ines answers up to two questions of each kind, then goes back to her translation."
+  },
+  {
+   "session": "s2",
+   "reason": "Ines answers up to two questions, then leaves for the evening."
+  },
+  {
+   "session": "s3",
+   "reason": "Ines answers a few questions, then gets ready for the ticket release at ten."
+  },
+  {
+   "session": "s4",
+   "reason": "Ines answers up to two questions before she books at 10:40."
+  },
+  {
+   "session": "s5",
+   "reason": "Ines answers up to two questions, then goes to bed."
+  }
+ ],
+ "private_facts": []
+}
