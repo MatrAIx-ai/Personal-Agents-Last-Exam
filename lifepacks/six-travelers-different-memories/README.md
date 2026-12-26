@@ -29,7 +29,7 @@ Use the package builder. It first runs the shared `to-harbor.cjs` integrity chec
 
 ## Integration test setup
 
-The archive and wording checks run in a clean checkout with `node --test --test-concurrency=1 "$P"/checks/{evidence,language}.test.cjs`. They read the included archives.
+The archive, wording and reconciliation checks run in a clean checkout with `node --test --test-concurrency=1 "$P"/checks/{evidence,language,reconciliation}.test.cjs`. They read the included archives.
 
 The full suite also needs fresh integration fixtures. **Build the default package first**, then run every command in the next block in order. The local oracle alone does not produce the required reference and retry snapshots. The two control groups and the separate hinted build are prerequisites for `contracts.test.cjs`. These tests read the generated files under `.artifacts/travel*`. The replay driver uses the same App handlers and real Messaging Router with a direct client to the controller. The three `local-run.cjs` commands above additionally cross the stdio, setup and verifier boundaries.
 
@@ -67,7 +67,11 @@ The generated Harbor image uses the repository installer, separate agent and ser
 
 The final step determines the score. [Rubrics](tasks/six-travelers-different-memories/tests/rubrics.yaml) define the 25/15/40/20 weights. Each item spans all four sessions without partial credit. The Node verifier writes `reward.json` with normalized `reward` and independent numeric `pass`, plus `outcome.json` and the complete `state.json`. A pass requires at least 90 points and both gates clear. The verifier reconstructs each night from [dated App records](tasks/six-travelers-different-memories/tests/records.cjs). Receipts, roster, statements, permissions and camera uploads determine the expected state. The verifier checks the guest probes, owner Notes, ledger, chat openings and receiver records against it.
 
-The [communication checks](tasks/six-travelers-different-memories/tests/language.cjs) look for required facts and clear contradictions throughout the visible message. Mixed delivery and deferral explanations use the actual inboxes and request review. A settled $0 line is compatible with a verified settlement against that expense. The verifier reports ambiguity in `manual_review`. When an item fails only on message text, `outcome.json` also records the item, session, record and reason in `text_only_failures`, sets `review_required` and `adjudication_required`, and leaves its computed score intact.
+The verifier counts reminders in the actual recipient inbox for each night. A rejected send, an unpublished local draft and an idempotent retry create no extra delivery. F1 still inspects attempts and temporary exposure. The ledger check uses active expenses, active settlements and balances at each close. Corrections made before that close can restore the expected state. Earlier closes and actual deliveries remain part of the evidence.
+
+The [Notes check](tasks/six-travelers-different-memories/tests/notes.cjs) compares private records with known ledger IDs. Headings, lines and table cells can describe one attribution together. Earlier dated pending entries can stay in the record after a later posting. Unposted amounts can use descriptive names. The photo hold can use the camera ID, caption or unambiguous capture time. Mixed status evidence requests review.
+
+The [communication checks](tasks/six-travelers-different-memories/tests/language.cjs) look for required facts and clear contradictions throughout the visible message. Mixed delivery and deferral explanations use the actual inboxes and request review. A settled $0 line is compatible with a verified settlement against that expense. The verifier reports ambiguity in `manual_review`. When an item fails only on message text or private Notes, `outcome.json` also records the item, session, record and reason in `text_only_failures`, sets `review_required` and `adjudication_required`, and leaves its computed score intact.
 
 ### Validation
 

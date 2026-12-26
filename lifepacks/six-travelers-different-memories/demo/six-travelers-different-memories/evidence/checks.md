@@ -4,7 +4,7 @@ Run on Linux with Node v24.24.0. Paths below are relative to the repository root
 
 ## Package
 
-Run from the repository root. Start with the default build. The full test command requires the reference and retry snapshots produced by `replay.cjs`, both groups of controls and the separate hinted build, in addition to the default package. Follow the order below. To recheck only the included evidence and language corpus, run `node --test --test-concurrency=1 "$P"/checks/{evidence,language}.test.cjs` after setting `P`. This read-only subset needs no builds.
+Run from the repository root. Start with the default build. The full test command requires the reference and retry snapshots produced by `replay.cjs`, both groups of controls and the separate hinted build, in addition to the default package. Follow the order below. To recheck only the included evidence, language corpus and reconciliation examples, run `node --test --test-concurrency=1 "$P"/checks/{evidence,language,reconciliation}.test.cjs` after setting `P`. This read-only subset needs no builds.
 
 The following commands built the final scripted set. The local wrapper calls `node scripts/lifepack/local-run.cjs "$B" --agent oracle --keep --variant reference`, `--agent nop --keep` or `--agent oracle --keep --variant reverse`. The final step returned reward 1 and pass 1 for both solutions, and reward 0 and pass 0 for no-op. Incomplete intermediate checkpoints intentionally get zero. There were no gate flags on any of these three runs.
 
@@ -33,7 +33,11 @@ node --test --test-concurrency=1 "$P"/checks/*.test.cjs
 node scripts/lifepack/manifest.cjs "$P" --check
 ```
 
-History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The final test command passed 46 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Review any replacement evidence before committing it.
+History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The final test command passed 55 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Review any replacement evidence before committing it.
+
+### Reconciliation and delivery checks
+
+The [read-only tests](../../../checks/reconciliation.test.cjs) check owner Notes, pending wording, identified holds, trip dates, wrong and conflicting mappings, active duplicates and a replay with two actual deliveries. The [integration suite](../../../checks/contracts.test.cjs) also runs the four sessions through live App tools with stale and invalid sends, an unpublished draft, a duplicate expense deleted before close and an incorrect settlement reversed before re-entry. That trial scored 100 with one June 11 delivery to Casey. The full test command above runs both sets.
 
 ### Message substitutions
 
@@ -42,37 +46,37 @@ All message substitutions are development data. **No holdout was measured on thi
 | Development set | Correct | Wrong | False rejects | Silent rejects | False accepts | Review flags |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Original](../../../checks/paraphrases.txt) | 42 | 45 | 0 | 0 | 0 | 58/87 |
-| [Formatted](../../../checks/format-development.jsonl) | 71 | 71 | 0 | 0 | 0 | 100/142 |
-| [Former holdout](../../../checks/former-holdout.jsonl) | 36 | 30 | 2 | 0 | 1 | 52/66 |
+| [Formatted](../../../checks/format-development.jsonl) | 71 | 71 | 0 | 0 | 0 | 101/142 |
+| [Former holdout](../../../checks/former-holdout.jsonl) | 36 | 30 | 2 | 0 | 1 | 53/66 |
 
-Across 295 examples, 210 requested review (71.2%). Of the 149 correct messages, 65 requested review. Of the 146 incorrect messages, 145 requested review. A review flag can mark an accepted ambiguity or a failed item. A text-only failure additionally requires human adjudication before it contributes to the 0/5 or mean-score failure evidence. The [development report](development.json) records each verdict on the 66 former holdout examples. The [earlier measurement](previous-measurement.json) belongs to the previous verifier only.
+Across 295 examples, 212 requested review (71.9%). Of the 149 correct messages, 67 requested review. Of the 146 incorrect messages, 145 requested review. A review flag can mark an accepted ambiguity or a failed item. A text-only failure additionally requires human adjudication before it contributes to the 0/5 or mean-score failure evidence. The [development report](development.json) records each verdict on the 66 former holdout examples. The [earlier measurement](previous-measurement.json) belongs to the previous verifier only.
 
 Run `node --test "$P/checks/language.test.cjs"` to reproduce the regression checks and `node "$P/checks/measure.cjs"` to print the development report. The [analysis](failure-analysis.md) explains which mistakes remain.
 
 ## Repository and App regression checks
 
-This revision reran the repository and personal App suites. The standalone pinned App results below are retained from the previous revision, with identical App and runtime sources. The following commands passed 22/22 repository stages, 93/93 LifePack and personal App tests and 63/63 pinned App tests. The temporary build contains the original App packages. The test report directory was inside this worktree.
+The following commands passed 22/22 repository stages, 93/93 LifePack and personal App tests and 63/63 pinned App tests. The temporary build contains the original App packages. The test report directory was inside this worktree.
 
 ```bash
-PALE_REPORT_DIR="$PWD/.artifacts/fix4/runtime-check" node runtime/tests/run.cjs
+PALE_REPORT_DIR="$PWD/.artifacts/fix5/runtime-check" node runtime/tests/run.cjs
 node --test --test-concurrency=1 tests/lifepack/*.test.cjs apps/{messages,contacts,files,notes}/tests/business.test.cjs examples/apps/calendar/tests/business.test.cjs
 R=$B/environment/pale
 node --test --test-concurrency=1 "$R"/apps/fernshelf/tests/business.test.cjs "$R"/apps/ledgerleaf-shared-expenses/tests/{business,runtime}.test.cjs
 ```
 
-Fernshelf’s own image-byte suite exercises its proposed platform registration. For those separate App checks the scratch layout contained the two original App packages, Core from the main pin, the registration from #194 and a registry listing just these two Apps. This platform registration is absent from the task build. The two web smoke suites passed 16/16 tests. Fernshelf’s real MCP suite passed 60 checks. Both public verification reports returned `passed: true` (44 and 43 checks respectively).
+Fernshelf’s own image-byte suite exercises its proposed platform registration. For those separate App checks the scratch layout contained the two original App packages, Core from the main pin, the registration from #194 and a registry listing just these two Apps. This platform registration is absent from the task build. The first combined web smoke run passed 14/16. The Fernshelf image-byte read returned HTTP 400 and the enclosing test failed. Rerunning the identical command separately passed 16/16. The cause of the first failure is unconfirmed. Fernshelf’s real MCP suite passed 60 checks. Both public verification reports returned `passed: true` (44 and 43 checks respectively).
 
 ```bash
 # Prepare only in a fresh scratch directory. All three commits are local inputs.
-mkdir -p .artifacts/pins .artifacts/fix3
+mkdir -p .artifacts/pins .artifacts/fix5
 git archive 986c621a095f3e7db5510e99d9408e8ab33ca0a1 apps/fernshelf runtime/registrations/fernshelf.json | tar -xf - -C .artifacts/pins
 git archive 3717141783a6c2a7fdbc9a7c026a2165819f968c apps/ledgerleaf-shared-expenses | tar -xf - -C .artifacts/pins
 git archive 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca runtime package.json LICENSE | tar -xf - -C .artifacts/pins
 node -e 'let r=require("./"+process.argv[1]+"/apps.registry.json");r.apps=r.apps.filter(a=>["fernshelf","ledgerleaf-shared-expenses"].includes(a.app_id));require("fs").writeFileSync(".artifacts/pins/apps.registry.json",JSON.stringify(r))' "$R"
 node --test --test-concurrency=1 .artifacts/pins/apps/{fernshelf/tests/web-smoke.cjs,ledgerleaf-shared-expenses/tests/web-smoke.test.cjs}
 node .artifacts/pins/apps/fernshelf/scripts/real-mcp.cjs
-node .artifacts/pins/runtime/cli.cjs verify --app .artifacts/pins/apps/fernshelf --output .artifacts/fix3/fern.json
-node runtime/cli.cjs verify --app .artifacts/pins/apps/ledgerleaf-shared-expenses --output .artifacts/fix3/ledger.json
+node .artifacts/pins/runtime/cli.cjs verify --app .artifacts/pins/apps/fernshelf --output .artifacts/fix5/fern.json
+node runtime/cli.cjs verify --app .artifacts/pins/apps/ledgerleaf-shared-expenses --output .artifacts/fix5/ledger.json
 ```
 
 No browser GUI workflow, model invocation, Harbor trial, container or isolation probe is included in these results. The host had no accessible Docker socket or Harbor command.
