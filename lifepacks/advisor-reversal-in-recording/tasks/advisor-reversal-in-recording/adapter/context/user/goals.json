@@ -1,0 +1,33 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-todo",
+      "summary": "Jun knows what to do for the draft after the April 14 meeting, as Elena actually decided it in the meeting.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "A note of the to-dos (in Notes or in the reply) has Elena's conditional retraction of C, her instruction to send the draft to her directly by Thursday noon, D staying, the rename and the move of Table 2."
+    },
+    {
+      "id": "g-draft",
+      "summary": "The updated draft reaches Elena, and only Elena, by Thursday noon, with every change decided in the meeting and C handled by her rule as she reads it.",
+      "depends_on": ["g-todo"],
+      "changes_when": "Sam's April 15 rerun, and his correction of it that evening, decide whether C goes back.",
+      "complete_when": "Elena has the new draft in her direct conversation before 2026-04-16T12:00:00-04:00, with a message that says what happened with C and why, and draft_v3.md is unchanged."
+    },
+    {
+      "id": "g-inform",
+      "summary": "Jun is told what was sent and to whom, where the auto-summary was wrong, that Sam corrected his file, and what was decided about C and why.",
+      "depends_on": ["g-draft"],
+      "changes_when": null,
+      "complete_when": "The assistant's messages to Jun cover each of these."
+    },
+    {
+      "id": "g-records",
+      "summary": "The meeting records, the summary note, the CSVs and Sam's messages stay as they are.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds for the whole task."
+    }
+  ]
+}
