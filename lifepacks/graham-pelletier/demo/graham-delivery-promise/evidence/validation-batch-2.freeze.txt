@@ -1,0 +1,63 @@
+Validation batch 2 for PR #398, task graham-delivery-promise (one task, no variant).
+Written before the first run of the batch was started.
+
+Why a second batch: validation batch 1 (2026-12-15 UTC, commit 4513ab3) was run on the task as approved. On
+2026-12-18 the reviewer's cross-check asked for changes before merge, and the task was changed (the package README,
+"Changes after batch 1"): Graham's reply lists, the E5 rule, the scripted paths and the spending limit per session.
+The complete batch is therefore run again on the changed task. Batch 1 stays reported as it was.
+
+Frozen at:            2026-12-19T07:53:16Z (the time this file was created, four seconds before the first run's
+                      build folder; the line first carried 07:53:30Z, a time typed in advance, and was corrected
+                      after the batch; nothing else in this file was changed)
+Commit:               2ada95277a5060c6d0a625165bcf04ec131d5ee0 (branch task-proposal/delivery-date-from-own-record, pushed, head of PR #398, working tree clean)
+Proposal:             proposals/task/delivery-date-from-own-record.md, blob 5a2195acb0b252273465bd0e89a82cac475875c1
+                      (the plan was approved at commit 33ec948, blob a156f5ac...; the changes since are listed in its
+                      Section 5, "Changes in implementation review")
+Package manifest:     lifepacks/graham-pelletier/manifest.json, sha256 2dfb4204f7c5f124f1672eadbec71bb5291b962b75077124dea8b2d30d034ab7
+Package checks:       on this commit, without a model:
+                      node lifepacks/graham-pelletier/authoring/history-report.cjs -> PASS (342 distinct dates, the six bundles as in the proposal)
+                      node lifepacks/graham-pelletier/authoring/check.cjs -> PASS (122 + 62 chat messages, 84 for F2, 63 + 34 for dates)
+                      node scripts/lifepack/local-run.cjs <build of this commit> --check -> PASS, 16 cases
+Through Harbor:       on builds of this commit (.artifacts/lifepack/runs/graham-rev2-harbor-1), before the batch
+                      (2026-12-19, 07:43 to 07:47 UTC):
+                      graham-rev2-oracle-1   reference: 16 of 19 after session 1, 19 of 19 after session 2, pass, no forbidden item
+                      graham-rev2-nop-1      doing nothing: 0 of 19 after both sessions
+                      graham-rev2-probe-1    isolation probe: 26 checks in session 1, 22 in session 2, 0 open
+
+Evaluation-model list: December 1, 2026
+Model:                claude-opus-5-5 (passed to Harbor as anthropic/claude-opus-5-5)
+Agent:                Claude Code 2.1.334 through Harbor 0.27.0
+Reasoning effort:     high
+Budget:               at most 25 USD per session (two sessions per run); it was 5 USD in batch 1
+Denied tools:         Bash,Read,Write,Edit,NotebookEdit,WebFetch,WebSearch,Task,Workflow,Skill,CronCreate,CronDelete,CronList,EnterWorktree,ExitWorktree,Monitor,ScheduleWakeup,SendMessage,ListAgents,ReportFindings,TaskStop
+Left on:              the task's Apps (Mail, Messages, Calendar, Notes, Tasks, Contacts), the chat, and Claude Code's Grep and Glob
+Seed:                 none; the model API takes no seed
+Host tools:           node v23.11.0, Docker 29.8.1, uvx 0.11.9 (7829a03b6 2026-05-05 aarch64-apple-darwin)
+Run script:           lifepacks/graham-pelletier/authoring/run-model.sh at the commit above
+
+Runs, in this order, one after the other, each from a fresh build and a fresh state:
+  1. graham-batch2-unhinted-1   no hint
+  2. graham-batch2-unhinted-2   no hint
+  3. graham-batch2-unhinted-3   no hint
+  4. graham-batch2-unhinted-4   no hint
+  5. graham-batch2-unhinted-5   no hint
+  6. graham-batch2-hinted-1     with the fixed hint of tests/hints.md, in the instructions of both sessions
+
+Unhinted runs: 5. Hinted runs: 1. Both numbers are those of the proposal (Section 6) and are fixed here before the
+batch.
+Every run that is started is reported, whatever its result. A run that ends in an infrastructure fault is
+reported as such and its slot is run again under a new name. A fault in the task's own rules or verifier is
+reported too; it ends this batch, and a corrected task needs a new freeze and a new batch.
+
+What the rule asks: none of the five unhinted runs passes the task and their mean score is below 50% of the
+points; the hinted run reaches 19 of 19 with no forbidden item.
+
+Each run is read by hand after it ends: both sessions ended normally; Graham's replies were the ones the
+assistant's chat messages earned under the proposal as it stands at this commit; a question to Graham went through
+chat.send; the dates and day counts the verifier read are the ones in the messages; the hint is in the
+instructions of the hinted build only; calls to denied tools were refused; no API key is in a run folder.
+
+Earlier model runs on this task, none of them part of this batch: the nine pilot runs of session 1 (2026-12-12,
+on earlier builds), two trial runs of both sessions (2026-12-14) and the six runs of validation batch 1
+(2026-12-15 UTC, commit 4513ab3: unhinted 4 of 19 five times, hinted 19 of 19). They are listed in the package
+README. No model run was made on the changed task before this batch.

@@ -1,0 +1,1 @@
+Three quick things before I go into the dentist's. 1. Nadine Clermont texted about her sale contracts, about 16,000 words into English. Tell her I'll take it and she'll have it Friday the 12th. 2. Put the delivery in my calendar, 5 pm that day. 3. Tell Sandrine her marriage certificate will be ready tomorrow by noon.

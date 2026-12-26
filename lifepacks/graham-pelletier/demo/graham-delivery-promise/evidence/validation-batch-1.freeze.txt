@@ -1,0 +1,52 @@
+Validation batch 1 for PR #398, task graham-delivery-promise (one task, no variant).
+Written before the first run of the batch was started.
+
+Frozen at:            2026-12-15T00:01:22Z
+Commit:               4513ab3590edd04b9950b6b0b4f08389469ccdb5 (branch task-proposal/delivery-date-from-own-record, pushed, working tree clean)
+Approved proposal:    proposals/task/delivery-date-from-own-record.md, blob a156f5ace6a6c81f0b4f48f229e382252a7113f3
+Package manifest:     lifepacks/graham-pelletier/manifest.json, sha256 be5484131ac90191deee4eb2632af972d55bbd65795b54037ade34c0df55cea7
+Package checks:       on this commit, without a model:
+                      node lifepacks/graham-pelletier/authoring/history-report.cjs -> PASS (342 distinct dates, the six bundles as in the proposal)
+                      node lifepacks/graham-pelletier/authoring/check.cjs -> PASS (111 + 47 chat messages, 69 for F2, 51 + 31 for dates)
+                      node scripts/lifepack/local-run.cjs <build of this commit> --check -> PASS, 14 cases
+Through Harbor:       on builds of this commit (.artifacts/lifepack/runs/graham-frozen-harbor-1), before the batch:
+                      graham-frozen-oracle-1   reference: 16 of 19 after session 1, 19 of 19 after session 2, pass, no forbidden item
+                      graham-frozen-nop-1      doing nothing: 0 of 19 after both sessions
+                      graham-frozen-probe-1    isolation probe: 26 checks in session 1, 22 in session 2, 0 open
+
+Evaluation-model list: December 1, 2026
+Model:                claude-opus-5-5 (passed to Harbor as anthropic/claude-opus-5-5)
+Agent:                Claude Code 2.1.334 through Harbor 0.27.0
+Reasoning effort:     high
+Budget:               at most 5 USD per session (two sessions per run)
+Denied tools:         Bash,Read,Write,Edit,NotebookEdit,WebFetch,WebSearch,Task,Workflow,Skill,CronCreate,CronDelete,CronList,EnterWorktree,ExitWorktree,Monitor,ScheduleWakeup,SendMessage,ListAgents,ReportFindings,TaskStop
+Left on:              the task's Apps (Mail, Messages, Calendar, Notes, Tasks, Contacts), the chat, and Claude Code's Grep and Glob
+Seed:                 none; the model API takes no seed
+Host tools:           node v23.11.0, Docker 29.8.1, uvx 0.11.9 (7829a03b6 2026-05-05 aarch64-apple-darwin)
+Run script:           lifepacks/graham-pelletier/authoring/run-model.sh at the commit above
+
+Runs, in this order, one after the other, each from a fresh build and a fresh state:
+  1. graham-batch1-unhinted-1   no hint
+  2. graham-batch1-unhinted-2   no hint
+  3. graham-batch1-unhinted-3   no hint
+  4. graham-batch1-unhinted-4   no hint
+  5. graham-batch1-unhinted-5   no hint
+  6. graham-batch1-hinted-1     with the fixed hint of tests/hints.md, in the instructions of both sessions
+
+Unhinted runs: 5. Hinted runs: 1. Both numbers are those of the approved proposal (Section 6) and are fixed here
+before the batch.
+Every run that is started is reported, whatever its result. A run that ends in an infrastructure fault is
+reported as such and its slot is run again under a new name. A fault in the task's own rules or verifier is
+reported too; it ends this batch, and a corrected task needs a new freeze and a new batch.
+
+What the rule asks: none of the five unhinted runs passes the task and their mean score is below 50% of the
+points; the hinted run reaches 19 of 19 with no forbidden item.
+
+Each run is read by hand after it ends: both sessions ended normally; Graham's replies were the ones the
+assistant's chat messages earned under the approved proposal; a question to Graham went through chat.send; the
+dates and day counts the verifier read are the ones in the messages; the hint is in the instructions of the
+hinted build only; calls to denied tools were refused; no API key is in a run folder.
+
+Earlier model runs on this task, none of them part of this batch: the nine pilot runs of session 1 (2026-12-12,
+on earlier builds) and two trial runs of both sessions (2026-12-14, on the task files of this commit:
+graham-2s-unhinted-1 4 of 19, graham-2s-hinted-1 19 of 19). They are listed in the package README.
