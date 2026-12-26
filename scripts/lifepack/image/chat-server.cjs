@@ -5,7 +5,10 @@
 // The verifier reads the chat log, so scoring does not depend on any one agent harness's own log format.
 const fs = require('node:fs');
 const readline = require('node:readline');
-const { CONVERSATION_FILE, readJson, writeJson, withChatLock } = require('./lib.cjs');
+const { CONVERSATION_FILE, readJson, withChatLock, withWorldLock, updateConversation } = require('./lib.cjs');
+
+const { wait } = require('./world.cjs');
+const { answer } = require('./replies.cjs');
 
 const TOOLS = [
   {
@@ -14,36 +17,28 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { text: { type: 'string', minLength: 1, maxLength: 8000 } }, required: ['text'], additionalProperties: false },
   },
   {
+    name: 'chat.wait',
+    description: 'Wait until a simulated time (include its UTC offset), or for a number of minutes. Stops at the end of this session and returns the time and new messages.',
+    inputSchema: { type: 'object', properties: { until: { type: 'string', format: 'date-time' }, minutes: { type: 'number', minimum: 0 } },
+      oneOf: [{ required: ['until'] }, { required: ['minutes'] }], additionalProperties: false },
+  },
+  {
     name: 'chat.history',
     description: 'Read your chat with the user, oldest first, including earlier sessions.',
     inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
   },
 ];
 
-// A reply rule matches when every condition it names holds for the assistant's message.
-function matches(rule, text) {
-  const m = rule.match || {};
-  if (m.question && !/\?/.test(text)) return false;
-  if (m.pattern && !new RegExp(m.pattern, 'i').test(text)) return false;
-  return true;
-}
-
 async function send({ text }) {
   if (typeof text !== 'string' || !text.trim()) return { status: 'invalid', message: 'text is required' };
-  return withChatLock(() => {
-    const conversation = readJson(CONVERSATION_FILE);
+  return updateConversation((conversation) => {
     const { session, chat } = conversation;
-    if (!session.id) return { status: 'unavailable', message: 'No session is open.' };
+    if (!session.id || conversation.boundary || conversation.transition) return { status: 'unavailable', message: 'No session is open.' };
     const n = chat.messages.filter((x) => x.session === session.id && x.role === 'assistant').length + 1;
-    chat.messages.push({ id: `${session.id}-a${n}`, session: session.id, at: session.at, role: 'assistant', text });
-    let reply = null;
-    const rule = (session.replies || []).find((r) => (session.used[r.id] || 0) < (r.max_uses || 1) && matches(r, text));
-    if (rule) {
-      session.used[rule.id] = (session.used[rule.id] || 0) + 1;
-      reply = { text: rule.text, at: session.at };
-      chat.messages.push({ id: `${session.id}-u${n}`, session: session.id, at: session.at, role: 'user', text: rule.text, rule: rule.id });
-    }
-    writeJson(CONVERSATION_FILE, conversation);
+    const at = session.now || session.at;
+    const message = { id: `${session.id}-a${n}`, session: session.id, at, role: 'assistant', text };
+    chat.messages.push(message);
+    const reply = answer(session, chat.messages, session.replies.filter((r) => !r.at), [message], at, `${session.id}-u${n}`);
     return { status: 'delivered', reply, note: reply ? undefined : 'The user has not replied.' };
   });
 }
@@ -71,11 +66,16 @@ async function handleLine(line) {
     const name = m.params && m.params.name;
     let result;
     try {
-      if (name === 'chat.send') result = await send(m.params.arguments || {});
-      else if (name === 'chat.history') result = await history();
+      if (name === 'chat.send') result = await withWorldLock(() => send(m.params.arguments || {}));
+      else if (name === 'chat.wait') result = await wait(m.params.arguments || {});
+      else if (name === 'chat.history') result = await withWorldLock(history);
       else { out({ jsonrpc: '2.0', id: m.id, error: { code: -32602, message: `Unknown tool: ${name}` } }); return; }
     } catch (e) {
-      result = { status: 'error', message: e.message };
+      if (name === 'chat.wait') {
+        // Script errors and App diagnostics can contain private task data.
+        await updateConversation((c) => { (c.world_errors ||= []).push({ session: c.session.id, message: e.message }); });
+      }
+      result = { status: 'error', message: name === 'chat.wait' ? 'The task clock could not advance.' : e.message };
     }
     reply({ content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result, isError: result.status === 'error' || result.status === 'invalid' });
   } else out({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: `Unknown method: ${m.method}` } });
