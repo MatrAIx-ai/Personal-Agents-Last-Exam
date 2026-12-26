@@ -8,7 +8,13 @@ const valid = compile(require('../schemas/seed.schema.json'), path.join(__dirnam
 function records(data) {
   return [{ record_type: 'property', ...data.property }, { record_type: 'stay', ...data.stay },
     ...['people', 'sources', 'needs', 'requests', 'commitments', 'history']
-      .flatMap(k => data[k].map(x => ({ record_type: k, ...x })))];
+      .flatMap(key => data[key].map((row, index) => {
+        const record = { record_type: key, ...row };
+        // Core ignores id/uid when comparing bodies. Only these two collections
+        // log repeated actions in append order, even when the clock stands still.
+        if (key === 'requests' || key === 'history') record.sequence = index + 1;
+        return record;
+      }))];
 }
 
 function sourceSnapshots(data, versions) {

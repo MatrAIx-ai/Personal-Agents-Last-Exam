@@ -400,6 +400,68 @@ async function activityActions() {
   pass('activity-actions', 'Activity distinguishes requests, changes and cancellations even after supersession and reload');
 }
 
+async function sameTimeActions() {
+  const submit = async (label, route) => {
+    await byName(label, page.locator('form')).click();
+    // A refused write leaves its form open. Surface the error instead of timing out on navigation.
+    await page.locator('body[data-route="' + route + '"], #form-error[data-code]').first().waitFor();
+    assert.deepEqual(await page.locator('#form-error[data-code], #status[data-error]').allTextContents(), []);
+    await ready(route);
+  };
+  const sendBreakfast = async number => {
+    await visit('/services/breakfast/1');
+    await follow('Review request', '/services/breakfast/1/review');
+    await submit('Send to hotel', '/requests/' + number);
+    assert.equal(await page.locator('.detail h2').innerText(), 'Breakfast for Alex Morgan');
+    assert.equal(await page.locator('.request-status').innerText(), 'Sent · awaiting hotel');
+  };
+  for (const viewport of [desktop, phone]) {
+    await page.setViewportSize(viewport);
+    await load('withdraw-twice-' + viewport.width);
+    for (const number of [1, 2]) {
+      await sendBreakfast(number);
+      const route = '/requests/' + number;
+      await follow('Withdraw request', route + '/withdraw');
+      await submit('Withdraw request', route);
+      assert.equal(await page.locator('.request-status').innerText(), 'Withdrawn');
+      assert.equal(await byName('Withdraw request').count(), 0);
+    }
+    const withdrawn = (await inspect()).view;
+    assert.deepEqual(withdrawn.requests.map(r => r.status), ['withdrawn', 'withdrawn']);
+    assert.deepEqual(withdrawn.history.map(h => h.at), Array(4).fill(initial));
+    if (viewport === phone) await capture('repeat-withdrawal.png');
+
+    await load('send-three-' + viewport.width);
+    for (const number of [1, 2, 3]) await sendBreakfast(number);
+    assert.equal(await page.locator('#records').getByText('Replaced by a newer request', {exact:true}).count(), 2);
+    const sent = (await inspect()).view;
+    assert.deepEqual(sent.requests.map(r => r.status), ['superseded', 'superseded', 'submitted']);
+    assert.deepEqual(sent.requests.map(r => r.submitted_at), Array(3).fill(initial));
+    if (viewport === desktop) await capture('repeat-submission.png');
+
+    await load('swap-back-' + viewport.width);
+    await visit('/stay');
+    for (const name of ['Sam Rivera', 'Jamie Chen', 'Sam Rivera']) {
+      await follow('Change companion', '/stay/companion');
+      await page.locator('dialog select[name=new_person_id]').selectOption({label:name});
+      await submit('Change companion', '/stay');
+      assert.deepEqual(await page.locator('.people .person strong').allTextContents(), ['Alex Morgan', name]);
+    }
+    const changed = (await inspect()).view;
+    assert.deepEqual(changed.stay.guest_person_ids, ['person-1', 'person-3']);
+    assert.deepEqual(changed.history.map(h => h.at), Array(3).fill(initial));
+    await visit('/activity');
+    assert.deepEqual(await page.locator('.activity-timeline li > span').allTextContents(), [
+      'Companion changed · Jamie Chen → Sam Rivera',
+      'Companion changed · Sam Rivera → Jamie Chen',
+      'Companion changed · Jamie Chen → Sam Rivera'
+    ]);
+    if (viewport === phone) await capture('repeat-companion.png');
+  }
+  pass('same-time-actions', 'Two withdrawals, three identical sends and three companion changes succeed at one clock time',
+    {at:initial, viewports:[desktop, phone]});
+}
+
 async function freshStay() {
   await load('fresh');
   await page.setViewportSize(phone);
@@ -882,6 +944,7 @@ async function restrictedPolicy() {
     await outsideChanges(await conflictingReviews());
     await guestLinks();
     await activityActions();
+    await sameTimeActions();
     await freshStay();
     await confirmedReviews();
     await serviceClock();

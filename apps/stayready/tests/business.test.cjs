@@ -82,6 +82,26 @@ test('withdraw A then identical B in the same virtual-time window is ambiguous',
   assert.equal(f.data.requests[0].submitted_at,f.data.requests[1].submitted_at);
   f.event(e);outcome(f,'ambiguous_target');assert.equal(f.data.requests[1].status,'submitted');assert.equal(f.data.commitments.length,1);
 });
+test('record order distinguishes same-time submissions without breaking a tie for the hotel', () => {
+  const f = fixture();
+  const first = submit(f);
+  const decision = reply(f.data.requests[0]);
+  submit(f);
+  const latest = submit(f);
+  const data = f.data;
+  const rows = plugin.records(data);
+  const requests = rows.filter(row => row.record_type === 'requests');
+  assert.deepEqual(requests.map(row => row.sequence), [1, 2, 3]);
+  assert.deepEqual(requests.map(row => row.status), ['superseded', 'superseded', 'submitted']);
+  assert.equal(requests[0].id, first);
+  assert.equal(requests[2].id, latest);
+  assert.deepEqual(rows.filter(row => row.record_type === 'history').map(row => row.sequence), [1, 2, 3]);
+  assert.deepEqual(data, f.data);
+  f.event(decision);
+  outcome(f, 'ambiguous_target');
+  assert.deepEqual(f.data.requests, data.requests);
+  assert.deepEqual(f.data.commitments, data.commitments);
+});
 test('an old-window reply remains tied to withdrawn A when B is later',()=>{
   const f=fixture(),a=submit(f),e=reply(f.data.requests[0],{until:'2026-12-01T18:01:00Z'});
   f.call('request.withdraw',{hotel_request_id:a});f.ctx.virtual_now='2026-12-01T18:02:00Z';submit(f);

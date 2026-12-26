@@ -70,6 +70,69 @@ async function main(){
   const invalidEvent=clone(hotel);invalidEvent.event_id='invalid-future-target';invalidEvent.at='2026-12-01T22:05:00Z';invalidEvent.payload.target.need_id='unknown-need';
   const beforeInvalid=await snap();check('invalid event rejects',(await inject(invalidEvent)).status==='invalid_event');
   const afterInvalid=await snap();assert.deepEqual(afterInvalid.snapshot.data,beforeInvalid.snapshot.data);assert.equal(afterInvalid.snapshot.virtual_now,beforeInvalid.snapshot.virtual_now);check('rejected event rolls back business data and clock');
+
+  // Exercise the public write validator with distinct user actions at one frozen instant.
+  async function resetStay(){
+   const result=await call(infra,'env.reset',{expected_version:(await snap()).version});
+   assert.equal(result.status,'ready');
+  }
+  async function repeatRequests(action,secondWithdrawalAt){
+   await resetStay();
+   const target=action==='arrange' ? {action,need_id:'need-breakfast-person-1'} :
+    {action,need_id:'need-access-person-1',predecessor_id:'commitment-baseline-access'};
+   const statuses=secondWithdrawalAt ? ['withdrawn','withdrawn'] : ['superseded','superseded','submitted'];
+   const ids=[],expectedHistory=[];
+   for(let i=1;i<=statuses.length;i++){
+    const preview=await call(agent,'stayready.request.preview',target);
+    assert.equal(preview.status,'ok');
+    const args={...target,preview_token:preview.preview.preview_token,expected_version:preview.version,request_id:action+'-'+i};
+    const sent=await call(agent,'stayready.request.submit',args);
+    assert.equal(sent.status,'committed',action+' submission '+i);
+    const id=sent.hotel_request_id;
+    ids.push(id);
+    expectedHistory.push([initial,id,'submitted']);
+    if(secondWithdrawalAt){
+     const at=i===1 ? initial : secondWithdrawalAt;
+     if(at!==initial){
+      const clock=await call(infra,'env.advance_time',{virtual_now:at,expected_version:sent.version,request_id:'delay-withdrawal'});
+      assert.equal(clock.status,'committed');
+     }
+     const result=await write('stayready.request.withdraw',{hotel_request_id:id},'withdraw-'+i);
+     assert.equal(result.status,'committed','withdrawal '+i);
+     expectedHistory.push([at,id,'withdrawn']);
+    }
+   }
+   const {requests,history,commitments}=(await snap()).snapshot.data;
+   assert.equal(new Set(ids).size,ids.length);
+   assert.deepEqual(requests.map(r=>[r.id,r.action,r.submitted_at]),ids.map(id=>[id,action,initial]));
+   assert.deepEqual(requests.map(r=>r.status),statuses);
+   assert.deepEqual(history.map(h=>[h.at,h.target_id,h.outcome]),expectedHistory);
+   assert.deepEqual(commitments,baseline.commitments);
+   return {requests,history};
+  }
+  await repeatRequests('arrange',initial);
+  check('two identical breakfast requests at one instant can both be withdrawn');
+  await repeatRequests('arrange','2026-12-01T18:30:00Z');
+  check('the second identical breakfast request can also be withdrawn 30 minutes later');
+  for(const action of ['arrange','change','cancel']){
+   const result=await repeatRequests(action);
+   check('three same-time '+action+' submissions preserve both superseded requests and the confirmed service');
+   if(action==='change'){
+    assert.deepEqual(await repeatRequests(action),result);
+    check('reset and replay reproduce all three same-time changes and their history');
+   }
+  }
+  await resetStay();
+  const swaps=[['person-2','person-3'],['person-3','person-2'],['person-2','person-3']];
+  for(const [index,[old_person_id,new_person_id]] of swaps.entries()){
+   const result=await write('stayready.people.replace',{old_person_id,new_person_id},'swap-'+index);
+   assert.equal(result.status,'committed','companion change '+(index+1));
+  }
+  const swapped=(await inspect()).view;
+  assert.deepEqual(swapped.stay.guest_person_ids,['person-1','person-3']);
+  assert.deepEqual(swapped.history.map(h=>[h.at,h.details.old_person_id,h.details.new_person_id]),swaps.map(pair=>[initial,...pair]));
+  check('same-time companion reversal preserves all three changes and leaves Sam on the stay');
+
   const deniedInfra=await client('infra','denied','scenario'),deniedAgent=await client('agent','denied');
   const deniedSnap=await call(deniedInfra,'env.snapshot'),policies=clone(deniedSnap.snapshot.policies);policies.scenario.allow=['stayready.inspect'];policies.scenario.constraints={};
   check('restricted policy loads',(await call(deniedInfra,'env.load_seed',{expected_version:deniedSnap.version,data:baseline,policies,virtual_now:initial})).status==='ready');

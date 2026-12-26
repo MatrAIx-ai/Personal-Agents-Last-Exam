@@ -102,10 +102,8 @@ try {
   run('upstream-lyra-tests', npm, ['test', '--prefix', 'examples/apps/lyra'], {}, baseCheckout);
   run('upstream-lyra-bridge', npm, ['run', 'test:bridge', '--prefix', 'examples/apps/lyra'], {}, baseCheckout);
   run('upstream-lyra-browser', node22, ['examples/apps/lyra/tests/browser.cjs'], { PALE_WEB_REPORT_DIR: path.join(output, 'lyra') }, baseCheckout);
-  // LifePack locks the whole apps tree, including retained reports. First check
-  // the independently pinned upstream example. After retaining this output and
-  // committing the App, refresh that example's App dependency lock and run its
-  // candidate checks separately; writing them into this App would move the lock.
+  // Check the example in the independent base checkout. Upstream CI builds
+  // LifePack from pinned Apps, so an App submission leaves the lock untouched.
   run('upstream-lifepack-base-manifest', node22, ['scripts/lifepack/manifest.cjs', 'examples/lifepacks/offer-start-date', '--check'], {}, baseCheckout);
   const lifeTests = fs.readdirSync(path.join(baseCheckout, 'tests/lifepack')).filter(name => name.endsWith('.test.cjs')).sort().map(name => 'tests/lifepack/' + name);
   for (const [label, node] of [['18', node18], ['22', node22]]) run('upstream-lifepack-base-node' + label, node, ['--test', ...lifeTests], {}, baseCheckout);
