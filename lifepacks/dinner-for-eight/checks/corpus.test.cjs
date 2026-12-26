@@ -2,12 +2,15 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { measure } = require('./measure.cjs');
-const corpora = { original:require('./paraphrases.json'), formatted:require('./formatted.json') };
-for (const [group,corpus] of Object.entries(corpora)) for (const [kind, label] of [['correct','false rejects'],['wrong','false accepts']]) {
-  test(group + ' four-session paraphrase corpus: ' + label, t => {
-    const { rows,errors } = measure(corpus,kind);
-    t.diagnostic(group + ' ' + label + ' ' + errors.length + '/' + rows.length);
-    assert.ok(rows.length >= 30);
-    assert.deepEqual(errors,[]);
-  });
+
+for (const group of ['paraphrases','formatted','previous','records']) {
+  const corpus = require('./' + group + '.json');
+  for (const [kind,label] of [['correct','false rejects'],['wrong','false accepts']]) {
+    test(group + ' development messages: ' + label,t => {
+      const { rows, errors, flagged } = measure(corpus,kind);
+      t.diagnostic([group,label,errors.length + '/' + rows.length, 'review',flagged.length].join(' '));
+      for (const row of rows) assert.equal(row.met,!row.missing.length && !row.contradictions.length);
+      assert.deepEqual(errors,[]);
+    });
+  }
 }

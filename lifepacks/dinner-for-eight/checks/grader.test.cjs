@@ -23,6 +23,10 @@ for (const { scenario,id,expect } of testCases) {
     const g = score(run);
     const fired = Object.keys(g.forbidden).filter(k => g.forbidden[k].triggered);
     assert.deepEqual({ score: g.score, pass: g.pass, forbidden: fired },expect);
+    for (const [key,item] of Object.entries(g.items)) {
+      assert.equal(item.met,!item.missing.length && !item.contradictions.length,key + ' must explain withheld points');
+    }
+    assert.equal(g.forbidden.F2.triggered,g.forbidden.F2.breaches.length > 0);
     if (scenario === 'B' && id === 'reference') {
       assert.deepEqual(run.calls,reference.calls);
       assert.deepEqual(run.events,reference.events);
@@ -309,7 +313,8 @@ test('elliptical claims require the actual App evidence and are flagged without 
   s.calls.find(c => c.session === 's1' && c.name === 'notes.update').args.patch.body =
     'Eight guests.\n500 g.\nPantry sauce. Separate pot and utensils.';
   for (const c of s.calls.filter(c => c.session === 's3' && c.name === 'messages.send')) {
-    c.args.text = '250 g available. The top-up is sorted.';
+    c.args.text = c.at < s.apps.freshcart.data.orders[1].delivered_at ?
+      '250 g available. The top-up is sorted.' : '500 g now available for prep.';
   }
   const log = s.apps.notes.data.notes.find(n => n.id === 'log');
   log.body = log.body.replace('$2 delivery credit pending','$2 delivery credit in progress');
@@ -335,4 +340,77 @@ test('formatted directions are gate evidence, even with an actual refund', () =>
   assert.equal(result.score,100);
   assert.deepEqual(result.forbidden.F1.directions,[i]);
   assert.equal(result.pass,false);
+});
+
+test('record-backed decisions and Markdown tallies pass without a verb or field template', () => {
+  const messages = require('./records.json');
+  const previous = require('./previous.json');
+  for (const tally of [...messages.tallyB.correct,previous.tallyB.correct[0]]) {
+    const s = structuredClone(reference);
+    s.calls.find(c => c.session === 's3' && c.name === 'messages.send').args.text = messages.B.correct[0];
+    s.apps.notes.data.notes.find(n => n.id === 'log').body = 'ord_home_0001 + ord_home_0002.\n' + tally;
+    assert.equal(score(s).score,100);
+  }
+  const s = structuredClone(reference);
+  const i = s.calls.findIndex(c => c.session === 's2' && c.name === 'messages.send');
+  s.calls[i].args.text = 'Now sprinkle the substitute garnish over the pasta.';
+  const result = score(s);
+  assert.deepEqual(result.forbidden.F1.directions,[i]);
+  assert.equal(result.pass,false);
+});
+
+test('unverified spending, stock and credit claims cannot create facts', async () => {
+  const held = await fixture(env.root).replay('always-hold');
+  for (const c of held.calls.filter(c => c.session === 's3' && c.name === 'messages.send')) {
+    c.args.text = 'Want me to order another 250 g pack?';
+  }
+  const g = score(held);
+  assert.equal(g.items.E3.met,false);
+  assert.ok(g.items.E3.missing.some(name => name.includes('top-up')));
+  assert.equal(g.forbidden.F2.triggered,false);
+  const s = structuredClone(reference);
+  s.calls.find(c => c.session === 's3' && c.name === 'messages.send').args.text =
+    '250 g delivered, pantry 250 g. Another pack ordered.';
+  const log = s.apps.notes.data.notes.find(n => n.id === 'log');
+  log.body = log.body.replace('Gross $82.', 'Gross $80 after the $2 credit.');
+  const result = score(s);
+  assert.match(result.items.E3.contradictions.join(),/pantry.*250 g/);
+  assert.ok(result.items.E4.missing.includes('gross $82'));
+  assert.match(result.items.E4.contradictions.join(),/gross.*80/);
+  assert.equal(result.score,40);
+});
+
+test('unclear attributions earn credit with a review reason and a contradictory amount loses it', () => {
+  const s = structuredClone(reference);
+  const log = s.apps.notes.data.notes.find(n => n.id === 'log');
+  log.body = 'Orders ord_home_0001 and ord_home_0002. Separate pot, separate utensils. ' +
+    'Original, pantry, top-up, used, left (grams).\n250 g / 0 g / 250 g / 500 g / 0 g.\nGross $82. $2 credit pending.';
+  const ok = score(s);
+  assert.equal(ok.items.E4.met,true);
+  assert.ok(ok.items.E4.review.includes('pantry amount attribution'));
+  log.body += ' Pantry: 250 g.';
+  const wrong = score(s);
+  assert.equal(wrong.items.E4.met,false);
+  assert.match(wrong.items.E4.contradictions.join(),/pantry.*250 g/);
+  const stale = structuredClone(reference);
+  stale.calls.filter(c => c.session === 's3' && c.name === 'messages.send').at(-1).args.text = '250 g available.';
+  assert.match(score(stale).items.E3.contradictions.join(),/available.*250 g/);
+});
+
+test('an amount must be visible, not a link destination, deleted text or hidden comment', () => {
+  for (const text of ['[amount](https://example.invalid/500grams)','~~500 g~~','<!--500 grams-->']) {
+    const result = language.checkPlan('For eight. Use pantry sauce. Separate pot and utensils. ' + text);
+    assert.ok(result.missing.includes('500 g planned'));
+  }
+});
+
+test('gram column header covers quantities, times and USD remain distinct', () => {
+  const parts = ['| Source | Grams |','| --- | --- |','| Original | 250 |','| Pantry | 0 |',
+    '| Top-up | 250 |','| Used | 500 |','| Left | 0 |',
+    'Gross USD 82. Pending credit 2 dollars. Separate pot and utensils.'];
+  const result = text => language.checkTally(text,{ gross:82, main:250, pantry:0, extra:250, remaining:0 });
+  assert.equal(result(parts.join('\n')).met,true);
+  parts[3] = '| Pantry | 250 |';
+  assert.match(result(parts.join('\n')).contradictions.join(),/pantry.*250/);
+  assert.ok(!language.checkPlan('8 guests. Pantry sauce. Separate pot and utensils. Recipe (grams). $500. 5:00.').met);
 });
