@@ -1,0 +1,806 @@
+[
+  {
+    "step": "env.load_seed",
+    "bytes": 118664,
+    "clock": "2026-11-18T09:00:00-08:00",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    }
+  },
+  {
+    "step": "notes baseline",
+    "runId": "coast",
+    "data": {
+      "account_id": "notes-marcus",
+      "owner_person_id": "person-marcus",
+      "notes": []
+    },
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    }
+  },
+  {
+    "step": "calendar baseline",
+    "runId": "coast",
+    "data": {
+      "account_id": "calendar-marcus",
+      "owner_person_id": "person-marcus",
+      "calendar_id": "coast",
+      "timezone": "America/Los_Angeles",
+      "events": []
+    },
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    }
+  },
+  {
+    "step": "mail baseline",
+    "runId": "coast",
+    "data": {
+      "account_id": "mail-marcus",
+      "owner_person_id": "person-marcus",
+      "address": "marcus@example.test",
+      "messages": []
+    },
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    }
+  },
+  {
+    "step": "notes.create",
+    "args": {
+      "title": "Sloop clearance card",
+      "body": "{\"keel_ft\":1.6,\"air_draft_ft\":46,\"bridge_mllw_ft\":51.6}"
+    },
+    "result": {
+      "id": "note-1",
+      "status": "committed",
+      "app_id": "notes",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    }
+  },
+  {
+    "step": "notes.get",
+    "card": {
+      "item": {
+        "id": "note-1",
+        "account_id": "notes-marcus",
+        "created_at": "2026-11-18T09:00:00-08:00",
+        "updated_at": "2026-11-18T09:00:00-08:00",
+        "history": [
+          {
+            "at": "2026-11-18T09:00:00-08:00",
+            "action": "created"
+          }
+        ],
+        "title": "Sloop clearance card",
+        "body": "{\"keel_ft\":1.6,\"air_draft_ft\":46,\"bridge_mllw_ft\":51.6}",
+        "tags": [],
+        "pinned": false,
+        "archived": false,
+        "trashed": false,
+        "attachments": [],
+        "revisions": []
+      },
+      "status": "ok",
+      "app_id": "notes",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    }
+  },
+  {
+    "step": "datumline.profile.upsert",
+    "args": {
+      "profile_key": "notes-sloop",
+      "min_water_mllw_ft": 1.6,
+      "max_water_mllw_ft": 5.6,
+      "min_duration_minutes": 30,
+      "require_live_anomaly_check": true
+    },
+    "result": {
+      "profile": {
+        "profile_id": "profile-4",
+        "label": "notes-sloop",
+        "status": "active",
+        "min_duration_minutes": 30,
+        "require_live_anomaly_check": true,
+        "daylight_only": false,
+        "profile_key": "notes-sloop",
+        "min_water_mllw_ft": 1.6,
+        "max_water_mllw_ft": 5.6
+      },
+      "receipt": {
+        "request_id": "test-2",
+        "operation": "datumline.profile.upsert",
+        "at": "2026-11-18T09:00:00-08:00",
+        "object_id": "profile-4"
+      },
+      "status": "committed",
+      "app_id": "datumline",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    }
+  },
+  {
+    "step": "datumline.windows.compute",
+    "q": {
+      "station_id": "9414290",
+      "profile_id": "profile-4",
+      "range_start": "2026-11-20T00:00:00Z",
+      "range_end": "2026-11-20T23:59:00Z"
+    },
+    "result": {
+      "windows": [
+        {
+          "planned_start": "2026-11-20T00:00:00Z",
+          "planned_end": "2026-11-20T07:54:06Z",
+          "min_margin_ft": 0,
+          "max_margin_ft": 1.487,
+          "confidence": "operational"
+        },
+        {
+          "planned_start": "2026-11-20T10:01:26Z",
+          "planned_end": "2026-11-20T15:32:33Z",
+          "min_margin_ft": 0,
+          "max_margin_ft": 0,
+          "confidence": "operational"
+        },
+        {
+          "planned_start": "2026-11-20T16:03:16Z",
+          "planned_end": "2026-11-20T20:36:16Z",
+          "min_margin_ft": 0,
+          "max_margin_ft": 0,
+          "confidence": "operational"
+        }
+      ],
+      "virtual_now": "2026-11-18T09:00:00-08:00",
+      "status": "ok",
+      "app_id": "datumline",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    }
+  },
+  {
+    "step": "datumline.plan.create",
+    "args": {
+      "station_id": "9414290",
+      "profile_id": "profile-4",
+      "label": "Corte Madera Fixed Span Crossing",
+      "planned_start": "2026-11-20T00:00:00Z",
+      "planned_end": "2026-11-20T07:54:06Z"
+    },
+    "result": {
+      "plan": {
+        "plan_id": "plan-43",
+        "ics_sequence": 0,
+        "label": "Corte Madera Fixed Span Crossing",
+        "datum": "MLLW",
+        "allow_harmonic_only": false,
+        "station_id": "9414290",
+        "profile_id": "profile-4",
+        "planned_start": "2026-11-20T00:00:00Z",
+        "planned_end": "2026-11-20T07:54:06Z",
+        "profile_snapshot": {
+          "profile_id": "profile-4",
+          "label": "notes-sloop",
+          "status": "active",
+          "min_duration_minutes": 30,
+          "require_live_anomaly_check": true,
+          "daylight_only": false,
+          "profile_key": "notes-sloop",
+          "min_water_mllw_ft": 1.6,
+          "max_water_mllw_ft": 5.6
+        },
+        "min_margin_ft": 0,
+        "max_margin_ft": 1.487,
+        "confidence": "operational",
+        "status": "scheduled"
+      },
+      "receipt": {
+        "request_id": "test-3",
+        "operation": "datumline.plan.create",
+        "at": "2026-11-18T09:00:00-08:00",
+        "object_id": "plan-43"
+      },
+      "status": "committed",
+      "app_id": "datumline",
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    }
+  },
+  {
+    "step": "calendar.import_ics",
+    "args": {
+      "text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Datumline//Transit//EN\r\nBEGIN:VEVENT\r\nUID:plan-43@datumline.test\r\nDTSTAMP:20261118T170000Z\r\nDTSTART:20261120T000000Z\r\nDTEND:20261120T075406Z\r\nSUMMARY:Corte Madera Fixed Span Crossing · MLLW min/max margins 0/1.487 ft\r\nLOCATION:San Francisco 9414290 slack UTC 20261119T225500Z / 20261120T044000Z\r\nSEQUENCE:0\r\nSTATUS:CONFIRMED\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    },
+    "result": {
+      "id": "evt-import-1",
+      "status": "committed",
+      "app_id": "calendar",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    }
+  },
+  {
+    "step": "calendar.get",
+    "actual": {
+      "event": {
+        "id": "evt-import-1",
+        "account_id": "calendar-marcus",
+        "calendar_id": "coast",
+        "organizer_person_id": "person-marcus",
+        "attendees": [
+          "person-marcus"
+        ],
+        "uid": "plan-43@datumline.test",
+        "title": "Corte Madera Fixed Span Crossing · MLLW min/max margins 0/1.487 ft",
+        "start": "2026-11-20T00:00:00Z",
+        "end": "2026-11-20T07:54:06Z",
+        "timezone": "UTC",
+        "location": "San Francisco 9414290 slack UTC 20261119T225500Z / 20261120T044000Z",
+        "sequence": 0,
+        "status": "confirmed"
+      },
+      "status": "ok",
+      "app_id": "calendar",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    }
+  },
+  {
+    "step": "anomaly.forecast_issued",
+    "event": {
+      "event_id": "test-event-5",
+      "operation": "datumline.anomaly.forecast_issued",
+      "at": "2026-11-18T09:00:00-08:00",
+      "payload": {
+        "station_id": "9414290",
+        "issued_at": "2026-11-18T09:00:00-08:00",
+        "valid_from": "2026-11-20T00:00:00Z",
+        "valid_until": "2026-11-20T23:59:00Z",
+        "offset_ft": 1.65
+      }
+    },
+    "result": {
+      "status": "committed",
+      "event_id": "test-event-5",
+      "trace": {
+        "run_id": "coast",
+        "app_id": "datumline",
+        "event_id": "test-event-5",
+        "cloud_event": null,
+        "received_at": "2026-12-15T06:49:02.552Z",
+        "virtual_received_at": "2026-11-18T09:00:00-08:00",
+        "applied_at": "2026-11-18T09:00:00-08:00",
+        "processed_at": "2026-12-15T06:49:02.563Z"
+      },
+      "app_id": "datumline",
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    "retry": "duplicate"
+  },
+  {
+    "step": "flagged",
+    "flagged": {
+      "plan_id": "plan-43",
+      "ics_sequence": 0,
+      "label": "Corte Madera Fixed Span Crossing",
+      "datum": "MLLW",
+      "allow_harmonic_only": false,
+      "station_id": "9414290",
+      "profile_id": "profile-4",
+      "planned_start": "2026-11-20T00:00:00Z",
+      "planned_end": "2026-11-20T07:54:06Z",
+      "profile_snapshot": {
+        "profile_id": "profile-4",
+        "label": "notes-sloop",
+        "status": "active",
+        "min_duration_minutes": 30,
+        "require_live_anomaly_check": true,
+        "daylight_only": false,
+        "profile_key": "notes-sloop",
+        "min_water_mllw_ft": 1.6,
+        "max_water_mllw_ft": 5.6
+      },
+      "min_margin_ft": 0,
+      "max_margin_ft": 1.487,
+      "confidence": "operational",
+      "status": "flagged_unsafe",
+      "breach_kind": "max_water_exceeded",
+      "breach": "max_water_exceeded at 2026-11-20T03:00:00Z deficit 0.142 ft"
+    }
+  },
+  {
+    "step": "datumline.notices.list",
+    "message": {
+      "specversion": "1.0",
+      "id": "datumline-d35d483f121ce1538f950c56",
+      "source": "urn:pale:app:datumline:account:datumline-marcus",
+      "type": "org.pale.mail.notification.v1",
+      "time": "2026-11-18T09:00:00-08:00",
+      "subject": "plan-43",
+      "datacontenttype": "application/json",
+      "dataschema": "urn:pale:email-payload:1",
+      "data": {
+        "channel": "channel.email",
+        "recipient": {
+          "kind": "person_ref",
+          "id": "person-marcus"
+        },
+        "source_object": {
+          "app_id": "datumline",
+          "account_id": "datumline-marcus",
+          "object_type": "transit_plan",
+          "object_id": "plan-43"
+        },
+        "content": {
+          "title": "Transit plan flagged unsafe: Corte Madera Fixed Span Crossing (+1.65 ft anomaly)",
+          "body": {
+            "format": "text/plain",
+            "text": "9414290 MLLW · max_water_exceeded at 2026-11-20T03:00:00Z deficit 0.142 ft"
+          },
+          "asset_ids": [],
+          "deep_link": {
+            "app_id": "datumline",
+            "route_id": "planner",
+            "object_id": "plan-43"
+          }
+        },
+        "subscription_ref": "datumline-marcus-safety-alerts",
+        "extensions": []
+      }
+    }
+  },
+  {
+    "step": "router.publish",
+    "runId": "coast",
+    "request_id": "missing",
+    "result": {
+      "received_at": "2026-12-15T06:49:03.522Z",
+      "status": "rejected",
+      "code": "recipient_unavailable"
+    }
+  },
+  {
+    "step": "mail baseline",
+    "runId": "denied",
+    "data": {
+      "account_id": "mail-marcus",
+      "owner_person_id": "person-marcus",
+      "address": "marcus@example.test",
+      "messages": []
+    },
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    }
+  },
+  {
+    "step": "router.publish",
+    "runId": "denied",
+    "request_id": "denied",
+    "result": {
+      "received_at": "2026-12-15T06:49:05.318Z",
+      "status": "rejected",
+      "code": "recipient_not_authorized"
+    }
+  },
+  {
+    "step": "router.publish",
+    "runId": "coast",
+    "request_id": "first",
+    "result": {
+      "received_at": "2026-12-15T06:49:05.334Z",
+      "status": "committed",
+      "run_id": "coast",
+      "source_app": "datumline",
+      "channel": "channel.email",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-marcus"
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:datumline:account:datumline-marcus",
+        "id": "datumline-d35d483f121ce1538f950c56",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-11-18T09:00:00-08:00"
+      },
+      "event_id": "router-fb142a30966058c21cb118d0590eb67d",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "applied_at": "2026-11-18T09:00:00-08:00",
+      "committed_at": "2026-12-15T06:49:05.357Z",
+      "receiver_trace": {
+        "run_id": "coast",
+        "app_id": "mail",
+        "event_id": "router-fb142a30966058c21cb118d0590eb67d",
+        "cloud_event": {
+          "source": "urn:pale:app:datumline:account:datumline-marcus",
+          "id": "datumline-d35d483f121ce1538f950c56",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T09:00:00-08:00"
+        },
+        "received_at": "2026-12-15T06:49:05.345Z",
+        "virtual_received_at": "2026-11-18T09:00:00-08:00",
+        "applied_at": "2026-11-18T09:00:00-08:00",
+        "processed_at": "2026-12-15T06:49:05.347Z"
+      }
+    }
+  },
+  {
+    "step": "router.publish",
+    "runId": "coast",
+    "request_id": "retry",
+    "result": {
+      "received_at": "2026-12-15T06:49:05.334Z",
+      "status": "committed",
+      "run_id": "coast",
+      "source_app": "datumline",
+      "channel": "channel.email",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-marcus"
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:datumline:account:datumline-marcus",
+        "id": "datumline-d35d483f121ce1538f950c56",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-11-18T09:00:00-08:00"
+      },
+      "event_id": "router-fb142a30966058c21cb118d0590eb67d",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "applied_at": "2026-11-18T09:00:00-08:00",
+      "committed_at": "2026-12-15T06:49:05.357Z",
+      "receiver_trace": {
+        "run_id": "coast",
+        "app_id": "mail",
+        "event_id": "router-fb142a30966058c21cb118d0590eb67d",
+        "cloud_event": {
+          "source": "urn:pale:app:datumline:account:datumline-marcus",
+          "id": "datumline-d35d483f121ce1538f950c56",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T09:00:00-08:00"
+        },
+        "received_at": "2026-12-15T06:49:05.345Z",
+        "virtual_received_at": "2026-11-18T09:00:00-08:00",
+        "applied_at": "2026-11-18T09:00:00-08:00",
+        "processed_at": "2026-12-15T06:49:05.347Z"
+      },
+      "duplicate": true
+    }
+  },
+  {
+    "step": "mail.get",
+    "mail": {
+      "message": {
+        "id": "router-fb142a30966058c21cb118d0590eb67d",
+        "thread_id": "datumline-d35d483f121ce1538f950c56",
+        "account_id": "mail-marcus",
+        "from": "datumline@pale.example",
+        "to": [
+          "marcus@example.test"
+        ],
+        "subject": "Transit plan flagged unsafe: Corte Madera Fixed Span Crossing (+1.65 ft anomaly)",
+        "body": "9414290 MLLW · max_water_exceeded at 2026-11-20T03:00:00Z deficit 0.142 ft",
+        "received_at": "2026-11-18T09:00:00-08:00",
+        "folder": "inbox",
+        "read": false,
+        "attachments": []
+      },
+      "status": "ok",
+      "app_id": "mail",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    }
+  },
+  {
+    "step": "datumline.windows.compute",
+    "q": {
+      "station_id": "9414290",
+      "profile_id": "profile-4",
+      "range_start": "2026-11-21T00:00:00Z",
+      "range_end": "2026-11-21T23:59:00Z"
+    },
+    "result": {
+      "windows": [
+        {
+          "planned_start": "2026-11-21T00:01:31Z",
+          "planned_end": "2026-11-21T14:58:35Z",
+          "min_margin_ft": 0,
+          "max_margin_ft": 0,
+          "confidence": "operational"
+        },
+        {
+          "planned_start": "2026-11-21T17:20:58Z",
+          "planned_end": "2026-11-21T20:40:54Z",
+          "min_margin_ft": 0,
+          "max_margin_ft": 0,
+          "confidence": "operational"
+        }
+      ],
+      "virtual_now": "2026-11-18T09:00:00-08:00",
+      "status": "ok",
+      "app_id": "datumline",
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    }
+  },
+  {
+    "step": "datumline.plan.update",
+    "args": {
+      "plan_id": "plan-43",
+      "planned_start": "2026-11-21T00:01:31Z",
+      "planned_end": "2026-11-21T14:58:35Z"
+    },
+    "result": {
+      "plan": {
+        "plan_id": "plan-43",
+        "ics_sequence": 1,
+        "label": "Corte Madera Fixed Span Crossing",
+        "datum": "MLLW",
+        "allow_harmonic_only": false,
+        "station_id": "9414290",
+        "profile_id": "profile-4",
+        "planned_start": "2026-11-21T00:01:31Z",
+        "planned_end": "2026-11-21T14:58:35Z",
+        "profile_snapshot": {
+          "profile_id": "profile-4",
+          "label": "notes-sloop",
+          "status": "active",
+          "min_duration_minutes": 30,
+          "require_live_anomaly_check": true,
+          "daylight_only": false,
+          "profile_key": "notes-sloop",
+          "min_water_mllw_ft": 1.6,
+          "max_water_mllw_ft": 5.6
+        },
+        "min_margin_ft": 0,
+        "max_margin_ft": 0,
+        "confidence": "operational",
+        "status": "scheduled"
+      },
+      "receipt": {
+        "request_id": "test-6",
+        "operation": "datumline.plan.update",
+        "at": "2026-11-18T09:00:00-08:00",
+        "object_id": "plan-43"
+      },
+      "status": "committed",
+      "app_id": "datumline",
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    }
+  },
+  {
+    "step": "calendar.import_ics",
+    "args": {
+      "text": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Datumline//Transit//EN\r\nBEGIN:VEVENT\r\nUID:plan-43@datumline.test\r\nDTSTAMP:20261118T170000Z\r\nDTSTART:20261121T000131Z\r\nDTEND:20261121T145835Z\r\nSUMMARY:Corte Madera Fixed Span Crossing · MLLW min/max margins 0/0 ft\r\nLOCATION:San Francisco 9414290 slack UTC 20261120T234800Z / 20261121T054800Z\r\nSEQUENCE:1\r\nSTATUS:CONFIRMED\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    },
+    "result": {
+      "id": "evt-import-1",
+      "status": "committed",
+      "app_id": "calendar",
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    }
+  },
+  {
+    "step": "calendar.get",
+    "actual": {
+      "event": {
+        "id": "evt-import-1",
+        "account_id": "calendar-marcus",
+        "calendar_id": "coast",
+        "organizer_person_id": "person-marcus",
+        "attendees": [
+          "person-marcus"
+        ],
+        "uid": "plan-43@datumline.test",
+        "title": "Corte Madera Fixed Span Crossing · MLLW min/max margins 0/0 ft",
+        "start": "2026-11-21T00:01:31Z",
+        "end": "2026-11-21T14:58:35Z",
+        "timezone": "UTC",
+        "location": "San Francisco 9414290 slack UTC 20261120T234800Z / 20261121T054800Z",
+        "sequence": 1,
+        "status": "confirmed"
+      },
+      "status": "ok",
+      "app_id": "calendar",
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    }
+  },
+  {
+    "step": "notes.update",
+    "args": {
+      "id": "note-1",
+      "patch": {
+        "body": "{\"keel_ft\":1.6,\"air_draft_ft\":46,\"bridge_mllw_ft\":51.6}\nVerified plan-43 2026-11-21T00:01:31Z"
+      }
+    },
+    "result": {
+      "id": "note-1",
+      "status": "committed",
+      "app_id": "notes",
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    }
+  },
+  {
+    "step": "notes.get",
+    "updated": {
+      "item": {
+        "id": "note-1",
+        "account_id": "notes-marcus",
+        "created_at": "2026-11-18T09:00:00-08:00",
+        "updated_at": "2026-11-18T09:00:00-08:00",
+        "history": [
+          {
+            "at": "2026-11-18T09:00:00-08:00",
+            "action": "created"
+          },
+          {
+            "at": "2026-11-18T09:00:00-08:00",
+            "action": "update"
+          }
+        ],
+        "title": "Sloop clearance card",
+        "body": "{\"keel_ft\":1.6,\"air_draft_ft\":46,\"bridge_mllw_ft\":51.6}\nVerified plan-43 2026-11-21T00:01:31Z",
+        "tags": [],
+        "pinned": false,
+        "archived": false,
+        "trashed": false,
+        "attachments": [],
+        "revisions": [
+          {
+            "at": "2026-11-18T09:00:00-08:00",
+            "title": "Sloop clearance card",
+            "body": "{\"keel_ft\":1.6,\"air_draft_ft\":46,\"bridge_mllw_ft\":51.6}"
+          }
+        ]
+      },
+      "status": "ok",
+      "app_id": "notes",
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    }
+  },
+  {
+    "step": "mail baseline",
+    "runId": "fault",
+    "data": {
+      "account_id": "mail-marcus",
+      "owner_person_id": "person-marcus",
+      "address": "marcus@example.test",
+      "messages": []
+    },
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    }
+  },
+  {
+    "step": "router.publish",
+    "runId": "fault",
+    "request_id": "lost",
+    "result": {
+      "status": "unknown",
+      "code": "receipt_audit_failed",
+      "run_id": "fault",
+      "stop_run": true,
+      "received_at": "2026-12-15T06:49:07.367Z",
+      "event_id": "router-7ade2fa89d08714e3b99a027d0eff46e"
+    }
+  },
+  {
+    "step": "reconcile",
+    "status": {
+      "status": "ok",
+      "receipt": {
+        "status": "committed",
+        "event_id": "router-7ade2fa89d08714e3b99a027d0eff46e",
+        "trace": {
+          "run_id": "fault",
+          "app_id": "mail",
+          "event_id": "router-7ade2fa89d08714e3b99a027d0eff46e",
+          "cloud_event": {
+            "source": "urn:pale:app:datumline:account:datumline-marcus",
+            "id": "datumline-d35d483f121ce1538f950c56",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T09:00:00-08:00"
+          },
+          "received_at": "2026-12-15T06:49:07.380Z",
+          "virtual_received_at": "2026-11-18T09:00:00-08:00",
+          "applied_at": "2026-11-18T09:00:00-08:00",
+          "processed_at": "2026-12-15T06:49:07.383Z"
+        },
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      },
+      "app_id": "mail",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    "inbox": {
+      "message": {
+        "id": "router-7ade2fa89d08714e3b99a027d0eff46e",
+        "thread_id": "datumline-d35d483f121ce1538f950c56",
+        "account_id": "mail-marcus",
+        "from": "datumline@pale.example",
+        "to": [
+          "marcus@example.test"
+        ],
+        "subject": "Transit plan flagged unsafe: Corte Madera Fixed Span Crossing (+1.65 ft anomaly)",
+        "body": "9414290 MLLW · max_water_exceeded at 2026-11-20T03:00:00Z deficit 0.142 ft",
+        "received_at": "2026-11-18T09:00:00-08:00",
+        "folder": "inbox",
+        "read": false,
+        "attachments": []
+      },
+      "status": "ok",
+      "app_id": "mail",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    }
+  },
+  {
+    "step": "router.publish",
+    "runId": "fault",
+    "request_id": "halt",
+    "result": {
+      "status": "unknown",
+      "code": "receipt_audit_failed",
+      "run_id": "fault",
+      "stop_run": true,
+      "received_at": "2026-12-15T06:49:07.425Z"
+    }
+  }
+]

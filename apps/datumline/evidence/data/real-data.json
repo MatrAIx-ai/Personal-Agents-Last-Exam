@@ -1,0 +1,399 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "datumline",
+  "timezone": "America/Los_Angeles",
+  "product": "NOAA Tides & Currents",
+  "seed_files": [
+    "data/catalog.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "stations",
+      "path": "stations",
+      "public": true,
+      "identifying_fields": [
+        "source_url"
+      ],
+      "id_field": "id",
+      "date_field": null,
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ],
+      "catalogue": true,
+      "filters": [
+        "type"
+      ]
+    },
+    {
+      "kind": "extrema",
+      "path": "extrema",
+      "public": true,
+      "identifying_fields": [
+        "source_url"
+      ],
+      "id_field": "id",
+      "date_field": "timestamp",
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "hours",
+      "path": "hours",
+      "public": true,
+      "identifying_fields": [
+        "source_url"
+      ],
+      "id_field": "id",
+      "date_field": "timestamp",
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "currents",
+      "path": "currents",
+      "public": true,
+      "identifying_fields": [
+        "source_url"
+      ],
+      "id_field": "id",
+      "date_field": "timestamp",
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "observations",
+      "path": "observations",
+      "public": true,
+      "identifying_fields": [
+        "source_url"
+      ],
+      "id_field": "id",
+      "date_field": "timestamp",
+      "time_sensitive": true,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "advisories",
+      "path": "advisories",
+      "public": true,
+      "identifying_fields": [
+        "source_url"
+      ],
+      "id_field": "id",
+      "date_field": "issued_at",
+      "time_sensitive": true,
+      "text_policy": "facts-only",
+      "distribution_fields": []
+    },
+    {
+      "kind": "profiles",
+      "path": "profiles",
+      "public": false,
+      "id_field": "profile_id",
+      "date_field": null,
+      "reason": "Invented coastal account and private profiles for workflow simulation."
+    },
+    {
+      "kind": "plans",
+      "path": "plans",
+      "public": false,
+      "id_field": "plan_id",
+      "date_field": "planned_start",
+      "reason": "Invented coastal account and private plans for workflow simulation."
+    },
+    {
+      "kind": "watches",
+      "path": "watches",
+      "public": false,
+      "id_field": "watch_id",
+      "date_field": "window_start",
+      "reason": "Invented coastal account and private watches for workflow simulation."
+    },
+    {
+      "kind": "episodes",
+      "path": "episodes",
+      "public": false,
+      "id_field": "episode_id",
+      "date_field": "opened_at",
+      "reason": "Invented coastal account and private episodes for workflow simulation."
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "public": false,
+      "id_field": "id",
+      "date_field": "time",
+      "reason": "Invented coastal account and private notices for workflow simulation."
+    },
+    {
+      "kind": "accounts",
+      "path": "accounts",
+      "public": false,
+      "id_field": "account_id",
+      "date_field": null,
+      "reason": "Invented coastal account and private accounts for workflow simulation."
+    }
+  ],
+  "selection": "All six gauge IDs (9414290, 8443970, 9447130, 8665530, 8418150, 8771450), subordinate 9414792 and bins SFB1203/18 BOS1114/8 PUG1516/17 ACT6651/1. Retain UTC hours plus six-minute samples within ten minutes of first-of-month extrema or absolute hourly residual >= 0.90 ft. NWS KMTR CFWMTR days 1,8,15,22 then daily from 2026-11-15, first supported CAZ006 VTEC per product. Split by 2026-11-18 17:00 UTC.",
+  "product_counts": [
+    {
+      "kind": "stations",
+      "query": "Exact NOAA station IDs and bins in selection",
+      "count": 11,
+      "captured": "2026-12-15"
+    }
+  ],
+  "clocks": {
+    "data/catalog.json": "2026-11-18T09:00:00-08:00"
+  },
+  "product_domains": [
+    "noaa.gov",
+    "iastate.edu"
+  ],
+  "pictures": {
+    "policy": "Original charts",
+    "licence": "CC-BY-4.0"
+  },
+  "local_collection": [
+    {
+      "kind": "stations",
+      "records": 11,
+      "pages": 8,
+      "raw_files": 8,
+      "raw_bytes": 3893616,
+      "raw_list_sha256": "c2d7ccafe039f4129518ba572ebeea86bd9e8153d524954fe8383f587915f4dc",
+      "by_source": {
+        "coops": 11
+      },
+      "by_month": {
+        "2026-12": 11
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "kind": "hours",
+      "records": 4386,
+      "pages": 18,
+      "raw_files": 18,
+      "raw_bytes": 3999278,
+      "raw_list_sha256": "d7da9d8c60b0be2632c5920a533636ac0161a89417e6d41850b93006a56c3c10",
+      "by_source": {
+        "coops": 4386
+      },
+      "by_month": {
+        "2024-12": 6,
+        "2025-01": 186,
+        "2025-02": 168,
+        "2025-03": 186,
+        "2025-04": 180,
+        "2025-05": 186,
+        "2025-06": 180,
+        "2025-07": 186,
+        "2025-08": 186,
+        "2025-09": 180,
+        "2025-10": 186,
+        "2025-11": 180,
+        "2025-12": 186,
+        "2026-01": 186,
+        "2026-02": 168,
+        "2026-03": 186,
+        "2026-04": 180,
+        "2026-05": 186,
+        "2026-06": 180,
+        "2026-07": 186,
+        "2026-08": 186,
+        "2026-09": 180,
+        "2026-10": 186,
+        "2026-11": 180,
+        "2026-12": 186
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "kind": "extrema",
+      "records": 19035,
+      "pages": 16,
+      "raw_files": 16,
+      "raw_bytes": 954385,
+      "raw_list_sha256": "76e54db1db7f6f62806e9003615a999f68b415c0407b5f2674eb672ea32c43c9",
+      "by_source": {
+        "coops": 19035
+      },
+      "by_month": {
+        "2024-12": 14,
+        "2025-01": 813,
+        "2025-02": 736,
+        "2025-03": 816,
+        "2025-04": 778,
+        "2025-05": 793,
+        "2025-06": 774,
+        "2025-07": 805,
+        "2025-08": 810,
+        "2025-09": 785,
+        "2025-10": 805,
+        "2025-11": 781,
+        "2025-12": 804,
+        "2026-01": 814,
+        "2026-02": 736,
+        "2026-03": 814,
+        "2026-04": 785,
+        "2026-05": 795,
+        "2026-06": 773,
+        "2026-07": 806,
+        "2026-08": 818,
+        "2026-09": 787,
+        "2026-10": 804,
+        "2026-11": 778,
+        "2026-12": 805,
+        "2027-01": 6
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "kind": "observations",
+      "records": 1027064,
+      "pages": 144,
+      "raw_files": 144,
+      "raw_bytes": 76893009,
+      "raw_list_sha256": "b53716f770c09f8f4d02599d94a630d483ec349b4f5fdf6e027cba2e6664d0eb",
+      "by_source": {
+        "coops": 1027064
+      },
+      "by_month": {
+        "2024-12": 480,
+        "2025-01": 44640,
+        "2025-02": 40320,
+        "2025-03": 44580,
+        "2025-04": 43200,
+        "2025-05": 44640,
+        "2025-06": 43200,
+        "2025-07": 44640,
+        "2025-08": 44640,
+        "2025-09": 43200,
+        "2025-10": 44640,
+        "2025-11": 43260,
+        "2025-12": 44640,
+        "2026-01": 44640,
+        "2026-02": 40320,
+        "2026-03": 44580,
+        "2026-04": 43200,
+        "2026-05": 44640,
+        "2026-06": 43200,
+        "2026-07": 44640,
+        "2026-08": 44640,
+        "2026-09": 43200,
+        "2026-10": 44640,
+        "2026-11": 43260,
+        "2026-12": 20024
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "kind": "currents",
+      "records": 22240,
+      "pages": 16,
+      "raw_files": 16,
+      "raw_bytes": 2722493,
+      "raw_list_sha256": "cdd222a9cccbb4ff316188222e5077e39c497055ef3b6ca0be4f080379ee9771",
+      "by_source": {
+        "coops": 22240
+      },
+      "by_month": {
+        "2024-12": 40,
+        "2025-01": 946,
+        "2025-02": 853,
+        "2025-03": 944,
+        "2025-04": 908,
+        "2025-05": 937,
+        "2025-06": 907,
+        "2025-07": 941,
+        "2025-08": 946,
+        "2025-09": 910,
+        "2025-10": 935,
+        "2025-11": 908,
+        "2025-12": 937,
+        "2026-01": 942,
+        "2026-02": 852,
+        "2026-03": 946,
+        "2026-04": 909,
+        "2026-05": 940,
+        "2026-06": 903,
+        "2026-07": 942,
+        "2026-08": 944,
+        "2026-09": 910,
+        "2026-10": 940,
+        "2026-11": 914,
+        "2026-12": 937,
+        "2027-01": 49
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "kind": "advisories",
+      "records": 128,
+      "pages": 128,
+      "raw_files": 128,
+      "raw_bytes": 428842,
+      "raw_list_sha256": "38bdd2fbfacff48f2a7f720f0e74516c16b9f2536dc46ce4e3cf83be353f66ac",
+      "by_source": {
+        "nws": 128
+      },
+      "by_month": {
+        "2025-01": 1,
+        "2025-02": 3,
+        "2025-03": 3,
+        "2025-06": 2,
+        "2025-07": 3,
+        "2025-08": 1,
+        "2025-10": 2,
+        "2025-11": 10,
+        "2026-01": 5,
+        "2026-02": 6,
+        "2026-05": 5,
+        "2026-06": 6,
+        "2026-07": 3,
+        "2026-08": 4,
+        "2026-09": 1,
+        "2026-10": 3,
+        "2026-11": 46,
+        "2026-12": 24
+      },
+      "dates": [
+        "2026-12-15"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-15",
+    "terms": 330,
+    "hits": 0,
+    "covers": [
+      "source_url"
+    ]
+  }
+}
