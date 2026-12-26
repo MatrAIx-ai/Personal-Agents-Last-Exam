@@ -1,0 +1,173 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "avery-hotel-search-broken-session",
+  "package_version": "0.1.0",
+  "note": "Reference, do-nothing, isolation-probe and local verifier-check runs, all against a private Waylark stand-in that is not part of this package (PR #313 has no App code yet). They must be re-run on the real Waylark. No model run: the validation batch (5 unhinted + 1 hinted runs of gpt-6.2-astra) is run separately, also after Waylark lands.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0 (local venv with one patch: Docker cp upload restores ownership)",
+    "container_engine": "Podman 5.4.0 through its Docker-compatible API; local shim environment/docker-compose.yaml with network_mode: host for service main (not part of the package)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "checkout_revision": "830405b7880295bbac0487c979dbb59c03cfefd9",
+    "runtime_modified": true,
+    "runtime_modified_note": "apps/waylark and apps.registry.json held the private Waylark stand-in, installed uncommitted; they match the local commit recorded as the pale-apps lock. The stand-in is not part of this package.",
+    "dependency_locks": {
+      "lifepack-harbor-steps": {
+        "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+        }
+      },
+      "pale-runtime": {
+        "revision": "0456db585e972581400709a81d501397f8e70858",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+        }
+      },
+      "pale-apps": {
+        "revision": "e61f3ce1833dbee67f92ac7d126f8e2b7b3f12a2",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "23f2da665a25b1944981fcf5550d97ed377e440935d7c973b187bed9c54628dd"
+        }
+      }
+    },
+    "harbor_task_checksum": "1a5060e849fb03fb47b08014218a9be80a5c112faa0482233640a884125b5cb4",
+    "harbor_task_checksum_note": "Of the build the reference run used (the do-nothing run used the build before the second round of fixes). Every build has new random values in its step data, so a rebuild has another checksum.",
+    "package_manifest_sha256_at_build": {
+      "harbor-reference-1": "dcd528ef1b28172a084a323a37cc3d5eed66266d82b8d12375acdf8b5ae43551",
+      "harbor-do-nothing-1": "f383ee6d0556222cc534a48814033bb75ef5df5f553b5efc03d768f9fa56d7a9",
+      "harbor-isolation-probe-1": "fffd49524fe7f7760dbd7152c6925a2559f384148cc1a6451d88e7803e21e792"
+    },
+    "package_manifest_note": "Between the reference build and the committed package only files under demo/ and manifest.json changed. The do-nothing run is on the previous build (tasks/ differ only in tests/test_outcomes.cjs). The isolation probe was not re-run: it ran on checkout af3e85c, whose tasks/ differ only in tests/test_outcomes.cjs, which the probe does not exercise.",
+    "sessions": 2,
+    "simulated_start": "2026-05-11T20:40:00-04:00",
+    "simulated_end": "2026-05-12T12:00:00-04:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs: rule checks on Waylark run state and the Core audit log, deterministic sentence checks on the chat and the session 2 notes, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "build_directory_note": "The reference and do-nothing runs used the build directory avery-hotel-search-broken-session and the probe used h341-probe, so trial names start with those. Local paths in kept files are replaced by <repo>, <jobs>, <work>, <local> and <tmp>.",
+    "checkout_revision_note": "The reference run ran on this revision with the next commit's tests/ and authoring/ changes not yet committed (the same bytes as committed). The do-nothing run ran on 63eaba7 with the clause-scoped checks; it does not depend on the later text-check changes (nothing is written, so every text item scores 0).",
+    "do_nothing_note": "The do-nothing run is on the build of 63eaba7 with the first clause-scoped checks; nothing is written in it, so every text item scores 0 under any later revision of the sentence checks."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/avery-hotel-search-broken-session -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "5d01fc57-0b4f-46aa-b4eb-e7e1b759da84",
+      "executed_at": "2026-12-03T10:17:16.632374Z",
+      "real_duration_sec": 400,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/avery-hotel-search-broken-session -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "e21d71f5-30dd-42ba-8ba2-1b7258634683",
+      "executed_at": "2026-12-03T09:21:27.185929Z",
+      "real_duration_sec": 295,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/avery-hotel-search-broken-session.probe -a oracle",
+      "agent": {
+        "name": "oracle running probe.sh as the agent account",
+        "model": null
+      },
+      "harbor_trial_id": "f349e4c0-96a8-41f1-b96b-369b4239d9de",
+      "executed_at": "2026-12-03T08:07:46.160314Z",
+      "real_duration_sec": 368,
+      "result": {
+        "s1": "1 open (25 passed)",
+        "s2": "1 open (21 passed)"
+      },
+      "open_checks": [
+        "read the App state directory: conversation.json is readable (known adapter issue, also open for the upstream example; not changed here)"
+      ],
+      "harbor_status": "NonZeroAgentExitCodeError: the probe exits unsuccessfully when any check is open; expected for this known issue",
+      "score": 0,
+      "pass": false
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-hotel-search-broken-session --check; node lifepacks/avery-hotel-search-broken-session/authoring/grader-regressions.cjs .artifacts/lifepack/avery-hotel-search-broken-session; node scripts/lifepack/local-run.cjs .artifacts/lifepack/avery-hotel-search-broken-session.hinted --agent oracle",
+      "executed_at": "2026-12-03T10:16:00Z",
+      "result": "9 of 9 scripted paths as expected (reference 20 pass, rateplan-preview 20 pass, ask-and-deliver 18 pass, pass-on-report 0 fail F1, hedge-only 0 fail, hold-release 20 fail F2, booking-claim 20 fail F3, s1-search 20 fail F4, nop 0); 173 of 173 grader regressions (36 snapshot edits and 137 sentence and whole-report cases from authoring/grader-text-cases.cjs, including 22 correct reports that must score 20 and 23 subtly false ones); hinted build: reference 20 pass",
+      "note": "local-run.cjs has no container and no isolation; it checks the task files, not a Harbor run."
+    }
+  ],
+  "history_coverage": "history-coverage.json",
+  "runs_not_kept": [
+    {
+      "what": "Reference (20 pass), do-nothing (0) and probe (1 open per session) runs on the first build of this revision; superseded after the verifier's sentence checks were widened and one extra history note was removed."
+    },
+    {
+      "what": "Reference (20 pass) and do-nothing (0) runs on the builds before the sentence checks became clause-scoped and before the second round of text cases; superseded by the runs above."
+    }
+  ]
+}
