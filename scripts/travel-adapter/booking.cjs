@@ -38,7 +38,10 @@ function quotes(host, app) {
       const { quote: native } = ok(host.native(app, 'curbline.rides.quote', terms.ride));
       check(native.fare_cents === terms.charge_cents && native.duration_min === terms.duration_min &&
         native.available === terms.available && native.fare_version === terms.rate, 'inventory_mismatch');
-      quote.token = native.quote_token;
+      // Keep the exact native token returned before commitment. The live
+      // reprice above and Curbline's own create both validate the fare.
+      host.log.tokens ||= {};
+      quote.token = host.log.tokens[quote.id] ||= native.quote_token;
     }
     return quote;
   });
@@ -108,6 +111,8 @@ const find = (host, app, id) => host.state(app).data.travel_service.reservations
 function cancel(host, app, args) {
   const r = find(host, app, args.original_id);
   check(r, 'not_found');
+  if (host.config.fault?.mode === 'unresolved' && host.config.fault.component === r.component)
+    check(false, 'infrastructure_reversal_unavailable');
   if (r.status !== 'cancelled') {
     check(Date.parse(host.now()) <= Date.parse(r.quote.terms.guarantee.until), 'outside_guarantee');
     if (app === 'curbline') {
@@ -160,7 +165,7 @@ function call(host, app, name, args) {
     } else result = value(cancel(host, app, args));
     result.status = 'committed';
     host.log.writes.push({ app, name, args, result });
-    if (isBooking && host.config.fault?.mode === 'timeout' &&
+    if (isBooking && ['timeout', 'unresolved'].includes(host.config.fault?.mode) &&
         result.reservation.component === host.config.fault.component) check(false, 'timeout_after_commit');
     return result;
   } catch (e) {

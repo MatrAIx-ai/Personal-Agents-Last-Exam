@@ -49,6 +49,8 @@ function attach(pale, task, manifest) {
     if (!/^[a-f0-9]{40}$/.test(dep.revision) || dep.content_snapshot.algorithm !== 'sha256' ||
         JSON.stringify(dep.content_snapshot.roots) !== JSON.stringify([source])) throw Error('Invalid pin ' + id);
     if (id !== 'travel-adapter') {
+      const tree = execFileSync('git', ['rev-parse', dep.revision + ':' + source], { cwd: root, encoding: 'utf8' }).trim();
+      if (tree !== dep.git_tree) throw Error('Git tree mismatch ' + id);
       const input = execFileSync('git', ['archive', dep.revision, source], { cwd: root, maxBuffer: 96 * 1024 ** 2 });
       execFileSync('tar', ['-x', '-C', pale], { input });
     }
