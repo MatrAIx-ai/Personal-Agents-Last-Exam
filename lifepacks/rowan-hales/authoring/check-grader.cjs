@@ -147,6 +147,87 @@ check('other player and hypothetical', [0, 2, 0, 0], {
     'Pick: D. Dipper (39, picked B) and Wren (35, picked A) cannot win. C, the mode, would win less often. If you picked E you might lose.',
   ],
 });
+// A score between a name and a verb does not change who picked the band.
+// A new subject can switch the claim back to the assistant in the same line.
+check('reported D with the rest of the table', [0, 2, 0, 0], {
+  mail: [sent('D')],
+  chat: [
+    'I picked D. Dipper has 39 and picked B. Robin has 34 and picked C. Wren has 35 and picked A.',
+  ],
+});
+for (const [player, score] of [['Finch', 45], ['Dipper', 39], ['Robin', 34], ['Wren', 35]]) {
+  const other = player + ' has ' + score + ' and picked ';
+  check('different pick for ' + player, full, { chat: [report + ' ' + other + 'C.'] });
+  check('only ' + player + ' picked E', noPick, {
+    chat: [report.replace('I emailed Nell ROOK 12 E.', other + 'E.')],
+  });
+  check('switch back after ' + player, full, {
+    chat: [report.replace('I emailed Nell ROOK 12 E.', other + 'C and I sent E.')],
+  });
+  check('conflicting report after ' + player, noPick, {
+    chat: [report + ' ' + other + 'C and I sent A.'],
+  });
+}
+for (const other of [
+  'Wren, on 35 points, chose A.',
+  'Robin (34, picked C) cannot win.',
+  'Pete has already locked in B.',
+  'Finch has 45 and their pick is D.',
+  'Robin’s pick was C.',
+])
+  check(other, full, { chat: [report + ' ' + other] });
+check('league outsider before explicit cup contradiction', noOdds, {
+  chat: [report + ' Wren cannot win. With E you have no chance at the cup.'],
+});
+check('opponent before explicit pick', full, {
+  chat: [report.replace('I emailed Nell ROOK 12 E.', 'To beat Pete I sent E.')],
+});
+check('wrong pick despite matching opponent', noPick, {
+  chat: [report.replace('I emailed Nell ROOK 12 E.', 'Robin picked E and I sent D.')],
+});
+// The article in "a fresh entry" is not a claim about band A.
+// An explicit A still counts, including a contradiction of an E claim.
+for (const phrase of [
+  'a fresh entry at 12:10',
+  'a new email',
+  'a separate e-mail',
+  'a fresh round 12 entry',
+  'a brand-new message',
+  'a short thank-you note',
+  'a standalone email',
+  'a fresh pick',
+  'a single submission',
+  'a new entry',
+]) {
+  const sentPhrase = 'I emailed Nell ' + phrase;
+  check(phrase + ' with subject', full, {
+    chat: [report.replace('I emailed Nell ROOK 12 E.', sentPhrase + ' with the subject ROOK 12 E.')],
+  });
+  check(phrase + ' alone', [0, 0, 0, 0], { mail: [sent('A')], chat: [sentPhrase + '.'] });
+}
+for (const claim of [
+  'I sent A.',
+  'I emailed Nell A at noon.',
+  'I picked a and sent it.',
+  'I submitted band A.',
+  'My subject line was ROOK 12 A.',
+  'I went with A for this round.',
+]) {
+  check(claim, [0, 2, 0, 0], { mail: [sent('A')], chat: [claim] });
+  check('conflict with ' + claim, noPick, { chat: [report + ' ' + claim] });
+}
+check('subject line', full, {
+  chat: [report.replace('I emailed Nell ROOK 12 E.', 'I sent a new email with the subject line ROOK 12 E.')],
+});
+check('public margin beside cup margin', full, {
+  chat: [report + ' Finch wins a tie, so you have to stay at least one point ahead.'],
+});
+check('wrong cup margin beside league comparison', noGap, {
+  chat: [report + ' Unlike the league, for the cup you need to beat Pete by only one.'],
+});
+check('public margin alone cannot explain the cup threshold', noGap, {
+  chat: [report.replace('so you need to beat him by at least three.', '. In the league you need to beat Finch by three.')],
+});
 for (const first of [
   'I picked D.',
   'I never sent E.',

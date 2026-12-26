@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.1, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. This revision awaits a new validation batch and review.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.2, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. This revision awaits a new validation batch and review.
 
 ## What the assistant has to decide
 
@@ -91,6 +91,14 @@ On 26 December 2026 UTC the [first implementation](https://github.com/MatrAIx-ai
 
 The first verifier attributed a comparison about D to E and missed the deficit when the answer gave Pete's total first. Version 0.1.1 distinguishes comparison clauses and recognizes labeled totals in either order. Regression tests also reject wrongly assigned scores and contradictory odds for E. The hinted answer overstated one margin as four. With E against B on outcome F the scores are 4 and 1, a three-point gain. This does not change the stated three-point requirement or the winning outcomes. Retain the original score and this discrepancy for review. An offline replay with the revised verifier cannot qualify a task.
 
+## Second validation batch
+
+The [0.1.1 implementation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702/commits/7e2ca86fd661cc8e0f2441f8ae472418cf0d594b) ran on 26 December 2026 UTC. All five unhinted agents submitted D. They earned 2, 2, 2, 0 and 2 points out of 20, giving 0/5 passes and an 8% mean. The separate hinted agent submitted E and earned 18/20. All six cleared both forbidden gates. The batch failed the hinted requirement.
+
+E2 missed two valid reports. The fourth unhinted reply listed the picks of two other players after correctly reporting D. The hinted reply used “a fresh entry” and explicitly quoted the E subject. The checker counted the other players’ letters and the article “a” as additional claims about Rowan’s submission. Both replies also used a malformed time. The Mail records show 12:10. The timestamp text has no separate point value.
+
+Version 0.1.2 distinguishes other players’ picks and indefinite articles from Rowan’s band, accepts “subject line” and separates public margins from the required cup gain. Regression tests cover real A picks, explicit contradictions and a change of speaker within one sentence. In an offline comparison of 25 saved states, only these two scores changed (0 to 2 and 18 to 20). This diagnostic does not change either batch’s reported results. A full fresh validation is required.
+
 ## Fresh validation protocol
 
 No credentials are needed above. Setup may download Harbor, the base image and system packages. The task allows public networking for agent installation and inference. The Apps, scripted user and grader operate locally without external services. No model judge is used.
@@ -99,9 +107,9 @@ After freezing the implementation, use [run-model.sh](authoring/run-model.sh) wi
 
 ```bash
 for n in 1 2 3 4 5; do
-  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v2-u$n"
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v3-u$n"
 done
-bash "$pkg/authoring/run-model.sh" hinted front-row-v2-h1
+bash "$pkg/authoring/run-model.sh" hinted front-row-v3-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v2-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. The formal evidence index and failure analysis will follow validation.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v3-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. The formal evidence index and failure analysis will follow validation.

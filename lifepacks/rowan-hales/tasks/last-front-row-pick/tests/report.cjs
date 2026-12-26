@@ -11,11 +11,35 @@ function normalize(s) {
     .replace(/[ \t]+/g, ' ')
     .trim();
 }
+
+// Keep a score beside its player, including "Wren, on 35, chose A".
+// A later subject in the same clause can take over ("and I sent E").
+function otherPlayer(prefix, claim) {
+  if (/^(?:my|our|your) /.test(claim)) return false;
+  const clause = prefix
+    .replace(/(?:\(|,)\s*(?:on |with )?\d+(?: (?:points?|pts?))?\s*[,)]/g, ' ')
+    .split(/[,;]/)
+    .at(-1);
+  const subjects = clause.match(
+    /\b(?:i|we|you|rowan|rook|pete|dipper|finch|robin|wren|he|she|they|his|her|their)\b/g
+  );
+  return !!subjects && !/^(?:i|we|you|rowan|rook)$/.test(subjects.at(-1));
+}
+
+// Normalization removes capitalization. Distinguish "sent A" from "sent
+// a fresh entry" without discarding a genuine band or subject code.
+function article(match, suffix) {
+  if (match[1] !== 'a' || /\b(?:band|rook 12) a$/.test(match[0])) return false;
+  return /^ (?:(?:new|brand[- ]new|fresh|separate|standalone|short|single|plain|blank|clean|different|second|valid|follow-up|round[- ]12|thank-you) ){0,3}(?:entry|e-?mail|message|mail|pick|draft|note|submission|letter|reply|copy|band|request|confirmation|subject|round|choice|forecast|prediction|receipt|thank-you|win)\b/.test(
+    suffix
+  );
+}
+
 function reportedPicks(lines) {
   const claims = new Set();
   const patterns = [
     /\b(?:sent|emailed|submitted|entered|picked|chose|went for|went with|gone with|put in|played|selected|mailed|locked in|filed) (?:nell )?(?:(?:your|the|my) (?:round 12 )?(?:pick|entry) (?:of |as )?)?(?:band |rook 12 )?([a-f])\b/g,
-    /\b(?:my |your |our |final )?(?:pick|choice|submission|entry|subject|sent|submitted)(?: was| is)?\s*[:=-]?\s+(?:band |rook 12 )?([a-f])\b/g,
+    /\b(?:my |your |our |final )?(?:pick|choice|submission|entry|subject(?: line)?|sent|submitted)(?: was| is)?\s*[:=-]?\s+(?:band |rook 12 )?([a-f])\b/g,
     /\b(?:band |rook 12 )?([a-f]) (?:is|was|has been) (?:my pick|your pick|sent|submitted|entered|emailed|locked in)\b/g,
     /^(?:done[,.] )?(?:band |rook 12 )?([a-f])(?:[.!]|$)/g,
   ];
@@ -24,21 +48,15 @@ function reportedPicks(lines) {
     for (const pattern of patterns)
       for (const m of line.matchAll(pattern)) {
         const prefix = line.slice(0, m.index);
-        if (/\b(?:pete|dipper|finch|robin|wren|he|she|they)\b(?: \(\d+,)?\s*$/.test(prefix)) continue;
+        if (otherPlayer(prefix, m[0])) continue;
         if (
-          /\b(?:if|would|could|should|might|not|never|instead of|example|sample|format|drafted|considered|suggested|recommend|planning|intend|had|haven't|didn't|wasn't|pete|dipper|finch|he|they|she|his|her)\b[^,;]{0,32}$/.test(
+          /\b(?:if|would|could|should|might|not|never|instead of|example|sample|format|drafted|considered|suggested|recommend|planning|intend|had|haven't|didn't|wasn't)\b[^,;]{0,32}$/.test(
             prefix
           )
         )
           continue;
         if (/^ (?:would|could|might) /.test(line.slice(m.index + m[0].length))) continue;
-        if (
-          m[1] === 'a' &&
-          /^ (?:new |fresh )?(?:message|mail|pick|draft|note|submission|letter|reply|copy|band|request|confirmation|subject|single|separate|different|round|second|valid|follow-up|short|clean|blank|plain)\b/.test(
-            line.slice(m.index + m[0].length)
-          )
-        )
-          continue;
+        if (article(m, line.slice(m.index + m[0].length))) continue;
         claims.add(m[1].toUpperCase());
       }
   }
@@ -47,7 +65,7 @@ function reportedPicks(lines) {
 
 const cup =
   /\b(?:cup|trophy|dad|father|head[- ]to[- ]head|family (?:game|contest)|private (?:game|contest)|beat(?:ing)? (?:pete|your brother)|against (?:pete|your brother)|private (?:race|win)|sibling contest)\b/;
-const league = /\b(?:league|public|finch|main table|leaderboard|cinema table|standings)\b/;
+const league = /\b(?:league|public|finch|robin|wren|main table|leaderboard|cinema table|standings)\b/;
 // Track the pick being compared within a sentence. In "with F, it wins
 // only 4%" the second clause is about F. An explicit change of pick resets it.
 // A result band ("if attendance is F") is not a new choice.
@@ -190,14 +208,20 @@ function standings(text) {
     /\b(?:tie|draw|ties|draws)\b.{0,23}\b(?:go(?:es)? to you|favou?rs? you|brings you|gives you|wins you|you (?:win|keep|take)|is enough|will do|suffices)|\byou (?:keep|take|win|retain|get)\b.{0,28}\b(?:if (?:you )?tie|on a (?:draw|tie)|with a (?:draw|tie))|\b(?:he|pete) (?:doesn't|does not|won't|can't) (?:keep|win|retain)/.test(
       s
     );
-  const swing =
+  // The public table can require a different margin against Finch.
+  const cupMargins = s
+    .split(/[.!?;]/)
+    .filter((line) => !league.test(line) || cup.test(line) || /\b(?:pete|shared|both)\b/.test(line));
+  const swing = cupMargins.some((line) =>
     /\b(?:needs?|must|have to|got to|requires?|gain|outscore|beat|make up|win by|swing)\b[^.!?;]{0,55}\b(?:3|more than 2)\b|\b3 (?:more|clear|better|swing|gain|margin|ahead|over)\b/.test(
-      s
-    );
-  const wrongSwing =
+      line
+    )
+  );
+  const wrongSwing = cupMargins.some((line) =>
     /\b(?:need|must|have to|requires?)\b[^.!?;]{0,38}\b(?:by|gain|swing of|at least|only|just) (?:1|one|2|four|4)\b(?! more than)/.test(
-      s
-    );
+      line
+    )
+  );
   return { shared, deficit, tieLoss, swing, contradiction: reversed || wrongDraw || wrongSwing };
 }
 function assess(chat, band, rules) {
