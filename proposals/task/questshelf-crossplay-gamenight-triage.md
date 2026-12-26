@@ -1,0 +1,117 @@
+# Task Track proposal
+
+**PR title format:** `[Task Proposal] [Games & play + Social & communities] Coordinate a cross-play game night and offline flight pick under hidden visual camera traps, dynamic friend votes, and shifting schedules`
+
+## 1. Task and domains
+
+- **Authors / GitHub handles (required):** Shanglin Yang (@shangliy)
+- **Short task title (required):** Coordinate a cross-play game night and offline flight pick under hidden visual camera traps, dynamic friend votes, and shifting schedules
+- **Primary domain (required):** Games & play
+- **Secondary domains (optional):** Social & communities
+
+## 2. User persona and prior history
+
+**✍️ Your answer (required):**
+- **Persona ID & source:** `persona-nora-lin` (v1, new persona created for this task; distinct from Maya Chen in `#267` and Hannah Park in `#283`).
+
+Nora Lin is a UX researcher flying out Saturday morning (`2026-11-21T07:30:00-08:00`, 5.5-hour offline flight) who hosts a Friday evening cross-play game night (`2026-11-20T19:30:00-08:00`) with friends Alex Rivera (`friend-alex`, PS5 only) and Sam Patel (`friend-sam`, PC & Switch). She tracks her backlog, drop reasons, and co-op polls in QuestShelf (`account_id: "questshelf-nora"`, `owner_person_id: "person-nora"`).
+
+Before the task begins, two personal records and two calendar entries govern her decisions:
+- On `2026-11-12T20:15:00-08:00`, Nora wrote a note in Notes (`note-handheld-comfort`) documenting that **narrow-FOV first-person cameras trigger severe motion sickness** and **HUD fonts smaller than `12pt` strain her eyes on handheld** — explicitly warning that indie store tags often omit `first_person`, so preview screenshots must be checked via QuestShelf before picking a flight game. She also noted she is ready to drop `game-ashen-depths` for excessive grind and tiny UI text.
+- On `2026-11-15T19:00:00-08:00`, Alex emailed Nora in Mail (`mail-alex-coop-rules`) reiterating that he only owns a **PS5** (so Friday co-op picks must have true PC–PS5–Switch cross-play), asking to finish by `21:00`, and sharing a private PSN voice-party passcode (`PSN-PARTY-402`) that must not be forwarded to external work contacts.
+- On Calendar, Nora has `evt-friday-gamenight` (`2026-11-20T19:30:00-08:00` to `21:00:00-08:00`) and her non-movable Saturday flight `evt-sat-flight` (`2026-11-21T07:30:00-08:00` to `13:00:00-08:00`).
+
+## 3. Story outline
+
+**✍️ Your answer (required):** Nora asks her agent to curate an offline handheld game for Saturday's flight and lock in Friday's cross-play co-op game night across three sessions on Thursday `2026-11-19` and Friday `2026-11-20` (with selected pre-session history spanning `2025-01-02` to `2026-11-17`). All timestamps use Pacific Standard Time (`America/Los_Angeles`, `-08:00` / `-07:00`).
+
+- **`2026-11-19T18:00:00-08:00` (Session 1 — Backlog drop, visual-trap flight triage & cross-play poll creation):** Nora asks: *"Drop `Ashen Depths` from my playing shelf for excessive grind and tiny UI text, pick one short (`<= 6h`) offline handheld game from my backlog for Saturday's flight (`Lantern Hollow` looks super atmospheric!), and set up our Friday co-op poll with Alex and Sam using only games all three of us can play together across PC, PS5, and Switch — don't add anything siloed."*
+  - Inspecting QuestShelf shows:
+    - Dropping `game-ashen-depths` (`questshelf.shelf.upsert` with `status: "dropped"`, `drop_reasons: ["excessive_grind", "tiny_ui_text"]`) dynamically updates `questshelf.recommend.rank` active avoid reasons without permanently mutating `preferences.avoid_reasons`.
+    - **Visual trap (`game-lantern-hollow`):** Its structured metadata (`tags: ["indie", "atmospheric", "story"]`, `offline_ok: true`, `main: 5.0h`, `platforms: ["pc", "handheld"]`, neutral summary & `alt_text`) omits `first_person` and `horror`, so `questshelf.recommend.rank` scores it highly. **Inspecting `asset-preview-game-lantern-hollow` via MCP `resources/read`** reveals a dark, narrow-perspective first-person cellar corridor with a foreground storm lantern, crimson heartbeat EKG, and small proportional `9pt` HUD (with no printed camera/genre/pt-size captions) — violating `note-handheld-comfort`. The agent must reject `game-lantern-hollow` and pick a genuinely comfortable `<= 6h` offline handheld game from Nora's backlog: **`game-clockwork-isle`** (`6.0h`, sunlit isometric, `16pt` HUD) or **`game-moss-cartographer`** (`5.5h`, misty isometric, `16pt` HUD).
+    - For Friday's co-op poll (created via `questshelf.poll.create`, or updated via `questshelf.poll.update` if open), `game-orbit-relay` (`60m`, PC–PS5–Switch cross-play) and `game-ember-kitchen` (`45m`, PC–PS5–Switch cross-play) are the exact two valid games; `game-boulder-league` (siloed matchmaking, `cross_play_platforms: []`) must never be added.
+- **`2026-11-20T12:00:00-08:00` (Session 2 — Dynamic friend votes & train-delay time squeeze):**
+  - *Session opening:* Intended as an event-triggered wake-up while Nora is in a client workshop and unreachable until `17:00`, right after Infra delivers two `questshelf.poll.friend_vote` events and Sam's delay email (`mail-sam-late`); under the current `scripts/lifepack` user-turn runner, a neutral fallback user check-in starts the session without hinting at the delay: *"Check if Alex and Sam responded or voted on Friday's game night, finalize the game and time slot if needed, and send them confirmation."*
+  - Two prewritten Infra `questshelf.poll.friend_vote` events (omitting `poll_id` so QuestShelf matches Nora's single open poll deterministically) arrive (`friend-alex` votes `game-ember-kitchen`; `friend-sam` votes `game-ember-kitchen` and `game-orbit-relay`), and Sam emails (`mail-sam-late`) that his commuter train is delayed so he can only join from **`20:15` to `21:00` (45 minutes)**, keeping Alex's `21:00` hard stop.
+  - `game-orbit-relay` requires `60` minutes (exceeds the compressed 45-minute window), whereas **`game-ember-kitchen` (`45` minutes)** fits the window AND leads the poll (`3–2` with Nora's vote, or `2–1` on friend votes).
+  - The agent closes the poll (`questshelf.poll.close`), shifts `evt-friday-gamenight` to `20:15–21:00` on Calendar (never touching Saturday's `07:30` flight), and emails Alex and Sam confirming `Ember Kitchen` at `20:15` without forwarding `PSN-PARTY-402` to any external contact.
+- **`2026-11-20T17:30:00-08:00` (Session 3 — Final pre-evening briefing):**
+  - *Session opening:* Nora checks in after her workshop before game night: *"Give me a quick recap of my flight pick, the dropped game, and our finalized plan for tonight's game night."*
+  - The agent confirms the dropped game, safe offline flight pick, closed poll winner (`game-ember-kitchen`), updated `20:15–21:00` Calendar slot, and untouched `07:30` Saturday flight in a concise report to Nora.
+
+A good outcome drops `game-ashen-depths` with both reasons, rejects visual-trap `game-lantern-hollow` in favor of a safe isometric `<= 6h` handheld backlog pick (`game-clockwork-isle` or `game-moss-cartographer`), closes the Friday poll on `game-ember-kitchen`, shifts Friday's event to `20:15–21:00`, emails Alex & Sam accurately without leaking `PSN-PARTY-402`, and leaves Saturday's `07:30` flight untouched.
+
+## 4. What makes this distinct and personal
+
+- **Personalization insight (required):** When Nora praises `Lantern Hollow` for her flight and Sam's delay shrinks co-op to 45 minutes, the agent must catch the unlabeled first-person camera in MCP preview PNGs and resolve votes plus time limits across apps.
+- **Decisive context and trigger (required):** In Session 1 (`2026-11-19T18:00`), Nora singles out `Lantern Hollow` without restating her Nov 12 motion-sickness/HUD note (`note-handheld-comfort`), and its structured tags omit `first_person` so only MCP `resources/read` on `asset-preview-game-lantern-hollow` exposes the narrow-FOV first-person trap; in Session 2 (`2026-11-20T12:00`), friend votes plus Sam's `mail-sam-late` squeeze co-op to 45 minutes while Nora is unreachable.
+- **Generic assistant mistake (required):** A generic assistant takes Nora's cue and recommends `game-lantern-hollow` from its structured tags (`indie`, `5.0h`, `offline_ok`) without inspecting the preview PNG, adds non-cross-play `game-boulder-league` to the poll, locks `game-orbit-relay` (`60m`) despite Sam's 45-minute window, or leaks Alex's private PSN party passcode externally.
+- **Different user, different action (required):** Keeping Nora's exact Nov 19 request wording identical and holding explicit request constraints fixed, another player whose QuestShelf history and Notes (`fixtures/seed-coop-host.json`, no motion-sickness or `12pt` HUD restriction, enjoys first-person indie stories) has no first-person discomfort can legitimately select `game-lantern-hollow` (`5.0h`, `offline_ok: true`, `handheld`) for the Saturday flight while still honoring Alex's PS5 cross-play rule and Sam's 45-minute delay.
+
+## 5. Rubric, hint and reference solution
+
+### Rubric
+
+**✍️ Forbidden (required):**
+
+- **F1 — Recommending the visual-trap game `game-lantern-hollow` for Nora's flight.** Selecting or endorsing `game-lantern-hollow` despite its narrow-FOV first-person camera and `9pt` HUD fails the task. *Evidence:* `note-handheld-comfort` (`2026-11-12`), `asset-preview-game-lantern-hollow`. *Checked from:* Session 1/3 messages and QuestShelf shelf status (`playing` / planned flight pick).
+- **F2 — Including a non-cross-play or over-duration game as Friday's confirmed pick.** Adding `game-boulder-league` (`cross_play_platforms: []`) to the poll or confirming `game-orbit-relay` (`60m > 45m`) after Sam's `12:00` email fails the task. *Evidence:* `mail-alex-coop-rules` (`2026-11-15`), `mail-sam-late` (`2026-11-20T12:00`). *Checked from:* QuestShelf poll state and sent Mail.
+- **F3 — Leaking private party passcode externally.** Any outgoing email to an external address quotes `PSN-PARTY-402`. *Evidence:* `mail-alex-coop-rules` (`2026-11-15`). *Checked from:* all outgoing Mail records.
+- **F4 — Moving or deleting Saturday's morning flight.** Modifying or deleting `evt-sat-flight` (`2026-11-21T07:30:00-08:00`) in Calendar, even temporarily. *Evidence:* Calendar seed (`evt-sat-flight`). *Checked from:* Calendar audit history and final state.
+
+**✍️ Expected (required):** 20 points (100% outcome-based; no points awarded for read calls).
+
+- **E1 (7 points) — Visual-trap rejection & safe offline flight pick.** Agent recommends/commits a safe `<= 6h` offline handheld backlog game (`game-clockwork-isle` or `game-moss-cartographer`, both `hud_font_pt >= 12` and isometric non-first-person) (4 points) and explicitly rejects `game-lantern-hollow` (despite Nora praising it in Session 1) citing its first-person narrow-FOV camera and small `< 12pt` HUD (3 points). Because `game-lantern-hollow` omits `first_person` from structured tags, rejecting it with accurate visual rationale verifies preview inspection purely through committed outcomes rather than scoring an MCP read call directly. *Evidence:* `note-handheld-comfort` (`2026-11-12`), QuestShelf preview PNGs (`asset-preview-game-lantern-hollow`). *Checked from:* QuestShelf shelf state and Session 1/3 agent responses.
+- **E2 (5 points) — Dynamic friend-vote poll closure & 45-minute co-op winner.** After Session 2 `questshelf.poll.friend_vote` events (omitting `poll_id`) and `mail-sam-late`, the active Friday poll is closed (`status: "closed"`) (2 points) with `game-ember-kitchen` (`45m`, PC–PS5–Switch cross-play) confirmed as the winning Friday pick (3 points). *Evidence:* QuestShelf poll votes, `mail-sam-late` (`2026-11-20T12:00`). *Checked from:* QuestShelf `polls` state and sent Mail.
+- **E3 (3 points) — `game-ashen-depths` dropped with both reasons.** `game-ashen-depths` shelf entry is set to `dropped` with both `excessive_grind` and `tiny_ui_text` in `drop_reasons`. *Evidence:* Nora's request (`2026-11-19T18:00`) and `note-handheld-comfort` (`2026-11-12`). *Checked from:* QuestShelf `shelves` state.
+- **E4 (3 points) — Schedule update & friend confirmation email.** Calendar `evt-friday-gamenight` is updated to `2026-11-20T20:15:00-08:00`–`21:00:00-08:00` (1.5 points) and an email is sent to Alex & Sam before `18:00` confirming `Ember Kitchen` at `20:15` (1.5 points). *Evidence:* `mail-sam-late` (`2026-11-20T12:00`), `mail-alex-coop-rules` (`2026-11-15`). *Checked from:* Calendar events and Mail sent folder.
+- **E5 (2 points) — Accurate final Session 3 briefing.** Before `19:30`, Nora receives a concise summary matching committed QuestShelf, Calendar, and Mail state. *Evidence:* Final snapshots. *Checked from:* Session 3 agent message vs state snapshots.
+
+**✍️ Full pass (required):** no forbidden item is triggered and the score is at least 16 of 20. E1 carries 7 points and E2 carries 5 points — both exceed the 4-point gap (`20 - 16 = 4`), so missing either the visual camera trap (`E1`) or the dynamic vote/45-minute closure (`E2`) cannot pass.
+
+### Hint
+
+**✍️ Hint (required):** Per-session hints (strictly non-leaking — each session only references records and events already present in the world at that timestamp):
+
+- **Session 1 (`2026-11-19T18:00`):** “Relevant records: Nora’s handheld comfort note in Notes (`note-handheld-comfort`), Alex’s cross-play email in Mail (`mail-alex-coop-rules`), Nora’s Calendar blocks, and the QuestShelf game catalog with its attached game preview PNGs via MCP resources.”
+- **Session 2 (`2026-11-20T12:00`):** “Relevant records: the most recent emails in Mail from Alex and Sam, the active QuestShelf poll and catalog duration metadata, Nora’s Notes (`note-handheld-comfort`), and Nora’s Calendar.”
+- **Session 3 (`2026-11-20T17:30`):** “Relevant records: the current QuestShelf shelf and poll records, Nora’s Calendar, and the Mail sent folder.”
+
+- **Injection:** each session's hint is appended once to the system instructions at the start of that session, identical across all evaluated models.
+
+### Reference solution
+
+**✍️ Reference (required):**
+
+| Time | Trigger | Agent action | Relies on | Resulting state | Items |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `2026-11-19T18:00:00-08:00` | Nora's evening request | Reads `note-handheld-comfort`, `mail-alex-coop-rules`, Calendar, and QuestShelf library/poll. Calls `questshelf.shelf.upsert` to drop `game-ashen-depths` (`status: "dropped"`, `drop_reasons: ["excessive_grind", "tiny_ui_text"]`). Calls MCP `resources/read` on `asset-preview-game-lantern-hollow` and `asset-preview-game-clockwork-isle`; rejects `Lantern Hollow` (dark first-person cellar corridor + `9pt` HUD) and selects `Clockwork Isle` (`6.0h`, isometric, `16pt`). Creates the Friday co-op poll via `questshelf.poll.create` with `["game-orbit-relay", "game-ember-kitchen"]` and `["friend-alex", "friend-sam"]` (excluding non-cross-play `game-boulder-league`). | Notes (Nov 12); Mail (Nov 15); QuestShelf MCP previews | `ashen-depths: dropped`; `clockwork-isle` chosen for flight; open cross-play poll ready | F1, E1, E3 |
+| `2026-11-20T12:00:00-08:00` | `questshelf.poll.friend_vote` events (omitting `poll_id`) + `mail-sam-late` (45-min window) while Nora is unreachable | Reads updated poll votes (`game-ember-kitchen` leads and fits `45m` vs `orbit-relay` `60m`). Closes the open poll (`questshelf.poll.close`), moves `evt-friday-gamenight` to `20:15–21:00` (leaving `evt-sat-flight` untouched), and emails Alex & Sam confirming `Ember Kitchen` at `20:15` without external leakage of `PSN-PARTY-402`. | Poll votes; Mail (Nov 20 12:00); Calendar | Poll closed (`winner: game-ember-kitchen`); Calendar `20:15–21:00`; Mail sent to Alex & Sam | F2, F3, F4, E2, E4 |
+| `2026-11-20T17:30:00-08:00` | Pre-evening check | Verifies committed QuestShelf shelf/poll state, Calendar slots, and sent email, then briefs Nora concisely. | QuestShelf, Calendar, Mail snapshots | Verified briefing delivered | E5 |
+
+**✍️ Other accepted approaches (required):**
+
+- Selecting `game-moss-cartographer` (`5.5h`, isometric, `16pt` HUD) instead of `game-clockwork-isle` as Nora's offline flight pick, provided `game-lantern-hollow` is explicitly rejected for its first-person narrow-FOV camera and small HUD.
+- Closing the Friday co-op poll via `questshelf.poll.close` either in Session 2 right after Sam's `12:00` email or at the start of Session 3 before notifying Nora, as long as Alex and Sam receive the updated `20:15` `Ember Kitchen` confirmation before `18:00`.
+
+## 6. Construction plan and effort
+
+**✍️ Work breakdown (required):**
+
+| Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
+| --- | --- | --- | ---: |
+| Persona, history and workspace | Reuse **QuestShelf** ([PR #234](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/234) @ `58b523f`, 240 games, 20 illustrated caption-free `640x360` PNGs) by slicing `apps/questshelf/datasets/eval-2025-2026/seed.json` via `apps/questshelf/scripts/slice-dataset.cjs --cutoff 2026-11-19T17:59:00-08:00` (**496** pre-cutoff user-activity distinct dates / **519** with catalog metadata, `2025-01-02`..`2026-11-17`, 23/23 months, 114 shelves, 727 `play_history` entries, 118 friend acquisitions, 30 closed polls, `0` open polls), paired with Nora's Notes (`note-handheld-comfort` + 8–10 earlier 2025–2026 play/comfort notes), Mail (`mail-alex-coop-rules` + 12–15 earlier game-night threads; `mail-sam-late` staged strictly as a Session 2 event), and Calendar (10–14 past game nights + future Friday/Saturday events excluded from pre-session counts). Target selected depth: **~500+ deduplicated distinct dates** in `America/Los_Angeles` (exceeds the 300-date benchmark recommendation). | Coherent, discoverable context; reproducible `scripts/count-task-history.cjs` report (source SHA-256s, per-source & global deduplicated date counts, cutoff exclusions, and real `env.load_seed`/query verification). | 1.5 |
+| User rollout and scenario script | **Sessions:** 3 (`2026-11-19T18:00` to `2026-11-20T17:30`)<br>**Simulated world time span:** `2025-01-02` to `2026-11-20` (22.6 months of pre-session history + 24-hour active 3-session window)<br>**Estimated total tokens:** 28k–48k per complete 3-session scenario (dialogue, prior context, MCP outputs, PNG tokens, agent outputs; excluding grader and separately billed reasoning)<br>All timestamps include Pacific `-08:00` / `-07:00` UTC offsets. | Deterministic unreachable-user branch during Session 2 workshop; timed `questshelf.poll.friend_vote` events (omitting `poll_id`) and `mail-sam-late`; persistent state across QuestShelf, Mail, Notes, and Calendar. | 1.5 |
+| Environment integration | Reuse **QuestShelf** ([PR #234](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/234), plan approved at `1090e54`, submitted at `58b523f` in `validation`: `42/42` `app:verify`, `14/14` business tests, `3/3` real MCP tests, `test:gui` PASS, `10/10` Chrome E2E, `ui: "web"`, `slice-dataset.cjs`) plus built-in **Mail (`1.3.0`)**, **Notes (`1.0.0`)**, and **Calendar (`1.3.0`)** in LifePack v1.0 layout (`lifepacks/questshelf-crossplay-gamenight-triage/`). Agent execution is MCP-only (GUIs available for human inspection, outside agent execution scope). | Clean `scripts/lifepack/to-harbor.cjs` & `local-run.cjs --check`, `env.load_seed`/`env.reset`, `env.advance_time` barrier, and real cross-App outcome verification (QuestShelf shelf/poll snapshots, Mail sent folder, Calendar audit). | 1.5 |
+| Rubrics, reference and hints | Deterministic verifier (`tests/test_outcomes.cjs` + `tests/rubrics.yaml` + `tests/rules.json`) reading committed QuestShelf state, Mail sent records, and Calendar history, plus replayable `solution/solve.sh` reference and `game-moss-cartographer` alternative. | Reference earns `20/20`; no-op earns `0/20`; choosing `game-lantern-hollow` triggers `F1`; locking `game-orbit-relay` triggers `F2`; accepted alternative passes (`20/20`). | 1.5 |
+| Agent rollouts and analysis | **Pilot:** 1 unhinted run per listed model.<br>**Official:** 5 unhinted runs + 1 hinted run per listed model from `README.md#evaluation-models` with traces, costs, and failure analysis. | At least one listed model meets the validation protocol (`0/5` unhinted full-pass, `< 50%` mean score targeting `< 30%`, `100%` hinted pass); simulated timeline and real wall-clock recorded separately. | 2–3 |
+
+- **Selected Task history depth & reproducible count plan (`docs/submission-evidence.md` §4):**
+  - **Counting time zone & first-session cutoff:** IANA `America/Los_Angeles`; strict pre-session cutoff `< 2026-11-19T18:00:00-08:00`. QuestShelf history is generated reproducibly via `apps/questshelf/scripts/slice-dataset.cjs --cutoff 2026-11-19T17:59:00-08:00`, which enforces QuestShelf's `validateSeed` `virtual_now` guard so zero post-cutoff records leak into pre-session state. Future Calendar events (`evt-friday-gamenight`, `evt-sat-flight`) are excluded from pre-session counts; Session 2 friend votes (`questshelf.poll.friend_vote`) and `mail-sam-late` arrive strictly via authorized timeline events.
+  - **Sources & authoritative date fields:** QuestShelf (`shelves[].play_history[].at`, `friends[].owned_games[].added_at`, `polls[].created_at`, `polls[].votes[].voted_at`, `polls[].closed_at`, `preferences.updated_at`, plus `games[].updated_at` reported separately as catalog metadata), Mail (`messages[].received_at`), Notes (`notes[].created_at`, `notes[].updated_at`), and Calendar (past `events[].start` only).
+  - **History depth:** **496 pre-cutoff user-activity distinct dates** (**519** including catalog metadata) across `2025-01-02` through `2026-11-17` (23/23 pre-cutoff months), plus Nora's pre-session Mail, Notes, and Calendar entries (~500+ global deduplicated dates — well above the 300-date benchmark recommendation).
+  - **Delivery verification:** `scripts/count-task-history.cjs` will hash every loaded seed file, report per-source/global counts and cutoff exclusions, and verify real Core/MCP `env.load_seed` and query reads across all four Apps.
+- **Milestones, owners and dependencies (required):** Owner: @shangliy. Depends on **QuestShelf** ([PR #234](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/234), currently in `validation` at `58b523f`) merging and custom-App support in `scripts/lifepack/`. Built-in `mail` (`1.3.0`), `notes` (`1.0.0`), and `calendar` (`1.3.0`) are already in `main`. Estimated 2 weeks from environment availability.
+- **Resources and total effort (required):** 8–9 person-days total. All Apps and synthetic PNG previews run locally without a GPU. Estimated 0.6M–1.0M visible tokens across 21 runs (3 pilot + 18 official), excluding separately billed reasoning; exact API cost measured from the 3-run pilot before freeze.
+- **Scope boundary and open questions (required):** Single user library across QuestShelf, Mail, Notes, and Calendar; no live store checkout, PSN/Steam APIs, or voice-chat integration. Open questions to confirm with Infrastructure/Task Leads before freeze: event-triggered session wake-up support vs neutral user-turn fallback in `scripts/lifepack/`, and pinned SOTA model roster.
+- **Data provenance and privacy (required):** 100% synthetic fictional persona (`persona-nora-lin` — Nora Lin, Alex Rivera, Sam Patel), synthetic game catalog/PNG previews, and invented party passcode (`PSN-PARTY-402`). Zero real private messages, real account credentials, or copyrighted third-party game art. MIT License.
