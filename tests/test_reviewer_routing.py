@@ -82,7 +82,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_existing_review_history_skips_proposal_download(self):
         api = FakeAPI([pr(1)])
-        api.events[1] = [event("haolun-wu")]
+        api.events[1] = [event("linfeng-du")]
         routing.Router(api, RULES).run(True)
         self.assertFalse(any("/files" in str(c) or "proposals/" in str(c) for c in api.calls))
 
@@ -116,13 +116,57 @@ class RoutingTests(unittest.TestCase):
         bad = copy.deepcopy(RULES); del bad["routing"]["domain_owners"]["task"]["Travel & commuting"]
         with self.assertRaises(ValueError): routing.validate_policy(bad, domains)
 
+    def test_linfeng_takes_exactly_the_six_departing_reviewers_task_domains(self):
+        expected = {"Travel & commuting", "Shopping & groceries", "Learning & research",
+                    "Social & communities", "Media & entertainment", "Games & play"}
+        self.assertIn("linfeng-du", RULES["reviewers"]["task"])
+        self.assertNotIn("haolun-wu", sum(RULES["reviewers"].values(), []))
+        owners = RULES["routing"]["domain_owners"]["task"]
+        self.assertEqual({domain for domain, owner in owners.items() if owner == "linfeng-du"}, expected)
+        for domain in expected:
+            with self.subTest(domain=domain):
+                api = FakeAPI([pr(domain=domain)])
+                self.assertEqual(self.run_router(api, True)[0]["status"], "requested")
+                self.assertEqual(api.posts, [(1, {"reviewers": ["linfeng-du"]})])
+
+    def test_departing_reviewers_existing_request_or_request_history_is_preserved(self):
+        for source in ("pending", "requested", "removed", "both"):
+            with self.subTest(source=source):
+                api = FakeAPI([pr()])
+                if source in ("pending", "both"):
+                    api.pulls[1]["requested_reviewers"] = [{"login": "haolun-wu"}]
+                    if source == "both":
+                        api.pulls[1]["requested_reviewers"].append({"login": "linfeng-du"})
+                else:
+                    api.events[1] = [event("haolun-wu")]
+                    if source == "removed":
+                        api.events[1].append(event("haolun-wu", "review_request_removed", 2))
+                before = copy.deepcopy(api.pulls[1]["requested_reviewers"])
+                self.assertEqual(self.run_router(api, True)[0]["status"], "preserved")
+                self.assertFalse(api.posts)
+                self.assertEqual(api.pulls[1]["requested_reviewers"], before)
+
+    def test_departing_reviewer_cannot_supply_affinity_for_a_new_pr(self):
+        for source in ("pending", "requested", "reviewed"):
+            with self.subTest(source=source):
+                api = FakeAPI([pr(1), pr(2)])
+                if source == "pending":
+                    api.pulls[1]["requested_reviewers"] = [{"login": "haolun-wu"}]
+                elif source == "requested":
+                    api.events[1] = [event("haolun-wu")]
+                else:
+                    api.reviews[1] = [{"user": {"login": "haolun-wu"}, "state": "APPROVED"}]
+                rows = routing.Router(api, RULES).run(True, {2})
+                self.assertEqual(rows[0]["reviewer"], "linfeng-du")
+                self.assertEqual(api.posts, [(2, {"reviewers": ["linfeng-du"]})])
+
     def test_dry_run_is_read_only_and_apply_is_idempotent(self):
         api = FakeAPI([pr()])
         self.assertEqual(self.run_router(api)[0]["status"], "would-request")
         self.assertFalse(api.posts)
         self.assertEqual(self.run_router(api, True)[0]["status"], "requested")
         self.assertEqual(self.run_router(api, True)[0]["status"], "preserved")
-        self.assertEqual(api.posts, [(1, {"reviewers": ["haolun-wu"]})])
+        self.assertEqual(api.posts, [(1, {"reviewers": ["linfeng-du"]})])
 
     def test_existing_manual_user_or_team_assignment_is_preserved(self):
         for extra in [{"requested_reviewers": [{"login": "external-maintainer"}]}, {"requested_teams": [{"slug": "experts"}]}]:
@@ -139,7 +183,7 @@ class RoutingTests(unittest.TestCase):
                     elif source == "reviewed": api.reviews[1] = [{"user": account, "state": "COMMENTED"}]
                     else: api.events[1] = [{"id": 1, "event": "review_requested" if source == "requested" else "review_request_removed", "requested_reviewer": account}]
                     self.assertEqual(self.run_router(api, True)[0]["status"], "requested")
-                    self.assertEqual(api.posts, [(1, {"reviewers": ["haolun-wu"]})])
+                    self.assertEqual(api.posts, [(1, {"reviewers": ["linfeng-du"]})])
                     self.run_router(api, True)
                     self.assertEqual(len(api.posts), 1)
 
@@ -210,15 +254,15 @@ class RoutingTests(unittest.TestCase):
     def test_a_pr_cannot_change_its_own_routing_policy(self):
         api = FakeAPI([pr()]);api.files[1].append({"filename": ".github/review-policy.json", "status": "modified"})
         api.text[".github/review-policy.json"] = '{"reviewers": ["attacker"]}'
-        self.assertEqual(self.run_router(api)[0]["reviewer"], "haolun-wu")
+        self.assertEqual(self.run_router(api)[0]["reviewer"], "linfeng-du")
         self.assertFalse(any(c[0] == ".github/review-policy.json" for c in api.calls))
 
     def test_prior_review_or_manual_removal_is_never_re_requested(self):
         for mode in ["removed", "reviewed", "requested-then-reviewed"]:
             api = FakeAPI([pr()])
-            if mode != "reviewed": api.events[1] = [event("haolun-wu")]
-            if mode == "removed": api.events[1].append(event("haolun-wu", "review_request_removed", 2))
-            else: api.reviews[1] = [{"user": {"login": "haolun-wu"}, "state": "APPROVED"}]
+            if mode != "reviewed": api.events[1] = [event("linfeng-du")]
+            if mode == "removed": api.events[1].append(event("linfeng-du", "review_request_removed", 2))
+            else: api.reviews[1] = [{"user": {"login": "linfeng-du"}, "state": "APPROVED"}]
             self.assertEqual(self.run_router(api, True)[0]["status"], "preserved");self.assertFalse(api.posts)
 
     def test_same_author_domain_reuses_previous_nondefault_reviewer(self):
@@ -237,30 +281,30 @@ class RoutingTests(unittest.TestCase):
         api = FakeAPI([pr(1, state="closed"), pr(2)])
         api.events[1] = [event("TianyuCodings"), event("TianyuCodings", "review_request_removed", 2)]
         api.reviews[1] = [{"user": {"login": "TianyuCodings"}, "state": "APPROVED"}]
-        self.assertEqual(self.run_router(api)[0]["reviewer"], "haolun-wu")
+        self.assertEqual(self.run_router(api)[0]["reviewer"], "linfeng-du")
 
     def test_affinity_does_not_cross_author_domain_or_track(self):
         for extra in [{"author": "different"}, {"domain": "Health & care"}, {"kind": "environment"}]:
             api = FakeAPI([pr(1, requested_reviewers=[{"login": "Yeechin-is-here"}], **extra), pr(2)])
-            self.assertEqual(self.run_router(api)[1]["reviewer"], "haolun-wu")
+            self.assertEqual(self.run_router(api)[1]["reviewer"], "linfeng-du")
 
     def test_author_conflict_uses_same_track_load_and_avoids_coauthors(self):
-        api = FakeAPI([pr(1, author="other", requested_reviewers=[{"login": "TianyuCodings"}]), pr(2, author="HAOLUN-WU")])
+        api = FakeAPI([pr(1, author="other", requested_reviewers=[{"login": "TianyuCodings"}]), pr(2, author="LINFENG-DU")])
         self.assertEqual(self.run_router(api)[1]["reviewer"], "Yeechin-is-here")
         path = api.files[2][0]["filename"]
         api.text[path] += "\n"
-        api.text[path] = api.text[path].replace("@HAOLUN-WU", "@HAOLUN-WU, https://github.com/Yeechin-is-here")
+        api.text[path] = api.text[path].replace("@LINFENG-DU", "@LINFENG-DU, https://github.com/Yeechin-is-here")
         self.assertEqual(self.run_router(api)[1]["reviewer"], "TianyuCodings")
 
     def test_all_reviewers_are_coauthors_requires_manual_decision(self):
-        api = FakeAPI([pr(author="haolun-wu")]);path=api.files[1][0]["filename"]
-        api.text[path] = api.text[path].replace("@haolun-wu", "@haolun-wu, @TianyuCodings, @Yeechin-is-here")
+        api = FakeAPI([pr(author="linfeng-du")]);path=api.files[1][0]["filename"]
+        api.text[path] = api.text[path].replace("@linfeng-du", "@linfeng-du, @TianyuCodings, @Yeechin-is-here")
         self.assertEqual(self.run_router(api, True)[0]["status"], "invalid");self.assertFalse(api.posts)
 
     def test_rejected_reviewer_is_not_silently_replaced(self):
-        api = FakeAPI([pr()]);api.unavailable.add("haolun-wu")
+        api = FakeAPI([pr()]);api.unavailable.add("linfeng-du")
         self.assertEqual(self.run_router(api, True)[0]["status"], "rejected")
-        self.assertEqual(api.posts, [(1, {"reviewers": ["haolun-wu"]})])
+        self.assertEqual(api.posts, [(1, {"reviewers": ["linfeng-du"]})])
 
     def test_routing_does_not_require_collaborator_visibility(self):
         api = FakeAPI([pr()])
@@ -282,7 +326,7 @@ class RoutingTests(unittest.TestCase):
         api=FakeAPI([pr(),pr(2,draft=True),pr(3,requested_reviewers=[{"login":"TianyuCodings"}])])
         text=routing.summary(self.run_router(api),RULES)
         self.assertIn("| Task | TianyuCodings | 1 |",text)
-        self.assertIn("| Task | haolun-wu | 0 |",text)
+        self.assertIn("| Task | linfeng-du | 0 |",text)
         self.assertIn("would-request",text)
 
 
