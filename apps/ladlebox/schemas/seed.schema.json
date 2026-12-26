@@ -1,0 +1,1639 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:ladlebox:seed:1",
+  "title": "Ladlebox household account, catalog and history",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "ladlebox.seed.v1"
+    },
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "seed_info": {
+      "type": "object",
+      "properties": {
+        "virtual_now": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "generator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "generated_from": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "virtual_now"
+      ],
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "skip_horizon_weeks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 26
+        },
+        "skip_horizon_captured_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pause_max_weeks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 26
+        },
+        "menu_publish_weeks_ahead": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "cutoff_days_before_delivery": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "cutoff_local_time": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "cutoff_zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "ship_local_time": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "report_window_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "late_credit_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "recent_weeks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "delivery_weekdays": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "maxItems": 7,
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "delivery_windows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "window_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "required": [
+              "window_id",
+              "start",
+              "end",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 12,
+          "minItems": 1
+        },
+        "service_zips": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\d{5}$"
+          },
+          "maxItems": 5000,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "delivery_weekdays",
+        "delivery_windows",
+        "service_zips"
+      ],
+      "additionalProperties": false
+    },
+    "catalog": {
+      "type": "object",
+      "properties": {
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ingredient_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "contains": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "milk",
+                    "egg",
+                    "fish",
+                    "shellfish",
+                    "tree_nut",
+                    "peanut",
+                    "wheat",
+                    "soy",
+                    "sesame"
+                  ]
+                },
+                "maxItems": 9,
+                "uniqueItems": true
+              },
+              "may_contain": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "milk",
+                    "egg",
+                    "fish",
+                    "shellfish",
+                    "tree_nut",
+                    "peanut",
+                    "wheat",
+                    "soy",
+                    "sesame"
+                  ]
+                },
+                "maxItems": 9,
+                "uniqueItems": true
+              },
+              "category": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "fdc_id": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nutrition_per_100g": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kcal": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "protein_g": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "fat_g": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "carbs_g": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "sodium_mg": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "potassium_mg": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "kcal",
+                      "protein_g",
+                      "fat_g",
+                      "carbs_g"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "ingredient_id",
+              "name",
+              "contains",
+              "may_contain"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100000
+        },
+        "recipes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "recipe_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "subtitle": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 200
+              },
+              "description": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 2000
+              },
+              "cuisine": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "diet_tags": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "vegetarian",
+                    "vegan",
+                    "pescatarian",
+                    "calorie_smart",
+                    "carb_smart",
+                    "family_friendly",
+                    "quick",
+                    "spicy",
+                    "high_protein"
+                  ]
+                },
+                "maxItems": 9,
+                "uniqueItems": true
+              },
+              "ingredients": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ingredient_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "grams": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2000
+                    }
+                  },
+                  "required": [
+                    "ingredient_id",
+                    "grams"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 40,
+                "minItems": 1
+              },
+              "contains": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "milk",
+                    "egg",
+                    "fish",
+                    "shellfish",
+                    "tree_nut",
+                    "peanut",
+                    "wheat",
+                    "soy",
+                    "sesame"
+                  ]
+                },
+                "maxItems": 9,
+                "uniqueItems": true
+              },
+              "may_contain": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "milk",
+                    "egg",
+                    "fish",
+                    "shellfish",
+                    "tree_nut",
+                    "peanut",
+                    "wheat",
+                    "soy",
+                    "sesame"
+                  ]
+                },
+                "maxItems": 9,
+                "uniqueItems": true
+              },
+              "calories": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3000
+              },
+              "prep_minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 240
+              },
+              "premium_surcharge_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "image": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nutrition": {
+                "type": "object",
+                "properties": {
+                  "kcal": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "protein_g": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "fat_g": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "carbs_g": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "sodium_mg": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "potassium_mg": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "kcal",
+                  "protein_g",
+                  "fat_g",
+                  "carbs_g"
+                ],
+                "additionalProperties": false
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "maxItems": 20
+              },
+              "provenance": {
+                "enum": [
+                  "real",
+                  "filled",
+                  "synthetic",
+                  "mixed"
+                ]
+              }
+            },
+            "required": [
+              "recipe_id",
+              "title",
+              "diet_tags",
+              "ingredients",
+              "contains",
+              "may_contain",
+              "calories",
+              "prep_minutes",
+              "premium_surcharge_cents"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100000
+        },
+        "menus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "week_id": {
+                "type": "string",
+                "pattern": "^\\d{4}w\\d{2}$"
+              },
+              "published_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "recipe_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "maxItems": 200,
+                "minItems": 1
+              },
+              "reference_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unavailable": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "recipe_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "event_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  },
+                  "required": [
+                    "recipe_id",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 100000
+              },
+              "provenance": {
+                "enum": [
+                  "real",
+                  "filled",
+                  "synthetic",
+                  "mixed"
+                ]
+              }
+            },
+            "required": [
+              "week_id",
+              "published_at",
+              "recipe_ids"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100000
+        },
+        "price_tables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "price_table_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "effective_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "announced_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "per_serving_cents": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                }
+              },
+              "shipping_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "required": [
+              "price_table_id",
+              "effective_at",
+              "per_serving_cents",
+              "shipping_cents"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50,
+          "minItems": 1
+        },
+        "price_table_drafts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "price_table_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "per_serving_cents": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                }
+              },
+              "shipping_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "required": [
+              "price_table_id",
+              "per_serving_cents",
+              "shipping_cents"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        },
+        "offers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "percent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "boxes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "valid_from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "valid_until": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "once_per_months": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 60
+              }
+            },
+            "required": [
+              "offer_id",
+              "group",
+              "title",
+              "percent",
+              "boxes",
+              "valid_from",
+              "valid_until",
+              "once_per_months"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50
+        }
+      },
+      "required": [
+        "ingredients",
+        "recipes",
+        "menus",
+        "price_tables",
+        "offers"
+      ],
+      "additionalProperties": false
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "household_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "first_week": {
+          "type": "string",
+          "pattern": "^\\d{4}w\\d{2}$"
+        },
+        "addresses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "address_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "line1": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "state": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "zip": {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              }
+            },
+            "required": [
+              "address_id",
+              "label",
+              "line1",
+              "city",
+              "state",
+              "zip"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10,
+          "minItems": 1
+        },
+        "card": {
+          "type": "object",
+          "properties": {
+            "brand": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "last4": {
+              "type": "string",
+              "pattern": "^\\d{4}$"
+            }
+          },
+          "required": [
+            "brand",
+            "last4"
+          ],
+          "additionalProperties": false
+        },
+        "delivery_default": {
+          "type": "object",
+          "properties": {
+            "weekday": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "window_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "address_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "weekday",
+            "window_id",
+            "address_id"
+          ],
+          "additionalProperties": false
+        },
+        "plan_revisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "recipes_per_week": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 6
+              },
+              "servings": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6
+              }
+            },
+            "required": [
+              "at",
+              "recipes_per_week",
+              "servings"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500,
+          "minItems": 1
+        },
+        "preference_revisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "diet_tags": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "vegetarian",
+                    "vegan",
+                    "pescatarian",
+                    "calorie_smart",
+                    "carb_smart",
+                    "family_friendly",
+                    "quick",
+                    "spicy",
+                    "high_protein"
+                  ]
+                },
+                "maxItems": 9,
+                "uniqueItems": true
+              },
+              "excluded_allergens": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "milk",
+                    "egg",
+                    "fish",
+                    "shellfish",
+                    "tree_nut",
+                    "peanut",
+                    "wheat",
+                    "soy",
+                    "sesame"
+                  ]
+                },
+                "maxItems": 9,
+                "uniqueItems": true
+              },
+              "excluded_ingredients": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "maxItems": 50,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "at",
+              "diet_tags",
+              "excluded_allergens",
+              "excluded_ingredients"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500,
+          "minItems": 1
+        },
+        "subscription_events": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "const": "pause"
+                  },
+                  "pause_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "from_week": {
+                    "type": "string",
+                    "pattern": "^\\d{4}w\\d{2}$"
+                  },
+                  "weeks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 26
+                  }
+                },
+                "required": [
+                  "at",
+                  "kind",
+                  "pause_id",
+                  "from_week",
+                  "weeks"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "const": "resume"
+                  },
+                  "pause_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  }
+                },
+                "required": [
+                  "at",
+                  "kind",
+                  "pause_id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "const": "cancel"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "at",
+                  "kind",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "const": "offer_accepted"
+                  },
+                  "offer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "at",
+                  "kind",
+                  "offer_id",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "const": "reactivate"
+                  },
+                  "from_week": {
+                    "type": "string",
+                    "pattern": "^\\d{4}w\\d{2}$"
+                  },
+                  "price_per_box_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  }
+                },
+                "required": [
+                  "at",
+                  "kind",
+                  "from_week",
+                  "price_per_box_cents"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "maxItems": 1000
+        },
+        "promos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 40
+              },
+              "kind": {
+                "enum": [
+                  "percent_next_boxes",
+                  "fixed_credit"
+                ]
+              },
+              "percent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "boxes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "valid_from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "valid_until": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "eligibility": {
+                "enum": [
+                  "any",
+                  "lapsed_only",
+                  "new_only"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "issued_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "source": {
+                "enum": [
+                  "seed",
+                  "event"
+                ]
+              },
+              "redeemed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "kind",
+              "valid_from",
+              "valid_until",
+              "eligibility",
+              "issued_at",
+              "redeemed_at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "household_name",
+        "timezone",
+        "started_at",
+        "first_week",
+        "addresses",
+        "card",
+        "delivery_default",
+        "plan_revisions",
+        "preference_revisions",
+        "subscription_events",
+        "promos"
+      ],
+      "additionalProperties": false
+    },
+    "boxes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "box_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "week_id": {
+            "type": "string",
+            "pattern": "^\\d{4}w\\d{2}$"
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rev": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "actor": {
+                  "enum": [
+                    "account",
+                    "service"
+                  ]
+                },
+                "change": {
+                  "enum": [
+                    "selection",
+                    "skip",
+                    "unskip",
+                    "delivery",
+                    "plan_trim",
+                    "recipe_unavailable"
+                  ]
+                },
+                "selection": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "maxItems": 6
+                },
+                "skipped": {
+                  "type": "boolean"
+                },
+                "delivery": {
+                  "type": "object",
+                  "properties": {
+                    "weekday": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    },
+                    "window_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "address_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  },
+                  "required": [
+                    "weekday",
+                    "window_id",
+                    "address_id"
+                  ],
+                  "additionalProperties": false
+                },
+                "recipe_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "rev",
+                "at",
+                "actor",
+                "change"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          },
+          "substitutions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "recipe_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "from_ingredient": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "to_ingredient": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "allergens_added": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "milk",
+                      "egg",
+                      "fish",
+                      "shellfish",
+                      "tree_nut",
+                      "peanut",
+                      "wheat",
+                      "soy",
+                      "sesame"
+                    ]
+                  },
+                  "maxItems": 9
+                }
+              },
+              "required": [
+                "event_id",
+                "at",
+                "recipe_id",
+                "from_ingredient",
+                "to_ingredient",
+                "reason",
+                "allergens_added"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "shipment": {
+            "type": "object",
+            "properties": {
+              "delays": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "new_eta": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "event_id",
+                    "at",
+                    "new_eta"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 10
+              },
+              "lost": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "event_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "event_id",
+                      "at"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "delays",
+              "lost"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "box_id",
+          "week_id",
+          "revisions",
+          "substitutions",
+          "shipment"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "issue_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "box_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "missing_ingredient",
+              "damaged_ingredient",
+              "late_delivery",
+              "lost_box"
+            ]
+          },
+          "recipe_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 500
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "credit_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "credit_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "issue_id",
+          "box_id",
+          "kind",
+          "at",
+          "credit_id",
+          "credit_cents"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    },
+    "credits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "credit_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "issue",
+                  "promo",
+                  "goodwill"
+                ]
+              },
+              "ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "credit_id",
+          "at",
+          "amount_cents",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    },
+    "discounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "discount_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "boxes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "promo",
+                  "offer"
+                ]
+              },
+              "ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "discount_id",
+          "at",
+          "percent",
+          "boxes",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notice_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "object_type": {
+            "enum": [
+              "box",
+              "account"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "recipient_person_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "notice_id",
+          "at",
+          "kind",
+          "object_type",
+          "object_id",
+          "recipient_person_id",
+          "title",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100000
+    }
+  },
+  "required": [
+    "schema_version",
+    "account_id",
+    "owner_person_id",
+    "seed_info",
+    "policy",
+    "catalog",
+    "account",
+    "boxes",
+    "issues",
+    "credits",
+    "discounts",
+    "notices"
+  ],
+  "additionalProperties": false
+}

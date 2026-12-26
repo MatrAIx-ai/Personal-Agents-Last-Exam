@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "app_id": "ladlebox",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "@BolinLai; repository issue / PR tagged app:ladlebox"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/lb-hh2.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "ladlebox.menu.recipe_unavailable",
+    "ladlebox.box.ingredient_substituted",
+    "ladlebox.box.shipment_delayed",
+    "ladlebox.box.shipment_lost",
+    "ladlebox.plan.price_changed",
+    "ladlebox.promo.issued"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "business web app",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One household account per App instance; synthetic charges against a masked card, no payment processor.",
+    "Kitchen, courier, pricing and promotions are simulated by trusted scenario events."
+  ],
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
