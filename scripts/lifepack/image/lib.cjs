@@ -103,6 +103,7 @@ class Conn {
   async initialize() {
     const r = await this.request('initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: this.clientName, version: '0.1.0' } });
     if (r.error) throw new Error(`${this.app} initialize: ${JSON.stringify(r.error)}`);
+    this.initialization = r.result;
     this.child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} }) + '\n');
     return this;
   }
@@ -142,4 +143,4 @@ async function withConns(role, clientName, fn) {
   }
 }
 
-module.exports = { PALE_ROOT, TASK_DIR, PRIVATE_DIR, STATE_DIR, RUN_ID, REGISTRY, CONVERSATION_FILE, readJson, writeJson, taskConfig, withChatLock, serverArgs, Conn, withConns };
+module.exports = { PALE_ROOT, TASK_DIR, PRIVATE_DIR, STATE_DIR, RUN_ID, REGISTRY, CONVERSATION_FILE, readJson, writeJson, taskConfig, withChatLock, serverArgs, stateOwner, Conn, withConns };

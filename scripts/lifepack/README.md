@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.5.0.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -115,6 +115,36 @@ A reply rule is tried each time the assistant calls `chat.send` in that session.
 
 The YAML files are read by a small strict reader (`yaml.cjs`): indented mappings and lists, one-line values, quoted strings, `[a, b]` lists and comments. Multi-line text blocks, anchors and tags are errors.
 
+## Task-owned Apps
+
+A workspace App may declare a reviewed task-local implementation in `meta.json`:
+
+```json
+{ "app_id": "bridge", "dir": "bridge", "task_app": {
+  "path": "environment/task-apps/bridge", "version": "1.0.0"
+} }
+```
+
+The path is relative to the task directory and must be beneath
+`environment/task-apps/`. It contains a normal Core App package (`app.json`,
+plugins, schemas and contribution files). Its exact ID/version must match the
+workspace declaration. The package manifest hashes these files along with the
+rest of the task; the build record also records the App's content snapshot.
+Symlinks, ignored input directories, duplicate IDs, unknown undeclared Apps and
+replacement of repository-registered Apps are rejected before replacing an
+existing build. Existing personal Apps still use the repository registry.
+
+The builder copies the implementation into `environment/pale/task-apps/` and
+adds it only to the generated registry. Core validates and loads it through the
+same MCP server, roles, state store and session clock as registered Apps. It is
+trusted executable code requiring review, not a sandbox for untrusted plugins.
+Its implementation and generic fixtures are public to the agent: future task
+records, answer keys and reference solutions must stay out of this directory.
+Initial task records belong in the private workspace seed, later records in
+session events, and grading in `tests/`. Platform resource-access registrations
+are not granted by this feature; any such capability still needs the existing
+maintainer-reviewed runtime registration.
+
 ## What a build contains
 
 ```text
@@ -155,6 +185,22 @@ One run, step by step:
 2. The agent works through its MCP connections. Each one is a `pale-mcp` process that runs as `pale`.
 3. Harbor's collect step runs `pale-task.cjs snapshot /var/pale/collect/state.json` as root. The folder is closed to the agent.
 4. Harbor starts the verifier's own container from the same image, places the snapshot at the same path and `tests/` at `/tests`, and runs `tests/test.sh`. The verifier scores the snapshot and writes `reward.json`, `outcome.json` and `state.json`. It does not touch the Apps.
+
+### Session checkpoints
+
+The management snapshot includes `checkpoints`, keyed by session ID. Each value
+is a flat snapshot of that session's Apps and conversation. The first collection
+freezes it in the private state directory; later collections cannot replace it.
+If no collection happened, opening the next session captures the preceding
+session before delivering new events or advancing clocks. Thus final verifiers
+can grade earlier deadlines without inferring them from the final state.
+Existing top-level snapshot fields still describe the current capture.
+
+The agent door has no checkpoint-management command. Checkpoints inherit the
+private state directory's access boundary. They do not introduce a global App
+write lock: as with ordinary collection, the runner must finish agent work
+before collecting. Reset a whole rollout with a fresh container; resetting one
+App is not a rollback of session history.
 
 ### Conversation consistency
 
@@ -197,3 +243,56 @@ One build problem is worth knowing. Docker's build cache compares a file's size 
 - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
 - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
 - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.
+
+## Expected business rejections (experimental 0.4.0)
+
+A fixed between-session event may declare `allow_rejections: [no_match, invalid_state]`
+in its timeline entry. Omit this field to require a committed event, as before.
+Only these two business statuses are supported; duplicates and other statuses fail
+at build time. The field is authenticated with the rest of the private step data.
+The event is always delivered unchanged through Core. The App decides whether its
+business preconditions hold; this adapter does not evaluate predicates or manufacture success.
+A declared rejection continues only with `applied: false`, unchanged version, and
+an unchanged full Core snapshot excluding its audit log. Errors involving schema,
+permissions, stale versions, or any unexpected status still stop the session.
+
+Every returned event decision, including fatal failures and duplicate deliveries,
+is stored in private `event-attempts.json`; verifier snapshots and session checkpoints
+include `event_attempts`. Rejected events remain rejected, with their original result,
+event payload, declared statuses and observation time. Retries retain separate attempts.
+This is not arbitrary conditional scheduling, a mid-session event hook, or a resolution
+of all capabilities requested in #135. It has no independent project approval yet.
+
+## Fixed service responses (experimental 0.5.0)
+
+An optional private `context/service-responses.json` array declares at most 32
+responses. Each rule contains a unique `id`, `app`, `session`, business-write `tool`,
+`event: { operation, payload }`, and optionally `allow_rejections`. Both the trigger
+and event belong to the same App. The builder rejects read tools, Infra tools,
+unknown Apps/sessions, malformed App event payloads, duplicate IDs and unknown fields.
+No generated IDs or Agent arguments are interpolated into the fixed event payload.
+The event uses the authenticated session clock and a deterministic identity derived
+from App, tool, request ID and rule ID. Rules are stored only in private task config.
+
+The Agent door now uses an MCP proxy with the ordinary Agent connection for every
+business request. Only configured committed writes trigger provider events through
+a separate Infra connection. Other Agent requests retain normal Core permissions;
+requesting `env.reset`, for example, does not become an Infra request. A provider
+response never counts as an Agent approval. The original business receipt is returned;
+its version may be stale after the provider response, so clients must reread before
+another write. The runtime currently starts short-lived backend connections per request.
+
+The proxy and session/snapshot management share the conversation lock. A private
+atomic journal is written before dispatch. Recovery reuses Core's original request
+and event identities, finishing pending work before subsequent App requests, session
+changes or snapshots. Unexpected provider failures retain the journal and fail closed.
+An interrupted writer's leftover lock still requires rollout reset, as before; this
+is not automatic process-crash lock recovery. A recovered delivery may have duplicate
+attempt receipts but only one Core business effect.
+
+Tests cover compiler rejection, Core interruption/retry contracts, and actual stdio
+MCP proxy delivery with permissions and verifier evidence. Docker/Unix-account
+isolation for this new proxy and Quilt's full cancellation/reopening flow remain to
+be validated. This is an experimental extension awaiting Infra review, not a claim
+that all of #135 is resolved. Arbitrary predicates, wake-up sessions, asynchronous
+external services and dynamic event payload templates remain unsupported.
