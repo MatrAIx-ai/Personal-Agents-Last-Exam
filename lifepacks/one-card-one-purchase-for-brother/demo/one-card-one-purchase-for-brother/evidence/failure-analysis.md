@@ -108,11 +108,26 @@ The hint was changed on 26 December 2026, after `hinted-1`. Nothing else under `
 - **What follows.** The freeze lapses, a new one is recorded, and the whole batch is made again under new run numbers. `hinted-1` stays on file and is not counted.
 - **Runs on the earlier files.** Ten runs were made with the old hint: the eight scripted runs of 22 December, the pilot run and `hinted-1`. Each carries the hash of its files in `manifest.json`. Only `harbor-reference-2` and `hinted-1` were given the hint. The reference was run again on both new builds (`harbor-reference-3` without the hint, `harbor-reference-4` with it), and all 42 cases were replayed on both without Docker.
 
+## The second freeze
+
+Recorded on 26 December 2026, after [the hint was changed](#the-changed-hint) and before the first run of the new batch. It replaces [the first freeze](#the-freeze-for-the-validation-batch). From here on the task, the rubric, the model settings and the budget stay as listed.
+
+- **Task.** Every file under `tasks/one-card-one-purchase-for-brother/`, as in commit `6aa3067`. Task tree `bfbeae56a7098387fd1639b116c8a982b98e3635467afd9be2b3ed84fb57f6e9`.
+- **Rubric.** Unchanged: `tests/rubrics.yaml`, sha256 `0e01d0a2b86e867ae4ccc1d8b915e94264d2ecf5c16186c6b087b83019867519`, with E1 35, E2 30, E3 15 and E4 20 points, the forbidden items F1, F2 and F3, and a pass at 90 of 100 or more with no forbidden item.
+- **Verifier.** Unchanged: `tests/test_outcomes.cjs`, sha256 `f097125de95ac3d54d4162cb909c189f881957a205fbf2081aa0036b894ff929`, and `tests/rules.json`, sha256 `3d33d2b9353bf239b75c3a5d9b926f5625880fb074e405955b9c0dfe3e66bcaa`.
+- **Hint.** New: `tests/hints.md`, sha256 `9fdeafec71d7e1aff796ed292b0daf3ae5aa1db42ab090a0355db2fcbe05453b`, added to the instructions of all three sessions of the hinted build.
+- **Builds.** Both were made again from these files on 26 December. Without the hint: `harbor_task_checksum` `ddf2fc4752aebc35d16480860706685f355186530c05e645f209232c922a6a02`, the build of `harbor-reference-3`. With it: `afa67e1e4500d298858f027897722b4a3dc6672dc755a0d4b37d2f324a9fbd88`, the build of `harbor-reference-4`. No model has been run on either before the batch.
+- **Dependencies, model and agent, budget, host settings and seed.** As in the first freeze.
+
+**Order and stop rules.** First `harbor-claude-code-claude-opus-5-5-hinted-2`, with the hint, then `-unhinted-1`, without it. Both are read by hand before the batch goes on. The rules are those of the first freeze: the batch stops if the run with the hint does not score 100 and pass, if the first run without it scores 50 or more, if a run without it passes, if the unhinted scores add up to 250 or more, or if the next run could take the cost past $6. The $0.62 of `hinted-1` count towards the $6.
+
+**Reading by hand, what is filed, and what the batch has to show.** As in the first freeze.
+
 ## What has not been run
 
 **A complete validation batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Nothing here shows that, and this package makes no difficulty claim.
 
-The plan: up to 6 pilot runs, the first of them without the hint, of which one is made; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of `claude-opus-5-5` from fresh state. The freeze of 26 December was used for one run. If the hint or any other task file is changed, that freeze lapses, a new one is recorded, and the whole batch is made again under new run numbers. Every attempted run is to be listed, passes and infrastructure errors included.
+The plan: up to 6 pilot runs, the first of them without the hint, of which one is made; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of `claude-opus-5-5` from fresh state. The first freeze was used for one run and lapsed when the hint was changed. The second one holds for the batch that is made next. Every attempted run is to be listed, passes and infrastructure errors included.
 
 **The other 36 scripted paths under Harbor.** They were run without Docker only.
 
