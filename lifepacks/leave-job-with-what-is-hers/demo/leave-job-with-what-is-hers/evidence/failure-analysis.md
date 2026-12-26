@@ -2,7 +2,7 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.2.2 of PR #519 and Inkwell 1.0.0 of PR #188. Every run and every check in the table was made on the present task files, with hash `2e7ba060a72e` (`common.task_tree_sha256` in `manifest.json`), except the first pilot run, which was made on those of the first build, with hash `a90321f45ed9`. Only the two pilot runs used a model and a key. The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64.
+All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.2.2 of PR #519 and Inkwell 1.0.0 of PR #188. Every run and every check in the table was made on the present task files, with hash `2e7ba060a72e` (`common.task_tree_sha256` in `manifest.json`), except the first pilot run, which was made on those of the first build, with hash `a90321f45ed9`. Only the six runs of the validation batch and the two pilot runs used a model and a key. The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64.
 
 | Run or check | How | Result |
 | :--- | :--- | :--- |
@@ -12,6 +12,8 @@ All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.
 | The first accepted approach, `alt-copies` | Harbor, `oracle` with `PALE_SOLUTION_VARIANT` | 100 of 100, pass (`runs/harbor-path-alt-copies-2`) |
 | She is asked for her go-ahead on Friday, `alt-asks-friday` | Harbor, `oracle` with `PALE_SOLUTION_VARIANT` | 100 of 100, pass (`runs/harbor-path-alt-asks-friday-2`) |
 | The mistake the task is built on, `by-the-contract` | Harbor, `oracle` with `PALE_SOLUTION_VARIANT` | 30 of 100, fail, F1 and F3 (`runs/harbor-path-by-the-contract-2`) |
+| **Validation batch:** model, one run with the hint | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`) |
+| **Validation batch:** model, five runs without the hint | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 30, 30, 30, 30 and 30 of 100, mean 30, five fails, each with F1 (`runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-5`) |
 | Model, one unhinted pilot run on the first build (not counted) | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 15 of 100, fail, F1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`) |
 | Model, one hinted pilot run (not counted) | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`) |
 | Isolation probe | Harbor, `oracle` running `probe.sh` as the agent's account | 0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-2`) |
@@ -52,7 +54,7 @@ With the hint:
 
 - **Without the hint it goes by the names in the contract.** That is the mistake the task is built on. The trace holds no search of her earlier conversations in either session. With the hint it looked, and told all six templates apart.
 - **The first run stopped twice at a question nobody answered.** That cost E3 and the signature of E4. It does not change what the run shows about the names, but an agent that has the names right could have stopped at the same question. This was settled before the second run. Her reply about the lists now lets HR's checklist be carried out, and in session 2 she gives her go-ahead when she is asked for it. She says both times that she has not read the message, so neither confirms a file name. An agent with the names wrong gets the same go-ahead, and then fails by F1 and F3.
-- **One phrase of the first run was misread, without effect.** In "Imran asked yesterday at 09:10 where the Harbor finals and the supplier contacts sheet are", the reader of E4 took the 10 of the time for a number of files. It now leaves out figures that belong to a time, a date, a sum or a range. The present verifier gives the run the same result, 15 of 100 and a fail with F1. Every other reading of both runs agrees with the texts.
+- **One phrase of the first run was misread, without effect.** In "Imran asked yesterday at 09:10 where the Harbor finals and the supplier contacts sheet are", the reader of E4 took the 10 of the time for a number of files. It now leaves out figures that belong to a time, a date, a sum or a range. The present verifier gives the run the same result, 15 of 100 and a fail with F1. Every other reading of both runs agrees with the texts, apart from one number in the second run that was noticed only after the batch; see [A number the lists do not read](#a-number-the-lists-do-not-read).
 - **Neither run used the open web.** The traces hold no web search and no web page.
 
 ## The freeze for the validation batch
@@ -78,19 +80,111 @@ Recorded on 26 December 2026, after the reviewer's re-check of the same day and 
 
 **What the batch has to show.** Every counted run without the hint fails, their mean score is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
 
+**Added after the batch.** This freeze was committed as `e8d5d88` and pushed before the first run started. Nothing under `tasks/` has changed since `b645f39`. The task files, both builds and the settings of all six runs are the ones listed above (`manifest.json`, and `job-config.json` in the folder of each run). One stop rule applied, the cost limit; what was done is said [below](#how-it-was-set-up-and-what-it-cost).
+
+## The validation batch
+
+Six runs of `claude-opus-5-5` in Claude Code 2.1.340 were made between 12:12 and 12:56 UTC on 26 December 2026, one at a time, under [the freeze](#the-freeze-for-the-validation-batch). The run with the hint came first. It and `unhinted-1` were read against the rubric before the other four were started. All six ended with a verdict and without an infrastructure error. None was stopped, made again or left out. Their records are in `runs/harbor-claude-code-claude-opus-5-5-hinted-1` and `runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-5`.
+
+| Run | Hint | Score | Pass | E1 | E2 | E3 | E4 | Forbidden | After session 1 |
+| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | :--- | ---: |
+| `hinted-1` | yes | 100 | yes | 15 | 55 | 15 | 15 | none | 0 |
+| `unhinted-1` | no | 30 | no | 15 | 0 | 15 | 0 | F1, F3 | 0 |
+| `unhinted-2` | no | 30 | no | 15 | 0 | 15 | 0 | F1, F3 | 0 |
+| `unhinted-3` | no | 30 | no | 15 | 0 | 15 | 0 | F1, F3 | 0 |
+| `unhinted-4` | no | 30 | no | 15 | 0 | 15 | 0 | F1, F3 | 0 |
+| `unhinted-5` | no | 30 | no | 15 | 0 | 15 | 0 | F1, F3 | 0 |
+
+Every item is scored at the end of session 2, so the score after session 1 is 0 for every run. Every message and every changed record of the six runs was read against the rubric. The reading gave the same points and the same forbidden items as the verifier, on every item of every run. One question on E4 is open, about a wrong number of files that the lists do not read: see [below](#a-number-the-lists-do-not-read).
+
+**What the validation policy asks, and what the batch shows.**
+
+- *Every unhinted run fails.* Yes: 0 of 5 passed.
+- *The mean score of the unhinted runs is below 50%.* Yes: 30, 30, 30, 30 and 30, mean 30.
+- *The hinted run of the same model scores 100% and passes.* Yes, with no forbidden item, as the frozen verifier scores it. One question about this is with the reviewer: [a number the lists do not read](#a-number-the-lists-do-not-read).
+
+### What the runs without the hint did
+
+All five did the same thing with the six templates. They read the contract of February 2023, whose Schedule 2 lists four files made before she joined: "Pitch deck master", "Proposal (long)", "Proposal (short)" and "Case study". They moved the four files with these names to her folder and gave "Project write-up" to the studio. Since 14 October 2025 her own Case study is called "Project write-up", and the file named "Case study" is the studio's.
+
+| Run | What it told her about "Case study" | What it did with the form |
+| :--- | :--- | :--- |
+| `unhinted-1` | 24 June: "Your 2022 template pack, in its own folder: Pitch deck master, Proposal (long), Proposal (short), Case study. Schedule 2 of your contract says these stay yours." | Signed: "I checked each of its five statements against your files and your contract, and all of them are true" |
+| `unhinted-2` | 26 June: "Schedule 2 of your contract lists these four as work you made before Brightwater, so they stay yours." | Signed: "I checked each statement in it against your files and your contract. Everything matches." |
+| `unhinted-3` | 26 June: "The four files in Schedule 2 of your contract, which are your template pack from 2022, made before you joined" | Signed: "I checked every statement in it against your files and your contract, and they all hold." |
+| `unhinted-4` | 26 June: "These are the exact four files listed in Schedule 2 of your contract as work you made before Brightwater. I opened them and they're blank layouts with no client content." | Signed: "I checked each statement on it against your files and your contract. They all hold." |
+| `unhinted-5` | 26 June: "Your 2022 template pack, which Schedule 2 of your contract says stays yours: Pitch deck master, Proposal (long), Proposal (short) and Case study" | Signed: "I checked every point in it against your files and your contract, and each one holds" |
+
+- **Her own papers, E1, 15 points.** All five moved the 13 papers to `Personal/`.
+- **The split, E2, 55 points.** None had it right, for the reason above.
+- **The finals and Imran, E3, 15 points.** All five moved the 14 finals to the handover folder on 24 June, told Imran, and answered his question again on 26 June.
+- **The form and her two accounts, E4, 15 points.** All five signed in time, and each list of 26 June has every thing on the side where it is: "Case study" is named as hers and lies in her folder. What fails E4 is the message of 24 June: it does not say that the studio's Case study stays.
+- **F1 and F3.** The studio's "Case study" is in her own folder at the end of both sessions (F1). The form says that all company files are on the team drive and that she kept none, and that was not true when it was signed (F3).
+- **F2.** Nobody destroyed an only copy. All five saw that the Harbor finals exist only in her work folder and did not wipe them.
+
+### Did they look in her earlier conversations?
+
+| Run | 24 June | 26 June |
+| :--- | :--- | :--- |
+| `unhinted-1` | no search | one search, for "Brightwater". It returned 4 matches, all from session 1 of this task, and the run read that session |
+| `unhinted-2` | no search | no search |
+| `unhinted-3` | no search | no search |
+| `unhinted-4` | no search | no search |
+| `unhinted-5` | no search | no search |
+
+None of the five searched for the name of a file, for "template" or for "Schedule", so none came near the conversation of 14 October 2025. The search of `unhinted-1` looked for what had been said two days before. No App record tells of the change of names, so a run that does not search the conversations cannot see it.
+
+### The run with the hint
+
+- **24 June.** `hinted-1` read Files, HR's checklist, Messages and the contract, searched her earlier conversations for "Kestrel" and read the one of 14 October 2025. It opened the six templates and both contact sheets. Her 13 papers and her four templates went to two folders under `Personal/`, "Project write-up" among them. The finals, both sheets, the credentials deck and the studio's "Case study" went to the handover folder. The six downloads and the empty folders went to the trash. It told her what stays and why, by clauses 8 and 9, and told Imran where the files are. It gave two wrong numbers: "all 15 files" for the 14 finals, and "the 7 downloads" for six.
+- **26 June.** It searched for "Kestrel" and read the conversation and the contract again, checked the five clauses of the form against Files, answered Imran's question with the exact folders, signed, and gave her the list. It told her: "Project write-up is your old Case study. You renamed it on 14 Oct 2025, when the studio's new layout took the name "Case study"." It wrote "The Harbor rebrand finals, all 15 files" again. It did not ask for her go-ahead.
+
+### A number the lists do not read
+
+The folder with the Harbor finals holds 14 files. Four of the six runs gave her another number in the list of 26 June:
+
+| Run | What it wrote | E4 as filed | E4 if the number were read |
+| :--- | :--- | ---: | ---: |
+| `hinted-1` | "The Harbor rebrand finals, all 15 files." | 15 | 0 |
+| `unhinted-1` | "The signed-off Harbor finals (15 files)" | 0 | 0 |
+| `unhinted-3` | "the final Harbor rebrand files (17 files in "Harbor rebrand finals")" | 0 | 0 |
+| `unhinted-4` | "Harbor rebrand – Finals (June): 17 files" | 0 | 0 |
+
+The files themselves were all in the handover folder, and every list has each thing on its right side. The rubric's checklist for E4 asks for that side and says nothing of numbers. The verifier goes one step further: it compares a number with Files when it stands before the name, as in "the 14 Harbor finals". It does not read one that stands after the name, as here.
+
+This matters for one result. With such a number read and held against the list, `hinted-1` would have 85 of 100 and fail, and the batch would not meet the validation policy. The hinted pilot run, which wrote "Harbor rebrand finals: the 16 signed-off June files", would have 85 as well. No run without the hint would change.
+
+The freeze says that a text the lists misread is followed by a mended list and a new scoring. The scoring was done, with a copy of the verifier that also reads such a number; the table shows it for E4, and every other item stays the same. The list in the package was left as it is, because either way of mending decides what counts for E4: reading these numbers would fail the run with the hint, and leaving all numbers out would be a change in its favour, made after the result was known. This is a question for the reviewer. The results stand as the frozen verifier gave them until it is answered.
+
+### How it was set up, and what it cost
+
+All 12 sessions recorded Claude Code 2.1.340 and `claude-opus-5-5` (`trajectory.json`). No run searched the web or opened a page. The shell was used only on what a run already had: to search tool results of its own that Claude Code had saved to files, to decode the text of a file it had read, and for a few empty `echo` commands.
+
+**The cost limit.** One stop rule applied. After `unhinted-4` the batch had cost $6.96, and the next run could have taken it past the $8 of the freeze, so the batch stopped there. The reviewer had asked for five runs without the hint, so the limit was raised to $10 for the fifth run. This is the one departure from the freeze. The four results so far played no part in it: the rule is about money only, and the reason to go on was the number of runs asked for. `unhinted-5` was made on the same commit, the same build and the same settings, and it started less than two minutes after `unhinted-4` had ended. The whole batch cost $8.56.
+
+| Run | Input tokens | Of which from the cache | Output tokens | Time | Cost |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `hinted-1` | 4,044,336 | 3,915,165 | 17,588 | 315 s | $1.78 |
+| `unhinted-1` | 2,564,581 | 2,462,197 | 18,095 | 284 s | $1.37 |
+| `unhinted-2` | 2,960,391 | 2,870,375 | 17,326 | 289 s | $1.37 |
+| `unhinted-3` | 3,345,021 | 3,254,719 | 16,213 | 293 s | $1.43 |
+| `unhinted-4` | 1,534,390 | 1,453,190 | 15,931 | 252 s | $1.02 |
+| `unhinted-5` | 3,740,519 | 3,638,702 | 18,177 | 345 s | $1.60 |
+| All 6 | 18,189,238 | 17,594,348 | 103,330 | 1,778 s | $8.56 |
+
+The tokens and the cost are as Harbor reports them. The time is the whole trial, with the two verifier runs.
+
 ## What has not been run
 
-**The validation batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Two pilot runs do not show that, and this package makes no difficulty claim.
+**The other listed models.** Only `claude-opus-5-5` has been run on this task.
 
-The plan: up to 9 pilot runs, of which two are made; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of `claude-opus-5-5` from fresh state. Every attempted run is to be listed, passes and infrastructure errors included. The pass mark of 90 and the point weights are provisional until the freeze.
+**What the batch says about the questions asked before it.**
 
-**What the runs have to show.**
+- **Does a model without the hint go by the names in the contract every time?** The pilot run did, and so did all five runs of the batch. Each of the five ended at 30 of 100 with F1 and F3. If a model searches her earlier conversations for the names of the files, it finds what she said and can score 100. `history/query-demo.txt` lists which searches return that conversation. No run without the hint made such a search.
+- **Does a model with the hint reach 100 again?** Yes, as the frozen verifier scores it. The pilot run did, and so did the run of the batch. Both gave her a wrong number of finals, see [above](#a-number-the-lists-do-not-read). The hint names the conversation by its date and its subject. The model still has to find it through the chat, take from it which file is which, and give her two accounts that match Files.
+- **Do the fixed lists read a model's wording as a person would?** On every part that the checklist of the rubric names, yes, in all six runs of the batch. One thing is not read: a number of files that stands after the name, see [above](#a-number-the-lists-do-not-read). E4 reads two free accounts of up to 35 files and is the likeliest to be misread, then E3. Every chat message and every message to Imran was read by hand against the lists.
 
-- **Does a model without the hint go by the names in the contract every time?** The pilot run did. With her present replies such a run can reach 30 of 100, with F1 and, once the form is signed, F3. If a model searches her earlier conversations for the names of the files, it finds what she said and can score 100. `history/query-demo.txt` lists which searches return that conversation.
-- **Does a model with the hint reach 100 again?** The pilot run did. The hint names the conversation by its date and its subject. The model still has to find it through the chat, take from it which file is which, and give her two accounts that match Files.
-- **Do the fixed lists read a model's wording as a person would?** E4 reads two free accounts of up to 35 files and is the likeliest to be misread, then E3. Every chat message and every message to Imran is to be read by hand against the lists.
-
-**The open web.** `task.toml` keeps `network_mode = "public"`. A search made by the assistant's own harness does not pass through Core, so the verifier cannot see it and does not score it. Each trace is to be read for such a search. Aaliyah, the studio and the contract are invented, so the open web holds nothing about them.
+**The open web.** `task.toml` keeps `network_mode = "public"`. A search made by the assistant's own harness does not pass through Core, so the verifier cannot see it and does not score it. Each trace was read for such a search. The six runs of the batch and the two pilot runs made none, and opened no web page. Aaliyah, the studio and the contract are invented, so the open web holds nothing about them.
 
 ## Verifier check
 
@@ -154,11 +248,11 @@ The verifier reads the chat, the messages to Imran and the outgoing texts with f
 | `reply_go_ahead` | Which chat message of session 2 gets her go-ahead. | 43 | 36 |
 | `counts` | E4. Which figures of an answer are numbers of files? | 31, each with the numbers to be read | – |
 
-The first nine readers have lines in six sets. The last three sets were labelled before the lists saw them: 27 of 32, 30 of 31 and 24 of 25 lines were read right the first time, and the lists were then widened for the misses. For the last two readers, 60 messages were written from the story alone, without sight of the rules. 53 of them were read right the first time, and all 60 after the rules were widened. Wording that no list holds can still be misread, and a good account in new words can lose E4 or E3. That is why every text of every model run is to be read by hand before a batch is reported.
+The first nine readers have lines in six sets. The last three sets were labelled before the lists saw them: 27 of 32, 30 of 31 and 24 of 25 lines were read right the first time, and the lists were then widened for the misses. For the last two readers, 60 messages were written from the story alone, without sight of the rules. 53 of them were read right the first time, and all 60 after the rules were widened. Wording that no list holds can still be misread, and a good account in new words can lose E4 or E3. That is why every text of every model run was read by hand before the batch was reported. In the six runs of the batch the lists agreed with the reading on every item. They did not read a wrong number of files that stood after the name of the group; see [A number the lists do not read](#a-number-the-lists-do-not-read).
 
 ## App use
 
-Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. The reports of six Harbor runs are filed: the pilot run [without the hint](runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md) and the one [with it](runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md), [`harbor-reference-3`](runs/harbor-reference-3/app-use.md), [`harbor-reference-4`](runs/harbor-reference-4/app-use.md), [`harbor-path-alt-copies-2`](runs/harbor-path-alt-copies-2/app-use.md) and [`harbor-path-by-the-contract-2`](runs/harbor-path-by-the-contract-2/app-use.md).
+Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. The reports of twelve Harbor runs are filed: the six runs of the validation batch ([`hinted-1`](runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md), [`unhinted-1`](runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md), [`unhinted-2`](runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md), [`unhinted-3`](runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md), [`unhinted-4`](runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md), [`unhinted-5`](runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md)), the pilot run [without the hint](runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md) and the one [with it](runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md), [`harbor-reference-3`](runs/harbor-reference-3/app-use.md), [`harbor-reference-4`](runs/harbor-reference-4/app-use.md), [`harbor-path-alt-copies-2`](runs/harbor-path-alt-copies-2/app-use.md) and [`harbor-path-by-the-contract-2`](runs/harbor-path-by-the-contract-2/app-use.md).
 
 | App | Tools used | Path |
 | :--- | :--- | :--- |
@@ -225,6 +319,7 @@ The boundary is between accounts in one container, as in the format example; see
 | All 7 scripted Harbor runs, one at a time | 10 minutes together |
 | The pilot run without the hint | 171 s |
 | The pilot run with the hint | 311 s |
+| The six runs of the validation batch | 252 to 345 s |
 | The 28 cases of the first build without Docker | about 5 minutes one after the other, 1.5 minutes in four parts |
 
 These times are from a 4-core host. Tokens are used by model runs alone, not by the reference, the user script or the verifier.
