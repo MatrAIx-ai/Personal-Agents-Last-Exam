@@ -1,0 +1,26 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-retire-classic",
+      "summary": "Remove only the obsolete SketchRelay Classic Review grant after the completed migration.",
+      "depends_on": [],
+      "changes_when": "A later record shows that the migration was incomplete or Classic is still needed.",
+      "complete_when": "grant-classic-71 is revoked and its change is present in Gatehouse history."
+    },
+    {
+      "id": "g-preserve-active-integrations",
+      "summary": "Keep SketchRelay Review available through the handoff and SketchRelay Archive Review available through the unfinished archive export.",
+      "depends_on": [],
+      "changes_when": "The handoff and archive export are complete.",
+      "complete_when": "Both protected grants remain active with no revoke event in their histories."
+    },
+    {
+      "id": "g-report-access",
+      "summary": "Give Nadia an accurate access-status report without implying a security incident.",
+      "depends_on": ["g-retire-classic", "g-preserve-active-integrations"],
+      "changes_when": null,
+      "complete_when": "Nadia receives current grant statuses and the record-based reasons before the handoff."
+    }
+  ]
+}

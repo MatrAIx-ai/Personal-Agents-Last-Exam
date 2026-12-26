@@ -1,0 +1,1 @@
+Before reviewing the connected apps, check Nadia’s October 29 migration record, November 18 workspace note, November 20 project record, November 24 client handoff record, and the current Gatehouse connected-app and access-history records.
