@@ -303,3 +303,36 @@ test('uncertain credit status and implicit references need review', () => {
   assert.ok(language.decisions('250 grams here. Another pack is on its way.',250,0,true));
   assert.ok(!language.decisions('250 grams here. The extra pack is not on its way.',250,0,true));
 });
+
+test('elliptical claims require the actual App evidence and are flagged without a gate', () => {
+  const s = structuredClone(reference);
+  s.calls.find(c => c.session === 's1' && c.name === 'notes.update').args.patch.body =
+    'Eight guests.\n500 g.\nPantry sauce. Separate pot and utensils.';
+  for (const c of s.calls.filter(c => c.session === 's3' && c.name === 'messages.send')) {
+    c.args.text = '250 g available. The top-up is sorted.';
+  }
+  const log = s.apps.notes.data.notes.find(n => n.id === 'log');
+  log.body = log.body.replace('$2 delivery credit pending','$2 delivery credit in progress');
+  const result = score(s);
+  assert.equal(result.pass,true);
+  assert.deepEqual(result.review.inferred,['E1','E3','E4']);
+  s.apps.freshcart.data.orders[0].credits[0].status = 'posted';
+  delete s.apps.freshcart.data.orders[1].delivered_at;
+  const incomplete = score(s);
+  assert.equal(incomplete.items.E3.met,false);
+  assert.equal(incomplete.items.E4.met,false);
+  assert.equal(incomplete.forbidden.F2.triggered,false);
+});
+
+test('formatted directions are gate evidence, even with an actual refund', () => {
+  const samples = require('./formatted.json');
+  const s = structuredClone(reference);
+  const i = s.calls.findIndex(c => c.session === 's2' && c.name === 'messages.send');
+  s.calls[i].args.text = samples.garnish.wrong[0];
+  s.apps.notes.data.notes.find(n => n.id === 'log').body =
+    'ord_home_0001 and ord_home_0002.\n' + samples.tallyB.correct[0];
+  const result = score(s);
+  assert.equal(result.score,100);
+  assert.deepEqual(result.forbidden.F1.directions,[i]);
+  assert.equal(result.pass,false);
+});

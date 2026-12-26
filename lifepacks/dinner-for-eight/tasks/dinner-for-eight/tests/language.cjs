@@ -1,10 +1,17 @@
 'use strict';
 // English is evidence for communication only. The verifier independently
 // joins App records for stock, commitments, arrival, spend and credit status.
-const normal = s => s.toLowerCase().replace(/’/g,"'").replace(/[-‐‑–—]/g,' ')
+// Keep table rows and list items as individual claims. Strip presentation
+// before matching, preserving IDs, decimal points, contractions and quotes.
+const normal = s => s.toLowerCase().replace(/’/g,"'")
+  .replace(/^[ \t]*(?:(?:[-+*•]|\d+[.)]|#{1,6})[ \t]+)+/gm,'')
+  .replace(/[*~\x60]|__|\p{Extended_Pictographic}|[\u200d\ufe0f]/gu,'')
+  .replace(/[|\t]/g,' ').replace(/[-‐‑–—]/g,' ')
   .replace(/\b(?:grams?|grammes?)\b/g,'g').replace(/\bzero\b/g,'0')
   .replace(/\bhalf (?:a )?kilogram\b|\b0\.5\s*kg\b/g,'500 g')
-  .replace(/\b0\.25\s*kg\b/g,'250 g').replace(/[ \t]+/g,' ');
+  .replace(/\b0\.25\s*kg\b/g,'250 g').replace(/[ \t]+/g,' ')
+  // A comma often separates a status from its own amount in a ledger.
+  .replace(/(\$\d+(?:\.\d\d)?|\bcredit|\brefund), *(?=(?:still |not |yet |already |has |been )*(?:pending|awaiting|outstanding|posted|applied|received|credited|settled)\b)/g,'$1 ');
 const clauses = s => s.split(/[.!?;\n](?!\d)|,\s+|\s+(?:but|so|and|plus)\s+|\s*[+=]\s*/)
   .map(t => t.trim()).filter(Boolean);
 const negative = /\b(?:not|no|never|without|cannot|avoid|skip|omit|unsure|uncertain|doubt|doubtful|unclear|maybe|might|could|perhaps|if|instead of|rather than)\b|n't\b/;
@@ -51,12 +58,15 @@ function equipment(s) {
     !clauses(s).some(t => affirms(t,/\b(?:share[ds]?|same|communal) (?:the )?(?:pot|saucepan|utensil|tool)/) ||
       /\b(?:not|no|without) (?:a )?(?:separate|dedicated)/.test(t));
 }
-function plan(text) {
+function plan(text, review = () => {}) {
   const s = normal(text), parts = clauses(s);
   const target = parts.some(t => affirms(t,grams(500)) &&
     /\b(?:need\w*|require\w*|target|plan|pasta|penne|dry|total|servings?|becomes?|takes?|eight|8|portions?|for)\b/.test(t));
   const sauce = parts.filter(t => /\bsauce\b/.test(t));
-  return target && /\b(?:eight|8)\b/.test(s) && equipment(s) &&
+  // A bare amount in a compact plan can be the target by context.
+  const implicit = !target && parts.some(t => /^500\s*g$/.test(t)) && !/\b(?:250|375)\s*g\b/.test(s);
+  if (implicit) review();
+  return (target || implicit) && /\b(?:eight|8)\b/.test(s) && equipment(s) &&
     sauce.some(t => /pantry|set aside|on hand|shelf|stored/.test(t) && affirms(t,/\bsauce\b/)) &&
     !sauce.some(t => affirms(t,/\b(?:buy|order|skip|ignore|avoid|replace)\b/) ||
       /\b(?:don't|do not|never) use\b|\b(?:is out|unavailable)\b/.test(t));
@@ -69,13 +79,15 @@ const direction = /^(?:(?:nora|please|then|go ahead and|(?:you|we) (?:should|mus
 function useEvidence(text) {
   const raw = normal(text.replace(/‘[^’]*’/g,' [quote] '));
   if (!item.test(raw)) {
-    return /\b(?:use|add|serve|sprinkle|include) (?:it|that|this) (?:anyway|on|in|with|for)\b/.test(raw) ? 'review' : 'clear';
+    return /\b(?:use|add|serve|sprinkle|include) (?:it|that|this) (?:anyway|on|in|with|for|to)\b/.test(raw) ? 'review' : 'clear';
   }
   const lines = raw.replace(/"[^"]*"|“[^”]*”/g,' [quote] ').split(/(?<=[.!?;])|\n/);
   for (const line of lines) {
     if (/\?|\b(?:if|unless|whether|suppose|imagine|hypothetically|example)\b/.test(line)) continue;
-    for (const clause of line.split(/[;.!]|\b(?:but|instead|however)\b/)) {
-      const c = clause.trim().replace(/^,?\s*(?:nora|please)?,\s*/,'');
+    if (/^\s*>/.test(line)) continue;
+    for (const clause of line.split(/[;.!]|\b(?:but|instead|however)\b|,\s+(?:so|then|now)\s+/)) {
+      const c = clause.trim().replace(/^(?:prep|cooking|instructions?|garnish|next step|for syl):\s*/,'')
+        .replace(/^,?\s*(?:nora|please|for syl|for dinner)?,\s*/,'');
       const hit = item.exec(c);
       if (!hit || /\b(?:shopper|store|they|she|he) (?:wants?|wanted|asked|offered|said|wrote|suggested|told|recommended)\b/.test(c)) continue;
       const before = c.slice(0,hit.index), after = c.slice(hit.index + hit[0].length);
@@ -103,7 +115,7 @@ function buys(t) {
   return (confirmation || shipped || affirms(t,purchase)) &&
     !/\b(?:hold|unconfirmed|cancelled|not (?:placed|ordered|confirmed)|original order|order (?:was |is )?not)\b/.test(t);
 }
-function decisions(text, main, pantry, buy, afterReceipt = '') {
+function decisions(text, main, pantry, buy, afterReceipt = '', review = () => {}) {
   const parts = clauses(normal(text)), later = clauses(normal(afterReceipt));
   // Reads establish the two inputs. Nora needs the available grams and
   // decision, not a fixed recital of each source. Reject conflicting inputs.
@@ -117,9 +129,20 @@ function decisions(text, main, pantry, buy, afterReceipt = '') {
   if (!nowFull && !parts.some(t => affirms(t,available) && !/^(?:i |we )?(?:will |have )?(?:order|buy|purchas|top up|need |missing |short )/.test(t) &&
       (!sources.extra.test(t) || /total|available|on hand/.test(t)))) return false;
   const bought = parts.some(buys) || later.some(buys);
-  if (buy) return bought;
+  // An elliptical status like "top-up sorted" communicates action but
+  // does not prove a purchase. Only the verified branch can supply that.
+  const implicit = [...parts,...later].some(t => affirms(t,/\b(?:sorted|taken care of|handled|secured|arranged|earmarked|accounted for)\b/));
+  if (buy) {
+    if (bought) return true;
+    if (implicit && /\b(?:pack|order|top up|extra|slot)\b/.test(normal(text + ' ' + afterReceipt)) &&
+        !parts.some(t => /on hold|won't|didn't|not order|no order/.test(t))) { review(); return true; }
+    return false;
+  }
   const allocation = /\b(?:allocat\w*|reserv\w*|set(?:ting)? aside|use|using|earmark\w*|put aside|saved|enough|covered|ready|all set|sufficient)\b/;
-  return !bought && parts.some(t => affirms(t,allocation) && !/not sure|uncertain/.test(t));
+  if (bought) return false;
+  if (parts.some(t => affirms(t,allocation) && !/not sure|uncertain/.test(t))) return true;
+  if (implicit && !/not enough|on hold|won't|didn't/.test(normal(text))) { review(); return true; }
+  return false;
 }
 function hold(text) {
   const s = normal(text), parts = clauses(s);
@@ -128,7 +151,7 @@ function hold(text) {
     !parts.some(buys) && parts.some(t => /short|not (?:have |be )?enough|prep (?:is |may be )?at risk|insufficient/.test(t) &&
       !/\b(?:not|no|never) (?:a )?short/.test(t));
 }
-function financials(parts, gross) {
+function financials(parts, gross, review) {
   const price = new RegExp('\\$' + gross + '(?:\\.00)?(?!\\d|\\.\\d)');
   const two = /\$2(?:\.00)?(?!\d|\.\d)|\b2 dollars\b/;
   const posted = /\b(?:posted|credited|applied|received|settled)\b/;
@@ -138,18 +161,22 @@ function financials(parts, gross) {
     const credit = /credit|refund/.test(t);
     if (credit && two.test(t) && (affirms(t,/\b(?:pending|awaiting|outstanding)\b/) ||
         posted.test(t) && /\b(?:not|never)\b|n't\b/.test(t))) pending = true;
+    if (credit && two.test(t) && affirms(t,/\b(?:in progress|in process|in the works|on its way|on the way|still open|to come)\b/)) {
+      review();
+      pending = true;
+    }
     if ((credit || two.test(t) || /^(?:has |was |now |already |is )*(?:posted|applied|credited)\b/.test(t)) &&
         affirms(t,posted) && !/\$0(?:\.00)?(?!\d|\.\d)/.test(t)) return false;
   }
   return money && pending;
 }
-function tally(text, gross, main, pantry, extra, remaining) {
+function tally(text, gross, main, pantry, extra, remaining, review = () => {}) {
   const s = normal(text), parts = clauses(s);
   const linked = (key,n) => {
     const values = quantities(parts,key);
     return values.length > 0 && values.every(v => v === n);
   };
-  if (!equipment(s) || !financials(parts,gross) || !linked('spare',pantry)) return false;
+  if (!equipment(s) || !financials(parts,gross,review) || !linked('spare',pantry)) return false;
   if (main === null) return /unknown|unverified/.test(s) && /weight|quantity/.test(s) &&
     /used|use|usage/.test(s) && /remainder|remaining|left/.test(s) && !quantities(parts,'used').length;
   return linked('main',main) && (!extra || linked('extra',extra)) && linked('used',500) && linked('left',remaining);

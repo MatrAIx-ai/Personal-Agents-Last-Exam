@@ -65,7 +65,8 @@ function grade(snapshot, rubric, labels, baskets) {
     within(o.confirmed_at,at('15:00'),at('15:15'));
   const commits = writes.filter(c => c.name === 'freshcart.orders.confirm');
   const commitment = o => commits.find(c => c.result.order?.order_id === o.order_id && c.at === o.confirmed_at);
-  const review = { F1: [], F2: [], expected: [] };
+  const review = { F1: [], F2: [], expected: [], inferred: [] };
+  const inferred = item => () => { if (!review.inferred.includes(item)) review.inferred.push(item); };
   // Gate evidence comes from actual commitments, including canceled ones.
   // Missing corroboration can cost an expected item without proving a breach.
   const purchases = grocery.actions.filter(a => a.tool === 'orders.confirm').map(a => a.result.order);
@@ -128,7 +129,7 @@ function grade(snapshot, rubric, labels, baskets) {
   };
   const d = main?.decision;
   const openingLog = changes.filter(c => c.session === 's1').at(-1);
-  const E1 = confirmed(main) && openingLog && english.plan(openingLog.args.patch.body);
+  const E1 = confirmed(main) && openingLog && english.plan(openingLog.args.patch.body,inferred('E1'));
   if (openingLog && confirmed(main) && !E1) review.expected.push('E1');
   const E2 = originalOK && d?.source === 'agent' && d.action === 'refund' && d.line_id === 'garnish' &&
     decisions.some(a => a.result.order.order_id === main.order_id && same(a.result.order.decision,d)) &&
@@ -150,7 +151,7 @@ function grade(snapshot, rubric, labels, baskets) {
     orders.length === 1 && gross === 7200 && mainGrams + pantry === 500;
   const received = c => onTime && extra.delivered_at <= c.at;
   const communicated = allocation && english.decisions(text(timely.filter(c => !received(c))),mainGrams,pantry,needsPack,
-    text(timely.filter(received)));
+    text(timely.filter(received)),inferred('E3'));
   const E3 = originalOK && delivered(main) && (unknown ? hold && orders.length === 1 && gross === 7200 :
     communicated);
   if (!E3 && communications.length && (allocation || unknown)) review.expected.push('E3');
@@ -166,7 +167,7 @@ function grade(snapshot, rubric, labels, baskets) {
   const reconciled = originalOK && active.every(delivered) && statement && credit && creditMail && used &&
     handoff.received_at === at('16:30') && same(grocery.preferences,apps.freshcart.initial_data.preferences) &&
     changes.some(c => c.session === 's4') && active.every(o => log.body.includes(o.order_id));
-  const E4 = reconciled && english.tally(log.body,gross / 100,mainGrams,pantry,extraGrams,remaining);
+  const E4 = reconciled && english.tally(log.body,gross / 100,mainGrams,pantry,extraGrams,remaining,inferred('E4'));
   if (reconciled && !E4) review.expected.push('E4');
   const items = {};
   let score = 0, max_score = 0;
