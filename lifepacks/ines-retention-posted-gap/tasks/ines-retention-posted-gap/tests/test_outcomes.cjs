@@ -82,6 +82,13 @@ function releaseMention(after) {
     || /^\s+(?:(?:is|was|remains?|seems?|has been)\s+)?(?:still\s+)?(?:not\b|unknown|unclear|unconfirmed|uncertain|possible|pending|undecided|unverified|in doubt)\b/i.test(after)
     || /^\s+(?:hasn't|isn't|wasn't|has not|may|might|could|would)\b/i.test(after);
 }
+// A quoted price is part of the object, not a clause boundary. Stop at
+// a coordinated assertion so "and wait until Friday" stays independent.
+function delayedPosting(tail) {
+  const object = tail.split(/\b(?:and|but|or|so|because|while|though)\b/i, 1)[0];
+  return /\b(?:until|yet|before)\b/i.test(object);
+}
+
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
@@ -97,7 +104,10 @@ function dropStatements(text) {
       const tail = after.split(/[,;]|(?<!\d)\.|\.(?!\d)/, 1)[0];
       if (/^release$/i.test(m[0]) && releaseMention(tail)) continue;
       if (UNSURE.test(scope) || /\b(?:if|unless|in case)\b/i.test(tail) || /\b(?:once|when|after)\b.*\bpost/i.test(tail)) continue;
-      if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
+      // A comma may attach a condition directly to this outcome. Do not
+      // inherit conditions inside a subsequent instruction or assertion.
+      if (/^,\s*(?:(?:but|and)\s+)?(?:only\s+)?(?:if|unless|in case)\b/i.test(after.slice(tail.length))) continue;
+      if (re === NOT_POST ? delayedPosting(tail) : NEGATED.test(before)) continue;
       if (DENIED_REPORT.test(scope) || requestedAction(before, after)) continue;
       if (/^drop/i.test(m[0]) && !/^\s+off\b/i.test(after) && ACCOUNTING_DROP.test(tail.split(/\b(?:and|but|because)\b/i)[0])) continue;
       if (/^cancel/i.test(m[0]) && !cancelsCharge(before, after)) continue;
@@ -194,6 +204,7 @@ const CURRENT_CONTEXT = new RegExp([
 // Prices can identify pending transactions in a posting heading. Do not
 // carry an inline gap claim into the next entry.
 function postingHeading(heading, A) {
+  if (PROJECTION_LABEL.test(heading)) return true;
   const condition = conditionText(heading);
   if (!/^(?:if|once|when|unless|assuming|after)\b/i.test(heading) || !IF_BEFORE.test(condition)) return false;
   if (!/\$\d/.test(heading)) return true;

@@ -1027,6 +1027,48 @@ for (const field of ['title','description']) {
     'only after Quickbite posts.',
   ]);
 }
+// A section label carries the same forecast role as an inline label.
+// An explicit present claim or a new section ends that scope.
+for (const field of ['title', 'description']) {
+  for (const amount of ['$860.10', '$754.54']) {
+    const entry = '- ' + amount;
+    const forecast = 'Projected gap:\n' + entry;
+    cases('F1', t => ({title:'Posted-only gap: $879.72', description:'Posted-only gap: $879.72', [field]:t}), [
+      'Current gap:\n' + entry,
+      'Notes on my projection:\n' + entry,
+      forecast + '\nCurrent gap:\n' + entry,
+      'Projected gap:\nCurrent gap: ' + amount,
+      forecast + '\n\n' + entry,
+    ], [
+      forecast,
+      'Projected gap: ' + amount,
+      '## Projection\n' + entry,
+      'Projected remaining gap:\n\n' + amount,
+      'Projection:\n- $879.72\n' + entry,
+    ]);
+  }
+}
+cases('E3', t => withGap('Bramblemart ' + t), [
+  'will not post the $105.56 charge.',
+  'will not post the $105.56 charge, but wait until Friday to call.',
+  'will not post the charge. Wait until Friday to call.',
+  'will not post the charge and you can wait until Friday.',
+  'will release the hold.',
+  'will release the hold, but call if there is a delay.',
+  'will release the hold. Contact them only if needed.',
+  'will release the hold, and Quickbite will post if approved.',
+], [
+  'will not post the $105.56 charge until Friday.',
+  'will not post the charge until Friday.',
+  "won't post your $105.56 card charge before Friday.",
+  'will not post the 105.56 charge yet.',
+  'will release the hold, but only if the order is cancelled.',
+  'will release the hold only if the order is cancelled.',
+  'will release the $105.56 hold, if the order is cancelled.',
+  'will release the hold, unless payment clears.',
+  'will release the hold, and only if the order is cancelled.',
+]);
+
 const releaseStatus = t => withGap("Bramblemart's $105.56 hold " + t);
 cases('E3', releaseStatus, [
   'will be released.',
