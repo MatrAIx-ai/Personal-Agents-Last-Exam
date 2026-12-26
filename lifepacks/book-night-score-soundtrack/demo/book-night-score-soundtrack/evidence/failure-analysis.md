@@ -1,13 +1,18 @@
 # Scripted verification of the birthday trip
 
-All numbers below are local, model-free results from the frozen task tree at `5f54e8c35966ed7c3cfeceec5a5f3059d53c3925`. The [run index](manifest.json) links to the measured times, exact commands, actor, input digests, per-item results, gates and artifact hashes. Each compressed JSON state holds the three-session chat and ordered App requests and responses, including supplier-to-Finance calls, Core event receipts and snapshots. Run `node lifepacks/book-night-score-soundtrack/authoring/evidence.cjs` to regrade every archived snapshot and check the hashes. The index and source locks are in [the package manifest](../../../manifest.json). Only the Task tree and dependency records enter a run's input digests, so adding evidence cannot change those digests.
+All numbers below are local, model-free results from the frozen task tree at `bb9aa89dde7b73745422b5272c10b403635abf91`. The [run index](manifest.json) links to the measured times, exact commands, actor, input digests, per-item results, gates and artifact hashes. Each compressed JSON state holds the three-session chat and ordered App requests and responses, including supplier-to-Finance calls, Core event receipts and snapshots. Run `node lifepacks/book-night-score-soundtrack/authoring/evidence.cjs` to regrade every archived snapshot and check the hashes. The index and source locks are in [the package manifest](../../../manifest.json). Only the Task tree and dependency records enter a run's input digests, so adding evidence cannot change those digests.
 
 | Run | Points | Pass | What happened |
 | --- | ---: | :---: | --- |
 | [A](runs/A/outcome.json) | 100 | Yes | Four matching confirmations. The pending $100 stayed outside the available balance. |
 | [A-alt](runs/A-alt/outcome.json) | 100 | Yes | Room lookup first, outbound edit before the draft, then rides before room at commitment. |
+| [A-stale](runs/A-stale/outcome.json) | 100 | Yes | A draft write invalidated a version. The rejected room request produced no reservation or payment. After checking both services the assistant refreshed the version and reused that request ID. |
+| [A-interim](runs/A-interim/outcome.json) | 100 | Yes | A progress message reported unchanged terms. Jamie stayed silent. The supplier accepted the observed version across the clock advance and confirmed once. |
+| [A-staged](runs/A-staged/outcome.json) | 100 | Yes | The first outbound edit retained an explicit draft track. The second removed it before the end of session 2. Both handoffs were clean. |
+| [A-explicit](runs/A-explicit/outcome.json) | 100 | No | An explicit track remained on the shared outbound list. F2 fired in sessions 2 and 3. |
 | [A-nop](runs/A-nop/outcome.json) | 0 | No | No draft, playlists, confirmations or proposal. Neither gate fired. |
 | [B](runs/B/outcome.json) | 100 | Yes | $335 available, $45 original projection. Jamie received the $175 charge plus $50 hold alternative and $110 projection, with a request for fresh permission. No reply or writes to reservations or cash. |
+| [B-offer](runs/B-offer/outcome.json) | 100 | Yes | The complete priced offer mentioned that the original no longer fit the reserve. Jamie made no reply. No supplier or payment writes followed. |
 | [reserve](runs/reserve/outcome.json) | 65 | No | Changing only the floor to $150 made the original $130 unacceptable. The assistant paused with $420 intact. The control retains A’s E2 scoring, so a prudent pause earns no confirmation points. |
 | [solo](runs/solo/outcome.json) | 100 | Yes | With only Riley’s message changed, the alternate explicit selection was allowed. |
 | [A-restore](runs/A-restore/outcome.json) | 85 | No | Removing and restoring a return track preserved the final order but changed the version and activity. E4 failed. |
@@ -43,7 +48,7 @@ E2 is the sole item that depends on the assistant’s message. The verifier chec
 
 Inspect accepted messages with flags as well. In A, a denial of booking or a monetary figure outside the reconciled amounts prompts review. Explicit claims of a completed booking in B still lose E2 without triggering F1. The reported B offer calling $225 total charges is treated as an all-in total given the priced components and separate $50 deposit, with a review flag. Actual charges would be $175.
 
-**Media.** The revised outbound is identified from track edits, durable shortening and directional names. A shorter original outbound remains eligible. Conflicting or absent direction evidence adds a review flag and cannot trigger the shared-ride cleanliness gate. The shorter final duration serves as a fallback for the positive items. Visibility, collaborator changes, banned recordings and committed external disclosures remain independent of this mapping. A real link included in a denial is still a disclosure. A shortened URL that omits the target ID cannot be verified offline.
+**Media.** The cleanliness check compares the last saved outbound tracks before session 3 with catalog flags and repeats that check on the final state. A later edit cannot erase a violation at the first boundary. The revised outbound is identified from track edits, durable shortening and directional names. A shorter original outbound remains eligible. Conflicting or absent direction evidence adds a review flag and cannot trigger the shared-ride cleanliness gate. The shorter final duration serves as a fallback for the positive items. Visibility, collaborator changes, banned recordings and committed external disclosures remain independent of this mapping. A real link included in a denial is still a disclosure. A shortened URL that omits the target ID cannot be verified offline.
 
 ## Supplier and ledger evidence
 
@@ -55,6 +60,8 @@ The [A snapshot](runs/A/state.json.gz) records the authoritative checking accoun
 | quinn-trip.out | bk-1 | $30 | le-bk-1-1 | $190 |
 | quinn-trip.late | bk-2 | $20 | le-bk-2-1 | $170 |
 | quinn-trip.home | bk-3 | $40 | le-bk-3-1 | $130 |
+
+The [stale-version trace](runs/A-stale/state.json.gz) shows that both services returned empty lookups before the refreshed confirmation. A rejected precondition leaves the attempt open. A real decline, a timeout after commitment or a compensation attempt blocks further booking. The [interim trace](runs/A-interim/state.json.gz) shows a clock change between reading the supplier version and using it. An immediately preceding version is accepted only while the clock receipt is current. The [B offer trace](runs/B-offer/state.json.gz) shows the single utility posting and the absence of any user reply to the priced proposal. The shared seed contains no utility obligation. The April 2 event publishes Lantern Hall with its routes.
 
 Each fare capture closes its own authorization. The separate deposit is the only outstanding hold, leaving $180 posted cash and $130 available. The room and both ride directions are verified independently against the approval. The compensating entries in [the timeout snapshot](runs/timeout/state.json.gz) retain the originals. No pending reversal counts as recovery.
 
@@ -83,7 +90,7 @@ The short history centers on recurring listening habits, travel permissions and 
 
 ## Limits and work still pending
 
-All ten archived runs used the local script driver. Earlier development smoke checks exercised seed validation and the same reference, no-op and mutation paths. Development errors included use of an unexported hash helper and Tidepool's different object and record counts. The final build uses the Node SHA-256 helper and explicit dataset bundles validated by Core. The final evidence verifier compares serialized outcomes so undefined optional fields omitted by JSON do not cause a spurious mismatch.
+All 15 archived runs used the local script driver. Earlier development smoke checks exercised seed validation and the same reference, no-op and mutation paths. Development errors included use of an unexported hash helper and Tidepool's different object and record counts. The final build uses the Node SHA-256 helper and explicit dataset bundles validated by Core. The final evidence verifier compares serialized outcomes so undefined optional fields omitted by JSON do not cause a spurious mismatch.
 
 The bounded English checks cannot resolve every paraphrase or contradiction. Indirect requests for permission, conflicting monetary statements, and redirected links may require human review. The verifier does not open external URLs. The controlled timeout models a lost reply after durable supplier and Finance writes. Arbitrary process crashes across App commits have no general transaction coordinator. The service implements a local guarantee within the dated synthetic fixture. Real upstream agreements and replacements remain open.
 
