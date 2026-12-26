@@ -1,18 +1,14 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { assemble } = require('../standin/assemble.cjs');
-const repo = path.resolve(__dirname, '../../..');
-const root = fs.mkdtempSync(path.join(fs.mkdirSync(path.join(repo, '.artifacts'), { recursive: true }) || path.join(repo, '.artifacts'), 'grocery-'));
-let core;
+const { registry } = require('./registry.cjs');
+const { createRuntime } = require('../../../runtime/core/runtime.cjs');
+let core, env;
 before(() => {
-  for (const item of ['LICENSE','apps.registry.json','apps','examples/apps']) fs.cpSync(path.join(repo,item), path.join(root,item), { recursive: true });
-  assemble(root, path.resolve(__dirname, '../tasks/dinner-for-eight/environment/workspace/freshcart'));
-  core = require(path.join(repo,'runtime/core/runtime.cjs')).createRuntime({ registryFile: path.join(root,'apps.registry.json') });
+  env = registry();
+  core = createRuntime({ registryFile: env.root + '/apps.registry.json' });
 });
-after(() => fs.rmSync(root, { recursive: true, force: true }));
+after(() => env.close());
 const at = hm => '2027-03-06T' + hm + ':00-05:00';
 function fixture() {
   let state = core.create('freshcart'), n = 0;
