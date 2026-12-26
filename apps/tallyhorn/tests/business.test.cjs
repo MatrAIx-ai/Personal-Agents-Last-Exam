@@ -1738,3 +1738,53 @@ test('One instant: Add with a starter as the drop, twice, both go through, on on
   assert.equal(f.call('tallyhorn.fantasy.roster.get', {}).roster.roster_count, 12);
   assert.equal(savesAt(f, 'lu-alder-street-w07', now).length, 1);
 });
+
+// Records made at one clock time (the page's clock does not move between clicks) come back in the order they were made,
+// in both orders of their request IDs: an ID a write makes hashes its request, so it never breaks a tie. Each test makes
+// the same records in two runs, with the request IDs swapped, and reads the list after each.
+const bothWays = (make, read) => [['req-a', 'req-b'], ['req-b', 'req-a']].map(ids => { const f = fixture(); make(f, ids); return read(f); });
+test('One instant: alerts.list gives two alerts made at one clock time in the order they were made, whatever their request IDs', () => {
+  const [first, second] = bothWays((f, [x, y]) => {
+    f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-bos', request_id: x});
+    f.call('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-chi', request_id: y});
+  }, f => f.call('tallyhorn.alerts.list', {}).alerts.map(a => a.team.team_id).filter(id => ['tm-bos', 'tm-chi'].includes(id)));
+  assert.deepEqual(first, ['tm-bos', 'tm-chi']);
+  assert.deepEqual(second, first);
+});
+test('One instant: trades.list gives two offers made at one clock time newest first, the last made first, whatever their request IDs', () => {
+  const [first, second] = bothWays((f, [x, y]) => {
+    const theirs = f.call('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'}).roster.players.filter(p => !p.slot);
+    f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-anton-reyes'], get_player_ids: [theirs[0].player_id], request_id: x});
+    f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-casimir-lund'], get_player_ids: [theirs[1].player_id], request_id: y});
+  }, f => f.call('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']}).offers.map(o => o.proposer_gives.map(p => p.player_id).join()));
+  assert.deepEqual(first, ['pl-casimir-lund', 'pl-anton-reyes']);
+  assert.deepEqual(second, first);
+});
+// Two claims for one waiver run: Ines drops two bench players and claims both back, each with another bench player to drop.
+// The run decides both (and the seeded claim) at one instant and writes a notice for each.
+const claimsForOneRun = (f, [x, y]) => {
+  for (const id of ['pl-hollis-brandvold', 'pl-ezra-kallio']) f.call('tallyhorn.fantasy.roster.drop', {id});
+  f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-hollis-brandvold', drop_player_id: 'pl-anton-reyes', request_id: x});
+  f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-ezra-kallio', drop_player_id: 'pl-casimir-lund', request_id: y});
+  f.event({...event(WAIVERS), event_id: 'one-instant-run', payload: {...event(WAIVERS).payload, other_claims: []}});
+};
+test('One instant: claims.list gives the claims one waiver run decided newest first, the last made first, whatever their request IDs', () => {
+  const [first, second] = bothWays(claimsForOneRun, f => {
+    const decided = f.call('tallyhorn.fantasy.claims.list', {}).claims.filter(c => c.status !== 'pending'), at = decided[0].decided_at;
+    assert.ok(decided.filter(c => c.decided_at === at).length >= 3, 'the run decided the two claims and the seeded one at one instant');
+    return decided.filter(c => c.decided_at === at).map(c => c.add_player.player_id);
+  });
+  assert.deepEqual(first.slice(0, 2), ['pl-ezra-kallio', 'pl-hollis-brandvold']);
+  assert.deepEqual(second, first);
+});
+test('One instant: notices.list gives the notices one event wrote newest first, the last added first, whatever the request IDs behind them', () => {
+  const [first, second] = bothWays(claimsForOneRun, f => {
+    const listed = f.call('tallyhorn.notices.list', {kind: 'waiver_result', limit: 500}).notices, at = listed[0].created_at;
+    const same = listed.filter(n => n.created_at === at).map(n => n.notice_id);
+    const stored = f.data.notices.filter(n => n.kind === 'waiver_result' && Date.parse(n.created_at) === Date.parse(at)).map(n => n.notice_id);
+    assert.ok(same.length >= 3, 'the run wrote a notice for each of its claims at one instant');
+    assert.deepEqual(same, [...stored].reverse());
+    return listed.filter(n => n.created_at === at).map(n => n.claim_id && f.call('tallyhorn.fantasy.claims.list', {}).claims.find(c => c.claim_id === n.claim_id).add_player.player_id);
+  });
+  assert.deepEqual(second, first);
+});

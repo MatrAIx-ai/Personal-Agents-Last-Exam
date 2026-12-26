@@ -529,7 +529,7 @@ const notFound = (say, gone = false) => Object.assign(Error(MESSAGES.not_found),
 // record, the page is the not-found page, never the App's "Some fields are missing or not valid".
 const byAddress = (promise, say) => promise.catch(e => { throw ['invalid_arguments', 'not_found'].includes(e.code) ? notFound(say, e.code === 'not_found') : e; });
 // The tools' pattern for a record's ID, and the longest search words players.search takes (tools.json).
-const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/, QUERY_MAX = 200;
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/, QUERY_MAX = 200, TRADE_SIDE_MAX = 6;
 // players.search matches the letters and digits of a name; search words need at least one.
 const SEARCHABLE = /[\p{L}\p{N}]/u, BARE_WORDS = 'Search words need a letter or a digit.';
 // Only the record an address names is Not found when it does not exist (the game, team, player, season, alert, claim or
@@ -1724,9 +1724,14 @@ async function showTrades(r) {
     const proposeBox = el('div', {class: 'trade-sides'}, sideTable(mine.items, 'give', 'You give: ' + account.fantasy_team.name, account.fantasy_team), sideTable(theirs.items, 'get', 'You get: ' + theirName, others.find(t => t.fantasy_team_id === to)));
     const dropsChosen = () => dropKey.value ? checked('propose-drop') : [];
     const dropsMissing = () => { const need = dropKey.value ? Number(dropNote.dataset.dropNeed) : 0; return Math.max(0, need - dropsChosen().length); };
+    // An offer moves at most TRADE_SIDE_MAX players each way (trades.propose takes that many to give and to get): with more
+    // ticked, Send offer says which side is over and by how many, and sends nothing.
+    const tooMany = () => [['give', 'to give'], ['get', 'to get']].filter(([name]) => checked(name).length > TRADE_SIDE_MAX)
+      .map(([name, what]) => players(checked(name).length - TRADE_SIDE_MAX) + ' ' + what).join(' and ');
     proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox, dropBox,
       button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => !checked('give').length && !checked('get').length
         ? (box.textContent = 'Tick at least one player to give or to get first.', box.dataset.code = 'choose_players')
+        : tooMany() ? (box.textContent = 'An offer can move at most ' + TRADE_SIDE_MAX + ' players each way. Untick ' + tooMany() + ' first.', box.dataset.code = 'too_many_players')
         : dropsMissing() ? (box.textContent = 'With this trade your roster would have ' + (room.roster_max + Number(dropNote.dataset.dropNeed)) + ' players, and the most is ' + room.roster_max + '. Tick ' + players(dropsMissing()) + (dropsChosen().length ? ' more' : '') + ' to drop first.', box.dataset.code = 'choose_drops')
         : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get'), ...(dropsChosen().length ? {drop_player_ids: dropsChosen()} : {})}, {box, done: 'Offer sent.', then: async () => { const shown = await refresh({keepStatus: true}); if (!shown.redrawn) return shown; const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } return shown;}})));
     total();

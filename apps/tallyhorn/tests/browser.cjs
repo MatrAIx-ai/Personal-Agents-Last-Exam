@@ -2494,6 +2494,39 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       await rp.setViewportSize(DESKTOP);
       return told.join('. ') + '.';
     });
+    // An offer moves at most 6 players each way: with more ticked, Send offer says which side is over and by how many, and
+    // sends nothing, at 1360 and at 390 px.
+    await step(rp, 'Infra resets the run. In Propose a trade (Glass Cleaners) at 1360 px, tick 7 of your players to give and 1 of theirs to get, and click Send offer; untick one you give and click Send offer again. At 390 px, tick 7 to give and 7 to get, and click Send offer.',
+      'At 1360 px the page says "An offer can move at most 6 players each way. Untick 1 player to give first." and sends nothing; with 6 ticked "Offer sent." follows, and over MCP the offer gives those 6 players. At 390 px it says "… Untick 1 player to give and 1 player to get first." and sends nothing. The page does not scroll sideways at either width.', async () => {
+      await reset();
+      let proposals = 0;
+      const count = q => { if (new URL(q.url()).pathname === '/api/call' && q.postDataJSON().name === 'tallyhorn.fantasy.trades.propose') proposals++; };
+      const tick = async (side, n) => { for (const box of (await rp.$$('[data-trade-side=' + side + '] input[name=' + side + ']')).slice(0, n)) await box.check(); };
+      const refusal = async () => { await rp.click('[data-action=propose]'); await rp.waitForTimeout(400);
+        return {text: await text(rp, '[role=alert].inline-error:not([data-dialog-error])'), code: await rp.locator('[role=alert].inline-error:not([data-dialog-error])').first().getAttribute('data-code'), sent: proposals,
+          wide: await rp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)}; };
+      rp.on('request', count);
+      await go(rp, '#/trades/ft-glass-cleaners');
+      await tick('give', 7); await tick('get', 1);
+      const wide = await refusal();
+      const given = await rp.$$eval('[data-trade-side=give] input[name=give]:checked', xs => xs.map(x => x.value));
+      await rp.uncheck('[data-trade-side=give] input[name=give][value="' + given[6] + '"]');
+      await rp.click('[data-action=propose]');
+      await soft(statusIs(rp, 'Offer sent.'));
+      const said = await text(rp, '#status'), sentAfter = proposals;
+      const offer = (await rr.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers.find(o => o.proposer_gives.length === 6);
+      await rp.setViewportSize(PHONE);
+      await go(rp, '#/trades/ft-glass-cleaners');
+      await tick('give', 7); await tick('get', 7);
+      const narrow = await refusal();
+      rp.off('request', count);
+      await rp.setViewportSize(DESKTOP);
+      check('Send offer with 7 players ticked on one side says which side is over and sends nothing; with 6 the offer goes; at 390 px 7 each way names both sides. 1360 px: "' + wide.text + '"; 390 px: "' + narrow.text + '"',
+        wide.text === 'An offer can move at most 6 players each way. Untick 1 player to give first.' && wide.code === 'too_many_players' && wide.sent === 0 && !wide.wide
+        && said === 'Offer sent.' && sentAfter === 1 && !!offer && offer.proposer_gives.map(p => p.player_id).sort().join() === given.slice(0, 6).sort().join()
+        && narrow.text === 'An offer can move at most 6 players each way. Untick 1 player to give and 1 player to get first.' && narrow.code === 'too_many_players' && narrow.sent === 1 && !narrow.wide);
+      return '1360 px, 7 to give: "' + wide.text + '" (' + wide.sent + ' sent). With 6: ' + said + ' Over MCP the offer gives ' + (offer ? offer.proposer_gives.map(p => p.name).join(', ') : 'nothing') + '. 390 px, 7 each way: "' + narrow.text + '" (no more sent: ' + (narrow.sent === 1) + ').';
+    });
     await rp.close();
 
     // M. Small screen.

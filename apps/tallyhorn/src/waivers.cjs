@@ -3,7 +3,7 @@
 // pending claims for the same run. Its run_at is its player's own waiver run, the first scheduled run after his drop:
 // the first run after the claim was made, or the run that is due and not yet processed; it stays pending after run_at
 // until tallyhorn.fantasy.waivers.process runs it. Other managers' claims are private and never stored.
-const {fail, instant, zonedTime, utc, newId} = require('./domain-utils.cjs');
+const {fail, instant, zonedTime, utc, newId, timeOrder} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const {agentActivity} = require('./activity.cjs');
 const c = require('./catalog.cjs');
@@ -22,8 +22,8 @@ function claimsList(ctx, data, args, v) {
     && (args.from === undefined || instant(x.created_at) >= instant(args.from)) && (args.to === undefined || instant(x.created_at) <= instant(args.to)));
   const pending = found.filter(x => x.status === 'pending')
     .sort((a, b) => instant(a.run_at) - instant(b.run_at) || a.rank - b.rank || instant(a.created_at) - instant(b.created_at));
-  const decided = found.filter(x => x.status !== 'pending')
-    .sort((a, b) => instant(b.decided_at) - instant(a.decided_at) || a.claim_id.localeCompare(b.claim_id));
+  // Decided ones newest first; claims decided at one instant (one waiver run's) the last made first (timeOrder).
+  const decided = timeOrder(found.filter(x => x.status !== 'pending'), x => x.decided_at, {newestFirst: true});
   return {claims: [...pending, ...decided].map(x => claimOut(v, x))};
 }
 

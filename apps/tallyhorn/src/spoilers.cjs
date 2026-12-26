@@ -3,7 +3,7 @@
 // Each write replaces the account's seeded record with the same key dated after the clock (a later spoiler switch for
 // the team, a later seen mark for the game, a later rule of the same kind for the team, a rule's later deletion): it
 // never happens in this run, and only the diagnostics log counts it.
-const {fail, copy, instant, newId, insertByTime} = require('./domain-utils.cjs');
+const {fail, copy, instant, newId, insertByTime, timeOrder} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const {agentActivity} = require('./activity.cjs');
 const {noticeOut} = require('./notices.cjs');
@@ -21,16 +21,17 @@ function marginFits(kind, margin) {
 // ---- Reads ----
 function alertsList(ctx, data, args, v) {
   if (args.team_id !== undefined) c.get(v.teams, args.team_id, 'Team');
-  return {alerts: v.rules.filter(r => r.active && (args.team_id === undefined || r.team_id === args.team_id) && (args.kind === undefined || r.kind === args.kind))
-    .sort((a, b) => instant(a.created_at) - instant(b.created_at) || a.alert_id.localeCompare(b.alert_id)).map(r => ruleOut(v, r))};
+  // Oldest first; rules made at one instant in the order they were made (timeOrder).
+  return {alerts: timeOrder(v.rules.filter(r => r.active && (args.team_id === undefined || r.team_id === args.team_id) && (args.kind === undefined || r.kind === args.kind)),
+    r => r.created_at).map(r => ruleOut(v, r))};
 }
 function noticesList(ctx, data, args, v) {
   if (args.team_id !== undefined) c.get(v.teams, args.team_id, 'Team');
   if (args.game_id !== undefined) c.get(v.games, args.game_id, 'Game');
-  const found = v.notices.filter(n => (args.kind === undefined || n.kind === args.kind) && (args.team_id === undefined || n.team_id === args.team_id)
+  // Newest first; notices of one instant (one event's several notices, or events at one time) the last added first (timeOrder).
+  const found = timeOrder(v.notices.filter(n => (args.kind === undefined || n.kind === args.kind) && (args.team_id === undefined || n.team_id === args.team_id)
     && (args.game_id === undefined || n.game_id === args.game_id) && (args.since === undefined || instant(n.created_at) >= instant(args.since))
-    && (args.until === undefined || instant(n.created_at) <= instant(args.until)))
-    .sort((a, b) => instant(b.created_at) - instant(a.created_at) || a.notice_id.localeCompare(b.notice_id));
+    && (args.until === undefined || instant(n.created_at) <= instant(args.until))), n => n.created_at, {newestFirst: true});
   return {total: found.length, notices: found.slice(0, args.limit ?? 50).map(n => noticeOut(v, n, args.include_hidden === true))};
 }
 

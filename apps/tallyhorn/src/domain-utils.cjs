@@ -98,8 +98,16 @@ function insertByTime(list, item, key) {
   list.splice(i, 0, item);
   return item;
 }
+// A list in time order (timeOf gives each record's time), oldest first or newest first. Records of one instant keep the
+// order they were added, their place in the stored list, and newest first puts the one added last first: never the order
+// of their IDs, since an ID a write makes hashes its request, so a tie (two changes at one clock time) would come back in
+// a different order from one run to the next. list must be in stored order (a filter of it keeps that order).
+function timeOrder(list, timeOf, {newestFirst = false} = {}) {
+  const dir = newestFirst ? -1 : 1;
+  return list.map((x, i) => [x, i]).sort(([a, i], [b, j]) => dir * (instant(timeOf(a)) - instant(timeOf(b)) || i - j)).map(([x]) => x);
+}
 const round1 = n => Math.round(n * 10) / 10;
 const round3 = n => Math.round(n * 1000) / 1000;
 
 module.exports = {fail, copy, instant, hasOffset, wallParts, localDate, zonedInstant, zonedTime, utc, validTimeZone, validDate, addDays, daysBetween,
-  weekday, newId, references, personName, person, insertByTime, round1, round3};
+  weekday, newId, references, personName, person, insertByTime, timeOrder, round1, round3};

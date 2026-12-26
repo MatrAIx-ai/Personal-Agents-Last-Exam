@@ -4,7 +4,7 @@
 // checks every player is still on his roster (not_on_roster), none is locked in a starting slot (player_locked) and
 // both rosters stay at 12 or fewer after drops (roster_full); when the Agent accepts and a check fails, the offer stays
 // pending. A completed trade moves every player to the other team's bench at once. Counter-offers are out of scope.
-const {fail, instant, zonedTime, utc, newId} = require('./domain-utils.cjs');
+const {fail, instant, zonedTime, utc, newId, timeOrder} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const {agentActivity} = require('./activity.cjs');
 const c = require('./catalog.cjs');
@@ -32,10 +32,11 @@ function offerOut(v, o, includeHidden) {
 function tradesList(ctx, data, args, v) {
   requireFantasy(data);
   const own = v.fantasy.account_team_id;
-  const found = v.offers.filter(o => (args.status === undefined || args.status.includes(shownStatus(v, o)))
+  // Newest first; offers made at one instant the last made first (timeOrder).
+  const found = timeOrder(v.offers.filter(o => (args.status === undefined || args.status.includes(shownStatus(v, o)))
     && (args.direction === undefined || (o.proposer_team_id === own ? 'outgoing' : 'incoming') === args.direction)
-    && (args.from === undefined || instant(o.created_at) >= instant(args.from)) && (args.to === undefined || instant(o.created_at) <= instant(args.to)))
-    .sort((a, b) => instant(b.created_at) - instant(a.created_at) || a.offer_id.localeCompare(b.offer_id));
+    && (args.from === undefined || instant(o.created_at) >= instant(args.from)) && (args.to === undefined || instant(o.created_at) <= instant(args.to))),
+    o => o.created_at, {newestFirst: true});
   return {offers: found.map(o => offerOut(v, o, args.include_hidden === true))};
 }
 
