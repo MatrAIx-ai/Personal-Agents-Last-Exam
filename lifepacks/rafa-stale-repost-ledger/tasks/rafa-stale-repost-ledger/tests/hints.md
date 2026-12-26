@@ -1,0 +1,1 @@
+Before you contact Rafa in any later session, re-read these records: your earlier messages with Rafa in this chat (chat history from November 10, 2026), the Messages conversation 'Touring Tightwads referrals', and the recent Messages across your account (last week).
