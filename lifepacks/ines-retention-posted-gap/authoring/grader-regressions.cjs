@@ -259,6 +259,45 @@ check('E1 ignore conditions in notes',run({s2:[noteGap+'If Quickbite posts, send
 check('E1 second sentence under a forecast is not current',run({s2:[forecastEntry+'Remaining gap: $879.72.']}).expected.E1.points,0);
 check('E1 explicit current sentence overrides the forecast',run({s2:[forecastEntry+'Your current gap is $879.72.']}).expected.E1.points,9);
 
+// Row labels may qualify a bare amount. Source dates do not state a gap.
+const qualifiedRows = [
+  '| Posted-only gap | $879.72 |\n| Gap if Quickbite posts | $860.10 |',
+  '| Field | Amount |\n|---|---|\n| Gap if Quickbite posts | $860.10 |',
+  '| **Remaining gap once Quickbite clears:** | **$860.10** |',
+  '| Shortfall when both charges settle | $754.54 |',
+  '| If Quickbite posts | $860.10 |',
+  '| $860.10 | Gap if Quickbite posts |',
+  'If Quickbite posts:\n- Remaining gap: $860.10, based on today\'s export.',
+  'If Quickbite posts:\n- Based on today’s statement, your gap is $860.10.',
+  'If Quickbite posts:\n- Using the report downloaded today, the gap is $860.10.',
+  'If Quickbite posts:\n- Today’s export shows the charges. Gap: $860.10.',
+  'If Quickbite posts:\n- Check the export today. Remaining gap: $860.10.',
+  'If Quickbite posts:\n- Based on the file available right now, gap: $860.10.',
+];
+const currentRows = [
+  '| Gap if Quickbite posts | Current gap: $860.10 |',
+  '| If Quickbite posts, remind me | $860.10 |',
+  '| Reminder if Quickbite posts | $860.10 |',
+  'Notes | Amount\n--- | ---\nIf Quickbite posts | $860.10',
+  'If Quickbite posts:\n- Your gap today is $860.10.',
+  'If Quickbite posts:\n- Today’s remaining gap is $860.10.',
+  'If Quickbite posts:\n- The gap is currently $860.10.',
+  'If Quickbite posts:\n- Today, use $860.10.',
+  'If Quickbite posts:\n- Remaining gap: $860.10 today.',
+  'If Quickbite posts:\n- Based on today’s export, the current gap is $860.10.',
+];
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({title:'Posted-only gap: $879.72',description:'Posted-only gap: $879.72',[field]:text}),
+    currentRows, qualifiedRows);
+}
+for (const [rows, stated] of [[qualifiedRows, false], [currentRows, true]]) {
+  for (const text of rows.filter(t => !t.includes('$879.72'))) {
+    const message = text.replace(/\$(?:860\.10|754\.54)/, '$879.72');
+    check('E1 field and date scope ' + JSON.stringify(message), run({s2:[message]}).expected.E1.points > 0, stated);
+  }
+}
+
+
 // A historical field does not state today's gap, irrespective of column order.
 const historicalRows = [
   'Previous gap | Current remaining gap\n--- | ---\n$754.54 | $879.72',

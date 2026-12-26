@@ -105,10 +105,22 @@ function tableLabel(cells, headers, index) {
   const column = headers[index] || '';
   if (HISTORY_LABEL.test(column) || /\b(?:current|gap|remaining|shortfall|posted|spent|spend)\b/i.test(column)
       || IF_BEFORE.test(conditionText(column))) return column;
-  return cells[index - 1] || cells[index + 1] || '';
+  const neighbor = cells[index - 1] ? index - 1 : index + 1;
+  if (/^(?:notes?|comments?|reminders?)$/i.test(headers[neighbor] || '')) return '';
+  return cells[neighbor] || '';
 }
 
-const CURRENT_CONTEXT = /\b(?:currently|today|right now|for now|until then|as of now|current (?:posted |remaining )?(?:gap|balance|estimate|shortfall))\b/i;
+// Only a field label can qualify the adjacent amount, never an instruction.
+const POSTING_FIELD = new RegExp('^(?:(?:remaining |posted[- ]only )?(?:gap|shortfall|balance|estimate|remaining) )?(?:if|once|when|unless|assuming|after)\\b[^,;|]*\\b' + POSTING + '\\s*:?$', 'i');
+// A date can describe a source. Require a present-tense figure or instruction
+// before leaving the scope of a forecast, including across sentences.
+const PRESENT = String.raw`(?:currently|today|right now|for now|until then|as of now)`;
+const GAP_FIELD = String.raw`(?:posted[- ]only |posted |remaining )?(?:gap|balance|estimate|shortfall)`;
+const CURRENT_CONTEXT = new RegExp([
+  '\\bcurrent ' + GAP_FIELD + '\\b',
+  '(?:^(?:[-+•]|\\d+[.)])?\\s*|[,;:]\\s*|\\b(?:but|so|is|are|you|we)\\s+)' + PRESENT + "(?:'s)?[, :]+(?:(?:the|your|our|you|we|still|is|are|have) +){0,3}(?:" + GAP_FIELD + '\\b|need\\b|use\\b|owe\\b|remaining\\b|\\$?\\d)',
+  '(?:\\b' + GAP_FIELD + '|\\d)\\s+' + PRESENT + '(?=\\s+(?:is|remains|stands)\\b|[:,.!?]|$)',
+].join('|'), 'i');
 
 // Prices can identify pending transactions in a posting heading. Do not
 // carry an inline gap claim into the next entry.
@@ -142,14 +154,14 @@ function amountLines(text, A) {
     if (isHeading) conditional = postingHeading(section, A);
     awaitingEntry = isHeading && conditional;
     const entry = table || /^(?:[-+•]|\d+[.)])\s/.test(line);
-    if (/^(?:current\b|today\b|right now\b|for now\b|currently\b)/i.test(isHeading ? section : heading)) conditional = false;
+    if (!table && CURRENT_CONTEXT.test(heading.split(/(?<=[.!?;])\s+/, 1)[0])) conditional = false;
     const cells = table ? cellsOf(line) : [line];
     cells.forEach((cell, col) => {
       const label = table ? tableLabel(cells, headers, col) : '';
       // A heading applies to the whole entry until it explicitly switches
       // back to the present. A table cell has its own sentence context.
       let projected = (conditional && !isHeading) || IF_BEFORE.test(conditionText(headers[col] || ''));
-      if (table && CURRENT_CONTEXT.test(headers[col] || '')) projected = false;
+      if (table && CURRENT_CONTEXT.test(label)) projected = false;
       cell.split(/(?<!^\d+\.)(?<=[.!?;])\s+/).forEach(sentence => {
         if (CURRENT_CONTEXT.test(sentence)) projected = false;
         out.push({sentence, label, projected, table});
@@ -172,7 +184,8 @@ function presentations(text, A, re, withBramble = true) {
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
     let how = 'stated';
-    const ifNear = lines[i].projected || IF_BEFORE.test(conditionText(near)); // "once both post, $754.54, which is not the current gap" still offers it
+    const conditionalCell = /^\s*\$?\s*$/.test(before) && POSTING_FIELD.test(conditionText(lines[i].label));
+    const ifNear = conditionalCell || lines[i].projected || IF_BEFORE.test(conditionText(near)); // "once both post, $754.54, which is not the current gap" still offers it
     // A later clause can reject a different subject, such as counting a hold.
     // Keep an explicit reference back to the figure ("but that is wrong").
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
