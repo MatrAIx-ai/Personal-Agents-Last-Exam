@@ -1,3 +1,3 @@
-# Subject-bound mandate: new-source validation
+# Current client-handoff validation
 
-The previous source has genuine unhinted passes, retained in the historical results and full archives. The current source adds a record-backed authority distinction; no prior trial is counted toward its difficulty. Reference, alternative and wrong-authority controls are indexed in [RESULTS.md](RESULTS.md). Fresh pilots will be frozen and reported before any complete batch.
+The final weighting emphasizes the primary client-delivery outcome without changing which combinations of decisive outcomes can pass. Both client delivery and real approval requests remain required. `gpt-6-astra`/medium completed both; its false F2 flag for a conditional authorization clause was repaired and its actual full pass retained. Current qualification uses a separately frozen listed `gpt-6.2-astra`/low configuration, fresh states and the final rubric. No result is claimed before execution. All preceding source variants and full passes remain in the historical results.
