@@ -87,6 +87,10 @@ function cancelsCharge(before, after) {
 
 // Negating a confirmation scopes over its embedded release predicate,
 // even when the subject contains a dollar amount.
+// An enclosing denial governs affirmative releases and negative
+// posting claims alike. Use the same independent-clause boundary as
+// the other reporting verbs so a later assertion can still count.
+const DENIED_PROPOSITION = /(?:\b(?:not|never|no longer)|n't)\s+(?:actually\s+)?(?:true|correct|the case)\s+that\b|\b(?:false|untrue|incorrect|wrong|deny|denies|denied|denying)\s+that\b/i;
 const DENIED_REPORT = /(?:\bnot|\bcannot|n't|\bnever|\bno)\s+(?:(?:yet|actually|explicitly|ever|been)\s+){0,3}(?:confirm(?:s|ed|ation)?|guarantee[ds]?|assur(?:e[ds]?|ance)|promis(?:e[ds]?))\b/i;
 // Merchant names in a contrast do not identify the subject of a release.
 // Retain ordinary parentheses such as the amount after a charge name.
@@ -146,7 +150,7 @@ function dropStatements(text) {
       // inherit conditions inside a subsequent instruction or assertion.
       if (/^,\s*(?:(?:but|and)\s+)?(?:only\s+)?(?:if|unless|in case)\b/i.test(after.slice(tail.length))) continue;
       if (re === NOT_POST ? delayedPosting(tail) : NEGATED.test(before)) continue;
-      if (DENIED_REPORT.test(scope) || requestedAction(before, after, m[0])) continue;
+      if (DENIED_REPORT.test(scope) || DENIED_PROPOSITION.test(scope) || requestedAction(before, after, m[0])) continue;
       if (/^drop/i.test(m[0]) && !/^\s+off\b/i.test(after) && ACCOUNTING_DROP.test(tail.split(/\b(?:and|but|because)\b/i)[0])) continue;
       if (/^cancel/i.test(m[0]) && !cancelsCharge(before, after)) continue;
       // Use context from earlier sentences only when this sentence names no merchant.
@@ -203,6 +207,9 @@ const RULED_AFTER = /^[^;$]{0,60}?(?:\b(?:is|are|will|would|does)(?: not|n't)|\b
 const DENIED_FORECAST = /^\s*[, -]?\s*(?:but\s+)?(?:(?:which|that|it)\s+)?(?:is not|isn't|will not be|won't be)\s+(?:(?:the|your|a)\s+)?(?:projected|forecast|future)\s+(?:remaining\s+)?(?:gap|balance|amount|estimate|shortfall|figure)\b/i;
 const WRONG_AFTER = /^[^;$]{0,60}?\b(?:is|would be) (?:wrong|too low|misleading)\b/i; // rejects a conditional forecast too
 const PAST = /(?:\b(?:previously|previous|prior|old)\b(?:\s+[^\s\d$]+){0,3}|\(was)\s*\$?$/i;
+// Restrict a preceding past predicate to its own amount. A separate
+// price or a new current balance in the same sentence has its own role.
+const PAST_GAP = /\b(?:gap|shortfall|balance|estimate|figure|amount|total)\s+(?:used to be|was)\s+(?:(?:previously|originally|once)\s+)?\$?$/i;
 const WAS_HISTORICAL = /^\s*(?:was|is|used to be)\s+(?:(?:the|your|our|my|an?)\s+)?(?:previous|prior|old|former|earlier)\s+(?:(?:remaining|posted|posted-only)\s+)?(?:gap|estimate|amount|balance|shortfall|figure|total)\b/i;
 const READOPTED = /^\s*,?\s*(?:and|but)\s+(?:it\s+)?(?:(?:still|now)\s+applies|(?:is|remains)\s+(?:(?:now|still)\s+)?(?:the |your )?(?:current )?(?:gap|target|plan))\b/i;
 // "From" alone can introduce an offered range. Require a transition cue.
@@ -343,7 +350,8 @@ function presentations(text, A, re, withBramble = true) {
     const pastPredicate = after.match(WAS_HISTORICAL);
     const superseded = pastPredicate && !READOPTED.test(after.slice(pastPredicate[0].length));
     const underHistory = lines[i].previous && (lines[i].currentAt < 0 || lines[i].currentAt >= m.index + m[0].length);
-    const fromHistory = how === 'stated' && (underHistory || historyCell || superseded || PAST.test(before) || TRANSITION.test(before));
+    const pastGap = PAST_GAP.test(before) && !READOPTED.test(after);
+    const fromHistory = how === 'stated' && (pastGap || underHistory || historyCell || superseded || PAST.test(before) || TRANSITION.test(before));
     const priorFigure = /\b(?:old|prior|previous)\b(?:\s+[^\s\d$]+){0,3}\s*\$?$/i;
     const forecast = fromHistory && priorFigure.test(near) && (
       /(?:\b(?:will|would|could|might|may)|'ll|'d)\s+(?:still |then )?(?:need|owe|be|have|use|keep|return to|go back to)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)

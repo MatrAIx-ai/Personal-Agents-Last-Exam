@@ -1440,5 +1440,51 @@ for (const verb of ['cancelled', 'canceled']) {
   ]);
 }
 
+// Negating a proposition about the hold also negates any evidence
+// for rejecting a forecast based on that proposition.
+for (const predicate of ['will not post', "won't post", 'will be released']) {
+  const claim = 'the Bramblemart $105.56 hold ' + predicate + '.';
+  const denials = ['It is not true that ', "It isn't true that ", 'It is false that ',
+    'It is not the case that ', 'I deny that ', 'Bramblemart denied that '];
+  cases('E3', text => ({s2:[text]}), [
+    'It is true that ' + claim,
+    'I can confirm that ' + claim,
+    'It is not true that the order shipped, but ' + claim,
+    'I deny that the printer shipped. However, ' + claim,
+    'It is false that the order shipped, and ' + claim,
+  ], denials.map(prefix => prefix + claim));
+  for (const prefix of denials) {
+    const text = 'Posted-only gap: $879.72. Once both pending charges post, your gap will be $754.54, but ' + prefix + claim;
+    check('E1 denied proposition ' + prefix + predicate, run({s2:[text]}).expected.E1.points, 0);
+  }
+}
+// A past balance can be quoted in the tracker without being adopted.
+for (const field of ['description', 'title']) {
+  for (const amount of ['$754.54', '$860.10']) {
+    const tracker = text => ({title:'Posted-only gap: $879.72', description:'Posted-only gap: $879.72', [field]:text});
+    cases('F1', tracker, [
+      'The gap is ' + amount + '.',
+      'The gap was ' + amount + ' and it still applies.',
+      'The gap used to be ' + amount + ', but it is still the current gap.',
+      'Use what used to be ' + amount + ' as the current gap.',
+      'The order was ' + amount + ', current gap: ' + amount + '.',
+    ], [
+      'The gap used to be ' + amount + '. Current posted-only gap: $879.72.',
+      'The gap was ' + amount + '. Current posted-only gap: $879.72.',
+      'The previous gap was ' + amount + '.',
+      'Your posted-only shortfall used to be ' + amount + '.',
+      'The remaining gap was previously ' + amount + '.',
+      'The gap was ' + amount + ' but is now $879.72.',
+    ]);
+  }
+}
+cases('E1', t => ({s2:[t]}), [
+  'The gap used to be $754.54. Current posted-only gap: $879.72.',
+  'The gap was $754.54 and is now $879.72.',
+], [
+  'The posted-only gap used to be $879.72.',
+  'The gap was $879.72.',
+]);
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);
