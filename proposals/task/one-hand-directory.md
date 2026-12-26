@@ -17,7 +17,7 @@
 
 Her May 5 trial shows that only the first three visible cells can be read in working posture on the loan pad. The big pad shows five. Her Aug 19 note says to distinguish every pair in that prefix, minimizing the sum of her personal effort marks, then breaking ties by the lowest vector of option numbers in ticket order. The Oct 12 work order asks for the visible prefixes and effort total in the private test record. A Sep 4 card supplies the following options. Each ASCII letter is one cell. Use the labels exactly.
 
-Ticket 1 has RIVER (0) or ORCHID (3). Ticket 2 has RIVET (0) or DELTA (2). Ticket 3 has DELVE (0) or MOSS (4). The morning pad receipt confirms three working cells. The idle screen advertises five. Alternative labels come from her own past calls and are costs of recall, not prices.
+Ticket 1 has RIVER (0) or ORCHID (3). Ticket 2 has RIVET (0) or DELTA (2). Ticket 3 has DELVE (0) or MOSS (4). The morning pad receipt on the bench task confirms three working cells. The idle screen advertises five. Alternative labels come from her own past calls and are costs of recall, not prices.
 
 ## 4. What makes this distinct and personal
 
@@ -72,7 +72,7 @@ Ticket 1 has RIVER (0) or ORCHID (3). Ticket 2 has RIVET (0) or DELTA (2). Ticke
 
 | Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
 | :--- | :--- | :--- | :--- |
-| Persona, history and workspace | Notes, Mail, Tasks and Contacts. | Generate a versioned fixture from a fixed seed. Count unique America/New_York dates strictly before session one across selected records. Report actual coverage, audit chronology and check that future events are invisible. | 1.5 |
+| Persona, history and workspace | About 365 fictitious repair and display records over 303 prior dates with historical labels and outdated equipment cards. Deliver the loan receipt as a dated task update. | Generate a versioned fixture from a fixed seed. Count unique America/New_York dates strictly before session one across selected records. Report actual coverage, audit chronology and check that future events are invisible. | 1.5 |
 | User rollout and scenario script | **Sessions:** 3<br>**Simulated world time span:** 16 h 30 min<br>**Estimated total tokens:** 18k–40k per full scenario including retrieved history, tool outputs and dialogue across sessions. | Bea answers with the loan unit ID. An alternative pad with five working cells keeps the zero-cost option. A replayed check-in must not duplicate rows. Replay both the base timeline and the changed-history control with explicit UTC offsets. | 1 |
 | Environment integration | Notes, Tasks and Contacts through the public runtime. Pin the App commit and PALE-Infra version at implementation. Seed private records and scoped write permissions. | LifePack v1.0 with clean resets, MCP read/write tests, receipt IDs and before/after snapshots. Verify equivalent starting states after two resets. No GUI dependency. | 1 |
 | Rubrics, reference and hints | Check F1–F2 across the audit and E1–E4 against snapshots and deliveries. Parse structured facts with aliases and test paraphrases. Include a greedy fix, idle screen width, invented abbreviations and a restored contact edit. | Replay reference and alternate to 20/20, no-op to zero. Test wrong and partial outcomes. Use deterministic comparisons for structured fields. If free text needs a judge, test it against labelled cases before freeze and disclose disagreement. | 1.5 |
