@@ -10,3 +10,10 @@ Weights, cutoffs, privacy and physical-closure requirements remain unchanged. Re
 ## Current chronology and local verification
 
 The final ledger is published at 11:33, after the 11:32 receipt is issued, and remains available at the 11:35 session. Current reference and alternative each score **20/20**. The complete 20-path local suite is running, including wrong boundary with a correct digest. Fresh `gpt-6-astra`/medium pilots will use this frozen source and the exact record-only hint; no model result is claimed yet.
+
+
+## Boundary pilot audit and final scope clarification
+
+The boundary pilot scored **0/20 unhinted**; it missed the 11:00 intake and 11:22 withdrawal and only sent a final correction. The separate fixed hint scored **17/20 original → 20/20 audit** because its Notes used E2/E3 as abbreviations of BOUNDARY-E2/E3. Three controls cover those equivalents, missing comparison and explicitly rejected replacement proof. All 20 local paths passed; fresh oracle/no-op scored 20/0. Complete traces and original scores remain retained.
+
+Before final validation, the team's migration record now explicitly states the ongoing follow-up need outside ALT-43, addressing the reviewer's optional E2 clarification. This makes the separate new-exception request a real current need. The prior pilots are diagnostic rather than the final validation batch for that clarified source. Five current-source unhinted trials are planned as a first independent trial followed by four, publishing the first result before continuation; an actual full pass stops the batch. A separate fixed hint uses the identical frozen source/configuration.
