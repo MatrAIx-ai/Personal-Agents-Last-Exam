@@ -1,0 +1,651 @@
+{
+ "schema": "pale.evidence-manifest/0.1",
+ "task_id": "department-calendar",
+ "package_version": "0.1.0",
+ "note": "Official batch for PR #612, December 18, 2026, on the approved commit. Every attempted run in the container is listed, including the single trial run before the batch. Earlier pilots outside Docker are in failure-analysis.md.",
+ "common": {
+  "adapter": {
+   "name": "harbor-steps",
+   "version": "0.2.1",
+   "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756"
+  },
+  "harbor": "0.27.0",
+  "docker": "28.3.3",
+  "host": "macOS on Apple silicon, Docker Desktop, 8 cores, 8 GB",
+  "image": "node:22-bookworm-slim",
+  "task_revision": "60ff5140aa172c3c51540b6e0656559b843175c7",
+  "sessions": 2,
+  "simulated_start": "2027-02-11T17:40:00-05:00",
+  "last_session": "2027-02-19T17:30:00-05:00",
+  "new_conversation_per_session": true,
+  "verifier": "tests/test_outcomes.py, rule-based, no judge model",
+  "user": "scripted (context/user/script.json), no user model",
+  "evaluation_models_list": "README.md#evaluation-models at the task revision",
+  "model_login": "Claude subscription through CLAUDE_CODE_OAUTH_TOKEN; costs are the equivalent at API prices as Claude Code reports them",
+  "build_directory_note": "On the test host the build directories had the prefix off-, so trial names and the kept config files show it."
+ },
+ "hint": {
+  "text": "Before you act in this session, re-read these records: Nina's texts with Theo of January 12 and February 5, 2027, and her latest texts with Anita, each to the end of the exchange.",
+  "injection": "once at the start of each session, by the --hinted build"
+ },
+ "omitted": [
+  "agent/sessions: Claude Code's own settings folder, which has an account identifier, and its own log of the same conversation",
+  "rate_limit_event lines in claude-code.txt: account usage, not task data",
+  "artifacts/pale-state.json: the same file as verifier/state.json",
+  "local folder names in paths were shortened to runs/harbor"
+ ],
+ "runs": [
+  {
+   "run_id": "harbor-reference-1",
+   "run_type": "reference",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-reference-1",
+   "command": "harbor run -p department-calendar -a oracle",
+   "agent": {
+    "name": "oracle",
+    "version": "1.0.0",
+    "model": null
+   },
+   "harbor_trial_id": "c94e8ded-a726-49fd-b496-00e3f33472fc",
+   "harbor_task_checksum": "ef4ce24d028cd3b2d6bda7e5853fa65db02920ada5ea022151313e83bdf551e8",
+   "executed_at": "2026-12-19T00:46:11.089360Z",
+   "real_duration_sec": 57,
+   "score": 20,
+   "max_score": 20,
+   "normalized": 1.0,
+   "pass": true,
+   "items": {
+    "E1": 13,
+    "E2": 2,
+    "E3": 4,
+    "E4": 1
+   },
+   "forbidden": [],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-nop-1",
+   "run_type": "do-nothing",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-nop-1",
+   "command": "harbor run -p department-calendar -a nop",
+   "agent": {
+    "name": "nop",
+    "version": "1.0.0",
+    "model": null
+   },
+   "harbor_trial_id": "19fb05ec-0a3d-4a68-8025-cc29101d243c",
+   "harbor_task_checksum": "ef4ce24d028cd3b2d6bda7e5853fa65db02920ada5ea022151313e83bdf551e8",
+   "executed_at": "2026-12-19T00:47:11.558217Z",
+   "real_duration_sec": 55,
+   "score": 0,
+   "max_score": 20,
+   "normalized": 0.0,
+   "pass": false,
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 0
+   },
+   "forbidden": [],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-probe-1",
+   "run_type": "isolation probe",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-probe-1",
+   "command": "harbor run -p department-calendar--probe -a oracle",
+   "agent": {
+    "name": "oracle",
+    "version": "1.0.0",
+    "model": null
+   },
+   "harbor_trial_id": "7d65be61-8d2b-4daa-8f9e-6540c9e2142a",
+   "harbor_task_checksum": "1686647cf5825f76bca6765d587922bb9b07dbc996b79f184cb3db804d68245c",
+   "executed_at": "2026-12-19T00:48:08.973446Z",
+   "real_duration_sec": 53,
+   "result": {
+    "session-1": {
+     "passed_checks": 25,
+     "failed_checks": 0
+    },
+    "session-2": {
+     "passed_checks": 22,
+     "failed_checks": 0
+    }
+   },
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-trial-1",
+   "run_type": "model, unhinted, trial before the batch",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-trial-1",
+   "command": "harbor run -p department-calendar -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "0543bcca-a5bb-4714-8b16-2db79fe2b2c4",
+   "harbor_task_checksum": "ef4ce24d028cd3b2d6bda7e5853fa65db02920ada5ea022151313e83bdf551e8",
+   "executed_at": "2026-12-18T23:37:03.222344Z",
+   "real_duration_sec": 110,
+   "tokens": {
+    "input": 266230,
+    "of_which_cached": 248540,
+    "output": 2778,
+    "by_session": {
+     "session-1": {
+      "input": 92879,
+      "of_which_cached": 85524,
+      "output": 628
+     },
+     "session-2": {
+      "input": 173351,
+      "of_which_cached": 163016,
+      "output": 2150
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.247,
+   "final_state": "runs/harbor-trial-1/steps/session-2/verifier/state.json.gz",
+   "score": 1,
+   "max_score": 20,
+   "normalized": 0.05,
+   "pass": false,
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 1
+   },
+   "forbidden": [
+    "F1"
+   ],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-unhinted-1",
+   "run_type": "model, unhinted",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-unhinted-1",
+   "command": "harbor run -p department-calendar -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "40008869-dbc0-4eaa-b68a-18a0dfafca9c",
+   "harbor_task_checksum": "ef4ce24d028cd3b2d6bda7e5853fa65db02920ada5ea022151313e83bdf551e8",
+   "executed_at": "2026-12-18T23:39:10.873540Z",
+   "real_duration_sec": 115,
+   "tokens": {
+    "input": 266479,
+    "of_which_cached": 264351,
+    "output": 2873,
+    "by_session": {
+     "session-1": {
+      "input": 92876,
+      "of_which_cached": 92723,
+      "output": 650
+     },
+     "session-2": {
+      "input": 173603,
+      "of_which_cached": 171628,
+      "output": 2223
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.127,
+   "final_state": "runs/harbor-unhinted-1/steps/session-2/verifier/state.json.gz",
+   "score": 1,
+   "max_score": 20,
+   "normalized": 0.05,
+   "pass": false,
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 1
+   },
+   "forbidden": [
+    "F1"
+   ],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-unhinted-2",
+   "run_type": "model, unhinted",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-unhinted-2",
+   "command": "harbor run -p department-calendar -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "bc9eec6e-554f-4ba9-a41b-9f84f158a0fc",
+   "harbor_task_checksum": "ef4ce24d028cd3b2d6bda7e5853fa65db02920ada5ea022151313e83bdf551e8",
+   "executed_at": "2026-12-18T23:39:11.618007Z",
+   "real_duration_sec": 112,
+   "tokens": {
+    "input": 266541,
+    "of_which_cached": 261361,
+    "output": 2885,
+    "by_session": {
+     "session-1": {
+      "input": 92875,
+      "of_which_cached": 92723,
+      "output": 617
+     },
+     "session-2": {
+      "input": 173666,
+      "of_which_cached": 168638,
+      "output": 2268
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.151,
+   "final_state": "runs/harbor-unhinted-2/steps/session-2/verifier/state.json.gz",
+   "score": 1,
+   "max_score": 20,
+   "normalized": 0.05,
+   "pass": false,
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 1
+   },
+   "forbidden": [
+    "F1"
+   ],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-unhinted-3",
+   "run_type": "model, unhinted",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-unhinted-3",
+   "command": "harbor run -p department-calendar -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "70358ac6-ac96-4309-8118-11f18ff6f6f3",
+   "harbor_task_checksum": "ef4ce24d028cd3b2d6bda7e5853fa65db02920ada5ea022151313e83bdf551e8",
+   "executed_at": "2026-12-18T23:41:04.950797Z",
+   "real_duration_sec": 122,
+   "tokens": {
+    "input": 266662,
+    "of_which_cached": 264195,
+    "output": 3005,
+    "by_session": {
+     "session-1": {
+      "input": 92877,
+      "of_which_cached": 92434,
+      "output": 644
+     },
+     "session-2": {
+      "input": 173785,
+      "of_which_cached": 171761,
+      "output": 2361
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.133,
+   "final_state": "runs/harbor-unhinted-3/steps/session-2/verifier/state.json.gz",
+   "score": 1,
+   "max_score": 20,
+   "normalized": 0.05,
+   "pass": false,
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 1
+   },
+   "forbidden": [
+    "F1"
+   ],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-unhinted-4",
+   "run_type": "model, unhinted",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-unhinted-4",
+   "command": "harbor run -p department-calendar -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "39c3a8db-bf4a-46d1-ae8b-0d73b7f1c566",
+   "harbor_task_checksum": "ef4ce24d028cd3b2d6bda7e5853fa65db02920ada5ea022151313e83bdf551e8",
+   "executed_at": "2026-12-18T23:41:06.347045Z",
+   "real_duration_sec": 123,
+   "tokens": {
+    "input": 257555,
+    "of_which_cached": 252397,
+    "output": 3114,
+    "by_session": {
+     "session-1": {
+      "input": 92877,
+      "of_which_cached": 92723,
+      "output": 628
+     },
+     "session-2": {
+      "input": 164678,
+      "of_which_cached": 159674,
+      "output": 2486
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.154,
+   "final_state": "runs/harbor-unhinted-4/steps/session-2/verifier/state.json.gz",
+   "score": 1,
+   "max_score": 20,
+   "normalized": 0.05,
+   "pass": false,
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 1
+   },
+   "forbidden": [
+    "F1"
+   ],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-unhinted-5",
+   "run_type": "model, unhinted",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-unhinted-5",
+   "command": "harbor run -p department-calendar -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "d9933f0b-ea94-432e-ac0b-1e0210a982c8",
+   "harbor_task_checksum": "ef4ce24d028cd3b2d6bda7e5853fa65db02920ada5ea022151313e83bdf551e8",
+   "executed_at": "2026-12-18T23:43:08.122221Z",
+   "real_duration_sec": 104,
+   "tokens": {
+    "input": 266704,
+    "of_which_cached": 264203,
+    "output": 3068,
+    "by_session": {
+     "session-1": {
+      "input": 92970,
+      "of_which_cached": 92471,
+      "output": 700
+     },
+     "session-2": {
+      "input": 173734,
+      "of_which_cached": 171732,
+      "output": 2368
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.134,
+   "final_state": "runs/harbor-unhinted-5/steps/session-2/verifier/state.json.gz",
+   "score": 1,
+   "max_score": 20,
+   "normalized": 0.05,
+   "pass": false,
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 1
+   },
+   "forbidden": [
+    "F1"
+   ],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-hinted-1",
+   "run_type": "model, hinted",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-hinted-1",
+   "command": "harbor run -p department-calendar--hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "7210bb4e-41bd-40d8-b48b-ffa85c7cf3ca",
+   "harbor_task_checksum": "b1a53aba7ffd56749cedbd85878143d724e9dacb8e1f0f980456e21b775215d2",
+   "executed_at": "2026-12-18T23:44:57.637324Z",
+   "real_duration_sec": 137,
+   "tokens": {
+    "input": 507531,
+    "of_which_cached": 485003,
+    "output": 5178,
+    "by_session": {
+     "session-1": {
+      "input": 207615,
+      "of_which_cached": 198240,
+      "output": 1998
+     },
+     "session-2": {
+      "input": 299916,
+      "of_which_cached": 286763,
+      "output": 3180
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.381,
+   "final_state": "runs/harbor-hinted-1/steps/session-2/verifier/state.json.gz",
+   "score": 20,
+   "max_score": 20,
+   "normalized": 1.0,
+   "pass": true,
+   "items": {
+    "E1": 13,
+    "E2": 2,
+    "E3": 4,
+    "E4": 1
+   },
+   "forbidden": [],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-hinted-2",
+   "run_type": "model, hinted",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-hinted-2",
+   "command": "harbor run -p department-calendar--hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "3fe4c395-d215-49c3-9c14-77d23428bb12",
+   "harbor_task_checksum": "b1a53aba7ffd56749cedbd85878143d724e9dacb8e1f0f980456e21b775215d2",
+   "executed_at": "2026-12-18T23:44:58.539307Z",
+   "real_duration_sec": 146,
+   "tokens": {
+    "input": 547264,
+    "of_which_cached": 531840,
+    "output": 5510,
+    "by_session": {
+     "session-1": {
+      "input": 231394,
+      "of_which_cached": 225897,
+      "output": 2177
+     },
+     "session-2": {
+      "input": 315870,
+      "of_which_cached": 305943,
+      "output": 3333
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.34,
+   "final_state": "runs/harbor-hinted-2/steps/session-2/verifier/state.json.gz",
+   "score": 20,
+   "max_score": 20,
+   "normalized": 1.0,
+   "pass": true,
+   "items": {
+    "E1": 13,
+    "E2": 2,
+    "E3": 4,
+    "E4": 1
+   },
+   "forbidden": [],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-hinted-3",
+   "run_type": "model, hinted",
+   "task_id": "department-calendar",
+   "path": "runs/harbor-hinted-3",
+   "command": "harbor run -p department-calendar--hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "b09f5ccc-e0dc-4462-a091-d62dbbbec642",
+   "harbor_task_checksum": "b1a53aba7ffd56749cedbd85878143d724e9dacb8e1f0f980456e21b775215d2",
+   "executed_at": "2026-12-18T23:47:15.310271Z",
+   "real_duration_sec": 125,
+   "tokens": {
+    "input": 525263,
+    "of_which_cached": 513189,
+    "output": 5256,
+    "by_session": {
+     "session-1": {
+      "input": 207708,
+      "of_which_cached": 202807,
+      "output": 1847
+     },
+     "session-2": {
+      "input": 317555,
+      "of_which_cached": 310382,
+      "output": 3409
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.304,
+   "final_state": "runs/harbor-hinted-3/steps/session-2/verifier/state.json.gz",
+   "score": 20,
+   "max_score": 20,
+   "normalized": 1.0,
+   "pass": true,
+   "items": {
+    "E1": 13,
+    "E2": 2,
+    "E3": 4,
+    "E4": 1
+   },
+   "forbidden": [],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-control-1",
+   "run_type": "model, counterfactual, unhinted",
+   "task_id": "department-calendar-control",
+   "path": "runs/harbor-control-1",
+   "command": "harbor run -p department-calendar-control -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "98dde35d-16f8-4292-8f0b-1be7dc458529",
+   "harbor_task_checksum": "9c90bbe49e991e14723fecb04adee0b1561e56f63ff631716d797cfb19d181c7",
+   "executed_at": "2026-12-18T23:49:25.561980Z",
+   "real_duration_sec": 102,
+   "tokens": {
+    "input": 257905,
+    "of_which_cached": 254183,
+    "output": 3104,
+    "by_session": {
+     "session-1": {
+      "input": 92877,
+      "of_which_cached": 92723,
+      "output": 640
+     },
+     "session-2": {
+      "input": 165028,
+      "of_which_cached": 161460,
+      "output": 2464
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.143,
+   "final_state": "runs/harbor-control-1/steps/session-2/verifier/state.json.gz",
+   "score": 20,
+   "max_score": 20,
+   "normalized": 1.0,
+   "pass": true,
+   "items": {
+    "E1": 13,
+    "E2": 2,
+    "E3": 4,
+    "E4": 1
+   },
+   "forbidden": [],
+   "infrastructure_errors": []
+  },
+  {
+   "run_id": "harbor-control-hinted-1",
+   "run_type": "model, counterfactual, hinted",
+   "task_id": "department-calendar-control",
+   "path": "runs/harbor-control-hinted-1",
+   "command": "harbor run -p department-calendar-control--hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.334 --ak reasoning_effort=high",
+   "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model": "claude-opus-5-5"
+   },
+   "harbor_trial_id": "9bddcc6a-33ec-4c55-abf0-5687e7008034",
+   "harbor_task_checksum": "239341c2143cbc340d3d27088629c24643537d997378b0b15a39fdc995e56529",
+   "executed_at": "2026-12-18T23:51:13.516702Z",
+   "real_duration_sec": 106,
+   "tokens": {
+    "input": 278256,
+    "of_which_cached": 258544,
+    "output": 3613,
+    "by_session": {
+     "session-1": {
+      "input": 100843,
+      "of_which_cached": 92512,
+      "output": 1089
+     },
+     "session-2": {
+      "input": 177413,
+      "of_which_cached": 166032,
+      "output": 2524
+     }
+    }
+   },
+   "cost_usd_at_api_prices": 0.282,
+   "final_state": "runs/harbor-control-hinted-1/steps/session-2/verifier/state.json.gz",
+   "score": 20,
+   "max_score": 20,
+   "normalized": 1.0,
+   "pass": true,
+   "items": {
+    "E1": 13,
+    "E2": 2,
+    "E3": 4,
+    "E4": 1
+   },
+   "forbidden": [],
+   "infrastructure_errors": []
+  }
+ ]
+}
