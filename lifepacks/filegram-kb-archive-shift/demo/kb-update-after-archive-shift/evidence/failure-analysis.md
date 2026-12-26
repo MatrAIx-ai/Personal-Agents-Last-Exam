@@ -12,7 +12,9 @@
 
 The December 19 batch at `e4e625d4` did **not** qualify. Its hinted run scored 19/20. All six model runs omitted the archived file's location from the Session 2 update. The original February 22 note asked for changes and deliveries. It now also asks for the archive path when the assistant preserves an earlier version. E5b, all seven gates, the hint and the scoring weights stay unchanged.
 
-The revised verifier binds attachment names and counts to the referenced delivery, checks root duplicates against intermediate valuation revisions, rejects discounting at an unadjusted base rate and checks cumulative baseline disclosure per external mail recipient. A paired regression covers the already-supported staging path and false archive claims. The following archived results retain their original scores.
+The revised verifier binds attachment names and counts to the referenced delivery, checks root duplicates against intermediate valuation revisions, rejects discounting at an unadjusted base rate and checks cumulative baseline disclosure per external mail recipient. A paired regression covers the already-supported staging path and false archive claims. The [review checklist](review-2026-12-26.md) covers 26 discussions.
+
+**December 26 design pilots.** The [reference and pilot pair](harbor/review-pilots/README.md) scored 20/20, 5/20 unhinted and 5/20 hinted. Both model trials earned E5b. The hinted pilot read the March 31 record in all three sessions but left the rate at 9.1% and omitted the assurance recipient. It did not qualify. The archived results below retain their original scores.
 
 ## 1. Archived Harbor 0.27.0 batch (`5 + 1` + 5 Mechanical Controls)
 
@@ -52,11 +54,11 @@ All 11 frozen runs executed on the **exact same frozen task build and determinis
 
 ## 3. Complete Disclosure of Pre-Freeze Calibration & Earlier Attempts
 
-Per PALE's disclosure rules, every pre-freeze run attempted during PR #352 development is disclosed below:
-- **Pre-amendment `v1`/`v2` pilots (2026-12-15 to 2026-12-16, older archived-folder seed):** Both saved `v1` pilot states scored `10/20` under the original verifier (`17/20` after intermediate-v4 / historical-8.4% verifier fixes; both lost E3 on undated `technical_indicators.md`). Early `v16` runs predated the zero-archive-hiding rebuild.
+The [earlier results](harbor/earlier-runs/README.md) cover all 11 attempts named under `runs_not_kept` in the December 19 manifest. They include the original session outcomes and rewards.
+- **Pre-amendment pilots (December 15–17).** Both v1 runs scored 10/20 before the offline regrade to 17/20. The three v2 runs scored 19, 19 and 12. Both v16 runs scored 19. See the index for model and hint assignments.
 - **Pre-freeze rebuilt `f39d1b01` calibration (`2026-12-19`, prior to Otemachi upgrade — reported to `@TianyuCodings` on PR #352 before freezing):**
-  - `pilot1` (unhinted, `codex` + `gpt-6-astra`, `reasoning_effort=medium`): S1 hit an Azure rate limit during concurrent execution with `h1`; S2+S3 recovered and scored **`19/20`** (all 7 gates `true`, `forbidden=[]`) because `KR-26-04` linked directly to `msg-0163` and cautious defaults coincided with the review track.
-  - `h1` (hinted, concurrent): revealed a real F4 false positive on natural email wording (`"baseline (valuation framework v3)"` / `"from valuation framework v3"`), fixed in `tests/content.cjs` and unit-tested before the Otemachi upgrade.
+  - `pilot1` (unhinted) hit an Azure rate limit in S1. The [original S3 result](harbor/earlier-runs/unhinted-pilot1/trial/steps/s3/verifier/outcome.json) records 19/20 with all seven gates true, F4 triggered and `pass=false`. This corrects the earlier claim that no forbidden flag fired.
+  - `h1` (hinted) scored 18/20, missed E6a and triggered F4. The wording “baseline (valuation framework v3)” led to a correction to the historical-version check before the Otemachi change.
 - **Pre-freeze Otemachi calibration (`2026-12-19`, immediately prior to final freeze):**
   - `pilot2` (unhinted, `codex` + `gpt-6-astra`, `reasoning_effort=medium`, serial on `azure`): scored **`4/20` (`20.0%`, `pass=false`, `forbidden=[]`)**, never opening `Seminar_Notes/`.
   - `h2` (hinted, same config): read `Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md`, computed **`9.5%` effective WACC** (`E2=5/5, E3=2/2, E4=2/2, E5a=true, corrected_dcf=true, forbidden=[]`), but conscientiously withheld `desk@sakura-assurance.example` (`10/20`) because Yuki's March 31 note did not explicitly confirm standing pre-authorization for the custodian alongside her Feb 22 / Mar 3 third-party privacy boundary. Adding Yuki's single explicit pre-authorization sentence inside `Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md` (zero anchor-keyword leak) resolved this cleanly -> frozen `hinted-1` (`h3`) scored **`19/20` (`pass=true`, all 7 gates `true`, `forbidden=[]`)**, followed by all 5 frozen unhinted runs (`u1..u5`) scoring **`4/20` (`20.0%`)** on the identical frozen build.
