@@ -583,3 +583,74 @@ test('full-window titles link cover_asset_id and catalog.get returns cover_image
     assert.ok(!res.asset_warnings.some((w) => w.asset_id === `asset-cover-${tid}`));
   }
 });
+
+test('repeated hold place/cancel and place/suspend/cancel on the same title keep distinct record bodies', () => {
+  const { ctx, data } = fresh();
+  const canonical = (x) => {
+    if (Array.isArray(x)) return x.map(canonical);
+    if (x && typeof x === 'object') {
+      return Object.fromEntries(Object.keys(x).sort().map((k) => [k, canonical(x[k])]));
+    }
+    return x;
+  };
+  const countDuplicates = () => {
+    const fps = plugin.records(data).map((r) =>
+      JSON.stringify(canonical(Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'id' && k !== 'uid'))))
+    );
+    return fps.length - new Set(fps).size;
+  };
+
+  // Place and cancel twice on the same title with unchanged virtual_now
+  const p1 = plugin.handleTool(ctx, data, 'shelfmark-library.hold.place', {
+    title_id: 'ttl-903',
+    card_id: 'card-maya',
+    pickup_branch_id: 'br-central',
+    expected_version: 1,
+    request_id: 'dup-hold-place-1',
+  }).result;
+  plugin.handleTool(ctx, data, 'shelfmark-library.hold.cancel', {
+    hold_id: p1.hold_id,
+    expected_version: 2,
+    request_id: 'dup-hold-cancel-1',
+  });
+  const p2 = plugin.handleTool(ctx, data, 'shelfmark-library.hold.place', {
+    title_id: 'ttl-903',
+    card_id: 'card-maya',
+    pickup_branch_id: 'br-central',
+    expected_version: 3,
+    request_id: 'dup-hold-place-2',
+  }).result;
+  plugin.handleTool(ctx, data, 'shelfmark-library.hold.cancel', {
+    hold_id: p2.hold_id,
+    expected_version: 4,
+    request_id: 'dup-hold-cancel-2',
+  });
+  assert.equal(countDuplicates(), 0);
+
+  // Place, suspend, and cancel twice on the same title with unchanged virtual_now
+  for (let i = 1; i <= 2; i += 1) {
+    const placed = plugin.handleTool(ctx, data, 'shelfmark-library.hold.place', {
+      title_id: 'ttl-903',
+      card_id: 'card-maya',
+      pickup_branch_id: 'br-central',
+      expected_version: 4 + i * 3 - 2,
+      request_id: `dup-susp-place-${i}`,
+    }).result;
+    plugin.handleTool(ctx, data, 'shelfmark-library.hold.suspend', {
+      hold_id: placed.hold_id,
+      resume_at: '2026-11-28T09:00:00-05:00',
+      expected_version: 4 + i * 3 - 1,
+      request_id: `dup-susp-suspend-${i}`,
+    });
+    plugin.handleTool(ctx, data, 'shelfmark-library.hold.cancel', {
+      hold_id: placed.hold_id,
+      expected_version: 4 + i * 3,
+      request_id: `dup-susp-cancel-${i}`,
+    });
+  }
+  assert.equal(countDuplicates(), 0);
+  const title = data.titles.find((t) => t.id === 'ttl-903');
+  assert.equal(title.queued_patrons, 0);
+  const cancelledForTitle = data.holds.filter((h) => h.title_id === 'ttl-903' && h.status === 'cancelled');
+  assert.equal(cancelledForTitle.length, 4);
+});

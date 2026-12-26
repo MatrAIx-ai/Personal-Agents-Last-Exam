@@ -268,6 +268,14 @@ function handleTool(ctx, data, name, args = {}) {
       }
       title.queued_patrons += 1;
       const holdId = nextId(data.holds, 'hld');
+      const holdSeq = Number.parseInt(holdId.slice(4), 10) || data.holds.length + 1;
+      const placedEntry = {
+        at: virtualNow,
+        action: 'placed',
+        pickup_branch_id: branch.id,
+        sequence: holdSeq,
+      };
+      if (args.request_id) placedEntry.request_id = args.request_id;
       const hold = {
         id: holdId,
         title_id: title.id,
@@ -280,7 +288,7 @@ function handleTool(ctx, data, name, args = {}) {
         ready_at: null,
         pickup_expires_at: null,
         closure_event_ids: [],
-        history: [{ at: virtualNow, action: 'placed', pickup_branch_id: branch.id }],
+        history: [placedEntry],
       };
       data.holds.push(hold);
       return {
@@ -380,7 +388,9 @@ function handleTool(ctx, data, name, args = {}) {
       hold.status = 'cancelled';
       hold.resume_at = null;
       hold.history = hold.history || [];
-      hold.history.push({ at: virtualNow, action: 'cancelled', reason: args.reason || null });
+      const cancelEntry = { at: virtualNow, action: 'cancelled', reason: args.reason || null };
+      if (args.request_id) cancelEntry.request_id = args.request_id;
+      hold.history.push(cancelEntry);
       if (wasQueued) {
         const title = (data.titles || []).find((t) => t.id === hold.title_id);
         if (title && title.queued_patrons > 0) title.queued_patrons -= 1;
