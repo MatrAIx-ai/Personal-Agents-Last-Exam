@@ -1,0 +1,2584 @@
+{
+  "schema": "kinodex.v1-evidence-index",
+  "recorded_at": "2026-12-01T05:09:36Z",
+  "app_id": "kinodex",
+  "app_version": "1.0.0",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "proposal": "proposals/environment/kinodex.md",
+  "proposal_commit": "907cc505306baeca5250f4fadbf50cbed2024659",
+  "proposal_blob_sha": "7eb7aef8ce1cdad0096fa8436e6512c37b65d16c",
+  "proposal_status": "plan approved for implementation by the reviewer Chenngzz (/approve-plan for this commit at 2026-11-24T07:08:04Z); the proposal file is unchanged since",
+  "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
+  "app_package_commit": "7808750b179761f9173f5a9d3867ac73846182a3",
+  "app_package_sha256": "91310fa2c4ba138d2067c449f5f002f04cddb01bb9f22b0bea9afec7b2dc78e1",
+  "app_package_git_tree": "c79fecf2effa65de461538e02ea9d72e6f3aea00",
+  "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "public-runtime.node18.json",
+    "base-runtime.json",
+    "mcp-walkthrough.node22.json",
+    "mcp-walkthrough.node18.json",
+    "dataset-demo.node22.json",
+    "dataset-demo.node18.json",
+    "git show 238068c5:docs/validation/kinodex/evidence/report.json"
+  ],
+  "tested_node": {
+    "18": "v18.20.8",
+    "22": "v22.23.2"
+  },
+  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+  "interface": {
+    "operations": 32,
+    "read": 18,
+    "write": 14,
+    "events": 4,
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json (top level: implemented, kinodex-web, reviewer audience, #example entry point, the only shape runtime/core/contribution.cjs:50 accepts; pale.web extension: agent and user)",
+      "host": "runtime/web/server.cjs (public, unchanged)",
+      "tools": "Agent tools only, filtered by the run policy",
+      "times": "every time in the account time zone, read from kinodex.account.get account.time_zone (additive output field since the re-review of 2026-11-30)"
+    }
+  },
+  "checks": {
+    "standalone_business": {
+      "node22": {
+        "tests": 46,
+        "pass": 46,
+        "fail": 0,
+        "skipped": 0
+      },
+      "node18": {
+        "tests": 46,
+        "pass": 46,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "standalone_event_example": "examples/run.cjs passed from a copy of apps/kinodex alone, with only PATH and LANG set, on both Node versions",
+    "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+    "public_app_verifier": {
+      "node22": 52,
+      "node18": 52,
+      "passed": true
+    },
+    "ci_submission_verifier": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a4bce023953061483c41de5a287ba5e43f4a5648",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "node22": "kinodex: PASS",
+      "node18": "kinodex: PASS"
+    },
+    "mcp_walkthrough": {
+      "node22": {
+        "checks": 119,
+        "calls": 198,
+        "passed": true
+      },
+      "node18": {
+        "checks": 119,
+        "calls": 198,
+        "passed": true
+      },
+      "trace_outcomes": {
+        "permission_denied": 7,
+        "ok": 111,
+        "ready": 6,
+        "committed": 50,
+        "duplicate_replay": 5,
+        "idempotency_conflict": 2,
+        "stale_version": 4,
+        "object_version_conflict": 1,
+        "invalid_date": 1,
+        "invalid_rating": 1,
+        "already_true": 1,
+        "duplicate_alert": 1,
+        "invalid_threshold": 1,
+        "no_change": 1,
+        "already_submitted": 1,
+        "not_active": 2,
+        "already_decided": 1,
+        "target_not_found": 1,
+        "not_found": 1
+      }
+    },
+    "reference_suite": {
+      "node22": {
+        "stages": 22,
+        "passed": 22
+      },
+      "node18": {
+        "stages": 22,
+        "passed": 22
+      }
+    },
+    "base_runtime_verifier": {
+      "checks": 52,
+      "passed": true,
+      "node": "v22.23.2",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      }
+    },
+    "evaluation_dataset": {
+      "path": "apps/kinodex/data/evaluation/seed.json",
+      "version": "1.0.0",
+      "sha256": "a8618fca1ffc858dfc10628f621b20ec7f0df449f9bab68ee234c9044fe69d00",
+      "sha256_matches_dataset_json": true,
+      "time_zone": "America/Los_Angeles",
+      "window": [
+        "2025-01-01",
+        "2026-12-31"
+      ],
+      "dataset_clock": "2026-12-01T09:00:00-08:00",
+      "totals": {
+        "records": 3218,
+        "counted": 1996,
+        "excluded": 1222,
+        "invalid": 0,
+        "global_distinct_dates": 640,
+        "earliest": "2025-01-01",
+        "latest": "2026-12-31",
+        "distinct_dates_on_or_before_clock": 621,
+        "distinct_dates_after_clock": 19,
+        "happened_distinct_dates": 429,
+        "happened_longest_gap": {
+          "days": 10,
+          "from": "2025-06-23",
+          "to": "2025-07-02"
+        },
+        "history_distinct_dates": 250,
+        "months_with_records": 24,
+        "longest_gap": {
+          "days": 3,
+          "from": "2025-11-11",
+          "to": "2025-11-13"
+        },
+        "longest_gap_in_history_before_clock": {
+          "days": 11,
+          "from": "2025-12-13",
+          "to": "2025-12-23"
+        }
+      },
+      "real_records": 0,
+      "content": {
+        "fields": [
+          {
+            "field": "Public review text",
+            "texts": 230,
+            "distinct": 230
+          },
+          {
+            "field": "Diary review text",
+            "texts": 41,
+            "distinct": 41
+          },
+          {
+            "field": "Episode synopsis",
+            "texts": 310,
+            "distinct": 310
+          },
+          {
+            "field": "Title synopsis",
+            "texts": 184,
+            "distinct": 184
+          },
+          {
+            "field": "Correction evidence",
+            "texts": 9,
+            "distinct": 9
+          },
+          {
+            "field": "Decision note",
+            "texts": 8,
+            "distinct": 8
+          },
+          {
+            "field": "List description",
+            "texts": 6,
+            "distinct": 6
+          },
+          {
+            "field": "Notice text (App template)",
+            "texts": 18,
+            "distinct": 18
+          }
+        ],
+        "identical_text_groups": 0,
+        "identical_texts": [],
+        "near_duplicate_pairs_at_0_8": 0,
+        "near_duplicates": [],
+        "max_5gram_jaccard": 0.667,
+        "max_pair": [
+          "nt-11",
+          "nt-01"
+        ],
+        "guide_descriptors": {
+          "item_texts": 731,
+          "distinct": 44,
+          "note": "Parental-guide category summaries and item descriptors come from a fixed vocabulary shared across titles (as on real guide sites, e.g. \"Mild language.\"); they are not checked as prose."
+        }
+      },
+      "real_mcp_demo": {
+        "node22": {
+          "checks": 36,
+          "load_request_bytes": 1377113
+        },
+        "node18": {
+          "checks": 36,
+          "load_request_bytes": 1377113
+        }
+      }
+    },
+    "browser_acceptance": {
+      "command": "node apps/kinodex/tests/browser.cjs --out docs/validation/kinodex/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "node22": {
+        "checks": 157,
+        "steps": 105,
+        "sequences": 20,
+        "passed": true
+      },
+      "node18": {
+        "checks": 157,
+        "steps": 105,
+        "sequences": 20,
+        "passed": true
+      },
+      "report": "git show 238068c5:docs/validation/kinodex/evidence/report.json",
+      "index": "git show 238068c5:docs/validation/kinodex/evidence/README.md"
+    },
+    "realism": {
+      "command": "node apps/kinodex/tests/realism.cjs [seed.json]",
+      "limits": "the generator patterns the re-review of 2026-11-30 counted (titles, synopses, genres, offers, system times, reviews, viewing, names) plus the earlier text and time checks",
+      "this_dataset": "PASS every realism limit",
+      "dataset_of_previous_submission": "33 limits fail"
+    }
+  },
+  "reports": [
+    "base-runtime.json",
+    "coverage.json",
+    "dataset-demo.node18.json",
+    "dataset-demo.node22.json",
+    "../../../apps/kinodex/evidence/README.md",
+    "../../../apps/kinodex/evidence/report.json",
+    "mcp-walkthrough.node18.json",
+    "mcp-walkthrough.node22.json",
+    "public-runtime.node18.json",
+    "public-runtime.node22.json",
+    "reference-suite.node18.json",
+    "reference-suite.node22.json",
+    "../../../apps/kinodex/evidence/load-check.json"
+  ],
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "not_claimed": [
+    "model-agent runs (deferred for v1)",
+    "reviewer console",
+    "production deployment",
+    "official PR CI on the implementation commit (awaits maintainer approval of the fork workflow run)",
+    "human review of realism and of the names written for Kinodex",
+    "maintainer record of the added GUI scope"
+  ],
+  "previous_submission": {
+    "head": "f99627cbcef264cc64c69ab9df4c8706b8e02514",
+    "app_package_commit": "d2ae0ac5d1ec0d4f93d984d7ab62a065526fa7c0",
+    "app_package_sha256": "2c814040077e11dd385febaafbce2ff21c2ea092244f0b11359889c86d1a786f"
+  },
+  "added_scope_after_plan_approval": {
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; track requirement recorded by a reviewer on #217 on 2026-11-29 that a GUI or website is required of every Environment in this track (not yet asked for on #226), in addition to the approved MCP delivery; re-review of 2026-11-30 on #226 (package d2ae0ac)",
+    "items": [
+      "evaluation dataset in apps/kinodex/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
+      "clock cutoff: tools show only records dated at or before the run clock",
+      "package size 5,101,232 bytes of tracked files (was 5,042,707)",
+      "`later_history_removed`: counts in every write receipt and the stored records as an optional activity-row field; titles listed from guide version 1; 313 US rental and purchase windows before 2026; current_state_valid_from in dataset.json (2026-11-28 revision)",
+      "follow-up review of 2026-11-28 (package a88c624): optional diary[].as_logged seed field, so a diary entry edited after it was logged reads as first logged at an earlier clock (diary.update writes it on the first edit; an own review written by an edit is listed as posted at the edit); optional offset on kinodex.titles.search; 62 earlier US subscription windows on Dana's services in the evaluation dataset",
+      "business web page (track requirement recorded by a reviewer on #217 on 2026-11-29, not yet asked for on #226; scope offered for the maintainer to record): gui/ (page and controller, laid out like IMDb, JustWatch and Letterboxd), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset, or Ines's task data) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/kinodex/evidence/",
+      "re-review of 2026-11-30 (package 7808750): the 173 titles beyond the named ones, their synopses, genres and lead characters, people's names, episode names and review sentences written by hand (dev/authored-films.cjs, dev/authored-series.cjs, dev/authored-text.cjs); offers, system times, review ratings and authors and Dana's viewing redrawn; tests/realism.cjs; kinodex.account.get returns the account time_zone (additive output field); decision notices name what was corrected; the web page shows every time in the account time zone, no internal IDs and drawn posters, and lays out the watchlist, list page and log form after signed-in Letterboxd captures"
+    ]
+  },
+  "revisions": [
+    {
+      "package": "59ce97c3c90535bbaee8e5485519868a66bddc59",
+      "note": "review of 2026-11-28 (packages 535c364 and 59ce97c): later history replaced by an early write or event is kept in the activity row and counted in the receipt (B39-B40); titles exist from their first listing (B41); 313 US rental and purchase windows before the fixture offers, so every diary entry is watchable; current_state_valid_from in dataset.json; services.list test (B42)"
+    },
+    {
+      "package": "eeadf8f3a0f19607b2410fb6354ec44507310881",
+      "note": "re-review of 2026-11-28 (package eeadf8f): validateSeed rejects a seed whose alerts, corrections, notices or diary entries are dated before their title's first listing, or whose diary entries are logged before the season of one of their episodes was added (B43); write tool descriptions no longer mention the clock (tools.json descriptions only); the seed and every fixture are unchanged"
+    },
+    {
+      "package": "a88c6243bada6eaf80dfb90b4c533e5f69bb44a7",
+      "note": "follow-up review of 2026-11-28 09:25Z (package a88c624): diary entries logged at varied times after the viewing, 12 of Dana's and 3 of Ines's edited later with as_logged (B45); public reviews posted at varied times, and review and diary openings fit their timestamps (B44); rewatch ratings close to the first viewing; texts on their own random stream; evaluation account history redrawn (al-13 now created 2026-09-10); titles.search offset (B46)"
+    },
+    {
+      "package": "d2ae0ac5d1ec0d4f93d984d7ab62a065526fa7c0",
+      "note": "package d2ae0ac: business web page for the public Web Host, added for the track requirement recorded on #217 on 2026-11-29: IMDb-style title pages, full credits, people, episodes, parents guide and Suggest an edit; JustWatch-style where to watch (offer rows by type with leaving strips, search tiles and Notify me) and services; Letterboxd-style diary, log a watch, reviews behind a spoiler gate, ratings histogram, watchlist and lists; alerts, corrections and notices; launcher for Dana's evaluation dataset or Ines's task data; browser acceptance of the five approved workflows and the three example requests plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
+    },
+    {
+      "package": "7808750b179761f9173f5a9d3867ac73846182a3",
+      "note": "package 7808750: re-review of 2026-11-30. Data written by hand (titles, synopses, genres, characters, names, episode names, review sentences) and redrawn (offer days, times and price tiers; listings, guide updates and decisions in office hours with seconds; review ratings around each title's standing from 72 authors; Dana's viewing in sittings with finished seasons, a weekend lean and 26 rewatches); tests/realism.cjs passes on this dataset and fails 33 limits on the previous one. kinodex.account.get returns time_zone (additive output field); decision notices name the target in words. Web page: every time in the account time zone, no internal IDs on any page, canvas posters, watchlist, list page and log form after signed-in Letterboxd captures; browser test sequence T1, an edit-form step in W5 and a scan of every page. contribution/gui.json top level: implemented, kinodex-web, reviewer audience, #example (runtime/core/contribution.cjs:50)"
+    }
+  ],
+  "gui_revision_2026_12_06": {
+    "note": "Picture and GUI-standard revision after the PR #226 review of the GUI. The records above describe package 7808750 (2026-12-01) except where this block says otherwise. Only Node 22 was available, so only the Node 22 reports below were rerun. The layout evidence of the same day (commits 40bc024 and 662b8fd, and the evidence fix ed44fea: the watch-title picture without a hovered chip, the report footnote, the pair counts) changed the package again; the package block below is that of ed44fea.",
+    "main_merged": "4d815e7c (docs/gui-standard.md; the Web Host serves an App's root and public folders since a53babc)",
+    "app_package_commit": "ed44feaa2929410d2922cd8946d1e838d506ac95",
+    "app_package_git_tree": "5b30b4280614f7b41e625a13e5d6e66dfe366aa5",
+    "app_package_sha256": "0e07f33c333b4e69d33eb81bce401b818abce8fbe6ba9bec4798f966fcb2fe4f",
+    "node": "v22.23.5",
+    "browser": "Chromium 159.0.8154.6 (Playwright 1.65.2); the repository pins Playwright 1.56.1 (Chromium 141)",
+    "rerun": {
+      "business_tests": "46 passed (the app:verify business stage)",
+      "public_app_verifier": "52 checks passed (kinodex/public-runtime.node22.json, package 0e07f33c333b4e69...)",
+      "picture_check": "node dev/check-pictures.cjs: 184 title photographs, 8,427,211 bytes",
+      "browser_acceptance": "PASS, 265 checks over 108 steps in 21 sequences (kinodex/browser-2026-12-06.json, package 0e07f33c333b4e69..., clean tree)",
+      "repository_suite": "npm test: 22/22 stages passed"
+    },
+    "not_rerun": [
+      "Node 18 (not installed): public-runtime.node18.json, mcp-walkthrough.node18.json, dataset-demo.node18.json, reference-suite.node18.json",
+      "walkthrough, dataset demo, repository suite and base validator on Node 22: their reports still carry package 91310fa2... of 7808750",
+      "the local merge with main, the CI job command and the realism limits",
+      "the evidence/ screenshots and sequence tables, which show package 7808750 (painted posters)",
+      "node dev/check-pictures.cjs (no picture changed since 9782e88 apart from the follow-up recorded in the document)"
+    ],
+    "tools_schemas_rules_data_changed": false,
+    "layout_comparison": {
+      "folder": "apps/kinodex/evidence/layout/",
+      "report": "apps/kinodex/evidence/layout/report/index.html",
+      "skill": "skills/env/skills/gui-layout-compare (unmodified, main base a4bce02)",
+      "viewport": "1360x900 both sides",
+      "pass_mark": 0.5,
+      "average": 0.56,
+      "status": "complete (13 of 13 pairs scored)",
+      "result": "pass",
+      "pairs": {
+        "title": 0.54,
+        "title-series": 0.52,
+        "credits": 0.61,
+        "person": 0.53,
+        "search": 0.4996,
+        "guide": 0.65,
+        "episodes": 0.496,
+        "watch-search": 0.49,
+        "watch-title": 0.28,
+        "diary": 0.71,
+        "lists": 0.59,
+        "list": 0.66,
+        "reviews": 0.65
+      },
+      "at_or_above_pass_mark": 9,
+      "below_pass_mark": [
+        "search",
+        "episodes",
+        "watch-search",
+        "watch-title"
+      ],
+      "rounding_note": "search (0.4996) and episodes (0.4958, written 0.496) print as 0.50 after rounding but are below the pass mark; nine pairs reach 0.50 unrounded",
+      "first_measurement_average": 0.46,
+      "gui_commit": "40bc024fbdf29b4e7106d7a852914024f659cd91",
+      "evidence_commit": "662b8fdc11c71df7ff82914c9a28fee95935c50f",
+      "evidence_fix_commit": "ed44feaa2929410d2922cd8946d1e838d506ac95",
+      "not_applicable": [
+        "watchlist (not collected)",
+        "profile (saved, no Kinodex page matches)",
+        "log",
+        "suggest an edit and corrections",
+        "alerts",
+        "account",
+        "notices",
+        "watchlist and list editors",
+        "diary entry",
+        "picture credits"
+      ],
+      "mhtml_kept_outside_repository": true
+    }
+  },
+  "revision_2026_12_12": {
+    "note": "The real catalog, in answer to the implementation review of 2026-12-09 (issuecomment-7550398134) and the sources the reviewer agreed on 2026-12-12 (issuecomment-7646977632), with more real dated records after the first count. The top-level package fields and the earlier blocks describe earlier packages; this block describes package b92f537c. Only Node 22 was run.",
+    "app_package_commit": "b92f537c5a4a8ac993c1d1f0d5183c056b7cc6dc",
+    "app_package_sha256": "587684ebbf49510562d72cf8df59bd23e5d12d0b70df04d90797331d12b5f9f0",
+    "app_package_git_tree": "0af264f450fa796398adbce6febefedcdb3d9739",
+    "app_package_bytes": 19559619,
+    "app_package_files": 324,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "git show 238068c5:docs/validation/kinodex/evidence/report.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 158.0.8127.108 (Playwright 1.56.1, --channel chrome)",
+    "sources": {
+      "wikidata": "CC0 1.0, https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "wikipedia": "CC BY-SA 4.0, https://en.wikipedia.org/wiki/Wikipedia:Copyrights",
+      "tvmaze": "CC BY-SA 4.0, https://www.tvmaze.com/api#licensing",
+      "terms_read_on": "2026-12-12"
+    },
+    "catalog": {
+      "films": 160,
+      "series": 47,
+      "series_batch_2": 11,
+      "episodes_in_evaluation_dataset": 1404,
+      "people": 2001,
+      "credits": 2884,
+      "wikidata_wikipedia_differences_listed": 362
+    },
+    "real_share": {
+      "all_records": 8925,
+      "real": 6449,
+      "mixed": 47,
+      "synthetic": 2429,
+      "real_or_mixed_share": 0.728,
+      "dated_counted": 2688,
+      "dated_real": 1011,
+      "dated_mixed": 93,
+      "dated_real_or_mixed_share": 0.411,
+      "months_with_more_synthetic": 17,
+      "first_count": {
+        "dated_counted": 2665,
+        "dated_real": 681,
+        "dated_mixed": 66,
+        "dated_real_or_mixed_share": 0.28,
+        "months_with_more_synthetic": 20
+      },
+      "changes_since_first_count": [
+        "more real records: eleven TVmaze series that premiered from September 2024 on (batch 2), 371 episodes, 330 in the window; their synthetic records from a separate random stream",
+        "store listings of titles released before 2025 open at the digital release or in 2023-24 instead of a random day in 2026, at the same price; the evaluation dataset's earlier windows fall from 338 to 168; offer windows opening in the window from 1,303 to 969"
+      ],
+      "each_change_alone": {
+        "batch_2_series_only": {
+          "dated_real_or_mixed": 1104,
+          "dated_counted": 3081,
+          "share": 0.358
+        },
+        "store_listings_only": {
+          "dated_real_or_mixed": 747,
+          "dated_counted": 2272,
+          "share": 0.329,
+          "offer_starts_moved_before_2025": 393
+        }
+      }
+    },
+    "checks": {
+      "business_tests": {
+        "tests": 47,
+        "pass": 47,
+        "fail": 0,
+        "also_in_git_archive": true
+      },
+      "generators_and_importer_reproduce_committed_files": true,
+      "public_app_verifier": 52,
+      "mcp_walkthrough": {
+        "checks": 119,
+        "calls": 198
+      },
+      "dataset_demo": {
+        "checks": 36,
+        "load_request_bytes": 1924587
+      },
+      "coverage": {
+        "distinct_dates": 673,
+        "months": 24
+      },
+      "realism": {
+        "passed": true,
+        "real_catalog_differences": 0,
+        "anchors": 5
+      },
+      "pictures": {
+        "photographs": 207,
+        "bytes": 7315346,
+        "title_own": 19,
+        "cast_portraits": 184,
+        "director_portraits": 2,
+        "writer_or_producer_portraits": 2,
+        "refused_after_looking": 33,
+        "skipped_as_video_frames_by_commons_category_or_credit": 7,
+        "person_portraits": 183,
+        "portraits_exclude": "files named as a still, screenshot, trailer or publicity shot, authored by a studio or streaming service, or filed by Commons as a still of a YouTube or Vimeo video or credited to a video",
+        "commons_video_check_of_shipped_files": 0
+      },
+      "browser": {
+        "checks": 274,
+        "steps": 112,
+        "sequences": 22,
+        "started_at": "2026-12-13T04:54:16Z",
+        "finished_at": "2026-12-13T05:01:09Z"
+      },
+      "layout_desktop_1360x900": {
+        "pairs": 14,
+        "average": 0.57,
+        "below_0_50": {
+          "search": 0.49,
+          "watch-search": 0.49,
+          "watch-title": 0.28
+        },
+        "new_pair": {
+          "watchlist": 0.82
+        },
+        "watchlist_reference_advertisements_removed": 2,
+        "kinodex_side_measured_at": "2026-12-13T04:53Z",
+        "facts_unchanged_from_previous_measurement": true
+      },
+      "guides": {
+        "severities": "synthetic, between a floor and a cap set by the real certificate and genres (dev/guide-bounds.cjs)",
+        "checked_by": "business test T13: every guide version in the fixture and the evaluation dataset",
+        "bounds": "violence at least moderate at PG-13 for action, adventure, fantasy, science fiction, crime, thriller, horror, war and western; at least mild for PG comedy and family; at most moderate outside those genres; romance has sexual content from PG-13; severe substances only for R crime thrillers; one severity per category"
+      },
+      "seed_compact_bytes": {
+        "fixture": 1786681,
+        "ines": 1727929,
+        "evaluation": 1911339,
+        "limit_tested": 1950000
+      }
+    },
+    "reports_rerun": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "coverage.json",
+      "git show 238068c5:docs/validation/kinodex/evidence/README.md",
+      "git show 238068c5:docs/validation/kinodex/evidence/report.json"
+    ],
+    "not_rerun": [
+      "Node 18 reports",
+      "base-runtime.json",
+      "reference-suite.node*.json",
+      "the CI job command",
+      "a local merge with the upstream main of that time"
+    ],
+    "added_after_approval": [
+      "the real catalog (data/real/, dev/import-real-catalog.cjs, dev/real-sources.cjs, data/CREDITS.md): the proposal described a catalog written for Kinodex; real titles play its named titles' parts, with the proposal's event IDs kept",
+      "kinodex.reviews.list: optional offset input and total output (additive)",
+      "47 series instead of 24 (eleven added on 2026-12-12 for more real dated records); one title with two editions instead of 40 (only real alternate cuts)",
+      "pictures: a title's own photograph or a portrait of a credited actor or the director, never a still; portraits on person pages and cast lists",
+      "the Letterboxd watchlist layout pair"
+    ],
+    "not_claimed": [
+      "real offers, reviews or parental-guide text (no source allows republishing)",
+      "US TV ratings or Canadian certificates; UK releases for 135 films",
+      "a monthly majority of real records (17 of 24 months have more synthetic dated records)",
+      "posters, stills or frames of videos"
+    ]
+  },
+  "revision_2026_12_14": {
+    "note": "Film and series genres, in answer to the re-review of 2471df02 (package b92f537c; issuecomment-7690529450, 2026-12-14), whose one must-fix was the genre mapping. Three package commits, each run in full with its own docs commit: 6cd8e98b (film genres; docs fc1766f3), 679125ec (series setting tags and source wording; docs 43530f1f) and 57cab3ee (series genres from the Wikipedia lead, the list layout pair measured, audit corrections). This block describes 57cab3ee; the earlier two are superseded. The top-level package fields and the earlier blocks describe earlier packages; revision_2026_12_12 describes b92f537c and is historical where this block gives new figures. Only Node 22 was run.",
+    "app_package_commit": "57cab3eeac5b533899da08bd3b96ab319e79c523",
+    "app_package_sha256": "ed09374b1134b0d84743ade2b4c1101b59a31135c6eeb0922cc9f8c55c115f41",
+    "app_package_git_tree": "cfbf5d3de0646aaa15cbfa15eed025cfb056e913",
+    "app_package_bytes": 19650148,
+    "app_package_files": 324,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "git show 238068c5:docs/validation/kinodex/evidence/report.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 158.0.8127.108 (Playwright 1.56.1, --channel chrome)",
+    "genre_rule": "Every genre the first sentence of the film's English Wikipedia lead names, the one its description ends on first; then the genres Wikidata P136 names most often (preferred rank first; none of the 160 films has one; ties in statement order) up to three in all, one more when the lead names three; Animation, Documentary and Musical only from the lead; Science fiction and Fantasy together only when the lead names both (neither from Wikidata when it names both and the lead neither); Family whatever the count; a lead naming no genre takes Wikidata's most-named genre first (2 films). Evidence per film in data/real/films.json genres_from.",
+    "films_changed": {
+      "of": 160,
+      "genres_changed": 123,
+      "set_changed": 86,
+      "order_only": 37,
+      "first_genre_changed": 93,
+      "synopses_corrected": 1
+    },
+    "reviewer_examples": {
+      "Apocalypse Now": {
+        "before": [
+          "Horror",
+          "Thriller",
+          "Action"
+        ],
+        "after": [
+          "War",
+          "Drama",
+          "Thriller"
+        ]
+      },
+      "Avatar": {
+        "before": [
+          "Animation",
+          "Science fiction",
+          "Action"
+        ],
+        "after": [
+          "Science fiction",
+          "Action",
+          "Adventure"
+        ]
+      },
+      "Paddington in Peru": {
+        "before": [
+          "Animation",
+          "Action",
+          "Adventure"
+        ],
+        "after": [
+          "Comedy",
+          "Adventure",
+          "Family"
+        ]
+      },
+      "Alien": {
+        "before": [
+          "Science fiction",
+          "Horror",
+          "Fantasy"
+        ],
+        "after": [
+          "Horror",
+          "Science fiction",
+          "Thriller"
+        ]
+      },
+      "The Terminator": {
+        "before": [
+          "Science fiction",
+          "Horror",
+          "Fantasy"
+        ],
+        "after": [
+          "Action",
+          "Science fiction",
+          "Thriller"
+        ]
+      }
+    },
+    "genre_counts": {
+      "War": [
+        4,
+        6
+      ],
+      "Animation": [
+        4,
+        0
+      ],
+      "Fantasy": [
+        56,
+        25
+      ],
+      "Musical": [
+        7,
+        5
+      ]
+    },
+    "regenerated": {
+      "guides_fixture": {
+        "titles_changed": 123,
+        "of": 207,
+        "versions_changed": 134,
+        "versions": 267,
+        "versions_with_a_severity_change": 119
+      },
+      "guides_evaluation": {
+        "titles_changed": 140,
+        "of": 207,
+        "versions_changed": 157,
+        "versions": 290,
+        "versions_with_a_severity_change": 135
+      },
+      "why_other_records_moved": "the generator draws guide severities from its main random stream, so records drawn after them (offers, reviews, Dana's lists, alerts, corrections and notices) moved; the fixture's alerts and the scenario titles' fixture offers (except The Gilded Age's and Only Murders in the Building's, whose parts are their seasons) are unchanged",
+      "titles_changed": {
+        "fixture": 145,
+        "evaluation": 145,
+        "films": 123,
+        "series": 22
+      },
+      "evaluation_guide_versions": [
+        292,
+        290
+      ],
+      "fixture": {
+        "guides_changed": 123,
+        "offers": [
+          1377,
+          1380
+        ],
+        "offers_changed": 1333,
+        "offers_new": 3,
+        "public_reviews_changed": 0,
+        "diary_changed": 3,
+        "lists_changed": 2,
+        "alerts_changed": 0,
+        "corrections_changed": 2,
+        "notices_changed": 2
+      },
+      "evaluation": {
+        "guides_changed": 140,
+        "offers": [
+          1601,
+          1604
+        ],
+        "offers_changed": 1557,
+        "offers_new": 3,
+        "public_reviews": [
+          223,
+          224
+        ],
+        "public_reviews_changed": 45,
+        "public_reviews_new": 1,
+        "diary_changed": 21,
+        "lists_changed": 5,
+        "alerts": [
+          20,
+          21
+        ],
+        "alerts_changed": 15,
+        "alerts_new": 1,
+        "corrections_changed": 8,
+        "notices": [
+          20,
+          21
+        ],
+        "notices_changed": 18,
+        "notices_new": 1
+      },
+      "series_fix_changed_other_records": false,
+      "counted": "by record ID from b92f537c to 57cab3ee; changed = not byte-identical"
+    },
+    "real_share": {
+      "all_records": 8929,
+      "real": 6449,
+      "mixed": 47,
+      "synthetic": 2433,
+      "real_or_mixed_share": 0.728,
+      "dated_counted": 2690,
+      "dated_real": 1011,
+      "dated_mixed": 93,
+      "dated_real_or_mixed_share": 0.41,
+      "months_with_more_synthetic": 17,
+      "before": {
+        "all_records": 8925,
+        "dated_counted": 2688,
+        "dated_real_or_mixed_share": 0.411
+      }
+    },
+    "checks": {
+      "business_tests": {
+        "tests": 49,
+        "pass": 49,
+        "fail": 0,
+        "also_in_git_archive": true,
+        "new": [
+          "a real film's first genre is the main genre its Wikipedia lead names, and it has none the lead rules out (re-review of 2026-12-14)",
+          "a series' first genre is the main genre its Wikipedia lead names; TVmaze adds its genres, but a setting or subject tag adds none (re-review of 2026-12-14)"
+        ]
+      },
+      "generators_and_importer_reproduce_committed_files": true,
+      "public_app_verifier": 52,
+      "mcp_walkthrough": {
+        "checks": 119,
+        "calls": 198
+      },
+      "dataset_demo": {
+        "checks": 36,
+        "load_request_bytes": 1925894
+      },
+      "coverage": {
+        "distinct_dates": 676,
+        "months": 24
+      },
+      "realism": {
+        "passed": true,
+        "real_catalog_differences": 0
+      },
+      "pictures": {
+        "photographs": 207,
+        "person_portraits": 183,
+        "unchanged": true
+      },
+      "browser": {
+        "checks": 274,
+        "steps": 112,
+        "sequences": 22,
+        "started_at": "2026-12-14T09:26:45Z",
+        "finished_at": "2026-12-14T09:34:05Z",
+        "tree_clean": true
+      },
+      "layout_desktop_1360x900": {
+        "pairs": 14,
+        "average": 0.57,
+        "kinodex_side_measured_at": "2026-12-14T07:57Z",
+        "facts_changed": [
+          "guide",
+          "list",
+          "reviews"
+        ],
+        "scores_changed_to_two_places": 0,
+        "qualitative": [
+          "watchlist"
+        ],
+        "average_without_qualitative": 0.55,
+        "qualitative_rule": "a pair is qualitative when its two sides show different data and that difference, not the layout, explains all its scored rows below 50% (or its lowest row when none is below 50%); kept in the average with the label (the rule of Wirewalk, PR #209); content start is read as layout on every pair",
+        "after_series_fix": "all 14 Kinodex pairs measured again after each series revision (about 08:35 and 09:25 UTC): the same facts, files kept",
+        "average_without_qualitative_unrounded": 0.5503,
+        "list_relabelled": "labelled qualitative in the docs of 679125e; an audit found its content-start row (64 against 205) is layout, as for diary; measured since 57cab3e"
+      },
+      "seed_compact_bytes": {
+        "fixture": 1787550,
+        "ines": 1728640,
+        "evaluation": 1912135,
+        "limit_tested": 1950000
+      }
+    },
+    "reports_rerun": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "coverage.json",
+      "git show 238068c5:docs/validation/kinodex/evidence/README.md",
+      "git show 238068c5:docs/validation/kinodex/evidence/report.json"
+    ],
+    "not_rerun": [
+      "Node 18 reports",
+      "base-runtime.json",
+      "reference-suite.node*.json",
+      "the CI job command",
+      "a local merge with the upstream main of that time"
+    ],
+    "not_claimed": [
+      "genres that match IMDb's or Letterboxd's: they are what the stored Wikipedia lead, Wikidata and TVmaze say, under the rules",
+      "War for Inglourious Basterds"
+    ],
+    "series_genre_rule": "the film rule with TVmaze in Wikidata's place: every genre the first sentence of the series' English Wikipedia lead names, the one its description ends on first (Animation too when TVmaze types the series so); then every genre TVmaze lists, with no cap (TVmaze lists at most three, in one fixed order for every series, not by importance), but Science fiction and Fantasy together only when the lead names both; TVmaze's setting or subject tags (Medical, Legal, Sports, Music, Food) name no genre; Espionage reads as Thriller and Supernatural as Fantasy; with no article or no genre in the lead, TVmaze's genres in TVmaze's order. Articles found through Wikidata by IMDb ID (P345), or TVmaze ID (P8600) for the one series without an IMDb ID; 46 of 47 series have one; read through the importer's cache at most once a second with User-Agent Kinodex-import/1.0. Evidence per series in data/real/series.json genres_from.",
+    "series_changed": {
+      "of": 47,
+      "changed": 22,
+      "first_genre_changed": 16,
+      "examples": {
+        "Ted Lasso": {
+          "before": [
+            "Drama",
+            "Comedy"
+          ],
+          "after": [
+            "Comedy",
+            "Drama"
+          ],
+          "lead": "American sports comedy-drama television series"
+        },
+        "Hacks": {
+          "before": [
+            "Drama",
+            "Comedy",
+            "Romance"
+          ],
+          "after": [
+            "Comedy",
+            "Drama",
+            "Romance"
+          ],
+          "lead": "American dark comedy drama television series"
+        },
+        "The Bear": {
+          "before": [
+            "Drama",
+            "Comedy"
+          ],
+          "after": [
+            "Comedy",
+            "Drama"
+          ],
+          "lead": "American comedy-drama television series"
+        },
+        "St. Denis Medical": {
+          "before": [
+            "Comedy",
+            "Drama"
+          ],
+          "after": [
+            "Comedy"
+          ],
+          "tvmaze": [
+            "Comedy",
+            "Medical"
+          ]
+        },
+        "Anne Rice's The Vampire Lestat": {
+          "before": [
+            "Horror",
+            "Musical",
+            "Fantasy"
+          ],
+          "after": [
+            "Horror",
+            "Fantasy"
+          ],
+          "tvmaze": [
+            "Horror",
+            "Music",
+            "Supernatural"
+          ],
+          "lead": null
+        },
+        "Twisted Metal": {
+          "before": [
+            "Action",
+            "Fantasy",
+            "Science fiction"
+          ],
+          "after": [
+            "Comedy",
+            "Science fiction",
+            "Action"
+          ],
+          "lead": "American post-apocalyptic action comedy television series"
+        }
+      }
+    },
+    "provenance_wording": "dev/real-sources.cjs (and so contribution/dataset.json and the dataset declarations), data/CREDITS.md and dev/coverage-report.cjs: film genres from the English Wikipedia lead, then Wikidata P136; series genres from the English Wikipedia lead, then TVmaze",
+    "superseded_package_commits": {
+      "6cd8e98b54f6a357d2db3d68b8eba1a0798e7c8d": "film genres; run in full; docs fc1766f3",
+      "679125ecf64f7cc7b13e48f6d4cd97e6b11b9362": "series setting tags, source wording; run in full; docs 43530f1f"
+    },
+    "borderline": [
+      "Inglourious Basterds: lead 'a 2009 black comedy film' (the lead's only 'War' names Castellari's 1978 film); Wikidata drama 5, history 3, war 2; Comedy, Drama, History",
+      "Inception: main genre Crime, the head of 'science fiction heist film'",
+      "Interstellar and Scarface: Drama first ('science fiction drama', 'epic crime drama')",
+      "The Prestige: Fantasy from Wikidata's 'fantasy film' statement; its lead says only 'thriller film'",
+      "Doctor Strange, Thor, Superman: no Fantasy or Science fiction (lead 'superhero film'; Wikidata names both)",
+      "Twisted Metal (series): TVmaze's Fantasy left out, because its lead says post-apocalyptic (Science fiction)"
+    ]
+  },
+  "evidence_location": "Since 2026-12-16 the GUI evidence is in the package, at apps/kinodex/evidence/ (with layout/). docs/validation/kinodex/evidence/ was removed in the docs commit of that revision; the earlier browser reports and screenshots are in git history (for example `git show 238068c5:docs/validation/kinodex/evidence/report.json`), and the paths of the earlier blocks say so.",
+  "revision_2026_12_16": {
+    "note": "Answer to the re-review of 238068c5 (package 57cab3ee; issuecomment-7760113318, 2026-12-16): 'Small fixes', six must-fixes and no should-fix; with the GUI checks of the round of 2026-12-16 and the GUI evidence moved into the package. Three commits on 238068c5: 71d02b1a (code: apps/kinodex/ without evidence/), a060b60c (evidence: apps/kinodex/evidence/ only) and the docs commit that holds this block. The top-level package fields and the earlier blocks describe earlier packages. Only Node 22 was run.",
+    "commits": {
+      "code": "71d02b1ab13d719e75005430d5678beabc64353a",
+      "evidence": "a060b60c724a4ccd282066283c33563b4f6db19e",
+      "docs": "the commit that adds this block"
+    },
+    "code_sha256": "e369e9a4a08b2cdb4437f1720c12487bd51a0d393f91e644dc21d9126f86fca4",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder, by runtime/verify.cjs digestTree's algorithm (node apps/kinodex/dev/code-hash.cjs); 289 files, 15,664,442 bytes at 71d02b1a (git tree of the whole package there: 422acf42e9030659ff107973fec04c86e0fe57fc)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "a060b60c724a4ccd282066283c33563b4f6db19e",
+    "app_package_sha256": "455bab695d492f97f1e9e7c736b741f8dfebdc56059e103cafd26289d606cfa7",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "c420518e16aeb539e27c5106127ece5d85155651",
+    "app_package_files": 477,
+    "app_package_bytes": 33522401,
+    "evidence_files": 188,
+    "evidence_bytes": 17857959,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.107 (Playwright 1.65.1 from NODE_PATH; the repository pins 1.56.1; --channel chrome)",
+    "must_fixes": {
+      "1_synopses": "Done. filmSynopsis() splits only at a real sentence end (never after Lt., Col. or v.), takes a story sentence that is not about the making, release, prizes, preparation, twist or ending and does not open with a pronoun for a person, and writes a surname standing alone as the full name from the film's Wikidata cast and crew; synopsis_source.change lists each change; checkSynopsis() checks every synopsis and episode summary. Rebuilt from the 2026-12-12 cache with the network blocked; all 160 film and 47 series synopses read: 35 film synopses, 3 series synopses and 4 episode summaries changed.",
+      "2_malformed_addresses": "Done. route() decodes inside try; noPage() gives Not found for a malformed address, an unknown view (Object.hasOwn), an empty or malformed record ID and extra parts; the session is read before the first route. Browser G1 steps 1-3.",
+      "3_plurals": "Done. '1 review'; the browser test reads every step's page for a count that disagrees with its noun (147 pages, 0 found). Browser G1 step 25.",
+      "4_loading": "Done. A loading panel, 'Loading…' on the status line and as the tab title; a same-page change dims the page; a write says 'Saving…' then 'Loading…'; the tool list and services read once per session, the account again only on a newer version, the catalog once per version. Browser G1 steps 15-18 (12 page changes: 0 reads of the tool list, account or services).",
+      "5_tab_titles": "Done. '<page or item> · Kinodex' on every page, error pages included. Browser G1 step 14 (24 pages).",
+      "6_review_template": "Done. placeInText() and characterInText() in dev/authored-text.cjs; every label-inserting template checked; 18 of 253 review texts changed (6 by the rules: rv-0020, rv-0104, rv-0127, rv-0154, rv-0206, de-0250; 12 by the seeded draw). de-0250: 'it makes Miami look beautiful'."
+    },
+    "checks": {
+      "business": {
+        "tests": 53,
+        "pass": 53,
+        "fail": 0,
+        "also_from_the_package_alone": "53/53 and examples/run.cjs exit 0, with only PATH and LANG"
+      },
+      "verifier": {
+        "checks": 52,
+        "passed": true
+      },
+      "walkthrough": {
+        "checks": 119,
+        "calls": 198,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 36,
+        "failed": 0,
+        "load_request_bytes": 1926114
+      },
+      "realism": "PASS every realism limit",
+      "pictures": "ok: 207 title photographs (7,315,346 bytes), 183 person portraits; no drawn pictures",
+      "coverage": "coverage.json identical to the previous one apart from seed_sha256 (9ed0dfca…) and seed_bytes (1,956,502)",
+      "generators_and_importer": "On a copy of the final package: dev/import-real-catalog.cjs from the 2026-12-12 cache with every network call blocked (964 cache files before and after), then build-contracts, build-fixtures and build-dataset: 0 files differ from the committed package",
+      "browser": {
+        "passed": true,
+        "checks": 410,
+        "steps": 147,
+        "sequences": 25,
+        "unexpected_console": 0,
+        "failed_files": 0,
+        "pages_scanned": 147,
+        "ids": 0,
+        "utc_or_zoneless_times": 0,
+        "plural_errors": 0,
+        "report": "../../../apps/kinodex/evidence/report.json"
+      },
+      "load_check": {
+        "passed": true,
+        "runs": "2 x 120 s (idle, navigating), 2 Agent MCP clients",
+        "page_answers": 160,
+        "background_checks": 69,
+        "tool_list_reads": 0,
+        "busy_answers": 0,
+        "reached_screen": 0,
+        "mcp_reads_ok": 1318,
+        "mcp_reads_locked": 0,
+        "report": "../../../apps/kinodex/evidence/load-check.json"
+      },
+      "layout": "All 14 Kinodex pages measured again on a Host started from 71d02b1a: identical facts; layout_compare.py output byte-identical, average 0.57 over 14 pairs, pass",
+      "merge": "git merge-tree --write-tree 02a6c570 a060b60c: clean (tree be7866274f95b698ef4520df1eba8258a9a02db2); on a scratch copy of that tree the verifier passes 52 checks with package 455bab69… and the business tests pass 53/53. Upstream main changed nothing under apps/kinodex/, runtime/ or docs/validation/kinodex* since the merge base 4d815e7c."
+    },
+    "reports_rerun": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "coverage.json",
+      "../../../apps/kinodex/evidence/README.md",
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "not_rerun": [
+      "the Node 18 reports",
+      "base-runtime.json (independent base validator)",
+      "reference-suite.node*.json (repository suite)",
+      "the CI job command"
+    ],
+    "superseded_in_this_branch": "Superseded in this branch by revision_2026_12_16_cycle2 (commits f2d61607, e85b3202 and the docs commit that holds that block). The answers to the re-review stand; the figures here describe code hash e369e9a4 and package 455bab69. The reports listed in package_hash_agrees_in were re-run in the second cycle and now name package e43b7432."
+  },
+  "revision_2026_12_16_cycle2": {
+    "note": "Answer to the independent audit of the first cycle (71d02b1a / a060b60c / 617cb603; NOT READY): three must-fixes and four nits, two further checks (two wording faults, and the steps for a record deleted elsewhere), and further GUI checks of 2026-12-16. Three commits on 617cb603: f2d61607 (code: apps/kinodex/ without evidence/), e85b3202 (evidence: apps/kinodex/evidence/ only) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": "f2d616078f1c94849a75f24c3b8d54ffb6dcfcf9",
+      "evidence": "e85b3202809cb09f353c5e89df70d34367fb3b34",
+      "docs": "the commit that adds this block"
+    },
+    "superseded_in_this_branch": "Its package commits f2d61607 and e85b3202 are superseded in this branch by revision_2026_12_16_cycle3. Its fixes stand; its figures describe code hash f6157c5b and package e43b7432. The reports in package_hash_agrees_in were re-run in the third cycle and now name package e3da7f8c.",
+    "code_sha256": "f6157c5bb17d8fc29f5132a3f9eb37dde6068db02e757cc06b2ca9cd1ff1aa94",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder, by runtime/verify.cjs digestTree's algorithm (node apps/kinodex/dev/code-hash.cjs); 289 files, 15,735,390 bytes at f2d61607 (git tree of the whole package there: 652b8feab9cd4340a973d78842e520b9378004ed)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "e85b3202809cb09f353c5e89df70d34367fb3b34",
+    "app_package_sha256": "e43b7432821335b1a7a5f5432fc0d0cd3fa1b4f733de8331ac9de6202216a26c",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "38ee8588252f8358f77d2bc3237bfc1f6ea5fc65",
+    "app_package_files": 501,
+    "app_package_bytes": 35493169,
+    "evidence_files": 212,
+    "evidence_bytes": 19757779,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.107 (Playwright 1.65.1 from NODE_PATH; the repository pins 1.56.1; --channel chrome)",
+    "must_fixes": {
+      "1_status_line": "Done. refresh() answers what it did (drawn, not-found, kept, replaced, superseded) and a page change's \"Loading…\" never outlives its render; the watchlist's \"Add a title\" search changes the address; openSession draws Titles before it says the link is refused. Same kind: the line after a stale write says what the re-read found (current state shown; record gone and nothing changed; current state not read and nothing changed). Browser G2 1-2 and 10; every step checked for a stuck \"Loading…\" or \"Saving…\" (172 pages, 0).",
+      "2_browser_reproducible": "Done. A read cancelled by the test's own reload or navigation (net::ERR_ABORTED on an /api/ fetch while that reload or navigation runs) is recorded in navigation_aborts, apart from file_errors; any other failed request is still a file error and expected_failures is unchanged. P1 step 4 provokes one every run; both lists are checked again at the end. The test's MCP clients send a call again after Core's \"App is locked … No write was committed\". Two runs on f2d61607 passed: the worktree run (committed) and one from a fresh git archive.",
+      "3_plurals": "Done. aria-label \"1 star\"; the plural scan reads stars and more nouns in the text and in aria-label, title and alt (172 pages, 0)."
+    },
+    "nits": {
+      "synopsis_years": "Done. filmSynopsis() leaves out a lead year that differs from the record's US-release year (300: 2006 vs 2007; Paddington in Peru: 2024 vs 2025; Obsession: 2025 vs 2026) and lists the change; checkSynopsis() refuses another year; a business test runs it on all 160 films.",
+      "review_characters": "Done. A title and one name stay whole (Coach Beard; Gramma Tala); a character the cached plot summary calls by the surname is written so (Lockjaw, Mordo, Lamb, Karadec). Six review texts changed: rv-0072, rv-0135, rv-0162, rv-0172, rv-0206, rv-0222.",
+      "find_on_enter": "Done. Enter in the list editor's Find box finds; it does not submit the form. Browser G2 15.",
+      "load_check_lock": "Done. A lock run (8 Agent MCP clients reading heavier answers, navigating page) must meet Core's lock and ask every busy answer again; 0 on screen in every run."
+    },
+    "data_changed": {
+      "records": 9,
+      "synopses": [
+        "tt-300",
+        "tt-paddington-in-peru",
+        "tt-obsession"
+      ],
+      "review_texts": [
+        "rv-0072",
+        "rv-0135",
+        "rv-0162",
+        "rv-0172",
+        "rv-0206",
+        "rv-0222"
+      ],
+      "seed_sha256": "9af77ae0ddfe85cdf40304647ab24a50cb6b2ea90399cfb48acdb73489955354",
+      "seed_bytes": 1956502,
+      "rebuild": "From the 2026-12-12 cache (its import/ folder, 244 files before and after) with every network call blocked: importer, build-contracts, build-fixtures, build-dataset; 0 files differ from the committed package."
+    },
+    "browser_runs": [
+      {
+        "where": "worktree, clean tree (committed report)",
+        "code_commit": "f2d616078f1c94849a75f24c3b8d54ffb6dcfcf9",
+        "code_sha256": "f6157c5bb17d8fc29f5132a3f9eb37dde6068db02e757cc06b2ca9cd1ff1aa94",
+        "passed": true,
+        "checks": 453,
+        "steps": 172,
+        "sequences": 27,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 172
+      },
+      {
+        "where": "fresh git archive of f2d61607 (not committed)",
+        "code_sha256": "f6157c5bb17d8fc29f5132a3f9eb37dde6068db02e757cc06b2ca9cd1ff1aa94",
+        "passed": true,
+        "checks": 453,
+        "steps": 172,
+        "sequences": 27,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 172
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "page_answers": 43,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0,
+          "slowest_render_ms": null
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "page_answers": 105,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
+          "busy_by_kind": {
+            "lock 403 (discovered tool)": 1
+          },
+          "reached_screen": 0,
+          "slowest_render_ms": 8851
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "page_answers": 79,
+          "busy_answers": 23,
+          "busy_asked_again_ok": 23,
+          "busy_by_kind": {
+            "timeout 400": 15,
+            "lock 400 (Core, -32001)": 6,
+            "lock 403 (discovered tool)": 2
+          },
+          "reached_screen": 0,
+          "slowest_render_ms": 27733
+        }
+      ],
+      "totals": {
+        "page_answers": 227,
+        "page_400_403": 24,
+        "busy_answers": 24,
+        "busy_asked_again_ok": 24,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 77,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2000,
+        "mcp_reads_locked": 106
+      },
+      "slowest_page_note": "The slowest page (27.7 s, lock run; 18.5 s in an earlier trial) is a result of the 8-reader stress run, not of normal use; the 2-client navigating run gave 8.9 s.",
+      "loading_cue_probe": "Scratch probe, not committed: the same 8-reader stress for 120 s, every painted frame sampled from the address change to the finished render over 17 page changes (slowest 28.8 s): 7,237 of 7,239 frames showed the loading panel, \"Loading…\" and \"Loading… · Kinodex\"; the other 2 were each the first frame of a page change, 0–1 ms after the address changed, before the browser delivered hashchange."
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926196
+    },
+    "business_tests": "56/56, also from the package alone (git archive e85b3202:apps/kinodex, PATH and LANG only); npm run example exits 0",
+    "layout": "All 14 pairs measured again on a Host from f2d61607: identical facts; layout_compare --no-report byte-identical to layout-compare.txt; average 0.57",
+    "merge_with_main": "git merge-tree --write-tree 02a6c570 e85b3202: clean (tree c5704e9524b9017e0a4a9bdf428a6f856ba23509); on a scratch copy: verifier 52 checks with package e43b7432, business 56/56",
+    "not_run": [
+      "Node 18",
+      "the repository suite",
+      "the independent base validator",
+      "the CI job command"
+    ],
+    "docs_follow_up": "A second docs-only commit adds the stress note and corrects two references in the validation document (S1 4, not S1 3; the read opacity of about 0.57). Both hashes are unchanged."
+  },
+  "revision_2026_12_16_cycle3": {
+    "note": "Answer to the audit of the second cycle (f2d61607 / e85b3202), addendum: \"Add to a list\" (listDialog()) read lists.list and every lists.get before its dialog opened, with \"Up to date.\" on the line and no cue (6.9 s with the reads held). Commits on 1a46d5c6: 8e8fa187 (code), 20b564f8 (evidence) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": "8e8fa18791ef5cbce101bd04730a55359dbf01d1",
+      "evidence": "20b564f8fe9fecc3c1abf6baeb1e5b88a6e7a406",
+      "docs": "the commit that adds this block"
+    },
+    "superseded_in_this_branch": [
+      "f2d616078f1c94849a75f24c3b8d54ffb6dcfcf9",
+      "e85b3202809cb09f353c5e89df70d34367fb3b34"
+    ],
+    "code_sha256": "8fd690af2d6a80758ca73249b866fd85a9738ebb27e56d8aa2a2aea824cf792e",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder (node apps/kinodex/dev/code-hash.cjs); 289 files, 15,741,367 bytes at 8e8fa187 (package git tree there: 1ff7bf009b4787879dc5872bbb8b141065891062)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "20b564f8fe9fecc3c1abf6baeb1e5b88a6e7a406",
+    "app_package_sha256": "e3da7f8cf8b1dab9d0b60e03fd2e2f4e9fae33b0606d7a02865abe5d52df79e4",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "d32f5c88cfa42dddd34b9cddf40cb0c50137f83c",
+    "app_package_files": 503,
+    "app_package_bytes": 35674683,
+    "evidence_files": 214,
+    "evidence_bytes": 19933316,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.107 (Playwright 1.65.1 from NODE_PATH; the repository pins 1.56.1; --channel chrome)",
+    "must_fix": "Done. The dialog opens at once saying \"Loading your lists…\", with \"Loading…\" on the status line and the page marked busy; the chooser then takes its place and the line says what it said before. Closed meanwhile, it gives the line back at once and draws nothing later; a page change that started meanwhile keeps its own \"Loading…\"; a refusal shows in the dialog and on the line. Browser G2 19 (1360 px) and G2 20 (390 px).",
+    "wording": "The App README and the evidence README name this round's GUI checks plainly, without the round's process words.",
+    "browser_runs": [
+      {
+        "where": "worktree, clean tree (committed report)",
+        "code_commit": "8e8fa18791ef5cbce101bd04730a55359dbf01d1",
+        "code_sha256": "8fd690af2d6a80758ca73249b866fd85a9738ebb27e56d8aa2a2aea824cf792e",
+        "passed": true,
+        "checks": 457,
+        "steps": 174,
+        "sequences": 27,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 174,
+        "add_to_list_wait": [
+          "429 frames over 7.1 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "458 frames over 7.6 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\""
+        ]
+      },
+      {
+        "where": "fresh git archive of 8e8fa187 (not committed; no git history, so no commit field)",
+        "code_commit": null,
+        "code_sha256": "8fd690af2d6a80758ca73249b866fd85a9738ebb27e56d8aa2a2aea824cf792e",
+        "passed": true,
+        "checks": 457,
+        "steps": 174,
+        "sequences": 27,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 174,
+        "add_to_list_wait": [
+          "468 frames over 7.8 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "463 frames over 7.7 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\""
+        ]
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "page_answers": 44,
+          "busy_answers": 2,
+          "busy_asked_again_ok": 2,
+          "busy_by_kind": {
+            "lock 400 (Core, -32001)": 2
+          },
+          "reached_screen": 0,
+          "slowest_render_ms": null
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "page_answers": 118,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0,
+          "slowest_render_ms": 5208
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "page_answers": 82,
+          "busy_answers": 18,
+          "busy_asked_again_ok": 18,
+          "busy_by_kind": {
+            "timeout 400": 8,
+            "lock 403 (discovered tool)": 6,
+            "lock 400 (Core, -32001)": 4
+          },
+          "reached_screen": 0,
+          "slowest_render_ms": 19746
+        }
+      ],
+      "totals": {
+        "page_answers": 244,
+        "page_400_403": 20,
+        "busy_answers": 20,
+        "busy_asked_again_ok": 20,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 83,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2055,
+        "mcp_reads_locked": 112
+      },
+      "slowest_page_note": "The slowest page (19.7 s, lock run) is a result of the 8-reader stress run, not of normal use; the 2-client navigating run gave 5.2 s."
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926196
+    },
+    "business_tests": "56/56, also from the package alone (git archive 20b564f8:apps/kinodex, PATH and LANG only); npm run example exits 0",
+    "generators": "On a fresh copy of 20b564f8, offline from the 2026-12-12 cache (import/ folder, 244 files before and after): 0 files differ",
+    "coverage": "byte-identical to the committed coverage.json",
+    "layout": "All 14 pairs measured again on a Host from 8e8fa187 (no pair opens the changed dialog): identical facts; layout_compare --no-report byte-identical; average 0.57",
+    "merge_with_main": "git merge-tree --write-tree 02a6c570 20b564f8: clean (tree 096bddfe729a134372e397ff3a2e7495e59d7bdc); on a scratch copy: verifier 52 checks with package e3da7f8c, business 56/56",
+    "not_run": [
+      "Node 18",
+      "the repository suite",
+      "the independent base validator",
+      "the CI job command"
+    ]
+  },
+  "revision_2026_12_18": {
+    "note": "Answer to the GUI faults of the re-review of PR #216 (Tidepool Audio) on 2026-12-17 that apply to any App: system words on the page, the page icon, malformed links, load time, a line made from a record's own fields, letter tiles in place of faces, numbering, and upstream main. Commits on 23fba2d6: 3713764d (code), d92506e8 (evidence on 3713764d; its browser report and load check are replaced), 2aa9887c (code: the coverage report skips a null episode synopsis), 6846ed1e (code: the restart check lets the Lists posters finish before it stops the Host), c09c5551 (evidence on 6846ed1e; its browser report and load check are replaced), ea25eac9 (docs: the first version of this block), e8b7d498 (code: a refused operation's wording, a wider wording scan, the silhouette as an inline SVG), 92949683 (evidence on e8b7d498; replaced), b5de92db (docs, the second version of this block), 5e041f0c (code: a write and a page change that overlap keep the page busy until both end), 84fec2a4 (code, test only: G3 step 4 reads the write's whole window), 05dd0906 (evidence on 84fec2a4; replaced), ff290143 (docs, the third version of this block), 390d55d6 (code, test only: G3 step 5, the write and refresh matrix), 1d5e5d74 (evidence on 390d55d6; replaced), 3a733517 (code: the pending-write rules and G3 step 6 (d) to (g)), 4bd12fea (code: a write asked for again says so wherever it was asked; G3 step 7), eea4658a (code, test only: G3 step 6 (h)), 20839999 (evidence) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": [
+        "3713764d77472759f7372f915d82b8326307c889",
+        "2aa9887c8c46edebdb62608eca6cbb2b44fd7f01",
+        "6846ed1e0259018e3af353621cade9b129cccb5f",
+        "e8b7d498b4d0a4bc6865ce88c908979def1de4ba",
+        "5e041f0c33b694da17dd37194c093a75d88fdbed",
+        "84fec2a442218baab92e1e778422d20d5cee5ce3",
+        "390d55d62e4bae4d6246c77540bdb98a51cf5e5d",
+        "3a733517d1f42467d155faa1a5fe102000014832",
+        "4bd12fea24a1f13e7a11c274cb5597df6de92368",
+        "eea4658a6733fb6ec571bb5b8937f09baba37250"
+      ],
+      "evidence": "208399993244afca3431bc62c1fd1367dc463c29",
+      "evidence_replaced": [
+        "d92506e830e6bbd21086d7aabfd094bbd6bf6093",
+        "c09c5551d7f6defc53bffa56c9a03f71cdb56abd",
+        "92949683c2d43eb030f09e851e6f0e541822a465",
+        "05dd0906190d3a32552a65511b34db960d752a5c",
+        "1d5e5d74b673ceda62c51a627956721821972aba"
+      ],
+      "docs_replaced": [
+        "ea25eac995acbf013c85e8faa79e98089f663983",
+        "b5de92dba086a0a015b56efb5e6b921d6765bfa7",
+        "ff290143da96f1da2dba9d6a101df04f85042015"
+      ],
+      "docs": "the commit that adds this block"
+    },
+    "superseded_in_this_branch": [
+      "8e8fa18791ef5cbce101bd04730a55359dbf01d1",
+      "20b564f8fe9fecc3c1abf6baeb1e5b88a6e7a406",
+      "c09c5551d7f6defc53bffa56c9a03f71cdb56abd",
+      "ea25eac995acbf013c85e8faa79e98089f663983",
+      "92949683c2d43eb030f09e851e6f0e541822a465",
+      "b5de92dba086a0a015b56efb5e6b921d6765bfa7",
+      "05dd0906190d3a32552a65511b34db960d752a5c",
+      "ff290143da96f1da2dba9d6a101df04f85042015",
+      "1d5e5d74b673ceda62c51a627956721821972aba"
+    ],
+    "code_sha256": "24e917d901e96af9fe5afb334cf8a7fd669a6992d1f61245099c4bac09e028f3",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder (node apps/kinodex/dev/code-hash.cjs); 289 files, 15,806,749 bytes at eea4658a (package git tree there: 4eb4799cfab977359d5dec54f22988a25418b3e5)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "208399993244afca3431bc62c1fd1367dc463c29",
+    "app_package_sha256": "2abbe090d1a955e276f99b91a3bfdf17123865d40dc6fb4da214874c56480f70",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "9014a7869d27f06064977896259369964cd8ac75",
+    "app_package_files": 510,
+    "app_package_bytes": 36499662,
+    "evidence_files": 221,
+    "evidence_bytes": 20692913,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.112 (Playwright 1.65.1 from NODE_PATH; the repository pins 1.56.1; --channel chrome)",
+    "checks": {
+      "system_words": "Six strings named the system behind the page (the Host, a printed link, the access link, \"this run\"). The ended-session page now says \"Your session has ended\" and \"Open Kinodex again from your link, in this tab or in a new one.\" under \"Session ended · Kinodex\"; its status line \"Your session has ended. Open Kinodex again from your link.\"; an old link \"That link no longer opens Kinodex; this page keeps working.\"; a refused operation \"That action isn't available here.\" (it said \"That action is not available in this run.\"); the two messages about a change made elsewhere say \"by your assistant\". Every user-visible string was searched again for run, reset, instance, seed, dataset, fixture and Infra: none. The browser scan reads the status line, panels, banners, alerts, the dialog's own sentences, header and footer on every page, also for \"this run\", \"the run\" and \"run was reset\": none found; a check reads all 25 sentences of the message table: none names the system or a run.",
+      "page_icon": "No change: /favicon.svg linked and served, no /favicon.ico request; every icon request in the browser test answered 200.",
+      "malformed_links": "No change in the App: \"Not found\" when followed or opened directly (13 addresses each way, browser G1 1 and G1 2).",
+      "load_time": "Additive tool outputs: kinodex.lists.list gives each list's title_ids; kinodex.corrections.list (and the submit, amend and withdraw results) gives target_label. No field removed or renamed. Lists, Corrections and \"Add to a list\" read one call each (\"Add to a list\": 7 reads before, 1 after). Busy and stale-write rules unchanged (the list write carries expected_list_version). \"Show more\" re-reads only its own page's data, under 1 s, and is kept as it is.",
+      "made_up_text": "Only Murders in the Building S6E5 and S6E6 (no TVmaze summary) had \"Season 6, episode 5 of Only Murders in the Building.\" and \"Season 6, episode 6 of …\"; now synopsis null, no synopsis line in the GUI, null over MCP with synopsis_withheld false. Seed validation accepts null only for a stored episode. The fallback is removed from dev/build-fixtures.cjs and dev/build-dataset.cjs.",
+      "faces": "183 of 2,001 credited people have a licensed portrait; the other 1,818 show Kinodex's own silhouette (an inline SVG drawn by the page, not another site's picture), labelled with the name. Shown on Top cast, credit rows and person pages; search lists titles only. Evaluation dataset: 1,225 of 1,551 Top-cast faces and 2,537 of 2,884 credit rows. 207 of 207 titles have a photograph. Services and the account avatar keep their letters.",
+      "numbering": "No change: 0 repeated season and number pairs, 0 repeated billing numbers.",
+      "write_and_page_change_overlap": {
+        "found": "A later check across the track: loading() turned off only the page's own write buttons, so the header Refresh and the section tabs stayed live during a write; a render started from them ended with \"Up to date.\", aria-busy false and the write buttons on while the write was pending. A stale write whose read a tab's render took over said the state could not be read, and the render then put \"Up to date.\" over it.",
+        "probe": "Outside the package: each write held 5 s at 1360 px, the header Refresh clicked at 1 s and a tab at 2 s, sampled every 25 ms. Before (b5de92db): \"Up to date.\" with the page given back in 58 (title page watchlist write), 93 (Withdraw on Corrections) and 102 (Delete list) samples; write buttons on in 10 and 102; header Refresh on throughout; the stale case ended with \"could not read the current state\". After (the code of 5e041f0c): 0 such samples in all four cases; each ended with the write's own message.",
+        "fix": "While a write runs the header Refresh is off; a render started meanwhile leaves \"Saving…\", keeps the page busy and its write buttons off; whichever of the write and the latest render ends last gives the page back (release()); a render during which a write started or ended leaves the line to the write; a stale refusal whose read was taken over says the page shows the current state. The write's own move to a page still says \"Loading…\". The background check already waits during writes and renders. Each view reads and then draws once, so no write button can be clicked between a redraw and a further read.",
+        "browser_step": "G3 4: watchlist write held 4 s, header Refresh tried (off) and the Notices tab clicked; every 20 ms sample while it ran \"Saving…\", busy, buttons and Refresh off; then the confirmation on Notices. A stale write whose reads were held while the Diary tab was clicked kept its refusal. G3 5: the write and refresh matrix (fails on b5de92db in four cases, and on the header Refresh in all)."
+      },
+      "pending_writes": {
+        "found": "A background check sent before a write and answered late redrew the old account (after a region change, header and offers in the old region under \"Up to date.\" until the next page change); controls outside the page (the Add to a list choices, the confirmation OK) and the page fields stayed live during a write, and disabled controls did not look unavailable; a write asked for while another ran returned without a word; a session that expired (403) during a write gave the write buttons and fields back with no Reload; a write's own move to a page won over a tab clicked meanwhile.",
+        "fix": "Background answers older than the page or than a write that started or ended after they were sent are ignored, and latest never moves backwards; every control that can start a write is off and dimmed during a write, wherever it sits, and the page and dialog fields and the editors' move/remove/find controls are held; a write asked for again sends nothing and says \"Still saving the previous change. Nothing else was sent; try again when it is done.\" in its form, its dialog (which stays open) or at the top of the page; an expired session shows its line with Reload and keeps controls and fields off; a tab clicked during a write keeps the person there with the write's words.",
+        "steps": [
+          {
+            "step": "G3 6 (d) late background answer after a region change",
+            "fails_on_1d5e5d74": "yes: old region in 77 samples after the save"
+          },
+          {
+            "step": "G3 6 (e) log form sent again: fields held, still-saving line, one entry read back",
+            "fails_on_1d5e5d74": "yes: fields live, second send silent"
+          },
+          {
+            "step": "G3 6 (f) Notify me on two rows half a second apart",
+            "fails_on_1d5e5d74": "cannot: the second button was already off and the busy page dimmed"
+          },
+          {
+            "step": "G3 6 (g) session ends (401) during a write",
+            "fails_on_1d5e5d74": "cannot: the calm page already drew at once with Refresh off"
+          },
+          {
+            "step": "G3 6 (h) session expires (403) during a write",
+            "fails_on_1d5e5d74": "yes: 4 fields on while held; afterwards no Reload, 3 write buttons and 4 fields on"
+          },
+          {
+            "step": "G3 7 forms: seven page forms sent again",
+            "fails_on_1d5e5d74": "yes: the second send returned without a word"
+          },
+          {
+            "step": "G3 7 dialogs: Add to a list and five confirmations, opener tried again",
+            "fails_on_1d5e5d74": "cannot: each opener was already off during a write; the dialog that stays open is reached only by a submit sent from a script"
+          }
+        ],
+        "not_covered": "The correction amend form: it appears only once Infra asks for more information, and the evaluation dataset has no such correction; it uses the same form path as the seven forms tested."
+      }
+    },
+    "data_change": {
+      "seed_sha256_before": "9af77ae0ddfe85cdf40304647ab24a50cb6b2ea90399cfb48acdb73489955354",
+      "seed_bytes_before": 1956502,
+      "seed_sha256": "07b1e2519c5ea95a0564b6c085e8989a0b18d1e17053742a4b4152329452cc6a",
+      "seed_bytes": 1956402,
+      "records_changed": [
+        "ep-only-murders-in-the-building-s6e5",
+        "ep-only-murders-in-the-building-s6e6"
+      ],
+      "fixtures": "unchanged"
+    },
+    "load_time": {
+      "measured_commits": "23fba2d6 (before) and 6846ed1e (after); the later code commits e8b7d498, 5e041f0c, 84fec2a4, 390d55d6, 3a733517, 4bd12fea and eea4658a change a sentence, the silhouette's drawing, what the page does while a write runs, and the browser test; no read",
+      "method": "load-time/measure-load.cjs: headless Google Chrome 159.0.8154.112, 1360x900, the evaluation dataset; first content = render finished, page not busy, no loading panel left; calls = /api/ requests sent before then",
+      "before": "load-time/before.json (fresh git archive of 23fba2d6)",
+      "after": "load-time/after.json (fresh git archive of 6846ed1e), measured right after",
+      "slowest_after_seconds": 2.17,
+      "pages": {
+        "Titles (home), first open with the link": {
+          "cold": {
+            "before": {
+              "seconds": 1.42,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.4,
+              "calls": 7
+            }
+          }
+        },
+        "Titles (home)": {
+          "cold": {
+            "before": {
+              "seconds": 1.36,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.36,
+              "calls": 7
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.37,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.31,
+              "calls": 7
+            }
+          }
+        },
+        "Title page": {
+          "cold": {
+            "before": {
+              "seconds": 2.19,
+              "calls": 11
+            },
+            "after": {
+              "seconds": 2.13,
+              "calls": 11
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 2.21,
+              "calls": 11
+            },
+            "after": {
+              "seconds": 2.17,
+              "calls": 11
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 1.7,
+              "calls": 8
+            },
+            "after": {
+              "seconds": 1.63,
+              "calls": 8
+            }
+          }
+        },
+        "Series episodes": {
+          "cold": {
+            "before": {
+              "seconds": 1.15,
+              "calls": 6
+            },
+            "after": {
+              "seconds": 1.13,
+              "calls": 6
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.15,
+              "calls": 6
+            },
+            "after": {
+              "seconds": 1.13,
+              "calls": 6
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.63,
+              "calls": 3
+            },
+            "after": {
+              "seconds": 0.64,
+              "calls": 3
+            }
+          }
+        },
+        "Where to watch": {
+          "cold": {
+            "before": {
+              "seconds": 1.76,
+              "calls": 9
+            },
+            "after": {
+              "seconds": 1.76,
+              "calls": 9
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.75,
+              "calls": 9
+            },
+            "after": {
+              "seconds": 1.75,
+              "calls": 9
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.65,
+              "calls": 3
+            },
+            "after": {
+              "seconds": 0.63,
+              "calls": 3
+            }
+          }
+        },
+        "Watchlist": {
+          "cold": {
+            "before": {
+              "seconds": 0.92,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.94,
+              "calls": 5
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.94,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.98,
+              "calls": 5
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.43,
+              "calls": 2
+            },
+            "after": {
+              "seconds": 0.41,
+              "calls": 2
+            }
+          }
+        },
+        "Diary": {
+          "cold": {
+            "before": {
+              "seconds": 1.36,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.35,
+              "calls": 7
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.35,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 1.33,
+              "calls": 7
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.22,
+              "calls": 1
+            },
+            "after": {
+              "seconds": 0.21,
+              "calls": 1
+            }
+          }
+        },
+        "Reviews": {
+          "cold": {
+            "before": {
+              "seconds": 1.76,
+              "calls": 9
+            },
+            "after": {
+              "seconds": 1.78,
+              "calls": 9
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.82,
+              "calls": 9
+            },
+            "after": {
+              "seconds": 1.76,
+              "calls": 9
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.64,
+              "calls": 3
+            },
+            "after": {
+              "seconds": 0.65,
+              "calls": 3
+            }
+          }
+        },
+        "Lists": {
+          "cold": {
+            "before": {
+              "seconds": 1.96,
+              "calls": 10
+            },
+            "after": {
+              "seconds": 0.73,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 1.95,
+              "calls": 10
+            },
+            "after": {
+              "seconds": 0.77,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 1.48,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 0.21,
+              "calls": 1
+            }
+          }
+        },
+        "A list": {
+          "cold": {
+            "before": {
+              "seconds": 0.94,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.93,
+              "calls": 5
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.92,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.93,
+              "calls": 5
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.43,
+              "calls": 2
+            },
+            "after": {
+              "seconds": 0.43,
+              "calls": 2
+            }
+          }
+        },
+        "Alerts": {
+          "cold": {
+            "before": {
+              "seconds": 0.94,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.93,
+              "calls": 5
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.92,
+              "calls": 5
+            },
+            "after": {
+              "seconds": 0.93,
+              "calls": 5
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.43,
+              "calls": 2
+            },
+            "after": {
+              "seconds": 0.43,
+              "calls": 2
+            }
+          }
+        },
+        "Corrections": {
+          "cold": {
+            "before": {
+              "seconds": 1.99,
+              "calls": 10
+            },
+            "after": {
+              "seconds": 0.74,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 2.03,
+              "calls": 10
+            },
+            "after": {
+              "seconds": 0.72,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 1.48,
+              "calls": 7
+            },
+            "after": {
+              "seconds": 0.23,
+              "calls": 1
+            }
+          }
+        },
+        "Notices": {
+          "cold": {
+            "before": {
+              "seconds": 0.73,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.71,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.7,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.72,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.21,
+              "calls": 1
+            },
+            "after": {
+              "seconds": 0.21,
+              "calls": 1
+            }
+          }
+        },
+        "Account": {
+          "cold": {
+            "before": {
+              "seconds": 0.71,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.73,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.72,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.7,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.21,
+              "calls": 1
+            },
+            "after": {
+              "seconds": 0.22,
+              "calls": 1
+            }
+          }
+        },
+        "Person": {
+          "cold": {
+            "before": {
+              "seconds": 0.73,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.73,
+              "calls": 4
+            }
+          },
+          "reload": {
+            "before": {
+              "seconds": 0.72,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.72,
+              "calls": 4
+            }
+          },
+          "navigation from Titles": {
+            "before": {
+              "seconds": 0.21,
+              "calls": 1
+            },
+            "after": {
+              "seconds": 0.21,
+              "calls": 1
+            }
+          }
+        },
+        "Where to watch: Show 50 more": {
+          "click": {
+            "before": {
+              "seconds": 0.7,
+              "calls": 3
+            },
+            "after": {
+              "seconds": 0.67,
+              "calls": 3
+            }
+          }
+        },
+        "Reviews: Show 50 more": {
+          "click": {
+            "before": {
+              "seconds": 0.88,
+              "calls": 4
+            },
+            "after": {
+              "seconds": 0.88,
+              "calls": 4
+            }
+          }
+        }
+      }
+    },
+    "browser_runs": [
+      {
+        "where": "worktree, clean tree (committed report)",
+        "code_commit": "eea4658a6733fb6ec571bb5b8937f09baba37250",
+        "code_sha256": "24e917d901e96af9fe5afb334cf8a7fd669a6992d1f61245099c4bac09e028f3",
+        "passed": true,
+        "checks": 511,
+        "steps": 181,
+        "sequences": 28,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 181,
+        "system_words_found": 0,
+        "favicon_requests": 566,
+        "favicon_all_svg_200": true,
+        "add_to_list_wait": [
+          "185 frames over 3.1 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "165 frames over 2.7 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\""
+        ]
+      },
+      {
+        "where": "fresh git archive of eea4658a (not committed; no git history, so no commit field)",
+        "code_commit": null,
+        "code_sha256": "24e917d901e96af9fe5afb334cf8a7fd669a6992d1f61245099c4bac09e028f3",
+        "passed": true,
+        "checks": 511,
+        "steps": 181,
+        "sequences": 28,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 181,
+        "system_words_found": 0,
+        "favicon_requests": 567,
+        "favicon_all_svg_200": true,
+        "add_to_list_wait": [
+          "165 frames over 2.7 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "165 frames over 2.7 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\""
+        ]
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0,
+          "slowest_render_ms": null
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0,
+          "slowest_render_ms": 4732
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "busy_answers": 11,
+          "busy_asked_again_ok": 11,
+          "busy_by_kind": {
+            "lock 403 (discovered tool)": 7,
+            "lock 400 (Core, -32001)": 4
+          },
+          "reached_screen": 0,
+          "slowest_render_ms": 16741
+        }
+      ],
+      "totals": {
+        "page_answers": 216,
+        "page_400_403": 11,
+        "busy_answers": 11,
+        "busy_asked_again_ok": 11,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 92,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2221,
+        "mcp_reads_locked": 104
+      },
+      "slowest_page_note": "Lock contention under stress, not a page time a person sees: with 8 MCP readers taking Core's lock in turn, the slowest page took 16.7 s in this run, and 16.1, 27.5, 15.3, 27.6 and 14.8 s on 390d55d6, 84fec2a4, e8b7d498, 6846ed1e and 3713764d; with 2 readers at work while the page navigates, 4.7 s here, and 7.2, 5.3, 4.6, 8.0 and 6.2 s. A person's first-content times are in load_time (2.17 s at most)."
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926096
+    },
+    "business_tests": "59/59, also from the package alone (git archive 20839999:apps/kinodex, PATH and LANG only); npm run example exits 0",
+    "generators": "On a fresh copy of 20839999, offline from the 2026-12-12 cache (import/ folder, 244 files before and after): 0 files differ; no network attempt",
+    "coverage": "coverage.json byte-identical to the committed one; against the one before this revision, only seed_sha256, seed_bytes and the episode-synopsis counts changed (1,404 to 1,402 texts, 1,401 to 1,399 distinct)",
+    "layout": "All 14 pairs measured again on a Host from 3713764d: credits (content width 1,065 to 1,107) and title-series (1,127 to 1,132) changed one fact each, scores unchanged; those two re-measured in place. Then all 14 measured again on Hosts from e8b7d498 (silhouette as an inline SVG), 84fec2a4 (overlapping write and page change) and eea4658a (pending-write rules): every fact identical each time. layout_compare --no-report byte-identical; average 0.57",
+    "upstream_main": "2fab224d1a6fe66cf64ad4e5c1882ff47be5335a; nothing changed under apps/kinodex/, runtime/ or docs/validation/kinodex* since 02a6c570 or since the merge base 4d815e7c",
+    "merge_with_main": "upstream main still 2fab224d (git ls-remote); git merge-tree --write-tree 2fab224d 20839999: clean (tree 1cc4e4d569c91beea64247969bafe55dc933cccc); on a scratch copy: verifier 52 checks with package 2abbe090, business 59/59",
+    "ci_job_reproduced": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "2abbe090d1a955e276f99b91a3bfdf17123865d40dc6fb4da214874c56480f70"
+    },
+    "independent_base_validator": {
+      "base": "unmodified export of main at 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "command": "node runtime/ci/verify-submissions.cjs <candidate checkout> <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "2abbe090d1a955e276f99b91a3bfdf17123865d40dc6fb4da214874c56480f70"
+    },
+    "not_run": [
+      "Node 18",
+      "the repository suite"
+    ]
+  },
+  "revision_2026_12_20": {
+    "note": "Answer to the re-review of 2026-12-20 on 88e41a91: an edit form open while something changed elsewhere was drawn anew, and its save could undo the other change. Fixed, and each fault of the same kind looked for across the App (price alerts and their region, offers before a release, the watchlist after logging, the correction amend form, a page drawn with an account that changed elsewhere, checkboxes, and the places where the original pages show a picture). Commits on 88e41a91: b7b93db2, 53faf336, b0df0954, 6323b54e, 855b9438 and 709de703 (replaced by 809d225e), 809d225e, b08b8882 (test only), 61e9b73e, 4e162e2a and a4702050 (replaced by fbaa3e5f), fbaa3e5f (code), 270282c9 (evidence), 8ee49dfd (docs, the first version of this block) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": [
+        "b7b93db240c1abbfa7953b58936505b6f78d1fc2",
+        "53faf336d6ee34475f08ed315a0c49c409a54224",
+        "b0df095440378cc7f37bb234cb99a877ab0d7c85",
+        "6323b54e77496225e112ea95042acc28a59d76e1",
+        "855b943808e1d64d5306ed5146d0eb2dae68e8fd",
+        "709de703bd4055d38b98c4ecb7cf58ba23e7fd62",
+        "809d225e3b5c09502df7b2d4c206d3e9c8a878d8",
+        "b08b888215ca92fd7201bdc85f957869824a7a6a",
+        "61e9b73e4ca987e66679010eb96c873ca82cf3ce",
+        "4e162e2a0e035bf4ccadb0b53d89735a84d52eb6",
+        "a470205033e340b74a708ad39abb9812c305a15b",
+        "fbaa3e5f7f5247e85e0153139ff85e10da09201d"
+      ],
+      "evidence": "270282c9fe84aba48493118943a41e215f6445f5",
+      "code_replaced_in_this_branch": {
+        "855b9438": "by 809d225e (the account read again inside the draw)",
+        "709de703": "by 809d225e",
+        "4e162e2a": "by fbaa3e5f (no backdrop on Where to watch)",
+        "a4702050": "by fbaa3e5f"
+      },
+      "evidence_replaced": [
+        "208399993244afca3431bc62c1fd1367dc463c29"
+      ],
+      "docs_replaced": [
+        "8ee49dfd5f7e36d2c1f4ac37d02b7be8b0f06a8f"
+      ]
+    },
+    "code_sha256": "05758a4d6c118f3856f95b190193920e04f0b07643193740684a29d6602cd946",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder (node apps/kinodex/dev/code-hash.cjs); 289 files, 15,874,780 bytes at fbaa3e5f (package git tree there: 6f734b469df0f10b3e6498fec318f35220aa79ae)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "270282c9fe84aba48493118943a41e215f6445f5",
+    "app_package_sha256": "2bdbbdce6e93bb6a7f8b4dc6966c6a06438caef0824c693387f2476199d6a91f",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "e78b89faabafce012496eb281c20ba8976fba73f",
+    "app_package_files": 517,
+    "app_package_bytes": 37417484,
+    "evidence_files": 228,
+    "evidence_bytes": 21542704,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.113 (Playwright 1.65.1 from NODE_PATH; the repository pins 1.56.1; --channel chrome)",
+    "checks": {
+      "open_edit_forms": "A diary entry's editor, the Account page's region and services, an alert's Change panel and a correction's amend form are not drawn anew while open; their save carries the version the form was opened with, so a change made elsewhere meanwhile is refused as stale and the form then shows the record as it now is (browser G3 step 8).",
+      "success_messages": "Each names what the write returned: the region saved, the title of the entry, alert or correction.",
+      "amend_panel": "The amend form opens in an \"Amend\" panel; closed, the Corrections page follows changes.",
+      "price_alerts_by_region": "A price alert keeps the region and currency it was set in and fires only on that region's offers; duplicates are counted per region; \"my services\" alerts follow the account's current region and name it (business test; browser G3 step 9).",
+      "offers_before_release": "offer.publish, title.update and the approval of a release-date correction are refused when an offer would start before the title's release in its region (the US release where the region has none); the README's catalog facts are checked on the run's state after each case (two business tests).",
+      "watchlist_after_logging": "Logging a film takes it off the watchlist (\"Removed from your watchlist.\"); kinodex.diary.log returns removed_from_watchlist (business test).",
+      "guide_bounds": "The App README calls the guide's bounds by certificate a property of the delivered data, not a rule enforced at runtime.",
+      "account_after_a_change_elsewhere": "When a page's reads saw a newer version than the account it was drawn with, the account is read again in the same draw and the page drawn once more if it differs; the 3-second check draws a current page anew only when the account differs (browser G3 steps 10 and 11).",
+      "checkboxes": "No checkbox sits apart from its words: 242 boxes on 12 pages and the \"Add to a list\" dialog at 1280 and 390 px; Kinodex has no radio (browser G2 step 15 at 1360 and 390 px).",
+      "picture_places": "Added: the title page's backdrop and the list banner from a title's own photograph (cropped wide, blurred, darkened; the banner's credit line on a dark backing, at least 10.2:1), and initials tiles for the household and the reviewers. Left: the invented services' drawn tiles; IMDb's trailer, videos and photos (Kinodex keeps no videos or stills); no backdrop on Where to watch (browser G2 steps 16 and 17)."
+    },
+    "data_change": {
+      "seed_sha256_before": "07b1e2519c5ea95a0564b6c085e8989a0b18d1e17053742a4b4152329452cc6a",
+      "seed_bytes_before": 1956402,
+      "seed_sha256": "579e95495faff971f52893a0649be033d573277bc2a28708baae7f13c32a8024",
+      "seed_bytes": 1956526,
+      "fixture_sha256_before": "74b7638d81b53ba3f6bb88da343fa41b0228194b3df7c385b2ae0d4059022add",
+      "fixture_bytes_before": 1830302,
+      "fixture_sha256": "7c139248dc82112d4e2294358148b5343ac0db3e719faccb9c8c0a27d92be9e2",
+      "fixture_bytes": 1830364,
+      "what": "The price alerts al-03, al-04, al-13 and al-14 of the evaluation seed (al-03 and al-04 of the fixture) gain region \"US\" and currency \"USD\"; dataset.json changes only the seed's hash and size; examples/task-data/seed.json and every notice text are unchanged."
+    },
+    "browser_runs": [
+      {
+        "where": "worktree, clean tree (committed report)",
+        "code_commit": "fbaa3e5f7f5247e85e0153139ff85e10da09201d",
+        "code_sha256": "05758a4d6c118f3856f95b190193920e04f0b07643193740684a29d6602cd946",
+        "passed": true,
+        "checks": 526,
+        "steps": 188,
+        "sequences": 28,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 188,
+        "system_words_found": 0,
+        "favicon_requests": 611,
+        "favicon_all_svg_200": true,
+        "new_steps": {
+          "g3_8": "diary entry: rating 4 kept on the open form, refused, then 2 shown; saved again: rating 2, friends; account: plumvale added over MCP stayed; kettlewing refused, then saved on top; alert: price 0.5 kept on the open panel, refused, then 0.25 shown; saved again: 0.25 until 2027-01-10; correction: with Amend closed, a correction submitted over MCP showed by itself; with Amend open, amended over MCP, the open form was refused, then the correction shown as amended",
+          "g3_9": "Rent alert below $3.50 (US rent $4.00, UK rent £3.00): \"Saved: Brightreel, Northcast in UK.\"; Alerts: active, \"$3.50 in US\"",
+          "g3_10": "Alerts drawn 3977 ms after the click with header \"UK\" and 18 \"my services\" alerts in UK (al-21 among them); Account drawn 613 ms after the click with header and region field \"US\"",
+          "g3_11": "Renders and background redraws [319,11] then [319,11] after 3.5 s",
+          "g2_15": "1360 #/titles: 1; 1360 #/title edit: 1; 1360 #/log: 4; 1360 #/log: 35; 1360 #/entry edit: 4; 1360 #/account: 6; 1360 Add to a list: 0; 390 #/titles: 1; 390 #/title edit: 1; 390 #/log: 4; 390 #/log: 35; 390 #/entry edit: 4; 390 #/account: 6; 390 Add to a list: 0",
+          "g2_16": "1360 Harry Potter and the Philosopher's Stone: tt-harry-potter-and-the-philosopher-s-stone.jpg; 1360 The Pitt: tt-the-pitt.jpg; 1360 Where to watch: 1 title, none; 9 titles, none; 1360 list banner: Fight Club, credit 10.2:1, also sorted by title; 390 Harry Potter and the Philosopher's Stone: tt-harry-potter-and-the-philosopher-s-stone.jpg; 390 The Pitt: tt-the-pitt.jpg; 390 Where to watch: 1 title, none; 9 titles, none; 390 list banner: Fight Club, credit 10.2:1, also sorted by title; no picture: no backdrop on the title page or Where to watch, a plain poster slot",
+          "g2_17": "1360 #/reviews: 150 reviewers, each with their tile; 1360 #/title: 3 reviewers, each with their tile; 1360 List by and the member bar: DM Dana Marsh; 390 #/reviews: 50 reviewers, each with their tile; 390 #/title: 3 reviewers, each with their tile; 390 List by and the member bar: DM Dana Marsh"
+        }
+      },
+      {
+        "where": "fresh git archive of fbaa3e5f (scratch report, not committed)",
+        "code_commit": null,
+        "code_sha256": "05758a4d6c118f3856f95b190193920e04f0b07643193740684a29d6602cd946",
+        "passed": true,
+        "checks": 526,
+        "steps": 188,
+        "sequences": 28,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 188,
+        "system_words_found": 0,
+        "favicon_requests": 613,
+        "favicon_all_svg_200": true,
+        "new_steps": {
+          "g3_8": "diary entry: rating 4 kept on the open form, refused, then 2 shown; saved again: rating 2, friends; account: plumvale added over MCP stayed; kettlewing refused, then saved on top; alert: price 0.5 kept on the open panel, refused, then 0.25 shown; saved again: 0.25 until 2027-01-10; correction: with Amend closed, a correction submitted over MCP showed by itself; with Amend open, amended over MCP, the open form was refused, then the correction shown as amended",
+          "g3_9": "Rent alert below $3.50 (US rent $4.00, UK rent £3.00): \"Saved: Brightreel, Northcast in UK.\"; Alerts: active, \"$3.50 in US\"",
+          "g3_10": "Alerts drawn 3979 ms after the click with header \"UK\" and 18 \"my services\" alerts in UK (al-21 among them); Account drawn 744 ms after the click with header and region field \"US\"",
+          "g3_11": "Renders and background redraws [319,11] then [319,11] after 3.5 s",
+          "g2_15": "1360 #/titles: 1; 1360 #/title edit: 1; 1360 #/log: 4; 1360 #/log: 35; 1360 #/entry edit: 4; 1360 #/account: 6; 1360 Add to a list: 0; 390 #/titles: 1; 390 #/title edit: 1; 390 #/log: 4; 390 #/log: 35; 390 #/entry edit: 4; 390 #/account: 6; 390 Add to a list: 0",
+          "g2_16": "1360 Harry Potter and the Philosopher's Stone: tt-harry-potter-and-the-philosopher-s-stone.jpg; 1360 The Pitt: tt-the-pitt.jpg; 1360 Where to watch: 1 title, none; 9 titles, none; 1360 list banner: Fight Club, credit 10.2:1, also sorted by title; 390 Harry Potter and the Philosopher's Stone: tt-harry-potter-and-the-philosopher-s-stone.jpg; 390 The Pitt: tt-the-pitt.jpg; 390 Where to watch: 1 title, none; 9 titles, none; 390 list banner: Fight Club, credit 10.2:1, also sorted by title; no picture: no backdrop on the title page or Where to watch, a plain poster slot",
+          "g2_17": "1360 #/reviews: 150 reviewers, each with their tile; 1360 #/title: 3 reviewers, each with their tile; 1360 List by and the member bar: DM Dana Marsh; 390 #/reviews: 50 reviewers, each with their tile; 390 #/title: 3 reviewers, each with their tile; 390 List by and the member bar: DM Dana Marsh"
+        }
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "totals": {
+        "page_answers": 222,
+        "page_400_403": 23,
+        "busy_answers": 23,
+        "busy_asked_again_ok": 23,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 89,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2297,
+        "mcp_reads_locked": 83
+      },
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "busy_answers": 23,
+          "busy_asked_again_ok": 23,
+          "busy_by_kind": {
+            "timeout 400": 15,
+            "lock 400 (Core, -32001)": 6,
+            "lock 403 (discovered tool)": 2
+          },
+          "reached_screen": 0
+        }
+      ]
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926220
+    },
+    "business_tests": "63/63, also from the package alone (git archive 270282c9:apps/kinodex, PATH and LANG only); npm run example exits 0. The four new tests, run on 53faf336, all fail there; the other 59 pass",
+    "generators": "On a fresh copy of 270282c9, offline from the 2026-12-12 cache (import/ folder, 244 files before and after): 0 files differ; no network attempt",
+    "coverage": "New coverage.json: against the one before this revision, only seed_sha256 and seed_bytes changed",
+    "layout": {
+      "measured_on": "a Host from fbaa3e5f; capture/measure.py app and layout_compare.py, unmodified",
+      "before": {
+        "title": 0.55,
+        "title-series": 0.52,
+        "list": 0.66,
+        "watchlist": 0.82,
+        "average": 0.57,
+        "average_unrounded": 0.5692
+      },
+      "after": {
+        "title": 0.56,
+        "title-series": 0.54,
+        "list": 0.71,
+        "watchlist": 0.81,
+        "average": 0.57,
+        "average_unrounded": 0.5748
+      },
+      "unchanged": "the other ten pairs, watch-search 0.49 and watch-title 0.28 among them"
+    },
+    "upstream_main": "a5d737b532bbe3713d831ac755a0a163953011ff (PR #647); nothing changed under apps/kinodex/, runtime/ or docs/validation/kinodex* since 2fab224d or since the merge base 4d815e7c",
+    "merge_with_main": "upstream main still a5d737b5 (git ls-remote); git merge-tree --write-tree a5d737b5 270282c9: clean (tree e336e0ffb15a3b71b27edea99077cb0bc6c20833); on a scratch copy: verifier 52 checks with package 2bdbbdce, business 63/63",
+    "ci_job_reproduced": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "2bdbbdce6e93bb6a7f8b4dc6966c6a06438caef0824c693387f2476199d6a91f"
+    },
+    "independent_base_validator": {
+      "base": "unmodified export of main at a5d737b532bbe3713d831ac755a0a163953011ff",
+      "command": "node runtime/ci/verify-submissions.cjs <candidate checkout> <out> a5d737b532bbe3713d831ac755a0a163953011ff",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "2bdbbdce6e93bb6a7f8b4dc6966c6a06438caef0824c693387f2476199d6a91f"
+    },
+    "not_run": [
+      "Node 18",
+      "the repository suite"
+    ]
+  },
+  "revision_2026_12_24": {
+    "note": "Answer to the re-review of 2026-12-24 on b29f42b6: outside the US a title with no release in the account's region showed \"null\" as its certificate; members showed initials, services two letters, and the title page had no Photos area. All four done; the person page gets the same Photos area and a photograph on each credit row; every picture's bytes are pinned in its credit. Each fault of the same kind was looked for across the App (letters or nothing in a picture place, a picture area left out, a value missing for some region, account or record, a card that leaves out a record's effects, a time check at the same instant). Commits on b29f42b6: 1e905974, f231df3c and 534dffb6 (code), 888013f9 (evidence) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": [
+        "1e905974a234db78aec3b1b2d6ad788cea1b29a1",
+        "f231df3c3ca21f7c0001d82f16d792d9b63dcefd",
+        "534dffb69e13aef8e4cdb96208c2f1468b7316cf"
+      ],
+      "evidence": "888013f92e632c49bbe215410cd207bf2ddec4b0"
+    },
+    "code_sha256": "2c0c9224909989aafe7471d5cd3d2a66302e8ffe957e88ba75b0fbae8bcecf65",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder (node apps/kinodex/dev/code-hash.cjs); 295 files, 16,035,388 bytes at 534dffb6 (package git tree there: 9016e7eb024ef01a24a4f3528d185bf5c5442c48)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "888013f92e632c49bbe215410cd207bf2ddec4b0",
+    "app_package_sha256": "a681e7770220e8388c39ae356e9ddfb5e18460b121df3b954477c959d1036ae6",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "39415a77bd8c1a823468dfdb95227ecb994986df",
+    "app_package_files": 555,
+    "app_package_bytes": 40116754,
+    "evidence_files": 260,
+    "evidence_bytes": 24081366,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.113 (Playwright 1.56.1 from NODE_PATH, the version the repository pins; --channel chrome)",
+    "checks": {
+      "certificate_outside_the_us": "The title header, the search rows and the side card of a title's other pages leave the certificate out where the account's region has no release, with its dot; the Parents guide summary names the certificate that exists with its region (\"Certified TV-MA in US\"), as the full guide page does. The tools are unchanged: certification stays null there (browser G4 steps 1 and 2, Ines in the UK and Dana moved to CA, at 1360 and 390 px).",
+      "empty_values": "The browser test reads every page it opens for \"null\", \"undefined\", \"NaN\", empty slots and stray dots: none on 194 pages. A scripted pass over 49 routes at 1360 and 390 px, for both accounts in US, UK and CA, found none (the code before: 290, 376, 286 and 372 problems for Dana UK, Dana CA, Ines UK and Ines CA).",
+      "member_pictures": "The household, the reviewers and the account owner in the header show Kinodex's silhouette in a round frame, named for the person, instead of initials (browser G2 step 17 at 1360 and 390 px).",
+      "service_logos": "Each of the six services shows a free picture from Wikimedia Commons chosen for it (Twemoji by Twitter, CC BY 4.0), used as the 330 px PNG Commons renders, unchanged (gui/public/img/s/<service id>.png, 89,737 bytes): the Streaming box, Where to watch rows and search tiles, and the Account services, each with alt text naming the service; Picture credits lists the six (browser G4 steps 3 and 6).",
+      "title_photos": "A Photos row under the title page's hero: the title's photograph, then the portraits of the people credited on it, in billing order, each picture once, each with its Credit; from pictures already shipped. 119 titles have one picture there, 50 two, 20 three, 12 four, 5 five and 1 six (browser G4 step 4).",
+      "person_photos": "A Photos row under a person's name: their portrait, then the photograph of each of their titles (best billing, then newest), each picture once, captioned with who or what it shows and the title (\"Naomie Harris\" over \"Skyfall\"); seven places, the seventh a \"+N\" tile that opens the rest in place and stays open on the page; each credit row shows its title's photograph small (browser G4 step 5).",
+      "picture_checks": "Every credit pins its file's sha256 and size and dev/check-pictures.cjs checks the bytes against them; every credit whose licence is not public domain links its licence over https (the nine public-domain photographs have none); a logo is credited as Twemoji by Twitter; index.json gives each title picture's subject, which must equal its credit's. dev/collect-pictures.cjs writes the pins. On a scratch copy, a flipped byte in a logo and in a JPEG, cut files, another 330x330 PNG under a logo's name, two swapped logos, a changed logo author, a CC BY credit with no licence link, a removed pin and a changed subject are each refused; the unchanged copy and the public-domain credits pass.",
+      "picture_places": "None left with letters or nothing where an original page shows a picture. The header's service names, the \"Your services\" line on Where to watch, the Account household list and the diary's \"with\" names are text, and no capture shows a picture there.",
+      "card_effects": "Unchanged: corrections show each decision with its note, triggered and expired alerts their trigger or end, and logging a watchlist film says it left the watchlist. An approved guide correction's card does not link the guide version it published (its notice does), and a decision without a note would show no reason; both are kept.",
+      "same_instant": "None: every time check accepts the same instant where a record follows another (catalog.cjs by(), model.cjs, rules.cjs) and refuses an end equal to now (operations.cjs), as the alert status reads it."
+    },
+    "data_change": "None: no file under data/, fixtures/, examples/ or schemas/ changed; the coverage report gives output byte-identical to coverage.json, which is kept.",
+    "browser_runs": [
+      {
+        "where": "fresh clone of the branch at 534dffb6, files identical to git archive 534dffb6 (committed report)",
+        "code_commit": "534dffb69e13aef8e4cdb96208c2f1468b7316cf",
+        "code_sha256": "2c0c9224909989aafe7471d5cd3d2a66302e8ffe957e88ba75b0fbae8bcecf65",
+        "passed": true,
+        "checks": 533,
+        "steps": 194,
+        "sequences": 29,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 194,
+        "empty_values_found": 0,
+        "system_words_found": 0,
+        "favicon_requests": 652,
+        "favicon_all_svg_200": true,
+        "new_steps": {
+          "g2_17": "1360 #/reviews: 150 reviewers, each with the silhouette named for them; 1360 #/title: 3 reviewers, each with the silhouette named for them; 1360 List by, the member bar and the header: the silhouette named Dana Marsh; 390 #/reviews: 50 reviewers, each with the silhouette named for them; 390 #/title: 3 reviewers, each with the silhouette named for them; 390 List by, the member bar and the header: the silhouette named Dana Marsh",
+          "g4_1": "1360: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"; 390: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"",
+          "g4_2": "1360: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"; 390: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"",
+          "g4_3": "1360: Streaming 1, offer rows 1, search tiles 1, Account 6 logos; 390: Streaming 1, offer rows 1, search tiles 1, Account 6 logos",
+          "g4_4": "1360 Avengers: Infinity War: 6 photographs; 1360 Harry Potter and the Philosopher's Stone: 3 photographs; 390 Avengers: Infinity War: 6 photographs; 390 Harry Potter and the Philosopher's Stone: 3 photographs; the last Credit marks t/tt-black-panther.jpg on Picture credits",
+          "g4_5": "1360 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Emma Watson: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Kevin Feige: 16 photographs (6 and \"+10\" in 279 px, then all in 529 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters; 390 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 742 px, then all in 827 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Emma Watson: 8 photographs (6 and \"+2\" in 742 px, then all in 812 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Kevin Feige: 16 photographs (6 and \"+10\" in 711 px, then all in 1516 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters",
+          "g4_6": "Brightreel: A strip of film frames, CC BY 4.0; Northcast: A compass, CC BY 4.0; Plumvale: A bunch of grapes, CC BY 4.0; Kettlewing: A blue teapot, CC BY 4.0; Tinlark Store: A green tin can, CC BY 4.0; Openfern: A leafy sprig, CC BY 4.0"
+        }
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "totals": {
+        "page_answers": 216,
+        "page_400_403": 6,
+        "busy_answers": 6,
+        "busy_asked_again_ok": 6,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 94,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2286,
+        "mcp_reads_locked": 90
+      },
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
+          "busy_by_kind": {
+            "lock 400 (Core, -32001)": 1
+          },
+          "reached_screen": 0
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "busy_answers": 5,
+          "busy_asked_again_ok": 5,
+          "busy_by_kind": {
+            "lock 403 (discovered tool)": 4,
+            "lock 400 (Core, -32001)": 1
+          },
+          "reached_screen": 0
+        }
+      ]
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926220
+    },
+    "business_tests": "63/63, also from the package alone (git archive 888013f9:apps/kinodex, PATH and LANG only); npm run example exits 0",
+    "realism": "PASS every realism limit",
+    "pictures": "ok: 207 title photographs (7,315,346 bytes), 183 person portraits, 6 service logos (89,737 bytes); every file matches the sha256 and size pinned in its credit",
+    "generators": "On a fresh archive of 888013f9 with every network call blocked: build-contracts, build-fixtures and build-dataset; 0 files differ. The importer was not run: its cache of 2026-12-12 is no longer on this machine, and without it the importer needs the network.",
+    "coverage": "Not regenerated: its input (the seed) did not change, and node dev/coverage-report.cjs --json gives output byte-identical to coverage.json",
+    "layout": {
+      "measured_on": "a Host from 534dffb6 (a fresh clone of that commit); capture/measure.py app and layout_compare.py, unmodified",
+      "before": {
+        "title": 0.56,
+        "title-series": 0.54,
+        "person": 0.53,
+        "average": 0.57,
+        "average_unrounded": 0.5748
+      },
+      "after": {
+        "title": 0.57,
+        "title-series": 0.55,
+        "person": 0.58,
+        "average": 0.58,
+        "average_unrounded": 0.5788
+      },
+      "unchanged": "the other eleven pairs (reviews 0.65 with similarity 0.635 to 0.633; search 0.49, watch-search 0.49 and watch-title 0.28 among them)"
+    },
+    "upstream_main": "a5d737b532bbe3713d831ac755a0a163953011ff, checked with git ls-remote on 2026-12-24; merge base 4d815e7c",
+    "merge_with_main": "git merge-tree --write-tree a5d737b5 888013f9: clean (tree 6f31cdd14042e1ed356fd2e62636d517ee15a421); on a scratch copy of that tree: verifier 52 checks with package a681e777, business 63/63",
+    "ci_job_reproduced": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "a681e7770220e8388c39ae356e9ddfb5e18460b121df3b954477c959d1036ae6"
+    },
+    "base_validator_from_main": {
+      "base": "unmodified export of main at a5d737b532bbe3713d831ac755a0a163953011ff",
+      "command": "node runtime/ci/verify-submissions.cjs <candidate checkout> <out> a5d737b532bbe3713d831ac755a0a163953011ff",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "a681e7770220e8388c39ae356e9ddfb5e18460b121df3b954477c959d1036ae6"
+    },
+    "not_run": [
+      "Node 18",
+      "the repository suite",
+      "the real-catalog importer"
+    ]
+  }
+}

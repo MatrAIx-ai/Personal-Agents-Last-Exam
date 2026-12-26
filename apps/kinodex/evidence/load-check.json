@@ -1,0 +1,204 @@
+{
+ "tool": "load-check.cjs",
+ "browser": "Google Chrome 159.0.8154.113",
+ "node": "v22.23.5",
+ "playwright": "1.56.1",
+ "code_sha256": "2c0c9224909989aafe7471d5cd3d2a66302e8ffe957e88ba75b0fbae8bcecf65",
+ "code_commit": "534dffb69e13aef8e4cdb96208c2f1468b7316cf",
+ "code_tree_clean": true,
+ "dataset_clock": "2026-12-01T09:00:00-08:00",
+ "reads_per_client": [
+  "kinodex.account.get",
+  "kinodex.titles.search",
+  "kinodex.offers.for_title",
+  "kinodex.diary.list"
+ ],
+ "lock_reads_per_client": [
+  "kinodex.offers.search {\"limit\":500}",
+  "kinodex.reviews.list {\"source\":\"all\",\"limit\":200}",
+  "kinodex.diary.list {\"limit\":500}",
+  "kinodex.titles.search {\"limit\":100}"
+ ],
+ "navigate_routes": [
+  "#/title/tt-harry-potter-and-the-philosopher-s-stone",
+  "#/watch",
+  "#/watchlist",
+  "#/diary",
+  "#/reviews",
+  "#/lists",
+  "#/alerts",
+  "#/corrections",
+  "#/notices",
+  "#/account",
+  "#/title/tt-the-pitt/episodes/1",
+  "#/person/pp-0001",
+  "#/titles/star",
+  "#/titles"
+ ],
+ "navigate_every_ms": 4000,
+ "runs": [
+  {
+   "run": 1,
+   "mode": "idle",
+   "seconds": 120,
+   "mcp_clients": 2,
+   "mcp_cycle": [
+    "kinodex.account.get",
+    "kinodex.titles.search",
+    "kinodex.offers.for_title",
+    "kinodex.diary.list"
+   ],
+   "mcp_reads": {
+    "ok": 799,
+    "locked": 0,
+    "other": 0
+   },
+   "mcp_other_errors": [],
+   "page_answers": {
+    "/api/call": 44,
+    "/api/tools": 0
+   },
+   "background_checks": 44,
+   "page_400_403": 0,
+   "page_by_answer": {},
+   "busy_answers": 0,
+   "busy_by_kind": {},
+   "busy_asked_again_ok": 0,
+   "other_refusals": [],
+   "reached_screen": 0,
+   "screen_events": [],
+   "raw_text_on_screen": 0,
+   "page_errors": [],
+   "end_state": {
+    "route": "#/titles",
+    "busy_page": false,
+    "status": "Up to date.",
+    "status_error": false,
+    "renders": 1
+   },
+   "started_at": "2026-12-24T16:24:23.994Z",
+   "finished_at": "2026-12-24T16:26:36.183Z"
+  },
+  {
+   "run": 2,
+   "mode": "navigate",
+   "seconds": 120,
+   "mcp_clients": 2,
+   "mcp_cycle": [
+    "kinodex.account.get",
+    "kinodex.titles.search",
+    "kinodex.offers.for_title",
+    "kinodex.diary.list"
+   ],
+   "mcp_reads": {
+    "ok": 730,
+    "locked": 0,
+    "other": 0
+   },
+   "mcp_other_errors": [],
+   "navigation": {
+    "navigations": 30,
+    "renders_completed": 30,
+    "slowest_render_ms": 6386
+   },
+   "page_answers": {
+    "/api/call": 99,
+    "/api/tools": 0
+   },
+   "background_checks": 31,
+   "page_400_403": 1,
+   "page_by_answer": {
+    "400 /api/call lock 400 (Core, -32001)": 1
+   },
+   "busy_answers": 1,
+   "busy_by_kind": {
+    "lock 400 (Core, -32001)": 1
+   },
+   "busy_asked_again_ok": 1,
+   "other_refusals": [],
+   "reached_screen": 0,
+   "screen_events": [],
+   "raw_text_on_screen": 0,
+   "page_errors": [],
+   "end_state": {
+    "route": "#/watch",
+    "busy_page": false,
+    "status": "Up to date.",
+    "status_error": false,
+    "renders": 31
+   },
+   "started_at": "2026-12-24T16:26:38.573Z",
+   "finished_at": "2026-12-24T16:28:53.254Z"
+  },
+  {
+   "run": 3,
+   "mode": "lock",
+   "seconds": 120,
+   "mcp_clients": 8,
+   "mcp_cycle": [
+    "kinodex.offers.search",
+    "kinodex.reviews.list",
+    "kinodex.diary.list",
+    "kinodex.titles.search"
+   ],
+   "mcp_reads": {
+    "ok": 757,
+    "locked": 90,
+    "other": 0
+   },
+   "mcp_other_errors": [],
+   "navigation": {
+    "navigations": 24,
+    "renders_completed": 24,
+    "slowest_render_ms": 12090
+   },
+   "page_answers": {
+    "/api/call": 73,
+    "/api/tools": 0
+   },
+   "background_checks": 19,
+   "page_400_403": 5,
+   "page_by_answer": {
+    "403 /api/call lock 403 (discovered tool)": 4,
+    "400 /api/call lock 400 (Core, -32001)": 1
+   },
+   "busy_answers": 5,
+   "busy_by_kind": {
+    "lock 403 (discovered tool)": 4,
+    "lock 400 (Core, -32001)": 1
+   },
+   "busy_asked_again_ok": 5,
+   "other_refusals": [],
+   "reached_screen": 0,
+   "screen_events": [],
+   "raw_text_on_screen": 0,
+   "page_errors": [],
+   "end_state": {
+    "route": "#/account",
+    "busy_page": false,
+    "status": "Up to date.",
+    "status_error": false,
+    "renders": 25
+   },
+   "started_at": "2026-12-24T16:28:55.565Z",
+   "finished_at": "2026-12-24T16:31:08.541Z"
+  }
+ ],
+ "totals": {
+  "page_answers": 216,
+  "page_400_403": 6,
+  "busy_answers": 6,
+  "busy_asked_again_ok": 6,
+  "other_refusals": 0,
+  "reached_screen": 0,
+  "busy_pages": 0,
+  "status_errors": 0,
+  "background_checks": 94,
+  "background_warnings": 0,
+  "tool_list_reads": 0,
+  "raw_text_on_screen": 0,
+  "mcp_reads_ok": 2286,
+  "mcp_reads_locked": 90
+ },
+ "passed": true
+}
