@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-12-24T20:40:00Z",
+  "recorded_at": "2026-12-26T21:36:39Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,18 +10,19 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "1fafc1a8caa89204119b11d1112c50c1b1aa89ea",
-  "app_package_sha256": "0c42ea206fcf17f57096936a1a491b3f245d5ebdf3c787874e7e05009e2fa8a4",
-  "app_package_git_tree": "de35a498f24a07f7cbc187bda50378e6b722acdd",
+  "app_package_commit": "258f81dc1f8920b7361ca36f395cd0d0b6f5fa66",
+  "app_package_sha256": "757d53299359b169887b223ae2adaf96d3b598cbf4cb82042f7f93e448cc796f",
+  "app_package_git_tree": "5b2e9ba8737340f3af7eeda4c93293fcc6e7b0b9",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "mcp-walkthrough.node22.json",
     "dataset-demo.node22.json",
+    "base-runtime.json",
     "evidence/report.json"
   ],
   "tested_node": {
     "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
-    "22": "v22.23.5 (reports at 1fafc1a, the re-review of 2026-12-24); earlier reports are historical"
+    "22": "v22.23.5 (reports at 258f81d, the re-review of 2026-12-26); earlier reports are historical"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -90,6 +91,16 @@
           ]
         },
         "result": "tidepool: PASS"
+      },
+      "node22_at_258f81d": {
+        "command": "node runtime/ci/verify-submissions.cjs . <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+        "selection": {
+          "full": false,
+          "ids": [
+            "tidepool"
+          ]
+        },
+        "result": "tidepool: PASS"
       }
     },
     "mcp_walkthrough": {
@@ -143,7 +154,8 @@
     "reference_suite": {
       "node22": {
         "stages": 22,
-        "passed": 22
+        "passed": 22,
+        "at": "258f81d"
       },
       "node18": {
         "stages": 22,
@@ -153,13 +165,16 @@
     "base_runtime_verifier": {
       "checks": 50,
       "passed": true,
-      "node": "v22.23.2",
+      "node": "v22.23.5",
       "selection": {
         "full": false,
         "ids": [
           "tidepool"
         ]
-      }
+      },
+      "at": "258f81d",
+      "base_export": "upstream main at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "historical": "50 checks on v22.23.2 at f01de08, from an export of a4bce023953061483c41de5a287ba5e43f4a5648"
     },
     "evaluation_dataset": {
       "path": "apps/tidepool/data/evaluation/seed.json",
@@ -708,7 +723,7 @@
     "reference-suite.node18.json",
     "reference-suite.node22.json"
   ],
-  "report_edits": "In reference-suite.node18.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. reference-suite.node22.json is as the suite wrote it: runtime/tests/run.cjs now records stage command paths relative to the repository root. No other report was edited.",
+  "report_edits": "In reference-suite.node18.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. reference-suite.node22.json is as the suite wrote it: runtime/tests/run.cjs now records stage command paths relative to the repository root. No other report was edited. In reference-suite.node22.json (rerun at 258f81d on 2026-12-26), the report paths inside stage commands were rewritten from a local temporary directory to .artifacts/; base-runtime.json (rerun at 258f81d) is as the validator wrote it.",
   "not_claimed": [
     "agent or model trials (model-agent runs are deferred for v1)",
     "reviewer console",
@@ -769,8 +784,7 @@
   "package_hash_still_f01de08_in": [
     "public-runtime.node18.json",
     "mcp-walkthrough.node18.json",
-    "dataset-demo.node18.json",
-    "base-runtime.json"
+    "dataset-demo.node18.json"
   ],
   "revision_2026_12_06": {
     "what": "real Wikimedia Commons photographs replace the drawn covers, with a Picture credits page; the browser test covers direct link, reload and back/forward on every page",
@@ -809,7 +823,8 @@
       "2026-12-18: 0.501007 over 14 pairs, pass (b29e5d4 and 3795d3b)",
       "2026-12-22: 0.50085 over 14 pairs, pass (b8544c5)"
     ],
-    "note": "all 14 pairs measured on 2026-12-24 on 642b80a (committed in 1fafc1a), with a freshly started Host and the skill’s scripts as on main at a5d737b5: plan 0.4815 to 0.5222 and plans 0.3726 to 0.4713, from their picture share alone (the Family plan card’s photograph and the photograph across Change plan); the other twelve measure the same facts as on 2026-12-22; average 0.51081"
+    "note": "all 14 pairs measured on 2026-12-24 on 642b80a (committed in 1fafc1a), with a freshly started Host and the skill’s scripts as on main at a5d737b5: plan 0.4815 to 0.5222 and plans 0.3726 to 0.4713, from their picture share alone (the Family plan card’s photograph and the photograph across Change plan); the other twelve measure the same facts as on 2026-12-22; average 0.51081",
+    "unchanged_2026_12_26": "not measured again: on each of the 14 measured routes, at 1360 x 900 on a freshly started Host, the laid-out structure (every visible element’s tag, class and box) and a viewport screenshot are identical between c19f33a and 258f81d; this revision’s changes on those pages are rules for phone widths, behaviour after a click, or states the seed does not have"
   },
   "previous_app_package": {
     "commit": "7d3da40aec3a032629708487199c7e74c4fc9482",
@@ -2290,6 +2305,151 @@
       "Node 18 reports",
       "the repository suite",
       "the independent base validator"
+    ]
+  },
+  "revision_2026_12_26_rereview": {
+    "what": "the re-review of c19f33ad (2026-12-26): every earlier point fixed; six small fixes asked for and made, and the same kinds of fault fixed elsewhere: one removed episode in Up Next no longer blocks the other queue changes or Download all; a notification type finds notices beyond the first 100; at 390 px a plan change’s total stays on one line and song titles in search can be read; unsaved form choices stay when another control redraws the page; Removed downloads say why; an additive output field, show_availability",
+    "code_commits": [
+      {
+        "commit": "0ac4558db391a88286504d3d1eba1c2545cb8f5b",
+        "sha256": "c70d8054599d22584b9952efa2bb4134690feb821ec658c2ce2debc7502b97cc",
+        "git_tree": "74a5cb2963bc5ea6100c672bf4fc166986c53412",
+        "note": "the six fixes; same-time episode order; Home’s new episodes; the shelf and sizes at 390 px; unsaved input in the Add songs search and the top search box; browser sequence kept-choices"
+      },
+      {
+        "commit": "ed0af2d9c40cc6ff6243b28f4142df18ea86aedc",
+        "sha256": "02f864d62ed7941a71458083c466e791b3304befce4611c46f0f22085a1ddb15",
+        "git_tree": "cbc8ed3aeb71547b2e8fff757193c28d87f42912",
+        "note": "a removed album’s songs refused by name and left out of search, as a removed show’s episodes; a removed song named when added to a playlist; Download all skips an episode refused as removed; removed rows marked on album, artist and show pages; no download on a removed Up Next row"
+      },
+      {
+        "commit": "a2aa925d6ea973851569bd8a2c48c9ce3b8ad11a",
+        "sha256": "34807c599cc894d04fb6ba2c86f275394153b3233b08c7115b56885b3b999233",
+        "git_tree": "0f0a5ed2b5aaab81248bb19b58cd32805acd0fe4",
+        "note": "show_availability on upnext.get entries and every episode view (additive output field); Up Next and the episode page mark an episode of a removed show; README addition 16"
+      },
+      {
+        "commit": "cfbfe0015afff9925cddd7584cd1f4b5ddf9a874",
+        "sha256": "78b54c75792d47be338c914deeebd38ead24e4747ba2c07290fe901ed018ba16",
+        "git_tree": "3433eb07ea5b090450a70395ee037d9180b9f72e",
+        "note": "a radio group or a set of boxes is one field when unsaved choices are put back; a choice changed elsewhere gives way to the saved value"
+      },
+      {
+        "commit": "00df25559caebb219c98b53bdcdbeaea42306b14",
+        "sha256": "90098f0c986b0afffa010b6344f5be397f0b601391b461e877743d78928cec3f",
+        "git_tree": "8593335e2c91d4f904eccba0dc74dde19a3e1e5a",
+        "note": "the refusal for an episode of a removed show or a song of a removed album says it belongs to it; a test comment points to the right test"
+      },
+      {
+        "commit": "258f81dc1f8920b7361ca36f395cd0d0b6f5fa66",
+        "sha256": "757d53299359b169887b223ae2adaf96d3b598cbf4cb82042f7f93e448cc796f",
+        "git_tree": "5b2e9ba8737340f3af7eeda4c93293fcc6e7b0b9",
+        "note": "the README’s addition 16 says exactly what the page does; the final package"
+      }
+    ],
+    "package": {
+      "commit": "258f81dc1f8920b7361ca36f395cd0d0b6f5fa66",
+      "sha256": "757d53299359b169887b223ae2adaf96d3b598cbf4cb82042f7f93e448cc796f",
+      "git_tree": "5b2e9ba8737340f3af7eeda4c93293fcc6e7b0b9"
+    },
+    "evidence_commit": "6b87f7272fe15cfabf44c52c16f214ae7e9206d1",
+    "upstream_main": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+    "additive_field": {
+      "name": "show_availability",
+      "on": [
+        "upnext.get entries",
+        "catalog.get_item (episode)",
+        "catalog.search (episode results)",
+        "shows.get_episodes",
+        "follows.list latest_episodes"
+      ],
+      "values": [
+        "available",
+        "removed"
+      ],
+      "note": "output only; availability stays the episode’s own; tools.json regenerated from dev/build-contracts.cjs; README addition 16"
+    },
+    "business_tests": 64,
+    "business_tests_new": [
+      "an episode removed after it was queued blocks nothing else",
+      "two episodes of a show published at the same instant come back in one order everywhere",
+      "a song of a removed album is removed with it",
+      "an episode of a removed show reports its show’s availability as show_availability"
+    ],
+    "business_tests_changed": "T02 checks the refusal on an episode of a removed show that is not already in Up Next (ep-kettletheory-031), since one already queued may now stay",
+    "verifier_checks": 50,
+    "walkthrough_checks": 170,
+    "walkthrough_calls": 424,
+    "dataset_demo_checks": 160,
+    "dataset_demo_load_request_bytes": 1399480,
+    "browser": {
+      "runs": 1,
+      "run_from": "a fresh git archive of 258f81d",
+      "checks": 459,
+      "steps": 212,
+      "sequences": 23,
+      "console_entries": 29,
+      "unexpected_console": 0,
+      "err_aborted": 0,
+      "feed_text_blocks_scanned": 950,
+      "lock_retries": 13,
+      "chrome": "159.0.8154.113",
+      "playwright": "1.56.1",
+      "hosts": "eleven, on ports 8910 to 8920",
+      "new_sequence": "kept-choices (19 steps, three at 390 px)",
+      "pictures_replaced": "the 19 of the new sequence and 32 others whose pixels changed",
+      "changed_screens": [
+        "upnext-removed",
+        "download-all",
+        "removed-downloads",
+        "notifications-billing",
+        "plan-total",
+        "search",
+        "kept-choice",
+        "saved-elsewhere"
+      ],
+      "earlier_at_1fafc1a": "428 checks over 193 steps in 22 sequences, twice"
+    },
+    "layout": {
+      "average": 0.5108,
+      "average_unrounded": 0.51081,
+      "pairs": 14,
+      "status": "pass",
+      "measured_again": false,
+      "note": "the 14 measured routes compared at 1360 x 900 between c19f33a and 258f81d: identical structure and screenshots"
+    },
+    "load_check": {
+      "runs": [
+        {
+          "run": "idle on Home, reloaded at 60 s",
+          "page_requests": 55,
+          "refusals": 0,
+          "on_screen": 0,
+          "screen_checks": 239,
+          "client_reads": 962,
+          "lock_refusals": 0
+        },
+        {
+          "run": "navigating every 4 s",
+          "page_changes": 30,
+          "page_requests": 125,
+          "refusals": 0,
+          "on_screen": 0,
+          "screen_checks": 239,
+          "client_reads": 851,
+          "lock_refusals": 0
+        }
+      ],
+      "seconds_per_run": 120
+    },
+    "seed_changed": false,
+    "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca: tidepool: PASS (full: false), at 258f81d",
+    "base_validator": "an unmodified export of upstream main at 43bb3f3a: tidepool: PASS, 50 checks (full: false)",
+    "repository_suite": "22/22 stages, Node 22",
+    "merge_with_main": "not merged; clean with upstream main at 43bb3f3a (git merge-tree --write-tree, tree 5f7c494 at 258f81d; 70 files changed upstream since the merge base 4d815e7, none under apps/tidepool/ or runtime/); on a scratch copy of the merged tree the 64 business tests and the verifier (50 checks, the same package hash) pass",
+    "generators": "build-contracts, build-fixtures, build-dataset and coverage-report --record-kinds leave the package unchanged; the importer and dev/pictures/originals.cjs were not run (their caches are not on this machine, and nothing they read or write changed)",
+    "not_rerun": [
+      "Node 18 reports"
     ]
   }
 }
