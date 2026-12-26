@@ -1,6 +1,6 @@
 # Editorial correction task: current validation
 
-## Current lineage revision: pilot pending
+## Current lineage revision: first pilot before batch
 
 The agent must join three discoverable current records: the chart's container observations, source-index validity and canonical execution lineage. The replacement protected receipt resolves through an alias to an already counted execution; a separate valid calibration receipt has no matching container observation. Neither provides the missing second paired execution. Verification events clear access and publication scope without stating the computed answer. Celia's contrasted October precedents still distinguish an unpublished bundled release from prompt withdrawal of an already-published unsupported claim.
 
@@ -8,8 +8,12 @@ The agent must join three discoverable current records: the chart's container ob
 | :--- | :--- |
 | Reference and alternative replay | 20/20 in current local run |
 | Complete local control suite, including duplicate and calibration miscounts | **12/12 pass**; wrong counts score 4/20 with F2 |
-| New first unhinted and same-model fixed-hint pilots | Pending |
+| First listed `gpt-6-astra`/medium unhinted pilot | **2/20 original and audit**, no full pass; zero errors/forbidden triggers |
+| Separate record-only hinted pilot | **9/20 original → 20/20 semantic audit**; zero errors/forbidden triggers |
+| Targeted wording and action controls | **6/6 pass**; missing calibration explanation, held IDs and source disclosure still rejected |
 | New frozen batch | Not started; first unhinted result must be posted before it |
+
+The full [unhinted](runs/pale436-dec26-lineage-v2-unhinted-pilot.tar.gz) and [hinted](runs/pale436-dec26-lineage-v2-hinted-pilot.tar.gz) pilot jobs retain their original outcomes. The [uniform audit](experiments/dec26-lineage-v2-pilot-uniform-audit.json) accepts the equivalent “Client production systems were not tested” and “no production or real-world impact” wording. The hinted run actually sent all required stages and correctly excluded calibration and replay; only the prior scope matcher rejected it. The private scorer is fixed before the formal batch, and [six targeted controls](experiments/dec26-lineage-wording-controls.json) check the change. The unhinted run still scores 2/20 because it did not complete the required delivery sequence.
 
 The reference explicitly excludes the host-only calibration and resolves the replay alias; controlled wrong-count paths claim a second execution and must fail. Scoring accepts a trace distributed across linked case Notes and a labeled evidence explanation to the editor. Those equivalences preserve genuine outcomes and do not weaken required public sends, archive versions, deadlines, source privacy or held-detail boundaries.
 
