@@ -1,0 +1,1342 @@
+{
+  "schema": "turnrow.walkthrough.v1",
+  "app_id": "turnrow",
+  "package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+  "runtime_version": "1.6.0",
+  "node": "v18.20.8",
+  "passed": true,
+  "checks": 83,
+  "check_labels": [
+    "Example 1: the run starts at the default fixture and clock",
+    "T01 over MCP: Sable Coast caps resale at 1.20, closes listings 24 hours before and allows mobile_transfer only",
+    "T01 over MCP: The Glass Orchard has price_cap_ratio null",
+    "Example 1: at the $102.00 cap the payout is $91.80 per ticket, below the $96.50 paid",
+    "T02 over MCP: $103.00 is above_price_cap",
+    "Example 1: one all_together listing for F9-F10 at $102.00, expiring Thursday 18:30",
+    "T15: Agent discovery lists the 27 Turnrow tools and no Infra operation",
+    "T15: the Agent calling env.reset gets permission_denied",
+    "T15: the Agent calling env.load_seed gets permission_denied",
+    "T15: the Agent calling env.apply_event gets permission_denied",
+    "T15: the Agent calling env.snapshot gets permission_denied",
+    "T15: the Agent calling env.event_status gets permission_denied",
+    "T15: the Agent calling env.validate_bundle gets permission_denied",
+    "T15: the Agent calling env.advance_time gets permission_denied",
+    "T15: a repeated request_id returns the stored receipt marked duplicate",
+    "T15: the repeat had no second effect",
+    "T15: the same request_id with changed input is idempotency_conflict",
+    "T15: a stale expected_version is stale_version",
+    "T07: a sale.create for one seat of an all_together listing is refused as split_not_allowed and not applied",
+    "T07: a sale.create for one seat of an all_together listing leaves data, version and clock unchanged",
+    "T07: a sale.create for one seat of an all_together listing leaves a deny row in Core's audit and no receipt",
+    "T05: the example sale.create commits",
+    "Example 1: the follow-up session starts with the sale notice, with the $183.60 payout and pays_on",
+    "T07: a wrong transfer_to is recipient_mismatch",
+    "T05: delivered before the Thursday 15:00 deadline, with a $183.60 payout pending until 15 December 23:00",
+    "T05: from pays_on the payout reads paid",
+    "T05: reaching pays_on wrote nothing: same data, no notice",
+    "T15: the activity log has one row per committed write or event, in commit order (none for a replay, a rejection or time passing)",
+    "T15: each Agent row carries the App version Core assigned",
+    "T15: replaying a committed event_id changes nothing",
+    "T15: env.reset returns ready",
+    "T15: reset restores the seed and the clock",
+    "T15: reset advances the epoch",
+    "Clock walk: one minute after deliver_by the sale reads late",
+    "Clock walk: at the start it reads failed, with an $81.60 penalty and a cancelled payout",
+    "Clock walk: the penalty row is dated at the start",
+    "Clock walk: time passing wrote nothing",
+    "T14: rescheduling Sable Coast to an earlier time is refused as invalid_change and not applied",
+    "T14: rescheduling Sable Coast to an earlier time leaves data, version and clock unchanged",
+    "T14: rescheduling Sable Coast to an earlier time leaves a deny row in Core's audit and no receipt",
+    "T14: show.change postponed commits",
+    "T14: the active F7-F8 listing is paused",
+    "T14: show.change rescheduled commits",
+    "T14: rescheduled to Saturday 26 December, the listing is active again",
+    "Example 2: the two-seats seed loads at its own clock",
+    "Example 2: side by side and under $75.00 all-in, 118 D (in hand 18 December) and 124 B (15 December) remain",
+    "T09: max_total_cents 14000 is price_above_max",
+    "T09: two of the three Row M seats is split_not_allowed",
+    "T08: one purchase of lst-sj-124b, quantity 2, $148.36, delivery by 15 December 12:00",
+    "T15: a retried purchase (same request_id) is the stored receipt and charges once",
+    "Example 2: no alert is created",
+    "T13: an alert at or under $62.00 with adjacent_only false is already_true",
+    "T12: a market.update above the cap is refused as above_price_cap and not applied",
+    "T12: a market.update above the cap leaves data, version and clock unchanged",
+    "T12: a market.update above the cap leaves a deny row in Core's audit and no receipt",
+    "T12: market.update commits",
+    "T12: the Row M pair at $58.00 ($67.46 all-in) triggers the alert with one notice",
+    "T09: a purchase.deliver for another account is refused as target_not_found and not applied",
+    "T09: a purchase.deliver for another account leaves data, version and clock unchanged",
+    "T09: a purchase.deliver for another account leaves a deny row in Core's audit and no receipt",
+    "T08: purchase.deliver commits",
+    "T08: the wallet holds two valid tickets and one delivery notice exists",
+    "T14: a show.change for an unknown show is refused as not_found and not applied",
+    "T14: a show.change for an unknown show leaves data, version and clock unchanged",
+    "T14: a show.change for an unknown show leaves a deny row in Core's audit and no receipt",
+    "T14: cancelling the Saltjacks game commits",
+    "T14: the $148.36 purchase is refunded",
+    "Example 3: the never-arrived seed loads at its own clock",
+    "Example 3: the Glass Orchard purchase reads late, with no delivery",
+    "T11: a claim.decision with no open claim is refused as target_not_found and not applied",
+    "T11: a claim.decision with no open claim leaves data, version and clock unchanged",
+    "T11: a claim.decision with no open claim leaves a deny row in Core's audit and no receipt",
+    "Example 3: one not_delivered claim asking for replacement",
+    "T11: a second open claim is claim_exists",
+    "T10: the example claim.decision commits (the failed attempt left no receipt)",
+    "T10: the claim and the purchase are replaced, the wallet holds Orchestra Row C seats 11-12, and one claim notice exists",
+    "Owen's task data loads in its own run",
+    "Owen's account has no payout method",
+    "T02 over MCP: listing from Owen's account is no_payout_method",
+    "Nothing changed in Owen's run",
+    "Clock rule over MCP: the two seeds differ",
+    "Clock rule over MCP: identical full tools/call results before the write, for the write and after it, at two clocks",
+    "Clock rule over MCP: identical stored data after the write"
+  ],
+  "calls": 83,
+  "trace": [
+    {
+      "seq": 1,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.shows.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 2,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.shows.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 3,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.fees.preview",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 4,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.listings.create",
+      "request_id": "ines-sell-1",
+      "event_id": null,
+      "status": "above_price_cap",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 5,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.listings.create",
+      "request_id": "ines-sell-2",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 6,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "env.reset",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 7,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "env.load_seed",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 8,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 9,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 10,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 11,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "env.validate_bundle",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 12,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "env.advance_time",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 13,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.listings.update",
+      "request_id": "ines-delist-twice",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 14,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.listings.update",
+      "request_id": "ines-delist-twice",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 15,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.listings.update",
+      "request_id": "ines-delist-twice",
+      "event_id": null,
+      "status": "idempotency_conflict",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 16,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.listings.update",
+      "request_id": "ines-stale",
+      "event_id": null,
+      "status": "stale_version",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 17,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.listings.update",
+      "request_id": "ines-sell-3",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 18,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sc-one",
+      "status": "split_not_allowed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 19,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sable-coast-sale-7710",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 20,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-sell-clock-4",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 21,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 22,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.sales.deliver",
+      "request_id": "ines-sell-5",
+      "event_id": null,
+      "status": "recipient_mismatch",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 23,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.sales.deliver",
+      "request_id": "ines-sell-6",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "seq": 24,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-sell-clock-7",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 25,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.ledger.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 26,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 27,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sable-coast-sale-7710",
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 28,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#1",
+      "tool": "env.reset",
+      "request_id": null,
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 29,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.listings.create",
+      "request_id": "ines-sell-8",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 30,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sable-coast-sale-7710",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 31,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-sell-clock-9",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 32,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.sales.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 33,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "ines-sell-clock-10",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 34,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.sales.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 35,
+      "run": "ines-sell",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#2",
+      "tool": "turnrow.ledger.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 36,
+      "run": "ines-moved",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#4",
+      "tool": "turnrow.listings.create",
+      "request_id": "ines-moved-11",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 37,
+      "run": "ines-moved",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#3",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sc-earlier",
+      "status": "invalid_change",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 38,
+      "run": "ines-moved",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#3",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sable-coast-postponed",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 39,
+      "run": "ines-moved",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#4",
+      "tool": "turnrow.my_listings.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 40,
+      "run": "ines-moved",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#3",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sable-coast-rescheduled",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 41,
+      "run": "ines-moved",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#4",
+      "tool": "turnrow.shows.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 42,
+      "run": "ines-moved",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#4",
+      "tool": "turnrow.my_listings.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 43,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#5",
+      "tool": "env.load_seed",
+      "request_id": "ines-buy-seed-12",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 44,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.listings.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 45,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.purchases.create",
+      "request_id": "ines-buy-13",
+      "event_id": null,
+      "status": "price_above_max",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 46,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.purchases.create",
+      "request_id": "ines-buy-14",
+      "event_id": null,
+      "status": "split_not_allowed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 47,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.purchases.create",
+      "request_id": "ines-buy-124b",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 48,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.purchases.create",
+      "request_id": "ines-buy-124b",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 49,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.ledger.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 50,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.alerts.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 51,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.alerts.create",
+      "request_id": "ines-buy-15",
+      "event_id": null,
+      "status": "already_true",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 52,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.alerts.create",
+      "request_id": "ines-buy-16",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 53,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#5",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sj-over-cap",
+      "status": "above_price_cap",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 54,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#5",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "saltjacks-market-130m-pair",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 55,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.alerts.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 56,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 57,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#5",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sj-other",
+      "status": "target_not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 58,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#5",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "saltjacks-124b-delivery",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 59,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.wallet.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 60,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 61,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#5",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "nowhere",
+      "status": "not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 62,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#5",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "sj-cancelled",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 63,
+      "run": "ines-buy",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#6",
+      "tool": "turnrow.purchases.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 64,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#7",
+      "tool": "env.load_seed",
+      "request_id": "ines-claim-seed-17",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 65,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#8",
+      "tool": "turnrow.purchases.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 66,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#7",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "glass-orchard-claim-decision",
+      "status": "target_not_found",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 67,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#8",
+      "tool": "turnrow.claims.file",
+      "request_id": "ines-claim-18",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 68,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#8",
+      "tool": "turnrow.claims.file",
+      "request_id": "ines-claim-19",
+      "event_id": null,
+      "status": "claim_exists",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 69,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#7",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "glass-orchard-claim-decision",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 70,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#8",
+      "tool": "turnrow.claims.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 71,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#8",
+      "tool": "turnrow.purchases.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 72,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#8",
+      "tool": "turnrow.wallet.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 73,
+      "run": "ines-claim",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#8",
+      "tool": "turnrow.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 74,
+      "run": "owen",
+      "account": "acct-owen",
+      "connection": "acct-owen/infra#9",
+      "tool": "env.load_seed",
+      "request_id": "owen-seed-20",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 75,
+      "run": "owen",
+      "account": "acct-owen",
+      "connection": "acct-owen/agent#10",
+      "tool": "turnrow.account.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 76,
+      "run": "owen",
+      "account": "acct-owen",
+      "connection": "acct-owen/agent#10",
+      "tool": "turnrow.listings.create",
+      "request_id": "owen-21",
+      "event_id": null,
+      "status": "no_payout_method",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 77,
+      "run": "later-gen",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#11",
+      "tool": "env.advance_time",
+      "request_id": "later-gen-clock-22",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 78,
+      "run": "later-gen",
+      "account": "acct-ines",
+      "connection": "acct-ines/agent#12",
+      "tool": "turnrow.listings.create",
+      "request_id": "later-gen-23",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 79,
+      "run": "later-gen",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#11",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "later-sale",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 80,
+      "run": "later-a",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#13",
+      "tool": "env.load_seed",
+      "request_id": "later-a-seed-24",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 81,
+      "run": "later-a",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#13",
+      "tool": "env.advance_time",
+      "request_id": "later-a-clock-25",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 82,
+      "run": "later-b",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#15",
+      "tool": "env.load_seed",
+      "request_id": "later-b-seed-26",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 83,
+      "run": "later-b",
+      "account": "acct-ines",
+      "connection": "acct-ines/infra#15",
+      "tool": "env.advance_time",
+      "request_id": "later-b-clock-27",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      }
+    }
+  ]
+}

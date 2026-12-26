@@ -1,0 +1,791 @@
+{
+  "scope": "Turnrow evaluation dataset as delivered in apps/turnrow/data/evaluation/seed.json",
+  "account": "acct-ines",
+  "dataset_id": "turnrow-evaluation-2025-2026",
+  "dataset_version": "2.0.0",
+  "seed": {
+    "bytes": 1986281,
+    "compact_json_bytes": 1153641,
+    "sha256": "83619278df3128a6a82056ca65b99a41158da668a849e244829bc0400eee6a0f",
+    "matches_dataset_json": true,
+    "records": 1191
+  },
+  "record_counts": {
+    "venues": 3,
+    "shows": 703,
+    "market_listings": 191,
+    "wallet": 154,
+    "listings": 33,
+    "sales": 30,
+    "purchases": 14,
+    "claims": 2,
+    "alerts": 26,
+    "ledger": 15,
+    "notices": 61,
+    "activity": 0
+  },
+  "venues": [
+    {
+      "venue_id": "venue-olympiastadion-berlin",
+      "name": "Olympiastadion Berlin",
+      "sections": 59,
+      "row_ranges": 1340,
+      "seats": 41360,
+      "shows": 53
+    },
+    {
+      "venue_id": "venue-waldbuehne-berlin",
+      "name": "Waldbühne",
+      "sections": 11,
+      "row_ranges": 250,
+      "seats": 8700,
+      "shows": 31
+    },
+    {
+      "venue_id": "venue-volksoper-wien",
+      "name": "Volksoper Wien",
+      "sections": 8,
+      "row_ranges": 86,
+      "seats": 974,
+      "shows": 582
+    }
+  ],
+  "time_zone": "Europe/Berlin",
+  "window": [
+    "2025-01-01",
+    "2026-12-31"
+  ],
+  "dataset_clock": "2026-12-03T09:00:00+01:00",
+  "method": "All records: every record kind including the venues' sections. Dated records: each record once, on its own date (shows on starts_at; market listings and account records on the time they were made) in Europe/Berlin. Old top-level figure: venues and shows against every top-level record (expected_counts). A show is \"mixed\": its title, performer, venue, date and start time are real, and its end time where the source publishes one; any other end and its announcement time are derived by stated rules (show_times), its face values and rules synthetic.",
+  "all_records": {
+    "kinds": [
+      {
+        "kind": "venues",
+        "records": 3,
+        "provenance": "real",
+        "source": "Wikidata (CC0) for name, coordinates, address and capacity; the Waldbühne's address from its own site; one freely licensed Commons seating chart each"
+      },
+      {
+        "kind": "sections",
+        "records": 78,
+        "provenance": "real",
+        "source": "read off each venue's Commons chart (data/real/sections.json)"
+      },
+      {
+        "kind": "shows",
+        "records": 666,
+        "provenance": "mixed",
+        "source": "title, kind, performer, venue, date and start time real (DFL, the venues' own pages via the Internet Archive); the end time real where the Volksoper's page publishes one (356 shows), otherwise derived by a stated rule (field ends_at: the same production's published running time, else the genre's median published running time, else a typical running time for the kind; the stadium's and the Waldbühne's pages give no end time); the announcement time derived by a stated rule, never later than the first archived page that lists the show; face values and resale rules synthetic (no source publishes them per event)"
+      },
+      {
+        "kind": "market_listings",
+        "records": 187,
+        "provenance": "synthetic",
+        "source": "no ticket site allows reusing its listings, prices or sellers; kept in proportion (a few per upcoming show), sellers by first name and initial"
+      },
+      {
+        "kind": "wallet",
+        "records": 154,
+        "provenance": "synthetic",
+        "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
+      },
+      {
+        "kind": "listings",
+        "records": 33,
+        "provenance": "synthetic",
+        "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
+      },
+      {
+        "kind": "sales",
+        "records": 30,
+        "provenance": "synthetic",
+        "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
+      },
+      {
+        "kind": "purchases",
+        "records": 14,
+        "provenance": "synthetic",
+        "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
+      },
+      {
+        "kind": "claims",
+        "records": 2,
+        "provenance": "synthetic",
+        "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
+      },
+      {
+        "kind": "alerts",
+        "records": 26,
+        "provenance": "synthetic",
+        "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
+      },
+      {
+        "kind": "ledger",
+        "records": 15,
+        "provenance": "synthetic",
+        "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
+      },
+      {
+        "kind": "notices",
+        "records": 61,
+        "provenance": "synthetic",
+        "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases); Turnrow's own templated messages"
+      }
+    ],
+    "not_counted": [
+      {
+        "kind": "row ranges",
+        "records": 1676,
+        "provenance": "mixed (Volksoper: the chart's row numbers, seat ranges approximate) / synthetic (Berlin venues: their charts show blocks only)",
+        "note": "reported as part of their section, not counted on their own"
+      },
+      {
+        "kind": "fee schedule",
+        "records": 1,
+        "provenance": "synthetic",
+        "note": "StubHub publishes no fee figures (\"Service Fees may vary\"); its cancellation, postponement and guarantee rules are followed as facts (README)"
+      }
+    ],
+    "real_or_mixed": 747,
+    "synthetic": 522,
+    "records": 1269,
+    "share": 58.9
+  },
+  "public_kinds": {
+    "kinds": [
+      "venues",
+      "sections",
+      "shows",
+      "market_listings"
+    ],
+    "real_or_mixed": 747,
+    "records": 934,
+    "share": 80
+  },
+  "old_top_level": {
+    "real_or_mixed": 669,
+    "records": 1191,
+    "share": 56.2
+  },
+  "dated": {
+    "real_or_mixed": 666,
+    "synthetic": 522,
+    "records": 1188,
+    "share": 56.1,
+    "by_month": [
+      {
+        "month": "2025-01",
+        "real_or_mixed": 32,
+        "synthetic": 28,
+        "share": 53.3,
+        "shows": 32,
+        "market_listings": 2,
+        "own_records": 26,
+        "shows_by_venue": {
+          "olympiastadion": 1,
+          "waldbuehne": 0,
+          "volksoper": 31
+        },
+        "hertha_games": 1
+      },
+      {
+        "month": "2025-02",
+        "real_or_mixed": 29,
+        "synthetic": 23,
+        "share": 55.8,
+        "shows": 29,
+        "market_listings": 6,
+        "own_records": 17,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 0,
+          "volksoper": 27
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2025-03",
+        "real_or_mixed": 32,
+        "synthetic": 14,
+        "share": 69.6,
+        "shows": 32,
+        "market_listings": 2,
+        "own_records": 12,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 0,
+          "volksoper": 30
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2025-04",
+        "real_or_mixed": 28,
+        "synthetic": 14,
+        "share": 66.7,
+        "shows": 28,
+        "market_listings": 0,
+        "own_records": 14,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 0,
+          "volksoper": 26
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2025-05",
+        "real_or_mixed": 33,
+        "synthetic": 11,
+        "share": 75,
+        "shows": 33,
+        "market_listings": 0,
+        "own_records": 11,
+        "shows_by_venue": {
+          "olympiastadion": 3,
+          "waldbuehne": 1,
+          "volksoper": 29
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2025-06",
+        "real_or_mixed": 34,
+        "synthetic": 9,
+        "share": 79.1,
+        "shows": 34,
+        "market_listings": 1,
+        "own_records": 8,
+        "shows_by_venue": {
+          "olympiastadion": 3,
+          "waldbuehne": 4,
+          "volksoper": 27
+        },
+        "hertha_games": 0
+      },
+      {
+        "month": "2025-07",
+        "real_or_mixed": 9,
+        "synthetic": 38,
+        "share": 19.1,
+        "shows": 9,
+        "market_listings": 0,
+        "own_records": 38,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 7,
+          "volksoper": 0
+        },
+        "hertha_games": 0
+      },
+      {
+        "month": "2025-08",
+        "real_or_mixed": 6,
+        "synthetic": 13,
+        "share": 31.6,
+        "shows": 6,
+        "market_listings": 2,
+        "own_records": 11,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 4,
+          "volksoper": 0
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2025-09",
+        "real_or_mixed": 25,
+        "synthetic": 17,
+        "share": 59.5,
+        "shows": 25,
+        "market_listings": 3,
+        "own_records": 14,
+        "shows_by_venue": {
+          "olympiastadion": 1,
+          "waldbuehne": 1,
+          "volksoper": 23
+        },
+        "hertha_games": 1
+      },
+      {
+        "month": "2025-10",
+        "real_or_mixed": 32,
+        "synthetic": 18,
+        "share": 64,
+        "shows": 32,
+        "market_listings": 3,
+        "own_records": 15,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 0,
+          "volksoper": 30
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2025-11",
+        "real_or_mixed": 30,
+        "synthetic": 19,
+        "share": 61.2,
+        "shows": 30,
+        "market_listings": 3,
+        "own_records": 16,
+        "shows_by_venue": {
+          "olympiastadion": 3,
+          "waldbuehne": 0,
+          "volksoper": 27
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2025-12",
+        "real_or_mixed": 34,
+        "synthetic": 9,
+        "share": 79.1,
+        "shows": 34,
+        "market_listings": 2,
+        "own_records": 7,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 0,
+          "volksoper": 32
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2026-01",
+        "real_or_mixed": 33,
+        "synthetic": 17,
+        "share": 66,
+        "shows": 33,
+        "market_listings": 1,
+        "own_records": 16,
+        "shows_by_venue": {
+          "olympiastadion": 1,
+          "waldbuehne": 0,
+          "volksoper": 32
+        },
+        "hertha_games": 1
+      },
+      {
+        "month": "2026-02",
+        "real_or_mixed": 28,
+        "synthetic": 16,
+        "share": 63.6,
+        "shows": 28,
+        "market_listings": 1,
+        "own_records": 15,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 0,
+          "volksoper": 26
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2026-03",
+        "real_or_mixed": 33,
+        "synthetic": 7,
+        "share": 82.5,
+        "shows": 33,
+        "market_listings": 2,
+        "own_records": 5,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 0,
+          "volksoper": 31
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2026-04",
+        "real_or_mixed": 28,
+        "synthetic": 18,
+        "share": 60.9,
+        "shows": 28,
+        "market_listings": 5,
+        "own_records": 13,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 0,
+          "volksoper": 26
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2026-05",
+        "real_or_mixed": 37,
+        "synthetic": 23,
+        "share": 61.7,
+        "shows": 37,
+        "market_listings": 7,
+        "own_records": 16,
+        "shows_by_venue": {
+          "olympiastadion": 4,
+          "waldbuehne": 2,
+          "volksoper": 31
+        },
+        "hertha_games": 1
+      },
+      {
+        "month": "2026-06",
+        "real_or_mixed": 38,
+        "synthetic": 6,
+        "share": 86.4,
+        "shows": 38,
+        "market_listings": 1,
+        "own_records": 5,
+        "shows_by_venue": {
+          "olympiastadion": 4,
+          "waldbuehne": 3,
+          "volksoper": 31
+        },
+        "hertha_games": 0
+      },
+      {
+        "month": "2026-07",
+        "real_or_mixed": 6,
+        "synthetic": 29,
+        "share": 17.1,
+        "shows": 6,
+        "market_listings": 6,
+        "own_records": 23,
+        "shows_by_venue": {
+          "olympiastadion": 4,
+          "waldbuehne": 2,
+          "volksoper": 0
+        },
+        "hertha_games": 0
+      },
+      {
+        "month": "2026-08",
+        "real_or_mixed": 8,
+        "synthetic": 21,
+        "share": 27.6,
+        "shows": 8,
+        "market_listings": 10,
+        "own_records": 11,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 6,
+          "volksoper": 0
+        },
+        "hertha_games": 1
+      },
+      {
+        "month": "2026-09",
+        "real_or_mixed": 29,
+        "synthetic": 26,
+        "share": 52.7,
+        "shows": 29,
+        "market_listings": 21,
+        "own_records": 5,
+        "shows_by_venue": {
+          "olympiastadion": 1,
+          "waldbuehne": 1,
+          "volksoper": 27
+        },
+        "hertha_games": 1
+      },
+      {
+        "month": "2026-10",
+        "real_or_mixed": 34,
+        "synthetic": 42,
+        "share": 44.7,
+        "shows": 34,
+        "market_listings": 22,
+        "own_records": 20,
+        "shows_by_venue": {
+          "olympiastadion": 2,
+          "waldbuehne": 0,
+          "volksoper": 32
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2026-11",
+        "real_or_mixed": 28,
+        "synthetic": 49,
+        "share": 36.4,
+        "shows": 28,
+        "market_listings": 32,
+        "own_records": 17,
+        "shows_by_venue": {
+          "olympiastadion": 3,
+          "waldbuehne": 0,
+          "volksoper": 25
+        },
+        "hertha_games": 2
+      },
+      {
+        "month": "2026-12",
+        "real_or_mixed": 40,
+        "synthetic": 55,
+        "share": 42.1,
+        "shows": 40,
+        "market_listings": 55,
+        "own_records": 0,
+        "shows_by_venue": {
+          "olympiastadion": 1,
+          "waldbuehne": 0,
+          "volksoper": 39
+        },
+        "hertha_games": 1
+      }
+    ],
+    "months_with_more_synthetic": [
+      {
+        "month": "2025-07",
+        "reason": "38 of the account's own records (her Hertha season seats are issued this month); the Volksoper is closed in July and August"
+      },
+      {
+        "month": "2025-08",
+        "reason": "11 of the account's own records; the Volksoper is closed in July and August"
+      },
+      {
+        "month": "2026-07",
+        "reason": "23 of the account's own records (her Hertha season seats are issued this month); 6 market listings for the shows still ahead at the clock; the Volksoper is closed in July and August"
+      },
+      {
+        "month": "2026-08",
+        "reason": "11 of the account's own records; 10 market listings for the shows still ahead at the clock; the Volksoper is closed in July and August"
+      },
+      {
+        "month": "2026-10",
+        "reason": "20 of the account's own records; 22 market listings for the shows still ahead at the clock"
+      },
+      {
+        "month": "2026-11",
+        "reason": "17 of the account's own records; 32 market listings for the shows still ahead at the clock"
+      },
+      {
+        "month": "2026-12",
+        "reason": "55 market listings for the shows still ahead at the clock"
+      }
+    ]
+  },
+  "announced_after_window": {
+    "shows": 37,
+    "hertha_games": 10,
+    "by_venue": {
+      "olympiastadion": 16,
+      "waldbuehne": 21,
+      "volksoper": 0
+    },
+    "provisional_times": [
+      "show-hertha-braunschweig-270207",
+      "show-hertha-osnabrueck-270221",
+      "show-hertha-dresden-270228",
+      "show-hertha-kiel-270307",
+      "show-hertha-kaiserslautern-270321",
+      "show-hertha-cottbus-270411",
+      "show-hertha-hannover-270425",
+      "show-hertha-st-pauli-270516",
+      "show-dfb-pokalfinale-270529"
+    ],
+    "typical_times": [
+      "show-die-schlagernacht-des-jahres-270605",
+      "show-blink-182-270608",
+      "show-take-that-270612",
+      "show-u2-270630",
+      "show-u2-270701",
+      "show-noah-kahan-270702",
+      "show-backstreet-boys-270709",
+      "show-backstreet-boys-270711",
+      "show-santiano-270716",
+      "show-lollapalooza-berlin-270717",
+      "show-sarah-connor-270731",
+      "show-die-fantastischen-vier-270820",
+      "show-roland-kaiser-270821",
+      "show-roland-kaiser-270822"
+    ],
+    "announced_by_clock": 33,
+    "announced_after_clock": [
+      "show-u2-270701",
+      "show-backstreet-boys-270709",
+      "show-backstreet-boys-270711",
+      "show-lollapalooza-berlin-270717"
+    ],
+    "first": "2027-01-16T20:30:00+01:00",
+    "last": "2027-09-11T19:00:00+02:00",
+    "market_listings": 4
+  },
+  "show_times": {
+    "ends_at_window": {
+      "published": 356,
+      "same production": 114,
+      "genre median": 112,
+      "typical": 84
+    },
+    "ends_at_after_window": {
+      "published": 0,
+      "same production": 0,
+      "genre median": 0,
+      "typical": 37
+    },
+    "end_rule": "published: the endDate of the Volksoper's schedule page, from the most recent capture that gives one (named on the record in data/real/events.json); otherwise derived: same production (the running time of the nearest performance of the same production with a published end), genre median (the median published running time of the Volksoper genre), typical (a Hertha game 1 h 55, another match 2 h 30, an NFL game 3 h 30, a Waldbühne concert 2 h 30, a stadium concert 3 h). The Waldbühne's schema.org endDate gives a date only, and the stadium's pages give no end time.",
+    "announced_rule": "derived: the Volksoper's season programme in spring, the league's fixture list in early July, another sports event six weeks ahead, a concert seven months ahead, never later than the first archived page read that lists the show; a show already listed before the window opens is announced on its first morning, 1 January 2025.",
+    "announced_on_first_morning": 198
+  },
+  "shows_by_source": {
+    "dfl": 33,
+    "olympiastadion-berlin": 20,
+    "volksoper-wien": 582,
+    "waldbuehne-berlin": 31
+  },
+  "shows_with_typical_time": [
+    "show-dfb-pokalfinale-250524",
+    "show-bruce-springsteen-and-e-street-250611",
+    "show-linkin-park-250618",
+    "show-ac-dc-250630",
+    "show-lollapalooza-berlin-250712",
+    "show-istaf-berlin-250727",
+    "show-dfb-pokalfinale-260523",
+    "show-zach-bryan-260531",
+    "show-bruno-mars-260629",
+    "show-foo-fighters-260701",
+    "show-die-toten-hosen-260711",
+    "show-lollapalooza-berlin-260718",
+    "show-istaf-berlin-260830"
+  ],
+  "sources": [
+    {
+      "source_id": "dfl",
+      "kind": "collected",
+      "license": "Facts only (dates, times, teams); no text or picture reproduced",
+      "uri": "https://www.bundesliga.com/de/2bundesliga/clubs/hertha-bsc"
+    },
+    {
+      "source_id": "openfootball",
+      "kind": "collected",
+      "license": "CC0-1.0",
+      "uri": "https://github.com/openfootball/football.json"
+    },
+    {
+      "source_id": "olympiastadion-berlin",
+      "kind": "collected",
+      "license": "Facts only (dates, times, titles); no text or picture reproduced",
+      "uri": "https://olympiastadion.berlin/de/events_de/"
+    },
+    {
+      "source_id": "waldbuehne-berlin",
+      "kind": "collected",
+      "license": "Facts only (dates, times, titles); no text or picture reproduced",
+      "uri": "https://www.waldbuehne-berlin.de/programm-und-tickets/"
+    },
+    {
+      "source_id": "volksoper-wien",
+      "kind": "collected",
+      "license": "Facts only (dates, times, titles); no text or picture reproduced",
+      "uri": "https://www.volksoper.at/spielplan/"
+    },
+    {
+      "source_id": "wikipedia-facts",
+      "kind": "collected",
+      "license": "Facts only (a date); no text reproduced",
+      "uri": "https://de.wikipedia.org/w/index.php?title=DFB-Pokal_2026/27&oldid=273027069"
+    },
+    {
+      "source_id": "wikidata",
+      "kind": "collected",
+      "license": "CC0-1.0",
+      "uri": "https://www.wikidata.org/wiki/Wikidata:Licensing"
+    },
+    {
+      "source_id": "commons-charts",
+      "kind": "collected",
+      "license": "CC BY-SA 3.0 / CC BY-SA 2.0 (per file)",
+      "uri": "https://commons.wikimedia.org/wiki/Commons:Licensing"
+    },
+    {
+      "source_id": "stubhub-user-agreement",
+      "kind": "collected",
+      "license": "Facts only (rules); no text reproduced",
+      "uri": "https://www.stubhub.com/legal?section=ua"
+    },
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "license": "MIT",
+      "uri": null
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "license": "MIT",
+      "uri": null
+    }
+  ],
+  "totals": {
+    "global_distinct_dates": 612,
+    "months_with_records": 24,
+    "counted": 1188,
+    "excluded": 0
+  },
+  "text": {
+    "free_texts": 4,
+    "sentence_limit": 1,
+    "top_sentences": [
+      {
+        "sentence": "seat # came through marked cancelled by the box office the other one scans fine",
+        "records": 1
+      },
+      {
+        "sentence": "my in laws were going to use these so i just want my money back for the dead one",
+        "records": 1
+      },
+      {
+        "sentence": "still nothing from the seller and the transfer was due yesterday",
+        "records": 1
+      },
+      {
+        "sentence": "we have friends flying in for the game so seats would be better than a refund if you can find some together",
+        "records": 1
+      },
+      {
+        "sentence": "the issuer confirmed the seat was reissued to someone else before transfer",
+        "records": 1
+      }
+    ],
+    "near_duplicate_pairs": 0,
+    "max_5gram_jaccard": 0,
+    "jaccard_threshold": 0.5,
+    "notices": 61,
+    "notice_template_sentences": [
+      {
+        "sentence": "your payout is $# after the $# seller fee paid on #date",
+        "notices": 30
+      },
+      {
+        "sentence": "transfer them to buyer market turnrow example by #date",
+        "notices": 25
+      },
+      {
+        "sentence": "bought # tickets for hertha bsc v #",
+        "notices": 6
+      },
+      {
+        "sentence": "they were delivered instantly",
+        "notices": 5
+      },
+      {
+        "sentence": "bought # tickets for hertha bsc v spvgg greuther f rth block # row # seats # and # at $# each",
+        "notices": 3
+      },
+      {
+        "sentence": "fc n rnberg block # row # seats # and # at $# each",
+        "notices": 2
+      },
+      {
+        "sentence": "bought # tickets for hertha bsc v karlsruher sc block # row # seats # and # at $# each",
+        "notices": 2
+      },
+      {
+        "sentence": "bought # tickets for hertha bsc v sv darmstadt # block # row # seats # and # at $# each",
+        "notices": 2
+      }
+    ]
+  },
+  "excluded": []
+}

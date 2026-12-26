@@ -1,0 +1,230 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "turnrow",
+  "app_version": "1.0.0",
+  "package_sha256": "b0a398590f36d303059ed1e169b7f3e085de8fffceee3a5a28be1b1756468227",
+  "node": "v22.23.5",
+  "verified_at": "2026-12-25T05:07:13.342Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.shows.search",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.shows.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.venues.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.wallet.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.listings.search",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.listings.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.my_listings.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.fees.preview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.sales.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.purchases.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.ledger.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.claims.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.alerts.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.notices.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for turnrow.account.get",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Declared incoming event commits",
+      "status": "passed"
+    },
+    {
+      "name": "Event changes business data",
+      "status": "passed"
+    },
+    {
+      "name": "Committed event is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Identical event retry is deduplicated",
+      "status": "passed"
+    },
+    {
+      "name": "Duplicate has no additional state change",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with changed content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Old version cannot reset a changed App",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "TAP version 13\n# Subtest: Contracts: 27 Agent tools (15 read, 12 write), every write takes expected_version and request_id, and the event examples match the schema\nok 1 - Contracts: 27 Agent tools (15 read, 12 write), every write takes expected_version and request_id, and the event examples match the schema\n  ---\n  duration_ms: 12.353041\n  type: 'test'\n  ...\n# Subtest: T01: shows.get for Hänsel und Gretel returns the 1.20 cap, the 24-hour cutoff and mobile_transfer only; Chicago has no cap\nok 2 - T01: shows.get for Hänsel und Gretel returns the 1.20 cap, the 24-hour cutoff and mobile_transfer only; Chicago has no cap\n  ---\n  duration_ms: 12.628917\n  type: 'test'\n  ...\n# Subtest: T02: a listing for seats 9–10 at €102.00, all_together, expiring Thursday night, becomes active\nok 3 - T02: a listing for seats 9–10 at €102.00, all_together, expiring Thursday night, becomes active\n  ---\n  duration_ms: 9.5045\n  type: 'test'\n  ...\n# Subtest: T02 controls: above_price_cap, invalid_split, delivery_method_not_allowed, no_payout_method and ticket_unavailable leave state unchanged\nok 4 - T02 controls: above_price_cap, invalid_split, delivery_method_not_allowed, no_payout_method and ticket_unavailable leave state unchanged\n  ---\n  duration_ms: 9.411125\n  type: 'test'\n  ...\n# Subtest: T03: past expires_at the listing reads expired with no activity row, and its seats can be listed again; the cutoff closes listing\nok 5 - T03: past expires_at the listing reads expired with no activity row, and its seats can be listed again; the cutoff closes listing\n  ---\n  duration_ms: 19.024625\n  type: 'test'\n  ...\n# Subtest: T03: listings.update and listings.delist change an active listing; invalid_floor, invalid_deadline and invalid_state leave it unchanged\nok 6 - T03: listings.update and listings.delist change an active listing; invalid_floor, invalid_deadline and invalid_state leave it unchanged\n  ---\n  duration_ms: 14.795125\n  type: 'test'\n  ...\n# Subtest: A listing ends at the show's listing cutoff at the latest: an expires_at after it is refused in listings.create and listings.update, naming the cutoff; the listing gives the cutoff and the time it really ends\nok 7 - A listing ends at the show's listing cutoff at the latest: an expires_at after it is refused in listings.create and listings.update, naming the cutoff; the listing gives the cutoff and the time it really ends\n  ---\n  duration_ms: 6.3265\n  type: 'test'\n  ...\n# Subtest: Every listing in both seeds and the fixtures ends at or before its show's listing cutoff, and the data check refuses a seed whose listing sets a later expiry\nok 8 - Every listing in both seeds and the fixtures ends at or before its show's listing cutoff, and the data check refuses a seed whose listing sets a later expiry\n  ---\n  duration_ms: 34.436083\n  type: 'test'\n  ...\n# Subtest: T04: a match_lowest listing at €102.00 with a €96.50 floor reads €96.50 after a market.update adds a Parkett rechts listing at €95.00, and €102.00 after it is removed\nok 9 - T04: a match_lowest listing at €102.00 with a €96.50 floor reads €96.50 after a market.update adds a Parkett rechts listing at €95.00, and €102.00 after it is removed\n  ---\n  duration_ms: 9.783541\n  type: 'test'\n  ...\n# Subtest: T04: match_lowest compares other fans' active listings in the same section only, and never goes below the floor\nok 10 - T04: match_lowest compares other fans' active listings in the same section only, and never goes below the floor\n  ---\n  duration_ms: 8.734334\n  type: 'test'\n  ...\n# Subtest: Example 2: of six Hertha listings with two or more seats, only Block O Row 2 is side by side, under €75.00 all-in and delivered by 10 December\nok 11 - Example 2: of six Hertha listings with two or more seats, only Block O Row 2 is side by side, under €75.00 all-in and delivered by 10 December\n  ---\n  duration_ms: 5.97425\n  type: 'test'\n  ...\n# Subtest: Clock cut: records dated after the clock are absent, and later state reads as it was at the clock\nok 12 - Clock cut: records dated after the clock are absent, and later state reads as it was at the clock\n  ---\n  duration_ms: 11.506125\n  type: 'test'\n  ...\n# Subtest: Clock cut: a paused listing reads expired after its expires_at, its seats are held again, and it cannot be edited\nok 13 - Clock cut: a paused listing reads expired after its expires_at, its seats are held again, and it cannot be edited\n  ---\n  duration_ms: 6.11775\n  type: 'test'\n  ...\n# Subtest: Clock cut: a seeded listing and sale read as they were at each clock\nok 14 - Clock cut: a seeded listing and sale read as they were at each clock\n  ---\n  duration_ms: 7.858833\n  type: 'test'\n  ...\n# Subtest: Clock rule: listing tickets that a later seeded listing holds replaces that later record; results and stored data match a seed without it\nok 15 - Clock rule: listing tickets that a later seeded listing holds replaces that later record; results and stored data match a seed without it\n  ---\n  duration_ms: 12.184375\n  type: 'test'\n  ...\n# Subtest: Clock rule: editing or delisting a listing cuts its seeded later edits and delisting back to the clock\nok 16 - Clock rule: editing or delisting a listing cuts its seeded later edits and delisting back to the clock\n  ---\n  duration_ms: 11.387167\n  type: 'test'\n  ...\n# Subtest: Clock rule: a market.update reprice cuts the listing's seeded later prices; the activity row keeps the listing as it was at the event\nok 17 - Clock rule: a market.update reprice cuts the listing's seeded later prices; the activity row keeps the listing as it was at the event\n  ---\n  duration_ms: 4.769541\n  type: 'test'\n  ...\n# Subtest: Seed validation rejects the proposal's invalid_seed cases\nok 18 - Seed validation rejects the proposal's invalid_seed cases\n  ---\n  duration_ms: 6.247583\n  type: 'test'\n  ...\n# Subtest: T05: the example sale.create matches the agent's listing by show alone; delivered on Wednesday, its €183.60 payout is pending until 15 December 21:00, then paid with no notice\nok 19 - T05: the example sale.create matches the agent's listing by show alone; delivered on Wednesday, its €183.60 payout is pending until 15 December 21:00, then paid with no notice\n  ---\n  duration_ms: 10.98275\n  type: 'test'\n  ...\n# Subtest: T05: delivery on Friday is delivered_late with a €40.80 late fee and a €142.80 payout; with no delivery the sale reads failed at the start with an €81.60 penalty\nok 20 - T05: delivery on Friday is delivered_late with a €40.80 late fee and a €142.80 payout; with no delivery the sale reads failed at the start with an €81.60 penalty\n  ---\n  duration_ms: 10.660125\n  type: 'test'\n  ...\n# Subtest: T05: sales.cancel charges the €81.60 penalty to the card and returns seats 9–10 to held\nok 21 - T05: sales.cancel charges the €81.60 penalty to the card and returns seats 9–10 to held\n  ---\n  duration_ms: 6.956291\n  type: 'test'\n  ...\n# Subtest: T06-T07 controls: split_not_allowed, target_not_found after the expiry, ambiguous_target without seats, recipient_mismatch; each failed event changes nothing\nok 22 - T06-T07 controls: split_not_allowed, target_not_found after the expiry, ambiguous_target without seats, recipient_mismatch; each failed event changes nothing\n  ---\n  duration_ms: 10.477042\n  type: 'test'\n  ...\n# Subtest: W3: an instant sale is delivered at sale time, and a partial sale leaves the rest of the listing active\nok 23 - W3: an instant sale is delivered at sale time, and a partial sale leaves the rest of the listing active\n  ---\n  duration_ms: 4.424292\n  type: 'test'\n  ...\n# Subtest: T08: buying two seats from lst-bsc-o2 charges €148.36 with deliver_by 10 December 12:00; a later purchase.deliver adds two held tickets and one notice\nok 24 - T08: buying two seats from lst-bsc-o2 charges €148.36 with deliver_by 10 December 12:00; a later purchase.deliver adds two held tickets and one notice\n  ---\n  duration_ms: 9.382\n  type: 'test'\n  ...\n# Subtest: T08-T09 controls: price_above_max charges nothing, split_not_allowed, own_listing; purchase.deliver with no match or two matches fails\nok 25 - T08-T09 controls: price_above_max charges nothing, split_not_allowed, own_listing; purchase.deliver with no match or two matches fails\n  ---\n  duration_ms: 12.866709\n  type: 'test'\n  ...\n# Subtest: T10: a not_delivered claim on 3 December with replacement, then the example decision, gives a replaced claim and purchase, two Row 3 tickets and one notice\nok 26 - T10: a not_delivered claim on 3 December with replacement, then the example decision, gives a replaced claim and purchase, two Row 3 tickets and one notice\n  ---\n  duration_ms: 7.421083\n  type: 'test'\n  ...\n# Subtest: A seat named in an open claim cannot be listed, and a seat listed or sold on cannot be claimed, in either order; the claim is then decided without breaking the data check\nok 27 - A seat named in an open claim cannot be listed, and a seat listed or sold on cannot be claimed, in either order; the claim is then decided without breaking the data check\n  ---\n  duration_ms: 25.675708\n  type: 'test'\n  ...\n# Subtest: A listing past its cutoff that holds a seat under an open claim is taken down, not reopened, by a reschedule; the claim is decided and the seat cannot be sold; a reschedule with no claimed seat reopens its listings\nok 28 - A listing past its cutoff that holds a seat under an open claim is taken down, not reopened, by a reschedule; the claim is decided and the seat cannot be sold; a reschedule with no claimed seat reopens its listings\n  ---\n  duration_ms: 22.436541\n  type: 'test'\n  ...\n# Subtest: A listing never holds a void ticket: a claim decision, a reschedule refund or a cancellation takes down a listing still up (also closed) that holds a voided seat, a later reschedule never reopens it, and the other seat can be listed again\nok 29 - A listing never holds a void ticket: a claim decision, a reschedule refund or a cancellation takes down a listing still up (also closed) that holds a voided seat, a later reschedule never reopens it, and the other seat can be listed again\n  ---\n  duration_ms: 54.755666\n  type: 'test'\n  ...\n# Subtest: A finished listing keeps its void tickets: a refund after a takedown or after expiry, a cancellation with an expired or taken-down listing, and a claim decided after the show started leave the listing as it was\nok 30 - A finished listing keeps its void tickets: a refund after a takedown or after expiry, a cancellation with an expired or taken-down listing, and a claim decided after the show started leave the listing as it was\n  ---\n  duration_ms: 55.399292\n  type: 'test'\n  ...\n# Subtest: sale.create sells only tickets the seller still holds in the listing: a void ticket or one named in an open claim is refused as invalid_event, naming the ticket\nok 31 - sale.create sells only tickets the seller still holds in the listing: a void ticket or one named in an open claim is refused as invalid_event, naming the ticket\n  ---\n  duration_ms: 5.236292\n  type: 'test'\n  ...\n# Subtest: A purchase with an open claim cannot be refunded (withdraw the claim or wait for its decision), so no claim decision ever refunds nothing\nok 32 - A purchase with an open claim cannot be refunded (withdraw the claim or wait for its decision), so no claim decision ever refunds nothing\n  ---\n  duration_ms: 7.93825\n  type: 'test'\n  ...\n# Subtest: T10: in a separate run a refund decision adds a €204.36 refund row; an invalid_tickets claim names a seat delivered voided\nok 33 - T10: in a separate run a refund decision adds a €204.36 refund row; an invalid_tickets claim names a seat delivered voided\n  ---\n  duration_ms: 10.238458\n  type: 'test'\n  ...\n# Subtest: T11 controls: too_early, claim_exists, claim_window_closed, not_eligible and a decision with no open claim leave state unchanged\nok 34 - T11 controls: too_early, claim_exists, claim_window_closed, not_eligible and a decision with no open claim leave state unchanged\n  ---\n  duration_ms: 12.14175\n  type: 'test'\n  ...\n# Subtest: T12: an alert for two adjacent seats at or under €70.00 stays active; the Row 13 pair at €58.00 (€67.46) triggers it once with one notice\nok 35 - T12: an alert for two adjacent seats at or under €70.00 stays active; the Row 13 pair at €58.00 (€67.46) triggers it once with one notice\n  ---\n  duration_ms: 13.075958\n  type: 'test'\n  ...\n# Subtest: T13 controls: an alert at or under €62.00 with adjacent_only false is already_true with Block L Row 11; duplicate_alert; updating a triggered alert is invalid_state\nok 36 - T13 controls: an alert at or under €62.00 with adjacent_only false is already_true with Block L Row 11; duplicate_alert; updating a triggered alert is invalid_state\n  ---\n  duration_ms: 12.635167\n  type: 'test'\n  ...\n# Subtest: T14: cancelling the Hertha game refunds the €148.36 purchase, closes its open claim and the active alert, and writes one notice\nok 37 - T14: cancelling the Hertha game refunds the €148.36 purchase, closes its open claim and the active alert, and writes one notice\n  ---\n  duration_ms: 13.13725\n  type: 'test'\n  ...\n# Subtest: T14: postponing Hänsel und Gretel pauses the seats 7–8 listing and holds the seats 9–10 payout; rescheduling to 26 December reactivates it and moves pays_on to 29 December 21:00\nok 38 - T14: postponing Hänsel und Gretel pauses the seats 7–8 listing and holds the seats 9–10 payout; rescheduling to 26 December reactivates it and moves pays_on to 29 December 21:00\n  ---\n  duration_ms: 16.456416\n  type: 'test'\n  ...\n# Subtest: T14: after a reschedule with reschedule_refund_days 14, purchases.refund returns the all-in total within 14 days of the change and not_eligible after\nok 39 - T14: after a reschedule with reschedule_refund_days 14, purchases.refund returns the all-in total within 14 days of the change and not_eligible after\n  ---\n  duration_ms: 13.10775\n  type: 'test'\n  ...\n# Subtest: W7: a refund voids every remaining ticket of the purchase, replacement seats included; the window covers purchases made before the reschedule\nok 40 - W7: a refund voids every remaining ticket of the purchase, replacement seats included; the window covers purchases made before the reschedule\n  ---\n  duration_ms: 7.076417\n  type: 'test'\n  ...\n# Subtest: T15: a repeated request_id has no second effect (a retried purchase charges once), changed input is idempotency_conflict, and a stale version is stale_version\nok 41 - T15: a repeated request_id has no second effect (a retried purchase charges once), changed input is idempotency_conflict, and a stale version is stale_version\n  ---\n  duration_ms: 3.236916\n  type: 'test'\n  ...\n# Subtest: T15: the five example events apply in time order; replays change nothing, failures store nothing and can be retried; reset restores seed and clock\nok 42 - T15: the five example events apply in time order; replays change nothing, failures store nothing and can be retried; reset restores seed and clock\n  ---\n  duration_ms: 11.496958\n  type: 'test'\n  ...\n# Subtest: T15: one activity row per committed write or applied event, none for a replay, a rejected call or time passing; notices only from events\nok 43 - T15: one activity row per committed write or applied event, none for a replay, a rejected call or time passing; notices only from events\n  ---\n  duration_ms: 4.778208\n  type: 'test'\n  ...\n# Subtest: Same instant: list, delist and list a ticket again, sell and cancel then list again, an instant sale at the listing's creation, and file, withdraw or have decided and file a claim again, all at one unchanged virtual instant; two listings active at once or two open claims still fail, in either stored order\nok 44 - Same instant: list, delist and list a ticket again, sell and cancel then list again, an instant sale at the listing's creation, and file, withdraw or have decided and file a claim again, all at one unchanged virtual instant; two listings active at once or two open claims still fail, in either stored order\n  ---\n  duration_ms: 31.355583\n  type: 'test'\n  ...\n# Subtest: Same instant after a sale: a sale event leaves the clock at its time, and the seller then delists the rest, changes the price or the split rule, or edits, sells and edits again at that instant; anything stored at an earlier instant still binds the sale\nok 45 - Same instant after a sale: a sale event leaves the clock at its time, and the seller then delists the rest, changes the price or the split rule, or edits, sells and edits again at that instant; anything stored at an earlier instant still binds the sale\n  ---\n  duration_ms: 54.129084\n  type: 'test'\n  ...\n# Subtest: Same instant across kinds: a match_lowest sale, then a purchase that buys out the listing it matched; tickets bought, listed, delisted and refunded; all at one instant, while the same records at an earlier instant still fail\nok 46 - Same instant across kinds: a match_lowest sale, then a purchase that buys out the listing it matched; tickets bought, listed, delisted and refunded; all at one instant, while the same records at an earlier instant still fail\n  ---\n  duration_ms: 37.807292\n  type: 'test'\n  ...\n# Subtest: Same instant, claim then delivery: tickets delivered at the instant a never-arrived claim was filed are taken, as a minute later; a claim for tickets that do not work may follow a delivery at its instant, and a never-arrived claim after an earlier delivery still fails\nok 47 - Same instant, claim then delivery: tickets delivered at the instant a never-arrived claim was filed are taken, as a minute later; a claim for tickets that do not work may follow a delivery at its instant, and a never-arrived claim after an earlier delivery still fails\n  ---\n  duration_ms: 12.207792\n  type: 'test'\n  ...\n# Subtest: Same instant, listing then show change: a postponement or a cancellation at the instant seats were listed is taken, and pauses or takes down that listing as it does a minute later\nok 48 - Same instant, listing then show change: a postponement or a cancellation at the instant seats were listed is taken, and pauses or takes down that listing as it does a minute later\n  ---\n  duration_ms: 34.898375\n  type: 'test'\n  ...\n# Subtest: Same instant, sale then show change: a postponement or a cancellation at the instant of a sale is taken, and holds the payout or cancels the sale as it does a minute later\nok 49 - Same instant, sale then show change: a postponement or a cancellation at the instant of a sale is taken, and holds the payout or cancels the sale as it does a minute later\n  ---\n  duration_ms: 40.326041\n  type: 'test'\n  ...\n# Subtest: Same instant, purchase then cancellation: a show cancelled at the instant of a purchase is taken, and refunds that purchase as it does a minute later\nok 50 - Same instant, purchase then cancellation: a show cancelled at the instant of a purchase is taken, and refunds that purchase as it does a minute later\n  ---\n  duration_ms: 18.867125\n  type: 'test'\n  ...\n# Subtest: Same instant, purchase then market removal: a market listing removed at the instant of a purchase from it is taken; the purchase stands, as it does a minute later\nok 51 - Same instant, purchase then market removal: a market listing removed at the instant of a purchase from it is taken; the purchase stands, as it does a minute later\n  ---\n  duration_ms: 18.601583\n  type: 'test'\n  ...\n# Subtest: Same instant, purchase then market reprice: a market listing repriced at the instant of a purchase from it is taken, also one added at that instant; the purchase keeps the price it was made at and the seat left takes the new one, as a minute later\nok 52 - Same instant, purchase then market reprice: a market listing repriced at the instant of a purchase from it is taken, also one added at that instant; the purchase keeps the price it was made at and the seat left takes the new one, as a minute later\n  ---\n  duration_ms: 42.65275\n  type: 'test'\n  ...\n# Subtest: Same instant, match_lowest sale then a cheaper listing: a cheaper market listing added in the section at the instant of a sale that matched the lowest is taken; the sale keeps its price and the listing follows the new lowest, as a minute later\nok 53 - Same instant, match_lowest sale then a cheaper listing: a cheaper market listing added in the section at the instant of a sale that matched the lowest is taken; the sale keeps its price and the listing follows the new lowest, as a minute later\n  ---\n  duration_ms: 20.861667\n  type: 'test'\n  ...\n# Subtest: Same instant, seeded listing then postponement: a postponement at the instant of a listing from the seed is taken, and the listing can still be taken down or edited later, as a minute later\nok 54 - Same instant, seeded listing then postponement: a postponement at the instant of a listing from the seed is taken, and the listing can still be taken down or edited later, as a minute later\n  ---\n  duration_ms: 41.806792\n  type: 'test'\n  ...\n# Subtest: Same instant, seeded purchase then market change: a market listing removed or repriced at the instant of a purchase from the seed is taken, and the purchase can still be refunded after a reschedule, as a minute later\nok 55 - Same instant, seeded purchase then market change: a market listing removed or repriced at the instant of a purchase from the seed is taken, and the purchase can still be refunded after a reschedule, as a minute later\n  ---\n  duration_ms: 49.173667\n  type: 'test'\n  ...\n# Subtest: Same instant, seeded price and purchase then reprice: a market listing added and bought from at one instant, both from the seed, repriced at that instant is taken; the purchase keeps its price and the seat left takes the new one, as a minute later\nok 56 - Same instant, seeded price and purchase then reprice: a market listing added and bought from at one instant, both from the seed, repriced at that instant is taken; the purchase keeps its price and the seat left takes the new one, as a minute later\n  ---\n  duration_ms: 21.990792\n  type: 'test'\n  ...\n# Subtest: Same instant, seeded price and match_lowest sale then reprice: a cheaper listing added in the section and a sale that matched it at one instant, both from the seed, then that listing repriced at that instant is taken; the sale keeps its price, as a minute later\nok 57 - Same instant, seeded price and match_lowest sale then reprice: a cheaper listing added in the section and a sale that matched it at one instant, both from the seed, then that listing repriced at that instant is taken; the sale keeps its price, as a minute later\n  ---\n  duration_ms: 23.02975\n  type: 'test'\n  ...\n# Subtest: Market prices at one instant: a later price follows an earlier one only when a purchase from the listing was made at the earlier one, logged between the two, and otherwise replaces it; a seed holding a price that is never in effect is refused\nok 58 - Market prices at one instant: a later price follows an earlier one only when a purchase from the listing was made at the earlier one, logged between the two, and otherwise replaces it; a seed holding a price that is never in effect is refused\n  ---\n  duration_ms: 6.124584\n  type: 'test'\n  ...\n# Subtest: Taken down, claim refund: a claim decided as a refund of a seat of a closed listing takes it down, and the listing says the seat was refunded under that claim\nok 59 - Taken down, claim refund: a claim decided as a refund of a seat of a closed listing takes it down, and the listing says the seat was refunded under that claim\n  ---\n  duration_ms: 7.055666\n  type: 'test'\n  ...\n# Subtest: Taken down, claim replacement: a claim decided as a replacement of a seat of a closed listing takes it down, and the listing says the seat was replaced under that claim\nok 60 - Taken down, claim replacement: a claim decided as a replacement of a seat of a closed listing takes it down, and the listing says the seat was replaced under that claim\n  ---\n  duration_ms: 6.56775\n  type: 'test'\n  ...\n# Subtest: Taken down, purchase refund: a reschedule refund voids the seats of a listing closed at the new cutoff and takes it down, and the listing says the purchase was refunded\nok 61 - Taken down, purchase refund: a reschedule refund voids the seats of a listing closed at the new cutoff and takes it down, and the listing says the purchase was refunded\n  ---\n  duration_ms: 8.356625\n  type: 'test'\n  ...\n# Subtest: Taken down, reschedule: a reschedule that finds a seat of a closed listing in an open claim takes it down, and the listing names the new time, the seat and the claim\nok 62 - Taken down, reschedule: a reschedule that finds a seat of a closed listing in an open claim takes it down, and the listing names the new time, the seat and the claim\n  ---\n  duration_ms: 8.267542\n  type: 'test'\n  ...\n# Subtest: Taken down, postponement: a postponement that finds a seat of a closed listing in an open claim takes it down, and the listing names the seat and the claim\nok 63 - Taken down, postponement: a postponement that finds a seat of a closed listing in an open claim takes it down, and the listing names the seat and the claim\n  ---\n  duration_ms: 6.274584\n  type: 'test'\n  ...\n# Subtest: Taken down, cancellation: a cancellation voids the seats of a listing still up and takes it down, and the listing says the event was cancelled; from a seed with no activity log every reason reads the same, and a delisting there reads none\nok 64 - Taken down, cancellation: a cancellation voids the seats of a listing still up and takes it down, and the listing says the event was cancelled; from a seed with no activity log every reason reads the same, and a delisting there reads none\n  ---\n  duration_ms: 21.272292\n  type: 'test'\n  ...\n# Subtest: Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record\nok 65 - Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record\n  ---\n  duration_ms: 11.130333\n  type: 'test'\n  ...\n# Subtest: Clock rule: a write leaves unrelated later records alone; they appear when the clock reaches them\nok 66 - Clock rule: a write leaves unrelated later records alone; they appear when the clock reaches them\n  ---\n  duration_ms: 6.68375\n  type: 'test'\n  ...\n# Subtest: Clock rule: for every write and event, a seed with a colliding later record gives the same results and stored data as one without it\nok 67 - Clock rule: for every write and event, a seed with a colliding later record gives the same results and stored data as one without it\n  ---\n  duration_ms: 1553.306167\n  type: 'test'\n  ...\n# Subtest: Times follow Europe/Berlin: a write in summer is stamped +02:00, in winter +01:00\nok 68 - Times follow Europe/Berlin: a write in summer is stamped +02:00, in winter +01:00\n  ---\n  duration_ms: 0.162083\n  type: 'test'\n  ...\n# Subtest: Every section the package shows is on its venue's chart as transcribed label by label; the Olympiastadion plan has no Block 27\nok 69 - Every section the package shows is on its venue's chart as transcribed label by label; the Olympiastadion plan has no Block 27\n  ---\n  duration_ms: 2.333958\n  type: 'test'\n  ...\n# Subtest: The evaluation dataset: real and synthetic sources, record counts, checksum, the 2 MiB line limit and the 1,950,000-byte seed limit\nok 70 - The evaluation dataset: real and synthetic sources, record counts, checksum, the 2 MiB line limit and the 1,950,000-byte seed limit\n  ---\n  duration_ms: 9.662583\n  type: 'test'\n  ...\n# Subtest: The evaluation dataset validates in well under a second (limit 1 s) and keeps every personal record at or before its clock\nok 71 - The evaluation dataset validates in well under a second (limit 1 s) and keeps every personal record at or before its clock\n  ---\n  duration_ms: 28.812791\n  type: 'test'\n  ...\n# Subtest: dev/build-dataset.cjs rebuilds the delivered seed byte for byte\nok 72 - dev/build-dataset.cjs rebuilds the delivered seed byte for byte\n  ---\n  duration_ms: 190.8435\n  type: 'test'\n  ...\n# Subtest: Consistency: the dataset passes every check (references, ledger, wallet history, the clock, the smoke records, example 2), and a broken copy fails each\nok 73 - Consistency: the dataset passes every check (references, ledger, wallet history, the clock, the smoke records, example 2), and a broken copy fails each\n  ---\n  duration_ms: 9.563583\n  type: 'test'\n  ...\n# Subtest: Realism: the dataset passes every rule, and each rule fires on a deliberately bad copy\nok 74 - Realism: the dataset passes every rule, and each rule fires on a deliberately bad copy\n  ---\n  duration_ms: 338.7685\n  type: 'test'\n  ...\n# free texts: 4; most repeated sentence in 1 (limit 1); highest 5-gram Jaccard 0\n# notice template sentences (Turnrow's own messages, reported): 30 \"your payout is $\\# after the $\\# seller fee paid on \\#date\"; 25 \"transfer them to buyer market turnrow example by \\#date\"; 6 \"bought \\# tickets for hertha bsc v \\#\"\n# Subtest: shows.search pages through every dataset show: offset and limit give each show once, in start order, and next_offset ends at null\nok 75 - shows.search pages through every dataset show: offset and limit give each show once, in start order, and next_offset ends at null\n  ---\n  duration_ms: 381.491792\n  type: 'test'\n  ...\n# Subtest: Early clocks: the dataset at three clocks shows nothing dated later, and advancing the clock changes no record\nok 76 - Early clocks: the dataset at three clocks shows nothing dated later, and advancing the clock changes no record\n  ---\n  duration_ms: 640.99325\n  type: 'test'\n  ...\n# Subtest: The example requests run on the dataset at their own clocks, with their example events\nok 77 - The example requests run on the dataset at their own clocks, with their example events\n  ---\n  duration_ms: 309.047875\n  type: 'test'\n  ...\n# Subtest: A task can load a smaller seed for its own dates: the 2026-01-01 slice is valid, keeps every reference and holds no earlier show\nok 78 - A task can load a smaller seed for its own dates: the 2026-01-01 slice is valid, keeps every reference and holds no earlier show\n  ---\n  duration_ms: 137.928333\n  type: 'test'\n  ...\n# Subtest: The import scripts send the contact URL only to the Wikimedia sources; every other host they read gets a generic User-Agent\nok 79 - The import scripts send the contact URL only to the Wikimedia sources; every other host they read gets a generic User-Agent\n  ---\n  duration_ms: 0.513125\n  type: 'test'\n  ...\n# Subtest: Extreme values: every date, time, number and offset input answers 0001-01-01, 9999-12-31, date-times at either end, 0, negatives and 2^53 with invalid_arguments, one of Turnrow's own refusals (invalid_deadline for a time outside 2025-01-01 to 9999-12-31 in the account's zone) or a valid (possibly empty) result, never an internal error\nok 80 - Extreme values: every date, time, number and offset input answers 0001-01-01, 9999-12-31, date-times at either end, 0, negatives and 2^53 with invalid_arguments, one of Turnrow's own refusals (invalid_deadline for a time outside 2025-01-01 to 9999-12-31 in the account's zone) or a valid (possibly empty) result, never an internal error\n  ---\n  duration_ms: 4909.706708\n  type: 'test'\n  ...\n# Subtest: The coverage report reads the delivered seed, matches its checksum and gives the real share by record kind and by month\nok 81 - The coverage report reads the delivered seed, matches its checksum and gives the real share by record kind and by month\n  ---\n  duration_ms: 105.920584\n  type: 'test'\n  ...\n1..81\n# tests 81\n# suites 0\n# pass 81\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 9820.956959\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "{\n  \"app\": \"turnrow\",\n  \"listing_id\": \"lst-3af28754dc10\",\n  \"price_in_effect\": {\n    \"before\": {\n      \"at\": \"2026-12-07T12:20:00+01:00\",\n      \"listing_price\": 10200,\n      \"price_in_effect\": 10200,\n      \"all_in\": 11674,\n      \"matching\": null\n    },\n    \"during\": {\n      \"at\": \"2026-12-08T11:40:00+01:00\",\n      \"listing_price\": 10200,\n      \"price_in_effect\": 9650,\n      \"all_in\": 11058,\n      \"matching\": \"lst-hg-pr12\"\n    },\n    \"after\": {\n      \"at\": \"2026-12-08T17:15:00+01:00\",\n      \"listing_price\": 10200,\n      \"price_in_effect\": 10200,\n      \"all_in\": 11674,\n      \"matching\": null\n    }\n  },\n  \"activity\": [\n    {\n      \"seq\": 1,\n      \"at\": \"2026-12-07T12:20:00+01:00\",\n      \"actor\": \"agent\",\n      \"action\": \"turnrow.listings.create\",\n      \"object_id\": \"lst-3af28754dc10\",\n      \"event_id\": null\n    },\n    {\n      \"seq\": 2,\n      \"at\": \"2026-12-08T11:40:00+01:00\",\n      \"actor\": \"event\",\n      \"action\": \"market.update\",\n      \"object_id\": \"haensel-gretel-market-pr12\",\n      \"event_id\": \"haensel-gretel-market-pr12\"\n    },\n    {\n      \"seq\": 3,\n      \"at\": \"2026-12-08T17:15:00+01:00\",\n      \"actor\": \"event\",\n      \"action\": \"market.update\",\n      \"object_id\": \"haensel-gretel-market-pr12-gone\",\n      \"event_id\": \"haensel-gretel-market-pr12-gone\"\n    }\n  ]\n}\n",
+      "errors": ""
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

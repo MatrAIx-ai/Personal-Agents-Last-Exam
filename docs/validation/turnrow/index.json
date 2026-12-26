@@ -1,0 +1,3457 @@
+{
+  "schema": "turnrow.v1-evidence-index",
+  "recorded_at": "2026-12-01T05:30:11Z",
+  "app_id": "turnrow",
+  "app_version": "1.0.0",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "proposal": "proposals/environment/turnrow.md",
+  "proposal_commit": "13b35ce679b6cf464438f7a377d9b7ee6826a720",
+  "proposal_blob_sha": "8e89122c761d8d2e7a22a6c05da2047e75cf90f6",
+  "proposal_status": "plan approved for implementation by the assigned reviewer (Chenngzz) on 2026-11-30 at 21:28:45Z, after their review at 21:28:32Z; the proposal file is unchanged since",
+  "approval": {
+    "pr": 254,
+    "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254",
+    "reviewer": "Chenngzz",
+    "review_posted_at": "2026-11-30T21:28:32Z",
+    "approved_at": "2026-11-30T21:28:45Z",
+    "approved_by": "/approve-plan 13b35ce679b6cf464438f7a377d9b7ee6826a720",
+    "approval_comment": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7292464387",
+    "decisions": {
+      "late_delivery": "accepted until the show starts, with a 20% late fee off the payout (delivered_late); no delivery by the start is failed, with the 40% penalty",
+      "match_lowest": "compares every other active listing in the same section, excluding the seller's own; the price in effect is shown by turnrow.listings.get and the tool description",
+      "secondary_domain": "Shopping & groceries",
+      "reference_alternatives": "proposal line 121 accepted: public StubHub and SeatGeek help pages are used in place of the signed-in seller delivery, payout and claim screens",
+      "dataset": "fully synthetic, marked so in dataset.json and the coverage report"
+    },
+    "gui": "part of the approved plan (proposal lines 47, 103, 109-121, 141): a business web page on the public Web Host that uses only the Agent tools, each workflow laid out like the StubHub or SeatGeek page it follows"
+  },
+  "public_runtime_base_commit": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+  "app_package_commit": "851a60d050918c5469423d6ff698bc8c8ebd03ff",
+  "app_package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+  "app_package_git_tree": "963a91590c8297d14c20e5bcbaa431d95ef2f2a9",
+  "app_package_bytes": 3067849,
+  "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "public-runtime.node18.json",
+    "base-runtime.json",
+    "mcp-walkthrough.node22.json",
+    "mcp-walkthrough.node18.json",
+    "dataset-demo.node22.json",
+    "dataset-demo.node18.json",
+    "historical path docs/validation/turnrow/evidence/report.json (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/report.json, which holds the run of 2026-12-16)"
+  ],
+  "tested_node": {
+    "18": "v18.20.8",
+    "22": "v22.23.2"
+  },
+  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+  "interface": {
+    "operations": 27,
+    "read": 15,
+    "write": 12,
+    "events": 5,
+    "web_page": {
+      "page": "apps/turnrow/gui/index.html",
+      "controller": "apps/turnrow/gui/src/app.js",
+      "declaration": "apps/turnrow/contribution/gui.json",
+      "host": "runtime/web/server.cjs (public, unchanged)",
+      "tools": "Agent tools only, filtered by the run policy"
+    }
+  },
+  "checks": {
+    "standalone_business": {
+      "node22": {
+        "tests": 48,
+        "pass": 48,
+        "fail": 0,
+        "skipped": 0
+      },
+      "node18": {
+        "tests": 48,
+        "pass": 48,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "standalone_event_example": "examples/run.cjs passed from a copy of apps/turnrow alone, with only PATH and LANG set, on both Node versions",
+    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs and dev/build-dataset.cjs, run in a copy, left every file byte-identical on both Node versions",
+    "public_app_verifier": {
+      "node22": 49,
+      "node18": 49,
+      "passed": true
+    },
+    "ci_submission_verifier": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> 7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "selection": {
+        "full": false,
+        "ids": [
+          "turnrow"
+        ]
+      },
+      "node22": "turnrow: PASS",
+      "node18": "turnrow: PASS"
+    },
+    "mcp_walkthrough": {
+      "node22": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "node18": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "trace_outcomes": {
+        "ok": 26,
+        "above_price_cap": 2,
+        "committed": 26,
+        "permission_denied": 7,
+        "duplicate_replay": 3,
+        "idempotency_conflict": 1,
+        "stale_version": 1,
+        "split_not_allowed": 2,
+        "recipient_mismatch": 1,
+        "ready": 6,
+        "invalid_change": 1,
+        "price_above_max": 1,
+        "already_true": 1,
+        "target_not_found": 2,
+        "not_found": 1,
+        "claim_exists": 1,
+        "no_payout_method": 1
+      }
+    },
+    "reference_suite": {
+      "node22": {
+        "stages": 22,
+        "passed": 22
+      },
+      "node18": {
+        "stages": 22,
+        "passed": 22
+      }
+    },
+    "base_runtime_verifier": {
+      "checks": 49,
+      "passed": true,
+      "node": "v22.23.2",
+      "selection": {
+        "full": false,
+        "ids": [
+          "turnrow"
+        ]
+      }
+    },
+    "evaluation_dataset": {
+      "path": "apps/turnrow/data/evaluation/seed.json",
+      "version": "1.0.0",
+      "sha256": "c77fab25d45930bb5fc31acef5beffaa29288fd17172fd47085c107d2be8ca92",
+      "sha256_matches_dataset_json": true,
+      "bytes": 1750342,
+      "records": 1924,
+      "size_against_proposal": {
+        "shows": 66,
+        "proposal_shows": "about 60",
+        "saltjacks_home_games": 42,
+        "proposal_saltjacks_home_games": "about 40",
+        "row_ranges": 722,
+        "proposal_row_ranges": "about 720",
+        "market_listings_upcoming_at_clock": 876,
+        "market_listings_past_at_clock": 641,
+        "proposal_market_listings": "about 900 upcoming and 600 closed",
+        "listings": 33,
+        "proposal_listings": "about 30",
+        "sales": 30,
+        "season_game_sales": 24,
+        "proposal_sales": "30, 24 of them season games",
+        "purchases": 14,
+        "proposal_purchases": 14,
+        "claims": 2,
+        "proposal_claims": 2,
+        "alerts": 26,
+        "proposal_alerts": "about 30",
+        "late_fees": 1,
+        "failed_deliveries": 1
+      },
+      "time_zone": "America/Los_Angeles",
+      "window": [
+        "2025-01-01",
+        "2026-12-31"
+      ],
+      "dataset_clock": "2026-12-03T09:00:00-08:00",
+      "totals": {
+        "records": 3086,
+        "counted": 3086,
+        "excluded": 0,
+        "global_distinct_dates": 610,
+        "proposal_distinct_dates_aim": "about 320 (reported, not enforced)",
+        "distinct_dates_on_or_before_clock": 594,
+        "months_with_records": 24,
+        "days_without_records": 120,
+        "longest_gap": {
+          "days": 12,
+          "from": "2026-12-20",
+          "to": "2026-12-31"
+        }
+      },
+      "provenance": {
+        "fully_synthetic": true,
+        "real": 0,
+        "synthetic_authored": 15,
+        "synthetic_generated": 3071,
+        "note": "Every record is invented. Authored records are the smoke fixtures copied verbatim; the rest come from dev/build-dataset.cjs. No real-world records and no real November 2026 anchor, because no data was collected from a website."
+      },
+      "real_mcp_demo": {
+        "node22": {
+          "checks": 16,
+          "load_request_bytes": 1159472,
+          "mcp_line_limit_bytes": 2097152,
+          "mcp_calls": 72,
+          "median_call_ms": 153,
+          "slowest_call_ms": 1812.4,
+          "calls_over_500_ms": 1,
+          "validate_seed_ms": [
+            35.3,
+            23.7,
+            17.7
+          ]
+        },
+        "node18": {
+          "checks": 16,
+          "load_request_bytes": 1159472,
+          "mcp_line_limit_bytes": 2097152,
+          "mcp_calls": 72,
+          "median_call_ms": 183.5,
+          "slowest_call_ms": 1547.4,
+          "calls_over_500_ms": 1,
+          "validate_seed_ms": [
+            34.7,
+            22.3,
+            19.2
+          ]
+        }
+      },
+      "timing_note": "The demo times every MCP call against the runtime client's 6 s request timeout. The machine was shared with other builds (load average about 6 to 14 during these runs), so single calls vary; README \"Performance\" gives p50, p95 and max pooled over four Node 18 runs."
+    },
+    "browser_acceptance": {
+      "command": "node apps/turnrow/tests/browser.cjs --out docs/validation/turnrow/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "account_time_zone": "America/Los_Angeles",
+      "node22": {
+        "checks": 120,
+        "steps": 86,
+        "sequences": 13,
+        "passed": true,
+        "mcp_confirmations": 98,
+        "unexpected_console": 0,
+        "visible_scan": {
+          "states": 86,
+          "times": 351,
+          "ids_watched": 1931,
+          "hits": 0
+        }
+      },
+      "node18": {
+        "checks": 120,
+        "steps": 86,
+        "sequences": 13,
+        "passed": true,
+        "mcp_confirmations": 98,
+        "unexpected_console": 0,
+        "visible_scan": {
+          "states": 86,
+          "times": 351,
+          "ids_watched": 1931,
+          "hits": 0
+        }
+      },
+      "report": "historical path docs/validation/turnrow/evidence/report.json (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/report.json, which holds the run of 2026-12-16)",
+      "index": "historical path docs/validation/turnrow/evidence/README.md (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/README.md, which holds the run of 2026-12-16)",
+      "references": 12
+    },
+    "local_merge_with_main": {
+      "main": "b4c340d (upstream/main, \"Merge pull request #291: experimental LifePack format example\")",
+      "merged_into": "851a60d (the same package content), merged with --no-commit in a scratch worktree before the package commit was made",
+      "node": "v22.23.2",
+      "business_tests": "48/48",
+      "walkthrough_checks": 83,
+      "dataset_demo_checks": 16,
+      "verifier_checks": 49,
+      "package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+      "ci_submission_verifier": "turnrow: PASS",
+      "ci_selection": {
+        "full": false,
+        "ids": [
+          "turnrow"
+        ]
+      },
+      "reference_suite": "22/22",
+      "conflicts": 0
+    }
+  },
+  "reports": [
+    "base-runtime.json",
+    "browser-acceptance.revision.node22.json",
+    "coverage.json",
+    "dataset-demo.node18.json",
+    "dataset-demo.node22.json",
+    "historical path docs/validation/turnrow/evidence/README.md (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/README.md, which holds the run of 2026-12-16)",
+    "historical path docs/validation/turnrow/evidence/reference-provenance.txt (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/reference-provenance.txt, which holds the run of 2026-12-16)",
+    "historical path docs/validation/turnrow/evidence/report.json (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/report.json, which holds the run of 2026-12-16)",
+    "mcp-walkthrough.node18.json",
+    "mcp-walkthrough.node22.json",
+    "public-runtime.node18.json",
+    "public-runtime.node22.json",
+    "public-runtime.revision.node22.json",
+    "reference-suite.node18.json",
+    "reference-suite.node22.json"
+  ],
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "not_claimed": [
+    "agent or model trials",
+    "reviewer console",
+    "production deployment",
+    "maintainer acceptance",
+    "official PR CI on the implementation commit",
+    "human review of realism (the real events and the synthetic account and market)",
+    "reference screens for W6 price alerts (not captured) and the signed-in seller pages (help pages instead, as accepted)"
+  ],
+  "additions_to_proposal_wording": [
+    "the clock rule for every write and event, and its strict rules (README \"State and time\")",
+    "tests/consistency.cjs and tests/realism.cjs (28 rules) run by the business tests on the delivered dataset and on a bad copy",
+    "web page details beyond the plan: a maximum-price filter, \"Seats together\", a soonest-delivery sort, and change banners on each listing, sale and purchase card"
+  ],
+  "revisions": [
+    {
+      "package": "851a60d",
+      "note": "first v1 submission: package, evaluation dataset and business web page"
+    },
+    {
+      "package": "201abc5",
+      "note": "2026-12-06: real photographs, event top row, Explore filters, order cards, record links and the Picture credits page (see revision_2026_12_06)"
+    },
+    {
+      "package": "f44310f",
+      "note": "2026-12-06: layout comparison with StubHub added under apps/turnrow/evidence/layout/ (no change to the GUI, tools or data); the commit was rewritten before any push, see layout_evidence.history_rewritten"
+    },
+    {
+      "package": "7ef129f",
+      "note": "2026-12-06: fifth layout pair (event-price-breakdown) added in e46e79d and its README corrected in 7ef129f under apps/turnrow/evidence/layout/ (evidence only; no change to the GUI, tools or data)"
+    },
+    {
+      "package": "48dd9cd",
+      "note": "2026-12-14: real venues and events (Olympiastadion Berlin, Waldbühne, Volksoper Wien), real seating charts and photographs, EUR and Europe/Berlin, the 2026-12-09 should-fixes, shows.search paging, browser test and layout on the real data (see revision_2026_12_14)"
+    },
+    {
+      "package": "65955d3",
+      "note": "2026-12-15: the page rides out a busy Host (reads and the tool list asked again with backoff and jitter, a write sent once with its request ID, a calm busy page with Try again); browser steps that plant the Host's busy answers and a refusal classifier; TURNROW_RAW and PICTURE_CACHE required; the own-records count explained; no new StubHub capture, by decision (see revision_2026_12_15)"
+    },
+    {
+      "package": "a94a174",
+      "note": "2026-12-15: the fixes of a pre-push audit: the Olympiastadion's sections transcribed from its chart (no Block 27, with a business test); the Volksoper's published end times and stated rules for the rest; announcement times no later than the first capture that lists a show; the Sell form's message follows every change; a concert photograph of Die Toten Hosen; README wording; the two event layout pairs measured again (see revision_2026_12_15_audit)"
+    },
+    {
+      "package": "bb26067",
+      "note": "2026-12-16: the GUI points of the re-reviews of 2026-12-16 and the review of 2026-12-16 (code commit 6b5b8d0), and the GUI evidence moved from docs/validation/turnrow/evidence/ into apps/turnrow/evidence/ (evidence commit bb26067); see revision_2026_12_16"
+    },
+    {
+      "package": "6ffb0dc",
+      "note": "2026-12-16: evidence README only: the W5 Guarantee claims row links w5-05 (the decided claim); package hash f437a20d; the code (6b5b8d0, code hash 952e6275) is unchanged; see revision_2026_12_16"
+    },
+    {
+      "package": "2b4b5d5",
+      "note": "2026-12-16: the pre-push audit of 2026-12-16: a real Host restart (401) stops the background check with a calm access-link page, and the new link pasted into the same tab recovers; dialogs closed on a route change; app.json's shows described as mixed (code commit 6e3c40d, code hash e72c4ff2; evidence commit 2b4b5d5); see revision_2026_12_16_audit"
+    },
+    {
+      "package": "4e7f5be",
+      "note": "2026-12-16: the audit's M2 (address values checked before the reads, refused sub-reads keep the page, maxlength from the schemas) and the importers' User-Agent (contact URL only to the Wikimedia sources) (code commit f92826d, code hash f7dd6ef7; evidence commit 4e7f5be); see revision_2026_12_16_m2"
+    },
+    {
+      "package": "6dd865f",
+      "note": "2026-12-16: the re-check's N1 (no Sell payout preview for a price outside the tools' range) and N2 (the doc's commit count) (code commit da2c3e1, code hash 327a6fdb; evidence commit 6dd865f); see revision_2026_12_16_recheck"
+    },
+    {
+      "package": "6b1641a",
+      "note": "2026-12-16: extreme values, standing pages and the page after a write: times outside 2025-01-01 to 9999-12-31 in the account's zone refused as invalid_deadline, bounded date pickers, calm unknown codes, standing pages kept as drawn after a refused read, browser sequences x1 and d1 (code commit f2d58ca, code hash fde2ff1b; evidence commit 6b1641a); see revision_2026_12_16_extremes (superseded by 99c261e the same day: f2d58ca kept a Not found page as a standing page)"
+    },
+    {
+      "package": "99c261e",
+      "note": "2026-12-16: 7cce2da: a Not found page read again by the background check shows Not found again; browser d1 4 and d1 7 (390 px) (code hash d279b70a; evidence commit 99c261e); see revision_2026_12_16_extremes (superseded by 5512714 the same day)"
+    },
+    {
+      "package": "5512714",
+      "note": "2026-12-16: the audit of 99c261e: a standing page whose own record is gone shows Not found with a true status line, actions at one virtual instant taken in their stored order, dialogs closing on a click outside (code 21a394a and 9584d00, code hash e8d9a17b; evidence commit 5512714); see revision_2026_12_16_audit_c (superseded by fe5acb8 the same day: an enumeration found two more same-instant orders that answered invalid_seed)"
+    },
+    {
+      "package": "fe5acb8",
+      "note": "2026-12-16: 976793d: a listing's sales and edits at one instant checked together in one order that keeps each in its stored order (code hash 6d1d8ef5; evidence commit fe5acb8); see revision_2026_12_16_audit_c (superseded by c9870af the same day: a resold seat read held)"
+    },
+    {
+      "package": "c9870af",
+      "note": "2026-12-16: 5a97862 (of two sales at one instant the one stored last is a ticket's latest) and d3032e5 (r1 accepts a restart gap's refused connection) (code hash af4d48d6; evidence commit c9870af); see revision_2026_12_16_audit_c (superseded the same day: items 2 and 3 of the final review fixed)"
+    },
+    {
+      "package": "aac934b",
+      "note": "2026-12-17: 4908b08: a purchase after a matched sale and bought tickets listed, delisted and refunded, each at one instant; cues for reads outside the page's own read (code hash 303f17a9); see revision_2026_12_16_audit_c (superseded the same day: its void rule was narrowed)"
+    },
+    {
+      "package": "bce0188",
+      "note": "2026-12-17: 32c14b9: a ticket in a live sale is never read as voided after its listing; the audit of aac934b's nits (code hash 4c46059a); see revision_2026_12_16_audit_c"
+    },
+    {
+      "package": "5de1c57",
+      "note": "2026-12-18: the GUI findings of the re-review of 2026-12-17 of PR #216 checked here: plain session wording, malformed links for every view, the page's icon checked, fewer reads before a page shows (code 629c057, code hash c2d9213e); see revision_2026_12_18 (superseded the same day: a write still pending was released by a page change or Refresh)"
+    },
+    {
+      "package": "7a49dd3",
+      "note": "2026-12-18: 9693463: a write still pending is never released by a page change or Refresh (code hash 57497bc4); see revision_2026_12_18_pending_write (superseded the same day: List tickets and Buy)"
+    },
+    {
+      "package": "c58f774",
+      "note": "2026-12-18: 6c31b01: List tickets and Buy keep the page busy until the next page says their words, and a tab opened meanwhile is kept (code hash 34463fd6); see revision_2026_12_18_pending_write (superseded on 2026-12-19: five more cases of a write still pending)"
+    },
+    {
+      "package": "2336180",
+      "note": "2026-12-19: b047f1a and 5dc6cdd: a dialog's second Save never dropped silently, Refresh off until List tickets' and Buy's words, late background answers ignored, a session expired during a write keeps the page off, the page's fields locked during a write (code hash 1d4c07f8); see revision_2026_12_18_pending_write (superseded on 2026-12-21: a listing's end, seats under a claim, void tickets and checkboxes)"
+    },
+    {
+      "package": "61b2f1c",
+      "note": "2026-12-21: 71f4f10 to fa9c763: a listing ends at its cutoff at the latest; the Sell page after resale closes; seats under an open claim; a live listing never holds a void ticket (a cancellation now takes down live listings); checkboxes beside their words (code hash 2fa0a294); see revision_2026_12_20 (superseded on 2026-12-24: the account picture, same-instant events, closed claims, taken-down listings and pinned pictures)"
+    },
+    {
+      "package": "e9506f2",
+      "note": "2026-12-24: 6c83a4c to 4035b16: the account picture in the header; an Infra event at the instant of a record it follows is taken as a minute later, seeded records counted first; a closed claim says why and how much was refunded; a listing Turnrow took down says why; every picture pinned by its sha256 (code hash 4106aeaa; the package 8d63d4c, whose evidence kept four screenshots of changed screens, is superseded in this branch); see revision_2026_12_24 (superseded on 2026-12-25: the taken-down card's words for a seat in an open claim, no refund date on the event page, each card action by its own tool)"
+    },
+    {
+      "package": "1c8fa20",
+      "note": "2026-12-25: d5f900c and e153204: a listing taken down by a postponement or reschedule says the seat \"was in an open claim at the time\", in the same words after the claim ends; the event page gives a reschedule but not its refund date, which Purchases gives while it is open; Delist, Cancel sale and Delete each show by their own tool (code hash 08a27d11); see revision_2026_12_25"
+    }
+  ],
+  "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_extremes, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The package 5512714 (code 9584d00) is superseded too. The package fe5acb8 (code 976793d) is superseded too. The package c9870af (code d3032e5) is superseded too. The package aac934b (code 4908b08) is superseded too. The package bce0188 (code 32c14b9) is superseded too. The package 5de1c57 (code 629c057) is superseded too. The package 7a49dd3 (code 9693463) is superseded too. The package c58f774 (code 6c31b01) is superseded too. The package 2336180 (code 5dc6cdd) is superseded too. The package 61b2f1c (code fa9c763) is superseded too. The package 8d63d4c (code 4035b16) is superseded too. The package e9506f2 (code 4035b16), recorded in revision_2026_12_24, is superseded too. The current package is 1c8fa20 (package hash b0a398590f36d303059ed1e169b7f3e085de8fffceee3a5a28be1b1756468227; code e153204, code hash 08a27d11c3838b1c51ec1b4a0da0b096dfc721aa11c5c00307037a9e4f28712d): see current_package and revision_2026_12_25.",
+  "revision_2026_12_06": {
+    "recorded_at": "2026-12-06",
+    "review": "PR #254 review of commit c13d793246666a62b61f8744199df13e549bf253",
+    "answers": [
+      "Must fix 4 (real pictures)",
+      "Should fix 2 (event top row)",
+      "Should fix 3 (Explore filters)",
+      "Should fix 4 (order cards)",
+      "Should fix 5 (notice Open to the record)",
+      "Should fix 6 (listings total notice)",
+      "Should fix 7 (README sentence)",
+      "Must fix 1-3 (layout comparison with StubHub, apps/turnrow/evidence/layout/, commits f44310f, e46e79d and 7ef129f)"
+    ],
+    "not_answered": [
+      "Should fix 1 (move evidence to apps/turnrow/evidence/)"
+    ],
+    "merged_main": "4d815e7c733d100a6783b1d59048c7eb0e450af6 (merge 9182f48, for the Web Host picture and favicon routes)",
+    "app_package_commit": "7ef129f27cd7e7dc0158e430005e47d2a72e3248",
+    "app_package_sha256": "4eb5129a5a20521804bd650bef603212faac975c86ecb3bb46fe81b4652d1aa8",
+    "app_package_git_tree": "b1f906bc6d8f3cbb73c75a460ef5e5d5f97b092c",
+    "app_package_files": 163,
+    "app_package_bytes": 7429128,
+    "pictures": {
+      "files": 58,
+      "bytes": 2802041,
+      "show_titles": 27,
+      "venues": 3,
+      "view_pictures": 28,
+      "sections_served": 49,
+      "rejected_titles": 158,
+      "face_detector_flagged": 4,
+      "format": "640x384 JPEG",
+      "source": "Wikimedia Commons, CC0, public domain, CC BY, CC BY-SA"
+    },
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "checks": {
+      "repository_suite_node22": "22/22 stages at 7ef129f",
+      "business_tests_node22": {
+        "tests": 48,
+        "pass": 48,
+        "fail": 0
+      },
+      "public_app_verifier_node22": 49,
+      "browser": {
+        "checks": 148,
+        "steps": 95,
+        "sequences": 14,
+        "mcp_confirmations": 112,
+        "picture_requests": 418,
+        "browser": "Chromium 159.0.8154.6",
+        "playwright": "1.65.2"
+      },
+      "check_pictures": "ok",
+      "build_contracts": "no file changed",
+      "browser_report": "browser-acceptance.revision.node22.json",
+      "public_app_verifier_report": "public-runtime.revision.node22.json"
+    },
+    "not_rerun": [
+      "Node 18",
+      "walkthrough",
+      "dataset demo",
+      "coverage report",
+      "independent base validator",
+      "CI job command",
+      "local merge with main",
+      "a browser run in installed Google Chrome (the acceptance run used Playwright's Chromium 159.0.8154.6)",
+      "Playwright 1.56.1, the version pinned in the first submission (the run used 1.65.2)",
+      "committed screenshots and evidence/report.json (first submission): not regenerated, they show the earlier page"
+    ],
+    "earlier_package": {
+      "app_package_commit": "201abc5914f049f919c05808873388617289446c",
+      "app_package_sha256": "8fa229eb7a4a4324a4728d62a515c6991ff7cfa33da9a223d3be8840ef0cf1e3",
+      "app_package_git_tree": "3ce117032d75db654e6089b4b5d8f2cb4c9613b2",
+      "app_package_files": 144,
+      "app_package_bytes": 5996853,
+      "note": "the package of the revision before the layout evidence; the same GUI, tools and data"
+    },
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "browser-acceptance.revision.node22.json"
+    ],
+    "layout_evidence": {
+      "folder": "apps/turnrow/evidence/layout/",
+      "commit": "f44310f29193515501d437eee11532a611abf601",
+      "fifth_pair_commit": "e46e79d5039cd69f6bf71977ba9e581cbc019ee3",
+      "fifth_pair_readme_corrected_in": "7ef129f27cd7e7dc0158e430005e47d2a72e3248",
+      "skill_scripts": "skills/env/skills/gui-layout-compare/scripts, unmodified",
+      "viewport": "1360x900 on both sides",
+      "history_rewritten": "The unpushed commits 038f88d (layout comparison) and 4196edd (validation report) were replaced by f44310f and a new validation commit, on top of the unchanged 701e779, so that no commit that would be pushed holds the explore-home picture with the location chip, Recently viewed and favourite team unblurred. Local tag backup/turnrow-before-privacy-squash holds the old commits and is never pushed. The facts and scores did not change.",
+      "result": "pass, average 0.74 over 5 pairs, complete (the four pairs with distinct facts average 0.72: the fifth pair measures the same page structure as event-listing-selected)",
+      "pairs": {
+        "event-listing-selected": 0.81,
+        "explore-home": 0.78,
+        "explore-search": 0.7,
+        "event-page": 0.58,
+        "event-price-breakdown": 0.81
+      },
+      "flagged": "event-page: more alike event-price-breakdown (facts equal to event-listing-selected's); the same kind of page (saved map empty, window-high page)",
+      "reference": "StubHub pages saved by the contributor as MHTML, kept outside the repository; browser: Google Chrome 158.0.8127.108, Playwright 1.56.0",
+      "reference_pages_checked": [
+        "explore-home",
+        "explore-search",
+        "event-page",
+        "event-listing-selected",
+        "event-price-breakdown",
+        "checkout-payment"
+      ],
+      "not_paired": {
+        "checkout-payment": "no Turnrow page matches (no card entry)",
+        "event-quantity": "N/A (not collected)",
+        "event-price-breakdown-payment": "not opened, unused (N/A: no payment step)",
+        "explore-filtered": "N/A (not collected)",
+        "seller side, help-article substitutes and signed-in pages": "N/A (listed in apps/turnrow/evidence/layout/README.md and evidence/README.md)"
+      }
+    }
+  },
+  "current_package": {
+    "commit": "1c8fa20c6f0776f6b4f8a5156800b4404520b1fd",
+    "sha256": "b0a398590f36d303059ed1e169b7f3e085de8fffceee3a5a28be1b1756468227",
+    "code_commit": "e1532046c4792703a9ad4248b3834018718ca0da",
+    "code_sha256": "08a27d11c3838b1c51ec1b4a0da0b096dfc721aa11c5c00307037a9e4f28712d",
+    "see": "revision_2026_12_25"
+  },
+  "historical_reports": {
+    "first_submission (851a60d)": [
+      "base-runtime.json",
+      "dataset-demo.node18.json",
+      "mcp-walkthrough.node18.json",
+      "public-runtime.node18.json",
+      "public-runtime.node22.json",
+      "reference-suite.node18.json",
+      "reference-suite.node22.json"
+    ],
+    "note": "Kept as a record of earlier packages (fully synthetic data, invented names, Pacific time and dollars); they do not describe the current package."
+  },
+  "revision_2026_12_14": {
+    "recorded_at": "2026-12-14",
+    "review": "PR #254 implementation review of 2026-12-09 on f5a16a8880513827c75181c525b6015d6ab6c4df (package 7ef129f), https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7550437505",
+    "reviewer_answers": [
+      "2026-12-12 https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7646987449",
+      "2026-12-14 https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7690943520"
+    ],
+    "answers": [
+      "Must fix 1 (real seating chart per venue; canvas map removed)",
+      "Must fix 2 (no invented or stand-in wording)",
+      "Must fix 3 (real venues and events; real share by kind and month)",
+      "Should fix 1 (page title)",
+      "Should fix 2 (seller names)",
+      "Should fix 3 (Sell form names the missing part)",
+      "Should fix 4 (price cap in the empty result)",
+      "Should fix 5 (accessible names on listing rows)"
+    ],
+    "not_answered": [
+      "Should fix 6 (move evidence to apps/turnrow/evidence/; the layout evidence is there)",
+      "Should fix 7 (new StubHub event-page capture with the map drawn: requested on 2026-12-14; on 2026-12-15 the contributor went ahead without it, see revision_2026_12_15)"
+    ],
+    "app_package_commit": "48dd9cd37f220686e025782e7ff3b29930b3122c",
+    "app_package_sha256": "57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483",
+    "app_package_git_tree": "5ffcb777f65a8c00a925c23b4052835135e7f406",
+    "app_package_files": 187,
+    "app_package_bytes": 10515599,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "browser-acceptance.revision.node22.json",
+      "historical path docs/validation/turnrow/evidence/report.json (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/report.json, which holds the run of 2026-12-16)"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "real_data": {
+      "events": 703,
+      "events_in_window": 666,
+      "announced_after_window": 37,
+      "announced_by_dataset_clock": 33,
+      "by_source_in_window": {
+        "dfl": 33,
+        "olympiastadion-berlin": 20,
+        "volksoper-wien": 582,
+        "waldbuehne-berlin": 31
+      },
+      "venues": 3,
+      "sections": 79,
+      "wayback_captures": 35,
+      "real_share": {
+        "all_records": 59.2,
+        "all_records_counts": [
+          748,
+          1264
+        ],
+        "dated_records": 56.3,
+        "dated_counts": [
+          666,
+          1182
+        ],
+        "public_kinds": 80.5,
+        "old_top_level": 56.5
+      },
+      "synthetic_kinds": {
+        "market_listings": "no ticket site allows reusing its listings, prices or sellers; kept in proportion",
+        "sellers_and_buyers": "no site publishes them; first name and initial",
+        "fee_amounts": "StubHub publishes no fee figures",
+        "own_records": "the account is private by nature"
+      }
+    },
+    "evaluation_dataset": {
+      "path": "apps/turnrow/data/evaluation/seed.json",
+      "sha256": "0dc5e85d44a61de166239a89ecbc329ac79421e32ab2585f775365412a0dd2d3",
+      "bytes": 1991427,
+      "compact_json_bytes": 1154712,
+      "records": 1226,
+      "load_seed_request_bytes": 1174218,
+      "record_counts": {
+        "venues": 3,
+        "shows": 703,
+        "market_listings": 185,
+        "wallet": 154,
+        "listings": 33,
+        "sales": 30,
+        "purchases": 14,
+        "claims": 2,
+        "alerts": 26,
+        "ledger": 15,
+        "notices": 61,
+        "activity": 0
+      }
+    },
+    "pictures": {
+      "files": 77,
+      "bytes": 4902775,
+      "event_pictures": 58,
+      "show_titles": 136,
+      "venue_pictures": 3,
+      "view_pictures": 13,
+      "sections_served": 79,
+      "seating_plans": 3,
+      "refused": 24,
+      "licences": {
+        "CC BY-SA": 52,
+        "CC BY": 20,
+        "CC0": 3,
+        "public domain": 2
+      },
+      "authors": 66,
+      "source": "Wikimedia Commons, each chosen by looking at it (apps/turnrow/dev/pictures/choices.cjs)"
+    },
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "labels": {
+        "event-page": "qualitative",
+        "others": "layout"
+      },
+      "not_applicable": [
+        "event-price-breakdown (a modal dialog does not change the page structure the skill measures; no new capture was made)",
+        "checkout-payment",
+        "quantity dialog",
+        "filtered search",
+        "signed-in seller and buyer pages"
+      ],
+      "measured": "Turnrow side on 2026-12-14; StubHub side 2026-12-06; Google Chrome 158.0.8127.108, Playwright 1.56.0 (Python)"
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 49,
+        "pass": 49,
+        "fail": 0
+      },
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "event_example": "examples/run.cjs runs",
+      "check_pictures": "ok, 77 pictures",
+      "coverage_report": "coverage.json",
+      "browser": {
+        "passed": true,
+        "checks": 156,
+        "steps": 98,
+        "sequences": 15,
+        "mcp_confirmations": 137,
+        "picture_requests": 530,
+        "page_states_scanned": 98,
+        "scan_hits": 0,
+        "browser": "Google Chrome 158.0.8127.108",
+        "playwright": "1.56.1",
+        "screenshots": 89
+      }
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "local merge with current main",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_15: its package, runs and reports replace these; the real data, pictures and layout scores are unchanged"
+  },
+  "revision_2026_12_15": {
+    "recorded_at": "2026-12-15",
+    "review": "PR #254 implementation review of 2026-12-09 on f5a16a8880513827c75181c525b6015d6ab6c4df (package 7ef129f), https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7550437505",
+    "reviewer_answers": [
+      "2026-12-12 https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7646987449",
+      "2026-12-14 https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254#issuecomment-7690943520"
+    ],
+    "answers": [
+      "Must fix 1 (real seating chart per venue; canvas map removed)",
+      "Must fix 2 (no invented or stand-in wording)",
+      "Must fix 3 (real venues and events; real share by kind and month)",
+      "Should fix 1 (page title)",
+      "Should fix 2 (seller names)",
+      "Should fix 3 (Sell form names the missing part)",
+      "Should fix 4 (price cap in the empty result)",
+      "Should fix 5 (accessible names on listing rows)",
+      "Should fix 7 (not done, by decision: no new StubHub capture; the layout README says why the saved map pane is blank)"
+    ],
+    "not_answered": [
+      "Should fix 6 (move evidence to apps/turnrow/evidence/; the layout evidence is there)"
+    ],
+    "event_page_capture": "No new StubHub capture was made: the contributor chose to go ahead with the saved pages. The saved event page paints its map with MapLibre into one <canvas> (class maplibregl-canvas); the saved MHTML keeps that element but no <script> element and no painted pixels, so the pane is blank. event-page stays measured against the saved page and labelled qualitative (0.59); event-price-breakdown stays N/A.",
+    "app_package_commit": "65955d323c3f2324b1dd6bb3c6057df57620ae3f",
+    "app_package_sha256": "2326856144b957381aed70e36d6ce6f2c845b92371adb4c2129f32c1487a6227",
+    "app_package_git_tree": "3191f2ad2dc23116a6aead59692a8e3d4fb53a18",
+    "app_package_files": 187,
+    "app_package_bytes": 10535741,
+    "previous_package": {
+      "commit": "48dd9cd37f220686e025782e7ff3b29930b3122c",
+      "sha256": "57fadc86c0ce17a9e275720b442c6742b1a7c5390a93922b4b610e63a107e483"
+    },
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "browser-acceptance.revision.node22.json",
+      "historical path docs/validation/turnrow/evidence/report.json (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/report.json, which holds the run of 2026-12-16)",
+      "historical path docs/validation/turnrow/evidence/load-check.json (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/load-check.json, which holds the run of 2026-12-16)"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "busy_host": {
+      "cause": "Core gives up waiting for its file lock after 2.5 s (runtime/core/mcp.cjs lines 19-21); the Web Host then answers 403 \"Business operation not permitted\" on /api/call (runtime/web/server.cjs line 101), 400 \"Tool discovery failed\" on /api/tools (line 93), Core's lock answer {\"code\":-32001,\"message\":\"App is locked; ...\"} as a 400, or \"MCP request timed out\". runtime/ is unchanged.",
+      "page": "apps/turnrow/gui/src/app.js: hostBusy, patiently, busyView, write()",
+      "reads_and_tool_list": "asked again after about 0.4, 0.9, 1.8 and 3.5 s, each up to 25% longer at random (6.6 to 8.3 s in all)",
+      "retried_403": "only \"Business operation not permitted\" on /api/call for a tool the page discovered; never \"Invalid request token\"",
+      "writes": "sent once, as before; a busy answer keeps the request ID, and trying again resends the same request",
+      "out_of_retries": "\"Turnrow is busy right now\" with Try again in place of the page; never the Host's or Core's words",
+      "background_check": "none: the page never re-reads by itself (a stale write is refused instead; step S1 checks that the open page does not change by itself), so there is no background-freshness warning and no \"one failed background check\" step",
+      "browser_sequence": "b1",
+      "browser_steps": 6,
+      "refusals_in_browser_run": {
+        "planted": 11,
+        "provoked": 1,
+        "busy_answers_asked_again_with_success": 0,
+        "other": 0
+      }
+    },
+    "load_check": {
+      "script": "historical path docs/validation/turnrow/evidence/load-check.cjs (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/tests/load-check.cjs, which holds the run of 2026-12-16)",
+      "report": "historical path docs/validation/turnrow/evidence/load-check.json (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/load-check.json, which holds the run of 2026-12-16)",
+      "browser": "Google Chrome 159.0.8154.59",
+      "playwright": "1.56.1",
+      "runs": [
+        {
+          "mode": "idle",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 969,
+          "mcp_reads_locked": 0,
+          "page_answers": 0,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "reached_screen": 0
+        },
+        {
+          "mode": "idle",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 974,
+          "mcp_reads_locked": 0,
+          "page_answers": 0,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 783,
+          "mcp_reads_locked": 0,
+          "page_answers": 152,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "reached_screen": 0,
+          "navigations": 24
+        }
+      ],
+      "totals": {
+        "page_answers": 152,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2726,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "evaluation_dataset": {
+      "path": "apps/turnrow/data/evaluation/seed.json",
+      "sha256": "0dc5e85d44a61de166239a89ecbc329ac79421e32ab2585f775365412a0dd2d3",
+      "bytes": 1991427,
+      "compact_json_bytes": 1154712,
+      "records": 1226,
+      "load_seed_request_bytes": 1174218,
+      "record_counts": {
+        "venues": 3,
+        "shows": 703,
+        "market_listings": 185,
+        "wallet": 154,
+        "listings": 33,
+        "sales": 30,
+        "purchases": 14,
+        "claims": 2,
+        "alerts": 26,
+        "ledger": 15,
+        "notices": 61,
+        "activity": 0
+      }
+    },
+    "pictures": {
+      "files": 77,
+      "bytes": 4902775,
+      "event_pictures": 58,
+      "show_titles": 136,
+      "venue_pictures": 3,
+      "view_pictures": 13,
+      "sections_served": 79,
+      "seating_plans": 3,
+      "refused": 24,
+      "licences": {
+        "CC BY-SA": 52,
+        "CC BY": 20,
+        "CC0": 3,
+        "public domain": 2
+      },
+      "authors": 66,
+      "source": "Wikimedia Commons, each chosen by looking at it (apps/turnrow/dev/pictures/choices.cjs)"
+    },
+    "real_data": {
+      "events": 703,
+      "events_in_window": 666,
+      "announced_after_window": 37,
+      "announced_by_dataset_clock": 33,
+      "by_source_in_window": {
+        "dfl": 33,
+        "olympiastadion-berlin": 20,
+        "volksoper-wien": 582,
+        "waldbuehne-berlin": 31
+      },
+      "venues": 3,
+      "sections": 79,
+      "wayback_captures": 35,
+      "real_share": {
+        "all_records": 59.2,
+        "all_records_counts": [
+          748,
+          1264
+        ],
+        "dated_records": 56.3,
+        "dated_counts": [
+          666,
+          1182
+        ],
+        "public_kinds": 80.5,
+        "old_top_level": 56.5
+      },
+      "synthetic_kinds": {
+        "market_listings": "no ticket site allows reusing its listings, prices or sellers; kept in proportion",
+        "sellers_and_buyers": "no site publishes them; first name and initial",
+        "fee_amounts": "StubHub publishes no fee figures",
+        "own_records": "the account is private by nature"
+      }
+    },
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "labels": {
+        "event-page": "qualitative",
+        "others": "layout"
+      },
+      "not_applicable": [
+        "event-price-breakdown (a modal dialog does not change the page structure the skill measures; no new capture was made)",
+        "checkout-payment",
+        "quantity dialog",
+        "filtered search",
+        "signed-in seller and buyer pages"
+      ],
+      "measured": "Turnrow side on 2026-12-14; StubHub side 2026-12-06; Google Chrome 158.0.8127.108, Playwright 1.56.0 (Python)",
+      "measured_again": "no: no measured page changed (the busy page appears only when the Host stays busy past the retries)"
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 49,
+        "pass": 49,
+        "fail": 0
+      },
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "event_example": "examples/run.cjs runs",
+      "check_pictures": "ok, 77 pictures",
+      "seed_size_test": "passed (business test 40: every shipped seed under 1,950,000 bytes as compact JSON)",
+      "coverage_report": "coverage.json (unchanged)",
+      "offline_rebuilds": "dev/import-real-events.cjs --offline and dev/collect-pictures.cjs --offline, with TURNROW_RAW and PICTURE_CACHE set, rebuild data/real/ and gui/public/img/ byte for byte (in a copy); unset, each exits 2 with its message",
+      "browser": {
+        "passed": true,
+        "checks": 163,
+        "steps": 104,
+        "sequences": 16,
+        "mcp_confirmations": 145,
+        "image_requests": 596,
+        "page_states_scanned": 104,
+        "scan_hits": 0,
+        "browser": "Google Chrome 159.0.8154.59",
+        "playwright": "1.56.1",
+        "node": "v22.23.5"
+      },
+      "load_check": {
+        "passed": true,
+        "page_answers": 152,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2726,
+        "mcp_reads_locked": 0
+      }
+    },
+    "playwright_note": "The browser test and the load check drove Google Chrome 159.0.8154.59 with Playwright 1.56.1, the repository's pinned version (recorded in each report).",
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "local merge with current main",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_15_audit: its package, runs and reports replace these; the busy-Host handling is unchanged"
+  },
+  "revision_2026_12_15_audit": {
+    "recorded_at": "2026-12-15",
+    "audit": "pre-push audit of bead2c5 (package 65955d3), 2026-12-15: two must-fix points (Block 27 is not on the Olympiastadion chart; the README said no source publishes end times) and smaller points",
+    "answers": {
+      "block_27": "dropped: the chart's labels are transcribed in dev/real-sources.cjs (CHART_LABELS: lower ring A-T without I, 19 blocks; upper ring 1-41 without 27, 40 blocks); a business test checks every section of every seed, fixture, task data and picture index against them",
+      "end_times": "the Volksoper's published endDate for 356 of 582 performances (each record names the capture that gives it); other ends derived by stated rules in dev/dataset/times.cjs (coverage show_times)",
+      "announcements": "never later than the earliest capture read that lists the show (facts.first_listed); a show listed before the window opens is announced on its first morning (rule stated in the README)",
+      "sell_form": "the message follows every change; the price field carries aria-required, so the form's own \"Enter a price per ticket.\" can show (browser step w2-11)",
+      "readme": "sellers as the page and tools show them; stadium source URLs; the cached 2024-25 season page cut at 1 MiB; the busy-Host summary; the opening lines",
+      "picture": "Die Toten Hosen: the retouched award photograph replaced by a concert photograph (Sziget Festival 2009, CC BY 2.0, opethpainter); 6 more files refused (30 in all)",
+      "not_changed": [
+        "a Volksoper house photograph without a VRTS ticket on Commons",
+        "the env-real-data skill's real-data.json, labels and side-by-side pictures (not shipped)"
+      ]
+    },
+    "end_times_window": {
+      "published": 356,
+      "same production": 114,
+      "genre median": 112,
+      "typical": 84
+    },
+    "end_times_after_window": {
+      "published": 0,
+      "same production": 0,
+      "genre median": 0,
+      "typical": 37
+    },
+    "example_1_end": "Hänsel und Gretel 2026-12-12 19:00-21:00 (published); payout due 2026-12-15T21:00:00+01:00",
+    "example_2_answer": "lst-bsc-o2, Block O Row 2 seats 14-15, total €148.36 (unchanged)",
+    "app_package_commit": "a94a174078730e89f2dd5dece993900abfe72a42",
+    "app_package_sha256": "fee31f7ebf2dc98ef7c009d3391896b9e80a64a69b1ce6a047853a957c1ca5bd",
+    "app_package_git_tree": "4c893cfabb5b728ebd7bb04b22bc510a5d53c289",
+    "app_package_files": 188,
+    "app_package_bytes": 10682466,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json",
+      "browser-acceptance.revision.node22.json",
+      "historical path docs/validation/turnrow/evidence/report.json (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/report.json, which holds the run of 2026-12-16)",
+      "historical path docs/validation/turnrow/evidence/load-check.json (removed on 2026-12-16; in git history, for example at a0817c4; the file is now apps/turnrow/evidence/load-check.json, which holds the run of 2026-12-16)"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "evaluation_dataset": {
+      "path": "apps/turnrow/data/evaluation/seed.json",
+      "sha256": "e641086cd19cc82ed6b9da2e49022ad545eb830dd892375eed880e8ebb68f7f4",
+      "bytes": 1986281,
+      "compact_json_bytes": 1153641,
+      "records": 1232,
+      "load_seed_request_bytes": 1173827,
+      "record_counts": {
+        "venues": 3,
+        "shows": 703,
+        "market_listings": 191,
+        "wallet": 154,
+        "listings": 33,
+        "sales": 30,
+        "purchases": 14,
+        "claims": 2,
+        "alerts": 26,
+        "ledger": 15,
+        "notices": 61,
+        "activity": 0
+      },
+      "sections": 78,
+      "row_ranges": 1676
+    },
+    "real_share": {
+      "all_records": [
+        747,
+        1269,
+        58.9
+      ],
+      "dated_records": [
+        666,
+        1188,
+        56.1
+      ],
+      "months_mostly_real": 17,
+      "public_kinds": [
+        747,
+        934,
+        80
+      ],
+      "old_top_level": [
+        669,
+        1191,
+        56.2
+      ]
+    },
+    "pictures": {
+      "files": 77,
+      "bytes": 4883084,
+      "event_pictures": 58,
+      "show_titles": 136,
+      "venue_pictures": 3,
+      "view_pictures": 13,
+      "sections_served": 79,
+      "seating_plans": 3,
+      "refused": 30,
+      "licences": {
+        "CC BY-SA": 52,
+        "CC BY": 20,
+        "CC0": 3,
+        "public domain": 2
+      },
+      "authors": 66,
+      "source": "Wikimedia Commons, each chosen by looking at it (apps/turnrow/dev/pictures/choices.cjs)"
+    },
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "labels": {
+        "event-page": "qualitative",
+        "others": "layout"
+      },
+      "not_applicable": [
+        "event-price-breakdown (a modal dialog does not change the page structure the skill measures; no new capture was made)",
+        "checkout-payment",
+        "quantity dialog",
+        "filtered search",
+        "signed-in seller and buyer pages"
+      ],
+      "measured": "Turnrow side on 2026-12-14; StubHub side 2026-12-06; Google Chrome 158.0.8127.108, Playwright 1.56.0 (Python)",
+      "measured_again": "event-page and event-listing-selected on 2026-12-15 (scores 0.59 and 0.85 unchanged; event-page flagged as more alike event-listing-selected, 0.83); explore-home and explore-search gave the same facts and keep the measurement of 2026-12-14"
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 50,
+        "pass": 50,
+        "fail": 0
+      },
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "event_example": "examples/run.cjs runs",
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "offline_rebuild": "git archive of a94a174: import-real-events --offline, collect-pictures --offline, build-fixtures, build-dataset and build-contracts rebuild the package byte for byte; unset TURNROW_RAW or PICTURE_CACHE exits 2",
+      "browser": {
+        "passed": true,
+        "checks": 165,
+        "steps": 105,
+        "sequences": 16,
+        "mcp_confirmations": 146,
+        "image_requests": 622,
+        "page_states_scanned": 105,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 11,
+          "provoked": 1,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.59",
+        "playwright": "1.56.1",
+        "node": "v22.23.5"
+      },
+      "load_check": {
+        "passed": true,
+        "page_answers": 168,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2710,
+        "mcp_reads_locked": 0
+      }
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "local merge with current main",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_16"
+  },
+  "evidence_location": "Since 2026-12-16 the GUI evidence is in apps/turnrow/evidence/ (README.md, report.json, load-check.json, the screenshots, the reference captures and layout/); docs/validation/turnrow/evidence/ was removed. Paths 'evidence/...' in the entries before revision_2026_12_16 name that removed folder as it was at the time (kept in git history, for example at a0817c4); the same file names in apps/turnrow/evidence/ now hold the runs of 2026-12-16. browser-acceptance.revision.node22.json beside this file is the browser report of a94a174 (2026-12-15), kept as a historical record; the current browser report is apps/turnrow/evidence/report.json.",
+  "revision_2026_12_16": {
+    "recorded_at": "2026-12-16",
+    "review": {
+      "reviewer": "Chenngzz",
+      "reviewed_commit": "a0817c480cd70e537bbf2a7e871c244a1562fd4b",
+      "reviewed_package": "a94a174",
+      "recommendation": "Small fixes",
+      "should_fix": "none"
+    },
+    "answers": {
+      "must_fix_1_malformed_address": "route() decodes inside try; an address whose escapes do not decode shows Not found; the session is read before the first route (browser g1 steps 1-2)",
+      "must_fix_2_sell_without_event_and_unknown_view": "noPage(): unknown view (Object.hasOwn), extra parts, empty or malformed record ID, unknown quantity or section on the event page show Not found; an empty search is Explore (g1 steps 3-4)",
+      "must_fix_3_up_to_date_and_stale_records": "'Up to date.' only after a read; a loading panel and 'Loading…' on a page change; a 3 s background check of the account's version redraws the page in place when it changed (a record deleted elsewhere disappears without a click), waits while a dialog, a focused field, a write or Sell form entries are in use and says a change is waiting; a stale write reads the page again; two failed checks in a row show a warning; an expired session stops the checks (g1 steps 6-11 and 16; W2 steps 6-8)",
+      "must_fix_4_report_a_problem_note": "the note stays required (turnrow.claims.file requires note, minLength 1, pattern \\S): label 'What happened? (required)', aria-required, and the dialog's own message for an empty or blank note; the dialog has novalidate (W5 step 3)",
+      "must_fix_5_evidence_location": "docs/validation/turnrow/evidence/ moved into apps/turnrow/evidence/ (merged with layout/) in bb26067 and removed from docs/validation/ in b247606; the evidence README's W5 Guarantee claims link corrected in 6ffb0dc"
+    },
+    "gui_points_2026_12_16": {
+      "malformed_addresses": "g1 steps 1-2",
+      "empty_and_unknown_addresses": "g1 steps 3-4",
+      "tab_titles": "'<page or event> · Turnrow' on every page, Not found, busy and error pages, and while loading (g1 step 5, 6; b1 step 3)",
+      "status_line_loading_static_reads": "g1 steps 6-8: /api/tools 0 and turnrow.account.get 0 reads over 6 page changes; the shows list reused while the version is unchanged",
+      "stale_records": "g1 steps 9-10 (the review's steps), W2 steps 6-8",
+      "menus_and_panels": "aria-haspopup and aria-expanded on every dialog button; Escape closes dialogs, details panels and the order summary; focus returns to the opener, also after Save (g1 steps 10, 12-14)",
+      "forms": "required fields say so in their label and get the form's own message (W5 step 3, g1 steps 13 and 15, W2 step 11)",
+      "wording": "'1 ticket', never '1 ticket together'; 'Delete this price alert?' as the list names it (g1 steps 10, 15)",
+      "busy_lock": "unchanged retries; 'Invalid request token' and an undiscovered tool's 403 in the page's own words, never asked again; the background check is one read and warns only after two failed checks; b1 plants moved to each page's first read and Refresh",
+      "still_in_force": "pictures and the credits link at 390, 800 and 1360 px (m2); 122 page states scanned, 0 hits; layout average 0.72"
+    },
+    "commits": {
+      "code": {
+        "commit": "6b5b8d0ae39178b0744d0f6c645da4feaadb8e89",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "952e6275d216a36f45c7837c218c78fd652207e0756e88ce6831b6f5df87ca19",
+        "code_files": 173,
+        "code_bytes": 9150869,
+        "code_note": "173 files and 9,150,869 bytes are the code part (apps/turnrow/ without evidence/) that the code hash covers",
+        "git_tree_whole_package": "f0e28cd0701cdf7f9d0217c1165f9bb33e9896df",
+        "whole_package_files": 190,
+        "whole_package_bytes": 10758803,
+        "whole_package_note": "git tree f0e28cd0 is the whole apps/turnrow tree at 6b5b8d0: the code part plus the 17 earlier evidence/layout/ files"
+      },
+      "evidence": {
+        "commit": "bb26067b20e1f17648e4fe0ebda0d9547a1dc394",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs_first": {
+        "commit": "b2476067",
+        "scope": "docs/validation/ only",
+        "status": "superseded in this branch by the docs commit after 6ffb0dc"
+      },
+      "evidence_fix": {
+        "commit": "6ffb0dc2f18a5fb52b4b943504b4134133ab2ce5",
+        "scope": "apps/turnrow/evidence/README.md only: the W5 Guarantee claims row links w5-05 (the decided claim) instead of w5-04; the other 25 screen links outside the sequence tables checked against their steps, unchanged"
+      },
+      "docs": {
+        "scope": "docs/validation/ only (the commit that records this entry)"
+      },
+      "docs_second": {
+        "commit": "3c6ec299",
+        "scope": "docs/validation/ only",
+        "status": "superseded in this branch by the docs commit of revision_2026_12_16_audit"
+      }
+    },
+    "hashes": {
+      "code_sha256": "952e6275d216a36f45c7837c218c78fd652207e0756e88ce6831b6f5df87ca19",
+      "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder, by the verifier's digestTree algorithm (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
+      "package_sha256": "f437a20d82cb8cebe867ddee119b329687f3713f2c769f1728efc7d61d37c125",
+      "package_sha256_covers": "all of apps/turnrow/, evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package"
+    },
+    "app_package_commit": "6ffb0dc2f18a5fb52b4b943504b4134133ab2ce5",
+    "app_package_sha256": "f437a20d82cb8cebe867ddee119b329687f3713f2c769f1728efc7d61d37c125",
+    "app_package_git_tree": "ecb3e733dfcb9977e2a0a2c6b73c5bb1372f424f",
+    "app_package_files": 316,
+    "app_package_bytes": 37105934,
+    "evidence_files": 143,
+    "evidence_bytes": 27955065,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "code_hash_agrees_in": [
+      "apps/turnrow/evidence/report.json",
+      "apps/turnrow/evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "size": "Evidence is review evidence, not part of the media-bundle budget (docs/submission-evidence.md §1; Turnrow declares no resource bundle). dev/check-pictures.cjs counts only gui/public/img/ (77 pictures, 4,883,084 bytes) and the business tests' seed-size test passes; the verifier passes with evidence/ in the package",
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "measured_again": "all four Turnrow pages on 2026-12-16 on 6b5b8d0 (Google Chrome 159.0.8154.107, Playwright 1.56.0, Python): the same facts, candidate.json and layout-compare.txt unchanged byte for byte; the four Turnrow pictures and the report page renewed",
+      "folder": "apps/turnrow/evidence/layout/"
+    },
+    "load_check": {
+      "script": "apps/turnrow/tests/load-check.cjs",
+      "report": "apps/turnrow/evidence/load-check.json",
+      "command": "node apps/turnrow/tests/load-check.cjs 8960 --idle-runs 2 --navigate-runs 1 --seconds 120 --clients 2 --chrome",
+      "browser": "Google Chrome 159.0.8154.107",
+      "playwright": "1.56.1",
+      "runs": [
+        {
+          "mode": "idle",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 877,
+          "mcp_reads_locked": 0,
+          "page_answers": 44,
+          "background_checks": 44,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "reached_screen": 0
+        },
+        {
+          "mode": "idle",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 893,
+          "mcp_reads_locked": 0,
+          "page_answers": 44,
+          "background_checks": 44,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "seconds": 120,
+          "mcp_clients": 2,
+          "mcp_reads_ok": 851,
+          "mcp_reads_locked": 0,
+          "page_answers": 88,
+          "background_checks": 26,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "reached_screen": 0,
+          "navigations": 28,
+          "slowest_render_ms": 9496
+        }
+      ],
+      "totals": {
+        "page_answers": 176,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 114,
+        "background_warnings": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2621,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 50,
+        "pass": 50,
+        "fail": 0
+      },
+      "business_tests_package_alone": "50/50 in a git archive of apps/turnrow at bb26067 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage_report": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of bb26067: build-contracts, build-fixtures, build-dataset, import-real-events --offline and collect-pictures --offline (TURNROW_RAW and PICTURE_CACHE set to the contributor's folders) leave apps/turnrow/ byte-identical",
+      "merge_with_main": "git merge-tree --write-tree of 6ffb0dc with upstream main at 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only, not merged) is clean (merged tree afcaa9f3ec7b6f50493ebda6cc9d7ecb3c13e75c; upstream's 58 changed files since the merge base 4d815e7 touch neither apps/turnrow/ nor runtime/); on a scratch copy of the merged tree the verifier passes (49 checks, package hash f437a20d...) and the business tests pass 50/50",
+      "browser": {
+        "passed": true,
+        "checks": 183,
+        "steps": 122,
+        "sequences": 17,
+        "mcp_confirmations": 183,
+        "image_requests": 716,
+        "page_states_scanned": 122,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 1,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "node": "v22.23.5",
+        "code_commit": "6b5b8d0ae39178b0744d0f6c645da4feaadb8e89",
+        "code_tree_clean": true,
+        "command": "TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8920 node apps/turnrow/tests/browser.cjs --out apps/turnrow/evidence",
+        "report": "apps/turnrow/evidence/report.json",
+        "index": "apps/turnrow/evidence/README.md"
+      },
+      "load_check": "passed; see load_check",
+      "runs_on": "verifier, walkthrough, dataset demo and the merge check on 6ffb0dc; the other checks on bb26067 or on the code commit 6b5b8d0 (6ffb0dc changes one line of apps/turnrow/evidence/README.md; the code hash is unchanged)"
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "previous_package_this_revision": {
+      "commit": "bb26067b20e1f17648e4fe0ebda0d9547a1dc394",
+      "sha256": "6ad85d802aafa707a2ca03ca080cf6ecaf9bc60a79f7f99263f48ee1835eb54b",
+      "git_tree": "251ae5652b33ad572f49fbea3a7537f666d1db53",
+      "status": "superseded in this branch by 6ffb0dc (one line of the evidence README)"
+    },
+    "superseded_by": "revision_2026_12_16_audit"
+  },
+  "revision_2026_12_16_audit": {
+    "recorded_at": "2026-12-16",
+    "audit": {
+      "of": "3c6ec299 (package 6ffb0dc, package hash f437a20d...)",
+      "verdict": "not ready: one must-fix (a real Host restart), six nits"
+    },
+    "answers": {
+      "M1_real_host_restart": "a 401 from the Host (a restarted Host has a new access link and session cookie) stops the background check and shows a calm page, \"This page's access link is no longer valid. Open the link the Host printed.\", with no Try again or Reload; the token exchange runs on hashchange, so the new link pasted into the same tab recovers with the token gone from the address, and an older link keeps the calm page (browser r1 steps 1-3, a real restart on the same port and state folder; g1 16, the planted 403, kept)",
+      "nit_1_dialog_after_back": "a route change closes an open dialog; a confirmation so closed answers nothing; a form submitted from another address closes without writing (g1 17)",
+      "nit_2_superseded_note": "superseded_note names the current package",
+      "nit_3_commit_count": "the validation doc lists eight commits and says eight",
+      "nit_4_code_tree": "revision_2026_12_16.commits.code separates the whole-package tree f0e28cd0 (190 files, 10,758,803 bytes) from the code part (173 files, 9,150,869 bytes)",
+      "nit_5_app_json": "app.json: venues and sections real, shows mixed, as the coverage report labels them",
+      "nit_6_index_paths": "13 earlier evidence/ path strings labelled as historical paths with their new location; the web page's files named from the repository root",
+      "dialogs_buttons_escape_focus": "Price breakdown (E2 5-6), Transfer tickets (W3 3), Cancel sale (W3 6-7), Withdraw claim (W7 5), Refund (W7 9): aria-haspopup and aria-expanded true while open, false after, Escape or Cancel returns the focus; Buy opens no dialog and has no aria-haspopup; an empty transfer address gets the dialog's own message",
+      "user_agent_note": "answered in revision_2026_12_16_m2"
+    },
+    "commits": {
+      "code": {
+        "commit": "6e3c40d62d4af39645ca20d5128f303303d80ad7",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "e72c4ff286bc4f2567ccd2cd06d986b31b8e3869fc03971e33b1a3b10a575c8f"
+      },
+      "evidence": {
+        "commit": "2b4b5d5512d180747c11e88b371871733e9c2eb7",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": {
+        "commit": "b7ed675d",
+        "scope": "docs/validation/ only",
+        "status": "superseded in this branch by the docs commit of revision_2026_12_16_m2"
+      }
+    },
+    "hashes": {
+      "code_sha256": "e72c4ff286bc4f2567ccd2cd06d986b31b8e3869fc03971e33b1a3b10a575c8f",
+      "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
+      "package_sha256": "4d6daddc94ecca5fa041d68bcd191a32e7e1b7a4c172f4691be25af78fe200ba",
+      "package_sha256_covers": "all of apps/turnrow/, evidence/ included; recorded only outside the package"
+    },
+    "app_package_commit": "2b4b5d5512d180747c11e88b371871733e9c2eb7",
+    "app_package_sha256": "4d6daddc94ecca5fa041d68bcd191a32e7e1b7a4c172f4691be25af78fe200ba",
+    "app_package_git_tree": "de273823bd7043b3c70738b1d9535a5421ff2af3",
+    "app_package_files": 320,
+    "app_package_bytes": 38117810,
+    "evidence_files": 147,
+    "evidence_bytes": 28950545,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "code_hash_agrees_in": [
+      "apps/turnrow/evidence/report.json",
+      "apps/turnrow/evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "measurement": "of 6b5b8d0 (revision_2026_12_16), kept",
+      "checked_on_code": "6e3c40d: the four pages measured again gave the same facts"
+    },
+    "load_check": {
+      "script": "apps/turnrow/tests/load-check.cjs",
+      "report": "apps/turnrow/evidence/load-check.json",
+      "command": "node apps/turnrow/tests/load-check.cjs 8960 --idle-runs 2 --navigate-runs 1 --seconds 120 --clients 2 --chrome",
+      "browser": "Google Chrome 159.0.8154.107",
+      "playwright": "1.56.1",
+      "totals": {
+        "page_answers": 180,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 116,
+        "background_warnings": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2749,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 50,
+        "pass": 50,
+        "fail": 0
+      },
+      "business_tests_package_alone": "50/50 in a git archive of apps/turnrow at 2b4b5d5 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage_report": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of 2b4b5d5: build-contracts, build-fixtures, build-dataset, import-real-events --offline and collect-pictures --offline leave apps/turnrow/ byte-identical",
+      "merge_with_main": "git merge-tree --write-tree of 2b4b5d5 with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only, not merged) is clean (merged tree 89158a2b1ae848e5e591d71e024997c106fe2fb4); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 50/50",
+      "browser": {
+        "passed": true,
+        "checks": 196,
+        "steps": 126,
+        "sequences": 18,
+        "mcp_confirmations": 194,
+        "image_requests": 727,
+        "page_states_scanned": 126,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "node": "v22.23.5",
+        "code_commit": "6e3c40d62d4af39645ca20d5128f303303d80ad7",
+        "code_tree_clean": true,
+        "command": "TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8920 node apps/turnrow/tests/browser.cjs --out apps/turnrow/evidence",
+        "report": "apps/turnrow/evidence/report.json",
+        "index": "apps/turnrow/evidence/README.md"
+      },
+      "load_check": "passed; see load_check"
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_16_m2"
+  },
+  "revision_2026_12_16_m2": {
+    "recorded_at": "2026-12-16",
+    "asked": "the audit's M2 (Not found only for the record the address names) and nit 6 were added (the importers' User-Agent) to the audit batch",
+    "answers": {
+      "M2_A2b": "Not found only for the record the address names; showExplore and showEvent check every other address value against turnrow.shows.search and turnrow.listings.search before the read (words <= 200 characters, a listed category, a city of 1-100 characters not blank, real calendar dates, quantity 1-6, a section of the venue, a price limit of 1-10,000,000 cents, the sort and seating choices) and leave out a value the tool would refuse, with a note; a refused tickets or search read keeps the page with a note; an error page for invalid_arguments offers Explore, not Try again; maxlength 200 on the search box and the transfer address (the claim note has 1000), and a full field says so; amounts over 10,000,000 cents get the form's own message (browser a2 at 1360 and 390 px; W3 3)",
+      "user_agent": "dev/user-agent.cjs: 'Turnrow-import/1.0 (+<contact>)' only for the Wikimedia sources (commons.wikimedia.org, upload.wikimedia.org, www.wikidata.org, *.wikipedia.org); 'Turnrow-import/1.0' with no contact for every other host (web.archive.org, raw.githubusercontent.com, www.bundesliga.com, the venues' sites); used by dev/import-real-events.cjs and dev/collect-pictures.cjs; a business test checks the choice per host; nothing fetched online; the offline rebuild stays byte-identical"
+    },
+    "commits": {
+      "code": {
+        "commit": "f92826dd600c3cc54272c28f984056e78f74711f",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "f7dd6ef7492ba2b859d99a392a2f47c572b6f457f7dff1b90567aa7df8f1c34f"
+      },
+      "evidence": {
+        "commit": "4e7f5be493eb9aca3ba06d0a1fa67861cd7fd43d",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": {
+        "commit": "dbcfec5e",
+        "scope": "docs/validation/ only",
+        "status": "superseded in this branch by the docs commit of revision_2026_12_16_recheck"
+      }
+    },
+    "hashes": {
+      "code_sha256": "f7dd6ef7492ba2b859d99a392a2f47c572b6f457f7dff1b90567aa7df8f1c34f",
+      "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
+      "package_sha256": "a500437f4b5662975570799e0c9eaccdefb5539a430d0152c7926b111ba2582d",
+      "package_sha256_covers": "all of apps/turnrow/, evidence/ included; recorded only outside the package"
+    },
+    "app_package_commit": "4e7f5be493eb9aca3ba06d0a1fa67861cd7fd43d",
+    "app_package_sha256": "a500437f4b5662975570799e0c9eaccdefb5539a430d0152c7926b111ba2582d",
+    "app_package_git_tree": "c8dc790ce3bb17ab9ea755b39b6624962fbc8092",
+    "app_package_files": 326,
+    "app_package_bytes": 39167579,
+    "evidence_files": 152,
+    "evidence_bytes": 29983392,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "code_hash_agrees_in": [
+      "apps/turnrow/evidence/report.json",
+      "apps/turnrow/evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "scores": {
+        "event-listing-selected": 0.85,
+        "explore-search": 0.75,
+        "explore-home": 0.71,
+        "event-page": 0.59
+      },
+      "measurement": "of 6b5b8d0 (revision_2026_12_16), kept",
+      "checked_on_code": "f92826d: the four pages measured again gave the same facts"
+    },
+    "load_check": {
+      "script": "apps/turnrow/tests/load-check.cjs",
+      "report": "apps/turnrow/evidence/load-check.json",
+      "command": "node apps/turnrow/tests/load-check.cjs 8960 --idle-runs 2 --navigate-runs 1 --seconds 120 --clients 2 --chrome",
+      "browser": "Google Chrome 159.0.8154.107",
+      "playwright": "1.56.1",
+      "totals": {
+        "page_answers": 175,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 112,
+        "background_warnings": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2543,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 51,
+        "pass": 51,
+        "fail": 0
+      },
+      "business_tests_package_alone": "51/51 in a git archive of apps/turnrow at 4e7f5be with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage_report": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of 4e7f5be: import-real-events --offline, collect-pictures --offline, build-contracts, build-fixtures and build-dataset leave apps/turnrow/ byte-identical",
+      "merge_with_main": "git merge-tree --write-tree of 4e7f5be with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only, not merged) is clean (merged tree b455489c5003e9a96a7c6fb6ee45b1188df72fd2); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 51/51",
+      "browser": {
+        "passed": true,
+        "checks": 202,
+        "steps": 131,
+        "sequences": 19,
+        "mcp_confirmations": 215,
+        "image_requests": 913,
+        "page_states_scanned": 131,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "node": "v22.23.5",
+        "code_commit": "f92826dd600c3cc54272c28f984056e78f74711f",
+        "code_tree_clean": true,
+        "command": "TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8920 node apps/turnrow/tests/browser.cjs --out apps/turnrow/evidence",
+        "report": "apps/turnrow/evidence/report.json",
+        "index": "apps/turnrow/evidence/README.md"
+      },
+      "load_check": "passed; see load_check"
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "browser run in Playwright's own Chromium",
+      "an online rebuild (the User-Agent was checked by a unit test; nothing was fetched)",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "superseded_by": "revision_2026_12_16_recheck"
+  },
+  "revision_2026_12_16_recheck": {
+    "recorded_at": "2026-12-16",
+    "recheck": "the re-check of dbcfec5 (package 4e7f5be) was READY with two cosmetic nits",
+    "answers": {
+      "N1_sell_preview": "the Sell form sends no turnrow.fees.preview for a price outside 100-10,000,000 cents; the payout box states the range, and the form's own message is the only one naming the price (browser W2 11: 100,001 euros, no preview read, no generic line)",
+      "N2_commit_count": "the validation doc names the final chain: fourteen commits"
+    },
+    "commits": {
+      "code": {
+        "commit": "da2c3e1a4cb6e4a34316489dad1bcc39c89cd6b0",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "327a6fdb86ee574ac08609b4091bf8ea79c667f88ffd9c1e2a5f08bc6a45cdb4"
+      },
+      "evidence": {
+        "commit": "6dd865f6536c9cf95b181103347642c1015b19cf",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": {
+        "scope": "docs/validation/ only (the commit that records this entry)"
+      }
+    },
+    "chain": [
+      "6b5b8d0a code",
+      "bb26067b evidence",
+      "b2476067 docs (superseded)",
+      "6ffb0dc2 evidence",
+      "3c6ec299 docs (superseded)",
+      "6e3c40d6 code",
+      "2b4b5d55 evidence",
+      "b7ed675d docs (superseded)",
+      "f92826dd code",
+      "4e7f5be4 evidence",
+      "dbcfec5e docs (superseded)",
+      "da2c3e1a code",
+      "6dd865f6 evidence",
+      "the docs commit that records this entry"
+    ],
+    "hashes": {
+      "code_sha256": "327a6fdb86ee574ac08609b4091bf8ea79c667f88ffd9c1e2a5f08bc6a45cdb4",
+      "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
+      "package_sha256": "817c18df870fae9a0bdec438fd792c6af53da421dcfa7c07d512ca7029b492c7",
+      "package_sha256_covers": "all of apps/turnrow/, evidence/ included; recorded only outside the package"
+    },
+    "app_package_commit": "6dd865f6536c9cf95b181103347642c1015b19cf",
+    "app_package_sha256": "817c18df870fae9a0bdec438fd792c6af53da421dcfa7c07d512ca7029b492c7",
+    "app_package_git_tree": "ae27aaf7d6a29671197317fc0e1c486bef1c6031",
+    "app_package_files": 326,
+    "app_package_bytes": 39173639,
+    "evidence_files": 152,
+    "evidence_bytes": 29988078,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "code_hash_agrees_in": [
+      "apps/turnrow/evidence/report.json",
+      "apps/turnrow/evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "measurement": "of 6b5b8d0 (revision_2026_12_16), kept",
+      "checked_on_code": "da2c3e1: the four pages measured again gave the same facts"
+    },
+    "load_check": {
+      "script": "apps/turnrow/tests/load-check.cjs",
+      "report": "apps/turnrow/evidence/load-check.json",
+      "command": "node apps/turnrow/tests/load-check.cjs 8960 --idle-runs 2 --navigate-runs 1 --seconds 120 --clients 2 --chrome",
+      "browser": "Google Chrome 159.0.8154.107",
+      "playwright": "1.56.1",
+      "totals": {
+        "page_answers": 183,
+        "page_400_403": 1,
+        "busy_answers": 1,
+        "busy_asked_again_ok": 1,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 118,
+        "background_warnings": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2649,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 51,
+        "pass": 51,
+        "fail": 0
+      },
+      "business_tests_package_alone": "51/51 in a git archive of apps/turnrow at 6dd865f with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage_report": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of 6dd865f: import-real-events --offline, collect-pictures --offline, build-contracts, build-fixtures and build-dataset leave apps/turnrow/ byte-identical",
+      "merge_with_main": "git merge-tree --write-tree of 6dd865f with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (fetched read-only, not merged) is clean (merged tree 30f4a9e013a93dbda5c67a7658fa0b5390c92cbe); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 51/51",
+      "browser": {
+        "passed": true,
+        "checks": 203,
+        "steps": 131,
+        "sequences": 19,
+        "mcp_confirmations": 215,
+        "image_requests": 907,
+        "page_states_scanned": 131,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "node": "v22.23.5",
+        "code_commit": "da2c3e1a4cb6e4a34316489dad1bcc39c89cd6b0",
+        "code_tree_clean": true,
+        "command": "TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8920 node apps/turnrow/tests/browser.cjs --out apps/turnrow/evidence",
+        "report": "apps/turnrow/evidence/report.json",
+        "index": "apps/turnrow/evidence/README.md"
+      },
+      "load_check": "passed; see load_check"
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ]
+  },
+  "revision_2026_12_16_extremes": {
+    "recorded_at": "2026-12-16",
+    "standard": "the GUI points of the re-reviews of 2026-12-16 and of independent audits run before submission, applied to every App under review: extreme values, standing pages and own reads, and the page after a write (redirects after a write show \"Loading…\"), checked on da2c3e1 over MCP and in Chrome at 1360 and 390 px",
+    "found": {
+      "extreme_values_mcp": "no internal_error; but turnrow.listings.create and turnrow.listings.update with an in-hand time in the year 0000 or 0001 stored it and answered invalid_seed (the data check after the write), and an expiry after 9999-12-31 in Berlin (the year 10000 there) was stored and shown as \"Jan 1, 10000, 12:59 AM GMT+1\"",
+      "extreme_values_page": "the six date pickers had no min or max; the picker's own last value (275760-09-13 00:00) made instantOf() throw \"Invalid time value\"; a time in the year 0001 was sent and refused as invalid_seed; a code the page did not know offered Try again",
+      "standing_pages": "refresh() painted Not found for any not_found (also on the background check and after a write) and the error or busy page for any other refusal, also on Refresh or another choice on the same page",
+      "page_after_write": "already held: Buy and List tickets open their next page with \"Loading…\"; Save alert and a delete keep \"Saving…\" until the page is read again",
+      "typo": "the evidence README's load-check row said \"1 busy answers\"; the browser test wrote \"1 price entries\" (W2 4)",
+      "regression_of_f2d58ca": "a review before sending found that f2d58ca kept a Not found page as a standing page when the background check read it again after a change elsewhere (\"Turnrow has no such record. The page shows what was read before.\" in red, the Explore tab marked; reproduced in Chrome)"
+    },
+    "answers": {
+      "extreme_values_tools": "domain-utils outsideCalendar(): a listing's in-hand and expiry times and an alert's expiry outside 2025-01-01 to 9999-12-31 23:59:59 in the account's zone are refused as invalid_deadline, never stored",
+      "extreme_values_page": "date pickers bounded 2025-01-01 to 9999-12-31 (00:00 to 23:59 for a time); a time outside gets the form's own message and is not sent (wallOk); amounts carry max 100,000 euros; the listing editor sends an expiry only when its field changed; realDate checks as Turnrow does; an unknown code is \"Turnrow could not read that.\" or \"Turnrow could not do that. Nothing was changed.\", with Try again only after a dropped connection or the Host's own error; no Next or Previous buttons exist (Explore reads every page of shows.search itself)",
+      "standing_pages": "a refused read of a standing page (Refresh, the read after a write, the background check, another choice on the same page) leaves it as drawn, with its address and controls (keepDrawn), and says why (#status[data-kept]); Not found only while a page is opened; the background check does not read a refused page again until something else changes (superseded in part by 21a394a, see revision_2026_12_16_audit_c: a standing page whose own record is gone now shows Not found)",
+      "page_after_write": "no change; proven by browser d1 6",
+      "typo": "the evidence README written again from the new run; the browser test writes \"1 price entry\" and \"1 busy answer\"",
+      "regression_of_f2d58ca": "7cce2da: a Not found page is no standing page, so that read shows Not found again (one condition in refresh()); browser d1 4 and d1 7 (the new states at 390 px); the busy page described as for a page being opened"
+    },
+    "commits": {
+      "code": {
+        "commit": "f2d58ca0ec08a88f5d8ea4233be359bd85419a07",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "fde2ff1b0264a5a67facf8decba3a4b9416d0c4b6614f2cf8bb9887a68a9d795"
+      },
+      "evidence_of_f2d58ca": {
+        "commit": "6b1641a06c684f9769839aee93eb85b11c4f73ee",
+        "scope": "apps/turnrow/evidence/ only",
+        "package_sha256": "5c47c760a8069c25d392b22d3b63d6266fca4f8cc02681840be4fe23d63f2e68"
+      },
+      "fix": {
+        "commit": "7cce2daa68bb517755d239e7a76fea1d9bcdb720",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "d279b70a661aa10942c3d9ff804c9e864bafc3fd87a481f18fb169835b6e7c08"
+      },
+      "evidence": {
+        "commit": "99c261e244bb98e31624ae503a9538cd8cd9bc17",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": {
+        "scope": "docs/validation/ only (the commit that records this entry)"
+      },
+      "superseded_in_this_branch": [
+        "61c63747 docs (the record of revision_2026_12_16_recheck)",
+        "e6630ff0 docs (the first record of this entry, for 6b1641a)",
+        "f93efab8 docs (the record of 99c261e with two stale commit counts and one stale step number)"
+      ]
+    },
+    "chain": [
+      "6b5b8d0a code",
+      "bb26067b evidence",
+      "b2476067 docs (superseded)",
+      "6ffb0dc2 evidence",
+      "3c6ec299 docs (superseded)",
+      "6e3c40d6 code",
+      "2b4b5d55 evidence",
+      "b7ed675d docs (superseded)",
+      "f92826dd code",
+      "4e7f5be4 evidence",
+      "dbcfec5e docs (superseded)",
+      "da2c3e1a code",
+      "6dd865f6 evidence",
+      "61c63747 docs (superseded)",
+      "f2d58ca0 code",
+      "6b1641a0 evidence",
+      "e6630ff0 docs (superseded)",
+      "7cce2daa code",
+      "99c261e2 evidence",
+      "f93efab8 docs (superseded: two stale commit counts in the validation doc, d1 5 for d1 6 here)",
+      "6ae37023 docs (superseded in this branch: it recorded this entry; the audit of 99c261e followed, see revision_2026_12_16_audit_c)"
+    ],
+    "hashes": {
+      "code_sha256": "d279b70a661aa10942c3d9ff804c9e864bafc3fd87a481f18fb169835b6e7c08",
+      "code_sha256_covers": "apps/turnrow/ without its top-level evidence/ folder (node apps/turnrow/dev/code-hash.cjs); named in apps/turnrow/evidence/report.json and load-check.json",
+      "package_sha256": "210d26abe6b389843609a809d09f5c3f33137d02747e20ee98b9fa566c03d7ad",
+      "package_sha256_covers": "all of apps/turnrow/, evidence/ included; recorded only outside the package"
+    },
+    "app_package_commit": "99c261e244bb98e31624ae503a9538cd8cd9bc17",
+    "app_package_sha256": "210d26abe6b389843609a809d09f5c3f33137d02747e20ee98b9fa566c03d7ad",
+    "app_package_git_tree": "5e2cdf6bf46e401c1bd9984612c55caf316ad830",
+    "app_package_files": 338,
+    "app_package_bytes": 42701637,
+    "evidence_files": 164,
+    "evidence_bytes": 33449054,
+    "code_files": 174,
+    "code_bytes": 9252583,
+    "package_hash_agrees_in": [
+      "public-runtime.revision.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "code_hash_agrees_in": [
+      "apps/turnrow/evidence/report.json",
+      "apps/turnrow/evidence/load-check.json"
+    ],
+    "tested_node": {
+      "22": "v22.23.5"
+    },
+    "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+    "layout": {
+      "pairs": 4,
+      "average": 0.72,
+      "measurement": "of 6b5b8d0 (revision_2026_12_16), kept",
+      "checked_on_code": "f2d58ca and 7cce2da: the four pages measured again gave the same facts"
+    },
+    "load_check": {
+      "script": "apps/turnrow/tests/load-check.cjs",
+      "report": "apps/turnrow/evidence/load-check.json",
+      "command": "node apps/turnrow/tests/load-check.cjs 8960 --idle-runs 2 --navigate-runs 1 --seconds 120 --clients 2 --chrome",
+      "browser": "Google Chrome 159.0.8154.107",
+      "playwright": "1.56.1",
+      "totals": {
+        "page_answers": 185,
+        "page_400_403": 0,
+        "busy_answers": 0,
+        "busy_asked_again_ok": 0,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 121,
+        "background_warnings": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2589,
+        "mcp_reads_locked": 0
+      },
+      "passed": true
+    },
+    "checks": {
+      "business_tests_node22": {
+        "tests": 52,
+        "pass": 52,
+        "fail": 0
+      },
+      "business_tests_package_alone": "52/52 in a git archive of apps/turnrow at 99c261e with only PATH and LANG; examples/run.cjs exit 0",
+      "extreme_values_business_test": "every one of the 41 date, date-time, number and offset inputs of the 16 tools that take one (found from tools.json) with 0000-01-01, 0001-01-01, 9999-12-31, date-times at either end, 0, -1, -2^53, 2^53 and 2^53+2: invalid_arguments, a valid result or a documented Turnrow code, never internal_error or invalid_seed",
+      "consistency": "exit 0",
+      "realism": "exit 0",
+      "public_app_verifier_node22": 49,
+      "mcp_walkthrough_node22": 83,
+      "dataset_demo_node22": 16,
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage_report": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of 7cce2da (and before it of f2d58ca): import-real-events --offline, collect-pictures --offline, build-contracts, build-fixtures and build-dataset leave apps/turnrow/ byte-identical",
+      "merge_with_main": "git merge-tree --write-tree of 99c261e with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (upstream main at that time, fetched read-only; not merged; main has been 2fab224d since 2026-12-18: see revision_2026_12_18) is clean (merged tree b4075e109399abec5262db20984c97955aa1335b); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 52/52",
+      "browser": {
+        "passed": true,
+        "checks": 216,
+        "steps": 144,
+        "sequences": 21,
+        "mcp_confirmations": 413,
+        "image_requests": 1172,
+        "page_states_scanned": 144,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "new_sequences": {
+          "x1": "extreme values over MCP and in the page (6 steps)",
+          "d1": "standing pages, a Not found page read again, the page after a write, and the new states at 390 px (7 steps)"
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "node": "v22.23.5",
+        "code_commit": "7cce2daa68bb517755d239e7a76fea1d9bcdb720",
+        "code_tree_clean": true,
+        "command": "TURNROW_BROWSER_CHANNEL=chrome TURNROW_TEST_PORT_BASE=8920 node apps/turnrow/tests/browser.cjs --out apps/turnrow/evidence",
+        "report": "apps/turnrow/evidence/report.json",
+        "index": "apps/turnrow/evidence/README.md"
+      },
+      "load_check": "passed; see load_check"
+    },
+    "not_rerun": [
+      "Node 18",
+      "repository suite (npm test at the root)",
+      "CI job command and the independent base validator",
+      "browser run in Playwright's own Chromium",
+      "env-real-data check_real_data.py (needs evidence/data/real-data.json and labels, not shipped)"
+    ],
+    "checked_before": "da2c3e1, on a scratch copy of its code: over real MCP (a probe of every such tool) and in Chrome at 1360 and 390 px (a script: the pickers' attributes, the picker's last value, a year-0001 time on the Sell form, a refused Refresh of the event page, an expiry in the year 10000)"
+  },
+  "revision_2026_12_16_audit_c": {
+    "recorded_at": "2026-12-16",
+    "audit": {
+      "audited_commit": "6ae37023",
+      "audited_package": "99c261e",
+      "verdict": "not ready: M1 (a standing page whose own record is gone shows Not found, with a true status line) and M2 (actions at one virtual instant, pre-existing since a0817c4); two nits"
+    },
+    "found": {
+      "M1": "Turnrow only soft-deletes, so a record is gone only after Infra env.reset; with #/alerts/<alert> open, the background check, Refresh and a stale Delete kept the card with live Edit and Delete, and after the stale Delete the status line said \"The page now shows the current state\" over a page not drawn anew (poll() kept the page for any refused re-read; refresh() threw not_found again for every standing page; the stale message was fixed text)",
+      "M2_cause": "model.cjs checked a listing against the state at its own created_at without that listing only; a relist made at the same instant was in that state and active, so the first listing seemed to list a ticket already listed (not \"a listing delisted at t counts as active at t\"); the same tie broke sale -> cancel -> relist, a sale at the listing's own instant, and claim file -> withdraw -> file and decision -> file (\"two open claims\"); alerts and purchases passed",
+      "follow_ups": "after a partial sale at t (a sale event leaves the clock there): delisting the rest, a new price, a new split rule, edit -> sale -> edit, and pairs_only set at t with sales before and after a split change, all answered invalid_seed; then, found by an enumeration of every sequence of up to five actions at one instant after 5512714: pairs_only set, two sold, any, one sold (a listing made earlier), and no_single_left, one sold, a new price, any, two sold (a listing made at that instant)",
+      "probe": "26 same-instant cases through the package harness: 15 answered invalid_seed on 99c261e, 26 of 26 commit on 9584d00",
+      "enumeration": "every sequence of up to five own-listing actions at one instant (price edit; split pairs_only, any or no_single_left; sale of one or two; delist; seller cancellation; a new listing of the held seats), each acting on the newest active listing, on four seats listed at that instant or before, with the state checked after every committed step: to depth 4, failures (invalid_seed or state) 442 on 99c261e, 9 on 9584d00, 6 on 976793d, 0 on d3032e5; to depth 5 on d3032e5, 32,562 sequences, 20,806 committed, 2,332 refused with documented codes, 0 failures",
+      "resold_seat": "the final review's probe of state: a seat sold, its sale cancelled, listed again and sold again at one instant read held (views.ticketState broke a sold_at tie toward the first-stored, cancelled sale), and listing it a third time was accepted; on 99c261e that third listing failed the data check by accident"
+    },
+    "answers": {
+      "M1": "only() and own() mark the not_found of the record the address names; refresh() shows Not found for it on a standing page too (tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\", #status[data-state=gone], return value 'gone'); every other refusal, another record's not_found included, keeps the page; write() words a stale refusal by what the read did (drawn anew, gone, or kept)",
+      "M2": "records made at one instant are taken in their stored order (handlers append; cut() keeps the order): the state before a listing leaves out the listings stored after it at that instant and the sales of all of them; a claim withdrawn or decided at the instant another is filed came first",
+      "same_instant_follow_ups": "a listing's sales and entries at one instant are checked together (976793d): one order that keeps each in its stored order, in which every sale fits the terms then in effect and every pairs_only entry leaves an even number of seats (21a394a and 9584d00 placed each sale on its own, as early as it fit); a sale is judged without its listing's sales stored after it at that instant; a delisting at that instant comes after every sale there; listings.update adds an edit after an entry at an instant with a sale instead of merging",
+      "nits": "tools.json and dev/build-contracts.cjs name invalid_deadline for listings.update and alerts.update; the evidence README states the clean-tree check covers apps/turnrow/ outside evidence/ only",
+      "kitewatch_points": {
+        "cue_within_a_record": "already met: page dimmed and \"Loading…\" (v1 2)",
+        "title_at_once": "already met: \"Loading… · Turnrow\" (v1 2, d1 6); no redirect after a delete",
+        "phone_panels": "no phone-only drawer; dialogs now close on a click outside too, at every width (v1 1, 390 px)",
+        "toast_after_redraw": "as M1 (d1 8-12)",
+        "wording": "three App README phrases reworded; 0 files in apps/turnrow/ with the words"
+      },
+      "resold_seat": "5a97862: of two sales at one instant, the one stored last is a ticket's latest; the seat reads sold and listing it again is ticket_unavailable"
+    },
+    "seed_check_now_accepts": [
+      "a listing that ended at the instant it was made, with a later-stored listing of the same tickets made at that instant",
+      "a listing whose own sale is at the listing's instant",
+      "a claim filed at the instant an earlier-stored claim on the same purchase was withdrawn, decided or closed",
+      "a sale at an instant at which its listing was delisted (the delisting read as after the sale; no handler makes the other order)",
+      "a sale at the terms in effect before an edit made at the sale's instant",
+      "a price history that repeats an instant, only at an instant with a sale from that listing",
+      "pairs_only at an entry with an odd count only when the sales that make it odd come after that entry at its instant, in some order that keeps the sales and the entries each in their stored order",
+      "a sale whose split rule or seats fit the seats left before it, though not with its listing's later-stored sales at that instant counted as sold",
+      "a sale at the terms in effect before a purchase made at its instant (a match_lowest price that counted a market listing the purchase then bought out), whichever way the two were stored",
+      "a listing made and ended at one instant (taken down, or its seats all sold in sales the seller cancelled at that instant) whose tickets, in no sale still live then, were voided at that instant (a refund), whichever way the two came"
+    ],
+    "still_refused": [
+      "two listings active at once on one ticket, in either stored order",
+      "two open claims at once, in either stored order",
+      "two sales stored out of order around an edit at one instant",
+      "a sale from a listing delisted at an earlier instant",
+      "a sale at a price or split rule set at an earlier instant and no longer in effect",
+      "a price history going back in time, or repeating an instant with no sale",
+      "pairs_only set after an odd sale"
+    ],
+    "commits": {
+      "code": {
+        "commit": "21a394a081a17b108c09c144a7663c63ac1a0037",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "8a14322d78040198e11e116583331629d9eace639b3f27787ab361d509d8e6eb",
+        "note": "no evidence was committed for it: a probe before its evidence run found the pairs_only case, and 9584d00 followed"
+      },
+      "code_pairs_only": {
+        "commit": "9584d009ed1cd22b736ae08865c6da590679cf38",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "e8d9a17bb99658093f0335fd4de5adb57cb7ca890bd33b7143c8a65916394675",
+        "note": "no evidence of it is current: 5512714 held its runs and is superseded"
+      },
+      "evidence": {
+        "commit": "bce01886c166928c148f2f263dc81d2e341b6cec",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": {
+        "scope": "docs/validation/ only (the commit that records this entry)"
+      },
+      "superseded_in_this_branch": [
+        "f2d58ca0 code, 6b1641a0 evidence and e6630ff0 docs (the first set of revision_2026_12_16_extremes)",
+        "7cce2daa code, 99c261e2 evidence, f93efab8 docs and 6ae37023 docs (its second set)",
+        "5512714c evidence (the runs of 9584d00; its Results by layer row kept an earlier load check's figures) and 85f247c2 docs (the first record of this entry)",
+        "fe5acb85 evidence (the runs of 976793d) and 277c7f8a docs (its record)",
+        "c9870af7 evidence (the runs of d3032e5) and 844687cf docs (its record)",
+        "aac934b5 evidence (the runs of 4908b08) and 40aff5a0 docs (its record)"
+      ],
+      "code_joint": {
+        "commit": "976793dd019c254d311eef235061377c7eba4c7e",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "6d1d8ef5c8459031d078e885d91200c9e10a4c30d33265fa77996759d42178ba",
+        "note": "no evidence of it is current: fe5acb8 held its runs and is superseded"
+      },
+      "code_resold_seat": {
+        "commit": "5a9786211edb28d05fccdd58852b1eb377608a99",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "5da99cb345aedb0e42b604dee88438080dfb2d0af775c640fe065ba10396bc3c",
+        "note": "its evidence run failed once on a browser console line in r1 (a background check in a real Host restart's gap); d3032e5 followed"
+      },
+      "code_r1": {
+        "commit": "d3032e5abda0ae37ae02dc0d88893d60651d14ad",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "af4d48d63cde94b598af649306e39b13c64bce6dcda8bfdd518654e2f0c00646",
+        "note": "browser test r1 accepts net::ERR_CONNECTION_REFUSED for a background check in a real restart's gap; no evidence of it is current: c9870af held its runs and is superseded"
+      },
+      "code_items_2_3": {
+        "commit": "4908b087f27c2d89c563627499f09ced3397bc15",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "303f17a9bcbe011b512cbbbc6e49d87003284611f6c219b5eeed956fced299fd"
+      },
+      "code_void_rule": {
+        "commit": "32c14b94bd7c0d01b3aef49c9fae2c13766ec807",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "4c46059ab3fafaa88c97f90da012871f9391f7e9c0800ad083c29069df49d549"
+      }
+    },
+    "chain_after_6ae37023": [
+      "21a394a0 code",
+      "9584d009 code",
+      "5512714c evidence (superseded)",
+      "85f247c2 docs (superseded)",
+      "976793dd code",
+      "fe5acb85 evidence (superseded)",
+      "277c7f8a docs (superseded)",
+      "5a978621 code",
+      "d3032e5a code",
+      "c9870af7 evidence (superseded)",
+      "844687cf docs (superseded)",
+      "4908b087 code",
+      "aac934b5 evidence (superseded)",
+      "40aff5a0 docs (superseded)",
+      "32c14b94 code",
+      "bce01886 evidence",
+      "the docs commit that records this entry"
+    ],
+    "commits_since_a0817c4": 38,
+    "hashes": {
+      "code_sha256": "4c46059ab3fafaa88c97f90da012871f9391f7e9c0800ad083c29069df49d549",
+      "package_sha256": "3361c28d566caa0e0d878d19bca2a09d86bcdf6f6dc200b9e8a03209ccf891b2"
+    },
+    "app_package_commit": "bce01886c166928c148f2f263dc81d2e341b6cec",
+    "app_package_sha256": "3361c28d566caa0e0d878d19bca2a09d86bcdf6f6dc200b9e8a03209ccf891b2",
+    "app_package_git_tree": "1b0733f42f7620ea5596516565781ae4b9efdaf5",
+    "app_package_files": 356,
+    "app_package_bytes": 44452832,
+    "evidence_files": 182,
+    "evidence_bytes": 35110400,
+    "code_files": 174,
+    "code_bytes": 9342432,
+    "checks": {
+      "business_tests": "55/55 in apps/turnrow; 55/55 in a git archive of apps/turnrow at bce0188 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_realism": "exit 0",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "3361c28d566caa0e0d878d19bca2a09d86bcdf6f6dc200b9e8a03209ccf891b2"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "pictures": "check-pictures ok, 77 pictures, 4,883,084 bytes",
+      "coverage": "byte-identical to coverage.json",
+      "offline_rebuild": "git archive of 32c14b9: import-real-events --offline (703 events), collect-pictures --offline (77), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser": {
+        "passed": true,
+        "checks": 235,
+        "steps": 162,
+        "sequences": 24,
+        "mcp_confirmations": 494,
+        "image_requests": 1280,
+        "page_states_scanned": 162,
+        "scan_hits": 0,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "browser": "Google Chrome 159.0.8154.107",
+        "playwright": "1.56.1",
+        "code_commit": "32c14b94bd7c0d01b3aef49c9fae2c13766ec807",
+        "code_tree_clean": true,
+        "steps_of_this_audit": {
+          "d1": "steps 1-3 and 7 changed; 8-13 new (13 steps)",
+          "l1": "relist and partial-sale edits at one instant, 1360 and 390 px (4 steps)",
+          "v1": "dialogs at 390 px; the cue while a page reads (2 steps)"
+        },
+        "aborted_by_navigation": 0
+      },
+      "load_check": {
+        "passed": true,
+        "totals": {
+          "page_answers": 186,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 122,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2661,
+          "mcp_reads_locked": 0
+        }
+      },
+      "layout": "the measurement of 6b5b8d0 kept (average 0.72): the four pages measured again on 9584d00, 976793d, d3032e5, 4908b08 and 32c14b9 gave the same facts",
+      "merge_with_main": "git merge-tree --write-tree of bce0188 with upstream main 02a6c570be386b9b0fb52437439313efafc66eb5 (upstream main at that time, fetched read-only; not merged; main has been 2fab224d since 2026-12-18: see revision_2026_12_18) is clean (merged tree 07204501a944d21db19716165de7f6298bbeb499); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 55/55",
+      "same_instant_enumeration": "every sequence of up to five own-listing actions at one instant (price edit; split pairs_only, any or no_single_left; sale of one or two; delist; seller cancellation; a new listing of the held seats), each acting on the newest active listing, on four seats listed at that instant or before, with the state checked after every committed step: to depth 4, failures (invalid_seed or state) 442 on 99c261e, 9 on 9584d00, 6 on 976793d, 0 on d3032e5; to depth 5 on d3032e5, 32,562 sequences, 20,806 committed, 2,332 refused with documented codes, 0 failures",
+      "cross_kind_probe": "the final review's six sequences on 32c14b9: items 1-3 commit; items 4-6 (Infra only) answer invalid_seed, documented",
+      "enumerations": {
+        "own_listing": "depth 5: 32,562 sequences, 0 failures, with the state checks (no seat sold twice, no seat in a live sale held, listed or void, none in two active listings)",
+        "refund_flow": "depth 5: 322 sequences, 0 failures",
+        "matched_price_flow": "depth 5: 2,905 sequences, 44 failures, all the Infra-only limit (a sale, then a market.update add at that instant)"
+      }
+    },
+    "items_2_3_at_one_instant": {
+      "decision": "2026-12-17: items 2 and 3 are a person's actions and must work; the sequences made by Infra alone stay documented limits",
+      "found": {
+        "item_2": "a match_lowest sale counted the show's purchases at its instant, so a purchase after it that bought out the cheaper listing made the sale \"not at the price in effect\"",
+        "item_3": "a refund's void at the instant the tickets were listed and taken down made the listing's \"held then\" fail; an enumeration also found it after a sell-out and a cancelled sale"
+      },
+      "answers": {
+        "item_2": "4908b08: a sale sees the show's purchases at its instant in their stored order, before or after it, searched together with the listing's sales and entries",
+        "item_3": "32c14b9 (narrowing aac934b): a ticket voided at the instant a listing of it was made and ended there (taken down, or its seats all sold in sales the seller cancelled at that instant) was voided after the listing, unless it is in a sale still live then"
+      },
+      "tests": "business test \"Same instant across kinds\" with guards (a sale at the stale price after an earlier buy-out; a listing still up when its tickets were voided; tickets voided before the listing); browser k1 1-4 at 1360 and 390 px; guards: tickets voided and refunded while a sale of them is still live (after a sell-out, and after a partial sale) are refused, and the real sequences commit",
+      "enumerations": {
+        "own_listing": "depth 5: 32,562 sequences, 0 failures, with the state checks (no seat sold twice, no seat in a live sale held, listed or void, none in two active listings)",
+        "refund_flow": "depth 5: 322 sequences, 0 failures",
+        "matched_price_flow": "depth 5: 2,905 sequences, 44 failures, all the Infra-only case of a sale then a market.update add at that instant (a documented limit)"
+      },
+      "documented_limits_infra_only": [
+        "show.change postponing a show at the instant a listing for it was made",
+        "market.update repricing a market listing at the instant of a purchase from it",
+        "purchase.deliver at the instant of a not_delivered claim on that purchase",
+        "sale.create on a match_lowest listing, then market.update adding a cheaper listing in its section at that instant"
+      ],
+      "reads_outside_refresh": "the Sell form's payout preview stays, dimmed, while it reads (only the latest read replaces it); the price alert dialog says \"Looking up the listing that already fits…\" while it reads that listing; browser v1 3",
+      "saving_in_place": "all 12 writes go through write(), which says \"Saving…\" and dims the page until it is read again: browser d1 6 and l1 2 and 4 (the status line's sequence recorded)",
+      "aborted_by_navigation": "tests/browser.cjs counted every failed picture request; a picture aborted (net::ERR_ABORTED) by the test's own first load or reload is now counted apart (report.aborted_by_navigation: 0 in this run)"
+    },
+    "audit_of_aac934b": {
+      "verdict": "not ready: one must-fix",
+      "must_fix": "the void rule also accepted tickets voided and refunded while a sale of them was still live (844687c refused it); fixed in 32c14b9 with guards",
+      "nits": [
+        "the payout box asks for seats and a price again when none are chosen",
+        "the App README names all four Infra-only limits and the narrowed rule",
+        "a refund of sold or transferred tickets says what fits",
+        "the browser test reads the payout dimming after its fade; the page it opens directly watches its pictures",
+        "public text names the rules in plain words; the business tests' names drop their internal labels"
+      ]
+    }
+  },
+  "revision_2026_12_18": {
+    "recorded_at": "2026-12-18",
+    "review": "the implementation re-review of 2026-12-17 of another App (Tidepool Audio, PR #216), whose GUI findings apply to every App: checked here",
+    "answers": {
+      "session_wording": "fixed in 629c057: an ended session says \"Your session has ended. Open Turnrow again from your link.\" (tab title \"Session ended\"); an old link pasted into an open page says \"That link no longer opens Turnrow; this page stays as it was.\"; the read-only note and the permission and not-available refusals speak of \"you\" and \"here\", not \"this run\". No string of gui/src/app.js or gui/src/view.js, and no text src/ writes for the page, names the Host, the runtime, Core, MCP, a tool, the seed, fixtures, synthetic or demo data, an environment, an agent or an access link; the browser test scans every page state for those words",
+      "favicon": "did not apply: the page names its icon (/favicon.svg from gui/public/), so the browser asks for no /favicon.ico; the browser test now checks every file each page loads (the icon answered 200 331 times, no /favicon.ico, no 4xx or 5xx)",
+      "malformed_links": "did not apply: route() catches the decoding error and shows Not found; the browser test now opens a malformed address for all twelve views and in place of the view, followed from an open page and opened directly (g1 steps 1-2: 13 of 13 each way, 0 script errors)",
+      "load_time": "fixed in 629c057: the list of every event is read once and reused while the version is unchanged (Explore and a category's See all confirm it with one turnrow.account.get); the pages that show seats of any event read the venues once per page load, the event and Sell pages only their own venue, Explore and Picture credits none; a reschedule notice takes its time from that list when current. Refresh reads everything again. See load_time below and load-time.json",
+      "template_text": "did not apply: real records (703 shows, 3 venues and their sections) have no description, notes, bio or summary field; the page never shows a line made from a record's own fields",
+      "drawn_tiles": "did not apply: all 703 shows have a Commons photograph and none a drawn tile; 63 shows (45 titles) have their own; 640 share one: the Volksoper's 582 performances (557 theatre, 25 concerts) use one of seven photographs of the house chosen by genre (musical 146, opera 136, operetta 113, other 93, ballet 42, family 27, concert 25), so no production has its own picture; 43 Hertha BSC home games the club's photograph; five series recurring under changing titles one each (Berliner Philharmoniker 4, DFB-Pokalfinale 3, Die Schlagernacht des Jahres 3, Lollapalooza Berlin 3, ISTAF Berlin 2); 3 of 3 venues, 78 section views and 3 seating plans; nothing is drawn in place of a missing picture",
+      "numbering": "did not apply: no sequence number is shown; the eight pairs of performances with one title on one day are told apart by their start time",
+      "upstream_main": "upstream main is 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a (PR #633: documentation, a skill and its test; no runtime file); git merge-tree --write-tree of 5de1c57 with it is clean (merged tree 21e22c8f47bd0c173cf909a826740f753f47c490)"
+    },
+    "load_time": {
+      "measured": "Headless Google Chrome driven by Playwright (channel chrome), viewport 1360x900, browser zone Europe/Berlin, against apps/turnrow/examples/web.cjs on a fresh run of the evaluation dataset at its clock (one run before, another after). open: a new tab loads the page at its address with the session cookie already set, so the page starts from nothing; reload: the browser reload of that tab; in-app: a click or an address change in an open page; in-page: Show more on an event page. Each page is closed after its measurement (an open page checks the account every 3 s). seconds: from the start of the navigation (or of the click) until #app shows the expected view, is no longer busy and has no loading panel; api_calls: the /api requests (the tool list and the business calls) started before that moment (Resource Timing). The Host answers one call at a time: six shows.search calls sent at once took 1,050 ms, six in a row 1,051 ms; one call takes about 0.18 s here.",
+      "file": "docs/validation/turnrow/load-time.json",
+      "before_code": "32c14b94bd7c0d01b3aef49c9fae2c13766ec807",
+      "after_code": "tree before 629c057f161aff8dd84184bb65b3367bafae250c",
+      "browser": "Google Chrome 159.0.8154.112",
+      "first_open_through_the_access_link": {
+        "before": {
+          "seconds": 3.56,
+          "calls": 19
+        },
+        "after": {
+          "seconds": 1.72,
+          "calls": 9
+        }
+      },
+      "explore_open": {
+        "before": {
+          "seconds": 3.8,
+          "calls": 19
+        },
+        "after": {
+          "seconds": 1.56,
+          "calls": 9
+        }
+      },
+      "explore_reload": {
+        "before": {
+          "seconds": 3.6,
+          "calls": 19
+        },
+        "after": {
+          "seconds": 1.55,
+          "calls": 9
+        }
+      },
+      "my_tickets_open": {
+        "before": {
+          "seconds": 3.75,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.44,
+          "calls": 13
+        }
+      },
+      "my_tickets_reload": {
+        "before": {
+          "seconds": 3.83,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.37,
+          "calls": 13
+        }
+      },
+      "my_listings_open": {
+        "before": {
+          "seconds": 3.74,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.38,
+          "calls": 13
+        }
+      },
+      "sales_open": {
+        "before": {
+          "seconds": 3.75,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.39,
+          "calls": 13
+        }
+      },
+      "purchases_open": {
+        "before": {
+          "seconds": 3.76,
+          "calls": 20
+        },
+        "after": {
+          "seconds": 2.29,
+          "calls": 13
+        }
+      },
+      "payments_open": {
+        "before": {
+          "seconds": 2.41,
+          "calls": 13
+        },
+        "after": {
+          "seconds": 2.33,
+          "calls": 13
+        }
+      },
+      "claims_open": {
+        "before": {
+          "seconds": 2.46,
+          "calls": 13
+        },
+        "after": {
+          "seconds": 2.33,
+          "calls": 13
+        }
+      },
+      "price_alerts_open": {
+        "before": {
+          "seconds": 2.4,
+          "calls": 13
+        },
+        "after": {
+          "seconds": 2.39,
+          "calls": 13
+        }
+      },
+      "notices_open": {
+        "before": {
+          "seconds": 2.46,
+          "calls": 13
+        },
+        "after": {
+          "seconds": 2.23,
+          "calls": 13
+        }
+      },
+      "event_page_open": {
+        "before": {
+          "seconds": 2.97,
+          "calls": 16
+        },
+        "after": {
+          "seconds": 1,
+          "calls": 6
+        }
+      },
+      "sell_open": {
+        "before": {
+          "seconds": 2.67,
+          "calls": 14
+        },
+        "after": {
+          "seconds": 0.8,
+          "calls": 5
+        }
+      },
+      "picture_credits_open": {
+        "before": {
+          "seconds": 2.29,
+          "calls": 12
+        },
+        "after": {
+          "seconds": 0.28,
+          "calls": 2
+        }
+      },
+      "back_to_explore_in_app": {
+        "before": {
+          "seconds": 1.5,
+          "calls": 7
+        },
+        "after": {
+          "seconds": 0.21,
+          "calls": 1
+        }
+      },
+      "see_all_theatre_in_app": {
+        "before": {
+          "seconds": 1.28,
+          "calls": 6
+        },
+        "after": {
+          "seconds": 0.22,
+          "calls": 1
+        }
+      },
+      "my_tickets_from_explore_in_app": {
+        "before": {
+          "seconds": 1.7,
+          "calls": 8
+        },
+        "after": {
+          "seconds": 0.77,
+          "calls": 4
+        }
+      },
+      "show_more": {
+        "before": {
+          "seconds": 0.03,
+          "calls": 0
+        },
+        "after": {
+          "seconds": 0.03,
+          "calls": 0
+        }
+      },
+      "remaining": "the pages that show seats of any event make 13 calls, 7 of them the list of every event (shows.search pages of at most 100); a larger page size would change the tool's published schema and is not made",
+      "per_row_reads": "none on page open; a reschedule notice reads its event only when the list is not current or the notice is of an earlier reschedule of that event",
+      "after_code_note": "the after run measured the working tree just before 629c057: its apps/turnrow/ outside evidence/ differed from 629c057 only in one comment line of gui/src/app.js and one sentence of README.md"
+    },
+    "g1_steps_renumbered": "g1 gained step 2 (malformed links opened directly) and step 10 (the calls before a page shows): its older steps 2-8 are now 3-9 and 9-17 are now 11-19; the entries of 2026-12-16 above keep the numbers of their runs",
+    "commits": {
+      "docs_wording": {
+        "commits": [
+          "38d53cac79ac5872f1f34b7a6f85a8c30cc1d818",
+          "d79dc8a7d543fdb7e39cdd1c5cf0d2c7e53ad42c"
+        ],
+        "scope": "docs/validation/ only",
+        "note": "the GUI points in plain words; superseded in this branch by this record"
+      },
+      "code": {
+        "commit": "629c057f161aff8dd84184bb65b3367bafae250c",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb"
+      },
+      "evidence_superseded": {
+        "commit": "7e65cd9be60f75c154a02b4fb6cbeb863c091e51",
+        "scope": "apps/turnrow/evidence/ only",
+        "note": "named the browser of the runs as 159.0.8154.107 (the version of the runs before) and kept the old totals in its runs table; superseded in this branch"
+      },
+      "evidence": {
+        "commit": "5de1c57d82bb141dc42e01b7dac7ed1d80c279e4",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": "the docs commit that records this entry",
+      "superseded_in_this_branch": [
+        "bce01886 evidence and 6b562168 docs (the package of 2026-12-17)",
+        "38d53cac and d79dc8a7 docs (wording)",
+        "7e65cd9b evidence",
+        "aaa38fd1 docs (the first record of this revision)",
+        "89d8f3f0 docs (the record before the audit's nits)"
+      ],
+      "docs_superseded": {
+        "commit": "aaa38fd1a927c2cf8785a654e54c0cb4812be8d8",
+        "scope": "docs/validation/ only",
+        "note": "the first record of this revision: its count of the shared show pictures was wrong, and its browser run from a git archive was of 7e65cd9; superseded in this branch"
+      },
+      "docs_superseded_2": {
+        "commit": "89d8f3f0c26efdf67d0136dfb3ee7bf35a1d4be0",
+        "scope": "docs/validation/ only",
+        "note": "the record of this revision before the audit's nits; superseded in this branch"
+      }
+    },
+    "commits_since_a0817c4": 46,
+    "hashes": {
+      "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb",
+      "package_sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335"
+    },
+    "app_package_commit": "5de1c57d82bb141dc42e01b7dac7ed1d80c279e4",
+    "app_package_sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335",
+    "app_package_git_tree": "ba0318aceed7915ed5076783697ae1d42a74af67",
+    "app_package_files": 357,
+    "app_package_bytes": 44506044,
+    "evidence_files": 183,
+    "evidence_bytes": 35151116,
+    "code_files": 174,
+    "code_bytes": 9354928,
+    "checks": {
+      "business_tests": "55/55 in apps/turnrow; 55/55 in a git archive of apps/turnrow at 5de1c57 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_and_realism": "exit 0",
+      "pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage": "byte-identical to coverage.json",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "18da97326a483af553422f2de6f5754b047bb37f4b274b59a94e84d0be7aa335"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a, from the candidate checkout and from an unmodified export of main at 2fab224d: both selected turnrow only (full: false), turnrow: PASS, 49 checks, the same package hash",
+      "offline_rebuild": "git archive of 629c057: import-real-events --offline (703 events), collect-pictures --offline (77), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser": {
+        "passed": true,
+        "checks": 241,
+        "steps": 164,
+        "sequences": 24,
+        "mcp_confirmations": 504,
+        "image_requests": 1432,
+        "aborted_by_navigation": 0,
+        "page_states_scanned": 164,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 331
+        },
+        "browser": "Google Chrome 159.0.8154.112",
+        "playwright": "1.56.1",
+        "code_commit": "629c057f161aff8dd84184bb65b3367bafae250c",
+        "code_tree_clean": true,
+        "refusals": {
+          "planted": 14,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        }
+      },
+      "browser_from_git_archive": {
+        "of": "5de1c57",
+        "passed": true,
+        "checks": 241,
+        "steps": 164,
+        "sequences": 24,
+        "mcp_confirmations": 504,
+        "image_requests": 1434,
+        "page_states_scanned": 164,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 331
+        },
+        "code_sha256": "c2d9213e5f6152bab2de63850037cb43214938e7653acfca4ae1f58d50b111eb",
+        "code_commit": null,
+        "note": "no .git in the archive, so no commit is named"
+      },
+      "load_check": {
+        "passed": true,
+        "totals": {
+          "page_answers": 170,
+          "page_400_403": 1,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 129,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2428,
+          "mcp_reads_locked": 3
+        },
+        "slowest_navigation_render_ms": 2969
+      },
+      "layout": "the measurement of 6b5b8d0 kept (average 0.72): the four pages measured again on 629c057 gave the same facts",
+      "merge_with_main": "git merge-tree --write-tree of 5de1c57 with upstream main 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a (in the local repository; not merged) is clean (merged tree 21e22c8f47bd0c173cf909a826740f753f47c490); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 55/55"
+    },
+    "not_rerun": [
+      "Node 18",
+      "the repository suite (npm test at the root)",
+      "a browser run in Playwright's own Chromium",
+      "the same-instant probes and enumerations of 2026-12-17 (src/ unchanged since 32c14b9)"
+    ],
+    "audit_of_89d8f3f": {
+      "verdict": "ready",
+      "nits": [
+        "the runs of the superseded package bce0188 no longer titled the final package; upstream main 02a6c570 stated as of that time",
+        "the historical sections' evidence note names the runs on 629c057 of 2026-12-18",
+        "load-time.json labels its after run as the tree before 629c057",
+        "no other wording presents 02a6c570 as current or a superseded package as final"
+      ]
+    }
+  },
+  "revision_2026_12_18_pending_write": {
+    "recorded_at": "2026-12-18",
+    "audit": "an independent audit of 2775deb (package 5de1c57): a race older than this revision (the page of d79dc8a has it too)",
+    "found": [
+      "the header Refresh and the section tabs stayed usable while a write was pending (loading() turns off only the buttons in #main); refresh() and write() each released the page, and refresh() said \"Up to date.\", without knowing about the other",
+      "a Refresh clicked during a delist or a price alert's delete that outlasted it (a slow Host, about 2.8 s) said \"Up to date.\" and released the page with the pending listing's Edit and Delist on before the write answered",
+      "a tab clicked during a delist did the same with ordinary write times (0.8 s)",
+      "a Refresh during a stale delete's read again left the old page released with its buttons on, then \"Up to date.\" replaced the refusal"
+    ],
+    "fix": "9693463 (gui/src/app.js): the header Refresh is off while a write is pending; a page opened meanwhile is drawn busy, its buttons off, under \"Saving…\"; whichever of the write and the page change finishes last releases the page, and the write's confirmation or refusal is said after the last redraw, never replaced by \"Up to date.\"; the background check draws and says nothing when a write or a page change started while it read the account; no read added or removed",
+    "browser_sequence_c1": {
+      "steps": [
+        {
+          "n": 1,
+          "observed": "62 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off; the click read the tool list 0 times; then \"Listing taken down; the seats are back in your wallet.\"; MCP: the listing is delisted"
+        },
+        {
+          "n": 2,
+          "observed": "41 frames while pending (25 of them on Sales): Saving…, aria-busy true, at most 0 buttons on; then \"Price alert deleted.\" on sales; MCP: 30 sales, the alert deleted"
+        },
+        {
+          "n": 3,
+          "observed": "Second client: alerts.update committed; 180 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active"
+        },
+        {
+          "n": 4,
+          "observed": "60 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Listed Parkett rechts · Row 6 · Seat 7 at €50.00 each.\" on listings; MCP: active listings 0 → 1"
+        },
+        {
+          "n": 5,
+          "observed": "40 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Listed Parkett rechts · Row 6 · Seat 8 at €50.00 each.\" on sales; MCP: active listings 1 → 2"
+        },
+        {
+          "n": 6,
+          "observed": "40 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on sales; MCP: purchases 0 → 1"
+        },
+        {
+          "n": 7,
+          "observed": "60 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on purchases; MCP: purchases 1 → 2"
+        },
+        {
+          "n": 8,
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Listing updated.\"; MCP: 5000 → 4900 (first 4900, second 4800)"
+        },
+        {
+          "n": 9,
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Price alert updated.\"; MCP: 100 → 160 (first 160, second 175)"
+        },
+        {
+          "n": 10,
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Price alert saved.\"; MCP: [160] → [160,160] (first 160, second 175)"
+        },
+        {
+          "n": 11,
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Price alert updated.\"; MCP: 160 → 180 (first 180, second 195)"
+        },
+        {
+          "n": 12,
+          "observed": "Late answer let through after the delete: redraws 25 → 25, background redraws null → null; status \"Price alert deleted.\"; the card reads deleted; MCP: deleted"
+        },
+        {
+          "n": 13,
+          "observed": "While pending: 0 of 4 fields on; the maximum stays 23.78; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; MCP total €23.78"
+        },
+        {
+          "n": 14,
+          "observed": "The second \"Delete\" 0.5 s after the first confirm: on (the first had answered), it asked and was confirmed; page deleted, deleted; MCP deleted, deleted"
+        },
+        {
+          "n": 15,
+          "observed": "50 frames: aria-busy true, at most 0 buttons on, Refresh on in 0; status \"Your session has expired. Reload the page to continue. Reload\"; MCP: the listing is still active"
+        }
+      ],
+      "fails_on_older_pages": "each of the three steps fails on the page of 5de1c57: step 1 reads the tool list again and says \"Loading…\"; steps 2 and 3 say \"Up to date.\" and release the page while the write is pending; steps 4-7 too, and steps 4-6 on the page of 9693463; steps 8-11 fail on 6c31b01; steps 12, 13 and 15 fail on b047f1a; step 14 (two quick deletes from different rows at normal speed) passes on b047f1a too, row buttons having been off while a write is pending before, and is kept as a guard; steps 4 and 7, now sampling Refresh until the words, fail on 6c31b01"
+    },
+    "commits": {
+      "docs_superseded": {
+        "commit": "2775deb8772b2ce2f72377b82adc83f9938633be",
+        "scope": "docs/validation/ only",
+        "note": "the audit of 89d8f3f's nits; superseded in this branch by this record"
+      },
+      "code": {
+        "commit": "9693463d6e561e58973589314f774a7e5130e657",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "57497bc46f06b00bf5c8a2befd458e8ee49664a3d1eb64f0f35cb35b1ffa0b27"
+      },
+      "evidence": {
+        "commit": "2336180d7b5e4c3b7e09c0e56d0dd9a117c12789",
+        "scope": "apps/turnrow/evidence/ only"
+      },
+      "docs": "the docs commit that records this entry",
+      "superseded_in_this_branch": [
+        "5de1c57d evidence (the package of 2026-12-18 before this fix)",
+        "2775deb8 docs",
+        "7a49dd3d evidence (the package before List tickets and Buy were fixed)",
+        "67508541 docs",
+        "c58f7747 evidence (the package before the further cases)",
+        "adb9d619 docs"
+      ],
+      "code_list_and_buy": {
+        "commit": "6c31b0139e655b3c9b165341c6f785204c1d735f",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "34463fd6bb3221de32229b4ce9762d51743b35f588375f2d4504d06373447db2"
+      },
+      "evidence_superseded": {
+        "commit": "7a49dd3d65013e51e97d2b703220160b0fc3d3e7",
+        "scope": "apps/turnrow/evidence/ only",
+        "note": "the runs of 9693463; superseded in this branch"
+      },
+      "docs_superseded_2": {
+        "commit": "6750854176a3c3cc1d2970263bc075936408423a",
+        "scope": "docs/validation/ only",
+        "note": "the record of 7a49dd3; superseded in this branch"
+      },
+      "code_dialogs": {
+        "commit": "b047f1a333d2d5225e46969f3defd8b5cc8786ec",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "9d339abd836e236a45a507c09c2ef34489166a771611dab6799592afc04ffbac"
+      },
+      "code_late_answers_session_fields": {
+        "commit": "5dc6cddcc6dc5c352ea3dd6b1eef523b9d45129d",
+        "scope": "apps/turnrow/ without evidence/",
+        "code_sha256": "1d4c07f82b9853bf409d3f5e11241c3193fc769b04b885d1f4de9431833237a9"
+      },
+      "evidence_superseded_2": {
+        "commit": "c58f7747d919fb9cfd25aaf8b9982227a9e2b41c",
+        "scope": "apps/turnrow/evidence/ only",
+        "note": "the runs of 6c31b01; superseded in this branch"
+      },
+      "docs_superseded_3": {
+        "commit": "adb9d6197265b5a0175f42f2b5a7ab7f250d5662",
+        "scope": "docs/validation/ only",
+        "note": "the record of c58f774; superseded in this branch"
+      }
+    },
+    "commits_since_a0817c4": 56,
+    "hashes": {
+      "code_sha256": "1d4c07f82b9853bf409d3f5e11241c3193fc769b04b885d1f4de9431833237a9",
+      "package_sha256": "d3959151ec9f24cc10245fa1856f7a4ccf910960a6ac8e382ac5e7861fff8ec1"
+    },
+    "app_package_commit": "2336180d7b5e4c3b7e09c0e56d0dd9a117c12789",
+    "app_package_sha256": "d3959151ec9f24cc10245fa1856f7a4ccf910960a6ac8e382ac5e7861fff8ec1",
+    "app_package_git_tree": "e508089306b9ae7a2d0e11cb3ae1923ef5dd23a6",
+    "app_package_files": 372,
+    "app_package_bytes": 47243239,
+    "evidence_files": 198,
+    "evidence_bytes": 37841233,
+    "code_files": 174,
+    "code_bytes": 9402006,
+    "checks": {
+      "business_tests": "55/55 in apps/turnrow; 55/55 in a git archive of apps/turnrow at 2336180 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_and_realism": "exit 0",
+      "pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage": "byte-identical to coverage.json",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "d3959151ec9f24cc10245fa1856f7a4ccf910960a6ac8e382ac5e7861fff8ec1"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a, from the candidate checkout and from an unmodified export of main at 2fab224d: both selected turnrow only (full: false), turnrow: PASS, 49 checks, the same package hash",
+      "offline_rebuild": "git archive of 5dc6cdd: import-real-events --offline (703 events), collect-pictures --offline (77), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser": {
+        "passed": true,
+        "checks": 267,
+        "steps": 179,
+        "sequences": 25,
+        "mcp_confirmations": 550,
+        "image_requests": 1550,
+        "aborted_by_navigation": 0,
+        "page_states_scanned": 179,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 360
+        },
+        "browser": "Google Chrome 159.0.8154.112",
+        "playwright": "1.56.1",
+        "code_commit": "5dc6cddcc6dc5c352ea3dd6b1eef523b9d45129d",
+        "code_tree_clean": true,
+        "refusals": {
+          "planted": 15,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        }
+      },
+      "browser_from_git_archive": {
+        "of": "2336180",
+        "passed": true,
+        "checks": 267,
+        "steps": 179,
+        "sequences": 25,
+        "mcp_confirmations": 550,
+        "image_requests": 1557,
+        "page_states_scanned": 179,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 360
+        },
+        "code_sha256": "1d4c07f82b9853bf409d3f5e11241c3193fc769b04b885d1f4de9431833237a9",
+        "code_commit": null,
+        "note": "no .git in the archive, so no commit is named"
+      },
+      "load_check": {
+        "passed": true,
+        "totals": {
+          "page_answers": 158,
+          "page_400_403": 2,
+          "busy_answers": 2,
+          "busy_asked_again_ok": 2,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 117,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2484,
+          "mcp_reads_locked": 0
+        },
+        "slowest_navigation_render_ms": 3656
+      },
+      "layout": "the measurement of 6b5b8d0 kept (average 0.72): the four pages measured again on 5dc6cdd gave the same facts",
+      "load_time": "unchanged: 9693463, b047f1a and 5dc6cdd add or remove no read, and 6c31b01 drops only the read of the old page before List tickets or Buy moves on (g1 step 10 passes); the measurement of revision_2026_12_18 stands",
+      "merge_with_main": "git merge-tree --write-tree of 2336180 with upstream main 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a (not merged) is clean (merged tree ed7915f8ba0a1fa5fba6f96d96a452ec036f0fb3); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 55/55",
+      "upstream_main": "git ls-remote on 2026-12-19: refs/heads/main is still 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a"
+    },
+    "not_rerun": [
+      "Node 18",
+      "the repository suite (npm test at the root)",
+      "a browser run in Playwright's own Chromium",
+      "the same-instant probes and enumerations of 2026-12-17 (src/ unchanged since 32c14b9)"
+    ],
+    "superseded_package_7a49dd3": {
+      "app_package_commit": "7a49dd3d65013e51e97d2b703220160b0fc3d3e7",
+      "app_package_sha256": "49866856e5b741ee2471ce5fecbb77d91b97693a6e542075cba373570de20bed",
+      "code_commit": "9693463d6e561e58973589314f774a7e5130e657",
+      "code_sha256": "57497bc46f06b00bf5c8a2befd458e8ee49664a3d1eb64f0f35cb35b1ffa0b27",
+      "browser": {
+        "checks": 247,
+        "steps": 167,
+        "sequences": 25
+      },
+      "note": "superseded the same day: List tickets and Buy had one more gap"
+    },
+    "list_and_buy": {
+      "found": "List tickets and Buy, which the audit did not check, share the cause and had one more gap: after the write answered, write() released the page and the move to My listings or Purchases began a task later, so a frame showed the page free under \"Saving…\"; and a tab opened while the write was pending was overridden by that move",
+      "fix": "6c31b01 (gui/src/app.js): a write that leads to another page goes there at once when the person is still on the page they used, without reading the old page again, the page busy until the next page says \"Listed …\" or \"Bought …\" after its redraw (leaving keeps it busy across the address change; the background check waits for it); when the person opened another page meanwhile, they stay there and the words are said on it",
+      "fails_on_older_pages": "c1 steps 4-7 each fail on the page of 5de1c57; steps 4-6 also fail on the page of 9693463 (a frame free under \"Saving…\" before the move; in steps 5 and 6 the person taken from Sales)"
+    },
+    "superseded_package_c58f774": {
+      "app_package_commit": "c58f7747d919fb9cfd25aaf8b9982227a9e2b41c",
+      "app_package_sha256": "4035b947e2fd3c9833a1b6046ef6e0387fbdcc921f0f292b16b653e5d13b0e9a",
+      "code_commit": "6c31b0139e655b3c9b165341c6f785204c1d735f",
+      "code_sha256": "34463fd6bb3221de32229b4ce9762d51743b35f588375f2d4504d06373447db2",
+      "browser": {
+        "checks": 255,
+        "steps": 171,
+        "sequences": 25
+      },
+      "note": "superseded on 2026-12-19: five more cases of a write still pending"
+    },
+    "further_cases": {
+      "found_by": "a further independent check of adb9d61 and a closed list of rules for a write still pending",
+      "dialog_second_save": "b047f1a: a dialog's Save stayed on during its own write (the dialog sits outside the area the busy state turns off); a second Save reached write(), which did not send it, and the dialog took that for success, closed and sent nothing. Now its fields and buttons are off until the write answers (Cancel and Escape stay; closing then does not say \"Nothing was changed.\"), and a write that could not be sent is refused with \"Still saving the previous change. Nothing else was sent; try again when it is done.\" and the dialog stays open",
+      "refresh_during_move": "b047f1a: the header Refresh stays off until List tickets' and Buy's words are said on the next page",
+      "late_background_answer": "5dc6cdd: a background check's answer older than the page, or sent before a write started, is ignored; the newest version the page has seen never moves back (before, a late answer redrew the page and replaced the write's words with \"Up to date.\")",
+      "session_expired_during_write": "5dc6cdd: a 403 \"Invalid request token\" answering a write keeps the page busy with its buttons, fields and the header Refresh off, and the status line offers Reload (before, the page was released with its write buttons on); a Host restart already drew the calm \"Session ended\" page at once",
+      "fields_during_write": "5dc6cdd: the page's fields (the checkout's maximum, the event page's choices, the Sell form) are locked with its buttons while a write is pending; fields the page keeps off stay off",
+      "c1_steps_8_to_15": [
+        {
+          "n": 8,
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Listing updated.\"; MCP: 5000 → 4900 (first 4900, second 4800)"
+        },
+        {
+          "n": 9,
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Price alert updated.\"; MCP: 100 → 160 (first 160, second 175)"
+        },
+        {
+          "n": 10,
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Price alert saved.\"; MCP: [160] → [160,160] (first 160, second 175)"
+        },
+        {
+          "n": 11,
+          "observed": "While pending: Save off, fields off, Cancel on, status \"Saving…\"; the forced second submit: \"Still saving the previous change. Nothing else was sent; try again when it is done.\"; 1 request sent; then \"Price alert updated.\"; MCP: 160 → 180 (first 180, second 195)"
+        },
+        {
+          "n": 12,
+          "observed": "Late answer let through after the delete: redraws 25 → 25, background redraws null → null; status \"Price alert deleted.\"; the card reads deleted; MCP: deleted"
+        },
+        {
+          "n": 13,
+          "observed": "While pending: 0 of 4 fields on; the maximum stays 23.78; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\"; MCP total €23.78"
+        },
+        {
+          "n": 14,
+          "observed": "The second \"Delete\" 0.5 s after the first confirm: on (the first had answered), it asked and was confirmed; page deleted, deleted; MCP deleted, deleted"
+        },
+        {
+          "n": 15,
+          "observed": "50 frames: aria-busy true, at most 0 buttons on, Refresh on in 0; status \"Your session has expired. Reload the page to continue. Reload\"; MCP: the listing is still active"
+        }
+      ],
+      "fail_on_older_pages": "steps 8-11 fail on 6c31b01; steps 12, 13 and 15 fail on b047f1a; step 14 (two quick deletes from different rows at normal speed) passes on b047f1a too, row buttons having been off while a write is pending before, and is kept as a guard; steps 4 and 7, now sampling Refresh until the words, fail on 6c31b01"
+    }
+  },
+  "revision_2026_12_20": {
+    "recorded_at": "2026-12-21",
+    "review": "the re-review of 2026-12-20 of 8253677 (PR #254): the five points of 2026-12-18 fixed; one new must-fix: a listing's \"Take it down on\" date could be later than its event's listing cutoff, and My listings showed that date as the listing's end. This revision fixes it and the same kind of fault found across the App",
+    "answers": {
+      "listing_end_after_cutoff": "71f4f10: turnrow.listings.create and turnrow.listings.update refuse an expires_at after the listing cutoff (invalid_deadline, naming the cutoff); the Sell and Edit listing date pickers end at the cutoff; turnrow.my_listings.list gives listing_cutoff_at and expires_effective_at (the earlier of the two), and My listings shows that end while the listing is up",
+      "data": "71f4f10: one listing of the evaluation dataset ended after its cutoff; the generator clamps such an end to the cutoff, seed validation refuses it, and the rebuilt seed changes four values (see evaluation_dataset)",
+      "sell_page_after_cutoff": "668c9b0: the Sell page opened by its address after its event's listings closed showed the form, whose every listing was refused (listing_closed); it now shows the event page's closed state and no form",
+      "seat_under_open_claim": "3b107cb: a ticket named in an open claim cannot be listed (ticket_unavailable); a listed, sold or transferred seat cannot be claimed (not_eligible); a purchase with an open claim cannot be refunded (claim_exists); a refund decision with nothing left to refund is refused (invalid_event), so no decision records €0.00; the Sell form and \"Report a problem\" leave those seats out and say why",
+      "reopened_listing": "6aa287b, cee5b5c and 3492f6f: a live listing (active, paused, or closed at the cutoff of an event that has not started) never holds a void ticket: it is taken down when its tickets become void (a claim's refund or replacement decision, turnrow.purchases.refund, a cancellation), with a notice line naming the seats, the event and why (a refund, the person's own write, lists them in taken_down_listing_ids and writes no notice); a postponement or reschedule takes down, instead of reopening, a listing holding a seat under an open claim or a void seat; sale.create refuses a ticket the seller no longer holds; seed validation and the consistency check refuse a live listing holding a void ticket; a finished listing (taken down, expired, sold, or ended with its event) keeps its void tickets as history",
+      "cancellation_changed": "changed behaviour: a cancellation now takes down the event's live listings, whose tickets it voids, and names each in its notice; before, it left them closed. Listings that had already ended are left as they were",
+      "refund_confirmation": "71f4f10: the page's refund confirmation says the amount the refund returned (refund_cents), not one worked out from the purchase as last read",
+      "stale_edit_dialogs": "unchanged (Edit listing and Edit price alert opened before a change made elsewhere are refused as stale on Save, keeping the other change); now tested (c1 16-17)",
+      "claim_note_section": "cee5b5c: the Sell page reads its venue before its note on a claimed seat, so the note names the section also when the page is opened by its address",
+      "end_line": "cee5b5c: a My listings card shows an end still to come only while the listing is up; an expired one says when it ended",
+      "checkboxes": "fa9c763: in \"Report a problem\" and \"Set price alert\" a checkbox took its label's full width and stood alone above its words; three CSS rules (.tr-chips label{display:inline-flex;align-items:center;gap:6px}, .tr-chips input{width:auto}, .tr-field input[type=checkbox]{width:auto}) keep each beside its words; no other checkbox or radio was affected"
+    },
+    "evaluation_dataset": {
+      "path": "apps/turnrow/data/evaluation/seed.json",
+      "sha256": "83619278df3128a6a82056ca65b99a41158da668a849e244829bc0400eee6a0f",
+      "previous_sha256": "e641086cd19cc82ed6b9da2e49022ad545eb830dd892375eed880e8ebb68f7f4",
+      "bytes": 1986281,
+      "records": 1232,
+      "load_seed_request_bytes": 1173827,
+      "changed": "four values: listing lst-fd0bad68c9ea (Metallica 2026, Olympiastadion Berlin, 2026-05-30 17:30, listings close 24 hours before), price_history[0..3].expires_at 2026-05-29T21:00:00+02:00 -> 2026-05-29T17:30:00+02:00; nothing else on that listing is dated after 17:30"
+    },
+    "commits": {
+      "code": [
+        {
+          "commit": "71f4f10ba66d94b6d9a1d7593c134ee25d6e19c9",
+          "code_sha256": "ae66ada6e758a29b05c280945c1e0c7bc340d97c086dee122ff4221c3f53a67a",
+          "scope": "listing end at the cutoff, the rebuilt seed, the page's date pickers and end line, the refund's confirmation"
+        },
+        {
+          "commit": "668c9b0cda597e8653b8a6a18f3904a99619af61",
+          "code_sha256": "fa95ef38c8b55002d507ff4cba10975cab8e8c60d30dcdf5594c1c15092bf4d1",
+          "scope": "the Sell page after resale closes"
+        },
+        {
+          "commit": "3b107cb1ceee3ba6dc8b0aa2d79c706a267faae",
+          "code_sha256": "7c963228a923261baeeefd2c6a7e115b827cf79c081f15cd7cce07efd786afaa",
+          "scope": "seats under an open claim; refunds with an open claim"
+        },
+        {
+          "commit": "6aa287b25b7f692e808a26ebe2bacba59fe74e27",
+          "code_sha256": "335c677f36705b4c701a0f42d26226070c8c8454036ec9fd773106d4f14bb03c",
+          "scope": "a reschedule takes down a listing holding a claimed seat; the sale check"
+        },
+        {
+          "commit": "cee5b5c222f3caf5f0a6e651a201eee8e7e36700",
+          "code_sha256": "93e5d3dba04f1230e54670da466527f9f54b153581c44b44ffeecc6be4f42607",
+          "scope": "a listing never holds a void ticket; the claim note's section; the end line"
+        },
+        {
+          "commit": "3492f6fb3200122d48680298dfa373e93b837f07",
+          "code_sha256": "c0d97e712242b9b78abe71bfdfb258972f18f278f024e36a8b9ddfae73ac3fc6",
+          "scope": "the rule covers live listings only"
+        },
+        {
+          "commit": "029d6803c4306e1eeace1c9be8393ce12318e509",
+          "code_sha256": "aa45f17f2fc8e15c09445773b311a387466a4a0dc15376184a98879e559bf2fa",
+          "scope": "one App README line on the refund"
+        },
+        {
+          "commit": "fa9c7633011af09ff8001ce6c5e838acae165026",
+          "code_sha256": "2fa0a294c33ca041ed5ece93fc95061cb531ef3d2cb895618067d51b081de672",
+          "scope": "three checkbox CSS rules and the browser test's screens at 1360 and 390 px"
+        }
+      ],
+      "evidence": {
+        "commit": "61b2f1c71c9ac256b723e5b336a40cae7d7bd98c",
+        "scope": "apps/turnrow/evidence/ only",
+        "screenshots": "18 new and 28 replaced, of the screens this revision added or changed; the others kept from the run on 5dc6cdd"
+      },
+      "docs": "the docs commit that records this entry"
+    },
+    "independent_check": "an independent check of 3492f6f covered this revision's code up to that commit; 029d680 (one README line) and fa9c763 (three CSS rules and tests/browser.cjs) were checked as diffs",
+    "browser_steps_added": "x1 6, 7 and 9-13 (its old step 6 is now 8); c1 16-23; w6 7-8; m1 7",
+    "commits_since_a0817c4": 66,
+    "hashes": {
+      "code_sha256": "2fa0a294c33ca041ed5ece93fc95061cb531ef3d2cb895618067d51b081de672",
+      "package_sha256": "5988b51898fa0e16dc713a6882bbff6c156e9a3ce28eb9705a899be972fbefc4"
+    },
+    "app_package_commit": "61b2f1c71c9ac256b723e5b336a40cae7d7bd98c",
+    "app_package_sha256": "5988b51898fa0e16dc713a6882bbff6c156e9a3ce28eb9705a899be972fbefc4",
+    "app_package_git_tree": "3e5e0d963308092a0849610338b6bb66f8ddc9f0",
+    "app_package_files": 391,
+    "app_package_bytes": 49960777,
+    "evidence_files": 216,
+    "evidence_bytes": 40467338,
+    "code_files": 175,
+    "code_bytes": 9493439,
+    "checks": {
+      "business_tests": "63/63 in apps/turnrow; 63/63 in a git archive of apps/turnrow at 61b2f1c with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_and_realism": "exit 0, exit 0",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "5988b51898fa0e16dc713a6882bbff6c156e9a3ce28eb9705a899be972fbefc4"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "ci_job": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff, from the candidate checkout and from an unmodified export of main at a5d737b5: both selected turnrow only (full: false), turnrow: PASS, 49 checks, package hash 5988b51898fa0e16dc713a6882bbff6c156e9a3ce28eb9705a899be972fbefc4",
+      "check_pictures": "ok, 77 pictures, 4,883,084 bytes",
+      "coverage": "dev/coverage-report.cjs --json written to coverage.json: the seed checksum 83619278df3128a6a82056ca65b99a41158da668a849e244829bc0400eee6a0f (was e641086cd19cc82ed6b9da2e49022ad545eb830dd892375eed880e8ebb68f7f4); nothing else changed",
+      "offline_rebuild": "git archive of 61b2f1c: import-real-events --offline (703 events), collect-pictures --offline (77), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser": {
+        "passed": true,
+        "checks": 285,
+        "steps": 197,
+        "sequences": 25,
+        "mcp_confirmations": 596,
+        "image_requests": 1617,
+        "aborted_by_navigation": 5,
+        "page_states_scanned": 197,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 382
+        },
+        "browser": "Google Chrome 159.0.8154.113",
+        "playwright": "1.56.1",
+        "code_commit": "fa9c7633011af09ff8001ce6c5e838acae165026",
+        "code_tree_clean": true,
+        "refusals": {
+          "planted": 15,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        }
+      },
+      "browser_from_git_archive": {
+        "of": "61b2f1c",
+        "passed": true,
+        "checks": 285,
+        "steps": 197,
+        "sequences": 25,
+        "mcp_confirmations": 596,
+        "image_requests": 1622,
+        "page_states_scanned": 197,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 382
+        },
+        "code_sha256": "2fa0a294c33ca041ed5ece93fc95061cb531ef3d2cb895618067d51b081de672",
+        "code_commit": null,
+        "note": "no .git in the archive, so no commit is named; the code hash is the same"
+      },
+      "load_check": {
+        "passed": true,
+        "totals": {
+          "page_answers": 158,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 117,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2536,
+          "mcp_reads_locked": 0
+        },
+        "slowest_navigation_render_ms": 3393
+      },
+      "layout": "the measurement of 6b5b8d0 kept (average 0.72): this revision changes none of the four measured pages (the Hertha BSC v SV Darmstadt 98 event page has no seat under an open claim at the clock; Explore, the concert search and the checkout are untouched); not measured again",
+      "load_time": "the measurement of revision_2026_12_18 holds: the Sell page now reads its venue also when it has no tickets to offer and makes no wallet read when its event no longer takes listings; no other read was added or removed (g1 10 passes)",
+      "upstream_main": "git ls-remote on 2026-12-21: refs/heads/main is a5d737b532bbe3713d831ac755a0a163953011ff",
+      "merge_with_main": "git merge-tree --write-tree of 61b2f1c with upstream main a5d737b532bbe3713d831ac755a0a163953011ff (not merged) is clean (merged tree 331c1fe9b46aafb2928a05a87fb09ae7a4f75065); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 63/63"
+    },
+    "not_rerun": [
+      "Node 18",
+      "a browser run in Playwright's own Chromium",
+      "the same-instant probes and enumerations of 2026-12-17"
+    ]
+  },
+  "revision_2026_12_24": {
+    "recorded_at": "2026-12-24",
+    "review": "the re-review of 2026-12-24 of 12c353b (PR #254): the point of 2026-12-20 fixed; one new must-fix: the page header showed no picture for the signed-in account, where StubHub shows its avatar. This revision adds it and fixes the same kinds of fault found across the App",
+    "answers": {
+      "account_picture": "6c83a4c: a 32 px round picture after the account's name, city, card and payout method, the same default silhouette for every account (Ines, Owen, read-only access): Commons File:Twemoji 1f464.svg (Twemoji by Twitter, CC BY 4.0) as Commons renders it at 330 px, unchanged, in gui/public/img/person/silhouette.png, credited on Picture credits in its own section; on a phone it ends the first row after the search box; the top bar keeps its height at 1360 and 390 px",
+      "pictures_pinned": "6c83a4c and 319f47a: dev/check-pictures.cjs checks person/ (PNG only, signature, pixel size against index.json) as strictly as the photographs; every credit pins its file's sha256, which the bytes must match, and an https licence link; dev/collect-pictures.cjs writes the sha256 and keeps the account picture",
+      "closed_claim": "6c83a4c and 319f47a: a claim closed by a cancellation reads \"Closed: event cancelled\", with the time and the amount refunded to the card (from the purchase's refund for the cancelled event; the Claims page reads Purchases once, only when it shows such a claim)",
+      "taken_down": "814f42f and 4035b16: turnrow.my_listings.list and the listing writes give taken_down (reason event_cancelled, event_postponed, event_rescheduled, claim_refund, claim_replacement or purchase_refund; the seats that took it down; the claim or the new start), worked out when read from what is stored at delisted_at; the card reads \"Taken down\" and says why in plain words, one cause per card; a listing the person removed reads \"Delisted\" as before",
+      "same_instant": "6c83a4c, 903e881, 319f47a and 4035b16: seven sequences refused as invalid_seed at one instant, though the same event a minute later is taken, are taken: a delivery after a never-arrived claim; a postponement or cancellation after a listing or a sale; a cancellation after a purchase; a market removal or reprice after a purchase; a cheaper listing after a sale that matched the lowest price. The run's activity log gives the order (only a creation row dates a record, so a record from the seed comes first; a purchase or sale from the seed counts as made at a price from the seed); a reprice keeps the price a record was made at; a seed holding a price never in effect is still refused",
+      "other_places": "checked, none found: no other place where StubHub shows a picture and Turnrow shows none or letters; no missing picture area of a feature Turnrow has; no \"null\", \"undefined\", ISO time, internal ID or stray separator on any route for Ines, Owen or read-only access, also after a postponement, a cancellation and a reschedule"
+    },
+    "evaluation_dataset": "unchanged (sha256 83619278df3128a6a82056ca65b99a41158da668a849e244829bc0400eee6a0f); coverage.json unchanged",
+    "commits": {
+      "code": [
+        {
+          "commit": "6c83a4c0e632cb08cd9003992f705b80a9a088d0",
+          "code_sha256": "cad51107a6fdba2324eed144bd7e332a802e82e1a5034d6945d61c0b21ee77fd",
+          "scope": "the account picture and its credit; person/ in the picture check; the closed-claim card; a delivery at the instant of a never-arrived claim"
+        },
+        {
+          "commit": "903e881ec1e800b4cbfd6457fa5bf83c889fbb1d",
+          "code_sha256": "316a24835c6466b1e6c393d6b0a4531b868b583a7e7f6bad5d40016da8d2cae9",
+          "scope": "events at the instant of a record they follow, in the activity log's order; the reprice that keeps a used price"
+        },
+        {
+          "commit": "319f47a5ed7fa0de38267c721ebc2bc70e3d6d38",
+          "code_sha256": "779ea943201bd2453fd2d233dc27b2358774d755d91d5ae3c3096feff58cdac1",
+          "scope": "only a creation row dates a record; two market prices at one instant only around a record made at the first; the closed claim's amount; sha256 and licence links pinned"
+        },
+        {
+          "commit": "814f42fc6b4884fd2360e826c48bc38af72403ea",
+          "code_sha256": "009b3bdee75e0ae14938e8ad5f38921b189a8c8c89f50637bc91c1c3991be6dc",
+          "scope": "taken_down and the \"Taken down\" card; tools.json"
+        },
+        {
+          "commit": "4035b161d36f85a4ca716a228f7f9fc684f05276",
+          "code_sha256": "4106aeaaf1ba2f5f41cf381b0bad80ea917506873d114c875037a57435cb3211",
+          "scope": "seeded purchases and sales at a seeded price; one cause per taken-down card"
+        }
+      ],
+      "evidence": {
+        "commit": "e9506f2acd14a74a1b71c2e2d46140c1866c5564",
+        "scope": "apps/turnrow/evidence/ only; evidence/layout/ unchanged",
+        "screenshots": "4 new (w7c-01, w7p-01, credits-account-picture-1360, credits-account-picture-390; the last two by a separate script on the same archive) and 10 replaced (w1-01, m1-01, c1-23, w7-13, p1-06, m1-07, p1-09, m2-01, m2-02, m2-03), of the screens this revision added or changed, from the run from a git archive of 4035b16; the others kept from earlier runs"
+      },
+      "docs": "the docs commit that records this entry",
+      "superseded": [
+        {
+          "commit": "8d63d4c1de8a6d4936eae3d9f8f57c6b1ebb4918",
+          "kind": "evidence",
+          "note": "the same run, but p1-06 and m2-01 to m2-03 were kept from earlier runs although those screens changed (the listing the cancellation took down, the credits note); replaced in e9506f2"
+        },
+        {
+          "commit": "775a9a4f12c8ba2fcd491cc078e7b9111d9552c0",
+          "kind": "docs",
+          "note": "this entry and the report on 8d63d4c"
+        }
+      ]
+    },
+    "browser_steps_added": "the sequences w7c (1 step) and w7p (1 step); checks on the header picture (Ines, Owen, read-only access, the phone row), the credits section and the taken-down cards",
+    "commits_since_a0817c4": 75,
+    "hashes": {
+      "code_sha256": "4106aeaaf1ba2f5f41cf381b0bad80ea917506873d114c875037a57435cb3211",
+      "package_sha256": "dd7e8c2a88794ce3a14c1cb53575f30accd1de4a951e53f9b84470fe8a7c9510"
+    },
+    "app_package_commit": "e9506f2acd14a74a1b71c2e2d46140c1866c5564",
+    "app_package_sha256": "dd7e8c2a88794ce3a14c1cb53575f30accd1de4a951e53f9b84470fe8a7c9510",
+    "app_package_git_tree": "fd491c5a4771eeedc153bf076e7ba299b7535a23",
+    "app_package_files": 396,
+    "app_package_bytes": 50559292,
+    "evidence_files": 220,
+    "evidence_bytes": 40990789,
+    "code_files": 176,
+    "code_bytes": 9568503,
+    "checks": {
+      "business_tests": "81/81 in apps/turnrow; 81/81 in a git archive of apps/turnrow at e9506f2 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_and_realism": "exit 0, exit 0",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "dd7e8c2a88794ce3a14c1cb53575f30accd1de4a951e53f9b84470fe8a7c9510"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "ci_job": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff, from the candidate checkout and from an unmodified export of main at a5d737b5: both selected turnrow only (full: false), turnrow: PASS, 49 checks, package hash dd7e8c2a88794ce3a14c1cb53575f30accd1de4a951e53f9b84470fe8a7c9510",
+      "check_pictures": "ok, 78 pictures (77 JPEG, 1 PNG), 4,886,899 bytes; licences 52 CC BY-SA, 21 CC BY, 3 CC0, 2 public domain; every file matches the sha256 in its credit",
+      "coverage": "dev/coverage-report.cjs --json gives the same bytes as coverage.json: its input, the seed, is unchanged, so it is not regenerated",
+      "offline_rebuild": "git archive of e9506f2: import-real-events --offline (703 events), collect-pictures --offline (77; the account picture kept), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser_from_git_archive": {
+        "of": "4035b16",
+        "passed": true,
+        "checks": 292,
+        "steps": 199,
+        "sequences": 27,
+        "mcp_confirmations": 609,
+        "image_requests": 1688,
+        "aborted_by_navigation": 5,
+        "page_states_scanned": 199,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 386
+        },
+        "browser": "Google Chrome 159.0.8154.113",
+        "playwright": "1.56.1",
+        "code_sha256": "4106aeaaf1ba2f5f41cf381b0bad80ea917506873d114c875037a57435cb3211",
+        "code_commit": null,
+        "refusals": {
+          "planted": 15,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "note": "run from a fresh git archive outside the worktree (no .git, so no commit is named); this is the run in apps/turnrow/evidence/report.json"
+      },
+      "load_check": {
+        "passed": true,
+        "from": "the same git archive of 4035b16",
+        "totals": {
+          "page_answers": 160,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 119,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2645,
+          "mcp_reads_locked": 0
+        },
+        "slowest_navigation_render_ms": 3995
+      },
+      "layout": "measured again on the code of 4035b16 (the account picture is in the header of all four measured pages) with layout_facts.py from upstream a5d737b5 (facts_version 9) and Google Chrome 159.0.8154.113: the same facts (top bar 113 px on each page), candidate.json and layout-compare.txt byte for byte the same; average 0.72 over 4 pairs, unchanged (event-listing-selected 0.85, explore-search 0.75, explore-home 0.71, event-page 0.59); the folder is unchanged",
+      "load_time": "the measurement of revision_2026_12_18 holds: the header picture is one more file on a page load, and the Claims page reads Purchases once more only when it shows a claim closed by a cancellation; no other read was added or removed (g1 10 passes)",
+      "upstream_main": "refs/heads/main was a5d737b532bbe3713d831ac755a0a163953011ff, checked with git ls-remote on 2026-12-24",
+      "merge_with_main": "git merge-tree --write-tree of e9506f2 with upstream main a5d737b532bbe3713d831ac755a0a163953011ff (not merged) is clean (merged tree cd6ad2d5445291269a9be10bfcdf4c68530a8408); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 81/81"
+    },
+    "not_rerun": [
+      "Node 18",
+      "a browser run in Playwright's own Chromium"
+    ]
+  },
+  "revision_2026_12_25": {
+    "recorded_at": "2026-12-25",
+    "review": "the re-review of 2026-12-24 (22:41Z) of 20fd11d, package e9506f2 (PR #254): the account picture confirmed fixed; one new must-fix, from the change before it: a listing taken down by a postponement or reschedule said that a seat \"is in your open claim\" also after that claim was withdrawn, decided or closed. This revision fixes it and the same kinds of fault found across the App",
+    "answers": {
+      "taken_down_wording": "d5f900c: the card says how the seat stood when the event changed: \"Taken down: the event was rescheduled to Dec 20, 2026, 6:00 PM CET and Galerie rechts · Row 9 · Seat 7 was in an open claim at the time.\" (or \"the event was postponed\"), in the same words while the claim is open and after it is withdrawn, refunded, replaced, denied or closed by a cancellation; a void seat still \"is void\"; the stored taken_down record does not change",
+      "refund_date_on_event_page": "e153204: the event page's reschedule banner said \"Purchases made before the change can be refunded until …\" and its resale rules gave the same date, from rules.reschedule_refund_until, which shows.get keeps after the window has passed (the page has no clock); the banner now gives the change only and the rules the rule (\"Purchases can be refunded for 14 days after the change\"); each purchase card gives the date with Refund while its refund is open (refundable_until, null after the window); no tool changed",
+      "actions_by_own_tool": "e153204: Delist, Cancel sale and Delete each show by their own tool; they showed only when the account could also edit the listing, transfer the tickets or edit the alert, so access that allows one tool of a pair but not the other hid an action it allows; the states in which each shows are unchanged; none of the shipped access policies splits a pair",
+      "notices": "unchanged: a notice is a dated message and keeps the words of its time (\"… waits for the decision on claim …\", \"Payouts on hold: …\", \"… is postponed; a new date will follow.\", \"Purchases can be refunded until …\")"
+    },
+    "evaluation_dataset": "unchanged (sha256 83619278df3128a6a82056ca65b99a41158da668a849e244829bc0400eee6a0f); coverage.json unchanged",
+    "commits": {
+      "code": [
+        {
+          "commit": "d5f900cbfb508cb8b609c5e4a757804806e63880",
+          "code_sha256": "f9ef05afd962cd29e31b5ea911727c8646fc18f78a167b8ed507d93d844f518e",
+          "scope": "the taken-down card's words for a seat in an open claim; the browser sequence w7r and the w7p check; the App README"
+        },
+        {
+          "commit": "e1532046c4792703a9ad4248b3834018718ca0da",
+          "code_sha256": "08a27d11c3838b1c51ec1b4a0da0b096dfc721aa11c5c00307037a9e4f28712d",
+          "scope": "no refund date on the event page (banner and resale rules); Delist, Cancel sale and Delete by their own tool; the browser sequences w7w and a3; the App README's list of browser sequences"
+        }
+      ],
+      "evidence": {
+        "commit": "1c8fa20c6f0776f6b4f8a5156800b4404520b1fd",
+        "scope": "apps/turnrow/evidence/ only; evidence/layout/ unchanged",
+        "screenshots": "5 new (w7r-01, w7r-02, w7w-01, w7w-02, a3-01) and 2 replaced (w7p-01, w7-07), of the screens this revision added or changed, from the run from a git archive of e153204; the others kept from earlier runs"
+      },
+      "docs": "the docs commit that records this entry"
+    },
+    "runs_before_evidence": "d5f900c and e153204 were run together before the evidence, and the page was right in each case: every claim state (open, withdrawn, refunded, denied, replaced, closed) after a reschedule and after a postponement, and all six split access policies of the three pairs at 1360 and 390 px, each found right on the page and over MCP",
+    "browser_steps_added": "the sequences w7w (2 steps), w7r (2 steps) and a3 (1 step); w7p checks the new words and that the cancellation closed the claim",
+    "commits_since_a0817c4": 80,
+    "hashes": {
+      "code_sha256": "08a27d11c3838b1c51ec1b4a0da0b096dfc721aa11c5c00307037a9e4f28712d",
+      "package_sha256": "b0a398590f36d303059ed1e169b7f3e085de8fffceee3a5a28be1b1756468227"
+    },
+    "app_package_commit": "1c8fa20c6f0776f6b4f8a5156800b4404520b1fd",
+    "app_package_sha256": "b0a398590f36d303059ed1e169b7f3e085de8fffceee3a5a28be1b1756468227",
+    "app_package_git_tree": "4e53deaf2938738beea32ed903e562b90bc68722",
+    "app_package_files": 401,
+    "app_package_bytes": 51370897,
+    "evidence_files": 225,
+    "evidence_bytes": 41785137,
+    "code_files": 176,
+    "code_bytes": 9585760,
+    "checks": {
+      "business_tests": "81/81 in apps/turnrow; 81/81 in a git archive of apps/turnrow at 1c8fa20 with only PATH and LANG; examples/run.cjs exit 0",
+      "consistency_and_realism": "exit 0, exit 0",
+      "verifier": {
+        "checks": 49,
+        "passed": true,
+        "package_sha256": "b0a398590f36d303059ed1e169b7f3e085de8fffceee3a5a28be1b1756468227"
+      },
+      "walkthrough": {
+        "checks": 83,
+        "calls": 83,
+        "passed": true
+      },
+      "dataset_demo": {
+        "checks": 16,
+        "records": 1232,
+        "load_seed_request_bytes": 1173827,
+        "passed": true
+      },
+      "ci_job": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff, from the candidate checkout and from an unmodified export of main at a5d737b5: both selected turnrow only (full: false), turnrow: PASS, 49 checks, package hash b0a398590f36d303059ed1e169b7f3e085de8fffceee3a5a28be1b1756468227",
+      "check_pictures": "ok, 78 pictures (77 JPEG, 1 PNG), 4,886,899 bytes; licences 52 CC BY-SA, 21 CC BY, 3 CC0, 2 public domain; every file matches the sha256 in its credit",
+      "coverage": "dev/coverage-report.cjs --json gives the same bytes as coverage.json: its input, the seed, is unchanged, so it is not regenerated",
+      "offline_rebuild": "git archive of 1c8fa20: import-real-events --offline (703 events), collect-pictures --offline (77; the account picture kept), build-fixtures, build-dataset and build-contracts leave apps/turnrow/ byte-identical",
+      "browser_from_git_archive": {
+        "of": "e153204",
+        "passed": true,
+        "checks": 297,
+        "steps": 204,
+        "sequences": 30,
+        "mcp_confirmations": 630,
+        "image_requests": 1804,
+        "aborted_by_navigation": 5,
+        "page_states_scanned": 204,
+        "scan_hits": 0,
+        "icon_requests": {
+          "/favicon.svg 200": 398
+        },
+        "browser": "Google Chrome 159.0.8154.113",
+        "playwright": "1.56.1",
+        "code_sha256": "08a27d11c3838b1c51ec1b4a0da0b096dfc721aa11c5c00307037a9e4f28712d",
+        "code_commit": null,
+        "refusals": {
+          "planted": 15,
+          "provoked": 2,
+          "recovered": 0,
+          "other": 0
+        },
+        "note": "run from a fresh git archive outside the worktree (no .git, so no commit is named), with no other browser test running; this is the run in apps/turnrow/evidence/report.json"
+      },
+      "load_check": {
+        "passed": true,
+        "from": "the same git archive of e153204",
+        "totals": {
+          "page_answers": 162,
+          "page_400_403": 0,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "other_refusals": 0,
+          "reached_screen": 0,
+          "busy_pages": 0,
+          "status_errors": 0,
+          "background_checks": 121,
+          "background_warnings": 0,
+          "raw_text_on_screen": 0,
+          "mcp_reads_ok": 2796,
+          "mcp_reads_locked": 0
+        },
+        "slowest_navigation_render_ms": 3349
+      },
+      "layout": "not measured again: the code commits of 2026-12-25 change none of the four measured pages (none shows a taken-down listing, a rescheduled event or a card action; on event-page and event-listing-selected Hertha is not rescheduled at the dataset clock, so the resale rules read the same); average 0.72 over 4 pairs, unchanged; the folder is unchanged",
+      "load_time": "the measurement of revision_2026_12_18 holds: these commits add or remove no read",
+      "upstream_main": "refs/heads/main is a5d737b532bbe3713d831ac755a0a163953011ff, checked with git ls-remote on 2026-12-25 (UTC)",
+      "merge_with_main": "git merge-tree --write-tree of 1c8fa20 with upstream main a5d737b532bbe3713d831ac755a0a163953011ff (not merged) is clean (merged tree fe505514a49dc7f5d4831c0122798fe1922e5555); on a scratch copy of the merged tree the verifier passes (49 checks, the same package hash) and the business tests pass 81/81"
+    },
+    "not_rerun": [
+      "Node 18",
+      "a browser run in Playwright's own Chromium"
+    ]
+  }
+}
