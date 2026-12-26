@@ -20,7 +20,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
   fs.mkdirSync(out, {recursive:true});
   const checks = [], report = {passed:false, checks};
   const check = (name, condition = true) => { assert.ok(condition, name); checks.push(name); };
-  let host, readOnly, infra, browser;
+  let host, readOnly, infra, browser, roDir;
   try {
     await prepare({run:'browser-test', stateDir});
     host = await start({app:'visaslot', registry, run:'browser-test', stateDir, profile:'sandbox'});
@@ -353,7 +353,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 
     // 10. The read-only profile on a fresh run: the same pages without the controls that change anything.
-    const roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'visaslot-browser-ro-'));
+    roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'visaslot-browser-ro-'));
     readOnly = await start({app:'visaslot', registry, run:'browser-test-ro', stateDir:roDir, profile:'scenario'});
     const ro = await (await browser.newContext({viewport:{width:1280, height:800}})).newPage();
     await ro.goto(readOnly.accessUrl); await ro.locator('.page-head h1').waitFor();
@@ -367,6 +367,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
   finally {
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     await browser?.close(); await infra?.close().catch(() => {}); await host?.close(); await readOnly?.close();
+    for (const dir of [stateDir, roDir]) if (dir) fs.rmSync(dir, {recursive:true, force:true});
     console.log(report.passed ? 'VisaSlot browser checks passed: ' + checks.length : 'VisaSlot browser checks FAILED after ' + checks.length + ' checks\n' + report.error);
   }
 })();

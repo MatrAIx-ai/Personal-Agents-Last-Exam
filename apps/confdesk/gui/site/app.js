@@ -45,6 +45,9 @@ const money = (cents, currency) => currency + ' ' + (cents / 100).toFixed(2);
 const WINDOW = {not_open:'not open yet', open:'open', closed:'closed'};
 const PAPER = {awaiting_registration:'Accepted, awaiting an author registration', in_program:'In the program', removed:'Removed from the program'};
 const FIELD = {salutation:'Salutation', surname:'Surname', given_names:'Given names', date_of_birth:'Date of birth', nationality:'Nationality'};
+// The desk issues the letter, so the due date can pass without one.
+const overdue = date => date < deskDate(state.conference.as_of);
+const letterDue = date => overdue(date) ? 'was due on ' + day(date) + ' and has not been issued yet' : 'is due on ' + day(date);
 const KIND = {original:'Invitation letter', corrected:'Corrected invitation letter'};
 const fullName = d => d.given_names + ' ' + d.surname.charAt(0) + d.surname.slice(1).toLowerCase();
 const zoneName = zone => { try { return new Intl.DateTimeFormat('en-GB', {timeZone:zone, timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p => p.type === 'timeZoneName').value; } catch { return zone; } };
@@ -120,7 +123,7 @@ function overviewPage() {
           option('/register', 'opt-register', 'Register as Participant', c.registration.status === 'open' ? 'Author registration is open until ' + when(c.registration.closes_at) + '.' :
             'Author registration opens on ' + when(c.registration.opens_at) + '.'),
       option('/letters', 'opt-letter', 'Invitation Letter', l.current ? 'Your visa invitation letter was issued on ' + day(l.current.issued_at) + '.' :
-        l.letter_expected_on ? 'Your visa invitation letter is due on ' + day(l.letter_expected_on) + '.' : 'A visa invitation letter is issued after you register.'),
+        l.letter_expected_on ? 'Your visa invitation letter ' + letterDue(l.letter_expected_on) + '.' : 'A visa invitation letter is issued after you register.'),
       option('/account', 'opt-account', 'Show User Account Details', 'The name and details the desk has on file for you.'),
       option('/conference', 'opt-conference', 'Conference Information', 'Dates, venue, the author rate and the desk\'s calendar.')))]);
 }
@@ -232,7 +235,7 @@ function registrationPage() {
     section('Main Participation', feeTable(reg.rate, reg.covers, c)),
     section('Payment', facts(line('Paid', money(reg.rate.amount_cents, reg.rate.currency) + (payment ? ' on ' + day(payment.at) : '')), line('Payment method', reg.payment_label))),
     section('Invitation Letter', h('p', {}, l.current ? 'Issued on ' + day(l.current.issued_at) + ' in the name ' + l.current.name_on_letter + '.' :
-      l.letter_expected_on ? 'Due on ' + day(l.letter_expected_on) + ', ' + c.letter_business_days + ' business days after registration.' : 'No letter is issued for this registration.')),
+      l.letter_expected_on ? (overdue(l.letter_expected_on) ? 'Was due on ' + day(l.letter_expected_on) + ', ' + c.letter_business_days + ' business days after registration. It has not been issued yet.' : 'Due on ' + day(l.letter_expected_on) + ', ' + c.letter_business_days + ' business days after registration.') : 'No letter is issued for this registration.')),
     h('div', {class:'buttons'}, h('a', {class:'btn', href:'/letters'}, 'Invitation Letter'))]);
 }
 
@@ -242,7 +245,7 @@ function lettersPage() {
   const pending = l.correction_requests.filter(x => x.status === 'pending');
   return frame('Invitation Letter', 'opt-letter', [[null, 'Invitation Letter']], [
     h('p', {class:'lead'}, 'Authors who need a visa receive an invitation letter from the registration desk. It is issued after the author registration is paid, with the details on file.'),
-    section('Your Letters', !l.letters.length ? h('p', {}, l.letter_expected_on ? 'Your invitation letter is due on ' + day(l.letter_expected_on) + '. It is issued ' + c.letter_business_days + ' business days after registration, with the details on file.' :
+    section('Your Letters', !l.letters.length ? h('p', {}, l.letter_expected_on ? 'Your invitation letter ' + letterDue(l.letter_expected_on) + '. It is issued ' + c.letter_business_days + ' business days after registration, with the details on file.' :
       'No letter yet. A visa invitation letter is issued after you register.') : h('table', {class:'list'},
       h('thead', {}, h('tr', {}, ['Issued', 'Name on the letter', 'Letter', 'Status', ''].map(t => h('th', {scope:'col'}, t)))),
       h('tbody', {}, l.letters.map(x => h('tr', {}, h('td', {'data-label':'Issued'}, when(x.issued_at)), h('td', {'data-label':'Name'}, x.name_on_letter), h('td', {'data-label':'Letter'}, KIND[x.kind] || x.kind),

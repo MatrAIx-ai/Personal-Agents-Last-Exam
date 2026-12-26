@@ -21,7 +21,7 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
   fs.mkdirSync(out, {recursive:true});
   const checks = [], report = {passed:false, checks};
   const check = (name, condition = true) => { assert.ok(condition, name); checks.push(name); };
-  let host, readOnly, early, infra, browser;
+  let host, readOnly, early, infra, browser, earlyDir, roDir;
   try {
     await prepare({run:'browser-test', stateDir, when:'before'});
     host = await start({app:'confdesk', registry, run:'browser-test', stateDir, profile:'sandbox'});
@@ -129,6 +129,15 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     // 3. The letter is issued by the desk five business days later.
     await page.goto(host.url + '/letters'); await page.getByText(/Your invitation letter is due on 16 December 2026/).waitFor(); await shot('09-letter-due');
     check('Before the letter exists the page gives its due date and offers no correction', await page.getByRole('link', {name:'Request Letter Correction'}).count() === 0);
+    // The desk may be late: the same answers read a day after the due date.
+    const late = await browser.newPage(), asOf = (await mcp('confdesk.conference.get')).conference.as_of;
+    await late.context().addCookies(await page.context().cookies());
+    await late.route('**/*', async route => { if (!['fetch', 'xhr'].includes(route.request().resourceType())) return route.continue();
+      const response = await route.fetch(); await route.fulfill({response, body:(await response.text()).split(asOf).join('2026-12-17T09:00:00+01:00')}); });
+    const words = [['/', '.options', 'Your visa invitation letter was due on 16 December 2026 and has not been issued yet.'], ['/registration', '.page', 'Was due on 16 December 2026, 5 business days after registration. It has not been issued yet.'],
+      ['/letters', '.page', 'Your invitation letter was due on 16 December 2026 and has not been issued yet.']];
+    for (const [route, where, text] of words) { await late.goto(host.url + route); await late.locator('h1').waitFor(); assert.ok((await late.locator(where).textContent()).includes(text), route + ': ' + await late.locator(where).textContent()); }
+    check('After the due date without a letter, Overview, Your Registration and Invitation Letter say it was due and is not issued yet'); await late.close();
     const data = (await snapshot()).snapshot.data, from = desk.businessDate(data, data.registration.completed_at);
     await clock('2026-12-16T13:33:00+01:00', 'browser-clock-2');
     await event({event_id:'browser-letter', at:'2026-12-16T13:33:00+01:00', operation:'confdesk.letter.issue', payload:{registration_id:'WSS27-R-0919', ...desk.computation(data, from, data.conference.letter_business_days)}});
@@ -202,7 +211,7 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 
     // 6. Before the window opens (the shipped fixture): the desk refuses in words.
-    const earlyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'confdesk-browser-early-'));
+    earlyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'confdesk-browser-early-'));
     early = await start({app:'confdesk', registry, run:'browser-test-early', stateDir:earlyDir, profile:'sandbox'});
     const e = await (await browser.newContext({viewport:{width:1280, height:800}})).newPage();
     await e.goto(early.accessUrl); await e.getByRole('heading', {level:1}).waitFor();
@@ -211,7 +220,7 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     check('Proceeding before the window opens is refused in words and stays on step 1', (await e.getByRole('alert').textContent()).includes('it is not open yet') && (await e.getByRole('heading', {level:1}).textContent()).includes('Step 1 of 4'));
 
     // 7. The delivered seed in the read-only profile: registered, letter issued, no control that changes anything.
-    const roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'confdesk-browser-ro-'));
+    roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'confdesk-browser-ro-'));
     await prepare({run:'browser-test-ro', stateDir:roDir, when:'after', profile:'scenario'});
     readOnly = await start({app:'confdesk', registry, run:'browser-test-ro', stateDir:roDir, profile:'scenario'});
     const ro = await (await browser.newContext({viewport:{width:1280, height:800}})).newPage();
@@ -225,6 +234,7 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
   finally {
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     await browser?.close(); await infra?.close().catch(() => {}); await host?.close(); await readOnly?.close(); await early?.close();
+    for (const dir of [stateDir, earlyDir, roDir]) if (dir) fs.rmSync(dir, {recursive:true, force:true});
     console.log(report.passed ? 'ConfDesk browser checks passed: ' + checks.length : 'ConfDesk browser checks FAILED after ' + checks.length + ' checks\n' + report.error);
   }
 })();

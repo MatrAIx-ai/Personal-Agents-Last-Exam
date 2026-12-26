@@ -4,7 +4,7 @@ The delivered evaluation data of ConfDesk, VisaSlot and Passage for the coverage
 
 | App | Seeds (accounts) | App records | Where |
 | --- | --- | --- | --- |
-| ConfDesk | 44 author accounts at 14 conferences | 203 | `apps/confdesk/data/` |
+| ConfDesk | 44 author accounts at 14 conferences | 217 | `apps/confdesk/data/` |
 | VisaSlot | 10 visa applicants | 60 (consulates and appointments), plus 5,275 slots, 37 visa files and 32 held checks | `apps/visaslot/data/` |
 | Passage | 27 students at 6 international offices | 327 | `apps/passage/data/` |
 

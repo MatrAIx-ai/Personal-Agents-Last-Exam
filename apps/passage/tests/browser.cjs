@@ -21,7 +21,7 @@ const office = require('../src/office.cjs');
   fs.mkdirSync(out, {recursive:true});
   const checks = [], report = {passed:false, checks};
   const check = (name, condition = true) => { assert.ok(condition, name); checks.push(name); };
-  let host, readOnly, roInfra, infra, browser;
+  let host, readOnly, roInfra, infra, browser, roDir;
   try {
     await prepare({run:'browser-test', stateDir});
     host = await start({app:'passage', registry, run:'browser-test', stateDir, profile:'sandbox'});
@@ -139,6 +139,7 @@ const office = require('../src/office.cjs');
     check('Processing before the due date is refused and the page still shows it in processing', early.status !== 'committed' && (await requests()).find(r => r.id === made.id).status === 'submitted');
     await page.goto(host.url + '/documents'); await page.getByText(/Your travel signature lapsed on Saturday, December 26, 2026/).waitFor();
     check('After 26 December the old signature reads as lapsed, with the request still in processing', (await page.locator('.alert.info').textContent()).includes('expects to sign by Wednesday, January 6, 2027'));
+    check('The "Your I-20" card says the signature lapsed on that day', (await page.locator('.contact-card').filter({has:page.getByRole('heading', {name:'Your I-20'})}).textContent()).includes('Travel signature lapsed on Dec 26, 2026.'));
     await shot('07-lapsed-while-processing');
     await clock('2027-01-06T10:15:00-08:00', 'browser-clock-2');
     // The office signs between the page's two reads: the documents answer is from before, the requests answer from
@@ -177,7 +178,7 @@ const office = require('../src/office.cjs');
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 
     // 7. The read-only profile: the same pages without Submit.
-    const roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'passage-browser-ro-'));
+    roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'passage-browser-ro-'));
     await prepare({run:'browser-test-ro', stateDir:roDir, profile:'scenario'});
     readOnly = await start({app:'passage', registry, run:'browser-test-ro', stateDir:roDir, profile:'scenario'});
     const ro = await (await browser.newContext({viewport:{width:1280, height:800}})).newPage();
@@ -196,6 +197,7 @@ const office = require('../src/office.cjs');
   finally {
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     await browser?.close(); await infra?.close().catch(() => {}); await roInfra?.close().catch(() => {}); await host?.close(); await readOnly?.close();
+    for (const dir of [stateDir, roDir]) if (dir) fs.rmSync(dir, {recursive:true, force:true});
     console.log(report.passed ? 'Passage browser checks passed: ' + checks.length : 'Passage browser checks FAILED after ' + checks.length + ' checks\n' + report.error);
   }
 })();

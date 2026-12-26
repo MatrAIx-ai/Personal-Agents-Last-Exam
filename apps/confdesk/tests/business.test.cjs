@@ -543,6 +543,17 @@ test('every seed of the 2025-2026 dataset (data/corpus) loads, matches its prove
   assert.equal(require('../data/dataset.json').expected_counts.records, records);
 });
 
+test('no dataset account waits for a letter whose due date has passed', () => {
+  const dir = path.join(__dirname, '../data/corpus'), waiting = [];
+  for (const file of fs.readdirSync(dir)) {
+    const {seed} = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    if (!seed.registration || seed.letters.some(l => l.kind === 'original')) continue;
+    const {due_on} = k.computation(seed, k.businessDate(seed, seed.registration.completed_at), seed.conference.letter_business_days);
+    if (due_on <= '2026-12-31') waiting.push([file, due_on]); // the dataset's records end on that day
+  }
+  assert.deepEqual(waiting, []);
+});
+
 test('messages write times on the desk\'s calendar in the pages\' format, whatever offset a record was stored in', () => {
   const words = require('../src/desk-words.cjs');
   const data = {business_calendar:{timezone:'Europe/Berlin', holidays:[]}};

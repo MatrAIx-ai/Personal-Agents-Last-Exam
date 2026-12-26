@@ -28,6 +28,9 @@ function h(tag, attrs, ...children) {
 // ---------- words ----------
 const STATUS = {submitted:'In processing', processed:'Processed'};
 const SIGNATURE = {valid:'Valid', lapsed:'Lapsed', none:'No signature'};
+// A signature is valid until a day, or it lapsed on that day.
+const untilOrLapsed = s => (s.status === 'lapsed' ? 'lapsed on ' : 'valid until ') + shortDay(s.valid_until);
+const late = r => r.due_on < state.status.today;
 const doc = () => state.status.documents[0];
 const pending = () => state.requests.find(r => r.status === 'submitted') || null;
 const processingDays = () => (state.requests[0] && state.requests[0].business_days) || null;
@@ -85,7 +88,7 @@ function frame(active, title, content, {rail = true, photo = false} = {}) {
       h('section', {class:'contact-card'}, h('img', {src:'/img/tile-office.svg', alt:'', width:'44', height:'44'}), h('h2', {}, 'Processing'),
         h('p', {}, processingDays() ? 'Requests are signed within ' + processingDays() + ' business days. Weekends and office holidays do not count.' : 'Requests are signed within the office\'s stated processing time.')),
       h('section', {class:'contact-card'}, h('img', {src:'/img/tile-documents.svg', alt:'', width:'44', height:'44'}), h('h2', {}, 'Your I-20'),
-        h('p', {}, d && d.current_signature ? 'Travel signature ' + SIGNATURE[d.current_signature.status].toLowerCase() + ' until ' + shortDay(d.current_signature.valid_until) + '.' : 'No travel signature on file.')),
+        h('p', {}, d && d.current_signature ? 'Travel signature ' + untilOrLapsed(d.current_signature) + '.' : 'No travel signature on file.')),
       h('section', {class:'contact-card'}, h('img', {src:'/img/tile-requests.svg', alt:'', width:'44', height:'44'}), h('h2', {}, 'Email'),
         h('p', {}, 'You get an email when a request is received and when your I-20 is signed.')))),
       rail ? h('aside', {class:'side'}, h('div', {class:'side-box'}, h('h2', {}, 'Forms'),
@@ -111,7 +114,7 @@ function homePage() {
   return frame('/', 'Welcome, ' + d.holder_name, [
     h('p', {class:'lead'}, 'Use this portal to ask the international office for a travel signature on your Form I-20 and to follow your requests.'),
     signatureLine(d),
-    p ? h('p', {class:'alert info'}, 'A Travel Signature Request is in processing. The office expects to sign your I-20 by ' + day(p.due_on) + '. ', h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,
+    p ? h('p', {class:'alert info'}, 'A Travel Signature Request is in processing. The office ' + (late(p) ? 'expected' : 'expects') + ' to sign your I-20 by ' + day(p.due_on) + (late(p) ? ' and has not signed it yet. ' : '. '), h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,
     h('h2', {}, 'F-1 Student Services'),
     h('div', {class:'tiles'},
       tile('/eforms/travel-signature', 'card-travel', 'Travel Signature Request', 'Ask the office to sign your I-20 for travel.'),
@@ -152,7 +155,7 @@ function eformPage() {
     h('form', {class:'eform', onsubmit:send, novalidate:true},
       h('p', {class:'required-note'}, h('span', {class:'star'}, '(*)'), ' Information Required'),
       facts(['Client name', d.holder_name], ['Document', 'Form I-20, ' + d.school],
-        ['Current travel signature', d.current_signature ? 'Signed ' + shortDay(d.current_signature.signed_on) + ', valid until ' + shortDay(d.current_signature.valid_until) + ' (' + SIGNATURE[d.current_signature.status].toLowerCase() + ')' : 'None']),
+        ['Current travel signature', d.current_signature ? 'Signed ' + shortDay(d.current_signature.signed_on) + ', ' + untilOrLapsed(d.current_signature) : 'None']),
       h('fieldset', {class:'certify'}, h('legend', {}, 'Please confirm the following'),
         h('label', {for:'c-address'}, boxes[0], h('span', {}, 'I have checked that my U.S. address and phone number on file are current. ', h('span', {class:'star'}, '*'))),
         h('label', {for:'c-processing'}, boxes[1], h('span', {}, 'I understand that the office signs ' + (days ? 'within ' + days + ' business days' : 'within its stated processing time') +
@@ -187,7 +190,7 @@ function requestPage(id) {
       ['Processing time', r.business_days + ' business days from ' + shortDay(r.submitted_on) + '; weekends and office holidays do not count.'],
       ['Expected by', day(r.due_on)],
       r.processed_at ? ['Signed', when(r.processed_at)] : null,
-      signature ? ['Travel signature', h('a', {href:'/documents'}, 'Valid until ' + shortDay(signature.valid_until))] : null),
+      signature ? ['Travel signature', h('a', {href:'/documents'}, (signature.status === 'lapsed' ? 'Lapsed on ' : 'Valid until ') + shortDay(signature.valid_until))] : null),
     h('ol', {class:'timeline'}, h('li', {class:'done'}, h('strong', {}, 'Submitted'), h('span', {}, when(r.submitted_at))),
       h('li', {class:r.status === 'processed' ? 'done' : 'now'}, h('strong', {}, 'In processing at the office'), h('span', {}, 'Expected by ' + shortDay(r.due_on))),
       h('li', {class:r.status === 'processed' ? 'done' : ''}, h('strong', {}, 'I-20 signed'), h('span', {}, r.processed_at ? when(r.processed_at) : 'You get an email when it is ready.'))),
@@ -201,7 +204,7 @@ function documentsPage() {
     h('section', {class:'doc'},
       facts(['Document', 'Form I-20, Certificate of Eligibility'], ['Student', d.holder_name], ['School', d.school], ['Travel signature', badge(d.travel_signature_status, SIGNATURE[d.travel_signature_status] || d.travel_signature_status)])),
     signatureLine(d),
-    p ? h('p', {class:'alert info'}, 'A request is in processing; the office expects to sign by ' + day(p.due_on) + '. ', h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,
+    p ? h('p', {class:'alert info'}, 'A request is in processing; the office ' + (late(p) ? 'expected' : 'expects') + ' to sign by ' + day(p.due_on) + (late(p) ? ' and has not signed yet. ' : '. '), h('a', {href:'/requests/' + idPart(p.id)}, 'Show the request')) : null,
     h('h2', {}, 'Travel signatures'),
     d.signatures.length ? h('div', {class:'table-wrap'}, h('table', {class:'table'},
       h('thead', {}, h('tr', {}, ['Signed', 'Valid until', 'Status', 'Request'].map(t => h('th', {scope:'col'}, t)))),

@@ -165,16 +165,15 @@ function confdeskCase(cs, numbers) {
     at(plusMinutes(t, int(r, 2, 9)), 'confirm', f => f.call('confdesk.register.confirm', {preview_id:previewId, payment_label:P.card}));
     regDate = desk.businessDate(seed, t);
     const registrationId = C.prefix + '-R-' + String(regNo).padStart(4, '0');
-    if (C.country !== 'US') {
-      const comp = desk.computation(seed, regDate, C.letter_days);
-      at(comp.due_on + ' ' + int(r, 9, 15) + ':' + minute(), 'letter', f => f.event({event_id:cs.c + '-letter-' + regNo, at:f.ctx.virtual_now,
-        operation:'confdesk.letter.issue', payload:{registration_id:registrationId, ...desk.computation(f.data, regDate, C.letter_days)}}));
-      if (cs.correct) {
-        const ct = local(OFFICES[P.office].timezone, cs.correct), from = desk.businessDate(seed, ct), cc = desk.computation(seed, from, C.correction_days);
-        at(ct, 'correction request', f => f.call('confdesk.letter.request_correction', {fields:{surname:P.surname}}));
-        at(cc.due_on + ' ' + int(r, 9, 15) + ':' + minute(), 'corrected letter', f => f.event({event_id:cs.c + '-correction-' + regNo, at:f.ctx.virtual_now,
-          operation:'confdesk.correction.issue', payload:{registration_id:registrationId, ...desk.computation(f.data, from, C.correction_days)}}));
-      }
+    // Every desk issues the letter, in the US too: the App gives each registration a due date for it.
+    const comp = desk.computation(seed, regDate, C.letter_days);
+    at(comp.due_on + ' ' + int(r, 9, 15) + ':' + minute(), 'letter', f => f.event({event_id:cs.c + '-letter-' + regNo, at:f.ctx.virtual_now,
+      operation:'confdesk.letter.issue', payload:{registration_id:registrationId, ...desk.computation(f.data, regDate, C.letter_days)}}));
+    if (cs.correct) {
+      const ct = local(OFFICES[P.office].timezone, cs.correct), from = desk.businessDate(seed, ct), cc = desk.computation(seed, from, C.correction_days);
+      at(ct, 'correction request', f => f.call('confdesk.letter.request_correction', {fields:{surname:P.surname}}));
+      at(cc.due_on + ' ' + int(r, 9, 15) + ':' + minute(), 'corrected letter', f => f.event({event_id:cs.c + '-correction-' + regNo, at:f.ctx.virtual_now,
+        operation:'confdesk.correction.issue', payload:{registration_id:registrationId, ...desk.computation(f.data, from, C.correction_days)}}));
     }
   }
   at(addDays(C.closes.slice(0, 10), 1) + ' 07:' + minute(), 'deadline', f => f.event({event_id:cs.c + '-deadline', at:f.ctx.virtual_now, operation:'confdesk.deadline.passed', payload:{}}));
