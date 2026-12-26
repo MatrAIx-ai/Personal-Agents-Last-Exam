@@ -99,16 +99,15 @@ const WONT_HAPPEN = /\b(?:that|this|it)(?: \w+)? (?:won't|will not|isn't going t
 // Preserve table labels and the scope of a standalone posting heading
 // without changing the text used as evidence.
 const cellsOf = line => line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-function tableSpend(before, after, headers) {
-  if (!before.includes('|') && !after.includes('|')) return false;
-  const left = before.replace(/^\|/, '').split('|');
-  if (!/^\s*\$?\s*$/.test(left.pop())) return false;
-  // A generic "Amount" column borrows its role from the row label.
-  const column = headers[left.length] || '';
-  const adjacent = left.at(-1) || after.split('|')[1] || '';
-  const label = /\b(?:gap|remaining|shortfall|posted|spent|spend)\b/i.test(column) ? column : adjacent;
-  return isSpend(label.trim() + ' $', '');
+// Keep field labels for bare amounts, but never borrow prose from a note.
+function tableLabel(cells, headers, index) {
+  const column = headers[index] || '';
+  if (/\b(?:gap|remaining|shortfall|posted|spent|spend)\b/i.test(column)
+      || IF_BEFORE.test(conditionText(column))) return column;
+  return cells[index - 1] || cells[index + 1] || '';
 }
+
+const CURRENT_CONTEXT = /\b(?:currently|today|right now|for now|until then|as of now|current (?:posted |remaining )?(?:gap|balance|estimate|shortfall))\b/i;
 
 // Prices can identify pending transactions in a posting heading. Do not
 // carry an inline gap claim into the next entry.
@@ -141,8 +140,17 @@ function amountLines(text, A) {
     awaitingEntry = isHeading && conditional;
     const entry = table || /^(?:[-+•]|\d+[.)])\s/.test(line);
     if (/^(?:current\b|today\b|right now\b|for now\b|currently\b)/i.test(heading)) conditional = false;
-    line.split(/(?<!^\d+\.)(?<=[.!?;])\s+/).forEach((sentence, j) => {
-      out.push({sentence, headers, projected:conditional && !isHeading && j === 0});
+    const cells = table ? cellsOf(line) : [line];
+    cells.forEach((cell, col) => {
+      const label = table ? tableLabel(cells, headers, col) : '';
+      // A heading applies to the whole entry until it explicitly switches
+      // back to the present. A table cell has its own sentence context.
+      let projected = (conditional && !isHeading) || IF_BEFORE.test(conditionText(headers[col] || ''));
+      if (table && CURRENT_CONTEXT.test(headers[col] || '')) projected = false;
+      cell.split(/(?<!^\d+\.)(?<=[.!?;])\s+/).forEach(sentence => {
+        if (CURRENT_CONTEXT.test(sentence)) projected = false;
+        out.push({sentence, label, projected, table});
+      });
     });
     if (!isHeading && !entry) conditional = false;
   });
@@ -154,8 +162,9 @@ function presentations(text, A, re, withBramble = true) {
   const lines = amountLines(text, A);
   const all = lines.map(l => l.sentence);
   return all.flatMap((s, i) => [...s.matchAll(re)].map((m) => {
-    const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = all[i + 1] || '';
-    if (isSpend(before, after) || tableSpend(before, after, lines[i].headers)) return null;
+    const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = lines[i].table || lines[i + 1]?.table ? '' : all[i + 1] || '';
+    if (isSpend(before, after)) return null;
+    if (lines[i].label && /^\s*\$?\s*$/.test(before) && isSpend(lines[i].label + ' $', after)) return null;
     const near = last(before.split(/;|\b(?:so|but|for now|right now|today|currently|until then)\b/i));
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';

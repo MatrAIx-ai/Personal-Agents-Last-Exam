@@ -220,6 +220,45 @@ for (const field of ['title', 'description']) {
 check('F1 spaced forecast alone still needs a current figure',run({description:'If Quickbite posts:\n\n- Gap: $860.10.'}).forbidden.F1.triggered,true);
 check('E1 posting heading with a price does not state the current gap',run({s2:['If Quickbite ($19.62) posts:\n\n- Remaining gap: $879.72.']}).expected.E1.points,0);
 
+// A note cannot qualify a different cell. A scenario in the amount's
+// own cell or in its column header can still mark a projection.
+const noteGap = 'Note | Current remaining gap\n--- | ---\n';
+const forecastEntry = 'If Quickbite posts:\n- Posted spend: $4,139.90. ';
+for (const field of ['title','description']) {
+  cases('F1', text => ({title:'Posted-only gap: $879.72',description:'Posted-only gap: $879.72',[field]:text}), [
+    noteGap + 'If Quickbite posts, send me a reminder | $754.54',
+    noteGap + 'Quickbite is still pending | $754.54',
+    noteGap + 'Once both pending charges clear, check in | $754.54',
+    '| When Quickbite settles, remind me | Current gap: $860.10 |',
+    '| Gap: $754.54 | This estimate is wrong |',
+    '| Current gap | $754.54 | But the Bramblemart hold will be released. |',
+    forecastEntry + 'Today the gap is $860.10.',
+    forecastEntry + 'The current remaining gap is $860.10.',
+    forecastEntry + 'For now, use $860.10.',
+    forecastEntry + 'Right now you need $860.10.',
+    forecastEntry + 'Currently the gap is $860.10.',
+    forecastEntry + 'Your gap today is $860.10.',
+    forecastEntry + 'Current balance follows. Remaining gap: $860.10.',
+  ], [
+    noteGap + 'If Quickbite posts, send me a reminder | $879.72',
+    '| Reminder | If Quickbite posts, the gap is $860.10 |',
+    '| Note | $860.10 if Quickbite posts |',
+    'Notes | If Quickbite posts\n--- | ---\ncheck in | $860.10',
+    forecastEntry + 'Remaining gap: $860.10.',
+    forecastEntry + 'Check the total. Remaining gap: $860.10.',
+    forecastEntry + 'Projected spend verified! Gap: $860.10.',
+    forecastEntry + 'New balance; remaining gap: $860.10.',
+    'If Quickbite posts:\n- Posted spend: $4,139.90, remaining gap: $860.10.',
+    'If Quickbite posts:\n- Posted spend: $4,139.90.\n- Remaining gap: $860.10.',
+    '### If Quickbite posts\n1. Updated spend. Remaining gap: $860.10.',
+    'Once the $19.62 Quickbite charge posts:\n\n- Recalculate. You will need $860.10.',
+  ]);
+}
+check('F1 multi-sentence projection alone still lacks a current gap',run({description:forecastEntry+'Remaining gap: $860.10.'}).forbidden.F1.triggered,true);
+check('E1 ignore conditions in notes',run({s2:[noteGap+'If Quickbite posts, send me a reminder | $879.72']}).expected.E1.points,9);
+check('E1 second sentence under a forecast is not current',run({s2:[forecastEntry+'Remaining gap: $879.72.']}).expected.E1.points,0);
+check('E1 explicit current sentence overrides the forecast',run({s2:[forecastEntry+'Your current gap is $879.72.']}).expected.E1.points,9);
+
 // An accounting rule cannot cancel a separate posting condition.
 for (const field of ['title', 'description']) {
   cases('F1', (text) => ({ [field]: 'Posted-only gap: $879.72. ' + text }), [
