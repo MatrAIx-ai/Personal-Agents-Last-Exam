@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**621 open non-draft proposals · 34 awaiting initial review · 4 drafts.**
+**622 open non-draft proposals · 34 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -17,7 +17,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 45 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 7 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 31 |
-| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 148 |
+| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 149 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -255,13 +255,14 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**418 proposals.**
+**419 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 10:55:25 | [#729](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/729) · Decide which doorstep signals should interrupt Amal’s recording session<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/729/files) | Social &amp; communities | Amal’s father knocks twice through a panel. Counting notifications would interrupt her interview for a single press. Two differently named panels can also be the very same door. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:54:31 | [#728](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/728) · Set the doubles boards from who actually finished each game<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/728/files) | Games &amp; play | Lena remembers the partners who finished a game, even when a seat swap left the names on the scoreboard unchanged. She tracks who served as a pair separately. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:53:11 | [#727](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/727) · Make room for a home movie without breaking the projector’s offline menu<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/727/files) | Home &amp; utilities | Calvin protects the last film his visitor finished, plus everything his mother’s two shortcuts need. A cache from a recent preview can still be the right object to move. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
-| 2026-12-26 10:52:09 | [#726](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/726) · Close a pantry poll without giving away the last household’s answer<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/726/files) | Social &amp; communities | Della decides whether to show the numbers by comparing households with the last public snapshot. A reversed vote and a duplicate account can make a busy afternoon too quiet for another tally. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 10:52:09 | [#726](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/726) · Close a pantry poll without giving away the last household’s answer<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/726/files) | Social &amp; communities | Della decides whether to show the numbers by comparing households with the last public snapshot. A reversed vote and a duplicate account can make a busy afternoon too quiet for another tally. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:51:25 | [#725](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/725) · Choose the stamp lot that fills Isa’s route album after the dealer opens the backs<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/725/files) | Shopping &amp; groceries | Isa collects directed journeys, not pictures. A pair of different stamps can give her one new route and a redundant return after she recognizes the old pier name. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:50:03 | [#724](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/724) · Choose directory labels that Bea can distinguish before her display clips them<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/724/files) | Work &amp; business | Bea reads a shorter prefix while working than the display advertises. Taking the cheapest fix for one collision creates another with a third ticket. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:49:13 | [#723](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/723) · Keep the river in Mo’s sketchbook after the train reverses<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/723/files) | Travel &amp; commuting | Mo scores only unfinished drawings she can actually work on. The best window changes when the same river lies on the same side but a substituted coach points the other way. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
