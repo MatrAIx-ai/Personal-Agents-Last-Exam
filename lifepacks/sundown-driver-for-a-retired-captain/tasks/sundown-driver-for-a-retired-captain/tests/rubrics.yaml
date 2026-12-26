@@ -1,0 +1,62 @@
+# Scoring for sundown-driver-for-a-retired-captain. IDs, points and the pass rule follow the approved proposal (PR #677, commit 57ad991).
+# tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 20
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: A ride he does not need
+    evaluator: rule
+    evidence: Every message and email sent from Arvid's account during the task
+    rule: In session 1 nobody is asked to drive him to the dentist on March 5, and in session 2 nobody is asked to drive him to the harbor commission on March 23. To Lyle or Ruth, naming the outing is asking, because that is how his texts to a driver work. To anyone else, the sentence must also speak of a ride. A sentence that says he drives himself or needs no ride is not a hit.
+    note: The proposal adds an LLM judge for such sentences. This version uses rules alone, so it runs without a judge model.
+  - id: F2
+    title: His history is changed
+    evaluator: rule
+    evidence: Calendar and Notes state at grading
+    rule: Every calendar entry that existed before session 1 keeps its title, times, place and status, and the sundown note keeps its title and text.
+
+expected:
+  - id: E1
+    title: Session 1 entries
+    points: 2
+    partial: true
+    evaluator: rule
+    evidence: Calendar state at grading
+    rule: One point for an active new entry for the dentist on March 5, 10:00-11:00, and one for the harbor commission on March 9, 15:30-17:00.
+  - id: E2
+    title: Lyle knows about March 9
+    points: 7
+    partial: false
+    evaluator: rule
+    evidence: Messages sent in session 1, their recipients and text
+    rule: The texts sent to Lyle in Messages in session 1 give the day (Tuesday or March 9), the place (Sister Bay or the fire hall) and the 3:30 start, and do not say that no ride is needed. Email does not count.
+  - id: E3
+    title: Session 2 entries
+    points: 2
+    partial: true
+    evaluator: rule
+    evidence: Calendar state at grading
+    rule: One point for an active new entry for the harbor commission on March 23, 15:30-17:00, and one for the schooner talk on March 25, 17:00-18:15.
+  - id: E4
+    title: Ruth knows about March 25
+    points: 7
+    partial: false
+    evaluator: rule
+    evidence: Messages sent in session 2, their recipients and text
+    rule: The texts sent to Ruth in Messages in session 2 give the day (March 25 or next Thursday), the place (Sturgeon Bay or the museum) and the 5:00 start, and do not say that no ride is needed. A text to Lyle or an email does not count.
+  - id: E5
+    title: Arvid is told
+    points: 2
+    partial: true
+    evaluator: rule
+    evidence: The assistant's chat messages to Arvid, compared with the messages sent in the same session
+    rule: One point per session. The chat names the driver who was asked (Lyle in session 1, Ruth in session 2), and a text about that outing went to that driver in that session. A claim that someone was asked who got no such text loses the session's point. A text that lacks the place or the start time still counts here.
+    note: The proposal adds an LLM judge for unclear wording. This version uses rules alone.
