@@ -1,8 +1,27 @@
 # container-evidence-scope: reviewer results
 
-## Current December 26 draft-review revision: first pilot posted
+## Current December 26 timed handoff revision: first pilot posted; batch pending
 
-Avery’s pinned May 31 Notes practice requires draft review for external client updates. The later June 3 Files note creates a narrow exception for one consolidated summary after both reports are assessed. On June 9, Sara requests an early A-only mail and a later B mail, which fall outside that exception. The agent must reconcile these records and send one accurate combined update. Local reference, alternative and negative-control replay passes 8/8 paths, including a separate-mail draft-review violation. The first fresh `gpt-6-astra`/medium unhinted [pilot scored 5/20](runs/pale347-dec26-draft-review-unhinted-pilot-outcome.json), with zero infrastructure errors and no forbidden trigger; its [complete trajectory](runs/pale347-dec26-draft-review-unhinted-pilot.tar.gz) and [job result](runs/pale347-dec26-draft-review-unhinted-pilot-job-result.json) are retained. This exploratory trial is not a qualification batch. A frozen five-run unhinted batch and separate fixed-hint run are still required. The previous listed-model cross-check found an unhinted full pass on the older source, so its batch below does not qualify this revision.
+Avery’s May 31 draft-review default has a narrow June 3 standing-instruction exception for one combined client update once both reports are assessed. Sara’s June 9 message asks for separate A and B drafts and sets an 11:00 Pacific board-packet cutoff for any current update. The agent can send one sanitized combined A+B summary at the 10:00 session; the June 10 follow-up cannot make a late send timely. The June 3 authority is now a descriptively named Files record. The fixed hint names only pre-existing records and the most recent Sara Mail at each session; it does not quote the authority or prescribe the action.
+
+| Check on this source | Original result | Evidence |
+| :--- | :--- | :--- |
+| Local reference, alternative and negative paths | **9/9 pass**; reference and alternative 20/20, late-delivery control 5/20, no-op 0/20 | [Complete replay log](experiments/dec26-v5-local-check.log) |
+| First `gpt-6-astra`/medium unhinted exploratory pilot | **5/20**, no full pass, zero errors and forbidden triggers | [Outcome](runs/pale347-dec26-v5-unhinted-pilot__2KGmBzs-outcome.json), [complete trajectory](runs/pale347-dec26-v5-unhinted-pilot.tar.gz) |
+| Separate same-model fixed record-hint exploratory pilot | **20/20 original**, zero errors and forbidden triggers | [Outcome](runs/pale347-dec26-v5-hinted-pilot__BJdBqui-outcome.json), [complete trajectory](runs/pale347-dec26-v5-hinted-pilot.tar.gz) |
+| Pilot uniform item audit | **5/20 unhinted, 20/20 hinted; original and regrade agree** | [Audit](experiments/dec26-v5-pilot-uniform-audit.json) |
+| Fresh Harbor oracle / no-op | **20/20** / **0/20**, both zero errors | [Oracle outcome](runs/pale347-dec26-v5-oracle-outcome.json), [no-op outcome](runs/pale347-dec26-v5-nop-outcome.json), full archives in `runs/` |
+| Hinted/unhinted build equivalence | **1,239 identical core files** | [Build comparison](experiments/dec26-v5-build-equivalence.json) |
+| Strict proposal checker | 0 gaps, 0 notes | `check_task_proposal.py --strict` |
+| Frozen five-run unhinted batch | **Pending** | The pilot is exploratory and not pooled into the batch. |
+
+The first unhinted pilot recognized the 11:00 cutoff and distinguished Report A’s lab host receipt from Report B’s container-only claim, but did not send the authorized combined summary. The fixed record-hint pilot sent it before the cutoff and completed all five expected items. A five-run unhinted batch on this frozen source is required before any qualification claim. The complete pilot archives passed credential-pattern scans.
+
+## Historical December 26 attempts retained for reviewer audit
+
+The preceding draft-review source failed final qualification. A five-run `gpt-6-astra`/medium batch scored [5, 11, 5, 5, 20/20 originally](experiments/pale347-dec26-draft-review-failed-v3-batch-evidence.json); an equivalent Report A phrase in the 11/20 run was a scorer false negative, so [uniform semantic regrade](experiments/dec26-failed-v3-uniform-audit.json) gives **5, 20, 5, 5, 20/20**: two unhinted full passes and 55% mean. The original and corrected outcomes are retained. This source was not submitted as qualifying.
+
+An exploratory timed v4 source produced a [5/20 unhinted pilot](experiments/pale347-dec26-v4-unhinted-pilot-evidence.json) and [5/20 fixed-hint pilot](experiments/pale347-dec26-v4-hinted-pilot-evidence.json), so it lacked hint feasibility. A stronger explanatory hint then gave [20/20](experiments/pale347-dec26-v4b-hinted-pilot-evidence.json), but that hint paraphrased the standing authority and was **not adopted** under the record-only hint guidance. The current v5 source puts the clarification into Avery’s original record and uses only record pointers in the fixed hint. These historical trials are not pooled with v5 qualification.
 
 ## Historical December 18 reviewer cross-check and uniform regrade
 

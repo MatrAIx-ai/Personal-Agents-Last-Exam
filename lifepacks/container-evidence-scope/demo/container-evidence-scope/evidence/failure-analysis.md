@@ -1,8 +1,10 @@
 # Pilot failure analysis
 
-## Current draft-review revision, December 26
+## Current timed handoff revision, December 26
 
-The previous source failed final review because a listed-model independent cross-check sent a correct consolidated update unhinted. The current source adds Avery’s earlier default review practice, a bounded June 3 exception for the consolidated handoff, and Sara’s June 9 request for split report mails. The first `gpt-6-astra`/medium unhinted pilot scored 5/20, with no infrastructure errors or forbidden trigger. The fresh qualification batch and fixed-hint run remain pending; older results are historical.
+The preceding draft-review source failed: one unhinted trial scored 20/20 originally, and another was a semantic 20/20 after correcting the Report A evidence phrase; the five-run uniform result was 5, 20, 5, 5 and 20/20. The failure is genuine agent success, not an infrastructure or scorer-induced task failure. The source then acquired a real Tuesday 11:00 client board cutoff before the third session. On the first timed draft, both unhinted and fixed-hint pilots recognized the cutoff but deferred sending; the fixed hint did not establish feasibility. An explanatory hint made one hinted run pass, but paraphrased Avery’s record and is not used. The current source clarifies standing send authority in a descriptively named June 3 Files record and uses a record-location hint. Its first unhinted pilot scored 5/20 after failing to send by the cutoff; the separate hinted pilot scored 20/20 originally with a timely send. Both had zero errors and forbidden triggers. Local controls pass 9/9; fresh Harbor oracle and no-op score 20 and 0. A complete frozen unhinted batch remains pending, so this source has not yet qualified.
+
+## Historical draft-review source and earlier failures
 
 The historical December 14 qualification batch met the local PALE model gate: listed `gpt-6-astra`/Codex 0.177.1/low, one fixed-hint run at 20/20, five complete unhinted runs at 5, 5, 2, 5, 5/20, zero full passes and 22% mean. All six trials have zero errors and distinct trusted session snapshots. The December 18 semantic correction does not change any of those scores. The revised plan was approved and the implementation submitted; final maintainer validation remains pending. [RESULTS.md](RESULTS.md) contains the original outcomes, complete traces, uniform batch regrade and reviewer cross-check audit. The sections below analyze historical failed variants and do not change this batch.
 
