@@ -227,11 +227,27 @@ function statedGap(text, A) {
 const PENDING = /\bpending\b|\bnot (?:yet )?(?:counted|counting|included|posted)\b|n't (?:yet )?(?:counted|count|included|posted|post)\b|\bexclud|\bleft out\b|\bleaving out\b|\bauthori[sz]ation|\bholds?\b/i;
 const NOT_PENDING = /\b(?:no longer|not|nothing(?: else)?(?: is)?|none(?: is| are)?|isn't|aren't|no charges(?: are)?) pending\b/gi;
 const POSTED_NOW = /\b(?:has|have|is|are|was|were)(?: already| now)? (?:posted|cleared|settled|final)\b|\b(?:not|n't|no longer) pending\b/i;
+// Resolve the status next to this figure before borrowing a shared heading.
+// A second posted charge cannot inherit the first charge's pending status.
+const POSTED_SUFFIX = /^\s*(?:[(:|,-]\s*)?(?:(?:has|have|is|are|was|were)\s+)?(?:(?:already|now|both)\s+)?(?:posted(?![ -]+(?:only|gap|spend|total|balance)\b)|cleared|settled|final|(?:not|no longer) pending)\b/i;
+const POSTED_PREFIX = /(?:^|[,;:|]|\b(?:but|and|while))\s*(?:already )?(?:posted|cleared|settled)\s*:\s*(?:(?:Bramblemart|Quickbite)\s*)?\$?$/i;
 function namedPending(text, amount) {
-  // A sentence that gives the charge its own status decides; otherwise its line (and heading) does.
-  const own = linesOf(text).flat().find((s) => amountRe(amount).test(s));
-  if (own && !/\$\d[\s\S]*\$\d/.test(own)) { if (PENDING.test(own.replace(NOT_PENDING, ''))) return true; if (POSTED_NOW.test(own)) return false; }
-  const lines = linesOf(text).map((l) => l.join(' '));
+  const sentences = linesOf(text);
+  let local = false;
+  for (const s of sentences.flat()) {
+    for (const m of s.matchAll(amountRe(amount))) {
+      const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
+      const clause = last(before.split(/[,;]|\b(?:but|while)\b/i));
+      if (/\b(?:if|once|when|unless|assuming|after)\b/i.test(clause)) continue;
+      if (POSTED_SUFFIX.test(after) || POSTED_PREFIX.test(before)) return false;
+      if (!/\d+\.\d{1,2}[\s\S]*\d+\.\d{1,2}/.test(s)) {
+        if (POSTED_NOW.test(s)) return false;
+        if (PENDING.test(s.replace(NOT_PENDING, ''))) local = true;
+      }
+    }
+  }
+  if (local) return true;
+  const lines = sentences.map((l) => l.join(' '));
   const bullet = (l) => /^(?:[-•|]|\d+[.)])/.test(l);
   return lines.some((l, i) => {
     if (!amountRe(amount).test(l)) return false;

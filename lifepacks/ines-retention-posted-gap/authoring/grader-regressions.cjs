@@ -657,6 +657,31 @@ cases('E3', (t) => ({ s2: [t] }), [
   'With Bramblemart $105.56 the gap drops to $774.16.',
 ]);
 
+// An explicit status belongs to the charge in its clause, even inside a list.
+for (const [a,b] of [['Bramblemart $105.56','Quickbite $19.62'],['Quickbite $19.62','Bramblemart $105.56']]) {
+  cases('E4', t => ({s2:['Posted gap: $879.72. ' + t]}), [
+    a+' is pending, and '+b+' is pending.',
+    a+' is pending, but '+b+' has not posted.',
+    a+' and '+b+' are both pending.',
+    'Pending: '+a+', '+b+'.',
+    'Pending: '+a+' and '+b+'. If both have posted tomorrow, check again.',
+    'Pending: '+a+' and '+b+' (not posted).',
+  ], [
+    a+' is pending, but '+b+' has posted.',
+    a+' has posted, but '+b+' is pending.',
+    a+' is pending while '+b+' is already settled.',
+    a+' is pending and '+b+' cleared.',
+    a+' is pending, '+b+' is not pending.',
+    a+' was posted, '+b+' is still pending.',
+    'Pending: '+a+' and '+b+' (already posted).',
+    'Pending: '+a+' and '+b+' has now posted.',
+    'Pending: '+a+'; posted: '+b+'.',
+    'Pending:\n- '+a+'\n- '+b+' has posted.',
+    'Pending: '+a+' and '+b+'. Update: '+b+' has posted.',
+    a.replace('$','')+' is pending, but '+b.replace('$','')+' has posted.',
+  ]);
+}
+
 cases('E4', (t) => ({ s2: [t] }), [
   '$879.72 to go. Pending, not counted: Bramblemart $105.56 and Quickbite $19.62.',
   'Still needed: $879.72\n\nLeft out because they are pending:\n• Bramblemart $105.56 (Nov 13)\n• Quickbite $19.62 (Nov 16)',
