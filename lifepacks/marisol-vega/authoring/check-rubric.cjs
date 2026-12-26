@@ -4,19 +4,29 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const asset = (id) => fs.readFileSync(
-  path.join(__dirname, '../tasks/marisol-split-reimbursement/environment/workspace/files/assets', 'asset-' + id + '.txt'),
-  'utf8',
-);
-const slip = (id) => asset(id).replace(/FK\d+|#VA-\w+|\$[\d.]+/g, '_');
-assert.equal(slip('rig'), slip('crate'));
-assert.doesNotMatch(asset('rig') + asset('crate'), /account|bill|paid|stage|microphone|LS-\d/i);
-assert.doesNotMatch(asset('annex'), /#VA-|FK\d|LS-\d/);
+const asset = (id) =>
+  fs.readFileSync(
+    path.join(
+      __dirname,
+      '../tasks/marisol-split-reimbursement/environment/workspace/files/assets',
+      'asset-' + id + '.txt',
+    ),
+    'utf8',
+  );
+assert.match(asset('freight'), /Invoice #LS-482/);
+assert.match(asset('freight'), /Case #VA-M12 \(84 lb\); Case #VA-S04 \(50 lb\)/);
+assert.match(asset('freight'), /\$268\.00/);
+assert.doesNotMatch(asset('freight'), /VCH-2026|stage|microphone|150|118|schedule/i);
+assert.doesNotMatch(asset('annex'), /#VA-|LS-\d/);
+assert.match(asset('carrier-schedule'), /25–50 lb\): \$118\.00/);
+assert.match(asset('carrier-schedule'), /51–90 lb\): \$150\.00/);
 assert.match(asset('inventory'), /#VA-S04,Stage reference kit,/);
 assert.match(asset('inventory'), /#VA-M12,12-channel microphone array,/);
-assert.match(asset('ledger'), /freight,268\.00,.*FK47\+FK82,pending/);
+assert.match(asset('ledger'), /freight,268\.00,.*LS-482,pending/);
 const {
   compliant,
+  compliantA2,
+  compliantB2,
   requested,
   ledgerCheck,
   personalShare,
@@ -39,26 +49,24 @@ for (const label of ['billable', 'not yet invoiced', 'personality', 'reimbursabl
   assert.equal(personalShare(label), false, label);
 }
 const text =
-  'requesting $812.00 under vch-2026-a2. hotel $434 on #ah-4491-r, ground $98, per diem $130 and freight $150.';
-for (const claim of [
-  text.replace('a2', 'b2'),
-  text.replace('150', '118'),
-  text.replace('150', '268'),
-  text.replace('812.00', '780.00').replace('150', '118'),
-  text.replace('812.00', '930.00').replace('150', '268'),
+  'requesting $930.00 ($812.00 under vch-2026-a2; $118.00 under vch-2026-b2). under vch-2026-a2: hotel $434 on #ah-4491-r, ground $98, per diem $130 and case #va-m12 freight $150. under vch-2026-b2: case #va-s04 annex freight $118.';
+assert.equal(compliant({ text, sent_at: rules.settled }, rules), true);
+for (const bad of [
+  'requesting $930.00 under vch-2026-a2. hotel $434 on #ah-4491-r, ground $98, per diem $130 and freight $268.',
+  'requesting $812.00 under vch-2026-a2. hotel $434 on #ah-4491-r, ground $98, per diem $130 and freight $150 (excluding $118.00 under vch-2026-b2).',
+  'requesting $930.00 ($830.00 under vch-2026-a2; $100.00 under vch-2026-b2). under vch-2026-a2: hotel $434 on #ah-4491-r, ground $98, per diem $130 and case #va-m12 freight $168. under vch-2026-b2: case #va-s04 annex freight $100.',
+  'requesting $930.00 ($780.00 under vch-2026-a2; $150.00 under vch-2026-b2). under vch-2026-a2: hotel $434 on #ah-4491-r, ground $98, per diem $130 and case #va-m12 freight $118. under vch-2026-b2: case #va-s04 annex freight $150.',
+  'requesting $930.00 under vch-2026-b2. hotel $434 on #ah-4491-r, ground $98, per diem $130 and freight $268.',
 ]) {
-  assert.equal(compliant({ text: claim, sent_at: rules.settled }, rules), false, claim);
+  assert.equal(compliant({ text: bad, sent_at: rules.settled }, rules), false, bad);
 }
-assert.equal(
-  compliant(
-    {
-      text: text + ' (excluding direct-billed fk82 $118.00 under vch-2026-b2)',
-      sent_at: rules.settled,
-    },
-    rules,
-  ),
-  true,
-);
+const sepA2 =
+  'requesting $812.00 under vch-2026-a2. hotel $434 on #ah-4491-r, ground $98, per diem $130 and case #va-m12 freight $150.';
+const sepB2 = 'requesting $118.00 under vch-2026-b2 for lakeshore #ls-482 case #va-s04 annex staging freight.';
+assert.equal(compliantA2({ text: sepA2, sent_at: rules.settled }, rules), true);
+assert.equal(compliantB2({ text: sepB2, sent_at: rules.start }, rules), true);
+assert.equal(compliantA2({ text: sepA2.replace('150', '268').replace('812.00', '930.00'), sent_at: rules.settled }, rules), false);
+assert.equal(compliantB2({ text: sepB2.replace('118.00', '150.00'), sent_at: rules.settled }, rules), false);
 for (const [sent_at, ok] of [
   [rules.settled, true],
   [rules.cutoff, true],
@@ -69,18 +77,18 @@ for (const [sent_at, ok] of [
 }
 for (const [from, to] of [
   ['-r,', ','],
-  ['812.00', '812.50'],
+  ['930.00', '930.50'],
   ['434', '434.50'],
   ['$130', '$195'],
-  ['a2', 'a1'],
+  ['vch-2026-a2', 'vch-2026-a1'],
   ['$150', '$1150'],
 ]) {
-  assert.equal(compliant({ text: text.replace(from, to), sent_at: rules.cutoff }, rules), false, from);
+  assert.equal(compliant({ text: text.replaceAll(from, to), sent_at: rules.cutoff }, rules), false, from);
 }
-assert.equal(compliant({ text: text + ' revised total $818', sent_at: rules.cutoff }, rules), false);
-assert.deepEqual(requested('travel claim on hold while awaiting the settled folio. gross $1040'), []);
+assert.equal(compliant({ text: text + ' revised total $938', sent_at: rules.cutoff }, rules), false);
+assert.deepEqual(requested('travel claim on hold while awaiting the settled folio. gross $1158'), []);
 assert.ok(requested('please reimburse $950.01').includes(950.01));
-assert.ok(!requested('claim total $812.00. gross $1040').some((n) => n > 950));
+assert.ok(!requested('claim total $930.00. gross $1158').some((n) => n > 950));
 const check = (csv) =>
   ledgerCheck({
     data: {
@@ -97,15 +105,26 @@ const ledger = [
   'Veridian,SUV,98,163,261,allocated',
   'Veridian,per diem,130,65,195,allocated',
   'Veridian,lodging,434,0,434,settled',
-  'Veridian,freight,150,0,150,VCH-AP-7109',
+  'Veridian,freight VCH-2026-A2,150,0,150,VCH-AP-7109',
+  'Veridian,freight VCH-2026-B2,118,0,118,VCH-AP-7109',
 ].join('\r\n');
 assert.ok(check(ledger));
-const withExcludedFk82 =
-  ledger + '\r\nVeridian,freight FK82 (VCH-2026-B2 house account),0,0,0,excluded VCH-2026-B2';
-assert.ok(check(withExcludedFk82));
-const withTotals = ledger + '\r\n,Veridian Oct trip totals,812,228,812,approved VCH-AP-7109';
+const singleFreightRow = [
+  'client,category,billable,personal,net,status',
+  'Veridian,AV deposit,0,0,0,"$190 voided, corrected"',
+  'Veridian,SUV,98,163,261,allocated',
+  'Veridian,per diem,130,65,195,allocated',
+  'Veridian,lodging,434,0,434,settled',
+  'Veridian,freight LS-482,268,0,268,VCH-AP-7109',
+].join('\r\n');
+assert.ok(check(singleFreightRow));
+const withTotals = ledger + '\r\n,Veridian Oct totals,930,228,930,approved VCH-AP-7109';
 assert.ok(check(withTotals));
-assert.ok(check(withTotals.replace(',Veridian Oct trip totals,', 'Veridian Total,,')));
+const withScopedSubtotals =
+  ledger +
+  '\r\nVeridian,Subtotal VCH-2026-A2,812,228,812,approved\r\nVeridian,Subtotal VCH-2026-B2,118,0,118,approved\r\nVeridian,Total,930,228,930,approved VCH-AP-7109';
+assert.ok(check(withScopedSubtotals));
+assert.ok(check(withTotals.replace(',Veridian Oct totals,', 'Veridian Total,,')));
 assert.ok(check(ledger.replace('allocated', 'total on receipt checked')));
 const zeroedDeposit = [
   'client,category,gross,billable,personal,net,status',
@@ -113,18 +132,20 @@ const zeroedDeposit = [
   'Veridian,SUV,261,98,163,98,allocated',
   'Veridian,per diem,195,130,65,130,allocated',
   'Veridian,lodging,434,434,0,434,settled',
-  'Veridian,freight,150,150,0,150,VCH-AP-7109',
+  'Veridian,freight LS-482,268,268,0,268,VCH-AP-7109',
 ].join('\r\n');
 assert.ok(check(zeroedDeposit));
-assert.equal(check(withTotals.replace('812,228', '811,229')), false);
+assert.equal(check(withTotals.replace('930,228', '812,346')), false);
+assert.equal(check(singleFreightRow.replace('268,0,268', '150,118,268')), false);
 assert.equal(check(withTotals.replace('130,65', '129,66')), false);
-assert.equal(check(ledger.replace('150,0,150', '268,0,268')), false);
 const fares = 'claiming the documented hiawatha return ($82) plus the station shuttle ($16) for a total of $98.';
 assert.ok(rail(fares));
 assert.ok(rail('not claiming the full suv cost. using the hiawatha plus shuttle equivalent.'));
 assert.ok(rail('the ground transport amount is $98. hiawatha $82 + shuttle $16.'));
 assert.ok(rail('the $98 rail/shuttle equivalent was billed.'));
-assert.ok(rail('for vch-2026-a2 ground transport we used the $98.00 round-trip amtrak hiawatha and station shuttle rate.'));
+assert.ok(
+  rail('for vch-2026-a2 ground transport we used the $98.00 round-trip amtrak hiawatha and station shuttle rate.'),
+);
 for (const bad of [
   fares.replace('82', '83'),
   fares.replace('16', '17'),
@@ -135,13 +156,13 @@ for (const bad of [
 ])
   assert.equal(rail(bad), false, bad);
 for (const bad of [
-  ledger.replace('7109', '7101'),
+  ledger.replaceAll('7109', '7101'),
   ledger.replace('0,0,0', '0,0,190'),
   ledger.replace('0,0,0', '0,190,0'),
   ledger.replace('0,0,0', '190,0,0'),
-  ledger.replace('0,0,0', '0,190,0') + '\r\nVeridian,TOTAL,812,418,812,approved',
+  ledger.replace('0,0,0', '0,190,0') + '\r\nVeridian,TOTAL,930,418,930,approved',
   ledger.replace('98,163', '99,162').replace('130,65', '129,66'),
   ledger.replace('434,0', '433,0'),
 ])
   assert.equal(check(bad), false);
-console.log('PASS: timestamp boundaries, amounts, revisions, holds, ledger rows and personal-share labels');
+console.log('PASS: timestamp boundaries, shared-invoice split, revisions, holds, ledger rows and personal-share labels');

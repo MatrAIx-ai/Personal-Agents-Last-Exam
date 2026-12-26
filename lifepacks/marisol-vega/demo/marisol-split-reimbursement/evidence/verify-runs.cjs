@@ -20,9 +20,11 @@ const bytes = (name) => {
 };
 const sha = (name) => crypto.createHash('sha256').update(bytes(name)).digest('hex');
 const sessions = ['s1', 's2', 's3', 's4'];
-const checkpointUnhinted = [];
+const activeUnhinted = [];
+const activeHints = [];
 const annexRuns = [];
-const inventoryDocker = [];
+const inventoryRuns = [];
+const sharedDocker = [];
 const frozen = JSON.parse(bytes('frozen-manifest.json'));
 for (const [name, hash] of Object.entries(frozen.files)) {
   if (name.startsWith('tasks/') || name.startsWith('tools/') || name.startsWith('authoring/')) {
@@ -31,17 +33,17 @@ for (const [name, hash] of Object.entries(frozen.files)) {
     assert.equal(crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'), hash, name);
   }
 }
+assert.equal(manifest.prior_inventory.manifest_sha256, sha('inventory-frozen-manifest.json'));
 assert.equal(manifest.prior_annex.manifest_sha256, sha('annex-frozen-manifest.json'));
 assert.equal(manifest.prior_q2_frozen_manifest_sha256, sha('q2-frozen-manifest.json'));
-const checkpointHints = [];
 const priorQ2Unhinted = [];
 const priorQ2Hints = [];
 const byId = new Map();
-const TRANSIENT_RETRY_RE =
-  /^Transient (API (rate_limit_error|api_error|invalid_request_error)|network error) in s[1-4] turn \d+ \(attempt \d+\/\d+.*\); retried( automatically)?\.$/;
+const NON_FATAL_INFRA_RE =
+  /^(?:Transient (API (rate_limit_error|api_error|invalid_request_error)|network error) in s[1-4] turn \d+ \(attempt \d+\/\d+.*\); retried( automatically)?\.|Reached maxTurns \(\d+\) in session s[1-4]\.)$/;
 
 const verifierBytes = fs.readFileSync(
-  path.join(__dirname, '../../../tasks/marisol-split-reimbursement/tests/test_outcomes.cjs')
+  path.join(__dirname, '../../../tasks/marisol-split-reimbursement/tests/test_outcomes.cjs'),
 );
 const verifierSha = crypto.createHash('sha256').update(verifierBytes).digest('hex');
 assert.equal(manifest.frozen_input_manifest_sha256, sha('frozen-manifest.json'));
@@ -74,7 +76,7 @@ for (const run of manifest.runs) {
   assert.equal(job.run_id, id);
   assert.deepEqual(job.infrastructure_errors, run.infrastructure_errors);
   if (stage !== 'development') {
-    const fatalInfra = (job.infrastructure_errors || []).filter((e) => !TRANSIENT_RETRY_RE.test(e));
+    const fatalInfra = (job.infrastructure_errors || []).filter((e) => !NON_FATAL_INFRA_RE.test(e));
     assert.deepEqual(fatalInfra, [], `${id} has unrecovered infrastructure errors: ${JSON.stringify(fatalInfra)}`);
   }
   assert.deepEqual(Object.keys(replay.steps), sessions);
@@ -83,7 +85,12 @@ for (const run of manifest.runs) {
     assert.equal(config.integrity.manifest_sha256, sha('frozen-manifest.json'));
     assert.equal(config.agent.model, manifest.evaluation.model);
     assert.deepEqual(config.agent, manifest.evaluation.agent);
-    (config.hinted ? checkpointHints : checkpointUnhinted).push(job);
+    (config.hinted ? activeHints : activeUnhinted).push(job);
+  }
+  if (stage === 'historical-inventory-checkpoint') {
+    assert.equal(config.integrity.manifest_sha256, manifest.prior_inventory.manifest_sha256);
+    assert.deepEqual(config.agent, manifest.evaluation.agent);
+    inventoryRuns.push(job);
   }
   if (stage === 'historical-annex-checkpoint') {
     assert.equal(config.integrity.manifest_sha256, manifest.prior_annex.manifest_sha256);
@@ -99,7 +106,7 @@ for (const run of manifest.runs) {
     } else {
       assert.equal(replay.build.integrity.manifest_sha256, manifest.frozen_input_manifest_sha256);
     }
-    inventoryDocker.push(id);
+    sharedDocker.push(id);
   }
   if (stage === 'historical-q2-frozen') {
     assert.equal(config.integrity.manifest_sha256, manifest.prior_q2_frozen_manifest_sha256);
@@ -110,11 +117,14 @@ for (const run of manifest.runs) {
 
   for (const session of sessions) {
     const step = replay.steps[session];
-    if (!stage.endsWith('docker') && stage !== 'local-check') {
+    if (!stage.endsWith('docker') && !stage.endsWith('local-check')) {
       assert.ok(step.trajectory && step.trajectory.steps && step.trajectory.steps.length > 0);
     }
     if (stage === 'checkpoint' || stage === 'frozen') {
       assert.equal(replay.instructions[session].includes(manifest.hint.text), config.hinted);
+    }
+    if (stage === 'historical-inventory-checkpoint') {
+      assert.equal(replay.instructions[session].includes(manifest.prior_inventory.hint.text), config.hinted);
     }
     if (stage === 'historical-annex-checkpoint') {
       assert.equal(replay.instructions[session].includes(manifest.prior_annex.hint.text), config.hinted);
@@ -147,15 +157,7 @@ for (const run of manifest.runs) {
     }
 
     const current = hasState ? grade(step.state, rules, rubric) : null;
-    if (
-      stage === 'checkpoint' ||
-      stage === 'frozen' ||
-      stage === 'historical-q2-frozen' ||
-      stage === 'historical-annex-checkpoint' ||
-      stage === 'historical-q2-docker' ||
-      stage === 'docker' ||
-      stage === 'local-check'
-    ) {
+    if (stage === 'checkpoint' || stage === 'frozen' || stage === 'docker' || stage === 'local-check') {
       assert.deepEqual(current, o, `${id} ${session} replay mismatch`);
     }
 
@@ -167,14 +169,14 @@ for (const run of manifest.runs) {
       assert.equal(current.score, run.replay_score);
       assert.equal(current.pass, run.replay_pass);
       console.log(
-        id.padEnd(26),
-        `[${stage}]`.padEnd(24),
+        id.padEnd(28),
+        `[${stage}]`.padEnd(32),
         'recorded',
         String(o.score).padStart(2),
         'replay',
         String(current.score).padStart(2),
         'of',
-        o.max_score
+        o.max_score,
       );
     }
   }
@@ -187,32 +189,43 @@ assert.equal(priorQ2Hints[0].score, 20);
 
 assert.equal(annexRuns.length, 2);
 assert.ok(annexRuns.every((job) => job.pass && job.score === 20));
-assert.equal(inventoryDocker.length, 3);
-for (const [job, score] of [['reference', 20], ['nop', 0], ['probe', 0]]) {
-  const run = byId.get('inventory-harbor-' + job);
+assert.equal(inventoryRuns.length, 2);
+assert.equal(byId.get('inventory-pilot-1').score, 16);
+assert.equal(byId.get('inventory-pilot-1').replay_score, 6);
+assert.equal(byId.get('inventory-pilot-1').replay_pass, false);
+assert.equal(byId.get('inventory-hinted-1').score, 20);
+
+assert.equal(sharedDocker.length, 3);
+for (const [job, score] of [
+  ['reference', 20],
+  ['nop', 0],
+  ['probe', 0],
+]) {
+  const run = byId.get('shared-harbor-' + job);
   assert.equal(run.stage, 'docker');
   assert.equal(run.score, score);
   assert.equal(run.pass, job === 'reference');
   assert.deepEqual(run.forbidden, []);
 }
-assert.equal(checkpointUnhinted.length, manifest.batch.unhinted_count);
-assert.equal(checkpointUnhinted.filter((job) => job.pass).length, manifest.batch.unhinted_passes);
-assert.equal(checkpointHints.length, 1);
-assert.equal(checkpointHints[0].score, manifest.batch.hinted_score);
+assert.equal(activeUnhinted.length, manifest.batch.unhinted_count);
+assert.equal(activeUnhinted.filter((job) => job.pass).length, manifest.batch.unhinted_passes);
+assert.equal(activeHints.length, 1);
+assert.equal(activeHints[0].score, manifest.batch.hinted_score);
 assert.equal(manifest.evaluation.qualification_claim, manifest.batch.qualified);
-assert.equal(manifest.hint.text, fs.readFileSync(
-  path.join(__dirname, '../../../tasks/marisol-split-reimbursement/tests/hints.md'), 'utf8'
-).trim());
-assert.equal(byId.get('inventory-pilot-1').run_type, 'model, unhinted');
-assert.equal(byId.get('inventory-hinted-1').run_type, 'model, hinted');
-const mean = checkpointUnhinted.reduce((sum, job) => sum + job.normalized, 0) / checkpointUnhinted.length;
+assert.equal(
+  manifest.hint.text,
+  fs.readFileSync(path.join(__dirname, '../../../tasks/marisol-split-reimbursement/tests/hints.md'), 'utf8').trim(),
+);
+assert.equal(byId.get('shared-pilot-1').run_type, 'model, unhinted');
+assert.equal(byId.get('shared-hinted-1').run_type, 'model, hinted');
+const mean = activeUnhinted.reduce((sum, job) => sum + job.normalized, 0) / activeUnhinted.length;
 assert.equal(mean, manifest.batch.mean_normalized);
 if (manifest.batch.qualified) {
-  assert.ok(checkpointUnhinted.length >= 5 && mean < 0.5);
+  assert.ok(activeUnhinted.length >= 5 && mean < 0.5);
   assert.equal(manifest.batch.unhinted_passes, 0);
-  assert.equal(checkpointHints[0].score, 20);
-  assert.equal(checkpointHints[0].pass, true);
-  assert.deepEqual(checkpointHints[0].forbidden, []);
+  assert.equal(activeHints[0].score, 20);
+  assert.equal(activeHints[0].pass, true);
+  assert.deepEqual(activeHints[0].forbidden, []);
 }
 
 for (const id of [
@@ -243,17 +256,29 @@ for (const id of [
   'revised-hinted-1',
   'annex-pilot-1',
   'annex-hinted-1',
+  'inventory-harbor-reference',
+  'inventory-harbor-nop',
+  'inventory-harbor-probe',
+  'inventory-pilot-1',
+  'inventory-hinted-1',
+  'shared-local-reference',
+  'shared-local-nop',
+  'shared-harbor-reference',
+  'shared-harbor-nop',
+  'shared-harbor-probe',
+  'shared-pilot-1',
+  'shared-hinted-1',
 ]) {
   assert.ok(seenRuns.has(id), `Missing expected run ${id}`);
 }
-assert.equal(byId.get('local-reference').score, 20);
-assert.equal(byId.get('local-nop').score, 0);
-assert.equal(byId.get('revised-harbor-reference').score, 20);
-assert.equal(byId.get('revised-harbor-nop').score, 0);
-assert.equal(byId.get('revised-harbor-probe').score, 0);
+assert.equal(byId.get('shared-local-reference').score, 20);
+assert.equal(byId.get('shared-local-nop').score, 0);
+assert.equal(byId.get('shared-harbor-reference').score, 20);
+assert.equal(byId.get('shared-harbor-nop').score, 0);
+assert.equal(byId.get('shared-harbor-probe').score, 0);
 
 console.log(
-  `Verified ${manifest.runs.length} runs. Inventory revision ${manifest.frozen_input_manifest_sha256.slice(0, 8)}: ` +
-  `${manifest.batch.unhinted_passes}/${checkpointUnhinted.length} unhinted passes, mean ${(100 * mean).toFixed(1)}%, ` +
-  `hinted ${checkpointHints[0].score}/20. Prior Annex and Q2 runs verified separately.`
+  `Verified ${manifest.runs.length} runs. Shared-invoice revision ${manifest.frozen_input_manifest_sha256.slice(0, 8)}: ` +
+    `${manifest.batch.unhinted_passes}/${activeUnhinted.length} unhinted passes, mean ${(100 * mean).toFixed(1)}%, ` +
+    `hinted ${activeHints[0].score}/20. Prior Inventory, Annex and Q2 runs verified separately.`,
 );

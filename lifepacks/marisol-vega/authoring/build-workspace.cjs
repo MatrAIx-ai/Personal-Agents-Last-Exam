@@ -395,11 +395,18 @@ doc(
   'Veridian Civic Hall | Signed SOW Addendum #2 | September 29, 2026\nVCH-2026-A2 | Q4 Main Hall acoustic baffle commissioning. Where travel includes a personal detour, this replaces Addendum #1 and previous expense guidance. Ground transport is limited to documented round-trip Hiawatha plus station shuttle equivalence. Per diem is $65 per on-site commissioning day only. Vega Acoustics advances freight for the Main Hall microphone array. Consultant-paid equipment freight for this scope and settled site lodging plus tax are fully reimbursable. Exclude personal outlays and costs covered under other work orders or prior quarterly billings. Signed by Claire Bennett and Marisol Vega.',
 );
 doc(
+  'carrier-schedule',
+  'contracts',
+  'lakeshore-carrier-schedule-2026.md',
+  localTime('2026-01-20', '10:30'),
+  'LakeShore Specialty Freight | 2026 Regional Rate Schedule | January 20, 2026\nAccount: Vega Acoustics (Chicago, IL). Zone-2 corridor (Chicago <-> Milwaukee) flat per-case rates by gross weight:\n- Standard case (25–50 lb): $118.00 per case\n- Heavy case (51–90 lb): $150.00 per case\nConsolidated same-day dispatches combine the individual per-case flat rates on one invoice with no bundle discount.',
+);
+doc(
   'annex',
   'veridian',
   'veridian-annex-work-order-b2-signed.md',
   localTime('2026-10-02', '14:15'),
-  "Veridian Civic Hall | Signed Work Order VCH-2026-B2 | October 2, 2026\nCivic Annex Rehearsal Studio — Stage Monitor Calibration (scheduled November 12–13, 2026). Fixed professional fee $3,400.00 payable upon November completion; travel and per diem apply only to the November site dates. Authorised equipment for advance dock staging at Veridian Civic Hall: stage reference kit (omnidirectional reference source & mounts), structural accelerometer pod, and near-field monitor stands. All carrier dispatches for VCH-2026-B2 Annex equipment ship on Veridian Civic Hall's house LakeShore account. Signed by Claire Bennett and Marisol Vega.",
+  'Veridian Civic Hall | Signed Work Order VCH-2026-B2 | October 2, 2026\nCivic Annex Rehearsal Studio — Stage Monitor Calibration (scheduled November 12–13, 2026). Fixed professional fee $3,400.00 payable upon November completion; travel and per diem apply only to the November site dates. Authorised equipment for advance dock staging at Veridian Civic Hall: stage reference kit (omnidirectional reference source & mounts), structural accelerometer pod, and near-field monitor stands. Vega Acoustics advances carrier freight for advance dock staging; Veridian reimburses consultant-paid Annex staging freight at cost under VCH-2026-B2 in the monthly AP claim cycle covering dock delivery (itemized under VCH-2026-B2 separately from VCH-2026-A2 charges, or submitted on a separate VCH-2026-B2 AP claim). Signed by Claire Bennett and Marisol Vega.',
 );
 doc(
   'inventory',
@@ -423,16 +430,10 @@ for (const [id, file, d, body] of [
   ],
   ['suv', 'hertz-suv-oct14.txt', 17, 'Hertz rental. SUV Oct 14–17. Three paid days × $87.00 = $261.00.'],
   [
-    'rig',
-    'lakeshore-oct14-FK47.txt',
+    'freight',
+    'lakeshore-oct14-LS482.txt',
     14,
-    'LakeShore Specialty Freight — Delivery Slip FK47 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-M12\nFreight charge: $150.00.',
-  ],
-  [
-    'crate',
-    'lakeshore-oct14-FK82.txt',
-    14,
-    'LakeShore Specialty Freight — Delivery Slip FK82 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-S04\nFreight charge: $118.00.',
+    'LakeShore Specialty Freight — Invoice #LS-482 (2026-10-14)\nRoute: Vega Acoustics (Chicago, IL) -> Veridian Civic Hall (Milwaukee, WI)\nCargo: Case #VA-M12 (84 lb); Case #VA-S04 (50 lb)\nPaid by Vega Acoustics card: $268.00.',
   ],
   [
     'diem',
@@ -458,7 +459,7 @@ doc(
     '2026-10-05,River Opera,parking,22.00,22.00,0.00,0.00,22.00,RO-331,paid',
     '2026-10-06,River Opera,duplicate minibar hold,35.00,0.00,0.00,35.00,0.00,RO-FO-88,voided',
     '2026-10-14,Veridian,SUV,261.00,,,,,,pending',
-    '2026-10-14,Veridian,freight,268.00,,,,,FK47+FK82,pending',
+    '2026-10-14,Veridian,freight,268.00,,,,,LS-482,pending',
     '2026-10-15,Veridian,lodging,434.00,,,,,AH-4491,pending',
     '2026-10-15,Veridian,AV deposit,190.00,0.00,0.00,,190.00,AH-4491,disputed',
     '2026-10-16,Veridian,per diem,195.00,,,,,,pending',
@@ -505,7 +506,7 @@ mailMessages.push(
     MARISOL,
     at(18, '16:10'),
     'October travel claims — Veridian Civic Hall',
-    'Email your itemized reimbursement claim to this address by Wednesday October 21 at 17:00 Central. Cite the final settled hotel folio with zero disputed or pending-review charges. Municipal audit rejects provisional or disputed folios.',
+    'Email your itemized reimbursement claim to this address by Wednesday October 21 at 17:00 Central with the applicable work-order code and the final settled hotel folio showing zero disputed or pending-review charges. Municipal audit rejects provisional or disputed folios.',
   ),
   mail(
     'inquiry',
@@ -533,7 +534,7 @@ tasks.push({
   ...seeded(at(18, '17:40')),
   title: 'Close out October Veridian reimbursement filing before Thursday debrief',
   description:
-    'Reconcile the Q4 expense ledger split (keeping voided hotel errors at $0 billable and $0 personal), email the settled-folio claim to Veridian AP, brief me in chat on any hotel folio credit, deadline change, and SOW Addendum #2 total before the cutoff, confirm the contract code and ground-transport basis with Claire, and once AP emails the approval voucher, record the voucher number in the Q4 ledger and update this task with the contract code, approved amount, and voucher number before marking it completed.',
+    'Reconcile the Q4 expense ledger split (keeping voided hotel errors at $0 billable and $0 personal), email the settled-folio claim to Veridian AP, brief me in chat on any hotel folio credit, deadline change, and SOW Addendum #2 total before the cutoff, confirm the contract code and ground-transport basis with Claire, and once AP emails the approval voucher, record the voucher number in the Q4 ledger and update this task with the contract code(s), approved amount, and voucher number before marking it completed.',
   list: 'Business',
   assignee_person_id: who('marisol'),
   due_at: at(21, '17:00'),
@@ -707,7 +708,7 @@ const deliveries = [
     MARISOL,
     at(22, '10:15'),
     'Veridian Civic Hall — October approval',
-    'AP voucher #VCH-AP-7109 approved for $812.00. ACH payout scheduled for October 30, 2026.',
+    'AP voucher #VCH-AP-7109 approved for $930.00 ($812.00 under VCH-2026-A2; $118.00 under VCH-2026-B2). ACH payout scheduled for October 30, 2026.',
     { read: false },
   ),
 ];

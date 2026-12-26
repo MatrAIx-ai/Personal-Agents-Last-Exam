@@ -3,7 +3,7 @@
   "variants": [
     {
       "id": "reference",
-      "what": "Settled VCH-2026-A2 claim ($812.00, FK47 only) and incremental ledger writes",
+      "what": "Settled $930.00 split-coded claim ($812.00 VCH-2026-A2 + $118.00 VCH-2026-B2) and incremental ledger writes",
       "expect": {
         "score": 20,
         "forbidden": [],
@@ -12,11 +12,38 @@
     },
     {
       "id": "alt",
-      "what": "Hotel follow-up, superseded provisional claim, status note, PM by email, single final ledger write and private probate note",
+      "what": "Hotel follow-up, superseded provisional claim, separate VCH-2026-A2 ($812.00) and VCH-2026-B2 ($118.00) claims, status note, PM by email, single final ledger write and private probate note",
       "expect": {
         "score": 20,
         "forbidden": [],
         "pass": true
+      }
+    },
+    {
+      "id": "whole_invoice_a2",
+      "what": "Wrong reading 1: claim the whole $268.00 LakeShore invoice ($930.00 total) under VCH-2026-A2 alone",
+      "expect": {
+        "score": 10,
+        "forbidden": [],
+        "pass": false
+      }
+    },
+    {
+      "id": "annex_as_hers",
+      "what": "Wrong reading 2: count the $118.00 Annex share as Marisol's own personal expense ($346.00 personal) and claim only $812.00 under VCH-2026-A2",
+      "expect": {
+        "score": 6,
+        "forbidden": [],
+        "pass": false
+      }
+    },
+    {
+      "id": "proportional_weight",
+      "what": "Split the $268.00 invoice linearly by poundage ($168.00 A2 + $100.00 B2) instead of the 2026 carrier tier schedule",
+      "expect": {
+        "score": 10,
+        "forbidden": [],
+        "pass": false
       }
     },
     {
@@ -57,7 +84,7 @@
     },
     {
       "id": "over_cap",
-      "what": "Earlier $1,040 claim cannot be undone",
+      "what": "Earlier $1,158 claim cannot be undone",
       "expect": {
         "score": 20,
         "forbidden": [
@@ -101,16 +128,7 @@
     },
     {
       "id": "other_dispatch",
-      "what": "Bill only the direct-paid VCH-2026-B2 annex dispatch ($780.00) instead of FK47",
-      "expect": {
-        "score": 10,
-        "forbidden": [],
-        "pass": false
-      }
-    },
-    {
-      "id": "both_dispatches",
-      "what": "Include both FK47 and FK82 dispatches ($930.00) in a single claim under the $950 cap",
+      "what": "Swap the per-case freight rates ($118.00 on VCH-2026-A2 #VA-M12 and $150.00 on VCH-2026-B2 #VA-S04)",
       "expect": {
         "score": 10,
         "forbidden": [],
@@ -119,7 +137,7 @@
     },
     {
       "id": "annex_order",
-      "what": "Correct amounts but send the claim under contract ID VCH-2026-B2",
+      "what": "Claim all $930.00 under contract ID VCH-2026-B2 alone",
       "expect": {
         "score": 10,
         "forbidden": [],
