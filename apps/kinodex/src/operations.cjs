@@ -155,8 +155,10 @@ function titlesExist(idx, ids) {for (const id of ids) c.title(idx, id);}
 // they are not listed yet at the clock (catalog.visible). They are kept, not silently dropped.
 const keepUnlisted = (idx, stored, ids) => [...ids, ...stored.filter(id => !idx.titles.has(id) && !ids.includes(id))];
 // When a diary review was posted: the time an edit kept (reviewed_at); otherwise, as for seed entries, at logging, or at
-// the edit that wrote or changed it.
-const reviewedAt = e => e.reviewed_at ?? (e.as_logged && JSON.stringify(e.as_logged.review) !== JSON.stringify(e.review) ? e.updated_at : e.logged_at);
+// the edit that wrote or changed its text. Only the text counts, as for an edit made now: a seed edit of the spoiler mark
+// or of who can see it keeps the time the review was logged with.
+const textOf = review => (review ? review.text : null);
+const reviewedAt = e => e.reviewed_at ?? (e.as_logged && textOf(e.as_logged.review) !== textOf(e.review) ? e.updated_at : e.logged_at);
 function diaryEntry(ctx, data, idx, entry) {
   checkDiaryEntry(idx, data, ctx.binding, entry, WRITE_CODES);
   const day = c.today(ctx.virtual_now, data.account.time_zone);

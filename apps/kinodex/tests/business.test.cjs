@@ -491,6 +491,21 @@ test('T07 a review keeps its posted time on an edit that leaves its text; a new 
   }
 });
 
+test('T07 a seed edit of only who can see a review keeps the time it was logged with, as the same edit made now does: de-0049 and Ines\'s de-0035', () => {
+  for (const [s, b, at, id] of [[seed, require('../fixtures/binding.json'), clock, 'de-0049'], [inesSeed, inesBinding, '2026-12-02T03:00:00Z', 'de-0035']]) {
+    const e = s.diary.find(x => x.entry_id === id);
+    // The seed's edit changed the visibility only: same text, a later updated_at.
+    assert.ok(e.as_logged.review.text === e.review.text && e.as_logged.review.visibility !== e.review.visibility && e.updated_at > e.logged_at, id);
+    const f = fixture({seed: s, binding: b, virtual_now: at}), posted = () => f.call('kinodex.reviews.list', {source: 'mine', limit: 200}).reviews.find(r => r.review_id === id).posted_at;
+    assert.equal(posted(), e.logged_at, id);
+    // The same kind of edit made now, and then a new rating, keep it too.
+    const visibility = ['private', 'friends', 'public'].find(v => v !== e.review.visibility);
+    f.call('kinodex.diary.update', {id, patch: {review: {...e.review, visibility}}});
+    f.call('kinodex.diary.update', {id, patch: {rating: e.rating === 4 ? 3.5 : 4}});
+    assert.equal(posted(), e.logged_at, id);
+  }
+});
+
 test('T11 a seed credit correction that stores only the keys it proposes is named whole: each missing key from the credit, the role by its name, never "undefined"', () => {
   // The Guilty's first two actors, credited with no character: one correction stores {character: null}, the other
   // {billing_order: 2}, as a task seed may (the seed schema takes any current_value).

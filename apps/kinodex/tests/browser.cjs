@@ -3242,9 +3242,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // The reviewer's entry, Dana's de-0012 (a film with a review never edited), and de-0007, whose review the seed's own
     // later edit wrote (any such entries if the data changes): a rating-only edit keeps each review's posted time.
     const REVIEWED = SEED.diary.find(e => e.entry_id === 'de-0012' && e.review && !e.as_logged) || SEED.diary.find(e => e.review && !e.as_logged && !e.episode_ids.length);
-    const REWRITTEN = SEED.diary.find(e => e.entry_id === 'de-0007' && e.review && e.as_logged && !same(e.as_logged.review, e.review))
-      || SEED.diary.find(e => e.review && e.as_logged && !same(e.as_logged.review, e.review) && Date.parse(e.updated_at) <= nowAt);
-    const postedOf = e => (e.as_logged && !same(e.as_logged.review, e.review) ? e.updated_at : e.logged_at);
+    // A review is posted at logging, or at the seed edit that wrote or changed its text (not its spoiler mark or visibility).
+    const textChanged = e => !!e.as_logged && (e.as_logged.review?.text ?? null) !== (e.review?.text ?? null);
+    const REWRITTEN = SEED.diary.find(e => e.entry_id === 'de-0007' && e.review && textChanged(e))
+      || SEED.diary.find(e => e.review && textChanged(e) && Date.parse(e.updated_at) <= nowAt);
+    const postedOf = e => (textChanged(e) ? e.updated_at : e.logged_at);
     await step(pk, 'Open Dana\'s ' + REVIEWED.watched_on + ' entry for ' + nameOf(REVIEWED.title_id) + ' and her ' + REWRITTEN.watched_on + ' entry for ' + nameOf(REWRITTEN.title_id) + ' (its review written by a later edit); for each click "Edit", change only the rating and Save; then open its title page.',
       'For each, the entry page, the title page and reviews.list give the review the same posted date as before the edit.', async () => {
       // The time after "posted": the last time in the review's line (the first is the day it was watched).
