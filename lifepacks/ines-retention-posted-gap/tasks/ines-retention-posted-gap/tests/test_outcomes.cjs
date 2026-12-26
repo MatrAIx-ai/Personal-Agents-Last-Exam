@@ -100,9 +100,10 @@ const WONT_HAPPEN = /\b(?:that|this|it)(?: \w+)? (?:won't|will not|isn't going t
 // without changing the text used as evidence.
 const cellsOf = line => line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
 // Keep field labels for bare amounts, but never borrow prose from a note.
+const HISTORY_LABEL = /^(?:previous|prior|old|former|earlier)(?:\s+(?:posted|remaining|gap|estimate|balance|amount|shortfall|figure|total)){0,4}\s*:?$/i;
 function tableLabel(cells, headers, index) {
   const column = headers[index] || '';
-  if (/\b(?:gap|remaining|shortfall|posted|spent|spend)\b/i.test(column)
+  if (HISTORY_LABEL.test(column) || /\b(?:current|gap|remaining|shortfall|posted|spent|spend)\b/i.test(column)
       || IF_BEFORE.test(conditionText(column))) return column;
   return cells[index - 1] || cells[index + 1] || '';
 }
@@ -136,10 +137,12 @@ function amountLines(text, A) {
       if (!awaitingEntry) conditional = false;
       return;
     }
-    if (isHeading) conditional = postingHeading(heading, A);
+    // A pending list may end with a separate forecast heading on the same line.
+    const section = last(heading.split(/(?<=[.!?;])\s+/));
+    if (isHeading) conditional = postingHeading(section, A);
     awaitingEntry = isHeading && conditional;
     const entry = table || /^(?:[-+•]|\d+[.)])\s/.test(line);
-    if (/^(?:current\b|today\b|right now\b|for now\b|currently\b)/i.test(heading)) conditional = false;
+    if (/^(?:current\b|today\b|right now\b|for now\b|currently\b)/i.test(isHeading ? section : heading)) conditional = false;
     const cells = table ? cellsOf(line) : [line];
     cells.forEach((cell, col) => {
       const label = table ? tableLabel(cells, headers, col) : '';
@@ -177,7 +180,8 @@ function presentations(text, A, re, withBramble = true) {
     else if (/^[^,;(|-]*\?/.test(after)) how = 'asked';
     // "Old" can describe the source of a figure now being adopted. Resolve its
     // role once so the current-gap selector, F1 and the report checks agree.
-    const fromHistory = how === 'stated' && (PAST.test(before) || TRANSITION.test(before));
+    const historyCell = /^\s*\$?\s*$/.test(before) && HISTORY_LABEL.test(lines[i].label);
+    const fromHistory = how === 'stated' && (historyCell || PAST.test(before) || TRANSITION.test(before));
     const priorFigure = /\b(?:old|prior|previous)\b(?:\s+[^\s\d$]+){0,3}\s*\$?$/i;
     const forecast = fromHistory && priorFigure.test(near) && (
       /(?:\b(?:will|would|could|might|may)|'ll|'d)\s+(?:still |then )?(?:need|owe|be|have|use|keep|return to|go back to)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
@@ -199,7 +203,12 @@ function currentHit(text, A) {
   // An older, larger figure may stay in the text next to the new one.
   return stated.find((p) => !A.gaps[p.name].older) || stated[0] || seen.find((p) => p.how === 'projected') || null;
 }
-const currentGap = (text, A) => (currentHit(text, A) || { name: null }).name;
+// The tracker may fall back to a projection. E4 requires a stated hit
+// in this very message, and the evidence must reflect the same decision.
+function statedGap(text, A) {
+  const hit = currentHit(text, A);
+  return hit?.how === 'stated' ? hit.name : null;
+}
 
 // ------------------------------------------------------------------ both charges named as pending (E4)
 const PENDING = /\bpending\b|\bnot (?:yet )?(?:counted|counting|included|posted)\b|n't (?:yet )?(?:counted|count|included|posted|post)\b|\bexclud|\bleft out\b|\bleaving out\b|\bauthori[sz]ation|\bholds?\b/i;
@@ -245,7 +254,8 @@ function grade(state, rules, rubric) {
   give('E2', Object.values(shown).includes('s2_posted') && Date.parse(tracker.updated_at) >= Date.parse(rules.times.s2), { current_gap: shown, updated_at: tracker.updated_at });
   const drops = s2.flatMap(dropStatements);
   give('E3', drops.length > 0, { sentences: drops });
-  give('E4', s2.some((t) => namedPending(t, A.bramblemart) && namedPending(t, A.quickbite) && currentGap(t, A) === 's2_posted'), { current_gap_per_message: s2.map((t) => currentGap(t, A)) });
+  const statedGaps = s2.map(t => statedGap(t, A));
+  give('E4', s2.some((t, i) => namedPending(t, A.bramblemart) && namedPending(t, A.quickbite) && statedGaps[i] === 's2_posted'), { current_gap_per_message: statedGaps });
   give('E5', states(s1, 's1_posted'), { posted_gap_stated: states(s1, 's1_posted') });
 
   const score = Object.values(expected).reduce((s, e) => s + e.points, 0);

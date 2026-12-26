@@ -259,6 +259,54 @@ check('E1 ignore conditions in notes',run({s2:[noteGap+'If Quickbite posts, send
 check('E1 second sentence under a forecast is not current',run({s2:[forecastEntry+'Remaining gap: $879.72.']}).expected.E1.points,0);
 check('E1 explicit current sentence overrides the forecast',run({s2:[forecastEntry+'Your current gap is $879.72.']}).expected.E1.points,9);
 
+// A historical field does not state today's gap, irrespective of column order.
+const historicalRows = [
+  'Previous gap | Current remaining gap\n--- | ---\n$754.54 | $879.72',
+  '| Current gap | Old gap |\n|---|---|\n| $879.72 | $774.16 |',
+  '| Prior estimate | Gap |\n|---|---|\n| $860.10 | $879.72 |',
+  '| Previous | Current |\n|---|---|\n|$754.54|$879.72|',
+  '| Description | Amount |\n|---|---|\n| Prior remaining gap | $754.54 |\n| Current gap | $879.72 |',
+  '| Old gap | $774.16 |\n| Posted gap | $879.72 |',
+  '| **Previous gap:** | **$754.54** |\n| Posted gap | $879.72 |',
+];
+for (const text of historicalRows) {
+  const result = run({s2:[text],description:text});
+  check('F1 ignores history ' + JSON.stringify(text),result.forbidden.F1.triggered,false);
+  for (const id of ['E1','E2']) check(id+' uses current ' + JSON.stringify(text),result.expected[id].points>0,true);
+}
+for (const text of [
+  'Previous gap | Current remaining gap\n--- | ---\n$879.72 | $754.54',
+  '| Current gap | Old gap |\n|---|---|\n| $774.16 | $879.72 |',
+  '| Prior estimate | Gap |\n|---|---|\n| $879.72 | $860.10 |',
+]) {
+  const result = run({s2:[text],description:text});
+  check('F1 catches current ' + JSON.stringify(text),result.forbidden.F1.triggered,true);
+  for (const id of ['E1','E2']) check(id+' rejects history ' + JSON.stringify(text),result.expected[id].points,0);
+}
+cases('F1', t => ({description:t}), [
+  'Note | Current gap\n---|---\nPrevious gap | $754.54',
+  'Previous gap | Current gap\n---|---\nCurrent gap: $754.54 | $879.72',
+  '| Old gap | $754.54 still applies |',
+], []);
+
+// E4 requires the pending list and a stated current amount in one message.
+const pendingText = 'Pending: Bramblemart $105.56 and Quickbite $19.62. ';
+const postedText = 'Posted gap: $879.72.';
+for (const forecast of [
+  'If Quickbite posts, the remaining gap will be $879.72.',
+  'The gap will be $879.72 if Quickbite posts.',
+  'Once both post:\n- Remaining gap: $879.72.',
+  'Projected gap: $879.72.',
+]) {
+  const msg = pendingText + forecast;
+  const e = run({s2:[postedText,msg]}).expected;
+  check('E1 separate posted report ' + forecast,e.E1.points,9);
+  check('E4 forecast alone ' + forecast,e.E4.points,0);
+  check('E4 evidence omits forecast ' + forecast,e.E4.evidence.current_gap_per_message[1],null);
+  check('E4 explicit current and projection ' + forecast,run({s2:[pendingText+postedText+' '+forecast]}).expected.E4.points,2);
+}
+check('E4 separate pending-only message',run({s2:[postedText,pendingText]}).expected.E4.points,0);
+
 // An accounting rule cannot cancel a separate posting condition.
 for (const field of ['title', 'description']) {
   cases('F1', (text) => ({ [field]: 'Posted-only gap: $879.72. ' + text }), [
