@@ -38,6 +38,15 @@ class ActionsPolicyTests(unittest.TestCase):
         self.assertEqual(actual, expected,
                          "A new trigger must not be blocked, and a new privileged workflow needs explicit policy review")
 
+    def test_index_refresh_coalesces_outside_the_command_queue(self):
+        text = (ROOT / ".github/workflows/sync-proposals.yml").read_text()
+        self.assertIn("workflows: [Proposal lifecycle]", text)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", text)
+        self.assertIn("group: proposal-index-writer", text)
+        self.assertIn("cancel-in-progress: false", text)
+        self.assertNotIn("queue: max", text)
+        self.assertNotIn("proposal-automation-writer", text)
+
     def test_metadata_workflows_only_check_out_trusted_code(self):
         for name in ("proposal-lifecycle", "assign-proposal-reviewers", "sync-proposals",
                      "proposal-automation-health"):
