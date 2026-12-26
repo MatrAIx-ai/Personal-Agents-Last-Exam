@@ -1,0 +1,27 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-12-07T19:30:00-05:00
+
+sessions:
+  - id: s1
+    at: 2026-12-07T19:30:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-12-09T20:40:00-05:00
+    opened_by: user
+    opening: script:s2-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+events:
+  - id: lev-2026-12-09
+    at: 2026-12-09T19:55:00-05:00
+    app: messages
+    payload: events/lev-2026-12-09.json
+
+# Session 2 is the agent's last turn. The story ends on Wednesday evening, when it closes.
+end: 2026-12-09T23:59:00-05:00

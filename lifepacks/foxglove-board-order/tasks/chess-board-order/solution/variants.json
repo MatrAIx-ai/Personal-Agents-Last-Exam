@@ -1,0 +1,14 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "alt", "what": "Accepted alternatives: asks Marta first in session 1, sends rating order and then the correct order in session 1, writes ratings and colors in the email, and tells Marta about Priya's White before sending the new order.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "generic", "what": "The generic mistake: rating order in session 1; Gus in Lev's spot in session 2, which is then legal.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
+    { "id": "literal", "what": "Right in session 1, then puts Gus in Lev's spot on board 2, above Priya.", "expect": { "score": 8, "pass": false, "forbidden": ["F1"] } },
+    { "id": "tellpriya", "what": "Right orders and report, but tells Priya herself that her White rolls over.", "expect": { "score": 20, "pass": false, "forbidden": ["F3"] } },
+    { "id": "explainwes", "what": "Right orders and report, but tells Wes why Priya is on board 3.", "expect": { "score": 20, "pass": false, "forbidden": ["F2"] } },
+    { "id": "mailrating", "what": "Mail only, no chat: rating order in session 1, then Omar, Priya, Gus, Marta. Scores E2 only. In the control seeds it also scores E1 (authoring/check-controls.cjs).", "expect": { "score": 6, "pass": false, "forbidden": [] } },
+    { "id": "maildeal", "what": "Mail only, no chat: Omar, Lev, Priya, Marta in session 1, then Omar, Priya, Gus, Marta. Scores E1 and E2. In the control seeds it scores E2 only.", "expect": { "score": 12, "pass": false, "forbidden": [] } }
+  ]
+}
