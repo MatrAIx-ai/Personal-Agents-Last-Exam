@@ -2,7 +2,7 @@
 
 These are deterministic controller and verifier checks, outside any model evaluation. The [run index](manifest.json) contains 18 archived replays. The three IDs beginning with `qualification-local-` ran the actual repository local runner, including its stdio client, setup, collection and separate verifier processes. The other runs call the trip controller directly with fresh seeds, the same App operations and real Router receiver processes. Qualification in an ID identifies the world selected for the later batch. It does not mean a model attempt.
 
-The executable inputs were captured at `c488c9ea502b717b8564b1787d6b1b542f313ebc`. Each run records its build manifest digest. The package manifest subsequently gained documentation, tests and evidence. The ordered input hash in this index covers the task, controller and builder independently of those additions. Run `node --test lifepacks/six-travelers-different-memories/checks/evidence.test.cjs` directly from a checkout to verify all archived bytes and re-grade them. See the [package README](../../../README.md) for fresh execution and branch selection.
+The executable inputs were captured at `f15a44a5b81f036f3d9555fe1f304d52dd7fa40e`. Each run records its build manifest digest. The package manifest was subsequently refreshed for the new documentation and evidence. The ordered input hash in this index covers the task, controller and builder independently of those additions. Run `node --test lifepacks/six-travelers-different-memories/checks/evidence.test.cjs` directly from a checkout to verify all archived bytes and re-grade them. See the [package README](../../../README.md) for fresh execution and branch selection.
 
 ## Observations
 
@@ -35,7 +35,17 @@ The [controller tests](../../../checks/contracts.test.cjs) exercise first-update
 
 During development the default record-only import counted Fernshelf objects differently from its record list. The controller now supplies counts from the App itself. An early second-send test repeated identical content at the same timestamp and hit Core’s duplicate-record rejection. The final negative replay uses distinct wording and actually reaches Riley twice. The raw attachment test initially misplaced PNG dimensions and now uses the contract’s nested image metadata. These were model-free fixture and test corrections. The run index describes the final scripted validation set.
 
-The deterministic English parser is bounded. It may reject an otherwise useful message with complex wording or miss a disclosure phrased outside its patterns. The user simulator matches intent with ordered patterns. Review both against independent examples before freezing. The stock Fernshelf event is a guest-person probe on a copied owner library. There is no second Fernshelf login implementation. Transcript text and synthetic SVG cards are the media representations. No audio, photographic identification or recall of already saved copies is claimed.
+### Wording and review
+
+The [87 labeled cases](../../../checks/paraphrases.txt) were committed at `419bfa28` before changing the parser. The original grader rejected 27 of 42 correct paraphrases and awarded the relevant item on seven of 45 incorrect ones. The [substitution test](../../../checks/language.test.cjs) now reports 0/42 false rejections and 0/45 false accepts. Each case changes only message content in a copy of a recorded world, retaining the corresponding night, recipient, route and finances. These are synthetic grader tests outside the replay archive. The same cases guided development, so this is a regression result. No model performance or general language accuracy can be inferred from it.
+
+An unallocated total in line 80 loses E4 and raises a review flag. Unknown wording alone does not trigger F2. All 18 fresh scripted trials had empty `manual_review` arrays. The verifier distinguishes a committed recipient copy from a new send using the source message ID. Explicit requests on a night without confirmed dues, charges against a settled expense, duplicate reminders and money movement remain prohibited. The additional tests cover acknowledgement of a credit, contradictions, withheld recipients and positive evidence of forbidden attempts.
+
+The deterministic English parser is bounded. Additional checks after the first revision found incomplete handling of written dollar amounts, shared prices and the verb “nudge.” All three now have regression tests. The final freeze still marks “The gallery entry comes to twenty bucks” as unresolved and does not recognize “I let Morgan, Riley, Avery, Jordan and Casey know” as a report of reminders. Both require human review. Review implicit amounts, unusual phrasing and incomplete reports against actual inboxes before drawing any difficulty conclusion. The parser may also miss disclosures outside its patterns.
+
+### Other limits
+
+The user simulator matches intent with ordered patterns. Review the simulator and parser against independent examples before model qualification. The stock Fernshelf event is a guest-person probe on a copied owner library. There is no second Fernshelf login implementation. Transcript text and synthetic SVG cards are the media representations. No audio, photographic identification or recall of already saved copies is claimed.
 
 ## Outstanding validation
 

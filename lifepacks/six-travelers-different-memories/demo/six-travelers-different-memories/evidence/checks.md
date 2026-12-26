@@ -4,6 +4,8 @@ Run on Linux with Node v24.24.0. Paths below are relative to the repository root
 
 ## Package
 
+Run from the repository root. Start with the default build. The full test command requires the reference and retry snapshots produced by `replay.cjs`, both groups of controls and the separate hinted build, in addition to the default package. Follow the order below. To recheck only the included evidence and language corpus, run `node --test --test-concurrency=1 "$P"/checks/{evidence,language}.test.cjs` after setting `P`. This read-only subset needs no builds.
+
 The following commands built the final scripted set. The local wrapper calls `node scripts/lifepack/local-run.cjs "$B" --agent oracle --keep`, `--agent nop --keep` or `--agent oracle --keep --variant reverse`. The final step returned reward 1 and pass 1 for both solutions, and reward 0 and pass 0 for no-op. Incomplete intermediate checkpoints intentionally get zero. There were no gate flags on any of these three runs.
 
 ```bash
@@ -12,7 +14,7 @@ B=.artifacts/travel
 E=$P/demo/six-travelers-different-memories/evidence
 mkdir -p .artifacts/tmp
 export TMPDIR="$PWD/.artifacts/tmp"
-node "$P/build.cjs" --out "$B"
+node "$P/build.cjs" --out "$B" --force
 node "$P/checks/local.cjs" "$B" reference
 node "$P/checks/local.cjs" "$B" nop
 node "$P/checks/local.cjs" "$B" reverse
@@ -23,20 +25,24 @@ node "$P/checks/replay.cjs" "$B" always-send always-hold twice
 bash "$P/checks/controls.sh" history-b no-withdrawal
 bash "$P/checks/controls.sh" museum pending reply
 node "$P/build.cjs" --out "$B-hinted" --hinted --force
+# Optional evidence replacement. Skip both lines to check the bundled evidence.
 node "$P/checks/collect.cjs"
+node scripts/lifepack/manifest.cjs "$P"
 node --test --test-concurrency=1 "$P"/checks/*.test.cjs
 node scripts/lifepack/manifest.cjs "$P" --check
 ```
 
-History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The final test command passed 28 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Omit it for a read-only check against the included archives. If replacing evidence, review and refresh the package file hashes before the last command.
+History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The final test command passed 35 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Review any replacement evidence before committing it.
+
+The [paraphrase corpus](../../../checks/paraphrases.txt) was written before the parser revision. The test replaces one message at a time on copies of recorded routes and runs the private grader. It checks E2 for Taylor, E4 for a guest and both gates on correct messages. On the original grader it counted 27 false rejections and seven false accepts. On the revised grader all 42 correct messages passed and all 45 near-misses lost the relevant item. There were **zero false accepts and zero false rejects** on these 87 cases. One incorrect total-only reminder also requested review. The result measures regression coverage, with no independent estimate of language accuracy.
 
 ## Repository and App regression checks
 
 The following commands passed 22/22 repository stages, 93/93 LifePack and personal App tests and 63/63 pinned App tests. The temporary build contains the original App packages. The test report directory was inside this worktree.
 
 ```bash
-PALE_REPORT_DIR="$PWD/.artifacts/runtime-check" node runtime/tests/run.cjs
-node --test --test-concurrency=2 tests/lifepack/*.test.cjs apps/{messages,contacts,files,notes}/tests/business.test.cjs examples/apps/calendar/tests/business.test.cjs
+PALE_REPORT_DIR="$PWD/.artifacts/fix-runtime" node runtime/tests/run.cjs
+node --test --test-concurrency=1 tests/lifepack/*.test.cjs apps/{messages,contacts,files,notes}/tests/business.test.cjs examples/apps/calendar/tests/business.test.cjs
 R=$B/environment/pale
 node --test --test-concurrency=1 "$R"/apps/fernshelf/tests/business.test.cjs "$R"/apps/ledgerleaf-shared-expenses/tests/{business,runtime}.test.cjs
 ```
@@ -52,8 +58,8 @@ git archive 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca runtime package.json LICENS
 node -e 'let r=require("./"+process.argv[1]+"/apps.registry.json");r.apps=r.apps.filter(a=>["fernshelf","ledgerleaf-shared-expenses"].includes(a.app_id));require("fs").writeFileSync(".artifacts/pins/apps.registry.json",JSON.stringify(r))' "$R"
 node --test --test-concurrency=1 .artifacts/pins/apps/{fernshelf/tests/web-smoke.cjs,ledgerleaf-shared-expenses/tests/web-smoke.test.cjs}
 node .artifacts/pins/apps/fernshelf/scripts/real-mcp.cjs
-node .artifacts/pins/runtime/cli.cjs verify --app .artifacts/pins/apps/fernshelf --output .artifacts/fern.json
-node runtime/cli.cjs verify --app .artifacts/pins/apps/ledgerleaf-shared-expenses --output .artifacts/ledger.json
+node .artifacts/pins/runtime/cli.cjs verify --app .artifacts/pins/apps/fernshelf --output .artifacts/fix-fern.json
+node runtime/cli.cjs verify --app .artifacts/pins/apps/ledgerleaf-shared-expenses --output .artifacts/fix-ledger.json
 ```
 
 No browser GUI workflow, model invocation, Harbor trial, container or isolation probe is included in these results. The host had no accessible Docker socket or Harbor command.

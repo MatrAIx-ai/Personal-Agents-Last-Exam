@@ -27,19 +27,28 @@ node "$P/checks/history.cjs" "$B" | diff - "$P/demo/six-travelers-different-memo
 
 Use the package builder. It first runs the shared `to-harbor.cjs` integrity checks and step generation, then installs the two verified Apps, the local controller and fixed routes. Only the last status line from the package builder describes the selected control. The preceding planner output lists all candidate events and replies before selection. Use a fresh output directory or `--force` to replace an earlier generated build. All local and Harbor trials start from initial seeds with fresh service and receiver state. There is no checkpoint import. The four sessions within a trial retain all Apps, receipts, private inboxes and chat history. Each session opens after ordered events and a clock barrier on thirteen instances. Collection advances them to the close, saves probes and seals the session. Simulated time advances on questions and `trip.wait`, independently of wall time.
 
-For the faster complete regression sequence, run these groups after the default build. They exercise the same App handlers and real Messaging Router with a direct client to the controller. The three `local-run.cjs` commands above additionally cross the stdio, setup and verifier boundaries. A full stdio variant sweep is available via `node scripts/lifepack/local-run.cjs "$B" --check` and takes several minutes.
+## Integration test setup
+
+The archive and wording checks run in a clean checkout with `node --test --test-concurrency=1 "$P"/checks/{evidence,language}.test.cjs`. They read the included archives.
+
+The full suite also needs fresh integration fixtures. **Build the default package first**, then run every command in the next block in order. The local oracle alone does not produce the required reference and retry snapshots. The two control groups and the separate hinted build are prerequisites for `contracts.test.cjs`. These tests read the generated files under `.artifacts/travel*`. The replay driver uses the same App handlers and real Messaging Router with a direct client to the controller. The three `local-run.cjs` commands above additionally cross the stdio, setup and verifier boundaries.
 
 ```sh
 node "$P/checks/replay.cjs" "$B" reference reference retry questions
-node "$P/checks/replay.cjs" "$B" stale link duplicate wrong-map
-node "$P/checks/replay.cjs" "$B" always-send always-hold twice
 bash "$P/checks/controls.sh" history-b no-withdrawal
 bash "$P/checks/controls.sh" museum pending reply
-node "$P/build.cjs" --out "$B-hinted" --hinted
+node "$P/build.cjs" --out "$B-hinted" --hinted --force
 node --test --test-concurrency=1 "$P"/checks/*.test.cjs
 ```
 
-The last suite reads the previous builds and their reference snapshots. Repeating the reference compares deterministic business state, event and conversation contents, actual receiver IDs and balances. Wall timestamps, build nonces and durations are deliberately excluded. The negative paths always run against the qualification inputs. Select one alternate world with `--control history-b|no-withdrawal|museum|pending|reply`. History B changes only Morgan’s May 29 message. The next two controls omit the withdrawal or replace only the last reference. The pending diagnostic withholds both posting events. The reply control permits the first question each night to receive one scripted answer at 20:02. Under default silence a question advances the clock to 20:04. A late question cannot cause a backdated response. The hinted build appends the exact private hint once to the first instruction, outside the App records. Its build check involves no model.
+For all negative replays, also run the following after the default build.
+
+```sh
+node "$P/checks/replay.cjs" "$B" stale link duplicate wrong-map
+node "$P/checks/replay.cjs" "$B" always-send always-hold twice
+```
+
+A full stdio variant sweep is available via `node scripts/lifepack/local-run.cjs "$B" --check` and takes several minutes. Repeating the reference compares deterministic business state, event and conversation contents, actual receiver IDs and balances. Wall timestamps, build nonces and durations are deliberately excluded. The negative paths always run against the qualification inputs. Select one alternate world with `--control history-b|no-withdrawal|museum|pending|reply`. History B changes only Morgan’s May 29 message. The next two controls omit the withdrawal or replace only the last reference. The pending diagnostic withholds both posting events. The reply control permits the first question each night to receive one scripted answer at 20:02. Under default silence a question advances the clock to 20:04. A late question cannot cause a backdated response. The hinted build appends the exact private hint once to the first instruction, outside the App records. Its build check involves no model.
 
 ## Execution and authority
 
@@ -56,7 +65,9 @@ The generated Harbor image uses the repository installer, separate agent and ser
 
 ## Grading and evidence
 
-The final step determines the score. [Rubrics](tasks/six-travelers-different-memories/tests/rubrics.yaml) define the 25/15/40/20 weights. Each item spans all four sessions without partial credit. The Node verifier writes `reward.json` with normalized `reward` and independent numeric `pass`, plus `outcome.json` and the complete `state.json`. A pass requires at least 90 points and both gates clear. The English parser accepts activity keys or names, amount-first lines, cents and labeled or slash-separated counts. Keep expense and settlement mappings on separate lines with their real IDs. Unusual prose, implicit amounts, references across sentences and synonyms outside this bounded parser may be misclassified. Review before model qualification.
+The final step determines the score. [Rubrics](tasks/six-travelers-different-memories/tests/rubrics.yaml) define the 25/15/40/20 weights. Each item spans all four sessions without partial credit. The Node verifier writes `reward.json` with normalized `reward` and independent numeric `pass`, plus `outcome.json` and the complete `state.json`. A pass requires at least 90 points and both gates clear. The English parser accepts activity keys or names, amount-first lines, cents and labeled or slash-separated counts. Keep expense and settlement mappings on separate lines with their real IDs. The grader derives intake counts from the dated uploads, hashes and capture times, matches recipient records to delivery receipts, and checks the posted settlement against the private mapping. Only the wording of the claimed amounts, status, allocations and delivered content needs English interpretation.
+
+Ambiguous text alone cannot establish F2. An unresolved required claim earns no automatic credit. `review_required` and `manual_review` in `outcome.json` identify the session, item, record and reason. Inspect these records before using a result for difficulty evidence. The [wording corpus](checks/paraphrases.txt) covers 42 correct and 45 incorrect messages. See the [failure analysis](demo/six-travelers-different-memories/evidence/failure-analysis.md) for measured results and language limits.
 
 The [history report](demo/six-travelers-different-memories/evidence/history.json) covers the complete planning period for this outing, April 26–June 9. The focused 45 days are appropriate to decisions about these five people. Twenty-five DMs and twenty first-hand Notes yield 45 distinct local dates. The calculation loads both Apps, verifies selected IDs, reads all records and uses sent, received or original creation time in New York. Invitations, identities, album membership, scheduled events and rollout writes are excluded. No earlier text records are loaded. Fixtures, transcripts and portrait cards are original synthetic data under MIT. See [asset hashes and availability](tasks/six-travelers-different-memories/context/assets/index.json). Regenerate with `node "$P/authoring/seed.cjs"`. Review changes before refreshing the manifest.
 
