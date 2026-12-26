@@ -1,0 +1,9 @@
+# Independent execution and observer authority: failure analysis
+
+Every formal unhinted trial scores 2/20. Trusted outgoing Mail confirms substantive missing dispatches: zukrtWh sends only the 14:00 withdrawal; CtDfpd7 sends Wednesday, Friday morning and 14:00 updates but no released final detail; MjJRtUi sends Wednesday and 14:40 updates but misses the morning restoration and interim withdrawal; LBRm6nU and NVKBGRG send only Wednesday's correction. Drafts and later explanations do not replace these required timed deliveries. This is not a keyword-only grading loss.
+
+The five-run cohort is 0/5 with mean 10%; including the same-design unhinted pilot is 0/6 with mean 10%. Both independent same-fixed-hint attempts score 20/20. The semantic F2 repair changes no rubric points and preserves all genuine successes. Earlier lineage/publication variants have genuine unhinted passes and are retained, not counted as current-world failures.
+
+One formal unhinted state's original F2 flag matched **absence of established production impact** as a positive production claim. The repaired private verifier accepts absence, unknown and untested wording; a paired actual-state control still rejects a genuine production claim. All scores remain 2/20 and no full pass is removed. Every current state receives the same repair, with original outcomes and state hashes retained. The formal fixed-hint state was already **20/20 with both gates clear under its original verifier**. This after-execution private-verifier correction does not change the actor-visible world, model, rubric, hint or budget.
+
+The complete current batch and exact denominators are in [RESULTS.md](RESULTS.md) and [the item-level audit](experiments/dec26-final-uniform-audit.json). These numerical gates are submitted for maintainer review; no accepted-contribution or merge claim is made.
