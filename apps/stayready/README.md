@@ -27,7 +27,7 @@ node runtime/web/server.cjs --app stayready --registry apps/stayready/web.regist
 
 Use the URL printed by the Host. The package-owned [web registry](web.registry.json) starts at `2026-12-01T18:00:00Z` and pins StayReady 0.1.0 with paths relative to the package. GUI startup needs only `apps/stayready/` and the pinned `runtime/`, with no repository-root registry or package.json. Contacts/Notes are needed only for the optional integration demonstration. The clock makes the baseline November 30 source observations readable. All local state is disposable; do not put real guest data in these examples.
 
-A clean package-only layout is `runtime/` beside `apps/stayready/`; use the public runtime at upstream `a5d737b` (1.6.0). Add `apps/contacts/` and `apps/notes/` only to reproduce the optional integration. From `apps/stayready`, `npm run web -- --state-dir /tmp/stayready-web-state --run stayready-demo` starts the same public Host. No root-level npm scripts are required.
+A clean package-only layout is `runtime/` beside `apps/stayready/`; use the public runtime at upstream `43bb3f3` (1.6.0). Add `apps/contacts/` and `apps/notes/` only to reproduce the optional integration. From `apps/stayready`, `npm run web -- --state-dir /tmp/stayready-web-state --run stayready-demo` starts the same public Host. No root-level npm scripts are required.
 
 App-only checks need neither Core nor sibling Apps:
 
@@ -92,6 +92,8 @@ The Agent tools are:
 | `stayready.request.withdraw` | Withdraw a pending request without cancelling a hotel commitment |
 
 Writes require Core `request_id` and observed `expected_version: {epoch, revision}`. The returned business ID is `hotel_request_id`, so it cannot be confused with the retry key. On an unknown outcome, retry the identical call and key; do not invent a new key until the original outcome is known. Changed content with a previously successful key is rejected. Stale edits must be refreshed and reviewed.
+
+Repeated guest actions can share one virtual timestamp. The plugin exposes a one-based sequence within the request log and within the history log for Core record validation. Saved data and hotel event selectors are unchanged. An exact retry uses the original receipt.
 
 Core owns storage, optimistic versions, idempotent receipts, Agent/Infra separation, reset and clock advancement. The GUI is an Agent client only; management operations are denied at the backend even when guessed. There are no Agent controls for snapshots, reset, source injection or hotel replies.
 
