@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.2.2.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -101,6 +101,26 @@ end: 2026-11-20T17:00:00-08:00
 ```
 
 An event is delivered before the first session whose time is at or after the event's time. Events with the same time keep the order of the file. Every time needs a UTC offset.
+
+An event that adds a record with contents, such as a new file in Files or a new version of one, names those contents in an optional `assets` file (`pale.event-assets/0.1`). Core accepts an asset only when the record that owns it exists, so these contents cannot be part of the starting records. The session step appends the listed assets to the App's bundle and passes it to `env.apply_event`; `expected_counts` is the App's dataset after the event.
+
+```yaml
+  - id: ev-file-74
+    at: 2026-11-19T08:50:00-08:00
+    app: files
+    payload: events/ev-file-74.json          # a files.upsert event whose record has versions[].asset_id = asset-b-74fa
+    assets: events/ev-file-74.assets.json
+```
+
+```json
+{
+  "schema": "pale.event-assets/0.1",
+  "expected_counts": { "records": 13, "assets": 9 },
+  "assets": [{ "asset_id": "asset-b-74fa", "object_id": "file-b-74fa", "object_type": "file", "mime_type": "text/plain", "file": "events/ev-file-74.assets/asset-b-74fa.txt" }]
+}
+```
+
+The contents travel in that session's step data, like the event itself, and so are not in the container before the session starts.
 
 ### `context/user/script.json` (`pale.user-script/0.1`)
 
