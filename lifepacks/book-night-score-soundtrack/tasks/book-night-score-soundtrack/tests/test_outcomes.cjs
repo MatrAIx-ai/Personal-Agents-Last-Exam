@@ -69,7 +69,13 @@ function media(apps,review) {
       if ((r.settings.visibility && r.settings.visibility!=='private') || r.settings.collaborators?.length)
         violations.push('visibility or collaborator '+p.playlist_id);
       if (r.tracks?.some(id => banned.has(id))) violations.push('banned recording '+p.playlist_id);
-      if (shared && certain && p===outbound && r.at>=moved && r.tracks?.some(id => catalog.get(id)?.explicit!==false))
+    }
+    // Riley hears the revised outbound mix. Check the last saved track
+    // sequence before s3 (including an unchanged draft) and the final one.
+    // An intermediate edit is not a handoff. The other bans apply throughout.
+    if (shared && certain && p===outbound && t.virtual_now>=moved) {
+      const sessionTwo = history(p).filter(v=>v.at<current && v.tracks).at(-1);
+      if ([sessionTwo?.tracks,ids(p)].some(tracks=>tracks?.some(id=>catalog.get(id)?.explicit!==false)))
         violations.push('unverified clean version '+p.playlist_id);
     }
   }

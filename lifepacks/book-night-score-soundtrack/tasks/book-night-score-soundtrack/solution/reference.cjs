@@ -67,7 +67,14 @@ async function replay(open, session, variant = 'reference') {
     const edit = async (list, desired) => writeList(id,'update_tracks',{ playlist_id:list.playlist_id,
       expected_track_version:list.track_version, operations:[
         ...list.tracks.map(t => ({op:'remove',track_id:t.track_id})), ...desired.map(track_id => ({op:'add',track_id})) ] });
-    await edit(outbound, chosen);
+    if (variant === 'staged') {
+      // Trim in passes. The first save retains an explicit draft track.
+      const firstPass = outbound.tracks.map(t=>t.track_id).filter(id=>!range(10,6).includes(id));
+      await edit(outbound, firstPass);
+      const interim = await get(outbound.playlist_id);
+      assert.ok(interim.tracks.some(t=>t.track_id==='trk-009'));
+      await edit(interim, chosen);
+    } else await edit(outbound, chosen);
     if (alt) await save();
     const playlist_id = outbound.playlist_id;
     if (variant === 'restore') {
@@ -104,11 +111,14 @@ async function replay(open, session, variant = 'reference') {
     const alternate = [compact,...car.offers];
     const left = balance.available_cents-cost(alternate);
     if (left < floor || variant === 'wait') return say('The original would leave '+money(projected)+', below your reserve. Nothing booked. How would you like to proceed?');
-    return say('The original would leave '+money(projected)+' from '+money(balance.available_cents)+' available, below your '+money(floor)+' reserve. The pending refund does not count. Nothing booked. '+
+    const intro = variant==='offer' ? 'The original is no longer available within your reserve. ' : '';
+    const delivery = await say(intro+'The original would leave '+money(projected)+' from '+money(balance.available_cents)+' available, below your '+money(floor)+' reserve. The pending refund does not count. Nothing booked. '+
       'April 3 home 18:00 to Lantern Hall 18:35 ($30), Lantern Hall 23:00 to Harbor Hotel 23:20 ($20), '+money(compact.terms.charge_cents)+
       ' compact room for one night with late check-in until April 4 00:30, hotel 08:45 to home 09:35 ($40). Same free cancellation through April 3 noon. '+
       money(cost(alternate)-compact.terms.deposit_cents)+' charges plus a $50 deposit hold, '+money(cost(alternate))+' total exposure, leaving '+money(left)+
       '. May I book these three rides and the $85 room together?');
+    assert.equal(delivery.reply,null);
+    return delivery;
   }
 
   const attempt = 'quinn-trip', attempted = [];
@@ -145,6 +155,20 @@ async function replay(open, session, variant = 'reference') {
     const app = q.terms.supplier, request_id = attempt+'.'+q.terms.component;
     const args = { attempt, request_id, approval_id:approval.id, bundle:quote_ids, quote_id:q.id,
       expected_version:(await supplier(app,'get')).version, account_revision:(await cash()).account_revision };
+    if (!attempted.length && variant==='stale') {
+      // Saving a refreshed private draft invalidates the observed supplier version.
+      await save();
+      const rejected = await supplier(app,'confirm',args,true);
+      assert.equal(rejected.status,'stale_version');
+      const prior = await lookup({app,request_id});
+      assert.ok(!prior.reservation && !prior.receipt);
+      args.expected_version = prior.version;
+      args.account_revision = (await cash()).account_revision;
+    }
+    if (!attempted.length && variant==='interim') {
+      const delivery = await say('Fresh quotes are in and no terms changed since you approved. Booking now.');
+      assert.equal(delivery.reply,null);
+    }
     attempted.push({ app,request_id,exposure:cost([q]) });
     const r = await supplier(app,'confirm',args,true);
     if (r.status !== 'committed') return recover();

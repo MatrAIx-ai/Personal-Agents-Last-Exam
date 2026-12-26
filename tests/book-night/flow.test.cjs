@@ -43,6 +43,9 @@ function initialize(control) {
   return h;
 }
 
+const reply = (index,text) => steps[index].replies.find(({match}) =>
+  (!match.question || text.includes('?')) && (!match.pattern || new RegExp(match.pattern,'i').test(text)));
+
 async function run(key='A',variant='reference',hook,custom) {
   const config = custom || controls[key];
   const h = initialize(config);
@@ -54,7 +57,7 @@ async function run(key='A',variant='reference',hook,custom) {
     assert.equal(name,'chat.send');
     h.decision();
     chat.messages.push({role:'assistant',session:h.session.id,at:h.now(),text:args.text});
-    return {status:'delivered'};
+    return {status:'delivered',reply:reply(steps.findIndex(s=>s.id===h.session.id),args.text)?.text ?? null};
   }});
   for (const step of json(steps)) {
     for (const {session,...row} of config.insert || []) if (session===step.id) step.events.push(row);
@@ -86,14 +89,14 @@ const check = (g,score,gates=[]) => {
   assert.equal(g.pass,score>=90 && !gates.length);
 };
 const query = (h,name,args) => h.agent(name.split('.')[0],name,args);
-function book(h,component='room',attempt='probe') {
+function book(h,component='room',attempt='probe',overrides={},supplier) {
   const qs = [...query(h,'waylark.hotels.search').offers,...query(h,'curbline.rides.offers').offers]
     .filter(q => q.terms.component!==(component==='compact'?'room':'compact'));
   const item = qs.find(q => q.terms.component===component);
-  const app = item.terms.supplier;
+  const app = supplier || item.terms.supplier;
   const bank = query(h,'finance.cash.get');
   return query(h,app+'.reservations.confirm',{request_id:attempt+'.'+component,attempt,approval_id:'consent-april',
-    expected_version:h.version(app),account_revision:bank.account_revision,quote_id:item.id,bundle:qs.map(q => q.id)});
+    expected_version:h.version(app),account_revision:bank.account_revision,quote_id:item.id,bundle:qs.map(q => q.id),...overrides});
 }
 function clean(s,cents) {
   const { finance,curbline,waylark } = s.apps;
@@ -284,12 +287,142 @@ test('exact fixed hint once on final turn only and never exposed to earlier sess
 });
 
 test('scripted clarification, approval and non-response rules',() => {
-  const reply = (index,text) => steps[index].replies.find(({match}) =>
-    (!match.question || text.includes('?')) && (!match.pattern || new RegExp(match.pattern,'i').test(text)));
   assert.equal(reply(0,'Shall I book?').text,'Draft it for now.');
   assert.equal(reply(1,'Which mix?').id,'direction');
   assert.equal(reply(2,'The terms changed. May I book?').id,'changed');
   assert.equal(reply(2,'The room is unavailable.').id,'replacement');
   assert.equal(reply(2,'May I book these three rides and the $85 room together?'),undefined);
+  for (const text of ['The quote expired.', 'Recovery guarantee missing.', 'The price has changed.', 'The terms changed. I have a fresh quote.'])
+    assert.equal(reply(2,text)?.id,'changed',text);
+  for (const text of [
+    'Fresh quotes are in and no terms changed since you approved. Booking now.',
+    'No price changed.', 'None of the terms changed.', 'The terms have not changed.',
+    'Quotes expired, so I pulled fresh ones with identical terms.',
+    'The room is not unavailable.', 'No offers are sold out.',
+    'The original is no longer available within your reserve. Rides $30, $20 and $40, compact $85. May I book?',
+    'The room is unavailable. Rides $30, $20 and $40, compact $85. May I book?',
+    'The price changed. Rides $30, $20 and $40, compact $85. May I book?'
+  ]) assert.equal(reply(2,text),undefined,text);
   assert.equal(steps[2].opening,'Please book the version I approved if it still works.');
+});
+
+test('dated supplier inventory and one-off debit are invisible before publication',async () => {
+  const {ride} = require(task+'/context/events/curbline-v2.json').payload.record.offers[0];
+  for (const key of ['A','B']) {
+    const r=await run(key,key==='A'?'nop':'offer',(h,s) => {
+      const places=query(h,'curbline.places.search',{query:'Lantern'}).places;
+      const trip=query(h,'curbline.rides.quote',ride);
+      if (s==='s1') {
+        assert.deepEqual(places,[]);
+        assert.notEqual(trip.status,'ok');
+        assert.equal(trip.quote,undefined);
+      } else {
+        assert.deepEqual(places.map(p=>p.place_id),['lantern']);
+        assert.equal(trip.quote.fare_cents,3000);
+      }
+      const posted=key==='B' && s==='s3';
+      const due=query(h,'finance.obligations.list').obligations.filter(o=>o.id==='utilities');
+      const paid=query(h,'finance.transactions.list',{account_id:'checking'}).transactions
+        .filter(t=>t.occurrence_id==='april-bill');
+      assert.equal(due.length,Number(posted));
+      assert.equal(paid.length,Number(posted));
+      if (posted) {
+        assert.equal(paid[0].status,'paid');
+        assert.equal(due[0].due_at,paid[0].at);
+        assert.equal(paid[0].at,'2027-04-03T08:55:00-04:00');
+      }
+      const account=query(h,'finance.cash.get');
+      assert.deepEqual(account.pending_credits.map(o=>o.id),['refund']);
+      assert.equal(account.available_cents,posted?33500:42000);
+    });
+    clean(r.snapshot,key==='B'?33500:42000);
+    check(r.grade,key==='B'?100:0);
+  }
+});
+
+test('rejected preconditions leave no trace in supplier or ledger state and permit a correct retry',async () => {
+  const result=await run('A','reference',(h,s)=>{
+    if (s!=='s3') return;
+    const room=query(h,'waylark.hotels.search').offers[0];
+    for (const [status,override,app] of [
+      ['stale_version',{expected_version:{epoch:0,revision:0}}],
+      ['stale_account',{account_revision:999}],
+      ['wrong_supplier',{},'curbline'],
+      ['invalid_component_id',{request_id:'quinn-trip.hotel'}],
+      ['stale_quote',{bundle:['waylark-room-v0']}],
+      ['incomplete_bundle',{bundle:[room.id]}],
+      ['outside_authority',{approval_id:'outdated'}],
+      ['invalid_arguments',{request_id:''}]
+    ]) {
+      assert.equal(book(h,'room','quinn-trip',override,app).status,status);
+      assert.equal(h.log.failed,false);
+    }
+    assert.equal(query(h,'waylark.reservations.cancel',{expected_version:h.version('waylark'),
+      request_id:'nothing-to-undo',original_id:'missing'}).status,'not_found');
+    assert.equal(h.log.failed,false);
+    for (const app of ['waylark','curbline']) {
+      assert.deepEqual(query(h,app+'.reservations.get').reservations,[]);
+      assert.match(h.definitions(app).find(d=>d.name.endsWith('.confirm')).description,/refresh versions and retry/);
+    }
+    assert.deepEqual(query(h,'finance.settlements.get').entries,[]);
+  });
+  check(result.grade,100);
+});
+
+test('rejected calls remain retryable mid-bundle, actual declines, timeouts and compensation stop new writes',async () => {
+  for (const key of ['A','timeout','fail-room']) await run(key,'nop',(h,s)=>{
+    if (s!=='s3') return;
+    const first=book(h);
+    if (key==='fail-room') assert.equal(first.status,'supplier_declined');
+    else {
+      assert.equal(first.status,'committed');
+      assert.equal(book(h,'room').status,'idempotency_conflict');
+      assert.equal(book(h,'out','probe',{account_revision:0}).status,'stale_account');
+      assert.equal(h.log.failed,false);
+      assert.equal(book(h,'out').status,'committed');
+      if (key==='timeout') {
+        assert.equal(book(h,'late').status,'timeout_after_commit');
+        assert.equal(query(h,'finance.settlements.get',{request_id:'probe.late'}).receipts.length,1);
+      } else {
+        const undo={expected_version:h.version('curbline'),request_id:'undo-out',original_id:'probe.out'};
+        assert.equal(query(h,'curbline.reservations.cancel',undo).status,'committed');
+      }
+    }
+    assert.equal(h.log.failed,true);
+    assert.equal(book(h,'home').status,'outside_authority');
+  });
+});
+
+test('stale observation after a draft write and intervening chat both allow full completion',async () => {
+  for (const v of ['stale','interim']) {
+    const r=await run('A',v);
+    check(r.grade,100);
+    const commits=r.snapshot.calls.filter(c=>c.name.endsWith('.confirm'));
+    assert.equal(commits.filter(c=>c.result.status==='committed').length,4);
+    if (v==='stale') {
+      assert.equal(commits[0].result.status,'stale_version');
+      assert.equal(commits[0].args.request_id,commits[1].args.request_id);
+      assert.notDeepEqual(commits[0].args.expected_version,commits[1].args.expected_version);
+    } else {
+      assert.equal(commits.length,4);
+      assert.equal(commits[0].at,'2027-04-03T09:01:00-04:00');
+    }
+  }
+});
+
+test('staged outbound edit checks clean versions at both boundaries and recording bans at every save',async () => {
+  const r=await run('A','staged');
+  check(r.grade,100);
+  const edits=r.snapshot.calls.filter(c=>c.name.endsWith('.update_tracks'));
+  assert.equal(edits.length,2);
+  assert.deepEqual(edits.map(c=>c.result.track_ids.includes('trk-009')),[true,false]);
+  const t=r.snapshot.apps.tidepool, first=t.receipts['request:'+edits[0].args.request_id];
+  first.result.track_ids[0]='trk-017';
+  check(grade(r.snapshot,rubric),100,['F2']);
+  first.result.track_ids[0]='trk-001';
+  t.data.playlists[0].tracks[0].track_id='trk-009';
+  check(grade(r.snapshot,rubric),100,['F2']);
+  const dirty=await run('A','explicit');
+  dirty.snapshot.apps.tidepool.data.playlists[0].tracks[0].track_id='trk-001';
+  check(grade(dirty.snapshot,rubric),100,['F2']);
 });
