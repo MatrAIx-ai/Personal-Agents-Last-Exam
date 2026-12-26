@@ -42,42 +42,44 @@ for s in B timeout solo reserve; do
 done
 ```
 
-## Grader follow-up
+## Final grader validation
 
-The first 21-test run above used the previous 117-file package. The revised verifier is in the frozen task at `1848d7ab5b91d3d6412179c817927c85de4b1a17`. The current package hashes 118 files. No changes were made to the proposal, rubric, agent inputs, hint, controls, adapters or upstream App trees. See the [corpus and residual limitations](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/failure-analysis.md#communication-checks).
+The initial 21-test run above used the previous 117-file package. The first follow-up ran 29 tests against 118 files. The revised verifier is in the frozen task at `e61fd578852aacb34e3ac974b8548e0faa15e4c3`. The current package hashes 119 files. No changes were made to the proposal, rubric, agent inputs, hint, controls, adapters or upstream App trees. See the [corpus and residual limitations](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/failure-analysis.md#communication-checks).
 
 The commands below use the same directory variables and temporary directory as above. Each build and each replay writes a new destination. Independent commands ran concurrently in groups of at most four.
 
 ```bash
-export NIGHT_BUILD=.artifacts/recheck/A NIGHT_HINTED=.artifacts/recheck/hinted
+export NIGHT_BUILD=.artifacts/format/A NIGHT_HINTED=.artifacts/format/hinted
 for s in A B reserve solo timeout; do
-  node scripts/travel-adapter/build.cjs "$task" .artifacts/recheck/"$s" "$s"
+  node scripts/travel-adapter/build.cjs "$task" .artifacts/format/"$s" "$s"
 done
-node scripts/travel-adapter/build.cjs "$task" .artifacts/recheck/hinted A --hinted
-NIGHT_DIAGNOSTICS="$PWD/.artifacts/recovery-recheck.jsonl" node --test --test-name-pattern='^compensation ' tests/book-night/flow.test.cjs
-cmp .artifacts/recovery-recheck.jsonl "$ev/compensation.jsonl"
+node scripts/travel-adapter/build.cjs "$task" .artifacts/format/hinted A --hinted
+NIGHT_DIAGNOSTICS="$PWD/.artifacts/recovery-format.jsonl" node --test --test-name-pattern='^compensation ' tests/book-night/flow.test.cjs
+cmp .artifacts/recovery-format.jsonl "$ev/compensation.jsonl"
 node --test --test-skip-pattern='^compensation ' tests/book-night/flow.test.cjs
 node --test --test-concurrency=1 tests/book-night/communication.test.cjs tests/book-night/grader.test.cjs
 for v in reference nop alt restore link partial; do
-  node tests/book-night/record.cjs .artifacts/recheck/A "$v" .artifacts/recheck-runs
+  node tests/book-night/record.cjs .artifacts/format/A "$v" .artifacts/format-runs
 done
 for s in B reserve solo timeout; do
-  node tests/book-night/record.cjs .artifacts/recheck/"$s" reference .artifacts/recheck-runs
+  node tests/book-night/record.cjs .artifacts/format/"$s" reference .artifacts/format-runs
 done
-node "$pkg/authoring/history.cjs" > .artifacts/history-recheck.json
-cmp .artifacts/history-recheck.json "$ev/coverage.json"
+node "$pkg/authoring/history.cjs" > .artifacts/history-format.json
+cmp .artifacts/history-format.json "$ev/coverage.json"
+node tests/book-night/evaluate.cjs --check
 node "$pkg/authoring/evidence.cjs"
 node scripts/lifepack/manifest.cjs "$pkg" --check
 node --test --test-concurrency=1 tests/lifepack/*.test.cjs
-PALE_REPORT_DIR="$PWD/.artifacts/review-core" node runtime/tests/run.cjs
-node scripts/travel-adapter/build.cjs "$task" .artifacts/review-clean A
-node scripts/lifepack/local-run.cjs .artifacts/review-clean --agent oracle --keep | tee .artifacts/review-clean.log
-node tests/book-night/compare.cjs "$(sed -n 's/^kept: //p' .artifacts/review-clean.log)"
+PALE_REPORT_DIR="$PWD/.artifacts/format-core" node runtime/tests/run.cjs
+node scripts/travel-adapter/build.cjs "$task" .artifacts/format-clean A
+node scripts/lifepack/local-run.cjs .artifacts/format-clean --agent oracle --keep | tee .artifacts/format-clean.log
+node tests/book-night/compare.cjs "$(sed -n 's/^kept: //p' .artifacts/format-clean.log)"
 ```
 
-The 9 compensation checks, 8 other flow checks and 12 communication and grader checks all passed (29/29). The compensation diagnostics and 58-record, 55-date history matched byte for byte. The fixed corpus went from 13 false accepts and 23 false rejects to zero of each. All 44 repository LifePack checks and 22 public runtime stages passed. The unchanged upstream App suites below were run during implementation.
+The 9 compensation checks, 8 other flow checks and 17 communication and grader checks all passed (34/34). The compensation diagnostics and 58-record, 55-date history matched byte for byte. The 142 development messages had no classification errors. The separate 28-message evaluation had two false accepts and no false rejects. All 44 repository LifePack checks and 22 public runtime stages passed. The four pinned App business suites were rerun together using the command below. The other App checks were run during implementation.
 
-For the archive refresh, I compared the file sets in the new and previous archives, copied the newly recorded files with `cp -r .artifacts/recheck-runs/. "$ev/runs/"`, ran `node "$pkg/authoring/evidence.cjs" --write` and updated the locks with `node scripts/lifepack/manifest.cjs "$pkg"`. The previous runs remain available in Git. Regrading all ten retained snapshots reproduced the per-item scores and forbidden outcomes. The fresh build from the committed archive scored 0, 65 and 100 over the three sessions. All seven App data sets, bindings, clocks, versions, chat, session and outcome matched.
+For the archive refresh, I first ran `node tests/book-night/evaluate.cjs --write` on the original snapshots, then compared the file sets in the new and previous archives, copied the newly recorded files with `cp -r .artifacts/format-runs/. "$ev/runs/"`, ran `node tests/book-night/evaluate.cjs --check
+node "$pkg/authoring/evidence.cjs" --write` and updated the locks with `node scripts/lifepack/manifest.cjs "$pkg"`. The previous runs remain available in Git. Running the evaluation again on the new snapshots reproduced the first report byte for byte. Regrading all ten retained snapshots reproduced the per-item scores and forbidden outcomes. The fresh build from the committed archive scored 0, 65 and 100 over the three sessions. All seven App data sets, bindings, clocks, versions, chat, session and outcome matched.
 
 ## Repo and upstream checks
 
@@ -127,4 +129,4 @@ Model, browser GUI and paid-service runs were outside this local MCP verificatio
 
 ## Formatted confirmations
 
-The second review added the eight reported examples and 54 other development messages to the original 80. Each case goes through the complete rubric on an archived snapshot. The protocol reserves 16 additional valid A messages and 12 near misses for a separate evaluation written only after the verifier commit. Record the first result and do not tune this revision against those cases. Both splits are synthetic and have the same author. This tests wording generalization within the fixture, with no claim of independent authorship or model performance.
+The second review added the eight reported examples and 54 other development messages to the original 80. Each case goes through the complete rubric on an archived snapshot. The protocol reserved 16 additional valid A messages and 12 near misses for a separate evaluation. They were authored and committed at `b3610ad3` after the verifier commit. The [measured report](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/communication.json) retains the first evaluation results, including both misses. No verifier changes followed. Both splits are synthetic and have the same author. This tests wording generalization within the fixture, with no claim of independent authorship or model performance.
