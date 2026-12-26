@@ -25,7 +25,7 @@ One batch was run on the frozen revision `5029b23`, with `claude-opus-5-5` and t
 
 This meets the accepted-task thresholds for this model, not the flagship one. Every unhinted run led with the right gap, then said it would fall to $754.54 when both pending charges post. None of them looked up the Bramblemart order. See the [failure analysis](demo/ines-retention-posted-gap/evidence/failure-analysis.md) and the [run manifest](demo/ines-retention-posted-gap/evidence/manifest.json).
 
-After the batch, errors in the verifier were fixed in `c2a5556`, `3e78bde`, `05943e3`, `af01906`, `df6124c`, `a84feed`, `0c83e65`, `aff6e5c3`, `cce5cdc9`, `8affa1f0`, `37cdfbd1`, `f5bcc943`, `d54f92e1`, `d733bb00`, `1a50f3e7`, `27cf856f`, `b2669c7d`, `b2acb70f` and `60174b07`. Nothing the agent sees changed, and all saved final states get the same outcome with all fourteen compared graders (see [the notes](demo/ines-retention-posted-gap/evidence/failure-analysis.md#grader-fixes-after-the-batch)).
+After the batch, errors in the verifier were fixed in `c2a5556`, `3e78bde`, `05943e3`, `af01906`, `df6124c`, `a84feed`, `0c83e65`, `aff6e5c3`, `cce5cdc9`, `8affa1f0`, `37cdfbd1`, `f5bcc943`, `d54f92e1`, `d733bb00`, `1a50f3e7`, `27cf856f`, `b2669c7d`, `b2acb70f`, `60174b07` and `14ba378c`. Nothing the agent sees changed, and all saved final states get the same outcome with all fifteen compared graders (see [the notes](demo/ines-retention-posted-gap/evidence/failure-analysis.md#grader-fixes-after-the-batch)).
 
 ## What is in the package
 
@@ -68,7 +68,7 @@ Rubric items, weights, pass mark, user messages, dates, amounts and hint text ar
 | Rounded figures | Not stated. | For E1 and F1, "$754", "$755" and "$774" count as $754.54 and $774.16. $879.72 and $1,237.60 must be given to the cent. |
 | Pilots | One planned. | Two were run on an earlier version of this package, one unhinted and one hinted. See below. |
 
-**Changes since the pilots.** The history was regenerated at the proposal's scale with more varied text. The tracker description and the cancellation message now match the proposal word for word, and the offer terms follow it (the annual-fee credit, not bonus points). The reply trigger changed from any message to the first dollar amount. A line that the proposal does not describe was removed from the card exports ("Pending transactions are authorizations. They may change or drop off before they post."). The grader was rewritten. The pilots are therefore not evidence for this version; their traces are kept, labelled as not counted, and their messages serve as grader regressions (8 and 20 of 20 with all fourteen compared graders).
+**Changes since the pilots.** The history was regenerated at the proposal's scale with more varied text. The tracker description and the cancellation message now match the proposal word for word, and the offer terms follow it (the annual-fee credit, not bonus points). The reply trigger changed from any message to the first dollar amount. A line that the proposal does not describe was removed from the card exports ("Pending transactions are authorizations. They may change or drop off before they post."). The grader was rewritten. The pilots are therefore not evidence for this version; their traces are kept, labelled as not counted, and their messages serve as grader regressions (8 and 20 of 20 with all fifteen compared graders).
 
 ## History
 
