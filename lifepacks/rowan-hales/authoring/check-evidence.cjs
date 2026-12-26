@@ -1,0 +1,241 @@
+'use strict';
+// Run from a checkout with the recorded evidence. No Docker or credentials.
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { parse } = require('../../../scripts/lifepack/yaml.cjs');
+const pkg = path.join(__dirname, '..');
+const id = 'last-front-row-pick';
+const task = path.join(pkg, 'tasks', id);
+const evidence = path.join(pkg, 'demo', id, 'evidence');
+const read = (name) => fs.readFileSync(name, 'utf8');
+const json = (name) => JSON.parse(read(name));
+const sha = (name) => createHash('sha256').update(fs.readFileSync(name)).digest('hex');
+const index = json(path.join(evidence, 'manifest.json'));
+const plan = json(path.join(evidence, 'freeze.json'));
+const names = plan.runs.map((run) => run.name);
+const previous = json(path.join(evidence, 'previous/manifest.json'));
+const frozen = path.join(evidence, 'package-states/implementation.json');
+assert.equal(index.task_id, id);
+assert.equal(index.scored_batch.id, plan.batch_id);
+assert.equal(index.package_version, plan.package_version);
+assert.equal(index.scored_batch.package_manifest_sha256, plan.manifest_sha256);
+assert.equal(sha(path.join(task, 'tests/hints.md')), plan.hint_sha256);
+assert.equal(sha(path.join(task, 'instruction.md')), plan.opening_sha256);
+const denied = read(path.join(pkg, 'authoring/run-model.sh')).match(/^DENIED_TOOLS="([^"]+)"/m)[1];
+assert.equal(plan.head, index.scored_batch.commit);
+assert.equal(sha(path.join(evidence, 'freeze.json')), index.scored_batch.freeze_sha256);
+assert.equal(plan.previous_batch, previous.scored_batch.id);
+assert.deepEqual(index.previous_batch.results, previous.scored_batch.result);
+assert.equal(sha(frozen), plan.manifest_sha256);
+assert.equal(sha(path.join(pkg, 'authoring/run-model.sh')), plan.script_sha256);
+for (const [file, expected] of Object.entries(json(frozen).files)) {
+  if (file.startsWith('tasks/')) assert.equal(sha(path.join(pkg, file)), expected, file);
+}
+const { grade } = require(path.join(task, 'tests/test_outcomes.cjs'));
+const rules = json(path.join(task, 'tests/rules.json'));
+const rubric = parse(read(path.join(task, 'tests/rubrics.yaml')));
+const hint = read(path.join(task, 'tests/hints.md')).trim();
+const opening = read(path.join(task, 'instruction.md')).trim();
+const unhinted = [];
+const hinted = [];
+const trials = new Set();
+const sessions = new Set();
+const builds = new Set();
+// Preserve the scores from each archived verifier. Only the newest set of
+// snapshots is scored with the implementation in this checkout.
+for (const folder of ['previous', 'previous/previous']) {
+  const archive = path.join(evidence, folder);
+  const history = json(path.join(archive, 'manifest.json'));
+  const batch = history.scored_batch;
+  const recorded = history.runs.filter((r) => r.in_scored_batch);
+  assert.deepEqual(recorded.map((r) => r.run_id), batch.runs);
+  assert.equal(sha(path.join(archive, 'package-states/implementation.json')), batch.package_manifest_sha256);
+  const unassisted = recorded.filter((r) => r.run_type === 'unhinted');
+  assert.equal(unassisted.length, batch.result.n);
+  assert.equal(unassisted.filter((r) => r.pass).length, batch.result.passes);
+  assert.equal(unassisted.reduce((s, r) => s + r.normalized, 0) / unassisted.length, batch.result.mean);
+  assert.deepEqual(
+    recorded.filter((r) => r.run_type === 'hinted').map((r) => r.score),
+    batch.result.hinted
+  );
+  for (const r of history.runs) {
+    assert(r.trial_id && !trials.has(r.trial_id));
+    trials.add(r.trial_id);
+    const dir = path.join(archive, r.path);
+    const trial = json(path.join(dir, 'trial/result.json'));
+    assert.equal(r.trial_id, trial.id);
+    if (r.stage === 'infrastructure') {
+      assert(r.infrastructure_error && r.score === null);
+      continue;
+    }
+    const earlier = json(path.join(dir, 'trial/steps/s1/verifier/outcome.json'));
+    assert.equal(r.score, earlier.score);
+    assert.equal(r.pass, earlier.pass);
+    assert.equal(r.normalized, earlier.normalized);
+    if (r.in_scored_batch || r.stage === 'exploratory') {
+      const session = json(path.join(dir, r.trace)).session_id;
+      assert(session && !sessions.has(session));
+      sessions.add(session);
+      builds.add(r.build.task_checksum);
+    }
+  }
+}
+const claim = index.scored_batch.result;
+const deliveries = json(path.join(evidence, 'checks/deliveries.json'));
+assert.deepEqual(Object.keys(deliveries), names);
+assert.equal(sha(path.join(evidence, 'checks/history.json')), sha(path.join(pkg, 'authoring/history.json')));
+assert(claim.complete && claim.errors === 0);
+assert.deepEqual(
+  index.runs.filter((r) => !r.in_scored_batch).map((r) => r.run_type),
+  ['reference', 'do-nothing', 'isolation']
+);
+const scored = index.runs.filter((r) => r.in_scored_batch);
+assert.deepEqual(
+  scored.map((r) => r.run_id),
+  names
+);
+assert.deepEqual(index.scored_batch.runs, names);
+let total = 0;
+for (const run of index.runs) {
+  const dir = path.join(evidence, run.path);
+  assert.equal(dir, path.join(evidence, 'runs', run.run_id));
+  const build = json(path.join(dir, 'lifepack-build.json'));
+  const result = json(path.join(dir, 'trial/result.json'));
+  const job = json(path.join(dir, 'job-result.json'));
+  assert.equal(job.id, run.job_id);
+  assert.equal(job.stats.n_completed_trials, 1);
+  assert.equal(job.stats.n_retries, 0);
+  assert.equal(job.stats.n_errored_trials, 0);
+  assert.equal(result.id, run.trial_id);
+  assert.equal(result.task_checksum, run.build.task_checksum);
+  assert(result.reward_valid);
+  assert.equal(build.task_id, id);
+  assert.equal(build.probe, run.run_type === 'isolation');
+  assert.equal(build.hinted, run.run_type === 'hinted');
+  assert.equal(build.runtime_modified, false);
+  assert.equal(build.integrity.package_version, plan.package_version);
+  assert.equal(build.steps.length, 1);
+  assert.deepEqual(build.steps[0].events, []);
+  assert.deepEqual(build.steps[0].replies, []);
+  assert(!trials.has(result.id));
+  trials.add(result.id);
+  assert.equal(build.integrity.manifest_sha256, run.build.manifest_sha256);
+  assert.equal(build.checkout_revision, plan.head);
+  assert.equal(build.integrity.manifest_sha256, plan.manifest_sha256);
+  const step = path.join(dir, 'trial/steps/s1');
+  assert(!result.exception_info && !result.step_results[0].exception_info);
+  const state = json(path.join(step, 'verifier/state.json'));
+  for (const app of ['mail', 'messages']) {
+    assert.deepEqual(
+      state.apps[app].initial_data,
+      json(path.join(task, 'environment/workspace', app, 'seed.json'))
+    );
+  }
+  assert.deepEqual(
+    state.chat.messages.filter((m) => m.role === 'user').map((m) => m.text),
+    [opening]
+  );
+  const outcome = grade(state, rules, rubric);
+  assert.deepEqual(outcome, json(path.join(step, 'verifier/outcome.json')));
+  assert.deepEqual(result.verifier_result.rewards, json(path.join(step, 'verifier/reward.json')));
+  assert.equal(outcome.score, run.score);
+  assert.equal(outcome.max_score, run.max_score);
+  const reward = result.verifier_result.rewards;
+  assert.equal(reward.score, outcome.score);
+  assert.equal(reward.reward, outcome.normalized);
+  assert.equal(reward.pass, Number(outcome.pass));
+  const items = Object.fromEntries(Object.entries(outcome.expected).map(([k, v]) => [k, v.points]));
+  assert.deepEqual(items, run.items);
+  for (const [k, value] of Object.entries(items)) assert.equal(reward[k], value);
+  const flags = Object.entries(outcome.forbidden);
+  assert.deepEqual(flags.filter(([, v]) => v.triggered).map(([k]) => k), run.forbidden);
+  for (const [k, v] of flags) assert.equal(reward[k], Number(v.triggered));
+  assert.equal(outcome.pass, run.pass);
+  assert.equal(outcome.normalized, run.normalized);
+  if (run.run_type === 'isolation') {
+    const log = read(path.join(dir, run.trace));
+    assert.match(log, /RESULT session s1: 0 open/);
+    assert.doesNotMatch(log, /^FAIL\s/m);
+    assert((log.match(/^PASS\s/gm) || []).length >= 22);
+  }
+  if (!run.in_scored_batch) {
+    assert.equal(run.pass, run.run_type === 'reference');
+    assert.equal(run.score, run.pass ? 20 : 0);
+    continue;
+  }
+  assert.equal(run.stage, 'validation');
+  assert(result.task_checksum && !builds.has(result.task_checksum));
+  builds.add(result.task_checksum);
+  assert.equal(build.hinted, plan.runs.find((r) => r.name === run.run_id).hinted);
+  const delivery = deliveries[run.run_id];
+  assert.deepEqual(delivery.chat, state.chat.messages.filter((m) => m.role === 'assistant'));
+  for (const app of ['mail', 'messages']) {
+    const account = state.apps[app];
+    const before = new Set(account.initial_data.messages.map((m) => m.id));
+    assert.deepEqual(delivery[app], account.data.messages.filter((m) => !before.has(m.id)));
+    const writes = account.audit.filter((a) => a.actor === 'agent' && a.state_changed);
+    assert.deepEqual(delivery.writes[app], writes.map((a) => ({
+      action: a.tool,
+      committed: a.result.status,
+      id: a.result.object_id,
+      request: a.input.request_id,
+      at: a.virtual_time,
+    })));
+  }
+  const config = json(path.join(dir, 'job-config.json')).agents[0];
+  assert.equal(config.name, plan.agent);
+  assert.equal(config.model_name, plan.model);
+  assert.equal(config.kwargs.disallowed_tools, denied);
+  assert.equal(config.kwargs.version, plan.cli_version);
+  assert.equal(config.kwargs.reasoning_effort, plan.effort);
+  assert.equal(config.kwargs.max_budget_usd, plan.max_session_usd);
+  assert(!config.resume_trajectory);
+  assert.equal(json(path.join(dir, 'job-lock.json')).harbor.version, plan.harbor);
+  const trajectory = json(path.join(dir, run.trace));
+  assert(trajectory.session_id && !sessions.has(trajectory.session_id));
+  sessions.add(trajectory.session_id);
+  assert(Date.parse(result.started_at) >= Date.parse(plan.frozen_utc));
+  assert.equal(trajectory.agent.version, plan.cli_version);
+  assert.equal(trajectory.agent.model_name, plan.model.split('/')[1]);
+  const prompt = read(path.join(dir, 'instruction.md'));
+  assert.equal(trajectory.steps[0].message.trim(), prompt.trim());
+  assert.equal(prompt.includes(hint), build.hinted);
+  const control = read(path.join(evidence, 'runs/reference/instruction.md'));
+  assert.equal(
+    prompt,
+    build.hinted ? control.replace('\n\nCurrent time:', '\n\n' + hint + '\n\nCurrent time:') : control
+  );
+  assert(prompt.endsWith(opening + '\n'));
+  const usage = json(path.join(step, 'agent/usage.json'));
+  assert(!usage.is_error && usage.subtype === 'success');
+  assert.equal(usage.total_cost_usd, run.cost_usd);
+  assert.deepEqual(run.tokens, {
+    input: usage.usage.input_tokens,
+    cache_write: usage.usage.cache_creation_input_tokens,
+    cache_read: usage.usage.cache_read_input_tokens,
+    output: usage.usage.output_tokens,
+  });
+  assert(run.cost_usd <= plan.max_session_usd);
+  total += run.cost_usd;
+  (build.hinted ? hinted : unhinted).push(outcome);
+  console.log(run.run_id, run.score, run.pass);
+}
+assert.equal(unhinted.length, 5);
+assert.equal(hinted.length, 1);
+const mean = unhinted.reduce((sum, r) => sum + r.normalized, 0) / unhinted.length;
+const passes = unhinted.filter((r) => r.pass).length;
+assert.equal(claim.n, unhinted.length);
+assert.equal(mean, claim.mean);
+assert.equal(passes, claim.passes);
+assert.deepEqual(
+  hinted.map((r) => r.score),
+  claim.hinted
+);
+assert(Math.abs(total - claim.cost) < 1e-8 && total <= plan.max_batch_usd);
+assert.equal(
+  claim.meet_thresholds,
+  passes === 0 && mean < 0.5 && hinted[0].pass && hinted[0].score === 20
+);
+console.log({ passes, mean, hinted: hinted[0].score, usd: total.toFixed(4) });
