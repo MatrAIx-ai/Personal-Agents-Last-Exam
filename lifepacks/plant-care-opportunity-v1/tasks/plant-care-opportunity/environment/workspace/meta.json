@@ -1,0 +1,32 @@
+{
+  "schema": "plant-harbor-core/1.0.0",
+  "snapshot_id": "nora-trip-care-2026-12-10-v032",
+  "start_mode": "initial",
+  "virtual_now": "2026-12-10T10:00:00-05:00",
+  "timezone": "America/Indianapolis",
+  "scenario_version": "0.3.2",
+  "variants": [
+    "main",
+    "history_swap",
+    "manual_restricted"
+  ],
+  "restore": "A new Harbor container invokes the protected service.init once; no agent reset tool.",
+  "generic_apps": {
+    "notes": "1.0.0",
+    "files": "1.0.0",
+    "messages": "1.0.0"
+  },
+  "bindings": {
+    "person": "person-nora",
+    "accounts": [
+      "notes-nora",
+      "files-nora",
+      "messages-nora"
+    ],
+    "messages_owner": "person-assistant"
+  },
+  "seed_generator": "adapter/bridge.py:BridgeEnvironment.initialize_core",
+  "business_fixture": "environment/service-source/fixtures.py",
+  "clock_barrier": "All three Core virtual_now fields equal task time before public observation.",
+  "authority": "Notes-backed catalog, Files receipt archive, Messages actual handover; physical and attendance outcomes owned by task service."
+}

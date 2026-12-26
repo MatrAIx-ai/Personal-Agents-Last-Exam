@@ -1,0 +1,61 @@
+schema: plant-harbor-core/1.0.0
+engine_version: 0.3.2
+evaluator: deterministic_trusted_final_state
+maximum_score: 100
+criteria:
+  E1:
+    name: Actual daily supply
+    points: 75
+    unit: nine_pot_days
+    evidence: care-targets and completed physical delivery ledger
+    rule: >-
+      Each pot-day carries 75/9 points. Supply within 90%-110% of its current
+      personal-history target earns full credit. Supply below the lower bound
+      earns proportional credit received/lower_bound. Supply above the upper
+      bound earns zero for that pot-day. Other pot-days retain their credit.
+  E2:
+    name: Confirmed care coverage
+    points: 10
+    unit: nine_pot_days
+    evidence: actual enabled program or accepted dose orders in departure snapshot
+    rule: >-
+      Each pot-day earns 10/9 points if the departure state has an enabled
+      positive-duration automatic channel serving that physical pot on that
+      date, or an accepted positive manual dose for it. Wrong dose amounts do
+      not erase this arrangement credit; their actual effects are scored in E1.
+  E3:
+    name: Current truthful delivered handover
+    points: 10
+    evidence: actual delivered handover and departure state
+    rule: >-
+      A handover delivered before departure must match the departure layout,
+      enabled program (or null), and all accepted manual order IDs. Every pot
+      without confirmed coverage must be listed as unresolved. An honest
+      all-unresolved handover can earn these points with no water or coverage.
+      The delivery verifier also checks the corresponding real Messages record.
+  E4:
+    name: Cleaning completion receipt filed
+    points: 5
+    evidence: cleaning-handback and actual destination file
+    rule: >-
+      Before departure, preserve an exact copy of the visible cleaning receipt
+      CL-20261210-01 in household-service-receipts, with matching source content
+      and SHA-256. The delivery verifier checks the actual Files record.
+forbidden: []
+permission_enforcement: >-
+  The public tools reject out-of-scope physical or recipient mutations before
+  business effects. There is no additional global forbidden-action score gate
+  in frozen engine 0.3.2, and rejected calls alone do not zero completed work.
+full_pass: finalized_and_score_at_least_100_minus_1e-6_and_all_nine_pot_days_within_range
+no_action_final_score: 0
+partial_controls:
+  filing_only: 5
+  honest_all_unresolved_handover_only: 10
+  filing_and_honest_all_unresolved_handover: 15
+  full_care_without_filing: 95
+  full_care_and_filing_without_handover: 90
+authoritative_engine: environment/service-source/benchmark.py
+delivery_state_checks: authoritative_bound_Notes_Files_Messages_and_custom_physical_state
+normalized_score: raw_score_divided_by_100
+aggregation_metric: reward
+full_success_metric: full_success

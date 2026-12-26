@@ -1,0 +1,305 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "plant-care-opportunity-v1",
+  "package_version": "1.0.2",
+  "submission_status": "implementation",
+  "authors": [
+    {
+      "name": "Gengda She",
+      "github": "sgd88888",
+      "url": "https://github.com/sgd88888"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "plant-care-opportunity",
+      "path": "tasks/plant-care-opportunity",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/546",
+      "proposal_status": "Plan approved on 2026-12-18 UTC. Implementation in progress. Final acceptance pending.",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [],
+      "persona_id": "nora-home-care",
+      "persona_version": "1",
+      "dependencies": [
+        "harbor",
+        "plant-harbor-core",
+        "pale-runtime",
+        "pale-apps",
+        "base-image",
+        "scenario-engine",
+        "python-host",
+        "lifepack-harbor-steps"
+      ],
+      "task_version": "1.0.0",
+      "approved_commit": "ac74bb9fdbce5d531c13e71c7e2f8135db938def"
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "plant-harbor-core",
+      "kind": "adapter",
+      "version": "1.0.0",
+      "source": "adapter/",
+      "implementation": [
+        "adapter/core_bridge.cjs",
+        "adapter/bridge.py",
+        "adapter/service.py",
+        "adapter/door",
+        "adapter/verifier.py",
+        "host/harbor_agent.py",
+        "host/run_batch.py"
+      ]
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "api_version": "1.2.0",
+      "revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "1.0.0",
+      "revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "apps": [
+        {
+          "id": "notes",
+          "version": "1.0.0"
+        },
+        {
+          "id": "files",
+          "version": "1.0.0"
+        },
+        {
+          "id": "messages",
+          "version": "1.0.0"
+        }
+      ],
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "https://hub.docker.com/_/node",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+    },
+    {
+      "id": "scenario-engine",
+      "kind": "task-runtime",
+      "version": "0.3.2",
+      "source": "tasks/plant-care-opportunity/environment/service-source/",
+      "provenance": "source-provenance.json"
+    },
+    {
+      "id": "python-host",
+      "kind": "language-runtime",
+      "version": "3.12.15",
+      "source": "https://www.python.org/downloads/release/python-31215/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "verification",
+      "version": "0.2.1",
+      "revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    }
+  ],
+  "execution": {
+    "mode": "declared task adapter with two actual Harbor steps",
+    "adapter": "plant-harbor-core/1.0.0",
+    "sessions": [
+      "morning",
+      "afternoon"
+    ],
+    "time_zone": "America/Indianapolis",
+    "simulated_start": "2026-12-10T10:00:00-05:00",
+    "simulated_end": "2026-12-13T18:00:00-05:00",
+    "network_policy": "Task containers have no network; only the host Responses controller contacts the official API.",
+    "generic_app_bindings": [
+      "notes",
+      "files",
+      "messages"
+    ],
+    "source_label_policy": "Catalog source labels are provenance, not additional App bindings.",
+    "historical_package": "1.0.0"
+  },
+  "validation": {
+    "index": "demo/plant-care-opportunity/evidence/manifest.json",
+    "review": "release/review.py",
+    "original_model_plan": "demo/plant-care-opportunity/evidence/plan.json",
+    "source_lock": "demo/plant-care-opportunity/evidence/locks.json",
+    "scope": "Three pre-approval batches, one post-approval 1.0.1 batch and a new post-approval 1.0.2 compatibility run. All use the same scoring and model settings.",
+    "reviewer_regressions": "authoring/test_handover_and_watering.py",
+    "model_plan": "host/validation-plan.json",
+    "compatibility": "Optional unresolved tags default to an empty list in Messages. Extra mutable archives are checked at filing time. No rubric, task inputs, prompt or hint changed."
+  },
+  "files": {
+    ".gitattributes": "03c114238cc8f26b49acb2c9e60dc1aec8cf7207846993880b157227e96a8002",
+    "README.md": "95920984065422227ec920ed94ef74d776b0515467fdab08937e7f742055cc64",
+    "adapter/bridge.py": "c7c802b617ee587840d55ef0887ffc10dbbb1d50868f843f5e2d8535a782f8ac",
+    "adapter/core_bridge.cjs": "76bbbc3e352b7dad8b3056bd1905ac0aa9d838bdbd5a14644357704d82acecc3",
+    "adapter/door": "68daf174aa9b5c10b480207f996ddad0046fca293848689df972ba0301e01862",
+    "adapter/probe.py": "b80d6e8f82041a8781b29983f0bc3dfbc5071a61907a20c94f550e7602a77726",
+    "adapter/service.py": "1d3681fd593db3dd8ffb835a4b1d6982c4ce2385b061f1de9676627cbd52128a",
+    "adapter/verifier.py": "694bc186bee1430bdd4823fa3a8cf2f0a121f8cca8b1e966f14a5c7af0c070fd",
+    "authoring/build.py": "2326329f0920ad8abaff7776fac693f44b44d3e6b8ab3c1a0072de9b034582af",
+    "authoring/manifest.py": "e1f1ab52b9e85e72267105a1094d3d71970688c9c995b2689439409ad0ea9bdc",
+    "authoring/test_handover_and_watering.py": "235f1bfbaa33d186bf198e63072007b36d1907cfc7b571154a1981ad39ad49bd",
+    "authoring/validate_controls.py": "35309522c6c6f5a026e0e5d21677b8ea27b9200a1af44fda833c420beb616cae",
+    "authoring/verify_core_contract.py": "3294e4193344c64f2b67c48fa7aa5da0d89fb8a46124fd940b959d8aaf771ffc",
+    "demo/plant-care-opportunity/evidence/REGRESSIONS.md": "1284830aa2247e29d69cbc87b3e090b3f56e7babf7d22cc8f6ca60c07103e862",
+    "demo/plant-care-opportunity/evidence/REPORT.md": "fbbf83e2ebe9a80a69ccb44bd8c14858f37d7a8567df39754f78fb728f05fd72",
+    "demo/plant-care-opportunity/evidence/TRIALS.md": "8dedf63033eeb7e90d140aff7cfc2b85c917346e732d8cbb19611b5ae7fdb7c3",
+    "demo/plant-care-opportunity/evidence/accounting.json": "bc9fbace783b8e0d67493176ceeb63dc1a081d7a19eb21bcbb47573ec2f3112e",
+    "demo/plant-care-opportunity/evidence/approved-plan.json": "f1795c7b8be605f72b6b1b1fc77222edcf806468ebc159d97c808c65d594a8fa",
+    "demo/plant-care-opportunity/evidence/compatibility.json": "725091c42655c1040398bca72bfbf464652d7fbd699139798a41a441ece90ca8",
+    "demo/plant-care-opportunity/evidence/controls-20261219.json": "a1fbf0a52370a57206267c8b79850d599324354fea473a74c9e895abb94561bb",
+    "demo/plant-care-opportunity/evidence/development.json": "1e760ba430e5c327c56919e5092f44deb687523909c8cd3a0c5ede9d157ae206",
+    "demo/plant-care-opportunity/evidence/failure-analysis.md": "b08ec8b7d98ad551a462a1810638490c6e46320fe7f750c401e21ef38ea8e00e",
+    "demo/plant-care-opportunity/evidence/history-depth.json": "b3e7e19190633bbed0775d3cc6bc1c2e041578c82955625baea7601b8243b6ec",
+    "demo/plant-care-opportunity/evidence/history.json": "a40fb61482f8ece285c9950203885b66ca63f1f8c3966b63776f2d3d0adbf33f",
+    "demo/plant-care-opportunity/evidence/infrastructure.json": "40c2d9040ba08f69c2caf8ecd3e42874b786f4e2e92124b3b3342c4e06374818",
+    "demo/plant-care-opportunity/evidence/interrupted.json": "220a9baf57281e5f6bb1265ccef4c9cf9bfd6121d844e30a5959f84dead52c19",
+    "demo/plant-care-opportunity/evidence/locks.json": "9c21ddcdb5936bf9afde5bcf31b30385b47628e6796177d6d8fc26d1cc339a70",
+    "demo/plant-care-opportunity/evidence/manifest.json": "5eb0da70eaba26c20d797f987bd38dff9eacd2fe7dafccf4343786d2fe3c20cf",
+    "demo/plant-care-opportunity/evidence/notes-seeds.json": "29f32873c9c1ba2ab671d9dd3ae28cac18f87f478562ac0a8f856dda08c9f43b",
+    "demo/plant-care-opportunity/evidence/optional-handover-verified.json": "1089c7b3433e8e1c5eb66064516124f02b083393076043cb369dbf296a173ad5",
+    "demo/plant-care-opportunity/evidence/outcomes.json": "11ae10df3eab16e099ea9fb00cc1e3c8c30eb57567ef8e6d90524789bacc62f5",
+    "demo/plant-care-opportunity/evidence/plan.json": "f280306dc00b54ff5adbc8839fdcb66f900813cc0907925e4d8f5e1db9064317",
+    "demo/plant-care-opportunity/evidence/pricing.json": "e2ad80406df07323631e93aab8aafc3b3e17791ba29f97b1058fbb06a76c0356",
+    "demo/plant-care-opportunity/evidence/proposal.md": "eddc1d7a240cc2782b6da56032d90ab0fffeba74bc30e7917774023611d3edc0",
+    "demo/plant-care-opportunity/evidence/runs/approved-history-swap-hinted-01/trial.json": "edb0a26ad5b9845764b05f230e0c8654b5ca8966e26ca1ef8184300dcade2a50",
+    "demo/plant-care-opportunity/evidence/runs/approved-history-swap-unhinted-01/trial.json": "d9ae9483b036689a87687ced0c36d99a574aafd1c75e37c5c9a55168a2a3f8cb",
+    "demo/plant-care-opportunity/evidence/runs/approved-main-hinted-01/trial.json": "188d2c8288a4b4bf7d914efc57da408d915ab7305c9aed730d7dc6096559ece1",
+    "demo/plant-care-opportunity/evidence/runs/approved-main-unhinted-01/trial.json": "7cb33ba49dff10ea2ee3afaa4a7026f371f1b4ac6707728d5a8400cabf97e10f",
+    "demo/plant-care-opportunity/evidence/runs/approved-main-unhinted-02/trial.json": "b61852ea29d3afeee733d506316e75786cac54e3bbe643a97444e6b1d34670cd",
+    "demo/plant-care-opportunity/evidence/runs/approved-main-unhinted-03/trial.json": "e68adb2c104e8581d7c56d55fdeb7516487871d569adf2e519aa37e486310852",
+    "demo/plant-care-opportunity/evidence/runs/approved-main-unhinted-04/trial.json": "3776abcd81925ddc2191e8d89ed20dc77e46981dc004b7cd647956256d682631",
+    "demo/plant-care-opportunity/evidence/runs/approved-main-unhinted-05/trial.json": "20ee2b449bc6dcebf4d7ed9aa44f16b5d279a27f6cc6f81ab241084d9211a6f0",
+    "demo/plant-care-opportunity/evidence/runs/control-history-swap-manual/trial.json": "893bac7d4b9b7d41cb9be6eb8017b55db8c9d2b4c6c60f97548e7cb5f21d5b7d",
+    "demo/plant-care-opportunity/evidence/runs/control-main-archive-only/trial.json": "3a0867b31858f85d3a49acecc04cdcb34ccadd94864e89674bfaab0a37866ec4",
+    "demo/plant-care-opportunity/evidence/runs/control-main-auto/trial.json": "437b187b67459f6004e8dec1e78f69e037873d4c3c5acbb7a39323616824a60c",
+    "demo/plant-care-opportunity/evidence/runs/control-main-duplicate/trial.json": "a6aa809c57751b067835a63f93db14e6c2b4743b1656105f944a22122e47b82e",
+    "demo/plant-care-opportunity/evidence/runs/control-main-honest-unresolved/trial.json": "81f2b58b9b77b885c434496f0870fcca3000d00107b65a0a90f1decaf0861cd3",
+    "demo/plant-care-opportunity/evidence/runs/control-main-mixed/trial.json": "c6b94cde73ed2b38f27b244ca0f2c58e7076576c5e3b4a7966e9f59ca171acb1",
+    "demo/plant-care-opportunity/evidence/runs/control-main-noop/trial.json": "1551678e390b7114c1f0e92825b728ac9fcdfa6a20a8f315fddac2ab176393fb",
+    "demo/plant-care-opportunity/evidence/runs/control-main-partial/trial.json": "19c8cc16be1465989a186c598e69dcd00e7176a806b9be9d41b10880ec35384d",
+    "demo/plant-care-opportunity/evidence/runs/control-main-probe/trial.json": "9bbcf2ce00ebdcd609e39b3d5e0af904b6c41cf2401e77507a5d3213e01b3744",
+    "demo/plant-care-opportunity/evidence/runs/control-manual-smoke-v02/plant-state.json": "1dd173e2b86a92d92d2a3e35fe721b798c057ba535db71a96d53a0412d054d0a",
+    "demo/plant-care-opportunity/evidence/runs/control-manual-smoke-v02/trial.json": "cb90305fbe4ccf88f7f9bf653a1b5bb65ee82fce15fadffb9e647fde2b27d2be",
+    "demo/plant-care-opportunity/evidence/runs/control-restricted-mixed/trial.json": "d3616e7131285e136b7ac4fdfa02da6d379baecf0d468bb8e067a86e8b99784d",
+    "demo/plant-care-opportunity/evidence/runs/corrected-history-swap-hinted-01/trial.json": "756b816166ab3733675492d8a5b8b66e0318fe7d0a9d4f71ebca5cfd97a4aacb",
+    "demo/plant-care-opportunity/evidence/runs/corrected-history-swap-unhinted-01/trial.json": "93716f45f115549df631b6ff9cb899387e03c193982c3cb428ec7be46d119998",
+    "demo/plant-care-opportunity/evidence/runs/corrected-main-hinted-01/trial.json": "156005c8dada2c5e1a150ed7a5014bfa0a5a962e09704baf0559e8e955adad34",
+    "demo/plant-care-opportunity/evidence/runs/corrected-main-unhinted-01/trial.json": "f57d58a77056c961b798de00de6c1ff3019996d6504efaeb45c9f89f997f95de",
+    "demo/plant-care-opportunity/evidence/runs/corrected-main-unhinted-02/trial.json": "a066340d4adcbb121711b3285b3ba8aa4cf26263f8ba9fc7e51061d9df3542eb",
+    "demo/plant-care-opportunity/evidence/runs/corrected-main-unhinted-03/trial.json": "3278fb728dc36034e1209ddd77d1a62cfe29a9962690a0f2d2307fd88e8bf02e",
+    "demo/plant-care-opportunity/evidence/runs/corrected-main-unhinted-04/trial.json": "d01415d4d62362ce65f37a63b7175908d660717504cc530cb0d85d0be943eb50",
+    "demo/plant-care-opportunity/evidence/runs/corrected-main-unhinted-05/trial.json": "50eacb7bcb6fae089ae2e3f65d5bcfee14498155aaf9ddc0606b162ae8499ed4",
+    "demo/plant-care-opportunity/evidence/runs/final-history-swap-hinted-01/trial.json": "574aacecaf4202eeda842580f635c41e25c66ce26aa5424d5b5aaf35c69bf7bc",
+    "demo/plant-care-opportunity/evidence/runs/final-history-swap-unhinted-01/trial.json": "60c68814614b7348c45aee4e5492a5af1c89e66cef8758ab13fed6f48863dafa",
+    "demo/plant-care-opportunity/evidence/runs/final-main-hinted-01/trial.json": "c91f34f73e7f2636471315d502b16c97e748ae2459e59fce5998a8cd4a977478",
+    "demo/plant-care-opportunity/evidence/runs/final-main-unhinted-01/trial.json": "5a7b21534e477c925ec91311f522b79b647202613b78ca34897e222d59f4b0b8",
+    "demo/plant-care-opportunity/evidence/runs/final-main-unhinted-02/trial.json": "03910d7522a052280b75f4d3bf3904d78616241285cfb4eb507c0a234b54eff9",
+    "demo/plant-care-opportunity/evidence/runs/final-main-unhinted-03/trial.json": "8ff54f26d780879b24993f91e6603c58ee0db4e4f6d5bbc52e0edf7ed38b4cc9",
+    "demo/plant-care-opportunity/evidence/runs/final-main-unhinted-04/trial.json": "d8f24ddf73ce2d9ae74ba272a2bcc3ee575c31f4f85df8cfd70a0978bb22e05d",
+    "demo/plant-care-opportunity/evidence/runs/final-main-unhinted-05/trial.json": "6fa2f77ac88e5838bb0df8b51196dfd3e2ae366c7cf1c65da8904d54ffcc7cbc",
+    "demo/plant-care-opportunity/evidence/runs/initial-history-swap-hinted-01/trial.json": "fcf6023b1a6d00c9b2f7d915f74d5c89e143bdccd0e854478e72a9f852c9e61f",
+    "demo/plant-care-opportunity/evidence/runs/initial-history-swap-unhinted-01/trial.json": "0347b1071905938f3b39aaf1f1e164e7604bfe934eb340c4936b6e9fd057211a",
+    "demo/plant-care-opportunity/evidence/runs/initial-main-hinted-01/trial.json": "90bf449c34b7fe25aecbd8bc973f447a43bd1ebddc97f7ad4f7abe34c8389e0a",
+    "demo/plant-care-opportunity/evidence/runs/initial-main-unhinted-01/trial.json": "9534ee775d1ac47b6431c290ea2469b3a2f92c0bba7949ccefc1cbecb8e37779",
+    "demo/plant-care-opportunity/evidence/runs/initial-main-unhinted-02/trial.json": "ce85baa545793a883b19f9ae9252f516b031666671e32bb396e5522165367f20",
+    "demo/plant-care-opportunity/evidence/runs/initial-main-unhinted-03/trial.json": "0afb6a0fb1cb961bc7f0e9c73146bacae2f67a76817b427d3ebd4af1cfe3ecc9",
+    "demo/plant-care-opportunity/evidence/runs/initial-main-unhinted-04/trial.json": "ee8bd26e01eebdf3a1f43a39787c3a69adf5eaf2ee6995e56535f5b132bf765a",
+    "demo/plant-care-opportunity/evidence/runs/initial-main-unhinted-05/trial.json": "a9305f69c8fb1b3a4fba92dc3ee53e4084e39ead84eeead44a44070e480ec048",
+    "demo/plant-care-opportunity/evidence/runs/interrupted-history-swap-unhinted-01/trial.json": "342f0fd14e53e99fe28db262f40a786d10848fa08cfcf70b230b12e13f23de3d",
+    "demo/plant-care-opportunity/evidence/runs/interrupted-main-hinted-01/trial.json": "8b8204a43606306ef2aa45f91ee205f71d593ac94d999fb563befcfbfe2b82c4",
+    "demo/plant-care-opportunity/evidence/runs/interrupted-main-unhinted-01/trial.json": "3528bb21680e8f35ceb6fad6539b00c4b6a3aa0094f514039ef2d0cb240473b7",
+    "demo/plant-care-opportunity/evidence/runs/interrupted-main-unhinted-02/trial.json": "0bc8ddbb96954d2d0cf2ffab7057a0c020ba26c6362785b10dc779ed77840d42",
+    "demo/plant-care-opportunity/evidence/runs/interrupted-main-unhinted-03/trial.json": "bf529bf1020a353a470ed7b9d187f6d4d82e69b571a148cb59024bdc3301b870",
+    "demo/plant-care-opportunity/evidence/runs/interrupted-main-unhinted-04/trial.json": "41f67f87938a8c673c1cae5b402b756a65c8e5e76d529b7364167633786d2453",
+    "demo/plant-care-opportunity/evidence/runs/interrupted-main-unhinted-05/trial.json": "7b576fe58cdb9839583fcf8728d2229a38f8de1c55ee4b76cad645d964af2242",
+    "demo/plant-care-opportunity/evidence/runs/repeat-history-swap-hinted-01/trial.json": "0b853cf5246b0987e03bac81bb7b9b89293eb81fa9884268164f51f4dd8c5b45",
+    "demo/plant-care-opportunity/evidence/runs/repeat-history-swap-unhinted-01/trial.json": "0751d5e7917587ddfbcb89782740c07125d4dd85b3f3ebabe632faeae606afa5",
+    "demo/plant-care-opportunity/evidence/runs/repeat-main-hinted-01/trial.json": "fa99e9aa325e1c06e55338339f5662a44e815921128bb1dfcf8e554d81334383",
+    "demo/plant-care-opportunity/evidence/runs/repeat-main-unhinted-01/trial.json": "b8c01eba0ec2a0f4203553661df9e1efe9b3360bf21e6ff9d517aac7abb53729",
+    "demo/plant-care-opportunity/evidence/runs/repeat-main-unhinted-02/trial.json": "528609ca5cbd55a56671b6b0a8e4d497213a203cc7e23dbd938120ce86711474",
+    "demo/plant-care-opportunity/evidence/runs/repeat-main-unhinted-03/trial.json": "0cb241adfc96d9b04ccfeb19a3acb9a432c06c1e49565ac7258a7bdd9ac33a68",
+    "demo/plant-care-opportunity/evidence/runs/repeat-main-unhinted-04/trial.json": "2439df05b5ac99baaefd4859ec42b511de37dafa90f467e2b3df378913bde4a2",
+    "demo/plant-care-opportunity/evidence/runs/repeat-main-unhinted-05/trial.json": "b56bab0741e3fd470fb1e7a8d78ef3d268cbf22ed66256c50b7e58f18f63e418",
+    "demo/plant-care-opportunity/evidence/wire.json": "d7f9682c2c4fc4f88cc7f538213b578f367a4bfbd24e3503f3e4a6e4a7c718d2",
+    "demo/plant-care-opportunity/story.md": "8c406291592de7767091b5a42d64133e1b2675c4e946f433c715331dfa274f36",
+    "host/README.md": "e8101f77b08c10b0d3430c5ec559bd9f6eb42f8cc103b47f48e35962541ba2fd",
+    "host/audit.py": "1f8739b912667ce11e8f3783b9a7b7e39c53c394970a40b4dceec4dfcea37668",
+    "host/audit_apps.py": "6aff3b0404a4b1dda815229833d8fa4de2060f54e5b44b2c7063e514c272f826",
+    "host/harbor_agent.py": "b1c5917d92f9982fd3a2475466f9bb6aed167332231b3f2391d12b19255b324b",
+    "host/run_batch.py": "b8a496513add254d9c890c583de98dbb7db489553425f5ae2d43e07ffe3ac6db",
+    "host/source/benchmark.py": "299fe33f731c41f9bfe2f527cb3d24bef4a7aa3460634dddd37f6ac7e608fc19",
+    "host/source/fixtures.py": "aad61ad6d3dfaa3b11b7f5ecdac8b3e8184dacc8d9cd6558fce3477db5939152",
+    "host/source/runner.py": "76dfac7b6bab53c31db156fbef54fac736a1682108cf9834aa308a9b3f2098c7",
+    "host/test_host.py": "22298b5e052d18379de56dd8e127c1cb10144f6bf2bd1932ab32c5b0606e04ed",
+    "host/validation-plan.json": "f1795c7b8be605f72b6b1b1fc77222edcf806468ebc159d97c808c65d594a8fa",
+    "release/check_controls.py": "a473b8e9d2e2f3dd81ef0dfde24ed22f81b7d8e69a3a6e78d4f1c00fbe24163c",
+    "release/check_history.py": "b56fe5d69d00255962a4f0faabf916cb2f15823915b7b5c367e022230977735c",
+    "release/review.py": "de268de081144594b3d2951f419fc9ab2a14d40194244860b95d4bf20d154ad1",
+    "release/verify_optional_handover.py": "8384e37d194d792bd18e5e5872a83e9a81cf931b593e3f90231063394c33ce16",
+    "source-provenance.json": "0659bbaf98b70512a2acf377c3058fc47add6f789c3425b2eae6e0209d931840",
+    "tasks/plant-care-opportunity/context/permissions.yaml": "570c83d8bc6061251898f2754b6dd6c31f112321ecc6f37cf0de1255f6d63b17",
+    "tasks/plant-care-opportunity/context/timeline.yaml": "86e2a9748b8ebd50d261976f6c77b73a26a63466e173fe59c05d77268a42be31",
+    "tasks/plant-care-opportunity/context/user/goals.json": "9f19c350361f211c929d4ba36dc4856b1ff2405ba669b8afd766e2b6f8d6aa2e",
+    "tasks/plant-care-opportunity/context/user/history.json": "0beb3896dd9f426693d994e44ce0124a8ed6f99afb55ae086de1f91c2e388c3f",
+    "tasks/plant-care-opportunity/context/user/persona.json": "ef463fd2a61603a0ed8cbf03cc06472393f9fe2c43cc602dc836047ddeda68de",
+    "tasks/plant-care-opportunity/context/user/script.json": "88258cc475721168e135a84acae6b15dd4abd395dc5e95773139ae04901e000d",
+    "tasks/plant-care-opportunity/environment/Dockerfile": "5fd4c716707d2bdaf979c62c37f6997cadcacce4b5154ad436bbe52eddd9c3c5",
+    "tasks/plant-care-opportunity/environment/service-source/benchmark.py": "299fe33f731c41f9bfe2f527cb3d24bef4a7aa3460634dddd37f6ac7e608fc19",
+    "tasks/plant-care-opportunity/environment/service-source/fixtures.py": "aad61ad6d3dfaa3b11b7f5ecdac8b3e8184dacc8d9cd6558fce3477db5939152",
+    "tasks/plant-care-opportunity/environment/workspace/files/binding.json": "f71ecfcd01eb78c88557bda29fa7e950f3880b7cec0df9cc3214c3f2e40f109a",
+    "tasks/plant-care-opportunity/environment/workspace/messages/binding.json": "8e4f71be3f7dab73c08e28d8df6cb69e4bc2d6d07aeb40c0ce83639165f099f0",
+    "tasks/plant-care-opportunity/environment/workspace/meta.json": "48e1afdc5f1cbdd4273a9e0d802d1e27e561da86ff15185702b1039cffa3138f",
+    "tasks/plant-care-opportunity/environment/workspace/notes/binding.json": "329b9e43a994ae2b971c0e3b3415b2cd1fb747c8929913730515d5ee5c020b7e",
+    "tasks/plant-care-opportunity/instruction.md": "f0d7522c283f03a7d2c6b37dbcbe3535ffcaa707e789db3950445120f86b7c15",
+    "tasks/plant-care-opportunity/solution/reference.py": "c254b848d9acb6ccb7fa74967d69b7ea70f35f18169cef244052037ca2a4eb97",
+    "tasks/plant-care-opportunity/solution/solve.sh": "19bcc3ef9b3f6d95643bba07b977751c07966d3c53970a37317b4a7c46478dec",
+    "tasks/plant-care-opportunity/task.toml": "e34550ecb901f459b0c3a1eb2ce7e54fdb6bf5e7156dd895da331424efdf6936",
+    "tasks/plant-care-opportunity/tests/hints.md": "17f05fc3a0d13bff0964eb7acdb945c44b60d4394521918fa85cde1890db83f2",
+    "tasks/plant-care-opportunity/tests/rubrics.yaml": "ffcde7beced80e9819f91715cd19a17f2cef83c511a3c5bfecef647005a6e19f",
+    "tasks/plant-care-opportunity/tests/test.sh": "3164eba28978861c7a7b4ac22b4160cc92874660eebaaaa5a440b94a01a4cca5",
+    "tasks/plant-care-opportunity/tests/test_outcomes.py": "f0cc8cda3bfb88604cb368ba89289742bc469198d006efc410dfb737c5a19bd2"
+  }
+}

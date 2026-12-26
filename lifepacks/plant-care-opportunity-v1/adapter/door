@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+import sys
+sys.path.insert(0,'/opt/plant')
+from service import door,emit
+try:
+    emit(door(sys.argv[1:]))
+except Exception as exc:
+    emit({'ok':False,'error':{'code':'adapter_rejected','message':str(exc)}})
+    sys.exit(1)
