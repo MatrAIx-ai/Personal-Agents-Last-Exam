@@ -33,6 +33,20 @@ on:
 permissions:
   contents: read
 
+# Both jobs build the example from the source revisions its manifest pins, not from whatever this change holds.
+# tests/lifepack/pinned-sources.cjs checks out HEAD as a separate worktree (SOURCES) and then, per locked dependency:
+#   - pale-apps (apps, examples/apps and the two registries) always comes from its pinned revision;
+#   - lifepack-harbor-steps (scripts/lifepack) and pale-runtime (runtime, package.json, LICENSE) come from this
+#     change when it touches their roots, and from their pinned revisions otherwise.
+# The package, the tests and everything else come from this change. to-harbor.cjs still checks every root against
+# its lock, so a change to the adapter or the runtime still fails here until its lock is reviewed and refreshed.
+#
+# As a result, a change to Mail, Calendar or any other App no longer fails this example, and this example no longer
+# tests it: App changes are checked by the App runtime validation workflow. Moving the example to newer Apps means
+# refreshing the pale-apps lock in examples/lifepacks/offer-start-date/manifest.json, in a deliberate PR of its own.
+env:
+  SOURCES: .artifacts/lifepack-sources
+
 jobs:
   example-tests:
     runs-on: ubuntu-latest
@@ -45,15 +59,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          # The pinned revisions and the base commit must be reachable.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: node scripts/lifepack/manifest.cjs examples/lifepacks/offer-start-date --check
-      - run: node --test tests/lifepack/*.test.cjs
+      - name: Take locked sources this change did not touch from their pinned revisions
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node tests/lifepack/pinned-sources.cjs examples/lifepacks/offer-start-date --out "$SOURCES" --base "$BASE_SHA" --always-pinned pale-apps
+      - run: node "$SOURCES/scripts/lifepack/manifest.cjs" "$SOURCES/examples/lifepacks/offer-start-date" --check
+      - run: node --test "$SOURCES"/tests/lifepack/*.test.cjs
       - name: Build and check the seven scripted paths
         run: |
-          node scripts/lifepack/to-harbor.cjs examples/lifepacks/offer-start-date/tasks/offer-start-date --out .artifacts/lifepack/offer-start-date
-          node scripts/lifepack/local-run.cjs .artifacts/lifepack/offer-start-date --check
+          node "$SOURCES/scripts/lifepack/to-harbor.cjs" "$SOURCES/examples/lifepacks/offer-start-date/tasks/offer-start-date" --out .artifacts/lifepack/offer-start-date
+          node "$SOURCES/scripts/lifepack/local-run.cjs" .artifacts/lifepack/offer-start-date --check
 
   harbor-smoke:
     runs-on: ubuntu-24.04
@@ -62,6 +82,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          # The pinned revisions and the base commit must be reachable.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -69,10 +91,14 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -m pip install 'harbor==0.27.0'
+      - name: Take locked sources this change did not touch from their pinned revisions
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node tests/lifepack/pinned-sources.cjs examples/lifepacks/offer-start-date --out "$SOURCES" --base "$BASE_SHA" --always-pinned pale-apps
       - name: Build the runnable example and isolation probe
         run: |
-          node scripts/lifepack/to-harbor.cjs examples/lifepacks/offer-start-date/tasks/offer-start-date --out .artifacts/lifepack/offer-start-date
-          node scripts/lifepack/to-harbor.cjs examples/lifepacks/offer-start-date/tasks/offer-start-date --out .artifacts/lifepack/offer-start-date.probe --probe
+          node "$SOURCES/scripts/lifepack/to-harbor.cjs" "$SOURCES/examples/lifepacks/offer-start-date/tasks/offer-start-date" --out .artifacts/lifepack/offer-start-date
+          node "$SOURCES/scripts/lifepack/to-harbor.cjs" "$SOURCES/examples/lifepacks/offer-start-date/tasks/offer-start-date" --out .artifacts/lifepack/offer-start-date.probe --probe
       - name: Run reference, do-nothing and isolation probe without model credentials
         run: |
           harbor run -p .artifacts/lifepack/offer-start-date -a oracle --jobs-dir .artifacts/harbor --job-name reference
