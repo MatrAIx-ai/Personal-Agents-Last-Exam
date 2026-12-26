@@ -21,7 +21,7 @@ const tools = [
   tool('finance.cash.get', 'Posted USD cents, active holds, available cash, pending credits, account revision, settlement guarantee and any dated approval.'),
   tool('finance.settlements.get', 'Find supplier receipts and ledger entries by original component request_id. Omit for all.', { request_id: id }, []),
   ...suppliers.flatMap(app => [
-    tool(app + '.reservations.confirm', 'Confirm ONE current supplier quote and settle in Finance. Pass all selected quote_ids as bundle, the component quote_id, approval_id, current supplier expected_version and Finance account_revision. Use one attempt ID and request_id = attempt.component. Read both receipts on uncertain outcome. Retry only identical requests.',
+    tool(app + '.reservations.confirm', 'Confirm ONE current supplier quote and settle in Finance. Pass all selected quote_ids as bundle, the component quote_id, approval_id, current supplier expected_version and Finance account_revision. Use one attempt ID and request_id = attempt.component. A rejected precondition creates no booking. Correct the inputs or refresh versions and retry. A clock advance alone does not invalidate a supplier version. After a supplier or payment decline, a timeout after commit, or the start of cancellation, stop new commitments, reconcile the original IDs at both services and cancel in reverse order. Replay committed requests only with identical arguments.',
       { ...write, bundle: list, quote_id: id, approval_id: id, account_revision: { type: 'integer' }, attempt: id }),
     tool(app + '.reservations.get', 'Read confirmations by original request_id or booking_id. Omit for all.', { request_id: id, booking_id: id }, []),
     tool(app + '.reservations.cancel', 'Cancel by original component request (original_id), reverse charges and release holds immediately. Give the cancellation its own request_id.', { ...write, original_id: id }),
@@ -111,6 +111,8 @@ const find = (host, app, id) => host.state(app).data.travel_service.reservations
 function cancel(host, app, args) {
   const r = find(host, app, args.original_id);
   check(r, 'not_found');
+  // A valid compensation attempt closes this bundle even if reversal fails.
+  host.log.failed = true;
   if (host.config.fault?.mode === 'unresolved' && host.config.fault.component === r.component)
     check(false, 'infrastructure_reversal_unavailable');
   if (r.status !== 'cancelled') {
@@ -125,8 +127,19 @@ function cancel(host, app, args) {
   const receipt = bookOf(host).receipts.find(row => row.request_id === r.request_id);
   if (receipt && !receipt.reversed_at) host.travel('finance', 'reverse', { ...r,
     account_revision: cash(host.state('finance').data).account_revision }, args.request_id);
-  host.log.failed = true;
   return { reservation: find(host, app, r.request_id), cash: cash(host.state('finance').data) };
+}
+
+// The Core advances every App by one revision at the decision clock barrier.
+// Under the shared runner lock, accept the preceding supplier version only
+// while this exact clock receipt is still current. No business write or
+// inventory change can be skipped. Each mutation still uses Core's live CAS.
+function currentVersion(host, app, expected) {
+  const version = host.version(app);
+  if (equal(expected,version)) return true;
+  const clock = host.state(app).receipts['clock:decision-' + host.config.decision.session]?.result;
+  return clock?.advanced && equal(clock.version,version) && expected.epoch===version.epoch &&
+    expected.revision===version.revision-1;
 }
 
 function call(host, app, name, args) {
@@ -153,7 +166,7 @@ function call(host, app, name, args) {
   }
   const isBooking = name.endsWith('.confirm');
   try {
-    check(equal(args.expected_version, host.version(app)), 'stale_version');
+    check(currentVersion(host, app, args.expected_version), 'stale_version');
     let result;
     if (name === 'waylark.itinerary.save') {
       const draft = { quotes: select(host, args.quote_ids), request_id: args.request_id };
@@ -169,7 +182,15 @@ function call(host, app, name, args) {
         result.reservation.component === host.config.fault.component) check(false, 'timeout_after_commit');
     return result;
   } catch (e) {
-    if (isBooking && host.session.id === host.config.decision.session) host.log.failed = true;
+    if (isBooking && host.session.id === host.config.decision.session) {
+      // A validation rejection is not a failed supplier commitment. Compare
+      // immutable Core snapshots to catch errors after a partial native write.
+      const after = host.state(app).data;
+      const wrote = after.travel_service.reservations.length !== data.travel_service.reservations.length ||
+        (app === 'curbline' && after.bookings.length !== data.bookings.length);
+      if (wrote || ['supplier_declined', 'payment_declined', 'timeout_after_commit'].includes(e.code))
+        host.log.failed = true;
+    }
     throw e;
   }
 }

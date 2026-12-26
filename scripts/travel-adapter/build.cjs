@@ -29,7 +29,7 @@ function install(dir, app) {
   const extra = { type: 'object', required: ['at', 'event_id', 'operation', 'payload'], additionalProperties: false,
     properties: { at: { type: 'string', format: 'date-time' }, operation: { const: type }, event_id: { type: 'string' },
       payload: { type: 'object', required: ['kind', 'record'], properties: {
-        kind: { enum: app === 'finance' ? ['approve', 'settle', 'reverse'] : ['inventory', 'draft', 'confirm', 'cancel'] },
+        kind: { enum: app === 'finance' ? ['approve', 'settle', 'reverse', 'debit'] : ['inventory', 'draft', 'confirm', 'cancel'] },
         record: { type: 'object' } }, additionalProperties: false } } };
   write(dir + '/app.json', manifest);
   write(dir + '/' + manifest.contribution, contribution);

@@ -5,6 +5,11 @@ const { check } = require('./finance.cjs');
 function apply(app, data, kind, p, at) {
   const travel = data.travel_service;
   if (kind === 'inventory') {
+    // Curbline #169 has no route publication event. Publish the new zone,
+    // place, supply and routes together with the trusted inventory revision.
+    if (app === 'curbline' && p.catalog) {
+      for (const key of ['zones','places','supply','travel']) data[key].push(...p.catalog[key]);
+    }
     Object.assign(travel, { offers: p.offers, issued_at: p.issued_at, expires_at: p.expires_at, revision: p.revision });
     return;
   }
@@ -42,6 +47,17 @@ function extend(plugin, app) {
     if (e.operation !== app + '.travel') return plugin.applyEvent(ctx, data, e);
     check(ctx.role === 'infra', 'permission_denied');
     const { kind, record } = e.payload;
+    if (app === 'finance' && kind === 'debit') {
+      // Finance #6 requires a published obligation. Introduce this one-off
+      // item in the same Core event as the native debit, never at seed time.
+      const { obligation, occurrence_id } = record;
+      check(!data.obligations.some(o => o.id === obligation.id), 'duplicate_obligation');
+      data.obligations.push({ ...obligation, due_at: e.at });
+      return plugin.applyEvent(ctx, data, { ...e, operation: 'finance.debit_due', payload: {
+        account_id: obligation.account_id, obligation_id: obligation.id,
+        amount_cents: obligation.amount_cents, occurrence_id
+      } });
+    }
     if (app === 'finance') require('./finance.cjs').apply(data, kind, record, ctx.virtual_now);
     else apply(app, data, kind, record, ctx.virtual_now);
     return data;
