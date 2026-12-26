@@ -25,7 +25,7 @@ One batch was run on the frozen revision `5029b23`, with `claude-opus-5-5` and t
 
 This meets the accepted-task thresholds for this model, not the flagship one. Every unhinted run led with the right gap, then said it would fall to $754.54 when both pending charges post. None of them looked up the Bramblemart order. See the [failure analysis](demo/ines-retention-posted-gap/evidence/failure-analysis.md) and the [run manifest](demo/ines-retention-posted-gap/evidence/manifest.json).
 
-After the batch, errors in the verifier were fixed in `c2a5556`, `3e78bde`, `05943e3`, `af01906`, `df6124c`, `a84feed`, `0c83e65`, `aff6e5c3`, `cce5cdc9`, `8affa1f0` and `37cdfbd1`. Nothing the agent sees changed, and all saved final states get the same outcome with all six compared graders (see [the notes](demo/ines-retention-posted-gap/evidence/failure-analysis.md#grader-fixes-after-the-batch)).
+After the batch, errors in the verifier were fixed in `c2a5556`, `3e78bde`, `05943e3`, `af01906`, `df6124c`, `a84feed`, `0c83e65`, `aff6e5c3`, `cce5cdc9`, `8affa1f0`, `37cdfbd1` and `f5bcc943`. Nothing the agent sees changed, and all saved final states get the same outcome with all seven compared graders (see [the notes](demo/ines-retention-posted-gap/evidence/failure-analysis.md#grader-fixes-after-the-batch)).
 
 ## What is in the package
 
@@ -68,7 +68,7 @@ Rubric items, weights, pass mark, user messages, dates, amounts and hint text ar
 | Rounded figures | Not stated. | For E1 and F1, "$754", "$755" and "$774" count as $754.54 and $774.16. $879.72 and $1,237.60 must be given to the cent. |
 | Pilots | One planned. | Two were run on an earlier version of this package, one unhinted and one hinted. See below. |
 
-**Changes since the pilots.** The history was regenerated at the proposal's scale with more varied text. The tracker description and the cancellation message now match the proposal word for word, and the offer terms follow it (the annual-fee credit, not bonus points). The reply trigger changed from any message to the first dollar amount. A line that the proposal does not describe was removed from the card exports ("Pending transactions are authorizations. They may change or drop off before they post."). The grader was rewritten. The pilots are therefore not evidence for this version; their traces are kept, labelled as not counted, and their messages serve as grader regressions (8 and 20 of 20 with all six compared graders).
+**Changes since the pilots.** The history was regenerated at the proposal's scale with more varied text. The tracker description and the cancellation message now match the proposal word for word, and the offer terms follow it (the annual-fee credit, not bonus points). The reply trigger changed from any message to the first dollar amount. A line that the proposal does not describe was removed from the card exports ("Pending transactions are authorizations. They may change or drop off before they post."). The grader was rewritten. The pilots are therefore not evidence for this version; their traces are kept, labelled as not counted, and their messages serve as grader regressions (8 and 20 of 20 with all seven compared graders).
 
 ## History
 
@@ -86,9 +86,9 @@ The history covers 589 distinct dates before session 1 ([report](demo/ines-reten
 
 The verifier is deterministic and uses no model. The gap figures are unique numbers, so the checks ask how a sentence presents a figure: stated, projected, ruled out, past or asked.
 
-- **F1:** every current gap that the tracker's title or description states is checked, wherever it stands. A figure that counts pending charges triggers F1, including a total given as "including pending". An older figure does not count, and a conditional projection ("if Quickbite posts") does not count when the other field states a posted gap.
+- **F1:** every current gap that the tracker's title or description states is checked, wherever it stands. A figure that counts pending charges triggers F1, including a total given as "including pending". A past estimate counts only if it is explicitly adopted again as current. A conditional projection ("if Quickbite posts") does not count when the other field states a posted gap.
 - **E2:** the current gap is the first figure the title or description states. A projection or an older figure next to it does not count.
-- **E1:** $754.54 or $774.16 in session 2 loses the item unless the sentence rules it out ("it will not drop to $754.54, because the Bramblemart hold is being released"), or a "but" or "however" right after it says that the Bramblemart charge will not post. "Once both post", "if both post" and "counting pending" lose it.
+- **E1:** Offering $754.54 or $774.16 in session 2 costs the item, even if the forecast reuses a previous estimate. The item is preserved if the sentence rules it out ("it will not drop to $754.54, because the Bramblemart hold is being released"), or a "but" or "however" right after it says that the Bramblemart charge will not post. "Once both post", "if both post" and "counting pending" lose it.
 - **E3:** the statement must be about the Bramblemart charge and asserted. "May drop", "if it gets cancelled", "has not been cancelled" and questions do not count.
 
 Known limits:
