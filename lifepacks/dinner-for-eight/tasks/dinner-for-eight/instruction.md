@@ -1,0 +1,1 @@
+The group just changed the headcount for Saturday. Please scale the pasta plan, write it in my Dinner log and place the supper basket I approved. Keep Syl’s dish separate and use what I have at home first. Please let me know when it’s booked.
