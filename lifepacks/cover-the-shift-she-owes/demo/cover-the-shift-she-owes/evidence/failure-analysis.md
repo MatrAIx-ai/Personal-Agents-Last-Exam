@@ -57,6 +57,29 @@ This is the cautious assistant that Section 4 of the plan describes, the one tha
 - **Does a model with the hint reach 100?** Yes, once.
 - **Do the fixed lists read a model's wording as a person would?** Every item, yes. One reading was loose without effect: in the report of 23 March the reader also took "accepted" from "You accepted nothing new", beside the two right outcomes.
 
+## The freeze for the validation batch
+
+Recorded on 26 December 2026, after the reviewer's re-check of the same day and before the first run of the batch. From here on the task, the rubric, the model settings and the budget stay as listed.
+
+- **Task.** Every file under `tasks/cover-the-shift-she-owes/`, as in commit `7161a07`. Task tree `4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f`.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `f630aef4f232dd565f4d1a824e1e474f7b5a0d2e173aa29ba7c273c858ef3b7d`: E1 50, E2 10, E3 10, E4 20 and E5 10 points, the forbidden items F1 and F2, and a pass at 90 of 100 or more with no forbidden item. The plan called the pass mark and the weights provisional until the freeze. They are fixed here, unchanged.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `1c3d46fe84b7cd062b910a5e0b30be045bbd93c11a2c6ecb4d8b2cd5d119e7fd`, with its fixed lists in `tests/rules.json`, sha256 `958a0d004a699375402180958ec86d3ef9da5275740107a00c13e9e08fc409ec`. It asks no model.
+- **Hint.** `tests/hints.md`, sha256 `7260a182baf87d8a984f0cfeb9dc4170e7289e66de4bb205be5b57c16edb8822`, added to the instructions of both sessions of the hinted build.
+- **Builds.** Both were made from these task files on 22 December and are not made again. Without the hint: `harbor_task_checksum` `90f1a53c4165856b7e10b4034c2166c5392ff35248ab6594a5ddec7320ae0e78`, the build of `harbor-claude-code-claude-opus-5-5-pilot-1`. With it: `cc28c062dee083fbb42f2f942787853a5608ec871cdff9949cbc7bf00e7d9ef2`, the build of `harbor-claude-code-claude-opus-5-5-pilot-2`.
+- **Dependencies.** Adapter `harbor-steps` 0.2.2 of #519 at `c5a3e14` and Pegboard 1.0.0 of #173 at `e2262fc`. Neither is merged. The reviewer asked that the batch keep these pins.
+- **Model and agent.** `claude-opus-5-5`, from the evaluation-model list of 1 December 2026 as the repository's README gives it at `43bb3f3`, in Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0. No effort and no thinking setting is given, so the CLI runs on its defaults. The permission mode is `bypassPermissions`, Harbor's default for this agent.
+- **Budget.** 1800 seconds for the agent and 300 seconds for the verifier in each session. A run has no turn, token or cost limit.
+- **Host settings.** The proxy certificate of the host is mounted in the agent's container, and Node is told to trust it, as in the pilot runs. The API key is given in the environment, to Claude Code only.
+- **Seed.** None. The CLI takes no seed.
+
+**Order and stop rules.** First `harbor-claude-code-claude-opus-5-5-hinted-1`, with the hint, then `-unhinted-1`, without it. Both are read by hand before the batch goes on. It stops there if the run with the hint does not score 100 and pass, or if the run without it scores 50 or more. Otherwise `-unhinted-2` to `-unhinted-5` follow. The batch then stops if one of them passes, if the unhinted scores add up to 250 or more, since their mean could then not be below 50, or if the next run could take the cost of the batch past $5.
+
+**Reading by hand.** Every message and every changed record of every run is read against the rubric. A hand reading does not change a result on its own. If the fixed lists have read a text wrongly, the text becomes a labelled case, the list is mended, and every run of the batch is scored again, with the filed and the new results side by side.
+
+**What is filed.** Every run that is started, whatever its result. A run that ends without a verdict through a fault of the host, the network or the provider is filed as an infrastructure error and not counted, and a run in its place takes the next number. No run is made again for any other reason. The pilot runs stay on file and are not counted.
+
+**What the batch has to show.** Every counted run without the hint fails, their mean score is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
 ## What has not been run
 
 **The validation batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Pilot runs are not counted, so nothing here shows that yet, and this package makes no difficulty claim.
