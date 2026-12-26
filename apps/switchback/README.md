@@ -2,7 +2,7 @@
 
 Switchback is a resettable campground reservation App, built for the approved proposal in [#25](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/25) ([`proposals/environment/switchback.md`](../../proposals/environment/switchback.md)). Its workflows follow Recreation.gov's public pages; the $10 change fee is modelled on its [rules page](https://www.recreation.gov/rules-reservation-policies). The 15-minute cart hold, release schedule, refund ladders, cutoffs and alert effects are Switchback's own rules; `contribution/dataset.json` lists each rule with its source and access date. A booking can check out cleanly and still be wrong for the people going, and the end state shows which happened.
 
-This is **M2 with the delivery evidence** of `docs/submission-evidence.md` (#260): workflows 1-4 through MCP tools and eleven pages on the public business Web Host, per-facility policy records, three reset fixtures with default scenario schedules, reset, business tests, checks (a) to (e) and (g), and a publisher script that delivers notices to real Mail. Check (f), the independent reproduction, is counted by the reviewer from their own reruns of `verify`, the tests and the layout facts at the submitted commits ([#25 comment 7494760979](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/25#issuecomment-7494760979)). The larger fixtures now rest on real records, so the earlier human read-through (2026-11-29) no longer covers them: `dataset.json` is back to review status `pending` until Rohan reads them again.
+This is **M2 with the delivery evidence** of `docs/submission-evidence.md` (#260): workflows 1-4 through MCP tools and eleven pages on the public business Web Host, per-facility policy records, three reset fixtures with default scenario schedules, reset, business tests, checks (a) to (e) and (g), and a publisher script that delivers notices to real Mail. Check (f), the independent reproduction, is counted by the reviewer from their own reruns of `verify`, the tests and the layout facts at the submitted commits ([#25 comment 7494760979](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/25#issuecomment-7494760979)). The larger fixtures now rest on real records; Rohan Pandey read them again on the pages and approved them on 2026-12-26 (`dataset.json` review status `approved`).
 
 **Evidence:** [`evidence/README.md`](evidence/README.md) is the delivery evidence index: Recreation.gov reference screenshots, the ordered GUI sequences for every workflow with their error, cancel and stale paths ([`evidence/sequences.md`](evidence/sequences.md)), the Mail dependency row, and the dataset coverage report ([`evidence/coverage.md`](evidence/coverage.md)).
 
@@ -255,7 +255,7 @@ Fixture checks, in `tests/fixture-checks.cjs` (run by `npm test` and so by the v
 
 ## Remaining work
 
-- A new human read-through of the real-derived fixtures (`dataset.json` review status `pending`). A source check of every hand-transcribed fact was done on 2026-12-15 (see below); it does not replace the read.
+- Calibration of the other bookers' claims on real availability pages, saved by hand (see [`evidence/coverage.md`](evidence/coverage.md)). Until then the claims use the generator's built-in density.
 - The `apps.registry.json` entry: adding Switchback trips `runtime/tests/clock.test.cjs:64` (`m.configs.size === 7`), which is outside this package. The one-entry change is ready and waits on the maintainers' answer in #25.
 
 ## Dependencies
