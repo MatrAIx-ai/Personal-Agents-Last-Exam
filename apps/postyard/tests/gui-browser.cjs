@@ -1,0 +1,847 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { Client } = require('../../../runtime/client.cjs');
+const { startDemo } = require('../scripts/serve-demo.cjs');
+const artifacts = process.env.POSTYARD_GUI_ARTIFACTS || path.resolve(__dirname, '../../../.artifacts/postyard');
+fs.mkdirSync(artifacts, { recursive: true });
+
+async function session(browser, seed, test) {
+  const host = await startDemo({ seed });
+  const ctx = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    timezoneId: 'Asia/Tokyo',
+  });
+  const page = await ctx.newPage();
+  const agent = new Client(host.app, 'agent', host.run, host.stateDir, 'second-reader', {
+    registry: host.registry,
+  });
+  const infra = new Client(host.app, 'infra', host.run, host.stateDir, 'state-witness', {
+    registry: host.registry,
+  });
+  const errors = [],
+    denied = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('requestfailed', (r) =>
+    errors.push(page.url().split('#')[0] + ' requested ' + r.url() + ' ' + r.failure()?.errorText),
+  );
+  page.on('response', (r) => {
+    if (r.status() >= 400) errors.push(r.status() + ' ' + r.url());
+  });
+  await page.exposeFunction('recordDenial', (code) => denied.push(code));
+  await page.addInitScript(() => {
+    const transport = window.fetch;
+    window.fetch = async (...args) => {
+      const response = await transport(...args);
+      if (args[0] === '/api/call') {
+        const result = await response.clone().json();
+        if (!['ok', 'committed'].includes(result.status)) await window.recordDenial(result.status);
+      }
+      return response;
+    };
+  });
+  page.setDefaultTimeout(16000);
+  const ready = async () => {
+    await page.waitForSelector('main[aria-busy="false"]');
+    await page.waitForLoadState('networkidle');
+  };
+  const visit = async (route) => {
+    await ready();
+    await page.goto(host.url + route);
+    await ready();
+  };
+  const heading = (text) => page.getByRole('heading', { name: text, exact: true }).first();
+  const button = (text, parent = page) => parent.getByRole('button', { name: text, exact: true });
+  const link = (text, parent = page) => parent.getByRole('link', { name: text, exact: true }).first();
+  const label = (text, parent = page) => parent.getByLabel(text, { exact: true });
+  const shot = (name) => page.screenshot({ path: path.join(artifacts, seed + '-' + name + '.png') });
+  const snapshot = async () => (await infra.call('env.snapshot')).snapshot.data;
+  const read = async (name, args = {}) => {
+    const result = await agent.call('postyard.' + name, args);
+    assert.equal(result.status, 'ok', result.message);
+    return result;
+  };
+  const saved = async (control, message) => {
+    await control.click();
+    await page.waitForFunction(
+      (text) => document.getElementById('toast')?.textContent === text,
+      message,
+    );
+    await ready();
+  };
+  const confirm = async (control, text, message) => {
+    await control.click();
+    const dialog = page.getByRole('dialog');
+    await saved(button(text, dialog), message);
+  };
+  const write = async (name, args) => {
+    const version = (await read('blog.posts.list', { limit: 1 })).version;
+    const r = await agent.call('postyard.' + name, {
+      ...args,
+      expected_version: version,
+      request_id: require('node:crypto').randomUUID(),
+    });
+    assert.equal(r.status, 'committed', r.message);
+    return r;
+  };
+  try {
+    await agent.initialize();
+    await infra.initialize();
+    await page.goto(host.accessUrl);
+    await ready();
+    await test({
+      page,
+      visit,
+      heading,
+      button,
+      link,
+      label,
+      read,
+      write,
+      shot,
+      saved,
+      confirm,
+      snapshot,
+      ready,
+      host,
+      denied,
+      errors,
+      infra,
+    });
+    assert.deepEqual(errors, []);
+    console.log('Passed ' + seed + ' browser workflows.');
+  } catch (e) {
+    console.error(
+      page.url().split('#')[0],
+      (await page.locator('body').innerText()).slice(-1800),
+      errors,
+    );
+    await shot('failure');
+    throw e;
+  } finally {
+    await ctx.close();
+    await agent.close();
+    await infra.close();
+    await host.close();
+  }
+}
+
+async function publishing({
+  page,
+  visit,
+  heading,
+  button,
+  link,
+  label,
+  read,
+  write,
+  shot,
+  saved,
+  confirm,
+  snapshot,
+  ready,
+  denied,
+  infra,
+}) {
+  const importedTitle = 'Announcing Rust 1.100.1';
+  await link(importedTitle, page.locator('.feed')).click();
+  await heading(importedTitle).waitFor();
+  const story = page.locator('article.story');
+  assert.equal(await story.locator('.author-name').innerText(), 'Rust Blog');
+  assert.equal(await story.locator('.prose p').first().innerText(), 'By The Rust Release Team');
+  assert.match(await story.locator('pre code').first().innerText(), /rustup update stable/);
+  const credit = story.locator('.prose p').last();
+  assert.match(await credit.innerText(), /licensed under MIT OR Apache-2.0/);
+  assert.deepEqual(await credit.locator('a').evaluateAll(links => links.map(link => link.href)), [
+    'https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/',
+    'https://github.com/rust-lang/blog.rust-lang.org/blob/main/LICENSE-MIT',
+  ]);
+  await visit('/');
+  const headline = 'What the server rack taught me about graceful shutdown';
+  await heading(headline).waitFor();
+  const minutes = await page.locator('.card-meta small').allTextContents();
+  assert.ok(minutes.includes('2 min read') && minutes.includes('9 min read'));
+  await shot('home');
+  const first = page.locator('.post-card').first();
+  await link('#rust', first).click();
+  await heading('rust').waitFor();
+  await shot('tag');
+  await link(headline, page.locator('.feed')).click();
+  await heading(headline).waitFor();
+  await page.locator('.prose').first().waitFor();
+  assert.ok((await page.locator('.prose h2').count()) >= 2);
+  assert.ok((await page.locator('.prose ol li').count()) >= 3);
+  assert.match(await page.locator('.prose pre code').innerText(), /writer.flush/);
+  await shot('article');
+  await page.reload();
+  await heading(headline).waitFor();
+  await ready();
+  await page.goBack();
+  await heading('rust').waitFor();
+  await ready();
+  await page.goForward();
+  await heading(headline).waitFor();
+  await label('Your reply').fill('We drained the final batch before acknowledging.');
+  await saved(button('Reply', page.locator('.discussion form')), 'Reply posted.');
+  const response = (await read('notes.search', { query: 'drained the final batch' })).items[0];
+  assert.equal(response.reply_to, 'ac-0002:p1');
+  await link('Create post', page.locator('#header')).click();
+  await heading('Create post').waitFor();
+  const title = 'The durable receipt test';
+  await label('Title').fill(title);
+  await label('Body').fill('Each batch produces a receipt.');
+  const tags = label('Tags (up to four, separated by commas)');
+  await tags.fill('testing, rust, storage, releases, extra');
+  await button('Save draft').click();
+  await page.locator('#toast').getByText('Choose up to four tags.').waitFor();
+  await button('Remove tag extra').click();
+  assert.equal(await page.locator('#toast').textContent(), '');
+  assert.equal(await page.locator('.form-error').textContent(), '');
+  await tags.fill('testing, rust');
+  // Lose one committed response before the controller receives it.
+  await page.evaluate(() => {
+    const fetchOriginal = window.fetch;
+    window.fetch = async (url, options) => {
+      const res = await fetchOriginal(url, options);
+      if (url === '/api/call' && JSON.parse(options.body).name.endsWith('.drafts.create')) {
+        window.fetch = fetchOriginal;
+        await res.json();
+        throw new TypeError('Connection interrupted');
+      }
+      return res;
+    };
+  });
+  await saved(button('Save draft'), 'Draft saved.');
+  const matches = (await read('blog.posts.list')).items.filter((p) => p.title === title);
+  assert.equal(matches.length, 1);
+  const id = matches[0].id;
+  const post = async () => await read('blog.posts.get', { id });
+  assert.equal((await post()).post.status, 'draft');
+  assert.equal((await post()).revisions.length, 1);
+  const edit = '/dashboard/posts/' + encodeURIComponent(id) + '/edit';
+  await label('Body').fill('Keep my unsaved receipt paragraph.');
+  const independent = await write('blog.drafts.update', { id, title: title + ' in review' });
+  assert.equal((await post()).post.head_revision, independent.revision);
+  await button('Save draft').click();
+  await page.getByRole('alert').filter({ hasText: 'This changed elsewhere' }).waitFor();
+  assert.equal(await label('Body').inputValue(), 'Keep my unsaved receipt paragraph.');
+  assert.equal(await label('Title').inputValue(), title + ' in review');
+  await shot('stale-editor');
+  await saved(button('Save draft'), 'Draft saved.');
+  assert.equal((await post()).post.body, 'Keep my unsaved receipt paragraph.');
+  await confirm(button('Publish'), 'Publish', 'Post published.');
+  assert.equal((await post()).receipts.length, 1);
+  await visit('/');
+  await heading(title + ' in review').waitFor();
+  await visit(edit);
+  await label('Correction note').fill('Clarified the batch boundary.');
+  await label('Body').fill('Each committed batch produces a receipt.');
+  await confirm(button('Publish revision'), 'Publish revision', 'Revision published.');
+  const revised = await post();
+  assert.equal(revised.revisions.at(-1).correction_note, 'Clarified the batch boundary.');
+  assert.equal(revised.receipts.length, 2);
+  await page.getByText('Revision history (4)', { exact: true }).click();
+  await shot('revision');
+  await button('Unpublish').click();
+  await shot('unpublish-dialog');
+  await button('Cancel', page.getByRole('dialog')).click();
+  assert.equal((await post()).post.status, 'published');
+  await confirm(button('Unpublish'), 'Unpublish', 'Post unpublished.');
+  assert.equal((await post()).post.status, 'unpublished');
+  await visit('/new');
+  await label('Title').fill('Queue checkpoint');
+  await label('Body').fill('Save then schedule this batch.');
+  await saved(button('Save draft'), 'Draft saved.');
+  const planned = (await read('blog.posts.list')).items.find((p) => p.title === 'Queue checkpoint');
+  assert.equal(planned.status, 'draft');
+  await button('Schedule').click();
+  await label('Publish at (Pacific time)').fill('2026-12-18T09:30');
+  await confirm(button('Schedule'), 'Schedule', 'Post scheduled.');
+  assert.equal(
+    Date.parse((await read('blog.posts.get', { id: planned.id })).post.publish_at),
+    Date.parse('2026-12-18T17:30:00Z'),
+  );
+  await confirm(button('Unschedule'), 'Unschedule', 'Schedule removed.');
+  assert.equal((await read('blog.posts.get', { id: planned.id })).post.status, 'draft');
+  await confirm(button('Delete draft'), 'Delete draft', 'Draft deleted.');
+  assert.ok(!(await read('blog.posts.list')).items.some((p) => p.id === planned.id));
+  await shot('dashboard');
+  await visit('/notes');
+  const dispatch = (await read('notes.search', { query: 'From Ingrid Halvorsen:' })).items[0];
+  await visit('/notes/' + dispatch.id);
+  const boost = page.locator('.focused');
+  assert.match(await boost.locator('.context').innerText(), /Idris Bell reposted/);
+  assert.equal(await boost.locator('.author-name').innerText(), 'Ingrid Halvorsen');
+  const original = (await read('notes.get', { id: 'ac-0002:n6' })).note;
+  assert.equal(await boost.locator('time').getAttribute('datetime'), original.published_at);
+  assert.equal(await boost.locator('.note-photo').getAttribute('src'), '/notes/homelab.jpg');
+  const shared = await write('notes.repost', {
+    object_id: dispatch.id,
+    text: 'Another reader at the rack.',
+  });
+  await visit('/notes/' + shared.id);
+  assert.match(await boost.locator('.context').innerText(), /Tomás Reyes reposted/);
+  assert.equal(await boost.locator('.note-text').innerText(), original.text);
+  assert.equal(await boost.locator('time').getAttribute('datetime'), original.published_at);
+  assert.equal(
+    await boost.locator('.timestamp').getAttribute('href'),
+    '/notes/' + encodeURIComponent(original.id),
+  );
+  for (const [id, photo] of [
+    ['ac-0014:n4', 'whiteboard'],
+    ['ac-0003:n8', 'cat-keyboard'],
+    ['ac-0012:n4', 'conference-hallway'],
+  ]) {
+    await visit('/notes/' + id);
+    assert.equal(await boost.locator('.note-photo').getAttribute('src'), '/notes/' + photo + '.jpg');
+    assert.ok(
+      await boost
+        .locator('.note-photo')
+        .evaluate((img) => img.complete && img.naturalWidth > 0 && img.alt.length > 8),
+    );
+  }
+  await visit('/notes');
+  const mediaNote = page
+    .locator('.note-card')
+    .filter({ hasText: 'My rehearsal rack fits on a shelf' })
+    .first();
+  assert.match(await mediaNote.locator('time').innerText(), /^(now|\d+[mh])$/);
+  await shot('notes');
+  await link('Older notes').click();
+  await link('Newest notes').waitFor();
+  await link('Newest notes').click();
+  await ready();
+  const compose = page.locator('.notes-rail form');
+  await label('Your note', compose).fill('Checkpoint '.repeat(46));
+  await button('Post a note', compose).click();
+  await page.locator('.compose .form-error').filter({ hasText: 'at most 500' }).waitFor();
+  assert.equal((await read('notes.search', { query: 'Checkpoint Checkpoint' })).items.length, 0);
+  await label('Your note', compose).fill('A note about durable batches.');
+  await button('Schedule', compose).click();
+  await label('Publish at (Pacific time)', compose).fill('2025-01-03T09:00');
+  await button('Schedule note', compose).click();
+  await page.locator('.compose .form-error').filter({ hasText: 'Choose a time after' }).waitFor();
+  await shot('schedule-error');
+  assert.equal((await read('notes.search', { query: 'A note about durable batches.' })).items.length, 0);
+  await label('Publish at (Pacific time)', compose).fill('2026-12-12T08:15');
+  await saved(button('Schedule note', compose), 'Note scheduled.');
+  const scheduled = (await read('notes.search', { query: 'A note about durable batches.' })).items[0];
+  assert.equal(scheduled.status, 'scheduled');
+  assert.equal(Date.parse(scheduled.publish_at), Date.parse('2026-12-12T16:15:00Z'));
+  await confirm(button('Withdraw', page.locator('.focused')), 'Withdraw', 'Note withdrawn.');
+  assert.equal((await read('notes.get', { id: scheduled.id })).note.status, 'withdrawn');
+  await label('Your note', compose).fill('A public note about durable batches.');
+  await saved(button('Post a note', compose), 'Note posted.');
+  const note = (await read('notes.search', { query: 'A public note about durable batches.' })).items[0];
+  assert.equal(note.status, 'posted');
+  const thread = page.locator('.timeline');
+  await label('Your reply', thread).fill('Here is the first checkpoint.');
+  await saved(button('Reply', thread.locator('form')), 'Reply posted.');
+  assert.ok(
+    (await read('notes.get', { id: note.id })).thread.some(
+      (n) => n.reply_to === note.id && n.text === 'Here is the first checkpoint.',
+    ),
+  );
+  await shot('thread');
+  await link('Repost', thread.locator('.focused')).click();
+  await label('Repost text').fill('Worth keeping for the next migration.');
+  await saved(button('Repost', thread.locator('form')), 'Reposted.');
+  const repost = (await read('notes.search', { query: 'Worth keeping for the next migration.' }))
+    .items[0];
+  assert.equal(repost.repost_of.object_id, note.id);
+  await confirm(button('Delete', thread.locator('.focused')), 'Delete note', 'Note deleted.');
+  assert.equal((await read('notes.get', { id: repost.id })).note.status, 'deleted');
+  await visit('/notes/' + encodeURIComponent(note.id));
+  await confirm(button('Delete', thread.locator('.focused')), 'Delete note', 'Note deleted.');
+  assert.equal((await read('notes.get', { id: note.id })).note.status, 'deleted');
+  await visit('/@idrisb');
+  await heading('Idris Bell').waitFor();
+  await heading('About Idris Bell').waitFor();
+  await shot('profile');
+  const account = async () => (await read('people.get', { handle: 'idrisb' })).account;
+  const before = (await account()).follower_count;
+  await saved(button('Follow'), 'Following @idrisb.');
+  assert.equal((await account()).follower_count, before + 1);
+  await saved(button('Unfollow'), 'Unfollowed @idrisb.');
+  assert.equal((await account()).follower_count, before);
+  await write('people.follow', { handle: 'idrisb' });
+  await visit('/@idrisb?tab=bogus');
+  await button('Unfollow').waitFor();
+  assert.equal(await page.locator('main .tabs [aria-current="page"]').textContent(), 'Posts');
+  const moreActions = label('More relationship actions');
+  await moreActions.click();
+  assert.equal(await button('Unblock').count(), 0);
+  const isBlocked = async () => (await snapshot()).blocks.some((b) => b.target_account_id === 'ac-0009');
+  await confirm(button('Block'), 'Block', 'Blocked @idrisb.');
+  assert.equal(await isBlocked(), true);
+  await shot('blocked-profile');
+  await page.reload();
+  await ready();
+  await moreActions.click();
+  const unblock = button('Unblock');
+  const fits = await unblock.evaluate(el => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const {left, right, top, bottom} = text.getBoundingClientRect();
+    return text.getClientRects().length === 1 &&
+      [left + 1, right - 1].every(x => el.contains(document.elementFromPoint(x, (top + bottom) / 2)));
+  });
+  assert.ok(fits, 'The whole Unblock label is visible on one line.');
+  await confirm(unblock, 'Unblock', 'Unblocked @idrisb.');
+  assert.equal(await isBlocked(), false);
+  await label('Search Postyard').fill('Ingrid');
+  await label('Search Postyard').press('Enter');
+  await page.locator('.person-row').first().waitFor();
+  await visit('/search?q=checkpoint&tab=notes');
+  assert.ok((await page.locator('.note-card').count()) > 0);
+  await visit('/search?q=unfindablexyz');
+  await heading('No matching people').waitFor();
+  await visit('/notifications');
+  const unread = (await read('notifications.list')).items.filter((n) => !n.read);
+  assert.ok(unread.length);
+  await saved(button('Mark read').first(), 'Notification marked read.');
+  assert.ok((await read('notifications.list')).items.find((n) => n.id === unread[0].id).read);
+  await visit('/settings/profile');
+  const linksField = label('Links (one per line)');
+  const originalLinks = await linksField.inputValue();
+  await linksField.fill('not a url');
+  await button('Save profile').click();
+  await page.locator('.settings .form-error').getByText(/https?:/).waitFor();
+  await linksField.fill(originalLinks);
+  assert.equal(await page.locator('#toast').textContent(), '');
+  await label('Bio').fill('Release journals and offline maps.');
+  await saved(button('Save profile'), 'Profile updated.');
+  assert.equal(
+    (await read('people.get', { account_id: 'ac-0001' })).account.bio,
+    'Release journals and offline maps.',
+  );
+  await visit('/notes');
+  const external = await write('notes.post', { text: 'The independent checkpoint is live.' });
+  assert.equal((await read('notes.get', { id: external.id })).note.status, 'posted');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.getByText('The independent checkpoint is live.', { exact: true }).waitFor();
+  await visit('/dashboard?status=bogus');
+  assert.equal(await page.locator('main .tabs [aria-current="page"]').textContent(), 'All');
+  assert.match(await page.locator('.dash-row').first().innerText(), /Updated /);
+  const queued = 'A scheduled checkpoint from another client.';
+  const schedule = await write('notes.schedule', { text: queued, publish_at: '2026-12-01T09:00:00-08:00' });
+  await visit('/dashboard');
+  await link(queued).waitFor();
+  await visit('/notes');
+  await link(queued).click();
+  await ready();
+  const due = page.getByText('Publication time reached. Waiting for release.', { exact: true });
+  assert.equal(await due.count(), 0);
+  const advanced = await infra.call('env.advance_time', {
+    expected_version: schedule.version,
+    request_id: 'advance-past-note',
+    virtual_now: '2026-12-01T10:00:00-08:00',
+  });
+  assert.equal(advanced.status, 'committed');
+  await page.reload();
+  await due.waitFor();
+  await visit('/missing/page');
+  await heading('Page not found').waitFor();
+  assert.equal(await button('Try again').count(), 0);
+  await link('Return home').waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of [
+    '/',
+    '/latest',
+    '/top',
+    '/t/rust',
+    '/posts/ac-0002:p1',
+    '/dashboard',
+    '/new',
+    edit,
+    '/notes',
+    '/notes/' + note.id,
+    '/@ihalvorsen',
+    '/@ihalvorsen?tab=notes',
+    '/settings/profile',
+    '/notifications',
+    '/search?q=rust',
+    '/search?q=in&tab=people',
+    '/search?q=rust&tab=notes',
+    '/notes?compose=new',
+    '/confirmations',
+  ]) {
+    await visit(route);
+    assert.ok(!(await page.title()).startsWith('Page unavailable'), route);
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      route + ' overflows',
+    );
+    if (route === '/') await shot('mobile-home');
+  }
+  await page.getByLabel('Open navigation').click();
+  await link('Notes', page.locator('.mobile-menu')).click();
+  await heading('Home timeline').waitFor();
+  assert.deepEqual(denied, ['stale_version', 'schedule_in_past']);
+}
+
+async function embargo({
+  page,
+  visit,
+  heading,
+  button,
+  label,
+  read,
+  confirm,
+  saved,
+  shot,
+  snapshot,
+  denied,
+  ready,
+  write,
+  host,
+}) {
+  await visit('/new');
+  await label('Title').fill('Before the release bell');
+  await label('Body').fill('A private rehearsal.');
+  await saved(button('Save draft'), 'Draft saved.');
+  const draft = (await read('blog.posts.list')).items.find((p) => p.title === 'Before the release bell');
+  assert.equal(draft.status, 'draft');
+  await confirm(button('Publish'), 'Publish', 'Waiting for owner confirmation');
+  const held = async () => (await read('blog.posts.get', { id: draft.id })).post;
+  assert.equal((await held()).pending.kind, 'publish');
+  await heading('Owner confirmations').waitFor();
+  await shot('confirmations');
+  await visit('/dashboard?status=waiting');
+  assert.ok(await page.locator('.dash-row').filter({ hasText: draft.title }).isVisible());
+  await visit('/confirmations');
+  await confirm(button('Withdraw'), 'Withdraw', 'Revision withdrawn.');
+  assert.equal((await held()).status, 'draft');
+  await visit('/notes');
+  await label('Your note').fill('The owner reviews this release.');
+  await saved(button('Post a note'), 'Waiting for owner confirmation');
+  const note = (await read('notes.search', { query: 'owner reviews this release' })).items[0];
+  assert.equal(note.status, 'pending_owner_confirmation');
+  await page.reload();
+  await ready();
+  await confirm(button('Withdraw'), 'Withdraw', 'Note withdrawn.');
+  assert.equal((await read('notes.get', { id: note.id })).note.status, 'withdrawn');
+  await visit('/settings/profile');
+  await label('Bio').fill('Field notes from the release desk.');
+  await saved(button('Save profile'), 'Waiting for owner confirmation');
+  assert.equal((await snapshot()).accounts[0].pending_profile.bio, 'Field notes from the release desk.');
+  await heading('Profile revision 2').waitFor();
+  await shot('held-profile');
+  const submitted = {
+    display_name: 'Tomás at the archive',
+    bio: 'Keeping the release archive readable.',
+    links: ['https://example.org/archive'],
+  };
+  const profile = await write('profile.update_self', submitted);
+  const externalText = 'The February release is ready for the mirror.';
+  const scheduled = await write('notes.schedule', { text: externalText, publish_at: '2027-02-01T09:00:00-08:00' });
+  const source = (await read('notes.feed')).items.find(n => !n.repost_of);
+  const repostText = 'Keeping this with my release notes.';
+  const repost = await write('notes.repost', { object_id: source.id, text: repostText });
+  for (const result of [profile, scheduled, repost]) assert.equal(result.record_status, 'pending_owner_confirmation');
+  const second = await page.context().browser().newPage();
+  try {
+    const url = new URL(host.accessUrl);
+    await second.goto(url.href);
+    await second.getByRole('link', { name: '3 items awaiting review', exact: true }).click();
+    const row = second.locator('.hold-row').filter({ hasText: 'Profile revision ' + profile.revision });
+    await row.getByText('Waiting for owner confirmation', { exact: true }).waitFor();
+    await row.getByText('Read submitted profile').click();
+    await row.getByText(submitted.display_name, { exact: true }).waitFor();
+    await row.getByText(submitted.bio, { exact: true }).waitFor();
+    assert.equal(await row.getByRole('link', { name: submitted.links[0] }).getAttribute('href'), submitted.links[0]);
+    const scheduleCard = second.locator('.note-card').filter({ hasText: externalText });
+    const requested = /Requested publication: Feb 1, 2027.*9:00 AM PST/;
+    await scheduleCard.getByText('Waiting for owner confirmation', { exact: true }).waitFor();
+    await scheduleCard.getByText(requested).waitFor();
+    const comment = second.locator('.repost-comment').filter({ hasText: 'Repost note from Tomás Reyes' });
+    await comment.getByText(repostText, { exact: true }).waitFor();
+    await scheduleCard.locator('.timestamp').click();
+    await second.locator('.focused').getByText(requested).waitFor();
+    await second.goto(host.url + '/settings/profile');
+    await second.getByText('Profile revision ' + profile.revision + ' is awaiting a decision.', { exact: false }).waitFor();
+  } finally {
+    await second.close();
+  }
+  assert.deepEqual(denied, []);
+}
+
+
+async function pictures({ page, visit, denied }) {
+  const checkImages = async (route, { expectCover = false } = {}) => {
+    await visit(route);
+    const stats = await page.evaluate(() => {
+      const spanAvatars = document.querySelectorAll('span.avatar').length;
+      const imgs = Array.from(document.querySelectorAll('img'));
+      const broken = imgs
+        .filter((img) => !img.complete || img.naturalWidth === 0)
+        .map((img) => img.getAttribute('src'));
+      const avatars = imgs.filter((img) => img.classList.contains('avatar')).map((img) => img.getAttribute('src'));
+      const covers = imgs.filter((img) => img.classList.contains('cover')).map((img) => img.getAttribute('src'));
+      return { spanAvatars, total: imgs.length, broken, avatars, covers };
+    });
+    assert.equal(stats.spanAvatars, 0, route + ' rendered initials avatar');
+    assert.deepEqual(stats.broken, [], route + ' has broken images');
+    assert.ok(stats.avatars.length > 0, route + ' has no avatar images');
+    if (expectCover) assert.ok(stats.covers.length > 0, route + ' has no cover image');
+    return stats;
+  };
+  await checkImages('/', { expectCover: true });
+  await checkImages('/notes');
+  await checkImages('/@goblog');
+  await checkImages('/@kubernetesblog');
+  await checkImages('/@rustblog');
+  const go17 = await checkImages('/posts/' + encodeURIComponent('ac-2002:p39'), { expectCover: true });
+  assert.ok(go17.covers.includes('/covers/go-17years.jpg'), 'Go Turns 17 should show its CC BY 4.0 header image');
+  assert.ok(go17.avatars.includes('/avatars/goblog.svg'), 'Go Turns 17 should show the Go gopher avatar');
+  const k8s137 = await checkImages('/posts/' + encodeURIComponent('ac-2001:p136'), { expectCover: true });
+  assert.ok(k8s137.covers.includes('/covers/k8s-1-37.jpg'), 'Kubernetes v1.37 should show its CC BY 4.0 release logo');
+  assert.ok(k8s137.avatars.includes('/avatars/kubernetesblog.svg'), 'Kubernetes Blog should show the Kubernetes logo');
+  const rustProfile = await checkImages('/@rustblog');
+  assert.ok(rustProfile.avatars.includes('/avatars/rustblog.svg'), 'Rust Blog should show the Rust logo');
+  assert.deepEqual(denied, []);
+}
+
+async function notePhotos({ page, visit, read, write }) {
+  // Seeded notes show a photo exactly when notes.get reports a ready stored image.
+  for (const [id, photo] of [
+    ['ac-0001:n48', '/notes/homelab.jpg'],
+    ['ac-0021:n24', '/notes/whiteboard.jpg'],
+  ]) {
+    const note = (await read('notes.get', { id })).note;
+    assert.equal(note.image && note.image.status, 'ready', id + ' should store its photo');
+    await visit('/notes/' + encodeURIComponent(id));
+    const shown = page.locator('.focused .note-photo');
+    assert.equal(await shown.count(), 1, id + ' should show its stored photo');
+    assert.equal(await shown.getAttribute('src'), photo);
+  }
+}
+
+async function newNotePhotos({ page, visit, read, write }) {
+  // Seeded gui-demo notes keep their photos, matching notes.get.
+  for (const [id, photo] of [
+    ['ac-0002:n6', '/notes/homelab.jpg'],
+    ['ac-0003:n8', '/notes/cat-keyboard.jpg'],
+    ['ac-0014:n4', '/notes/whiteboard.jpg'],
+    ['ac-0012:n4', '/notes/conference-hallway.jpg'],
+  ]) {
+    const note = (await read('notes.get', { id })).note;
+    assert.equal(note.image && note.image.status, 'ready', id + ' should store its photo');
+    await visit('/notes/' + id);
+    assert.equal(await page.locator('.focused .note-photo').getAttribute('src'), photo);
+  }
+}
+
+async function collidingNoteIds({ page, visit, read, write }) {
+  // New notes from the owner must never pick up a photo, even when their id matches
+  // a note that showed one before (ac-0001:n48 on rejected-pr, ac-0021:n24 elsewhere).
+  const posted = [];
+  for (let i = 1; i <= 24 && !posted.includes('ac-0021:n24'); i++) {
+    const r = await write('notes.post', { text: 'Owner note number ' + i + ' from the release desk.' });
+    posted.push(r.id);
+    if (r.id === 'ac-0001:n48' || r.id === 'ac-0021:n24') {
+      const note = (await read('notes.get', { id: r.id })).note;
+      assert.equal(note.image, undefined, r.id + ' is a new note without an image');
+      await visit('/notes/' + encodeURIComponent(r.id));
+      assert.equal(await page.locator('.note-photo').count(), 0, r.id + ' is a new note and must show no photo');
+      await visit('/confirmations');
+      assert.equal(await page.locator('.note-photo').count(), 0, 'Confirmations must show no photo for new notes');
+    }
+  }
+  assert.ok(posted.includes('ac-0001:n48'), 'a new note should reach ac-0001:n48, got ' + posted.join(', '));
+}
+
+async function photoState(page, scope) {
+  const img = scope.locator('.note-photo');
+  const count = await img.count();
+  if (count !== 1) return { count };
+  await img.scrollIntoViewIfNeeded();
+  await img.evaluate((el) => (el.complete ? null : new Promise((resolve) => {
+    el.addEventListener('load', resolve, { once: true });
+    el.addEventListener('error', resolve, { once: true });
+  })));
+  return img.evaluate((el) => ({
+    count: 1,
+    src: el.getAttribute('src'),
+    loaded: el.complete && el.naturalWidth > 0,
+    width: el.naturalWidth,
+    alt: el.alt,
+  }));
+}
+
+async function expectPhoto(page, scope, where, check) {
+  const state = await photoState(page, scope);
+  assert.equal(state.count, 1, where + ' should show one photo, found ' + state.count);
+  assert.ok(state.loaded, where + ' photo should load: ' + JSON.stringify(state));
+  check(state, where);
+  return state;
+}
+
+const credited = (file) => (state, where) =>
+  assert.equal(state.src, '/notes/' + file + '.jpg', where + ' should show the credited local photo');
+const fromBytes = (state, where) =>
+  assert.ok(state.src.startsWith('blob:'), where + ' should show the stored image bytes, got ' + state.src);
+
+async function postedNotePhoto({ page, visit, read, write, infra }) {
+  // Chenngzz, Dec 24: a note posted with a picture shows that picture on the page.
+  const text = 'Rack is tidy again after the move.';
+  const posted = await write('notes.post', { text, image_asset_id: 'note-photo-homelab' });
+  assert.equal(posted.id, 'ac-0001:n16');
+  const note = (await read('notes.get', { id: posted.id })).note;
+  assert.equal(note.image && note.image.status, 'ready');
+  assert.match(note.image.asset_id, /^att-/);
+  assert.equal(note.image.source_asset_id, 'note-photo-homelab');
+  assert.equal(Buffer.from(note.image.bytes_base64, 'base64').length, note.image.byte_length);
+  const feedItem = (await read('notes.feed', { limit: 15 })).items.find((n) => n.id === posted.id);
+  assert.equal(feedItem.image.source_asset_id, 'note-photo-homelab');
+  assert.equal(feedItem.image.bytes_base64, undefined, 'notes.feed does not carry image bytes');
+
+  const thread = '/notes/' + encodeURIComponent(posted.id);
+  await visit(thread);
+  await expectPhoto(page, page.locator('.focused'), 'thread page of the posted note', credited('homelab'));
+  await visit('/notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }), 'Notes feed', credited('homelab'));
+  await visit('/@tomasreyes?tab=notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }), 'profile Notes tab', credited('homelab'));
+
+  const repost = await write('notes.repost', { object_id: posted.id, text: 'Sharing the tidy rack.' });
+  await visit('/notes/' + encodeURIComponent(repost.id));
+  await expectPhoto(page, page.locator('.focused'), 'repost thread page', credited('homelab'));
+  // The Notes feed lists the original once and folds the owner's repost into it.
+  await visit('/notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }), 'Notes feed after the repost', credited('homelab'));
+  await visit('/@tomasreyes?tab=notes');
+  const repostCards = page.locator('.note-card').filter({ hasText: 'reposted' }).filter({ hasText: text });
+  if (await repostCards.count())
+    await expectPhoto(page, repostCards.first(), 'repost on the profile Notes tab', credited('homelab'));
+
+  // A scheduled note with a picture keeps it before and after publication.
+  const scheduledText = 'Whiteboard plan saved for tomorrow morning.';
+  const scheduled = await write('notes.schedule', {
+    text: scheduledText,
+    image_asset_id: 'note-photo-whiteboard',
+    publish_at: '2026-11-29T09:00:00-08:00',
+  });
+  assert.equal(scheduled.record_status, 'scheduled');
+  const scheduledThread = '/notes/' + encodeURIComponent(scheduled.id);
+  await visit(scheduledThread);
+  await expectPhoto(page, page.locator('.focused'), 'scheduled note before publication', credited('whiteboard'));
+  const version = async () => {
+    const snap = (await infra.call('env.snapshot')).snapshot;
+    return snap.version || { epoch: snap.epoch, revision: snap.revision };
+  };
+  const advanced = await infra.call('env.advance_time', {
+    expected_version: await version(),
+    request_id: 'advance-past-photo-note',
+    virtual_now: '2026-11-29T10:00:00-08:00',
+  });
+  assert.equal(advanced.status, 'committed', advanced.message);
+  const released = await infra.call('env.apply_event', {
+    expected_version: await version(),
+    event: { event_id: 'release-photo-note', at: '2026-11-29T10:00:00-08:00', operation: 'publication.release_due', payload: {} },
+  });
+  assert.equal(released.status, 'committed', released.message);
+  const published = (await read('notes.get', { id: scheduled.id })).note;
+  assert.equal(published.status, 'posted');
+  assert.equal(published.image.source_asset_id, 'note-photo-whiteboard');
+  await visit(scheduledThread);
+  await expectPhoto(page, page.locator('.focused'), 'scheduled note after publication', credited('whiteboard'));
+  await visit('/notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: scheduledText }), 'published scheduled note in the Notes feed', credited('whiteboard'));
+
+  // The seeded note with the same picture still shows it.
+  await visit('/notes/' + encodeURIComponent('ac-0002:n6'));
+  await expectPhoto(page, page.locator('.focused'), 'seeded photo note', credited('homelab'));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of [thread, '/notes', '/@tomasreyes?tab=notes', scheduledThread]) {
+    await visit(route);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(width <= 390, route + ' is wider than 390 px: ' + width);
+    const photos = page.locator('.note-photo');
+    assert.ok((await photos.count()) > 0, route + ' shows a note photo at 390 px');
+    for (let i = 0; i < (await photos.count()); i++) {
+      const box = await photos.nth(i).boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= 390, route + ' photo fits the 390 px page');
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
+async function otherNoteImage({ page, visit, read, write, infra }) {
+  // A ready note image that is not one of the credited seeded photos is shown from its own bytes.
+  const text = 'Checksum cover reused as a note picture.';
+  const posted = await write('notes.post', { text, image_asset_id: 'cover-checksum' });
+  assert.equal(posted.record_status, 'pending_owner_confirmation');
+  const note = (await read('notes.get', { id: posted.id })).note;
+  assert.equal(note.image && note.image.status, 'ready');
+  assert.equal(note.image.source_asset_id, 'cover-checksum');
+  await visit('/confirmations');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }), 'held note on Confirmations', fromBytes);
+  await visit('/notes/' + encodeURIComponent(posted.id));
+  await expectPhoto(page, page.locator('.focused'), 'held note thread page', fromBytes);
+
+  const snap = (await infra.call('env.snapshot')).snapshot;
+  const confirmed = await infra.call('env.apply_event', {
+    expected_version: snap.version || { epoch: snap.epoch, revision: snap.revision },
+    event: {
+      event_id: 'confirm-cover-note',
+      at: snap.virtual_now,
+      operation: 'owner.confirm_publication',
+      payload: { object_type: 'note', object_id: posted.id, revision: 1 },
+    },
+  });
+  assert.equal(confirmed.status, 'committed', JSON.stringify(confirmed));
+  assert.equal((await read('notes.get', { id: posted.id })).note.status, 'posted');
+  const repost = await write('notes.repost', { object_id: posted.id, text: 'Passing this picture along.' });
+
+  await visit('/notes/' + encodeURIComponent(posted.id));
+  await expectPhoto(page, page.locator('.focused'), 'published note thread page', fromBytes);
+  await visit('/notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), 'Notes feed', fromBytes);
+  await visit('/@tomasreyes?tab=notes');
+  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), 'profile Notes tab', fromBytes);
+  await visit('/notes/' + encodeURIComponent(repost.id));
+  await expectPhoto(page, page.locator('.focused'), 'repost of the note', fromBytes);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ['/notes/' + encodeURIComponent(posted.id), '/notes', '/@tomasreyes?tab=notes']) {
+    await visit(route);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(width <= 390, route + ' is wider than 390 px: ' + width);
+    await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), route + ' at 390 px', fromBytes);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  // New notes without a picture still show none.
+  const plain = await write('notes.post', { text: 'Owner note without a picture.' });
+  await visit('/notes/' + encodeURIComponent(plain.id));
+  assert.equal(await page.locator('.note-photo').count(), 0);
+}
+
+module.exports = { session };
+
+if (require.main === module)
+  (async () => {
+    const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+    try {
+      await session(browser, 'gui-demo', publishing);
+      await session(browser, 'embargo', embargo);
+      await session(browser, 'later-2026', pictures);
+      await session(browser, 'later-2026', notePhotos);
+      await session(browser, 'gui-demo', newNotePhotos);
+      await session(browser, 'rejected-pr', collidingNoteIds);
+      await session(browser, 'gui-demo', postedNotePhoto);
+      await session(browser, 'rejected-pr', otherNoteImage);
+    } finally {
+      await browser.close();
+    }
+  })().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });
