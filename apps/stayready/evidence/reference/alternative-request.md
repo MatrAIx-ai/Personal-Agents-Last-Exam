@@ -1,0 +1,3 @@
+# Layout scope agreed in review
+
+In the [December 12 re-review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7647552679), Chenngzz requested an original-platform score and accepted N/A for booking-only states. The [current comparison](../layout/README.md) includes only five Premier Inn pairs. Request and reply screens require an actual reservation. See [the workflow index](../layout/workflow-capture.json) for the per-screen reason and [the gallery](../layout/workflow-gallery.html) for unscored screenshots. The [historical guide](README.md) and other products provide background only.
