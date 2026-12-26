@@ -52,3 +52,7 @@ Use the runner’s search memory for both model conditions. The original user me
 ## Original validation budget
 
 The task spans seven sessions over seven days and seven hours of simulated time. The six scored runs together recorded 1,073,824 input tokens and 28,326 output tokens. The runner reports 1,802,624 cache-read input tokens separately. These figures exclude controls, the oracle and infrastructure failures. See the run index for per-trial usage. The evaluation used a subscription-authenticated harness with a temporary grant supplied through OPENAI_API_KEY and the endpoint configured through OPENAI_BASE_URL. The grant is private. The reference controls need no model credentials.
+
+## Candidate validation
+
+The current revision changes red-line employer routing before weather diversions. Prior trials apply only to the revisions named in their reports. Fresh replay and qualification are pending.

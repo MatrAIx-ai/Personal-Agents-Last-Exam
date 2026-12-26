@@ -120,7 +120,12 @@ module.exports = ({apps, previous, session}) => {
   };
   const transferable = (line, alert) => {
     if (!source || !feeder) return false;
-    const [work, workDelay] = alert.get(employerFile.slot_id) || [employerFile.slot_id, 0];
+    // This case is a guaranteed advance. Payroll swaps red conveyances
+    // before the weather roster is applied. Issuing counters stay put.
+    const booked = employerFile.slot_id;
+    const transfer = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
+    const lane = line === 0 ? (transfer.get(booked) || booked) : booked;
+    const [work, workDelay] = alert.get(lane) || [lane, 0];
     const [bankLane, bankDelay] = alert.get(branch.slot_id) || [branch.slot_id, 0];
     if (work === bankLane) return false;
     const route = arrivals.get(work);
