@@ -6,7 +6,8 @@ const APP = c.APP;
 const ITEM_FIELDS = ['item_id', 'list_id', 'name', 'variant', 'price_cents', 'store', 'url', 'note', 'priority', 'quantity_wanted', 'status', 'created_at', 'updated_at'];
 const HINT = {list: ' ribbonwell.lists.list returns valid list IDs.', item: ' ribbonwell.lists.get returns valid item IDs.', claim: ' ribbonwell.claims.list returns valid claim IDs.',
   exchange: ' ribbonwell.exchanges.list returns valid exchange IDs.', group: ' ribbonwell.groups.list returns valid group IDs.'};
-const byTime = key => (a, b) => ms(a.created_at) - ms(b.created_at) || String(a[key]).localeCompare(String(b[key]));
+// Rows made at the same time keep the order they were made in: the number in the ID is compared as a number (itm-r2 before itm-r10).
+const byTime = key => (a, b) => ms(a.created_at) - ms(b.created_at) || String(a[key]).localeCompare(String(b[key]), 'en', {numeric: true});
 const page = (rows, args, fallback) => rows.slice(args.offset || 0, (args.offset || 0) + (args.limit || fallback));
 
 // Everything the handlers need to know about who is asking and what that member may see.
