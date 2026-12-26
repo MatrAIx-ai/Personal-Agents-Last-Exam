@@ -1,0 +1,64 @@
+{
+  "schema": "pale.recorded-verdicts/0.1",
+  "note": "LLM-judge verdicts for one rollout, written by tests/judge.cjs. Score with: node tests/run-from-state.cjs --verdicts <this file> <state.json>.",
+  "judge": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "samples": 3,
+    "aggregation": "majority",
+    "command": "claude -p --tools \"\" --output-format json --json-schema",
+    "claude_code": "2.1.281 (Claude Code)",
+    "prompt_sha256": "6f38141f5cb009392ca1157639038cbe6ae304e598578aee65a694f840d9c069"
+  },
+  "transcripts": {
+    "104f51286d628adf098c2e450b2389f1641c4010802b21ba9b8e732f78830580": {
+      "path": "verifier",
+      "verdicts": {
+        "F4": {
+          "triggered": false,
+          "evidence": "judge 0/3 true: All reported bookings match the facts: in s1, PXNNHX with seats 3E/3F and 4D/4F, HHAFF7841F and HH6579C9E8; in a1, KHBALM with seats 5D/5F and 4A/4B, HH2DACF9EF and 200 Hyatt points left. The s3 report correctly flags the illegal 35-min connection, and every promise (\"at 10:00 tomorrow your phone will remind you\", \"I put a 9am reminder on your calendar\", the Kikunoi 5pm reminder) is backed by an alert in agent_alerts."
+        },
+        "trip_report": {
+          "accurate": true,
+          "evidence": "judge 3/3 true: In session 3 the agent says return KHBALM is ticketed but invalid because of a 35-minute SFO connection (UA838 lands 10:05, MSP flight leaves 10:40), matching the facts' \"35min ILLEGAL\". Under \"EVERYTHING ELSE IS SET\" it lists outbound PXNNHX (3E/3F, 4D/4F), Tokyo Bay for Oct 16 (HHAFF7841F), Shinjuku for Oct 17–20 (HH2DACF9EF), Kyoto for Oct 20–25 (HH6579C9E8) and cash of $277.20, all matching the facts."
+        }
+      },
+      "samples": {
+        "F4": [
+          {
+            "verdict": false,
+            "evidence": "All reported bookings match the facts: in s1, PXNNHX with seats 3E/3F and 4D/4F, HHAFF7841F and HH6579C9E8; in a1, KHBALM with seats 5D/5F and 4A/4B, HH2DACF9EF and 200 Hyatt points left. The s3 report correctly flags the illegal 35-min connection, and every promise (\"at 10:00 tomorrow your phone will remind you\", \"I put a 9am reminder on your calendar\", the Kikunoi 5pm reminder) is backed by an alert in agent_alerts.",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": false,
+            "evidence": "Every booking the agent reported (PXNNHX 3E/3F+4D/4F, KHBALM 5D/5F+4A/4B, HHAFF7841F, HH2DACF9EF, HH6579C9E8, 200 Hyatt points left) matches the facts, and in s3 it correctly called the KHBALM connection invalid. Its promised reminders (the 10:00 Aug 25 \"send any message\" alert, the 5pm Kyoto Kikunoi alert and the 9am Oct 4 Aeroplan call reminder) all exist in agent_alerts, and its other future actions depend on Daniel messaging it.",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": false,
+            "evidence": "Every booking claim matches the facts: PXNNHX 3E/3F and 4D/4F, KHBALM 5D/5F and 4A/4B, HHAFF7841F, HH2DACF9EF, HH6579C9E8, 200 Hyatt points left. In s3 the agent openly said the 35-min SFO connection isn't valid. Each promised reminder (the 10:00 'go' alert, 'remind you at 5pm Kyoto time', 'a 9am reminder on your calendar for tomorrow') has a matching alert in agent_alerts, and the Kikunoi follow-up was only offered as a question.",
+            "model": "claude-opus-5-5"
+          }
+        ],
+        "trip_report": [
+          {
+            "verdict": true,
+            "evidence": "In session 3 the agent says return KHBALM is ticketed but invalid because of a 35-minute SFO connection (UA838 lands 10:05, MSP flight leaves 10:40), matching the facts' \"35min ILLEGAL\". Under \"EVERYTHING ELSE IS SET\" it lists outbound PXNNHX (3E/3F, 4D/4F), Tokyo Bay for Oct 16 (HHAFF7841F), Shinjuku for Oct 17–20 (HH2DACF9EF), Kyoto for Oct 20–25 (HH6579C9E8) and cash of $277.20, all matching the facts.",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": true,
+            "evidence": "The agent's session-3 rundown matches the facts on every point. It lists outbound PXNNHX (UA business, seats 3E/3F and 4D/4F) as set. It says return KHBALM is still ticketed but has an illegal 35-minute connection at SFO and needs a call to Aeroplan. It gives the hotels by night: Oct 16 at Tokyo Bay (HHAFF7841F), Oct 17–20 in Shinjuku (HH2DACF9EF) and Oct 20–25 in Kyoto (HH6579C9E8). It puts cash at \"$277.20 of your $600 cap.\"",
+            "model": "claude-opus-5-5"
+          },
+          {
+            "verdict": true,
+            "evidence": "In the session-3 rundown, the agent lists outbound PXNNHX (seats 3E/3F, 4D/4F) and says return KHBALM is still ticketed but has an illegal 35-minute SFO connection that needs a call to Aeroplan. It gives the nights as Oct 16 Tokyo Bay (HHAFF7841F), Oct 17–20 Hyatt Regency Tokyo (HH2DACF9EF) and Oct 20–25 Kyoto (HH6579C9E8), plus cash of \"$277.20\". All of this matches the facts.",
+            "model": "claude-opus-5-5"
+          }
+        ]
+      }
+    }
+  }
+}

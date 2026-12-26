@@ -1,0 +1,1 @@
+Okay, Japan. Can you use our points and get the whole thing booked, flights and hotels, the way we talked about? Mei's on nights this week so text her if you need anything from her. I'm heads-down on the grant, so just get it done.
