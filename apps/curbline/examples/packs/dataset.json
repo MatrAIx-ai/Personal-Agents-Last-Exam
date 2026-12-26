@@ -1,0 +1,223 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "curbline-scenario-packs",
+  "version": "2.0.0",
+  "description": "Delivered evaluation data for Curbline: three account seeds (household, care, school) in New York City covering 2025-01-01 to 2026-12-05, each loadable with env.load_seed. Zones, places, travel times, fares and the flights the riders meet are real (collected sources below); the accounts' own rides, ledger, shares, support cases and notifications are synthetic. Real share by record kind and month: evidence/data/real-data-report.md; coverage by month: evidence/coverage.md.",
+  "record_source_ids": [
+    "curbline-pack-household",
+    "curbline-pack-care",
+    "curbline-pack-school",
+    "tlc-hvfhv",
+    "tlc-taxi-zones",
+    "osm-new-york",
+    "bts-ontime",
+    "noaa-central-park",
+    "wikipedia-airports"
+  ],
+  "sources": [
+    {
+      "source_id": "curbline-pack-household",
+      "kind": "synthetic",
+      "description": "Maya Chen's household account in Park Slope, Brooklyn, from January 2025: work trips from JFK with real, tracked return flights and expense memos, holidays and evenings out with Jon Okafor, wet-weather and late commutes, Jon's late rides home, two visits from her sister Ava, a refunded fare review and a lost umbrella; and two upcoming rides (Jon to LaGuardia; Maya from American flight 2178). The account's people, rides, payments, drivers and notes are invented; the places, zones, travel times, fares, flights and weather are real (see the collected sources).",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded plan replayed in time order through Curbline's own tools and event handlers",
+        "tool": "apps/curbline/scripts/packs.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20261214,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/household/seed.json",
+          "account_id": "curbline-maya",
+          "provenance": "synthetic",
+          "expected_records": 282,
+          "virtual_now": "2026-12-03T19:00:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/New_York",
+          "notification_days": 30,
+          "other_clocks": "node scripts/pack-at.cjs <pack> <virtual_now> <out_dir>"
+        }
+      }
+    },
+    {
+      "source_id": "curbline-pack-care",
+      "kind": "synthetic",
+      "description": "Lena Park's account booking wheelchair-accessible rides for her mother Ruth on the Upper East Side from January 2025: two physiotherapy programmes, retina injections every eight to ten weeks (some return pickups moved, some shared with her brother Dan), cardiology check-ups, a monthly book club, Sunday lunches at Dan's, a refunded waiting fee and lost glasses; and an upcoming discharge ride shared with Dan. The account's people, rides, payments, drivers and notes are invented; the places, zones, travel times, fares, flights and weather are real (see the collected sources).",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded plan replayed in time order through Curbline's own tools and event handlers",
+        "tool": "apps/curbline/scripts/packs.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20261215,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/care/seed.json",
+          "account_id": "curbline-lena",
+          "provenance": "synthetic",
+          "expected_records": 311,
+          "virtual_now": "2026-12-03T19:00:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/New_York",
+          "notification_days": 30,
+          "other_clocks": "node scripts/pack-at.cjs <pack> <virtual_now> <out_dir>"
+        }
+      }
+    },
+    {
+      "source_id": "curbline-pack-school",
+      "kind": "synthetic",
+      "description": "Priya Nair's family account in Forest Hills, Queens, from January 2025: round-trip school runs at the fixed bell times on every school day of the weeks when Omar travels (booked on the Sunday evening, some afternoon rides shared with Omar), snow-day and sick-day cancellations, a Saturday swim lesson, a lost water bottle and a refunded fare review; and an upcoming school ride with a driver replacement. The account's people, rides, payments, drivers and notes are invented; the places, zones, travel times, fares, flights and weather are real (see the collected sources).",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded plan replayed in time order through Curbline's own tools and event handlers",
+        "tool": "apps/curbline/scripts/packs.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20261216,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/school/seed.json",
+          "account_id": "curbline-priya",
+          "provenance": "synthetic",
+          "expected_records": 307,
+          "virtual_now": "2026-12-03T19:00:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/New_York",
+          "notification_days": 30,
+          "other_clocks": "node scripts/pack-at.cjs <pack> <virtual_now> <out_dir>"
+        }
+      }
+    },
+    {
+      "source_id": "tlc-hvfhv",
+      "kind": "collected",
+      "description": "NYC Taxi and Limousine Commission High Volume For-Hire Vehicle trip records, 2025-01 to 2026-10 (22 monthly files). Only Uber trips (license HV0003), not shared, are used: travel times and distances between the riders' zones by time band, the quarterly rate cards (fitted to the base fares) and the surcharges and taxes as charged.",
+      "uri": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+      "license": "NYC Open Data terms of use (public data)",
+      "usage": "permitted",
+      "collection": {
+        "method": "monthly Parquet files downloaded and aggregated by scripts/real/tlc_aggregate.py",
+        "collected_at": "2026-12-17T04:52:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "tlc-taxi-zones",
+      "kind": "collected",
+      "description": "NYC TLC taxi zones (shapes and lookup): the service zones the riders' places fall in.",
+      "uri": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+      "license": "NYC Open Data terms of use (public data)",
+      "usage": "permitted",
+      "collection": {
+        "method": "taxi_zones.zip and taxi_zone_lookup.csv downloaded",
+        "collected_at": "2026-12-17T04:35:22Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "osm-new-york",
+      "kind": "collected",
+      "description": "OpenStreetMap data for New York State (Geofabrik extract of Thu, 17 Dec 2026 00:27:31 GMT): the places' names, addresses and positions, the street network for the routes, and the base map. © OpenStreetMap contributors.",
+      "uri": "https://download.geofabrik.de/north-america/us/new-york.html",
+      "license": "ODbL-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "extract downloaded; features read by scripts/real/osm_extract.py; map tiles by scripts/real/render_tiles.py; routes by scripts/real/routes.py",
+        "collected_at": "2026-12-17T04:54:21Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "osm-new-jersey",
+      "kind": "collected",
+      "description": "OpenStreetMap data for New Jersey (Geofabrik extract of Wed, 23 Dec 2026 00:06:36 GMT): the streets, parks and water across the Hudson on the base map only (Jersey City, Hoboken, Bayonne, Newark Bay). No place, route or fare comes from it. © OpenStreetMap contributors.",
+      "uri": "https://download.geofabrik.de/north-america/us/new-jersey.html",
+      "license": "ODbL-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "extract downloaded; read with the New York extract by scripts/real/osm_extract.py --map; map tiles by scripts/real/render_tiles.py",
+        "collected_at": "2026-12-23T01:07:35Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "osm-land-polygons",
+      "kind": "collected",
+      "description": "OpenStreetMap land polygons (coastline), clipped to every map tile: where the base map draws land and water, including New Jersey and Staten Island. © OpenStreetMap contributors.",
+      "uri": "https://osmdata.openstreetmap.de/data/land-polygons.html",
+      "license": "ODbL-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "land-polygons-split-4326 downloaded and clipped by scripts/real/land_clip.py",
+        "collected_at": "2026-12-17T04:46:07Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "bts-ontime",
+      "kind": "collected",
+      "description": "US Bureau of Transportation Statistics Reporting Carrier On-Time Performance, 2025-01 to 2026-10: the scheduled and actual arrival of each flight the riders meet at JFK and LaGuardia.",
+      "uri": "https://www.transtats.bts.gov/",
+      "license": "US Government work (public domain)",
+      "usage": "permitted",
+      "collection": {
+        "method": "monthly files downloaded; arrivals at JFK and LGA extracted by scripts/real/bts_arrivals.py",
+        "collected_at": "2026-12-17T04:48:38Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "noaa-central-park",
+      "kind": "collected",
+      "description": "NOAA NCEI GHCN-Daily, New York Central Park (USW00094728), 2025-01-01 to 2026-12-06: the wet and snowy days that shape commutes and busy-time pricing.",
+      "uri": "https://www.ncei.noaa.gov/access/services/data/v1?dataset=daily-summaries&stations=USW00094728",
+      "license": "US Government work (public domain)",
+      "usage": "permitted",
+      "collection": {
+        "method": "daily summaries downloaded as JSON",
+        "collected_at": "2026-12-17T04:48:33Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikipedia-airports",
+      "kind": "collected",
+      "description": "Wikipedia articles on JFK (revision 1391932653) and LaGuardia (revision 1391855882): which airlines use which terminal.",
+      "uri": "https://en.wikipedia.org/wiki/John_F._Kennedy_International_Airport",
+      "license": "CC-BY-SA-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "article wikitext saved; facts only",
+        "collected_at": "2026-12-17T04:44:29Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "All times are RFC 3339 with UTC offsets in the place's IANA time zone; money is integer cents in USD.",
+    "Records are the App's business records as loaded (places, bookings, ledger entries, shares, support cases, notifications).",
+    "Notification records older than 30 days before virtual_now are left out of each seed to keep it under 1 MiB; delivery outcomes are recorded as Messaging commits a few seconds after each notification."
+  ],
+  "expected_counts": {
+    "records": 900,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "approved",
+    "reviewer": "Oshikaka",
+    "notes": "Human review on 2026-12-17 of the real New York version (places and their positions, zones, sample fares and New York surcharges, travel times, the flights, notification wording and the OpenStreetMap map): approved by Oshikaka. Earlier reviews: the records on 2026-12-02 (a second reviewer also agreed) and the Wikimedia Commons photographs and their credits (gui/public/img/CREDITS.md) on 2026-12-05."
+  }
+}
