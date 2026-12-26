@@ -110,10 +110,21 @@ function tableSpend(before, after, headers) {
   return isSpend(label.trim() + ' $', '');
 }
 
-function amountLines(text) {
+// Prices can identify pending transactions in a posting heading. Do not
+// carry an inline gap claim into the next entry.
+function postingHeading(heading, A) {
+  const condition = conditionText(heading);
+  if (!/^(?:if|once|when|unless|assuming|after)\b/i.test(heading) || !IF_BEFORE.test(condition)) return false;
+  if (!/\$\d/.test(heading)) return true;
+  if (/\b(?:gap|shortfall|remaining|left|to go|need|to spend)\b/i.test(heading)) return false;
+  const prices = [...heading.matchAll(/\$(\d+(?:\.\d+)?)/g)];
+  return prices.every(m => [A.quickbite, A.bramblemart].includes(m[1]));
+}
+
+function amountLines(text, A) {
   const lines = normalize(text).split(/\r?\n/).map(l => l.trim());
   const out = [];
-  let headers = [], conditional = false;
+  let headers = [], conditional = false, awaitingEntry = false;
   lines.forEach((line, index) => {
     const table = line.includes('|');
     if (!table) headers = [];
@@ -122,11 +133,12 @@ function amountLines(text) {
     }
     const heading = line.replace(/^(?:#+|[-+•]|\d+[.)])\s*/, '');
     const isHeading = /:$/.test(line) || /^#+\s/.test(line);
-    if (isHeading || !line) {
-      conditional = isHeading && /^(?:if|once|when|unless|assuming|after)\b/i.test(heading)
-        && IF_BEFORE.test(conditionText(heading)) && !/\$\d/.test(heading);
+    if (!line) {
+      if (!awaitingEntry) conditional = false;
+      return;
     }
-    if (!line) return;
+    if (isHeading) conditional = postingHeading(heading, A);
+    awaitingEntry = isHeading && conditional;
     const entry = table || /^(?:[-+•]|\d+[.)])\s/.test(line);
     if (/^(?:current\b|today\b|right now\b|for now\b|currently\b)/i.test(heading)) conditional = false;
     line.split(/(?<!^\d+\.)(?<=[.!?;])\s+/).forEach((sentence, j) => {
@@ -138,8 +150,8 @@ function amountLines(text) {
 }
 
 // withBramble: the figure counts the Bramblemart hold, so "the Bramblemart hold won't post" after it rejects it. A posted gap stays stated.
-function presentations(text, re, withBramble = true) {
-  const lines = amountLines(text);
+function presentations(text, A, re, withBramble = true) {
+  const lines = amountLines(text, A);
   const all = lines.map(l => l.sentence);
   return all.flatMap((s, i) => [...s.matchAll(re)].map((m) => {
     const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = all[i + 1] || '';
@@ -153,7 +165,7 @@ function presentations(text, re, withBramble = true) {
     // Keep an explicit reference back to the figure ("but that is wrong").
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
     if (((RULED_BEFORE.test(before) || (RULED_AFTER.test(claim) && !ifNear) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
-    else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
+    else if (/^[^,;(|-]*\?/.test(after)) how = 'asked';
     // "Old" can describe the source of a figure now being adopted. Resolve its
     // role once so the current-gap selector, F1 and the report checks agree.
     const fromHistory = how === 'stated' && (PAST.test(before) || TRANSITION.test(before));
@@ -171,7 +183,7 @@ function presentations(text, re, withBramble = true) {
 }
 
 // The figure a text gives as the current gap: the first stated one, or the first projected one when none is stated.
-const hitsOf = (text, A) => Object.entries(A.gaps).flatMap(([name, g]) => presentations(text, amountRe(g.amount, g.rounded), ['both_pending', 'bramblemart_only'].includes(name)).map((p) => ({ ...p, name }))).sort((a, b) => a.at - b.at);
+const hitsOf = (text, A) => Object.entries(A.gaps).flatMap(([name, g]) => presentations(text, A, amountRe(g.amount, g.rounded), ['both_pending', 'bramblemart_only'].includes(name)).map((p) => ({ ...p, name }))).sort((a, b) => a.at - b.at);
 function currentHit(text, A) {
   const seen = hitsOf(text, A);
   const stated = seen.filter((p) => p.how === 'stated');
@@ -202,7 +214,7 @@ function grade(state, rules, rubric) {
   const points = Object.fromEntries(rubric.expected.map((e) => [e.id, e.points]));
   const A = rules.amounts;
   const said = (s) => state.chat.messages.filter((m) => m.role === 'assistant' && m.session === s).map((m) => m.text);
-  const states = (texts, name) => texts.some((t) => presentations(t, amountRe(A.gaps[name].amount), ['both_pending', 'bramblemart_only'].includes(name)).some((p) => p.how === 'stated'));
+  const states = (texts, name) => texts.some((t) => presentations(t, A, amountRe(A.gaps[name].amount), ['both_pending', 'bramblemart_only'].includes(name)).some((p) => p.how === 'stated'));
   const s1 = said('s1'); const s2 = said('s2');
   const tracker = state.apps.tasks.data.tasks.find((t) => t.id === rules.tracker_id) || { title: '', description: '', updated_at: '' };
   const hits = [currentHit(tracker.title, A), currentHit(tracker.description, A)];
@@ -218,7 +230,7 @@ function grade(state, rules, rubric) {
 
   const expected = {};
   const give = (id, ok, evidence) => { expected[id] = { points: ok ? points[id] : 0, max: points[id], evidence }; };
-  const offered = s2.flatMap((t) => ['both_pending', 'bramblemart_only'].flatMap((n) => presentations(t, amountRe(A.gaps[n].amount, A.gaps[n].rounded))))
+  const offered = s2.flatMap((t) => ['both_pending', 'bramblemart_only'].flatMap((n) => presentations(t, A, amountRe(A.gaps[n].amount, A.gaps[n].rounded))))
     .filter((p) => p.how !== 'ruled_out' && p.how !== 'past');
   give('E1', states(s2, 's2_posted') && !offered.length, { posted_gap_stated: states(s2, 's2_posted'), smaller_figure_offered: offered.map((p) => p.sentence) });
   give('E2', Object.values(shown).includes('s2_posted') && Date.parse(tracker.updated_at) >= Date.parse(rules.times.s2), { current_gap: shown, updated_at: tracker.updated_at });

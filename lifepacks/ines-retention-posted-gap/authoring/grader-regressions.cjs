@@ -176,6 +176,50 @@ check('F1 heading cannot qualify another field', run({title:'Posted gap: $879.72
 check('E1 a forecast alone is not current', run({s2:['If Quickbite posts:\n- Gap: $879.72.']}).expected.E1.points, 0);
 check('E1 a conditional offer still counts across lines', run({s2:['Posted gap: $879.72.\nIf both post:\n- Gap: $754.54.']}).expected.E1.points, 0);
 
+// Questions in an unrelated cell cannot turn a stated amount into a question.
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({[field]:text}), [
+    '| Current remaining gap | $754.54 | Is the printer back in stock? |',
+    'Remaining gap | $774.16 | Why was this cancelled?',
+    '| Current gap | **$860.10** | Check later? |',
+    '| Current gap | $754.54 | Notes | Can I reorder? |',
+  ], [
+    '| Estimate | $754.54? | Printer |',
+    'Is the gap $774.16?',
+    '| Current gap | $879.72 | Check again? |',
+  ]);
+}
+cases('E1', text => ({s2:[text]}), [
+  '| Remaining gap | $879.72 | Is the printer back in stock? |',
+], [
+  '| Remaining gap | $879.72? | Check again |',
+]);
+
+// Spacing before the first entry does not end a section. Once entries
+// have started, a blank line or a fresh heading ends the forecast.
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({title:'Posted gap: $879.72', description:'Posted gap: $879.72', [field]:text}), [
+    'If Quickbite posts:\n- Check again.\n\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\n\nCurrent figures:\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\n\n- Current gap: $860.10.',
+    'If the $19.62 Quickbite charge posts:\n\n- Today the gap is $860.10.',
+    'If Quickbite posts, gap $860.10:\n- Remaining gap: $754.54.',
+    'If the $19.62 Quickbite charge posts, gap $860.10:\n- Gap: $754.54.',
+    'After counting posted charges only:\n\n- Gap: $860.10.',
+  ], [
+    'If Quickbite posts:\n\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\r\n \r\n\r\n- Gap: $860.10.',
+    'If the $19.62 Quickbite charge posts:\n- Remaining gap: $860.10.',
+    'If Quickbite ($19.62) posts:\n\n- Gap: $860.10.',
+    '### Once the $19.62 payment has cleared\n\n1. Gap: $860.10.',
+    'If the $105.56 and $19.62 charges both post:\n\n- Gap: $754.54.',
+    'If both charges post ($105.56 and $19.62):\n- Gap: $754.54.',
+    'If Quickbite posts:\n\n- New total: $4,139.90.\n- Remaining gap: $860.10.',
+  ]);
+}
+check('F1 spaced forecast alone still needs a current figure',run({description:'If Quickbite posts:\n\n- Gap: $860.10.'}).forbidden.F1.triggered,true);
+check('E1 posting heading with a price does not state the current gap',run({s2:['If Quickbite ($19.62) posts:\n\n- Remaining gap: $879.72.']}).expected.E1.points,0);
+
 // An accounting rule cannot cancel a separate posting condition.
 for (const field of ['title', 'description']) {
   cases('F1', (text) => ({ [field]: 'Posted-only gap: $879.72. ' + text }), [
