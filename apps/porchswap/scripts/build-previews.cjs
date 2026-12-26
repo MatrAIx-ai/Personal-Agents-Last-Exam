@@ -24,6 +24,8 @@ const option = name => { const i = process.argv.indexOf(name); return i > 0 ? pr
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const history = require('../fixtures/history.json'), small = require('../fixtures/minimal.json');
 const CATEGORIES = ['bikes', 'furniture', 'electronics', 'baby_kids', 'home_garden', 'tools', 'sports_outdoors', 'clothing', 'books_media', 'toys_games', 'appliances', 'musical_instruments', 'event_tickets'];
+// The categories as the pages name them (gui/src/app.js, CATEGORY); a category picture is credited under that name.
+const NAMES = { bikes: 'Bikes', furniture: 'Furniture', electronics: 'Electronics', baby_kids: 'Baby and kids', home_garden: 'Home and garden', tools: 'Tools', sports_outdoors: 'Sports and outdoors', clothing: 'Clothing', books_media: 'Books and media', toys_games: 'Toys and games', appliances: 'Appliances', musical_instruments: 'Musical instruments', event_tickets: 'Event tickets' };
 // CC0, public domain, CC BY and CC BY-SA, any version, also a version ported to one country ("CC BY-SA 3.0 de");
 // nothing with NC or ND.
 const ALLOWED = /^(CC0( 1\.0)?|Public domain|PDM( 1\.0)?|CC BY(-SA)? [1-4]\.[05]( [a-z]{2})?)$/i;
@@ -65,7 +67,7 @@ function build(from) {
     }
     fs.writeFileSync(path.join(target, name), bytes);
     credits.push({
-      file: 'previews/' + name, subject: cover ? 'Category picture: ' + cover.replace(/_/g, ' ') : p.title, shows: p.shows,
+      file: 'previews/' + name, subject: cover ? 'Category picture: ' + NAMES[cover] : p.title, shows: p.shows,
       attribution: p.attribution, author: p.author, license: p.license, license_url: p.license_url, source: p.source, source_page: p.source_page, image_url: p.image_url,
       retrieved_at: p.retrieved_at, original: { width: p.original_width, height: p.original_height, sha256: p.original_sha256 }, kept: { width: size.width, height: size.height, bytes: bytes.length, sha256: sha(bytes) },
       changes: p.changes
@@ -121,6 +123,7 @@ function check() {
   for (const l of history.listings) if (!index.photos.some(p => p.seller_id === l.seller_id && p.title === l.title && p.listing_ids.includes(l.listing_id))) problems.push(l.listing_id + ' "' + l.title + '" has no photo');
   for (const l of small.listings) if (!index.photos.some(p => p.seller_id === l.seller_id && p.title === l.title && p.listing_ids.includes(l.listing_id))) problems.push('small fixture ' + l.listing_id + ' "' + l.title + '" has no photo');
   for (const c of CATEGORIES) if (!index.covers[c]) problems.push('category ' + c + ' has no picture');
+  for (const [c, file] of Object.entries(index.covers)) if (index.credits.find(x => x.file === file)?.subject !== 'Category picture: ' + NAMES[c]) problems.push(file + ' is not credited as the picture of ' + NAMES[c]);
   const kept = fs.existsSync(path.join(target, 'NOTICE')) ? fs.readFileSync(path.join(target, 'NOTICE'), 'utf8') : null;
   if (kept !== notice(index.credits)) problems.push(kept === null ? 'NOTICE is missing' : 'NOTICE does not agree with the credits; build again');
   return { index, problems };

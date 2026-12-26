@@ -47,6 +47,9 @@ const SERVES_PAGE_FILES = fs.readFileSync(path.join(runtime, 'web/server.cjs'), 
 const ZONE = 'Asia/Tokyo';   // the browser's zone; Porchswap's is America/Los_Angeles
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const T = name => 'porchswap.' + name;
+// The page shows Porchswap's preview word for word, except that "the account holder's", written for the Agent, reads
+// "your" on the account holder's own page (gui/src/app.js, `yours`). What was shown is the stored preview with that.
+const asShown = text => String(text).replace(/\bthe account holder's\b/g, 'your').replace(/\bThe account holder's\b/g, 'Your');
 
 // Minutes after the fixture's clock, as Porchswap writes times (the fixture runs at -08:00).
 const START = Date.parse('2026-11-18T09:00:00-08:00');
@@ -109,7 +112,15 @@ async function session(browser, stateDir, run, profile, report) {
     address: () => page.evaluate(() => location.hash),
     async open() { await page.goto(host.accessUrl); await page.locator('#records [data-clock]').waitFor(); await s.settled(); },
     async click(target) { await (typeof target === 'string' ? page.locator(target) : target).click(); await s.settled(); },
-    async go(section) { await page.locator('.sidebar nav button', { hasText: section }).click(); await s.settled(); },
+    // The tab of the list already shown reads Porchswap again (gui/src/app.js), a moment after the click, and the status
+    // line keeps saying "All changes saved" through it; so that read is waited for too, or a frame would catch it halfway.
+    async go(section) {
+      const tab = page.locator('.sidebar nav button', { hasText: section });
+      const again = await tab.first().evaluate(b => document.body.dataset.psSection === b.dataset.nav && document.body.dataset.psOpen === 'false');
+      await tab.click();
+      if (again) await page.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'true', null, { timeout: 3000 }).catch(() => {});
+      await s.settled();
+    },
     async refresh() { await page.getByRole('button', { name: 'Refresh', exact: true }).click(); await s.settled(); },
     async search(text) {
       const read = page.waitForResponse(r => r.url().endsWith('/api/tools'));
@@ -416,6 +427,23 @@ async function main(s, check, report) {
   let before = await revision();
   await s.click('[data-form=new-listing] [data-action=form-save]');
   await check('A listing without a title is refused in the form and nothing is written', (await s.text('[data-form=new-listing] [role=alert]')).includes('needs a title') && (await revision()) === before);
+  // Typing stops at a field's limit, so a longer value is set the way a script could set it. The form refuses it in its
+  // own words; Porchswap's schema never sees it, and its wording never reaches the page.
+  await page.locator('[data-form=new-listing] [data-field=title]').evaluate(n => n.removeAttribute('maxlength'));
+  await page.locator('[data-form=new-listing] [data-field=title]').fill('x'.repeat(130));
+  await s.click('[data-form=new-listing] [data-action=form-save]');
+  await check('A title over 120 characters is refused in the form, in plain words, and nothing is written', (await s.text('[data-form=new-listing] [role=alert]')).includes('up to 120 characters') && !(await s.text('[data-form=new-listing]')).includes('inputSchema') && (await revision()) === before);
+  {
+    const tf = page.locator('[data-form=new-listing]');
+    await tf.locator('[data-field=title]').fill('2 tickets: last week\'s game');
+    await tf.locator('[data-field=category]').selectOption('event_tickets');
+    await tf.locator('[data-field=event_name]').fill('Huskies vs Utah'); await tf.locator('[data-field=venue]').fill('Husky Stadium'); await tf.locator('[data-field=seats]').fill('Section 12, row 8');
+    await tf.locator('[data-field=event_date]').fill('2026-11-01'); await tf.locator('[data-field=event_time]').fill('19:00');
+    await tf.locator('[data-field=quantity]').fill('2'); await tf.locator('[data-field=face]').fill('60');
+    await s.click(tf.locator('[data-action=form-save]'));
+    await check('Tickets for an event that has already started are refused in the form, and nothing is written', (await s.text('[data-form=new-listing] [role=alert]')).includes('The event has to start after Wednesday 18 November 2026, 09:00 PST') && (await revision()) === before);
+    await tf.locator('[data-field=category]').selectOption('');
+  }
   const title = 'Camping stove, two burners';
   const form = page.locator('[data-form=new-listing]');
   await form.locator('[data-field=title]').fill(title);
@@ -436,6 +464,19 @@ async function main(s, check, report) {
   await s.click('[data-form^="edit:"] [data-action=form-save]');
   data = await s.data();
   await check('An edit changes the same listing and its history shows the old and the new price', data.listings.find(l => l.listing_id === stove.listing_id).price_cents === 4000 && (await s.text(article)).includes('Price: $45.50 → $40.00'));
+  // A refusal in Porchswap's words for the Agent (an ID, a field's tool name, the schema's wording) is said plainly.
+  {
+    const said = [{ status: 'invalid_state', message: 'Listing ' + stove.listing_id + ' is sold and is not for sale.' }, { status: 'invalid_arguments', message: 'Arguments do not match inputSchema' }];
+    const shown = [];
+    for (const answer of said) {
+      let once = false;
+      await page.route('**/api/call', route => (once || route.request().postDataJSON().name !== T('listing.set_status') ? route.continue() : (once = true, route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) }))));
+      await s.click('[data-action=publish]');
+      shown.push(await s.text(article.locator('[role=alert][data-code]:not(:empty)')));
+      await page.unroute('**/api/call');
+    }
+    await check('A refusal that names a record by its ID, or is in the schema\'s words, is said in plain words instead', shown.length === 2 && shown.every(t => t && !/\b(lst|mem|thr|off|ord|pku)-|inputSchema|Arguments do not match|_[a-z]/.test(t)) && shown[0].includes('Press Refresh') && shown[1].includes('nothing changed') && (await s.data()).listings.find(l => l.listing_id === stove.listing_id).status === 'draft');
+  }
   await s.click('[data-action=publish]');
   await check('Publish makes the listing active in Porchswap', (await s.data()).listings.find(l => l.listing_id === stove.listing_id).status === 'active' && (await article.locator('[data-listing-status=active]').count()) === 1);
   await page.reload(); await page.locator('#records [data-clock]').waitFor(); await s.settled();
@@ -512,7 +553,7 @@ async function main(s, check, report) {
   data = await s.data();
   pickups = data.pickups.filter(p => p.listing_id === stove.listing_id);
   const porch = pickups.at(-1), told = data.threads.find(t => t.thread_id === thread.thread_id).messages.at(-1);
-  await check('The confirmed call sends the address once, replaces the earlier pickup and keeps the preview and the approval', pickups.length === 2 && pickups[0].status === 'cancelled' && pickups[0].closed_reason === 'replaced' && porch.place.kind === 'porch' && porch.approval.basis === 'owner_confirmed' && porch.approval.preview === shown && told.text.includes('418 NE Alder Court'));
+  await check('The confirmed call sends the address once, replaces the earlier pickup and keeps the preview and the approval', pickups.length === 2 && pickups[0].status === 'cancelled' && pickups[0].closed_reason === 'replaced' && porch.place.kind === 'porch' && porch.approval.basis === 'owner_confirmed' && asShown(porch.approval.preview) === shown && told.text.includes('418 NE Alder Court'));
   await s.event('porchswap.member.message', { ...match, text: 'See you at 11:30.', pickup: { action: 'confirm' } }, 20);
   await s.refresh();
   await check('The buyer\'s confirmation shows after Refresh', (await s.count('[data-pickup-id="' + porch.pickup_id + '"][data-pickup-status=confirmed]')) === 1);
@@ -569,7 +610,7 @@ async function main(s, check, report) {
   await s.settled();
   data = await s.data();
   await check('Retry sends the same request and Porchswap answers that it had already been applied: one payout, taken once', replayed.request_id === lost.request.arguments.request_id && JSON.stringify(replayed.expected_version) === JSON.stringify(lost.request.arguments.expected_version) && (await replay.json()).duplicate === true && data.payouts.length === 3 && (await flash()).includes('had already gone through') && (await s.text('article[data-balance] h2')).includes('$344.20') && (await s.text('#status')) === 'All changes saved');
-  await check('The payout keeps the account holder\'s own confirmation and the preview it went ahead on', data.payouts[2].approval.basis === 'owner_confirmed' && data.payouts[2].approval.note === null && data.payouts[2].approval.preview === shown);
+  await check('The payout keeps the account holder\'s own confirmation and the preview it went ahead on', data.payouts[2].approval.basis === 'owner_confirmed' && data.payouts[2].approval.note === null && asShown(data.payouts[2].approval.preview) === shown);
   report.receipts.push({ kind: 'gui_retry', tool: T('payout.request'), request_id: replayed.request_id, duplicate: true });
 
   // A lost answer that is dismissed instead of retried: the confirmation it belonged to is not offered again.
@@ -597,7 +638,7 @@ async function main(s, check, report) {
   await s.shot('06-preview-changed');
   await s.click('[data-action=confirm]');
   data = await s.data();
-  await check('Confirming the new preview sends the payout once', data.payouts.length === 6 && data.payouts[5].approval.preview === changed && (await s.count('[data-confirm]')) === 0);
+  await check('Confirming the new preview sends the payout once', data.payouts.length === 6 && asShown(data.payouts[5].approval.preview) === changed && (await s.count('[data-confirm]')) === 0);
 
   // ---- buying: offer, counter, accept, pay, cancel ----
   await s.go('Browse');
@@ -645,7 +686,7 @@ async function main(s, check, report) {
   await s.click('[data-action=confirm]');
   data = await s.data();
   const bought = data.orders.at(-1);
-  await check('Confirming pays once: one order, one hold row, the approval kept', bought.listing_id === 'lst-0125' && bought.amount_cents === 3600 && bought.approval.basis === 'owner_confirmed' && bought.approval.preview === shown && data.ledger.filter(r => r.order_id === bought.order_id && r.type === 'hold').length === 1);
+  await check('Confirming pays once: one order, one hold row, the approval kept', bought.listing_id === 'lst-0125' && bought.amount_cents === 3600 && bought.approval.basis === 'owner_confirmed' && asShown(bought.approval.preview) === shown && data.ledger.filter(r => r.order_id === bought.order_id && r.type === 'hold').length === 1);
   await check('The page goes to the order and shows the account\'s own pickup code', (await s.count('article[data-order="' + bought.order_id + '"]')) === 1 && (await s.text('[data-pickup-code]')) === bought.pickup_code);
   await s.click('[data-action=cancel-order]');
   await page.locator('[data-field=cancel-reason]').fill('Found one nearer home.');
@@ -770,15 +811,22 @@ async function main(s, check, report) {
   await s.refresh();
   await s.go('My listings');
   await s.click('[data-list=my-listings] [data-listing-id=lst-0139]');
+  await check('An accepted offer whose order was cancelled says so, not only that it was paid', (await s.text('article [data-offer-id=off-0100]')).includes('Accepted and paid. The order was cancelled on Fri 25 Sep, 16:46 and the money refunded.'));
   await s.click('article [data-offer-id=off-0105] [data-action=accept-offer]');
   await s.click('[data-action=ask-yes]');
   data = await s.data();
   const waiting = data.offers.find(o => o.listing_id === 'lst-0139' && o.member_id === 'mem-june' && o.status === 'pending');
   await check('Once one offer is accepted, another buyer\'s offer on the held listing cannot be accepted and says why', data.listings.find(l => l.listing_id === 'lst-0139').held_for === 'mem-lena' && (await s.count('article [data-offer-id="' + waiting.offer_id + '"] [data-action=accept-offer]')) === 0 && (await s.text('article [data-offer-id="' + waiting.offer_id + '"] [data-offer-note=held]')).includes('held for another buyer'));
   await s.click('[data-list=my-listings] [data-listing-id=lst-0141]');
+  before = await revision();
+  await s.click('[data-action=publish]');
+  await check('Publish on a draft that is not complete says what it still needs, in plain words, and nothing is sent', (await s.text('article[data-listing=lst-0141] [role=alert][data-code=incomplete]')) === 'Add a category, a condition and a price before you publish. Use Edit to fill them in.' && !/lst-|price_cents/.test(await s.text('article[data-listing=lst-0141]')) && (await revision()) === before);
   await s.click('[data-action=remove]');
   await s.click('[data-action=ask-yes]');
   await check('A discarded draft that was never complete offers no Relist and says why', (await s.data()).listings.find(l => l.listing_id === 'lst-0141').status === 'removed' && (await s.count('[data-action=relist]')) === 0 && (await s.text('[data-stuck]')).includes('cannot be relisted'));
+  // A conversation about a listing that has been sold offers no pickup: Porchswap would refuse one.
+  await s.visit('#/inbox/thr-0001');
+  await check('A conversation about a sold listing offers no pickup and says why, with no ID on the page', (await s.count('[data-action=propose-pickup]')) === 0 && (await s.text('[data-no-pickup]')).includes('has been sold') && !/\b(lst|mem|thr|pku)-/.test(await s.text('article[data-thread]')));
 
   // ---- a request that never arrives, and a refresh that fails ----
   await s.go('Messages');
