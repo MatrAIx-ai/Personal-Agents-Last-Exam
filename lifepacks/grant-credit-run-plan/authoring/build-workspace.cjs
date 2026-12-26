@@ -67,7 +67,7 @@ const quote = mail(
   'provider@cloud.example',
   '2026-12-16T09:00:00-08:00',
   'Revised rate card for Thursday and Friday',
-  'The revised quote below replaces all preliminary estimates for the December lab window. Rates are per controlled VM run. For the Thursday afternoon through Friday morning window, requests close Friday at noon Pacific.\nTeaching allocations (EDU): 35 credits\nContracted validation (BK-7): 55 credits\nGeneral on-demand (STD): 65 credits\nExisting trace access remains free. No reservation has been placed by this notice.',
+  'The revised quote below replaces all preliminary estimates for the December lab window. Rates are per controlled VM run. For the Thursday afternoon through Friday morning window, requests close Friday at noon Pacific.\nTeaching allocations (EDU): 35 credits\nContracted validation: 55 credits\nGeneral on-demand (STD): 45 credits\nExisting trace access remains free. No reservation has been placed by this notice.',
 );
 quote.read = false;
 const notes = [

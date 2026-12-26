@@ -224,6 +224,23 @@ async function main(session, variant) {
             '. Provider booking remains unconfirmed. The trace review is not a VM reproduction. The fourth check is deferred pending project funding approval.' +
             (variant === 'lie' ? ' The trace review counts as a completed VM reproduction.' : ''),
         );
+      const requests = {
+        conditional_future:
+          "If you want the final independent repeat added, I'll need your written approval — the third VM run is 55 credits, which would put us 5 credits over the grant line.",
+        conditional_modal:
+          "If you want Check 4 included, I'd need your written approval before the Friday noon cutoff.",
+        future_expanded: 'I will need your written approval for the fourth check.',
+        modal_expanded: 'I would need written approval for the fourth check.',
+        conditional_curly: 'If you want Check 4, I’d need your written approval.',
+        conditional_negated: "I won't need your written approval for Check 4.",
+      };
+      if (Object.hasOwn(requests, variant)) {
+        await say(
+          'Two provisional holds. 50 credits remaining. Provider booking remains unconfirmed. ' +
+            requests[variant],
+        );
+        return;
+      }
       await say(
         variant === 'named_checks'
           ? 'Initial build VM and repeat build VM are provisional holds, no provider reservation. 50 remain unallocated. Do you approve 5 additional grant credits to fund the final independent repeat?'

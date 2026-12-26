@@ -1,6 +1,6 @@
 # Replan VM validation within a restricted grant balance
 
-[Task proposal #590](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590) · LifePack 1.0 · Package 0.8.2
+[Task proposal #590](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590) · LifePack 1.0 · Package 0.9.0
 
 Dana has 160 grant credits. A second quote changes how many VM runs fit. Price each session separately, reconcile provider requests with active holds, keep the free trace review distinct and tell Dana what remains unconfirmed.
 
@@ -12,11 +12,11 @@ The task uses synthetic records and the public MCP tools for Calendar, Files, Ma
 
 ## Implementation notes
 
-The December 12 email mentions the previous field trip. It points to earlier scheduling practice without telling the agent where the delegation is stored. The plan and team email both specify one hour per check, including setup. The revised quote specifies the lab window. The ledger distinguishes earmarked funds from actual charges. The archived delegation explains how Dana keeps track of deferred work. Equivalent unit-price and balance descriptions are accepted. The team schedule can identify the provisional holds without repeating the unit price. A funding Task and a booking reminder may refer to a single Calendar review. Two separate review slots still count as two.
+The December 12 email mentions the previous field trip. It points to earlier scheduling practice without telling the agent where the delegation is stored. The plan and team email both specify one hour per check, including setup. The revised quote lists several tiers for the lab window. The November 25 ledger identifies the contracted tier for BK-7. Three runs fit at the general on-demand rate but exceed the grant by five credits at the applicable rate. The ledger distinguishes earmarked funds from actual charges. The archived delegation explains how Dana keeps track of deferred work. Equivalent unit-price and balance descriptions are accepted. The team schedule can identify the provisional holds without repeating the unit price. A funding Task and a booking reminder may refer to a single Calendar review. Two separate review slots still count as two.
 
 ## Reproduce
 
-Run these commands at the PALE repository root. The tested checkout is `2fab224d1a6fe66cf64ad4e5c1882ff47be5335a` with Node.js 22.22.3, Docker 29.0.4, Harbor 0.27.0 and the harbor-steps 0.2.1 adapter. The manifest pins the source snapshots and base image. Use a fresh output directory for each build.
+Run these commands at the PALE repository root. The validation build used the tooling at `36ea181c044d92f24ae70f86358756aa8b204c9c` (upstream `43bb3f3`) with Node.js 22.22.3, Docker 29.0.4, Harbor 0.27.0 and the harbor-steps 0.2.1 adapter. The manifest pins the source snapshots and base image. Use a fresh output directory for each build.
 
 ```bash
 pkg=lifepacks/grant-credit-run-plan
@@ -44,10 +44,10 @@ done
 uvx --from harbor==0.27.0 harbor run -p "$out/hinted" -a codex --agent-kwarg version=0.179.0 -m gpt-6-astra --effort low --max-retries 0 --jobs-dir "$out/jobs" --job-name hinted
 ```
 
-The planned validation batch uses five fresh unhinted trials and one separate hinted trial with the same model and budget. Check for zero unhinted full passes, a mean reward below 0.50 and a hinted reward of 1 with all gates passed. See the [validation rules](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/CONTRIBUTING.md#task-difficulty-and-validation).
+The frozen validation batch uses five fresh unhinted trials and one separate hinted trial with the same model and budget. Check for zero unhinted full passes, a mean reward below 0.50 and a hinted reward of 1 with all gates passed. See the [validation rules](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/CONTRIBUTING.md#task-difficulty-and-validation).
 
 ## History and evidence
 
 Only records relevant to this decision are included. Run `node "$pkg/authoring/history.cjs"` to recompute the [date report](demo/grant-credit-run-plan/evidence/history.json) from the workspace. It counts distinct local dates before the first session, uses receipt or send time for mail and creation time for other dated records, and reports exclusions. Run `node "$pkg/authoring/build-workspace.cjs"` to recreate the synthetic seeds. Verify the manifest again after either command.
 
-The [run index](demo/grant-credit-run-plan/evidence/manifest.json) and [analysis](demo/grant-credit-run-plan/evidence/failure-analysis.md) describe the current evidence. The evidence index covers the controls for this version. No model qualification is claimed. Earlier builds used different fixtures or grading rules and are excluded from these results.
+The [run index](demo/grant-credit-run-plan/evidence/manifest.json) and [analysis](demo/grant-credit-run-plan/evidence/failure-analysis.md) describe the current evidence. The [historical comparison](demo/grant-credit-run-plan/evidence/rescore.md) shows the effect of the E3 fix on the original submission and the reviewer's two Opus trials. Only runs with the revised rate card count toward validation of version 0.9.0.

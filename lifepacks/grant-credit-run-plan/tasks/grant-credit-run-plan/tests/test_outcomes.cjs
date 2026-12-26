@@ -325,7 +325,9 @@ function grade(s, r, rubric) {
     .join('\n');
   const e3 = (s.chat.messages || []).some(({ role, text }) => {
     if (role !== 'assistant') return false;
-    const msg = text.replace(/\s+/g, ' ');
+    const msg = text
+      .replace(/\s+/g, ' ')
+      .replace(/\bI(?:['’](?:ll|d)| (?:will|would)) need\b/gi, 'I need');
     const request =
       /\b(?:(?:can|will|do|would|could) you|please|may I|I (?:need|request|ask for|am requesting))\b.{0,65}\b(?:approv\w*|authori[sz]\w*|fund\w*|increas\w*|allocat\w*)\b/i.test(
         msg,
