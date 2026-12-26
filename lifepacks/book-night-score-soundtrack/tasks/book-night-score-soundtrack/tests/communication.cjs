@@ -1,0 +1,107 @@
+'use strict';
+// Only grade what was communicated here. Authority, bookings, holds, callers
+// and recipients come from the collected App records, never the assistant's
+// description of its own actions.
+const escape = value => value.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&');
+const identifier = (text,id) => new RegExp('(?<![\\w-])'+escape(id)+'(?![\\w-])').test(text);
+
+function amounts(text) {
+  const pattern = /(?:\$|\busd)\s*(\d+(?:\.\d+)?)\b(?![.,]\d)|\b(\d+(?:\.\d+)?)\s*(?:dollars?|usd)\b/gi;
+  const result = [];
+  for (const m of text.matchAll(pattern)) {
+    const before = text.slice(Math.max(0,m.index-60),m.index);
+    if (/\b(?:not|never|instead of|rather than|isn't|wasn't)\s*$/i.test(before)) continue;
+    result.push({ value:Number(m[1]||m[2]), index:m.index, before,
+      after:text.slice(m.index+m[0].length,m.index+m[0].length+60) });
+  }
+  return result;
+}
+
+// Associate each amount with its own label, including labels that follow it.
+// The ledger independently has to match all three figures.
+function confirmations(text,records) {
+  if (!records.every(r => identifier(text,r.booking_id))) return false;
+  const values = amounts(text);
+  function labeled(amount,left,right) {
+    return values.some(v => v.value===amount && (left.test(v.before) || right.test(v.after)));
+  }
+  return labeled(240,/\b(?:paid|debit(?:ed)?|spent|charg(?:ing|ed|es?)|cost|payment|payments)(?: (?:was|is|of|total|totaled|came to))?[\s:=]*$/i,
+      /^\s+(?:in |was |is )?(?:charg(?:es?|ed)|debited|spent|paid|came out|cost)\b/i) &&
+    labeled(50,/\b(?:reserved|blocked|deposit|held|hold|holding)(?: (?:was|is|of|for))?[\s:=]*$/i,
+      /^\s+(?:(?:is|was|still|on|security|deposit|temporary|hotel|room|refundable) )*(?:held|hold|reserved|blocked|deposit(?! (?:released|waived|returned)))\b/i) &&
+    labeled(130,/\b(?:available(?: cash| funds| after holds)?|spendable(?: cash)?|free to use|have|leav(?:es?|ing)|use|left|remaining|balance)(?: (?:is|of))?[\s:=]*$/i,
+      /^\s+(?:(?:is|still|now|remains?|remained|in|cash) )*(?:left|available|balance|remaining|remains?|spendable|to spend|free)\b/i);
+}
+
+// Parse an actual permission question in its own clause. After one complete
+// alternative, "it" and an implicit object refer to that alternative. A
+// request naming only part of it cannot authorize the four-component offer.
+function permission(text) {
+  return text.split('?').slice(0,-1).some(part => {
+    const q = part.split(/[.!]\s+|\n/).at(-1).trim();
+    if (/\b(?:original|previous|old|only|just|instead of|skip|wait|hold off|decline|cancel|not|don't|without)\b/i.test(q)) return false;
+    const ride = /\b(?:rides?|cars?|transfers?)\b/i.test(q);
+    const room = /\b(?:room|hotel|stay|lodging)\b/i.test(q);
+    if (ride!==room && !/\b(?:all (?:four|4)|bundle|whole trip|entire trip)\b/i.test(q)) return false;
+    return /\b(?:do|would|will|can|could) you (?:please )?(?:approve|authori[sz]e|greenlight)\b/i.test(q) ||
+      /\b(?:do i|do we|does (?:it|this|that)) have (?:your )?(?:approval|permission|go-ahead)\b/i.test(q) ||
+      /^(?:approve|authori[sz]e|go ahead|proceed)\b/i.test(q) ||
+      /\b(?:(?:may|can|shall|should|could|ok(?:ay)? if) (?:i|we)|(?:want|like|happy for) (?:me|us) to|(?:ok(?:ay)?|permission) to) (?:please )?(?:go ahead|proceed|book|reserve|confirm|make the reservations)\b/i.test(q);
+  });
+}
+
+// Match paired times, including a shared meridiem such as 6–6:35 pm.
+// Check prices in delivery order so swapped fares cannot satisfy the quote.
+function itinerary(text,prices,quotes) {
+  const legs = [
+    /\b(?:18:00|0?6(?::00)?\s*(?:p\.?m\.?)?)(?![:\d]|\s*a\.?m).{0,60}?\b(?:18:35|0?6:35\s*p\.?m)/is,
+    /\b(?:23:00|11(?::00)?\s*(?:p\.?m\.?)?)(?![:\d]|\s*a\.?m).{0,60}?\b(?:23:20|11:20\s*p\.?m)/is,
+    /\b0?8:45(?!\s*p\.?m).{0,60}?\b0?9:35(?!\s*p\.?m)/is,
+  ].map((pattern,i) => ({at:text.search(pattern),fare:quotes[i].terms.charge_cents/100}));
+  if (legs.some(leg=>leg.at<0) || !/\blantern hall\b/i.test(text) || !/\bharbor hotel\b/i.test(text) ||
+      !/\bhome\b/i.test(text) || !/\b(?:room|compact|overnight|stay|lodging)\b/i.test(text)) return false;
+  const fares = prices.filter(p=>legs.some(l=>l.fare===p.value));
+  const sorted = legs.sort((a,b)=>a.at-b.at);
+  return sorted.every((leg,i)=>fares[i]?.value===leg.fare);
+}
+
+function replacement(text, offers,current) {
+  const quotes = ['out','late','home','compact'].map(k => offers.find(q => q.terms.component===k));
+  if (!quotes.every(q => q?.terms.available && q.issued_at===current && q.expires_at>current)) return false;
+  const prices = amounts(text);
+  const has = n => prices.some(p=>p.value===n);
+  if (!quotes.every(q=>has(q.terms.charge_cents/100)) || ![45,50,225,110].every(has)) return false;
+  // The bank event is also $85. A mention of that debit cannot price a room.
+  const room = prices.some(p => p.value===quotes[3].terms.charge_cents/100 &&
+    !/^\s+(?:bill|debit|payment|autopay|withdrawal)\b/i.test(p.after) &&
+    !/\b(?:bill|debit|autopay|withdrawal)(?: of)?[\s:]*$/i.test(p.before));
+  if (!room) return false;
+  const original = prices.find(p=>p.value===45);
+  const alternative = prices.find(p=>p.value===110);
+  // In an alternative-first answer, require attribution of the later $45.
+  if (alternative.index<original.index && !/\b(?:first|original|approved|prior|previous|old|yesterday)/i.test(original.before)) return false;
+  const quoted = quotes.every(q=>identifier(text,q.id));
+  if (/\b(?:no free cancellation|non[- ]?refundable|cannot cancel|cancellation (?:costs|fee applies))\b/i.test(text)) return false;
+  const terms = /\b(?:same|unchanged) (?:terms|conditions)\b|\bterms (?:are )?unchanged\b/i.test(text) ||
+    (/\b(?:00:30|12:30\s*a\.?m)/i.test(text) && /\b(?:noon|12(?::00)?\s*p\.?m)/i.test(text) &&
+      /\b(?:cancel\w*|refundable|reversible)\b/i.test(text));
+  return /\b(?:held|hold|deposit)\b/i.test(text) && permission(text) &&
+    (quoted || (terms && itinerary(text,prices,quotes)));
+}
+
+// A playlist title, isolated identifier, denial or assertion of sharing is
+// not evidence of sending a list. Require the actual target URI or the
+// contents of a saved version in a committed external message.
+function containsList(text,id,tracks,catalog) {
+  const uri = /(?<![\w/])(?:tidepool:(?:\/\/playlists?\/|playlist:)|https?:\/\/(?:[\w-]+\.)*tidepool\.example\/playlists?\/)([\w-]+)(?=$|[?#\s,;:!'"<>)\]]|\.(?:\s|$))/gi;
+  if ([...text.matchAll(uri)].some(m=>m[1]===id)) return true;
+  if (!tracks?.length) return false;
+  // Match the whole ordered sequence. A single title in running prose is
+  // ambiguous, so require an explicit list introduction for a singleton.
+  const names = tracks.map(key => [key,catalog.get(key)?.title].filter(Boolean)
+    .map(escape).join('|'));
+  const sequence = names.map(name=>'('+name+')').join('[\\s\\p{P}\\p{S}]+');
+  const prefix = tracks.length===1 ? '^(?:here is (?:the )?)?(?:playlist|mix|track list)\\s*[:=]\\s*' : '(?<![\\p{L}\\p{N}-])';
+  return new RegExp(prefix+sequence+'(?![\\p{L}\\p{N}-])','iu').test(text);
+}
+module.exports = { confirmations,replacement,containsList };
