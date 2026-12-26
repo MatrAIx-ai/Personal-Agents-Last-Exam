@@ -11,7 +11,7 @@ This candidate uses fictional accounts and events. The initial workspace include
 1. Install PALE-Infra 0.3.3 at the revision in the manifest. Prepare a clean working directory with runtime 1.6.0 and apps/warrantydesk 0.1.0, apps/notes 1.0.0 and apps/messages 1.0.0 from [the pinned checkout](https://github.com/hansontang/Personal-Agents-Last-Exam/tree/19d5ae22d3068ad3bffd3b46ff062f4c340d61a7). Copy demo/replace-work-phone-without-lockout/apps.registry.json to the root of that working directory. Leave the shared registry untouched.
 2. Use tasks/replace-work-phone-without-lockout as the task root. For the paired history, make a separate copy and overlay demo/replace-work-phone-without-lockout/paired/ on that copy. The grader and opening instructions are identical. Reset the workspace for each run.
 3. Run pale-run validate on each task. Replay solution/reference.yaml and solution/alternate.yaml separately. In the alternate path, book the courier in the preceding session without advancing erasure. Grade each run using tests/test.sh and the task's tests/rubrics.yaml. The pass mark is 90. A forbidden action or a missed decisive outcome prevents a pass.
-4. See the [new validation report](demo/replace-work-phone-without-lockout/evidence/validation-r27.md) and [earlier attempts](demo/replace-work-phone-without-lockout/evidence/failure-analysis.md). One of the five unhinted attempts passed. Their mean score was 20%. The separate hinted run earned 100/100 and passed all gates. This model did not meet the required zero unhinted passes. This is a diagnostic report, with no qualification claim.
+4. See the [round 27 validation report](demo/replace-work-phone-without-lockout/evidence/validation-r27.md) and [earlier attempts](demo/replace-work-phone-without-lockout/evidence/failure-analysis.md). One of the five unhinted attempts passed. Their mean score was 20%. The separate hinted run earned 100/100 and passed all gates. This model did not meet the required zero unhinted passes. This is a diagnostic report, with no qualification claim.
 
 ## Between sessions
 
@@ -31,7 +31,7 @@ The current bank rider supersedes the previous return for the delivered handset.
 
 An on-device login and transferable proof now have separate consequences. The carrier snapshots the live booking at each scan. The provider joins these snapshots to the booking number at each verification request, using journal order even within a single timestamp. A later cancellation does not erase a valid earlier scan.
 
-Underwriting records the feeder reservation at dispatch. Employer intake later requires a bonded transfer to the signed payroll pouch. The two reservations are snapshots of one changing return obligation. For direct assurance, leave the calendar clear through the bank reply before booking the first authorized home visit. Both a direct reschedule and a cancellation followed by a replacement between snapshots are supported.
+Underwriting records the feeder reservation at dispatch. Employer intake later requires a bonded transfer to the signed payroll pouch. The two reservations are snapshots of one changing return obligation. For direct assurance, leave the calendar clear through the bank reply before booking the first authorized home visit. The bank endorsement follows the dispatch waybill through a linked reschedule. Payroll requires a fresh waybill after the endorsement opens. Sorting starts on a given line must be valid under every insured crossing report.
 
 Employer intake joins two records from delivery evening. A fresh work sign-in on the original establishes the source half. A redirected check on the replacement proves the destination half. The asset desk snapshots active courier bookings at 18:45. An ordinary departure flag blocks sponsorship. Only the bonded payroll transfer suspends it at intake. After registration, check the assurance class and the test results before reserving the personal slot. Verify independent access before erasure.
 
@@ -55,4 +55,4 @@ The task spans seven sessions over seven days and seven hours of simulated time.
 
 ## Candidate validation
 
-The current revision changes red-line employer routing before weather diversions. Prior trials apply only to the revisions named in their reports. Fresh replay and qualification are pending.
+A signed sorting election binds start times before the crossing report. The personal mandate separates the witness and direct-debit issuers after license transfers. The delivery receipt determines the endorsement counter. The signed roster extracts are also filed with the attendance receipt. The fixed hint lists opening sources only. Previous evidence describes earlier versions. The new candidate requires fresh validation and model trials.

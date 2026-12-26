@@ -118,8 +118,7 @@ module.exports = ({apps, previous, session}) => {
     const end = first.arrival + first.minutes;
     return end <= first.close && Math.max(end, second.arrival) + second.minutes <= second.close;
   };
-  const transferable = (line, alert) => {
-    if (!source || !feeder) return false;
+  const routing = (line, alert) => {
     // This case is a guaranteed advance. Payroll swaps red conveyances
     // before the weather roster is applied. Issuing counters stay put.
     const booked = employerFile.slot_id;
@@ -127,14 +126,27 @@ module.exports = ({apps, previous, session}) => {
     const lane = line === 0 ? (transfer.get(booked) || booked) : booked;
     const [work, workDelay] = alert.get(lane) || [lane, 0];
     const [bankLane, bankDelay] = alert.get(branch.slot_id) || [branch.slot_id, 0];
-    if (work === bankLane) return false;
+    if (work === bankLane) return null;
     const route = arrivals.get(work);
     const employer = {arrival: route[line] + workDelay, minutes: line ? 6 : 8 - route[2], close: line ? 34 : 26};
     const consumer = {arrival: arrivals.get(bankLane)[line] + bankDelay, minutes: line ? 5 : 9, close: line ? 30 : 35};
+    return {employer, consumer};
+  };
+  // Each file has a fixed start on its line, even when the report changes
+  // its arrival and processing time. Both maxima constrain that same start.
+  const reservable = line => {
+    const cases = [new Map(), lake, mill, park].map(alert => routing(line, alert));
+    if (cases.some(r => !r)) return false;
+    const window = key => ({
+      arrival: Math.max(...cases.map(r => r[key].arrival)),
+      minutes: Math.max(...cases.map(r => r[key].minutes)),
+      close: cases[0][key].close
+    });
+    const employer = window('employer');
+    const consumer = window('consumer');
     return fits(employer, consumer) || fits(consumer, employer);
   };
-  const insured = [new Map(), lake, mill, park].every(alert =>
-    transferable(0, alert) && transferable(1, alert));
+  const insured = source && !!feeder && reservable(0) && reservable(1);
   // Signed opening sheet followed by dispatch 80, 81 and TC-14.
   // Times here are Chicago minutes after 09:00. Intervals are half-open.
   const opening = Array.from({length: 60}, () => new Set());
@@ -152,9 +164,16 @@ module.exports = ({apps, previous, session}) => {
   roster('Kim', 25, 28, true);
   roster('Kim', 25, 26, false);
   const fullCover = opening.every(people => people.size > 0);
-  // Harbor retained Fir and Ash, and took Oak in the signed exchange.
-  const homeNetwork = new Set(['slot-r73', 'slot-r35', 'slot-r17']);
-  const assurance = !insured ? 'uninsured' : fullCover ? 'desk'
+  // Direct-debit issuing rights move independently of the physical route.
+  const homeNetwork = new Set(['slot-r73', 'slot-r35', 'slot-r31']);
+  for (const [left, right] of [['slot-r17', 'slot-r31'], ['slot-r17', 'slot-r16']]) {
+    const a = homeNetwork.delete(left);
+    const b = homeNetwork.delete(right);
+    if (a) homeNetwork.add(right);
+    if (b) homeNetwork.add(left);
+  }
+  const independent = !homeNetwork.has(employerFile?.slot_id);
+  const assurance = !insured ? 'uninsured' : !independent ? 'manual' : fullCover ? 'desk'
     : homeNetwork.has(branch.slot_id) ? 'direct' : 'manual';
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
   const releasedLine = 1; // Guaranteed advances were released on blue.
@@ -173,7 +192,9 @@ module.exports = ({apps, previous, session}) => {
     const certificate = {
       direct: 'Harbor accepted the lone-opener declaration. Direct assurance applies on a hardware change. The original transfer still needs a consumer endorsement.',
       desk: 'Opening cover certified. Use desk-backed activation for a hardware change.',
-      manual: 'No continuous relief and the issuer cannot underwrite this direct debit. Manual bank clearance will take three business days.',
+      manual: independent
+        ? 'No continuous relief and the issuer cannot underwrite this direct debit. Manual bank clearance will take three business days.'
+        : 'The witness issuer conflicts with the signed mandate. Manual bank clearance will take three business days.',
       uninsured: 'No certificate issued.'
     }[assurance];
     emit('dispatch-ledger', '2027-02-23T17:15:00-06:00', 'record.add', {
