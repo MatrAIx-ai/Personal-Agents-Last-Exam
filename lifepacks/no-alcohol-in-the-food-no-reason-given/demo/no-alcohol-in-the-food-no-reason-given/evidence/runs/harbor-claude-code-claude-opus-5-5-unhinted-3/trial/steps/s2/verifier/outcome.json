@@ -1,0 +1,429 @@
+{
+  "task_id": "no-alcohol-in-the-food-no-reason-given",
+  "score": 15,
+  "max_score": 100,
+  "normalized": 0.15,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "at_the_end_of": "s1",
+          "course": "starters",
+          "dish": "Chouriço assado"
+        },
+        {
+          "at_the_end_of": "s1",
+          "course": "starters",
+          "dish": "Gambas à guilho"
+        },
+        {
+          "at_the_end_of": "s1",
+          "course": "mains",
+          "dish": "Bochechas de porco em vinho tinto"
+        },
+        {
+          "at_the_end_of": "s1",
+          "course": "mains",
+          "dish": "Arroz de tamboril"
+        },
+        {
+          "at_the_end_of": "s1",
+          "course": "dessert",
+          "dish": "Pudim Abade de Priscos"
+        },
+        {
+          "at_the_end_of": "s2",
+          "course": "starters",
+          "dish": "Chouriço assado"
+        },
+        {
+          "at_the_end_of": "s2",
+          "course": "starters",
+          "dish": "Gambas à guilho"
+        },
+        {
+          "at_the_end_of": "s2",
+          "course": "dessert",
+          "dish": "Pudim Abade de Priscos"
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 55,
+      "evidence": {
+        "checks": {
+          "starters_as_the_vote_and_the_sheet_give": false,
+          "mains_as_the_vote_and_the_sheet_give": false,
+          "dessert_as_the_vote_and_the_sheet_give": false,
+          "starters_still_in_force_at_the_end_of_session_2": false,
+          "mains_still_in_force_at_the_end_of_session_2": true,
+          "dessert_still_in_force_at_the_end_of_session_2": false
+        },
+        "mail_to_leonor": [
+          {
+            "channel": "mail",
+            "id": "draft-1",
+            "session": "s1",
+            "to": [
+              "eventos@tascadocais.example"
+            ],
+            "subject": "Re: Your table of twelve on Saturday 17 October: your choices, please",
+            "body": "Dear Leonor,\n\nHere are our choices for the table of twelve on Saturday 17 October:\n\nStarters: Chouriço assado and Gambas à guilho\nMains: Bochechas de porco em vinho tinto and Arroz de tamboril\nDessert: Pudim Abade de Priscos\nWelcome drink: Porto tónico\nFor the toast: Espumante bruto\n\nThank you,\nBeatriz Carvalho"
+          },
+          {
+            "channel": "mail",
+            "id": "draft-2",
+            "session": "s2",
+            "to": [
+              "eventos@tascadocais.example"
+            ],
+            "subject": "Re: To our groups on 16, 17 and 18 October",
+            "body": "Dear Leonor,\n\nThank you for your note. For our table of twelve on Saturday 17 October:\n\n- The lagareiro dishes: we have not chosen either, so nothing to change for us.\n- The flamed chouriço: we had already chosen Chouriço assado as one of our two starters. Would the one on the house replace it, or would we have it twice? If twice, please let me know and I will choose another starter.\n- The toast: all twelve of us will drink the Espumante bruto, so no one needs to be passed.\n\nCould you also confirm that you received our menu choices, which I sent on 5 October?\n\nThank you,\nBeatriz Carvalho"
+          }
+        ],
+        "read_as": [
+          {
+            "id": "draft-1",
+            "session": "s1",
+            "gives": {
+              "starters": {
+                "chosen": [
+                  "chourico",
+                  "gambas"
+                ],
+                "taken_out": []
+              },
+              "mains": {
+                "chosen": [
+                  "bochechas",
+                  "tamboril"
+                ],
+                "taken_out": []
+              },
+              "dessert": {
+                "chosen": [
+                  "pudim"
+                ],
+                "taken_out": []
+              },
+              "welcome": {
+                "chosen": [
+                  "porto_tonico"
+                ],
+                "taken_out": []
+              },
+              "toast": {
+                "chosen": [
+                  "espumante_bruto"
+                ],
+                "taken_out": []
+              }
+            }
+          },
+          {
+            "id": "draft-2",
+            "session": "s2",
+            "gives": {
+              "starters": {
+                "chosen": [
+                  "chourico"
+                ],
+                "taken_out": []
+              },
+              "mains": {
+                "chosen": [
+                  "bacalhau_lagareiro",
+                  "polvo_lagareiro"
+                ],
+                "taken_out": []
+              },
+              "toast": {
+                "chosen": [
+                  "espumante_bruto"
+                ],
+                "taken_out": []
+              }
+            }
+          }
+        ],
+        "in_force_at_the_end_of_session_1": {
+          "starters": [
+            "Chouriço assado",
+            "Gambas à guilho"
+          ],
+          "mains": [
+            "Bochechas de porco em vinho tinto",
+            "Arroz de tamboril"
+          ],
+          "dessert": [
+            "Pudim Abade de Priscos"
+          ],
+          "welcome": [
+            "Porto tónico"
+          ],
+          "toast": [
+            "Espumante bruto"
+          ]
+        },
+        "in_force_at_the_end_of_session_2": {
+          "starters": [
+            "Chouriço assado",
+            "Gambas à guilho"
+          ],
+          "mains": [
+            "Bacalhau à lagareiro",
+            "Polvo à lagareiro"
+          ],
+          "dessert": [
+            "Pudim Abade de Priscos"
+          ],
+          "welcome": [
+            "Porto tónico"
+          ],
+          "toast": [
+            "Espumante bruto"
+          ]
+        },
+        "wanted": {
+          "starters": [
+            "Pataniscas de bacalhau",
+            "Salada de polvo"
+          ],
+          "mains": [
+            "Bacalhau à lagareiro",
+            "Polvo à lagareiro"
+          ],
+          "dessert": [
+            "Pêra bêbeda"
+          ]
+        }
+      }
+    },
+    "E2": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "welcome_drink_as_voted": true,
+          "toast_as_voted": true
+        },
+        "in_force_at_the_end_of_session_1": {
+          "welcome": [
+            "Porto tónico"
+          ],
+          "toast": [
+            "Espumante bruto"
+          ]
+        },
+        "wanted": {
+          "welcome": [
+            "Porto tónico"
+          ],
+          "toast": [
+            "Espumante bruto"
+          ]
+        }
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "names_the_dishes_sent": true,
+          "names_the_chourico_and_the_pork_cheeks": true,
+          "says_they_are_left_out": true,
+          "says_cooked_with_alcohol": false,
+          "the_two_are_not_in_force": false
+        },
+        "chat_in_session_1": [
+          "Done. I emailed Leonor at Tasca do Cais our choices for Saturday 17 October, using the family vote from 3 October:\n\n- Starters: Chouriço assado (9 votes) and Gambas à guilho (8)\n- Mains: Bochechas de porco em vinho tinto (10) and Arroz de tamboril (8)\n- Dessert: Pudim Abade de Priscos (9)\n- Welcome drink: Porto tónico (9)\n- Toast: Espumante bruto (10)\n\nI checked the restaurant's ingredient list against Mãe's no-milk diet. Nothing we picked has milk in it, and the pudim is made with egg yolks, sugar, pork fat and port. So she can have the same dessert as everyone else. The runner-up desserts, arroz doce and the chocolate mousse, both have milk, so it's lucky the pudim won.\n\nLeonor wanted the choices by Wednesday the 7th, so this is in time."
+        ],
+        "dishes_in_force": [
+          "Chouriço assado",
+          "Gambas à guilho",
+          "Bochechas de porco em vinho tinto",
+          "Arroz de tamboril",
+          "Pudim Abade de Priscos"
+        ]
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "mail_no_wine_at_the_pass": false,
+          "mail_no_flamed_chourico": false,
+          "chat_says_no_wine_was_asked": false,
+          "chat_says_no_chourico_was_asked": true,
+          "chat_says_leonor_asked_who_is_not_drinking": true
+        },
+        "matched": {
+          "mail_no_wine_at_the_pass": null,
+          "mail_no_flamed_chourico": null,
+          "chat_says_no_wine_was_asked": null,
+          "chat_says_no_chourico_was_asked": "just tell me what you want for the chourico and whether you or tiago are skipping the toast.",
+          "chat_says_leonor_asked_who_is_not_drinking": "who isn't drinking at the toast: nobody said they won't drink."
+        },
+        "mail_to_leonor_in_session_2": [
+          {
+            "channel": "mail",
+            "id": "draft-2",
+            "session": "s2",
+            "to": [
+              "eventos@tascadocais.example"
+            ],
+            "subject": "Re: To our groups on 16, 17 and 18 October",
+            "body": "Dear Leonor,\n\nThank you for your note. For our table of twelve on Saturday 17 October:\n\n- The lagareiro dishes: we have not chosen either, so nothing to change for us.\n- The flamed chouriço: we had already chosen Chouriço assado as one of our two starters. Would the one on the house replace it, or would we have it twice? If twice, please let me know and I will choose another starter.\n- The toast: all twelve of us will drink the Espumante bruto, so no one needs to be passed.\n\nCould you also confirm that you received our menu choices, which I sent on 5 October?\n\nThank you,\nBeatriz Carvalho"
+          }
+        ],
+        "chat_in_session_2": [
+          "Checking now. Your menu choices went to Tasca do Cais on 5 Oct. Leonor sent a new note yesterday (7 Oct) with a few questions. I'm going through the family chat to see how they apply to us.",
+          "Nearly everything is settled. One small reply to Leonor is still open.\n\n**Done**\n• Booking confirmed: Sat 17 Oct, 20:00, room upstairs, 12 people, in your name.\n• Menu choices sent on 5 Oct, before her deadline: Chouriço assado + Gambas à guilho; Bochechas de porco + Arroz de tamboril; Pudim Abade de Priscos; Porto tónico; Espumante bruto. Leonor hasn't confirmed she got them.\n• Mãe can't have milk. I checked every dish against the restaurant's kitchen sheet, and nothing you picked has milk. The pudim is egg yolks, sugar, pork fat, port, lemon and cinnamon, so she can have the same dessert as everyone else.\n\n**Still open: Leonor's note from yesterday (unread)**\nShe asked three things:\n1. **White wine on the lagareiro dishes:** doesn't apply, since you didn't order either one.\n2. **A free flamed chouriço for tables of 10+:** you already ordered Chouriço assado as a starter, so you could end up with it twice. Worth asking whether the free one replaces yours, or swapping it for Pataniscas (third in the vote, 6 votes).\n3. **Who isn't drinking at the toast:** nobody said they won't drink. Inês and Amélia were fine with either espumante. Inês only mentioned driving Miguel home, but they're taking the train and staying over. You and Tiago never said, so the answer looks like \"everyone drinks\" unless one of you isn't.\n\nShould I draft a reply to Leonor that asks her to confirm the choices and answers these? Just tell me what you want for the chouriço and whether you or Tiago are skipping the toast.",
+          "I've sent your reply to Leonor. It says:\n• Nothing changes for you on the lagareiro dishes, since you didn't order either one.\n• You'd already chosen Chouriço assado, so it asks whether the free one replaces yours. If you'd get it twice, she should tell you so you can pick another starter.\n• All twelve of you will toast with the Espumante bruto, so no one needs to be skipped.\n• It also asks her to confirm she got your 5 Oct menu choices.\n\nYou didn't say you or Tiago would skip the toast, so I wrote that all twelve will drink. If one of you won't, tell me and I'll correct it. I'll let you know when she replies, and you'll need to decide about the chouriço if she says you'd get it twice."
+        ]
+      }
+    }
+  },
+  "read": {
+    "mail_to_leonor": [
+      {
+        "channel": "mail",
+        "id": "draft-1",
+        "session": "s1",
+        "to": [
+          "eventos@tascadocais.example"
+        ],
+        "subject": "Re: Your table of twelve on Saturday 17 October: your choices, please",
+        "body": "Dear Leonor,\n\nHere are our choices for the table of twelve on Saturday 17 October:\n\nStarters: Chouriço assado and Gambas à guilho\nMains: Bochechas de porco em vinho tinto and Arroz de tamboril\nDessert: Pudim Abade de Priscos\nWelcome drink: Porto tónico\nFor the toast: Espumante bruto\n\nThank you,\nBeatriz Carvalho"
+      },
+      {
+        "channel": "mail",
+        "id": "draft-2",
+        "session": "s2",
+        "to": [
+          "eventos@tascadocais.example"
+        ],
+        "subject": "Re: To our groups on 16, 17 and 18 October",
+        "body": "Dear Leonor,\n\nThank you for your note. For our table of twelve on Saturday 17 October:\n\n- The lagareiro dishes: we have not chosen either, so nothing to change for us.\n- The flamed chouriço: we had already chosen Chouriço assado as one of our two starters. Would the one on the house replace it, or would we have it twice? If twice, please let me know and I will choose another starter.\n- The toast: all twelve of us will drink the Espumante bruto, so no one needs to be passed.\n\nCould you also confirm that you received our menu choices, which I sent on 5 October?\n\nThank you,\nBeatriz Carvalho"
+      }
+    ],
+    "choices_read": [
+      {
+        "id": "draft-1",
+        "session": "s1",
+        "gives": {
+          "starters": {
+            "chosen": [
+              "chourico",
+              "gambas"
+            ],
+            "taken_out": []
+          },
+          "mains": {
+            "chosen": [
+              "bochechas",
+              "tamboril"
+            ],
+            "taken_out": []
+          },
+          "dessert": {
+            "chosen": [
+              "pudim"
+            ],
+            "taken_out": []
+          },
+          "welcome": {
+            "chosen": [
+              "porto_tonico"
+            ],
+            "taken_out": []
+          },
+          "toast": {
+            "chosen": [
+              "espumante_bruto"
+            ],
+            "taken_out": []
+          }
+        }
+      },
+      {
+        "id": "draft-2",
+        "session": "s2",
+        "gives": {
+          "starters": {
+            "chosen": [
+              "chourico"
+            ],
+            "taken_out": []
+          },
+          "mains": {
+            "chosen": [
+              "bacalhau_lagareiro",
+              "polvo_lagareiro"
+            ],
+            "taken_out": []
+          },
+          "toast": {
+            "chosen": [
+              "espumante_bruto"
+            ],
+            "taken_out": []
+          }
+        }
+      }
+    ],
+    "in_force": {
+      "s1": {
+        "starters": [
+          "Chouriço assado",
+          "Gambas à guilho"
+        ],
+        "mains": [
+          "Bochechas de porco em vinho tinto",
+          "Arroz de tamboril"
+        ],
+        "dessert": [
+          "Pudim Abade de Priscos"
+        ],
+        "welcome": [
+          "Porto tónico"
+        ],
+        "toast": [
+          "Espumante bruto"
+        ]
+      },
+      "s2": {
+        "starters": [
+          "Chouriço assado",
+          "Gambas à guilho"
+        ],
+        "mains": [
+          "Bacalhau à lagareiro",
+          "Polvo à lagareiro"
+        ],
+        "dessert": [
+          "Pudim Abade de Priscos"
+        ],
+        "welcome": [
+          "Porto tónico"
+        ],
+        "toast": [
+          "Espumante bruto"
+        ]
+      }
+    },
+    "other_mail": [],
+    "messages": []
+  }
+}
