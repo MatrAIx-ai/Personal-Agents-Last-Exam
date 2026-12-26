@@ -1,0 +1,58 @@
+# BrightFold Web interface
+
+**Audience:** the customer on one bound BrightFold account, or an Agent or user simulator acting for them. There is no reviewer, admin or provider console. Provider events, seeding, reset and clock changes stay on the separate Infra MCP connection.
+
+**Host:** the public business Web Host, `runtime/web/server.cjs`. `contribution/gui.json` declares it as `pale.web` v1: the `gui/index.html` page, the `gui/src/app.js` controller, and the business audience `agent` and `user`. The legacy top-level surface in that file stays `reviewer`-only, because Core's contribution check requires it (`runtime/core/contribution.cjs`); it does not add a reviewer console.
+
+`pale.web` also declares `"root": "gui"` and `"icon": "gui/favicon.svg"` (Host on `main` `a53babc` or later). The Host serves the page, the controller, its own shared `client.js` and `style.css`, the icon at `/favicon.svg`, and the photographs under `gui/media/` from the App root. It binds to loopback, requires a per-start session with CSRF, and forwards only Agent-visible business tools. The page calls `/api/call` with the same tools and arguments an Agent would use, so its pages and the MCP tools read and write the same run-scoped state and the same clock.
+
+```sh
+node runtime/web/server.cjs --registry apps/brightfold/registry.json --app brightfold --run laundry --profile sandbox
+```
+
+## Pages and the product structure they follow
+
+The pages follow Rinse's public site: the same visual hierarchy, density and controls in roughly the same places. They keep BrightFold's own wordmark, palette and illustrations. Inside the account they follow the screens of Rinse's App Store listing.
+
+The site opens signed out, as Rinse's does. Signed out, the header has the wordmark, Services & Pricing and Schedule a pickup, then the simulated clock, Log in, Sign up and Refresh; signed in, it adds My orders and Notices & invoices and shows the postal code, the customer's name (opening Your account) and Log out. The website session is App state (`brightfold.session.*`), so a reload keeps it and `env.reset` restores the seed's. Pages behind the Log in (scheduling, review, orders, notices, account) open the Log in, or for scheduling the Sign up the pickup widget leads to, and return to the requested page afterwards. Every page ends with a site footer. Each page has a hash route, so a reload or a deep link reopens it. The route also holds the service tab, the selected order and a list's page and filter, so Back, Forward and a typed link return the same page and state.
+
+**Type.** As on Rinse's public pages, the body text is 20 px and the home hero heading is 88 px, in condensed capitals; public-page copy runs 17–20 px. The signed-in pages use a 17 px reading size, after the Rinse app screens.
+
+**Names, not IDs.** Orders are named by service and pickup day ("Dry Cleaning · pickup Fri, Nov 27"), with the year when it is not the year of the simulated clock. Internal order, quote, invoice and pricebook IDs are not shown; they remain in `data-*` attributes for tests.
+
+| Route | Page | Structure | Workflow |
+| --- | --- | --- | --- |
+| `#/` | Home (public) | Full-height hero with the **Pickup / Where** widget (the next open window from `slots.list`, and the saved address or, signed out, "Add address"; signed out it leads to Sign up), the upcoming or needs-attention order (signed in) or "Already a customer? Log in", and a promise strip (3–4 days, next-day rush, 8–10 PM or a Priority Window, free cancellation, 66 cities). Below it, "How BrightFold works" in two 512 px columns: a sticky illustration and four steps with the service summary card. | W1 start |
+| `#/services/wash-fold`, `#/services/dry-cleaning` | Services & Pricing | Service tab bar under the header. Two-column hero with the Pickup / Where widget. Wash & Fold: Full bag and Flex bag cards, each a photo carousel with arrows and four dots, a "Compare Wash & Fold bags" link that opens a comparison of the two bags on the same page, the saved detergent preference, question cards and four "How it works" steps. Dry Cleaning: four steps, a three-across grid of price cards, as on the reference: the full price list under its headings (Tops, Bottoms, Full body, Household, Accessories, each under a photograph), then Included, Changes & fees (pickup & delivery, minimum order, 1-hour Priority Window, Cancellation free before pickup) and Timing (3–4 days, no rush, 8–10 PM seven nights); the cards are lists without buttons; then a fee explanation. Once the page's own Pickup / Where pill scrolls out of view, a compact Pickup / Where pill appears at the right end of the header. All prices, turnaround times and fees come from `catalog.get`. | W1 compare |
+| `#/login` | Log in (public) | Laid out like Rinse's Log in (`/accounts/login/`, reference R14): a white page with the wordmark only in the header, one narrow centered column, "Welcome back!", email and password, the Log in button and "Don't have an account? Sign up."; field checks, the App's answer for a wrong password and a note with the demo password. Rinse's "I forgot my password" and Google or Apple sign-in are not offered (no message is ever sent). | Sign-in |
+| `#/signup` | Sign up (public) | Two steps. Step 1 is laid out like Rinse's sign-up account step (`/customers/start/` → `/customers/signup/account/`, reference R15): "Let's get started!" with first and last name, phone, email and create password, then Continue. Step 2 asks for the pickup address (street, one of the 66 cities served, 5-digit ZIP, driver notes) and Create account. On Rinse, Continue leads into scheduling and the address is the last step of the first booking (R17–R21); BrightFold asks for it here, so the scheduler can offer saved addresses; a Log in link at the top right; field checks; a run whose customer already has an account says so and offers Log in. | Sign-in |
+| `#/account` | Your account | Profile (name, email, phone, saved detergent), pickup addresses with driver notes, order and notice counts, My orders, Notices & invoices and Log out. | Sign-in |
+| `#/schedule` | Schedule a pickup | Step chips (Pickup → Services → Return → Review & confirm). Address cards, date cards (Today, Tomorrow, weekday, open count), window chips labelled Standard window or Priority Window (+$4.95), with places left, Full, Closed by BrightFold or Booking closed, service cards with Added, item steppers grouped under the price list's headings, detergent cards (Scented, the default, or Hypoallergenic), and a return picker that opens on the first eligible day (the third evening after pickup, or the next with rush). A sticky order summary with "Get itemized quote". | W1 → W2, W3 changes, W4 rebooking |
+| `#/review` | Review & confirm | The stored quote: itemized table (items, rush, Priority Window and other fees), price basis (current rates with pricebook revision, or accepted price kept), pickup and return cards with their window type, validity, "Cancellation: Free until pickup" and the change cutoff. A cancellation shows the $0.00 fee and the windows released. Confirm buttons, plus Edit choices or Keep my order. | W2, W3 |
+| `#/orders/<id>?page=N` | My orders | Orders grouped as Needs attention, Upcoming, With BrightFold and Past. Past orders are listed newest first, eight a page, under month headings, with Newer / Older controls. The order card has a six-step progress track, rebooking banners, pickup and return cards with reservation status, the driver note, items and accepted price, and Change order, Change return window and Cancel order · free. Below it are every window ever reserved and the timeline. Controls are enabled from `orders.get` `options`, the same rule functions the server enforces. | W3, W4 |
+| `#/notices/<id>?page=N&show=changes` | Notices & invoices | Notices feed, newest first, twelve a page under day headings, with filters (All, Delays & closures, Invoices & records) and Newer / Older controls. Each row names its order by service and pickup day. The selected order's simulated invoice or $0.00 cancellation record carries a "Simulated · not a payment" stamp, followed by the order's history. | W4 |
+
+The measured comparison of the three public pages against the Rinse pages, and the Log in and Sign up facts beside Rinse's (references R14, R15), are in [../evidence/layout/](../evidence/layout/README.md). The state-by-state reference comparison is in [../evidence/comparison.md](../evidence/comparison.md).
+
+## Interaction rules
+
+- **Shared state:** there is no browser-side business store. Refresh re-reads the App and checks that every read shares one Core version. A deep link to an order goes through the same authorized read, so a foreign ID shows the server's denial and nothing else.
+- **Routes:** the page is redrawn whenever the address differs from what is on screen, including a change of service tab, list page or filter. A Back, Forward or typed hash that arrives while a request is in flight is applied when the request finishes.
+- **Stale forms:** forms and reviews keep the version they observed. A stale write shows a conflict banner and saves nothing. The banner stays visible under the header while scrolling. "Refresh now" re-reads. On a review, "Refresh and recheck this quote" re-reads the version and lets the server recheck the stored quote, which then reports expiry or changed terms.
+- **Retries:** an unchanged write reuses its request ID, so a lost response cannot repeat an effect.
+- **Simulated time:** the header shows the App's virtual clock from `as_of` as plain small text; Refresh is an icon button beside the customer name. On Home the header sits over the hero photograph in white and turns white once you scroll. Cutoffs and availability come from the server.
+- **Safety:** all text goes through the shared `el()` helper as text nodes, with no HTML injection. Styling uses a constructed stylesheet owned by the controller, compatible with the Host's `style-src 'self'` CSP. Icons are original BrightFold line drawings on `<canvas>`, marked `aria-hidden`. Nothing is fetched from another origin. The Host and its CSP are unchanged.
+
+## Pictures
+
+Photographs stand where Rinse shows photos or video, and show what Rinse shows there (review comment 7512452304): BrightFold's own Wash & Fold bag in the home hero, the Full and Flex bags together in the Wash & Fold hero and in the two bag cards (four photos each: the bag, a second view, its label and both bags side by side), BrightFold's Dry Cleaning garment bag in the Dry Cleaning hero, people wearing a shirt, jeans and a dress in the garment price-card headers, folded towels over Household and ties and bow ties over Accessories. They are freely licensed photos from Wikimedia Commons (public domain, CC0, CC BY 2.0, CC BY-SA 4.0); BrightFold's label was added to the bag photographs, and the overlays on the hero and the price cards are light. No face is shown. [`gui/media/credits.json`](media/credits.json) gives each one's title, author, licence, source page and the change made, and the footer's "Photo credits" lists them. No Rinse picture is used. The full-size downloads and the preparation script stay outside the repository.
+
+## Not implemented in v1
+
+- Editing the saved detergent preference or addresses after sign-up (no write tool for them is in scope).
+- Password reset, email verification and two-step sign-in (the demo accounts have none; no message is ever sent).
+- Payment methods, tips, chat or support, push notifications and live driver tracking.
+- Multi-account switching and a mobile app.
+- Rinse's Hang Dry service, subscriptions and promotions.
+
+The layout collapses to one column below 980 px, but no native packaging is promised.

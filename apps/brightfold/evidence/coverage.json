@@ -1,0 +1,3604 @@
+{
+  "schema": "brightfold.coverage-report.v1",
+  "scope": "Environment evaluation dataset (full history as delivered in data/evaluation.json)",
+  "dataset": {
+    "id": "brightfold-evaluation",
+    "version": "4.0.0",
+    "file": "data/evaluation.json",
+    "sha256_lf": "15ceb6260b5544ea1f3370e85c2a34aa5e8a33b48f7e2b6d7ba06e97a71a1320",
+    "bytes": 957613
+  },
+  "files": [
+    {
+      "file": "data/evaluation.json",
+      "bytes": 957613,
+      "sha256": "15ceb6260b5544ea1f3370e85c2a34aa5e8a33b48f7e2b6d7ba06e97a71a1320"
+    },
+    {
+      "file": "data/evaluation.binding.json",
+      "bytes": 247,
+      "sha256": "c75d19fc5c59a7d697ea980e0146df43402e03a77babd77df0700a25c3709de7"
+    },
+    {
+      "file": "data/evaluation.events.json",
+      "bytes": 1067,
+      "sha256": "04e84cf2243d55f2a286726275000a7467ee60420c5c9a36bf63c691a955d104"
+    },
+    {
+      "file": "fixtures/minimal.json",
+      "bytes": 55571,
+      "sha256": "ab4f3d693dc90dd150fd4ac1ebf3c669e8fc7df005e8d4a591093a20558a70b4"
+    },
+    {
+      "file": "fixtures/delay.json",
+      "bytes": 53881,
+      "sha256": "7930965d50081ad3faaa7c64414a0bb1aac80d7abf007bd55cee537f7ed8f0fd"
+    },
+    {
+      "file": "fixtures/boundary.json",
+      "bytes": 58251,
+      "sha256": "b19181f540c139ec2421d679c30187e38a368216f2c8413609e830e4a2768119"
+    },
+    {
+      "file": "fixtures/new-customer.json",
+      "bytes": 20561,
+      "sha256": "7926ae421c54863905c4543873c8662e40a38c0d6f48aab470c3801b05d16c5b"
+    }
+  ],
+  "combined_seed_bytes": 1145877,
+  "largest_seed_bytes": 957613,
+  "seed_budget_bytes": 1048576,
+  "seed_budget": "Each seed file stays under 1 MiB (one env.load_seed request is capped at 2 MiB). Since the revised scope of review 7907520099 (the full price list and both window types), the five seed files together exceed 1 MiB.",
+  "generator": {
+    "script": "data/generate.cjs (replay through src/ handlers)",
+    "version": "4.0.0",
+    "random_seed": 230,
+    "prng": "mulberry32",
+    "parameters": {
+      "weekly_wash_fold_probability": 0.66,
+      "weekly_dry_cleaning_probability": 0.33,
+      "monthly_shirt_routine": true,
+      "winter_suit_and_tie_probability": 0.5,
+      "spring_autumn_weekly_bedding_probability": 0.22,
+      "holiday_table_linens": [
+        "2025-12-04",
+        "2026-11-18"
+      ],
+      "standard_window_probability": 0.72,
+      "early_priority_window_share": 0.7,
+      "four_day_return_probability": 0.35,
+      "wash_fold_rush_probability": 0.3,
+      "cancellation_probability": 0.07,
+      "cancellation_after_cutoff_share": 0.4,
+      "cancellation_fee_cents": 0,
+      "amendment_probability": 0.15,
+      "delay_probability": 0.1,
+      "abandoned_quote_weekly_probability": 0.08,
+      "closures": {
+        "2025-07-04": "holiday",
+        "2025-11-27": "holiday",
+        "2025-12-25": "holiday",
+        "2026-01-21": "storm_warning",
+        "2026-03-11": "van_maintenance",
+        "2026-07-03": "holiday",
+        "2026-09-16": "van_maintenance",
+        "2026-11-26": "holiday",
+        "2026-12-25": "holiday"
+      },
+      "vacations": [
+        [
+          "2025-08-11",
+          "2025-08-24"
+        ],
+        [
+          "2025-12-20",
+          "2026-01-02"
+        ],
+        [
+          "2026-06-15",
+          "2026-06-28"
+        ]
+      ]
+    }
+  },
+  "counting": {
+    "time_zone": "America/Los_Angeles",
+    "window": [
+      "2025-01-01",
+      "2026-12-31"
+    ],
+    "history_clock": "2026-12-31T22:00:00-08:00",
+    "timestamps": "offset-bearing ISO 8601; normalized to instants, then to the provider calendar date in America/Los_Angeles (DST handled; cross-checked with Intl)",
+    "missing_or_invalid": "reported in excluded[], never counted",
+    "out_of_window": "reported in excluded[], never counted",
+    "date_only_records": "none in this dataset"
+  },
+  "provenance": {
+    "account_records": {
+      "real": 0,
+      "synthetic": 1931
+    },
+    "public_records": {
+      "price_points": {
+        "records": 213,
+        "real": 193,
+        "synthetic": 20,
+        "real_share": 0.906,
+        "versions": [
+          {
+            "id": "pb-2024-12-05",
+            "effective_at": "2024-12-05T10:44:20-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "seo-lf-20241205184420",
+            "conditions": [
+              "Full bag $50.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2024-12-08",
+            "effective_at": "2024-12-08T05:36:11-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets/Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "city-20241208",
+            "conditions": [
+              "Full bag $50.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2025-01-08",
+            "effective_at": "2025-01-08T11:50:25-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets/Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "city-20250108",
+            "conditions": [
+              "Full bag $59.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2025-10-15",
+            "effective_at": "2025-10-15T04:38:12-07:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets/Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "seo-dc-20251015113812",
+            "conditions": [
+              "Full bag $59.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2025-12-27",
+            "effective_at": "2025-12-27T18:34:58-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets/Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "city-20251228",
+            "conditions": [
+              "Full bag $59.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($3.49 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2026-01-29",
+            "effective_at": "2026-01-29T08:16:46-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets",
+              "Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "city-20260129",
+            "conditions": [
+              "Full bag $59.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 and $3.49 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2026-04-01",
+            "effective_at": "2026-04-01T10:48:07-07:00",
+            "real": [
+              "Full bag",
+              "Flex bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets",
+              "Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Pickup & delivery fee",
+              "Service fee",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Priority Window fee"
+            ],
+            "opened_by": "api-20260401-94102",
+            "conditions": []
+          },
+          {
+            "id": "pb-2026-05-05",
+            "effective_at": "2026-05-05T13:49:35-07:00",
+            "real": [
+              "Full bag",
+              "Flex bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets",
+              "Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Pickup & delivery fee",
+              "Service fee",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Priority Window fee"
+            ],
+            "opened_by": "api-20260505-94102",
+            "conditions": []
+          }
+        ]
+      },
+      "services": {
+        "records": 2,
+        "real": 2,
+        "synthetic": 0,
+        "real_share": 1,
+        "note": "Service names, the standard turnaround of 3–4 days, next-day rush for Wash & Fold only, bag sizes, the detergents (Scented, the default, and Hypoallergenic) and the price-list headings are as Rinse publishes them; the description sentences are BrightFold wording."
+      },
+      "items": {
+        "records": 25,
+        "real": 25,
+        "synthetic": 0,
+        "real_share": 1,
+        "note": "The two Wash & Fold bags and every item of the Dry Cleaning price list under its published name and heading (23 records: the 22 items of the latest list, under Tops, Bottoms, Full body, Household, Accessories, and Sheets/Blanket, offered until January 2026)."
+      },
+      "service_areas": {
+        "records": 66,
+        "real": 66,
+        "synthetic": 0,
+        "real_share": 1
+      },
+      "windows": {
+        "records": 390,
+        "real": 0,
+        "synthetic": 390,
+        "real_share": 0,
+        "times": [
+          "19:00-20:00",
+          "20:00-21:00",
+          "20:00-22:00",
+          "21:00-22:00"
+        ],
+        "published_hours": [
+          "8 PM–10 PM"
+        ],
+        "published_hours_observations": [
+          "seo-lf-20261002161818",
+          "city-20261002",
+          "city-20261109",
+          "seo-lf-20261109002711",
+          "seo-dc-20261109002854",
+          "capture-R04"
+        ],
+        "note": "The windows follow the schedule Rinse publishes (capture-R04 and service_hours in 6 observations): the standard 8–10 PM window seven nights a week (238 records, capacity 3) and the narrower 1-hour Priority Windows 7–8 PM, 8–9 PM, 9–10 PM (152 records, capacity 1, with the Priority Window fee). Each record is synthetic: the dated windows, their capacity and closures are generated, because Rinse shows dated windows and their availability only inside an account (334 windows start in the counting window and 56 are advertised after the clock, 1–7 January 2027)."
+      },
+      "account_records": {
+        "records": 1931,
+        "real": 0,
+        "synthetic": 1931,
+        "real_share": 0,
+        "note": "One customer's own quotes, orders, order history, notices and invoices: synthetic by design (no real customer data is collected)."
+      }
+    },
+    "statement": "BrightFold's services, items (the full Dry Cleaning price list with its headings), turnaround (3–4 days), detergents, price books (bag and item rates, pickup & delivery, service and next-day rush fees, minimum order), window schedule and service areas are built on real public observations of Rinse's San Francisco Bay Area market (data/public-sources.json), with Rinse's published names; BrightFold is the App's own name. There is no cancellation fee (Rinse has no cancellation penalties). The Priority Window fee amount is synthetic (Rinse gives none). The customer's account, addresses, quotes, orders, notices, invoices and the dated windows are synthetic, generated by data/generate.cjs and validated by the App. Before April 2026 the real Full bag price is the Rinse Repeat plan rate (pricebooks[].provenance.conditions). No customer data, reviews or personal details are collected."
+  },
+  "real_share": {
+    "method": "Public record kinds come from data/public-sources.json (72 observations of the San Francisco Bay Area market of Rinse, the service BrightFold mirrors). A price point is real when a source published that value while its price book was in effect; otherwise it is synthetic (carried back from the first real value). Months without an observation carry the last observed values forward and say so.",
+    "by_kind": {
+      "price_points": {
+        "records": 213,
+        "real": 193,
+        "synthetic": 20,
+        "real_share": 0.906,
+        "versions": [
+          {
+            "id": "pb-2024-12-05",
+            "effective_at": "2024-12-05T10:44:20-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "seo-lf-20241205184420",
+            "conditions": [
+              "Full bag $50.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2024-12-08",
+            "effective_at": "2024-12-08T05:36:11-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets/Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "city-20241208",
+            "conditions": [
+              "Full bag $50.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2025-01-08",
+            "effective_at": "2025-01-08T11:50:25-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets/Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "city-20250108",
+            "conditions": [
+              "Full bag $59.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2025-10-15",
+            "effective_at": "2025-10-15T04:38:12-07:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets/Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "seo-dc-20251015113812",
+            "conditions": [
+              "Full bag $59.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2025-12-27",
+            "effective_at": "2025-12-27T18:34:58-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets/Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "city-20251228",
+            "conditions": [
+              "Full bag $59.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($3.49 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2026-01-29",
+            "effective_at": "2026-01-29T08:16:46-08:00",
+            "real": [
+              "Full bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets",
+              "Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Pickup & delivery fee",
+              "Service fee",
+              "Priority Window fee"
+            ],
+            "opened_by": "city-20260129",
+            "conditions": [
+              "Full bag $59.00: the Rinse Repeat plan rate per bag. Until 2026-04-01 Rinse priced pay-as-you-go Wash & Fold per pound ($2.99 and $3.49 a pound while this price book was in effect), so the plan rate was its only per-bag price and BrightFold, priced per bag, takes it. It is real as the published plan rate, not as a pay-as-you-go price."
+            ]
+          },
+          {
+            "id": "pb-2026-04-01",
+            "effective_at": "2026-04-01T10:48:07-07:00",
+            "real": [
+              "Full bag",
+              "Flex bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets",
+              "Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Pickup & delivery fee",
+              "Service fee",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Priority Window fee"
+            ],
+            "opened_by": "api-20260401-94102",
+            "conditions": []
+          },
+          {
+            "id": "pb-2026-05-05",
+            "effective_at": "2026-05-05T13:49:35-07:00",
+            "real": [
+              "Full bag",
+              "Flex bag",
+              "All Shirts",
+              "Polo",
+              "Blouse",
+              "Sweater",
+              "Jacket/Blazer",
+              "Vest",
+              "Pants",
+              "Skirt",
+              "Shorts",
+              "Casual Dress",
+              "Formal Dress",
+              "Coat",
+              "Suit (Jacket & Pants)",
+              "Bath mat",
+              "Sheets",
+              "Blanket",
+              "Duvet cover",
+              "Comforter/Duvet",
+              "Tablecloth",
+              "Napkin",
+              "Pillowcase",
+              "Tie/Scarf",
+              "Pickup & delivery fee",
+              "Service fee",
+              "Next-day rush fee",
+              "Minimum order"
+            ],
+            "synthetic": [
+              "Priority Window fee"
+            ],
+            "opened_by": "api-20260505-94102",
+            "conditions": []
+          }
+        ]
+      },
+      "services": {
+        "records": 2,
+        "real": 2,
+        "synthetic": 0,
+        "real_share": 1,
+        "note": "Service names, the standard turnaround of 3–4 days, next-day rush for Wash & Fold only, bag sizes, the detergents (Scented, the default, and Hypoallergenic) and the price-list headings are as Rinse publishes them; the description sentences are BrightFold wording."
+      },
+      "items": {
+        "records": 25,
+        "real": 25,
+        "synthetic": 0,
+        "real_share": 1,
+        "note": "The two Wash & Fold bags and every item of the Dry Cleaning price list under its published name and heading (23 records: the 22 items of the latest list, under Tops, Bottoms, Full body, Household, Accessories, and Sheets/Blanket, offered until January 2026)."
+      },
+      "service_areas": {
+        "records": 66,
+        "real": 66,
+        "synthetic": 0,
+        "real_share": 1
+      },
+      "windows": {
+        "records": 390,
+        "real": 0,
+        "synthetic": 390,
+        "real_share": 0,
+        "times": [
+          "19:00-20:00",
+          "20:00-21:00",
+          "20:00-22:00",
+          "21:00-22:00"
+        ],
+        "published_hours": [
+          "8 PM–10 PM"
+        ],
+        "published_hours_observations": [
+          "seo-lf-20261002161818",
+          "city-20261002",
+          "city-20261109",
+          "seo-lf-20261109002711",
+          "seo-dc-20261109002854",
+          "capture-R04"
+        ],
+        "note": "The windows follow the schedule Rinse publishes (capture-R04 and service_hours in 6 observations): the standard 8–10 PM window seven nights a week (238 records, capacity 3) and the narrower 1-hour Priority Windows 7–8 PM, 8–9 PM, 9–10 PM (152 records, capacity 1, with the Priority Window fee). Each record is synthetic: the dated windows, their capacity and closures are generated, because Rinse shows dated windows and their availability only inside an account (334 windows start in the counting window and 56 are advertised after the clock, 1–7 January 2027)."
+      },
+      "account_records": {
+        "records": 1931,
+        "real": 0,
+        "synthetic": 1931,
+        "real_share": 0,
+        "note": "One customer's own quotes, orders, order history, notices and invoices: synthetic by design (no real customer data is collected)."
+      }
+    },
+    "observations_by_month": {
+      "2025-01": 3,
+      "2025-02": 1,
+      "2025-03": 2,
+      "2025-04": 6,
+      "2025-05": 5,
+      "2025-06": 2,
+      "2025-07": 5,
+      "2025-08": 1,
+      "2025-09": 0,
+      "2025-10": 1,
+      "2025-11": 3,
+      "2025-12": 2,
+      "2026-01": 2,
+      "2026-02": 5,
+      "2026-03": 1,
+      "2026-04": 4,
+      "2026-05": 4,
+      "2026-06": 2,
+      "2026-07": 0,
+      "2026-08": 2,
+      "2026-09": 6,
+      "2026-10": 3,
+      "2026-11": 7,
+      "2026-12": 2
+    },
+    "months_without_observation": [
+      "2025-09",
+      "2026-07"
+    ],
+    "monthly": [
+      {
+        "month": "2025-01",
+        "observations": 3,
+        "observation_ids": [
+          "city-20250108",
+          "seo-dc-20250113032657",
+          "seo-lf-20250119120922"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": true
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 15,
+          "total": 15
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 110,
+          "total": 110
+        }
+      },
+      {
+        "month": "2025-02",
+        "observations": 1,
+        "observation_ids": [
+          "seo-dc-20250212174600"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 5,
+          "total": 5
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 36,
+          "total": 36
+        }
+      },
+      {
+        "month": "2025-03",
+        "observations": 2,
+        "observation_ids": [
+          "seo-lf-20250315195301",
+          "city-20250325"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": true
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 13,
+          "total": 13
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 103,
+          "total": 103
+        }
+      },
+      {
+        "month": "2025-04",
+        "observations": 6,
+        "observation_ids": [
+          "seo-lf-20250402223711",
+          "city-20250403",
+          "seo-dc-20250405183027",
+          "seo-dc-20250421174533",
+          "seo-lf-20250421200319",
+          "seo-lf-20250425090227"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": true
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 10,
+          "total": 10
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 66,
+          "total": 66
+        }
+      },
+      {
+        "month": "2025-05",
+        "observations": 5,
+        "observation_ids": [
+          "city-20250508",
+          "seo-lf-20250518160016",
+          "city-20250601",
+          "seo-dc-20250601032116",
+          "seo-lf-20250601032116"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": true
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 8,
+          "total": 8
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 60,
+          "total": 60
+        }
+      },
+      {
+        "month": "2025-06",
+        "observations": 2,
+        "observation_ids": [
+          "seo-dc-20250602220823",
+          "seo-lf-20250618050046"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 8,
+          "total": 8
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 53,
+          "total": 53
+        }
+      },
+      {
+        "month": "2025-07",
+        "observations": 5,
+        "observation_ids": [
+          "seo-dc-20250715035101",
+          "city-20250718",
+          "city-20250720",
+          "seo-dc-20250720202716",
+          "seo-lf-20250720202716"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": true
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 16,
+          "total": 16
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 72,
+          "total": 72
+        }
+      },
+      {
+        "month": "2025-08",
+        "observations": 1,
+        "observation_ids": [
+          "seo-lf-20250809144454"
+        ],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 7,
+          "total": 7
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 44,
+          "total": 44
+        }
+      },
+      {
+        "month": "2025-09",
+        "observations": 0,
+        "observation_ids": [],
+        "pricebook": "pb-2025-01-08",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": false,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": false
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 11,
+          "total": 11
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 73,
+          "total": 73
+        }
+      },
+      {
+        "month": "2025-10",
+        "observations": 1,
+        "observation_ids": [
+          "seo-dc-20251015113812"
+        ],
+        "pricebook": "pb-2025-10-15",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 11,
+          "total": 11
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 78,
+          "total": 78
+        }
+      },
+      {
+        "month": "2025-11",
+        "observations": 3,
+        "observation_ids": [
+          "city-20251112",
+          "seo-lf-20251117030441",
+          "seo-dc-20251119103523"
+        ],
+        "pricebook": "pb-2025-10-15",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": true
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 15,
+          "total": 15
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 68,
+          "total": 68
+        }
+      },
+      {
+        "month": "2025-12",
+        "observations": 2,
+        "observation_ids": [
+          "seo-lf-20251204141532",
+          "city-20251228"
+        ],
+        "pricebook": "pb-2025-12-27",
+        "price_points": {
+          "real": 24,
+          "synthetic": 3,
+          "total": 27,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": true
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 21,
+          "total": 21
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 89,
+          "total": 89
+        }
+      },
+      {
+        "month": "2026-01",
+        "observations": 2,
+        "observation_ids": [
+          "seo-lf-20260117154334",
+          "city-20260129"
+        ],
+        "pricebook": "pb-2026-01-29",
+        "price_points": {
+          "real": 25,
+          "synthetic": 3,
+          "total": 28,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": true
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 19,
+          "total": 19
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 65,
+          "total": 65
+        }
+      },
+      {
+        "month": "2026-02",
+        "observations": 5,
+        "observation_ids": [
+          "seo-lf-20260204012207",
+          "city-20260206",
+          "seo-dc-20260214133810",
+          "seo-lf-20260215072744",
+          "seo-dc-20260224235307"
+        ],
+        "pricebook": "pb-2026-01-29",
+        "price_points": {
+          "real": 25,
+          "synthetic": 3,
+          "total": 28,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": true
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 11,
+          "total": 11
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 83,
+          "total": 83
+        }
+      },
+      {
+        "month": "2026-03",
+        "observations": 1,
+        "observation_ids": [
+          "seo-lf-20260326073602"
+        ],
+        "pricebook": "pb-2026-01-29",
+        "price_points": {
+          "real": 25,
+          "synthetic": 3,
+          "total": 28,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Pickup & delivery fee",
+            "Service fee",
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 22,
+          "total": 22
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 99,
+          "total": 99
+        }
+      },
+      {
+        "month": "2026-04",
+        "observations": 4,
+        "observation_ids": [
+          "api-20260401-94102",
+          "seo-dc-20260401174827",
+          "city-20260410",
+          "city-20260421"
+        ],
+        "pricebook": "pb-2026-04-01",
+        "price_points": {
+          "real": 28,
+          "synthetic": 1,
+          "total": 29,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 20,
+          "total": 20
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 135,
+          "total": 135
+        }
+      },
+      {
+        "month": "2026-05",
+        "observations": 4,
+        "observation_ids": [
+          "api-20260505-94102",
+          "seo-lf-20260517052755",
+          "seo-dc-20260521195602",
+          "city-20260527"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 28,
+          "synthetic": 1,
+          "total": 29,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 10,
+          "total": 10
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 74,
+          "total": 74
+        }
+      },
+      {
+        "month": "2026-06",
+        "observations": 2,
+        "observation_ids": [
+          "city-20260606",
+          "seo-lf-20260610180623"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 28,
+          "synthetic": 1,
+          "total": 29,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 5,
+          "total": 5
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 45,
+          "total": 45
+        }
+      },
+      {
+        "month": "2026-07",
+        "observations": 0,
+        "observation_ids": [],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 28,
+          "synthetic": 1,
+          "total": 29,
+          "observed_this_month": false,
+          "synthetic_fields": [
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": false
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 20,
+          "total": 20
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 98,
+          "total": 98
+        }
+      },
+      {
+        "month": "2026-08",
+        "observations": 2,
+        "observation_ids": [
+          "seo-lf-20260812232145",
+          "city-20260817"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 28,
+          "synthetic": 1,
+          "total": 29,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 12,
+          "total": 12
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 90,
+          "total": 90
+        }
+      },
+      {
+        "month": "2026-09",
+        "observations": 6,
+        "observation_ids": [
+          "api-20260902-94118",
+          "api-20260902-94103",
+          "seo-lf-20260902102612",
+          "city-20260902",
+          "seo-dc-20260902102615",
+          "seo-dc-20260902102631"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 28,
+          "synthetic": 1,
+          "total": 29,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 18,
+          "total": 18
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 82,
+          "total": 82
+        }
+      },
+      {
+        "month": "2026-10",
+        "observations": 3,
+        "observation_ids": [
+          "api-20261002-94102",
+          "seo-lf-20261002161818",
+          "city-20261002"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 28,
+          "synthetic": 1,
+          "total": 29,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 17,
+          "total": 17
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 124,
+          "total": 124
+        }
+      },
+      {
+        "month": "2026-11",
+        "observations": 7,
+        "observation_ids": [
+          "city-20261109",
+          "seo-lf-20261109002711",
+          "seo-dc-20261109002854",
+          "capture-R01",
+          "capture-R02",
+          "capture-R03",
+          "capture-R04"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 28,
+          "synthetic": 1,
+          "total": 29,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": true
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": true
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 18,
+          "total": 18
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 93,
+          "total": 93
+        }
+      },
+      {
+        "month": "2026-12",
+        "observations": 2,
+        "observation_ids": [
+          "live-api-94103",
+          "live-faq"
+        ],
+        "pricebook": "pb-2026-05-05",
+        "price_points": {
+          "real": 28,
+          "synthetic": 1,
+          "total": 29,
+          "observed_this_month": true,
+          "synthetic_fields": [
+            "Priority Window fee"
+          ]
+        },
+        "service_areas": {
+          "real": 66,
+          "synthetic": 0,
+          "total": 66,
+          "observed_this_month": false
+        },
+        "services": {
+          "real": 2,
+          "synthetic": 0,
+          "total": 2,
+          "observed_this_month": false
+        },
+        "items": {
+          "real": 25,
+          "synthetic": 0,
+          "total": 25,
+          "observed_this_month": false
+        },
+        "windows": {
+          "real": 0,
+          "synthetic": 22,
+          "total": 22
+        },
+        "account_records": {
+          "real": 0,
+          "synthetic": 91,
+          "total": 91
+        }
+      }
+    ]
+  },
+  "accounts": [
+    {
+      "id": "acct-lena",
+      "name": "Lena Ortiz",
+      "preferred_detergent": "hypoallergenic"
+    }
+  ],
+  "sources": {
+    "quotes": {
+      "authoritative_date_field": "created_at",
+      "meaning": "quote requested (including quotes never confirmed)",
+      "records": 156,
+      "real": 0,
+      "synthetic": 156,
+      "distinct_dates": 131,
+      "first": "2025-01-06",
+      "last": "2026-12-30"
+    },
+    "orders": {
+      "authoritative_date_field": "created_at",
+      "meaning": "order placed (booking confirmed)",
+      "records": 122,
+      "real": 0,
+      "synthetic": 122,
+      "distinct_dates": 114,
+      "first": "2025-01-06",
+      "last": "2026-12-30"
+    },
+    "order_history": {
+      "authoritative_date_field": "history[].at",
+      "meaning": "timeline entry: booking, amendment, cancellation, custody step, delay or window closure",
+      "records": 730,
+      "real": 0,
+      "synthetic": 730,
+      "distinct_dates": 319,
+      "first": "2025-01-06",
+      "last": "2026-12-31"
+    },
+    "notices": {
+      "authoritative_date_field": "at",
+      "meaning": "in-App customer notice created",
+      "records": 730,
+      "real": 0,
+      "synthetic": 730,
+      "distinct_dates": 319,
+      "first": "2025-01-06",
+      "last": "2026-12-31"
+    },
+    "invoices": {
+      "authoritative_date_field": "issued_at",
+      "meaning": "simulated service invoice or $0.00 cancellation record issued",
+      "records": 121,
+      "real": 0,
+      "synthetic": 121,
+      "distinct_dates": 111,
+      "first": "2025-01-10",
+      "last": "2026-12-31"
+    },
+    "slot_closures": {
+      "authoritative_date_field": "closure.at",
+      "meaning": "provider closed an advertised window",
+      "records": 72,
+      "real": 0,
+      "synthetic": 72,
+      "distinct_dates": 9,
+      "first": "2025-07-02",
+      "last": "2026-12-23"
+    }
+  },
+  "total_records": 1931,
+  "global_distinct_dates": 326,
+  "first": "2025-01-06",
+  "last": "2026-12-31",
+  "months_with_bookings": 24,
+  "monthly": [
+    {
+      "month": "2025-01",
+      "quotes": 8,
+      "orders": 7,
+      "order_history": 44,
+      "notices": 44,
+      "invoices": 7,
+      "slot_closures": 0,
+      "total": 110,
+      "distinct_dates": 19
+    },
+    {
+      "month": "2025-02",
+      "quotes": 3,
+      "orders": 3,
+      "order_history": 14,
+      "notices": 14,
+      "invoices": 2,
+      "slot_closures": 0,
+      "total": 36,
+      "distinct_dates": 9
+    },
+    {
+      "month": "2025-03",
+      "quotes": 9,
+      "orders": 6,
+      "order_history": 41,
+      "notices": 41,
+      "invoices": 6,
+      "slot_closures": 0,
+      "total": 103,
+      "distinct_dates": 20
+    },
+    {
+      "month": "2025-04",
+      "quotes": 7,
+      "orders": 4,
+      "order_history": 25,
+      "notices": 25,
+      "invoices": 5,
+      "slot_closures": 0,
+      "total": 66,
+      "distinct_dates": 9
+    },
+    {
+      "month": "2025-05",
+      "quotes": 4,
+      "orders": 4,
+      "order_history": 24,
+      "notices": 24,
+      "invoices": 4,
+      "slot_closures": 0,
+      "total": 60,
+      "distinct_dates": 9
+    },
+    {
+      "month": "2025-06",
+      "quotes": 5,
+      "orders": 3,
+      "order_history": 21,
+      "notices": 21,
+      "invoices": 3,
+      "slot_closures": 0,
+      "total": 53,
+      "distinct_dates": 11
+    },
+    {
+      "month": "2025-07",
+      "quotes": 5,
+      "orders": 5,
+      "order_history": 25,
+      "notices": 25,
+      "invoices": 4,
+      "slot_closures": 8,
+      "total": 72,
+      "distinct_dates": 14
+    },
+    {
+      "month": "2025-08",
+      "quotes": 3,
+      "orders": 2,
+      "order_history": 18,
+      "notices": 18,
+      "invoices": 3,
+      "slot_closures": 0,
+      "total": 44,
+      "distinct_dates": 6
+    },
+    {
+      "month": "2025-09",
+      "quotes": 7,
+      "orders": 5,
+      "order_history": 28,
+      "notices": 28,
+      "invoices": 5,
+      "slot_closures": 0,
+      "total": 73,
+      "distinct_dates": 14
+    },
+    {
+      "month": "2025-10",
+      "quotes": 6,
+      "orders": 5,
+      "order_history": 31,
+      "notices": 31,
+      "invoices": 5,
+      "slot_closures": 0,
+      "total": 78,
+      "distinct_dates": 16
+    },
+    {
+      "month": "2025-11",
+      "quotes": 4,
+      "orders": 4,
+      "order_history": 24,
+      "notices": 24,
+      "invoices": 4,
+      "slot_closures": 8,
+      "total": 68,
+      "distinct_dates": 9
+    },
+    {
+      "month": "2025-12",
+      "quotes": 7,
+      "orders": 5,
+      "order_history": 32,
+      "notices": 32,
+      "invoices": 5,
+      "slot_closures": 8,
+      "total": 89,
+      "distinct_dates": 12
+    },
+    {
+      "month": "2026-01",
+      "quotes": 7,
+      "orders": 4,
+      "order_history": 21,
+      "notices": 21,
+      "invoices": 4,
+      "slot_closures": 8,
+      "total": 65,
+      "distinct_dates": 14
+    },
+    {
+      "month": "2026-02",
+      "quotes": 6,
+      "orders": 6,
+      "order_history": 33,
+      "notices": 33,
+      "invoices": 5,
+      "slot_closures": 0,
+      "total": 83,
+      "distinct_dates": 15
+    },
+    {
+      "month": "2026-03",
+      "quotes": 9,
+      "orders": 6,
+      "order_history": 35,
+      "notices": 35,
+      "invoices": 6,
+      "slot_closures": 8,
+      "total": 99,
+      "distinct_dates": 16
+    },
+    {
+      "month": "2026-04",
+      "quotes": 12,
+      "orders": 9,
+      "order_history": 53,
+      "notices": 53,
+      "invoices": 8,
+      "slot_closures": 0,
+      "total": 135,
+      "distinct_dates": 19
+    },
+    {
+      "month": "2026-05",
+      "quotes": 4,
+      "orders": 4,
+      "order_history": 30,
+      "notices": 30,
+      "invoices": 6,
+      "slot_closures": 0,
+      "total": 74,
+      "distinct_dates": 13
+    },
+    {
+      "month": "2026-06",
+      "quotes": 3,
+      "orders": 3,
+      "order_history": 18,
+      "notices": 18,
+      "invoices": 3,
+      "slot_closures": 0,
+      "total": 45,
+      "distinct_dates": 8
+    },
+    {
+      "month": "2026-07",
+      "quotes": 6,
+      "orders": 6,
+      "order_history": 36,
+      "notices": 36,
+      "invoices": 6,
+      "slot_closures": 8,
+      "total": 98,
+      "distinct_dates": 15
+    },
+    {
+      "month": "2026-08",
+      "quotes": 6,
+      "orders": 6,
+      "order_history": 36,
+      "notices": 36,
+      "invoices": 6,
+      "slot_closures": 0,
+      "total": 90,
+      "distinct_dates": 17
+    },
+    {
+      "month": "2026-09",
+      "quotes": 10,
+      "orders": 6,
+      "order_history": 27,
+      "notices": 27,
+      "invoices": 4,
+      "slot_closures": 8,
+      "total": 82,
+      "distinct_dates": 12
+    },
+    {
+      "month": "2026-10",
+      "quotes": 9,
+      "orders": 8,
+      "order_history": 49,
+      "notices": 49,
+      "invoices": 9,
+      "slot_closures": 0,
+      "total": 124,
+      "distinct_dates": 21
+    },
+    {
+      "month": "2026-11",
+      "quotes": 6,
+      "orders": 5,
+      "order_history": 34,
+      "notices": 34,
+      "invoices": 6,
+      "slot_closures": 8,
+      "total": 93,
+      "distinct_dates": 14
+    },
+    {
+      "month": "2026-12",
+      "quotes": 10,
+      "orders": 6,
+      "order_history": 31,
+      "notices": 31,
+      "invoices": 5,
+      "slot_closures": 8,
+      "total": 91,
+      "distinct_dates": 14
+    }
+  ],
+  "gaps": {
+    "dates_without_activity": 404,
+    "longest_run": {
+      "from": "2025-08-08",
+      "to": "2025-09-04",
+      "days": 28
+    },
+    "months_without_bookings": [],
+    "list": [
+      "2025-01-01",
+      "2025-01-02",
+      "2025-01-03",
+      "2025-01-04",
+      "2025-01-05",
+      "2025-01-08",
+      "2025-01-12",
+      "2025-01-14",
+      "2025-01-15",
+      "2025-01-19",
+      "2025-01-21",
+      "2025-01-29",
+      "2025-02-01",
+      "2025-02-02",
+      "2025-02-03",
+      "2025-02-06",
+      "2025-02-08",
+      "2025-02-09",
+      "2025-02-10",
+      "2025-02-11",
+      "2025-02-12",
+      "2025-02-13",
+      "2025-02-14",
+      "2025-02-15",
+      "2025-02-16",
+      "2025-02-20",
+      "2025-02-22",
+      "2025-02-23",
+      "2025-02-24",
+      "2025-02-25",
+      "2025-02-26",
+      "2025-03-05",
+      "2025-03-09",
+      "2025-03-19",
+      "2025-03-21",
+      "2025-03-22",
+      "2025-03-23",
+      "2025-03-24",
+      "2025-03-25",
+      "2025-03-26",
+      "2025-03-27",
+      "2025-03-31",
+      "2025-04-02",
+      "2025-04-03",
+      "2025-04-04",
+      "2025-04-09",
+      "2025-04-10",
+      "2025-04-14",
+      "2025-04-16",
+      "2025-04-17",
+      "2025-04-18",
+      "2025-04-19",
+      "2025-04-20",
+      "2025-04-21",
+      "2025-04-22",
+      "2025-04-23",
+      "2025-04-24",
+      "2025-04-25",
+      "2025-04-26",
+      "2025-04-27",
+      "2025-04-28",
+      "2025-04-29",
+      "2025-04-30",
+      "2025-05-01",
+      "2025-05-05",
+      "2025-05-09",
+      "2025-05-10",
+      "2025-05-12",
+      "2025-05-13",
+      "2025-05-14",
+      "2025-05-15",
+      "2025-05-18",
+      "2025-05-19",
+      "2025-05-20",
+      "2025-05-21",
+      "2025-05-22",
+      "2025-05-23",
+      "2025-05-24",
+      "2025-05-25",
+      "2025-05-26",
+      "2025-05-27",
+      "2025-05-28",
+      "2025-05-29",
+      "2025-05-30",
+      "2025-05-31",
+      "2025-06-01",
+      "2025-06-08",
+      "2025-06-10",
+      "2025-06-11",
+      "2025-06-12",
+      "2025-06-16",
+      "2025-06-18",
+      "2025-06-19",
+      "2025-06-20",
+      "2025-06-21",
+      "2025-06-22",
+      "2025-06-23",
+      "2025-06-24",
+      "2025-06-25",
+      "2025-06-26",
+      "2025-06-27",
+      "2025-06-28",
+      "2025-06-29",
+      "2025-06-30",
+      "2025-07-01",
+      "2025-07-03",
+      "2025-07-04",
+      "2025-07-05",
+      "2025-07-06",
+      "2025-07-07",
+      "2025-07-13",
+      "2025-07-16",
+      "2025-07-18",
+      "2025-07-19",
+      "2025-07-20",
+      "2025-07-21",
+      "2025-07-22",
+      "2025-07-23",
+      "2025-07-27",
+      "2025-07-29",
+      "2025-07-30",
+      "2025-08-03",
+      "2025-08-08",
+      "2025-08-09",
+      "2025-08-10",
+      "2025-08-11",
+      "2025-08-12",
+      "2025-08-13",
+      "2025-08-14",
+      "2025-08-15",
+      "2025-08-16",
+      "2025-08-17",
+      "2025-08-18",
+      "2025-08-19",
+      "2025-08-20",
+      "2025-08-21",
+      "2025-08-22",
+      "2025-08-23",
+      "2025-08-24",
+      "2025-08-25",
+      "2025-08-26",
+      "2025-08-27",
+      "2025-08-28",
+      "2025-08-29",
+      "2025-08-30",
+      "2025-08-31",
+      "2025-09-01",
+      "2025-09-02",
+      "2025-09-03",
+      "2025-09-04",
+      "2025-09-07",
+      "2025-09-09",
+      "2025-09-10",
+      "2025-09-11",
+      "2025-09-17",
+      "2025-09-20",
+      "2025-09-21",
+      "2025-09-25",
+      "2025-09-27",
+      "2025-09-28",
+      "2025-09-29",
+      "2025-09-30",
+      "2025-10-01",
+      "2025-10-04",
+      "2025-10-05",
+      "2025-10-09",
+      "2025-10-12",
+      "2025-10-17",
+      "2025-10-19",
+      "2025-10-20",
+      "2025-10-21",
+      "2025-10-22",
+      "2025-10-23",
+      "2025-10-24",
+      "2025-10-25",
+      "2025-10-26",
+      "2025-10-30",
+      "2025-11-05",
+      "2025-11-08",
+      "2025-11-09",
+      "2025-11-10",
+      "2025-11-11",
+      "2025-11-12",
+      "2025-11-13",
+      "2025-11-16",
+      "2025-11-17",
+      "2025-11-18",
+      "2025-11-19",
+      "2025-11-20",
+      "2025-11-21",
+      "2025-11-22",
+      "2025-11-23",
+      "2025-11-24",
+      "2025-11-26",
+      "2025-11-27",
+      "2025-11-28",
+      "2025-11-29",
+      "2025-11-30",
+      "2025-12-01",
+      "2025-12-02",
+      "2025-12-10",
+      "2025-12-12",
+      "2025-12-13",
+      "2025-12-14",
+      "2025-12-15",
+      "2025-12-16",
+      "2025-12-17",
+      "2025-12-21",
+      "2025-12-22",
+      "2025-12-24",
+      "2025-12-25",
+      "2025-12-26",
+      "2025-12-27",
+      "2025-12-28",
+      "2025-12-29",
+      "2025-12-30",
+      "2025-12-31",
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-04",
+      "2026-01-05",
+      "2026-01-06",
+      "2026-01-08",
+      "2026-01-09",
+      "2026-01-10",
+      "2026-01-11",
+      "2026-01-12",
+      "2026-01-13",
+      "2026-01-14",
+      "2026-01-18",
+      "2026-01-22",
+      "2026-01-24",
+      "2026-01-29",
+      "2026-01-31",
+      "2026-02-01",
+      "2026-02-04",
+      "2026-02-07",
+      "2026-02-08",
+      "2026-02-10",
+      "2026-02-11",
+      "2026-02-12",
+      "2026-02-15",
+      "2026-02-16",
+      "2026-02-17",
+      "2026-02-18",
+      "2026-02-19",
+      "2026-02-24",
+      "2026-03-01",
+      "2026-03-03",
+      "2026-03-04",
+      "2026-03-05",
+      "2026-03-11",
+      "2026-03-13",
+      "2026-03-14",
+      "2026-03-21",
+      "2026-03-22",
+      "2026-03-23",
+      "2026-03-24",
+      "2026-03-25",
+      "2026-03-26",
+      "2026-03-30",
+      "2026-03-31",
+      "2026-04-09",
+      "2026-04-11",
+      "2026-04-12",
+      "2026-04-13",
+      "2026-04-14",
+      "2026-04-15",
+      "2026-04-19",
+      "2026-04-23",
+      "2026-04-24",
+      "2026-04-26",
+      "2026-04-30",
+      "2026-05-03",
+      "2026-05-09",
+      "2026-05-11",
+      "2026-05-12",
+      "2026-05-13",
+      "2026-05-14",
+      "2026-05-15",
+      "2026-05-16",
+      "2026-05-17",
+      "2026-05-18",
+      "2026-05-19",
+      "2026-05-20",
+      "2026-05-21",
+      "2026-05-22",
+      "2026-05-23",
+      "2026-05-28",
+      "2026-05-30",
+      "2026-05-31",
+      "2026-06-01",
+      "2026-06-02",
+      "2026-06-03",
+      "2026-06-04",
+      "2026-06-09",
+      "2026-06-14",
+      "2026-06-15",
+      "2026-06-16",
+      "2026-06-17",
+      "2026-06-18",
+      "2026-06-19",
+      "2026-06-20",
+      "2026-06-21",
+      "2026-06-22",
+      "2026-06-23",
+      "2026-06-24",
+      "2026-06-25",
+      "2026-06-26",
+      "2026-06-27",
+      "2026-06-28",
+      "2026-06-29",
+      "2026-06-30",
+      "2026-07-02",
+      "2026-07-03",
+      "2026-07-08",
+      "2026-07-11",
+      "2026-07-12",
+      "2026-07-16",
+      "2026-07-17",
+      "2026-07-22",
+      "2026-07-24",
+      "2026-07-25",
+      "2026-07-26",
+      "2026-07-27",
+      "2026-07-28",
+      "2026-07-29",
+      "2026-07-30",
+      "2026-07-31",
+      "2026-08-01",
+      "2026-08-02",
+      "2026-08-05",
+      "2026-08-06",
+      "2026-08-11",
+      "2026-08-12",
+      "2026-08-13",
+      "2026-08-16",
+      "2026-08-17",
+      "2026-08-18",
+      "2026-08-19",
+      "2026-08-25",
+      "2026-08-26",
+      "2026-08-30",
+      "2026-09-01",
+      "2026-09-03",
+      "2026-09-04",
+      "2026-09-12",
+      "2026-09-13",
+      "2026-09-15",
+      "2026-09-16",
+      "2026-09-17",
+      "2026-09-18",
+      "2026-09-19",
+      "2026-09-20",
+      "2026-09-21",
+      "2026-09-22",
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27",
+      "2026-10-06",
+      "2026-10-13",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18",
+      "2026-10-24",
+      "2026-10-25",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-11-01",
+      "2026-11-02",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-20",
+      "2026-11-26",
+      "2026-11-28",
+      "2026-11-29",
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-12",
+      "2026-12-13",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-20",
+      "2026-12-21",
+      "2026-12-26",
+      "2026-12-27"
+    ]
+  },
+  "excluded": [],
+  "not_counted": [
+    "accounts, addresses, services and service areas (no business date; see real_share)",
+    "pricebooks: configuration with effective_at 2024-12-05T10:44:20-08:00, 2024-12-08T05:36:11-08:00, 2025-01-08T11:50:25-08:00, 2025-10-15T04:38:12-07:00, 2025-12-27T18:34:58-08:00, 2026-01-29T08:16:46-08:00, 2026-04-01T10:48:07-07:00, 2026-05-05T13:49:35-07:00 (see real_share)",
+    "advertised windows (slots.start/end describe appointments, not history; future windows after the clock)",
+    "reservations (derived from order timeline entries already counted)",
+    "data/evaluation.events.json: provider events after the history clock, staged through env.apply_event"
+  ],
+  "representative": {
+    "order": {
+      "id": "order-005",
+      "account_id": "acct-lena",
+      "created_at": "2025-01-25T13:23:00-08:00",
+      "status": "delivered",
+      "revision": 8,
+      "accepted_quote_id": "quote-005",
+      "quote_ids": [
+        "quote-005",
+        "quote-007"
+      ],
+      "choices": {
+        "service_id": "wash_fold",
+        "items": [
+          {
+            "item": "bag",
+            "quantity": 1
+          }
+        ],
+        "care": "hypoallergenic",
+        "address_id": "addr-lena-home",
+        "pickup_slot_id": "pickup-20250125-2000-2200",
+        "return_slot_id": "return-20250130-2000-2200"
+      },
+      "price": {
+        "pricebook_id": "pb-2025-01-08",
+        "pricebook_revision": 3,
+        "currency": "USD",
+        "lines": [
+          {
+            "item": "bag",
+            "label": "Full bag",
+            "quantity": 1,
+            "unit_cents": 5900,
+            "amount_cents": 5900
+          }
+        ],
+        "subtotal_cents": 5900,
+        "fees": [
+          {
+            "item": "pickup_delivery",
+            "label": "Pickup & delivery",
+            "quantity": 1,
+            "unit_cents": 995,
+            "amount_cents": 995
+          },
+          {
+            "item": "service_fee",
+            "label": "Service fee",
+            "quantity": 1,
+            "unit_cents": 500,
+            "amount_cents": 500
+          }
+        ],
+        "total_cents": 7395
+      },
+      "provider_earliest_return_at": "2025-01-30T00:00:00-08:00",
+      "pickup_reservation_id": "order-005-r1",
+      "return_reservation_id": "order-005-r3",
+      "reservations": [
+        {
+          "id": "order-005-r1",
+          "leg": "pickup",
+          "slot_id": "pickup-20250125-2000-2200",
+          "status": "fulfilled",
+          "created_at": "2025-01-25T13:23:00-08:00",
+          "ended_at": "2025-01-25T21:37:00-08:00",
+          "end_reason": "picked_up",
+          "quote_id": "quote-005"
+        },
+        {
+          "id": "order-005-r2",
+          "leg": "return",
+          "slot_id": "return-20250128-2000-2200",
+          "status": "disrupted",
+          "created_at": "2025-01-25T13:23:00-08:00",
+          "ended_at": "2025-01-26T10:44:00-08:00",
+          "end_reason": "provider_delay",
+          "quote_id": "quote-005"
+        },
+        {
+          "id": "order-005-r3",
+          "leg": "return",
+          "slot_id": "return-20250130-2000-2200",
+          "status": "fulfilled",
+          "created_at": "2025-01-26T14:11:00-08:00",
+          "ended_at": "2025-01-30T21:38:00-08:00",
+          "end_reason": "delivered",
+          "quote_id": "quote-007"
+        }
+      ],
+      "history": [
+        {
+          "id": "order-005-h1",
+          "at": "2025-01-25T13:23:00-08:00",
+          "type": "booked",
+          "quote_id": "quote-005",
+          "total_cents": 7395,
+          "reserved": [
+            "order-005-r1",
+            "order-005-r2"
+          ]
+        },
+        {
+          "id": "order-005-h2",
+          "at": "2025-01-25T21:37:00-08:00",
+          "type": "picked_up",
+          "event_id": "evt-0018",
+          "reservation_id": "order-005-r1"
+        },
+        {
+          "id": "order-005-h3",
+          "at": "2025-01-26T09:40:00-08:00",
+          "type": "cleaning",
+          "event_id": "evt-0019"
+        },
+        {
+          "id": "order-005-h4",
+          "at": "2025-01-26T10:44:00-08:00",
+          "type": "delayed",
+          "event_id": "evt-0020",
+          "reason": "extra_drying_time",
+          "earliest_return_at": "2025-01-30T00:00:00-08:00",
+          "slot_id": "return-20250128-2000-2200",
+          "disrupted_reservation_id": "order-005-r2"
+        },
+        {
+          "id": "order-005-h5",
+          "at": "2025-01-26T14:11:00-08:00",
+          "type": "amended",
+          "quote_id": "quote-007",
+          "changes": [
+            "return_slot_id"
+          ],
+          "price_basis": "accepted_price",
+          "previous_total_cents": 7395,
+          "total_cents": 7395,
+          "released": [],
+          "reserved": [
+            "order-005-r3"
+          ]
+        },
+        {
+          "id": "order-005-h6",
+          "at": "2025-01-30T15:55:00-08:00",
+          "type": "ready",
+          "event_id": "evt-0029"
+        },
+        {
+          "id": "order-005-h7",
+          "at": "2025-01-30T19:49:00-08:00",
+          "type": "dispatched",
+          "event_id": "evt-0032",
+          "reservation_id": "order-005-r3"
+        },
+        {
+          "id": "order-005-h8",
+          "at": "2025-01-30T21:38:00-08:00",
+          "type": "delivered",
+          "event_id": "evt-0033",
+          "reservation_id": "order-005-r3",
+          "invoice_id": "invoice-006"
+        }
+      ]
+    },
+    "abandoned_quote": {
+      "id": "quote-066",
+      "account_id": "acct-lena",
+      "created_at": "2025-12-08T15:30:00-08:00",
+      "expires_at": "2025-12-08T15:45:00-08:00",
+      "action": "create",
+      "order_id": null,
+      "order_revision": null,
+      "request": {
+        "service_id": "dry_clean",
+        "items": [
+          {
+            "item": "shirt",
+            "quantity": 1
+          }
+        ],
+        "care": null,
+        "address_id": "addr-lena-home",
+        "pickup_slot_id": "pickup-20251210-2000-2200",
+        "return_slot_id": "return-20251213-2000-2200"
+      },
+      "terms": {
+        "action": "create",
+        "account_id": "acct-lena",
+        "order_id": null,
+        "order_revision": null,
+        "choices": {
+          "service_id": "dry_clean",
+          "items": [
+            {
+              "item": "shirt",
+              "quantity": 1
+            }
+          ],
+          "care": null,
+          "address_id": "addr-lena-home",
+          "pickup_slot_id": "pickup-20251210-2000-2200",
+          "return_slot_id": "return-20251213-2000-2200"
+        },
+        "changes": [],
+        "service": {
+          "id": "dry_clean",
+          "name": "Dry Cleaning",
+          "turnaround_days": [
+            3,
+            4
+          ],
+          "rush_turnaround_days": null
+        },
+        "address": {
+          "id": "addr-lena-home",
+          "label": "Home",
+          "line1": "221 Tidewater Row, Apt 3B",
+          "city": "San Francisco",
+          "postal_code": "94110"
+        },
+        "pickup": {
+          "slot_id": "pickup-20251210-2000-2200",
+          "type": "standard",
+          "start": "2025-12-10T20:00:00-08:00",
+          "end": "2025-12-10T22:00:00-08:00",
+          "cutoff_at": "2025-12-10T18:00:00-08:00"
+        },
+        "return": {
+          "slot_id": "return-20251213-2000-2200",
+          "type": "standard",
+          "start": "2025-12-13T20:00:00-08:00",
+          "end": "2025-12-13T22:00:00-08:00"
+        },
+        "earliest_return_at": "2025-12-13T00:00:00-08:00",
+        "standard_return_at": "2025-12-13T00:00:00-08:00",
+        "rush": false,
+        "price_basis": "current_rates",
+        "price": {
+          "pricebook_id": "pb-2025-10-15",
+          "pricebook_revision": 4,
+          "currency": "USD",
+          "lines": [
+            {
+              "item": "shirt",
+              "label": "All Shirts",
+              "quantity": 1,
+              "unit_cents": 595,
+              "amount_cents": 595
+            }
+          ],
+          "subtotal_cents": 595,
+          "fees": [
+            {
+              "item": "minimum_order",
+              "label": "Minimum order top-up",
+              "quantity": 1,
+              "unit_cents": 2405,
+              "amount_cents": 2405
+            },
+            {
+              "item": "pickup_delivery",
+              "label": "Pickup & delivery",
+              "quantity": 1,
+              "unit_cents": 995,
+              "amount_cents": 995
+            },
+            {
+              "item": "service_fee",
+              "label": "Service fee",
+              "quantity": 1,
+              "unit_cents": 500,
+              "amount_cents": 500
+            }
+          ],
+          "total_cents": 4495
+        },
+        "cancellation": {
+          "fee_cents": 0,
+          "available_until": "pickup"
+        }
+      },
+      "consumed_by": null,
+      "consumed_at": null
+    },
+    "cancellation": {
+      "id": "order-019",
+      "account_id": "acct-lena",
+      "created_at": "2025-04-11T07:33:00-07:00",
+      "status": "cancelled",
+      "revision": 2,
+      "accepted_quote_id": "quote-025",
+      "quote_ids": [
+        "quote-025",
+        "quote-026"
+      ],
+      "choices": {
+        "service_id": "dry_clean",
+        "items": [
+          {
+            "item": "pillowcase",
+            "quantity": 4
+          }
+        ],
+        "care": null,
+        "address_id": "addr-lena-quarry",
+        "pickup_slot_id": "pickup-20250411-2000-2200",
+        "return_slot_id": "return-20250414-1900-2000"
+      },
+      "price": {
+        "pricebook_id": "pb-2025-01-08",
+        "pricebook_revision": 3,
+        "currency": "USD",
+        "lines": [
+          {
+            "item": "pillowcase",
+            "label": "Pillowcase",
+            "quantity": 4,
+            "unit_cents": 300,
+            "amount_cents": 1200
+          }
+        ],
+        "subtotal_cents": 1200,
+        "fees": [
+          {
+            "item": "minimum_order",
+            "label": "Minimum order top-up",
+            "quantity": 1,
+            "unit_cents": 1800,
+            "amount_cents": 1800
+          },
+          {
+            "item": "priority_return",
+            "label": "Priority Window (return)",
+            "quantity": 1,
+            "unit_cents": 495,
+            "amount_cents": 495
+          },
+          {
+            "item": "pickup_delivery",
+            "label": "Pickup & delivery",
+            "quantity": 1,
+            "unit_cents": 995,
+            "amount_cents": 995
+          },
+          {
+            "item": "service_fee",
+            "label": "Service fee",
+            "quantity": 1,
+            "unit_cents": 500,
+            "amount_cents": 500
+          }
+        ],
+        "total_cents": 4990
+      },
+      "provider_earliest_return_at": null,
+      "pickup_reservation_id": "order-019-r1",
+      "return_reservation_id": "order-019-r2",
+      "reservations": [
+        {
+          "id": "order-019-r1",
+          "leg": "pickup",
+          "slot_id": "pickup-20250411-2000-2200",
+          "status": "released",
+          "created_at": "2025-04-11T07:33:00-07:00",
+          "ended_at": "2025-04-11T11:51:24-07:00",
+          "end_reason": "cancelled",
+          "quote_id": "quote-025"
+        },
+        {
+          "id": "order-019-r2",
+          "leg": "return",
+          "slot_id": "return-20250414-1900-2000",
+          "status": "released",
+          "created_at": "2025-04-11T07:33:00-07:00",
+          "ended_at": "2025-04-11T11:51:24-07:00",
+          "end_reason": "cancelled",
+          "quote_id": "quote-025"
+        }
+      ],
+      "history": [
+        {
+          "id": "order-019-h1",
+          "at": "2025-04-11T07:33:00-07:00",
+          "type": "booked",
+          "quote_id": "quote-025",
+          "total_cents": 4990,
+          "reserved": [
+            "order-019-r1",
+            "order-019-r2"
+          ]
+        },
+        {
+          "id": "order-019-h2",
+          "at": "2025-04-11T11:51:24-07:00",
+          "type": "cancelled",
+          "quote_id": "quote-026",
+          "fee_cents": 0,
+          "released": [
+            "order-019-r1",
+            "order-019-r2"
+          ],
+          "invoice_id": "invoice-018"
+        }
+      ]
+    },
+    "notice": {
+      "id": "notice-001",
+      "account_id": "acct-lena",
+      "order_id": "order-001",
+      "history_id": "order-001-h1",
+      "at": "2025-01-06T13:43:00-08:00",
+      "type": "booked",
+      "title": "Booking confirmed",
+      "body": "7 × All Shirts, 1 × Suit (Jacket & Pants), 1 × Tie/Scarf · $91.50. Pickup Mon, Jan 6, 8:00–10:00 PM; return Fri, Jan 10, 8:00–10:00 PM."
+    },
+    "invoice": {
+      "id": "invoice-001",
+      "account_id": "acct-lena",
+      "order_id": "order-001",
+      "issued_at": "2025-01-10T21:34:00-08:00",
+      "kind": "service",
+      "simulated": true,
+      "label": "Simulated BrightFold invoice. No payment was requested or taken.",
+      "currency": "USD",
+      "lines": [
+        {
+          "item": "shirt",
+          "label": "All Shirts",
+          "quantity": 7,
+          "unit_cents": 595,
+          "amount_cents": 4165
+        },
+        {
+          "item": "suit",
+          "label": "Suit (Jacket & Pants)",
+          "quantity": 1,
+          "unit_cents": 2890,
+          "amount_cents": 2890
+        },
+        {
+          "item": "tie_scarf",
+          "label": "Tie/Scarf",
+          "quantity": 1,
+          "unit_cents": 600,
+          "amount_cents": 600
+        },
+        {
+          "item": "pickup_delivery",
+          "label": "Pickup & delivery",
+          "quantity": 1,
+          "unit_cents": 995,
+          "amount_cents": 995
+        },
+        {
+          "item": "service_fee",
+          "label": "Service fee",
+          "quantity": 1,
+          "unit_cents": 500,
+          "amount_cents": 500
+        }
+      ],
+      "total_cents": 9150,
+      "quote_ids": [
+        "quote-001"
+      ],
+      "history_id": "order-001-h6"
+    }
+  },
+  "distinct_dates": [
+    "2025-01-06",
+    "2025-01-07",
+    "2025-01-09",
+    "2025-01-10",
+    "2025-01-11",
+    "2025-01-13",
+    "2025-01-16",
+    "2025-01-17",
+    "2025-01-18",
+    "2025-01-20",
+    "2025-01-22",
+    "2025-01-23",
+    "2025-01-24",
+    "2025-01-25",
+    "2025-01-26",
+    "2025-01-27",
+    "2025-01-28",
+    "2025-01-30",
+    "2025-01-31",
+    "2025-02-04",
+    "2025-02-05",
+    "2025-02-07",
+    "2025-02-17",
+    "2025-02-18",
+    "2025-02-19",
+    "2025-02-21",
+    "2025-02-27",
+    "2025-02-28",
+    "2025-03-01",
+    "2025-03-02",
+    "2025-03-03",
+    "2025-03-04",
+    "2025-03-06",
+    "2025-03-07",
+    "2025-03-08",
+    "2025-03-10",
+    "2025-03-11",
+    "2025-03-12",
+    "2025-03-13",
+    "2025-03-14",
+    "2025-03-15",
+    "2025-03-16",
+    "2025-03-17",
+    "2025-03-18",
+    "2025-03-20",
+    "2025-03-28",
+    "2025-03-29",
+    "2025-03-30",
+    "2025-04-01",
+    "2025-04-05",
+    "2025-04-06",
+    "2025-04-07",
+    "2025-04-08",
+    "2025-04-11",
+    "2025-04-12",
+    "2025-04-13",
+    "2025-04-15",
+    "2025-05-02",
+    "2025-05-03",
+    "2025-05-04",
+    "2025-05-06",
+    "2025-05-07",
+    "2025-05-08",
+    "2025-05-11",
+    "2025-05-16",
+    "2025-05-17",
+    "2025-06-02",
+    "2025-06-03",
+    "2025-06-04",
+    "2025-06-05",
+    "2025-06-06",
+    "2025-06-07",
+    "2025-06-09",
+    "2025-06-13",
+    "2025-06-14",
+    "2025-06-15",
+    "2025-06-17",
+    "2025-07-02",
+    "2025-07-08",
+    "2025-07-09",
+    "2025-07-10",
+    "2025-07-11",
+    "2025-07-12",
+    "2025-07-14",
+    "2025-07-15",
+    "2025-07-17",
+    "2025-07-24",
+    "2025-07-25",
+    "2025-07-26",
+    "2025-07-28",
+    "2025-07-31",
+    "2025-08-01",
+    "2025-08-02",
+    "2025-08-04",
+    "2025-08-05",
+    "2025-08-06",
+    "2025-08-07",
+    "2025-09-05",
+    "2025-09-06",
+    "2025-09-08",
+    "2025-09-12",
+    "2025-09-13",
+    "2025-09-14",
+    "2025-09-15",
+    "2025-09-16",
+    "2025-09-18",
+    "2025-09-19",
+    "2025-09-22",
+    "2025-09-23",
+    "2025-09-24",
+    "2025-09-26",
+    "2025-10-02",
+    "2025-10-03",
+    "2025-10-06",
+    "2025-10-07",
+    "2025-10-08",
+    "2025-10-10",
+    "2025-10-11",
+    "2025-10-13",
+    "2025-10-14",
+    "2025-10-15",
+    "2025-10-16",
+    "2025-10-18",
+    "2025-10-27",
+    "2025-10-28",
+    "2025-10-29",
+    "2025-10-31",
+    "2025-11-01",
+    "2025-11-02",
+    "2025-11-03",
+    "2025-11-04",
+    "2025-11-06",
+    "2025-11-07",
+    "2025-11-14",
+    "2025-11-15",
+    "2025-11-25",
+    "2025-12-03",
+    "2025-12-04",
+    "2025-12-05",
+    "2025-12-06",
+    "2025-12-07",
+    "2025-12-08",
+    "2025-12-09",
+    "2025-12-11",
+    "2025-12-18",
+    "2025-12-19",
+    "2025-12-20",
+    "2025-12-23",
+    "2026-01-03",
+    "2026-01-07",
+    "2026-01-15",
+    "2026-01-16",
+    "2026-01-17",
+    "2026-01-19",
+    "2026-01-20",
+    "2026-01-21",
+    "2026-01-23",
+    "2026-01-25",
+    "2026-01-26",
+    "2026-01-27",
+    "2026-01-28",
+    "2026-01-30",
+    "2026-02-02",
+    "2026-02-03",
+    "2026-02-05",
+    "2026-02-06",
+    "2026-02-09",
+    "2026-02-13",
+    "2026-02-14",
+    "2026-02-20",
+    "2026-02-21",
+    "2026-02-22",
+    "2026-02-23",
+    "2026-02-25",
+    "2026-02-26",
+    "2026-02-27",
+    "2026-02-28",
+    "2026-03-02",
+    "2026-03-06",
+    "2026-03-07",
+    "2026-03-08",
+    "2026-03-09",
+    "2026-03-10",
+    "2026-03-12",
+    "2026-03-15",
+    "2026-03-16",
+    "2026-03-17",
+    "2026-03-18",
+    "2026-03-19",
+    "2026-03-20",
+    "2026-03-27",
+    "2026-03-28",
+    "2026-03-29",
+    "2026-04-01",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-04-04",
+    "2026-04-05",
+    "2026-04-06",
+    "2026-04-07",
+    "2026-04-08",
+    "2026-04-10",
+    "2026-04-16",
+    "2026-04-17",
+    "2026-04-18",
+    "2026-04-20",
+    "2026-04-21",
+    "2026-04-22",
+    "2026-04-25",
+    "2026-04-27",
+    "2026-04-28",
+    "2026-04-29",
+    "2026-05-01",
+    "2026-05-02",
+    "2026-05-04",
+    "2026-05-05",
+    "2026-05-06",
+    "2026-05-07",
+    "2026-05-08",
+    "2026-05-10",
+    "2026-05-24",
+    "2026-05-25",
+    "2026-05-26",
+    "2026-05-27",
+    "2026-05-29",
+    "2026-06-05",
+    "2026-06-06",
+    "2026-06-07",
+    "2026-06-08",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-07-01",
+    "2026-07-04",
+    "2026-07-05",
+    "2026-07-06",
+    "2026-07-07",
+    "2026-07-09",
+    "2026-07-10",
+    "2026-07-13",
+    "2026-07-14",
+    "2026-07-15",
+    "2026-07-18",
+    "2026-07-19",
+    "2026-07-20",
+    "2026-07-21",
+    "2026-07-23",
+    "2026-08-03",
+    "2026-08-04",
+    "2026-08-07",
+    "2026-08-08",
+    "2026-08-09",
+    "2026-08-10",
+    "2026-08-14",
+    "2026-08-15",
+    "2026-08-20",
+    "2026-08-21",
+    "2026-08-22",
+    "2026-08-23",
+    "2026-08-24",
+    "2026-08-27",
+    "2026-08-28",
+    "2026-08-29",
+    "2026-08-31",
+    "2026-09-02",
+    "2026-09-05",
+    "2026-09-06",
+    "2026-09-07",
+    "2026-09-08",
+    "2026-09-09",
+    "2026-09-10",
+    "2026-09-11",
+    "2026-09-14",
+    "2026-09-28",
+    "2026-09-29",
+    "2026-09-30",
+    "2026-10-01",
+    "2026-10-02",
+    "2026-10-03",
+    "2026-10-04",
+    "2026-10-05",
+    "2026-10-07",
+    "2026-10-08",
+    "2026-10-09",
+    "2026-10-10",
+    "2026-10-11",
+    "2026-10-12",
+    "2026-10-14",
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23",
+    "2026-10-26",
+    "2026-10-29",
+    "2026-10-30",
+    "2026-10-31",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-07",
+    "2026-11-08",
+    "2026-11-09",
+    "2026-11-12",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-21",
+    "2026-11-22",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-27",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-11",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-19",
+    "2026-12-22",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
+  ]
+}

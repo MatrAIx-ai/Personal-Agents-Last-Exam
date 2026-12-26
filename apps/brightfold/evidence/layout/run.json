@@ -1,0 +1,136 @@
+{
+ "schema": "brightfold.layout-run.v1",
+ "measured_at": "2026-12-22T04:44:37.559Z",
+ "reference_mode": "recorded",
+ "reference_measured_at": "2026-12-02T05:43:41.154Z",
+ "app": {
+  "id": "brightfold",
+  "version": "1.0.0",
+  "parent_head": "0657c1d09ffbfb480de4bb93b35ffc5846ead213",
+  "revision": "0657c1d09ffbfb480de4bb93b35ffc5846ead213",
+  "revision_state": "committed",
+  "revision_note": "Every App file outside evidence/ is tracked and identical to 0657c1d09ffbfb480de4bb93b35ffc5846ead213.",
+  "gui_sha256": {
+   "gui/index.html": "07e60b9c246bd33b18162982679f2a66c0d379eba3daef0624c9825c450d2666",
+   "gui/src/app.js": "7d0dbed074b60da681147e1ce5a7a7c828a89467e3d43bef1a8193b31724e3a0"
+  }
+ },
+ "host": {
+  "file": "runtime/web/server.cjs",
+  "runtime_version": "1.6.0",
+  "profile": "sandbox",
+  "run": "brightfold-layout",
+  "account": "acct-lena",
+  "seed": "data/evaluation.json (default seed, signed out)",
+  "virtual_now": "2026-12-31T22:00:00-08:00",
+  "core_version": {
+   "epoch": 1,
+   "revision": 0
+  }
+ },
+ "tool": {
+  "skill": "pale-env:gui-layout-compare",
+  "scripts": "../../layout-tool/skills/env/skills/gui-layout-compare/scripts",
+  "source": "pale-env:gui-layout-compare from public main a53babc (LF export at .artifacts/layout-tool)",
+  "skill_sha256": {
+   "layout_facts.py": "06ed1e14828ac91b18cb17045d3696eac411a40ec32dcb11f7140ea977351905",
+   "layout_compare.py": "c79f3ba8b3d7ec56f8f0066aaa834d02b5fbebc12c23aa885560da13d065c307",
+   "layout_report.py": "c22a480a2b136018cad6f792336fde4c3942ee47a3b5467001781c8f5188953d"
+  },
+  "python": "3.12.4",
+  "playwright_python": "1.56.0",
+  "browser": "Chromium 141.0.7390.37",
+  "headless": true,
+  "viewport": {
+   "width": 1280,
+   "height": 900
+  },
+  "device_scale_factor": 1,
+  "settle_ms": 1500
+ },
+ "pairs": [
+  {
+   "name": "W1-home",
+   "workflow": "W1 start: services, prices and the pickup entry point",
+   "reference": "https://www.rinse.com/",
+   "candidate": "#/",
+   "state": "Public home, signed out: header with Log in and Sign up, hero with the pickup widget (next open window, \"Add address\"), promise strip, How it works",
+   "candidate_url": "http://127.0.0.1:<port>/#/",
+   "score": 1,
+   "reference_final_url": "https://www.rinse.com/"
+  },
+  {
+   "name": "W1-wash-fold",
+   "workflow": "W1 service comparison: Wash & Fold",
+   "reference": "https://www.rinse.com/services-pricing/wash-and-fold/",
+   "candidate": "#/services/wash-fold",
+   "state": "Services & Pricing, Wash & Fold tab: hero, per-bag price cards, questions, How it works",
+   "candidate_url": "http://127.0.0.1:<port>/#/services/wash-fold",
+   "score": 0.9745,
+   "reference_final_url": "https://www.rinse.com/services-pricing/wash-and-fold/"
+  },
+  {
+   "name": "W1-dry-cleaning",
+   "workflow": "W1 service comparison: Dry Cleaning",
+   "reference": "https://www.rinse.com/services-pricing/dry-cleaning/",
+   "candidate": "#/services/dry-cleaning",
+   "state": "Services & Pricing, Dry Cleaning tab: hero, How it works, the price list in cards under its headings (Tops, Bottoms, Full body, Household, Accessories), fees",
+   "candidate_url": "http://127.0.0.1:<port>/#/services/dry-cleaning",
+   "score": 1,
+   "reference_final_url": "https://www.rinse.com/services-pricing/dry-cleaning/"
+  }
+ ],
+ "unscored_facts": [
+  {
+   "name": "AUTH-login",
+   "candidate": "#/login",
+   "reference": "https://www.rinse.com/accounts/login/",
+   "file": "auth-facts.json"
+  },
+  {
+   "name": "AUTH-signup",
+   "candidate": "#/signup",
+   "reference": "https://www.rinse.com/customers/start/",
+   "file": "auth-facts.json"
+  }
+ ],
+ "not_applicable": [
+  {
+   "name": "W1-schedule",
+   "workflow": "W1 window picker, items and itemized quote",
+   "candidate": "#/schedule",
+   "reason": "Rinse's scheduler (/customers/signup/sp-schedule) opens only inside an account. The author captured it with a new account of their own (R17 to R20). The skill scores only a live page or an MHTML of a session; only screenshots were kept, so the pair is compared by eye in evidence/comparison.md and evidence/side-by-side/scheduler.jpg."
+  },
+  {
+   "name": "W2-review-confirm",
+   "workflow": "W2 review the stored quote and confirm pickup and return",
+   "candidate": "#/review",
+   "reason": "Rinse has no review step: its step 3/3 (/customers/signup/address, R21) asks for the address, and Schedule pickup books at once; it was captured without pressing it. The skill scores only a live page or an MHTML of a session; only screenshots were kept, so the pair is compared by eye in evidence/comparison.md and evidence/side-by-side/scheduler.jpg."
+  },
+  {
+   "name": "W3-change-cancel",
+   "workflow": "W3 change or cancel an upcoming order",
+   "candidate": "#/orders/<id>",
+   "reason": "Rinse shows an upcoming order only after a real order has been placed. The author went through scheduling without booking (R16 to R21), so no order exists; the App Store images R13 and the FAQ R08 remain the references (agreed 2026-12-03)."
+  },
+  {
+   "name": "W4-track-invoice",
+   "workflow": "W4 progress, delay or closure rebooking and the invoice",
+   "candidate": "#/orders/<id>, #/notices/<id>",
+   "reason": "Tracking and receipts exist only for a real order. No order was placed (see W3); the App Store image R12 and the FAQ pages R10 and R11 remain the references (agreed 2026-12-03)."
+  }
+ ],
+ "result": {
+  "average": 0.9915,
+  "status": "pass",
+  "pass": true,
+  "complete": true,
+  "pass_mark": 0.5,
+  "ceiling": 0.97
+ },
+ "commands": {
+  "candidate": "python layout_facts.py candidate.json --width 1280 --height 900 --browser chromium --settle-ms 1500 --shots shots-app --first \"http://127.0.0.1:<port>/#access=<token printed by the Host>\" W1-home=\"http://127.0.0.1:<port>/#/\" W1-wash-fold=\"http://127.0.0.1:<port>/#/services/wash-fold\" W1-dry-cleaning=\"http://127.0.0.1:<port>/#/services/dry-cleaning\" AUTH-login=\"http://127.0.0.1:<port>/#/login\" AUTH-signup=\"http://127.0.0.1:<port>/#/signup\"",
+  "reference": "(not run in this measurement: LAYOUT_REFERENCE=recorded reused the facts measured at 2026-12-02T05:43:41.154Z with) python layout_facts.py reference.json --width 1280 --height 900 --browser chromium --settle-ms 1500 --shots shots-ref W1-home=https://www.rinse.com/ W1-wash-fold=https://www.rinse.com/services-pricing/wash-and-fold/ W1-dry-cleaning=https://www.rinse.com/services-pricing/dry-cleaning/",
+  "compare": "python layout_compare.py reference.json candidate.json --title \"BrightFold and Rinse (public pages)\" --report report > layout-compare.txt"
+ }
+}
