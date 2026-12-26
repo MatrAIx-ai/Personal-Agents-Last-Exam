@@ -1,0 +1,23 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Honolulu is on -10:00 throughout.
+schema: pale.timeline/0.1
+timezone: Pacific/Honolulu
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-03-12T19:30:00-10:00
+
+sessions:
+  - id: s1
+    at: 2026-03-12T19:30:00-10:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-03-30T18:00:00-10:00
+    opened_by: user
+    opening: script:s2-open
+
+# No dated event falls between the sessions, and none depends on what the agent did.
+events: []
+
+# The task ends when the last session ends.
+end: 2026-03-30T23:59:00-10:00
