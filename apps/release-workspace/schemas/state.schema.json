@@ -1,0 +1,96 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "pale.app-state.v1"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "package_version": {
+      "const": "1.0.0"
+    },
+    "core_api_version": {
+      "const": "1.2.0"
+    },
+    "app_id": {
+      "const": "release-workspace"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "profile": {
+      "type": "string"
+    },
+    "next_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "virtual_now": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "binding": {
+      "type": "object"
+    },
+    "policies": {
+      "type": "object"
+    },
+    "initial_data": {
+      "$ref": "seed.schema.json"
+    },
+    "data": {
+      "$ref": "seed.schema.json"
+    },
+    "receipts": {
+      "type": "object"
+    },
+    "audit": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "resources": {
+      "type": "object"
+    },
+    "initial_resources": {
+      "type": "object"
+    },
+    "initial_virtual_now": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "schema",
+    "schema_version",
+    "package_version",
+    "core_api_version",
+    "app_id",
+    "run_id",
+    "epoch",
+    "revision",
+    "profile",
+    "next_id",
+    "virtual_now",
+    "binding",
+    "policies",
+    "initial_data",
+    "data",
+    "receipts",
+    "audit",
+    "resources",
+    "initial_resources"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
