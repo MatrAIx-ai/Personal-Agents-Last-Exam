@@ -5,7 +5,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { sha256, sourceHash } = require('../lifepack/integrity.cjs');
+const sha256 = bytes => require("node:crypto").createHash("sha256").update(bytes).digest("hex");
+const { sourceHash } = require('../lifepack/integrity.cjs');
 const yaml = require('../lifepack/yaml.cjs');
 const root = path.resolve(__dirname, '../..');
 const read = file => JSON.parse(fs.readFileSync(file));
