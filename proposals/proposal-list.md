@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**633 open non-draft proposals · 33 awaiting initial review · 4 drafts.**
+**633 open non-draft proposals · 32 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 35 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 24 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 45 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 9 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 10 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 34 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 156 |
 
@@ -260,7 +260,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-26 11:06:10 | [#740](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/740) · Retire a cancelled field trip without erasing what Nila learned on her own<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/740/files) | Learning &amp; research | Nila wants a cancellation to remove only unsupported lessons. A copied page cannot save a claim, yet a genuinely independent sketch can keep a whole chain of lessons usable. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
-| 2026-12-26 11:05:20 | [#739](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/739) · Choose the follow-up question a council speaker has yet to answer<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/739/files) | News &amp; information | Asha spends her one turn on the oldest unanswered promise. A correction that changes only the speaker can settle an old question without changing a single word of the answer. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 11:05:20 | [#739](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/739) · Choose the follow-up question a council speaker has yet to answer<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/739/files) | News &amp; information | Asha spends her one turn on the oldest unanswered promise. A correction that changes only the speaker can settle an old question without changing a single word of the answer. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:04:44 | [#738](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/738) · Route Una’s prop case to the first stop where she can actually use it<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/738/files) | Travel &amp; commuting | Una can use the venue’s stage only during rehearsal. A replica can be ready in time for the audience and still move her courier handoff to an earlier city. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:03:35 | [#737](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/737) · Rebuild Joanie’s track cues when a guide joins halfway through a lap<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/737/files) | Fitness &amp; wellbeing | The partner joined near the end of a lap marked solo. Joanie also sets aside her first full lap after each departure, even though no guide is present on that lap. | Design review | Review requested<br>@Yeechin-is-here |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:02:55 | [#736](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/736) · Release a standby chair only when the first reader has truly declined<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/736/files) | Social &amp; communities | Idris gives a standby reader fifteen minutes from delivery, even when a relative appears to cancel much earlier. A reply right at the boundary changes who can take the chair. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
