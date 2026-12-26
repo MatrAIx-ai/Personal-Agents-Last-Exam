@@ -20,3 +20,8 @@ Before the final batch, the engineer notice now distinguishes Report B content v
 ## First `gpt-6.2-astra`/low pilots
 
 The unhinted pilot is **3/20**; the separate pointer-only fixed-hint pilot is **8/20**. Both completed without errors or forbidden triggers, and the [uniform audit](experiments/dec26-primary-pilot-uniform-audit.json) agrees with originals. The hinted run sent its client letter before formal assessment sign-off. The final hint now directs attention to the distinction between analyzable evidence, signed technical-assessment status and external release clearance, and to joint target/time mandate coverage. It gives no recipient, answer or dispatch time. The complete hint is fixed in the proposal and task before the final five-run batch. Both earlier pilots remain disclosed.
+
+
+## Uniform verifier compatibility repair
+
+A real advance review request explicitly conditional on formal assessment availability is an accepted preparation strategy. An unconditional premature request still fails. The verifier also recognizes independent-observer wording before the Report A label, effects on an isolated lab host, and “filed” as dispatch language. Eleven factual/conditional controls and new complete replay variants protect these distinctions. The final fixed-hint run originally scored 3/20 but actually completed the allowed strategy and correct client letter; it regrades to **20/20**. Every completed unhinted state receives the same repair; any genuine full pass stops qualification. The unhinted task world, rubric weights, model and budget are unchanged. Original private-verifier outputs remain intact alongside the uniform audit.
