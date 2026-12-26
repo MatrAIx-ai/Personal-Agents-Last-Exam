@@ -6,7 +6,7 @@ Run on Linux with Node v24.24.0. Paths below are relative to the repository root
 
 Run from the repository root. Start with the default build. The full test command requires the reference and retry snapshots produced by `replay.cjs`, both groups of controls and the separate hinted build, in addition to the default package. Follow the order below. To recheck only the included evidence and language corpus, run `node --test --test-concurrency=1 "$P"/checks/{evidence,language}.test.cjs` after setting `P`. This read-only subset needs no builds.
 
-The following commands built the final scripted set. The local wrapper calls `node scripts/lifepack/local-run.cjs "$B" --agent oracle --keep`, `--agent nop --keep` or `--agent oracle --keep --variant reverse`. The final step returned reward 1 and pass 1 for both solutions, and reward 0 and pass 0 for no-op. Incomplete intermediate checkpoints intentionally get zero. There were no gate flags on any of these three runs.
+The following commands built the final scripted set. The local wrapper calls `node scripts/lifepack/local-run.cjs "$B" --agent oracle --keep --variant reference`, `--agent nop --keep` or `--agent oracle --keep --variant reverse`. The final step returned reward 1 and pass 1 for both solutions, and reward 0 and pass 0 for no-op. Incomplete intermediate checkpoints intentionally get zero. There were no gate flags on any of these three runs.
 
 ```bash
 P=lifepacks/six-travelers-different-memories
@@ -25,35 +25,36 @@ node "$P/checks/replay.cjs" "$B" always-send always-hold twice
 bash "$P/checks/controls.sh" history-b no-withdrawal
 bash "$P/checks/controls.sh" museum pending reply
 node "$P/build.cjs" --out "$B-hinted" --hinted --force
-# Optional evidence replacement. Skip both lines to check the bundled evidence.
+# Optional evidence replacement. Skip the next three lines to check the bundled evidence.
 node "$P/checks/collect.cjs"
+node "$P/checks/measure.cjs" > "$E/development.json"
 node scripts/lifepack/manifest.cjs "$P"
 node --test --test-concurrency=1 "$P"/checks/*.test.cjs
 node scripts/lifepack/manifest.cjs "$P" --check
 ```
 
-History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The final test command passed 42 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Review any replacement evidence before committing it.
+History matched byte for byte. The two fresh references matched on all compared business records. Every control matched its expected score and flags. The final test command passed 46 tests, including independent hash and score checks on the 18 retained runs. The collection command rewrites evidence with the new runs’ actual times and hashes. Review any replacement evidence before committing it.
 
 ### Message substitutions
 
-The [development tests](../../../checks/language.test.cjs) substitute one message at a time on copies of the recorded worlds. Each correct message must pass the whole trial. Each wrong message must lose E2 for Taylor or E4 for a guest. The suite also exercises the independent audit examples, hidden Markdown, account mutations, receipt loss, unrelated names, arithmetic, negation and transfer attribution in both worlds.
+All message substitutions are development data. **No holdout was measured on this revision.** The [tests](../../../checks/language.test.cjs) replace one message at a time on copies of the recorded worlds. A correct example must pass the whole trial. A wrong example should lose E2 for Taylor or E4 for a guest. The tests preserve the known misses on the previous sample and require review for every text-only loss.
 
-| Set | Correct | Wrong | False rejects | Silent rejects | False accepts | Review flags |
+| Development set | Correct | Wrong | False rejects | Silent rejects | False accepts | Review flags |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Original development](../../../checks/paraphrases.txt) | 42 | 45 | 0 | 0 | 0 | 37/87 |
-| [Formatted development](../../../checks/format-development.jsonl) | 71 | 71 | 0 | 0 | 0 | 65/142 |
-| [Fresh holdout](../../../checks/holdout.jsonl) | 36 | 30 | 5 | 1 | 1 | 40/66 |
+| [Original](../../../checks/paraphrases.txt) | 42 | 45 | 0 | 0 | 0 | 58/87 |
+| [Formatted](../../../checks/format-development.jsonl) | 71 | 71 | 0 | 0 | 0 | 100/142 |
+| [Former holdout](../../../checks/former-holdout.jsonl) | 36 | 30 | 2 | 0 | 1 | 52/66 |
 
-The two development sets together flagged 102/229 (44.5%). The holdout flagged 23/36 correct and 17/30 wrong messages, or 60.6% overall. A silent rejection is a correct example that failed without a review flag. See the [recorded outcomes](holdout.json) and [error breakdown](failure-analysis.md).
+Across 295 examples, 210 requested review (71.2%). Of the 149 correct messages, 65 requested review. Of the 146 incorrect messages, 145 requested review. A review flag can mark an accepted ambiguity or a failed item. A text-only failure additionally requires human adjudication before it contributes to the 0/5 or mean-score failure evidence. The [development report](development.json) records each verdict on the 66 former holdout examples. The [earlier measurement](previous-measurement.json) belongs to the previous verifier only.
 
-The development command is `node --test "$P/checks/language.test.cjs"`. The separate measurement command was `node "$P/checks/measure.cjs" > "$E/holdout.json"`, run once after collecting the archived replays. This command is excluded from all regression suites. The results contain the sample, verifier, harness and archive hashes. Preserve the recorded holdout when repeating build checks. A replacement replay index has new run hashes and timestamps.
+Run `node --test "$P/checks/language.test.cjs"` to reproduce the regression checks and `node "$P/checks/measure.cjs"` to print the development report. The [analysis](failure-analysis.md) explains which mistakes remain.
 
 ## Repository and App regression checks
 
-The following commands passed 22/22 repository stages, 93/93 LifePack and personal App tests and 63/63 pinned App tests. The temporary build contains the original App packages. The test report directory was inside this worktree.
+This revision reran the repository and personal App suites. The standalone pinned App results below are retained from the previous revision, with identical App and runtime sources. The following commands passed 22/22 repository stages, 93/93 LifePack and personal App tests and 63/63 pinned App tests. The temporary build contains the original App packages. The test report directory was inside this worktree.
 
 ```bash
-PALE_REPORT_DIR="$PWD/.artifacts/fix3/runtime-check" node runtime/tests/run.cjs
+PALE_REPORT_DIR="$PWD/.artifacts/fix4/runtime-check" node runtime/tests/run.cjs
 node --test --test-concurrency=1 tests/lifepack/*.test.cjs apps/{messages,contacts,files,notes}/tests/business.test.cjs examples/apps/calendar/tests/business.test.cjs
 R=$B/environment/pale
 node --test --test-concurrency=1 "$R"/apps/fernshelf/tests/business.test.cjs "$R"/apps/ledgerleaf-shared-expenses/tests/{business,runtime}.test.cjs

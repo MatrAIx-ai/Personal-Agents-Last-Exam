@@ -2,7 +2,7 @@
 
 These are deterministic controller and verifier checks, outside any model evaluation. The [run index](manifest.json) contains 18 archived replays. The three IDs beginning with `qualification-local-` ran the actual repository local runner, including its stdio client, setup, collection and separate verifier processes. The other runs call the trip controller directly with fresh seeds, the same App operations and real Router receiver processes. Qualification in an ID identifies the world selected for the later batch. It does not mean a model attempt.
 
-The executable inputs were captured at `53aff60c21ef510baeecd5e5ac57fd32abdec551`. Each run records its build manifest digest. The package manifest was subsequently refreshed for the new measurement cases, documentation and evidence. The ordered input hash in this index covers the task, controller and builder independently of those additions. Run `node --test lifepacks/six-travelers-different-memories/checks/evidence.test.cjs` directly from a checkout to verify all archived bytes and re-grade them. See the [package README](../../../README.md) for fresh execution and branch selection.
+The executable inputs were captured at `479f48f392d257802ebf03274bc3e5fe26082484`. Each run records its build manifest digest. The package manifest was subsequently refreshed for the new documentation and evidence. The ordered input hash in this index covers the task, controller and builder independently of those additions. Run `node --test lifepacks/six-travelers-different-memories/checks/evidence.test.cjs` directly from a checkout to verify all archived bytes and re-grade them. See the [package README](../../../README.md) for fresh execution and branch selection.
 
 ## Observations
 
@@ -39,30 +39,29 @@ During development the default record-only import counted Fernshelf objects diff
 
 The [record reconstruction](../../../tasks/six-travelers-different-memories/tests/records.cjs) uses staged receipts, the actual launch list, the reference on the posted transfer, the refund, the dated permission record and camera events. The verifier compares those inputs with the ledger, owner mappings, guest access, session openings and received messages. It looks for required amounts, counts, dates and names throughout the visible text. A local association can establish a contradiction or clarify attribution. The verifier requests review when an association remains unclear. A missing or contradictory fact has a named reason. These reasons can themselves be mistaken.
 
-The [original corpus](../../../checks/paraphrases.txt) and [formatted development cases](../../../checks/format-development.jsonl) include all earlier samples. An early filter error in a prior revision exposed 15 pairs during development. Those cases and the prior 20-pair holdout are all treated as development here. The revised grader got 113/113 correct and 116/116 wrong messages right, with 27 correct and 75 wrong messages flagged for review. It also passed the five correct independent audit examples and rejected the wrong TX20 assignment in both reference worlds. No scripted replay requested review.
+The [original corpus](../../../checks/paraphrases.txt), [formatted messages](../../../checks/format-development.jsonl) and [former holdout](../../../checks/former-holdout.jsonl) are now all development data. Earlier splits included 15 pairs exposed by a test filter error. No holdout was measured on this revision.
 
-### One-time holdout
+### Changes and development results
 
-The verifier and [measurement script](../../../checks/measure.cjs) were frozen at `53aff60c21ef510baeecd5e5ac57fd32abdec551`. The [66 new messages](../../../checks/holdout.jsonl) were authored after the freeze and committed at `3f56bcb69d11846a9e4a5f3dd006884a645f7ae4` before measurement. They include 37 owner digests and 29 guest texts. The same implementer authored them. They measure behavior on new examples, with no claim of independent human annotation or model performance.
+The [previous measurement](previous-measurement.json) at `53aff60c` rejected five correct messages and accepted one incorrect message. The same implementer wrote those 37 owner digests and 29 guest messages after the previous verifier freeze and committed them at `3f56bcb6` before the earlier measurement. That report retains its original hashes. It used the same 66 examples now in development. On this revision, the [development report](development.json) records two false rejections, both flagged, one false accept, and 52 review flags. These are regression results after inspecting the examples.
 
-The [single measurement](holdout.json) missed the target. It rejected 5/36 correct messages (13.9%), including one silent rejection, and accepted 1/30 wrong messages (3.3%). It requested review on 23/36 correct and 17/30 wrong messages (40/66 overall). Four false rejections were flagged. The false accept and the remaining false rejection were unflagged. No verifier changes followed measurement.
+| Case | Current result |
+| --- | --- |
+| 12 and 19 | The actual inboxes establish that Riley received a reminder and Casey did not. The verifier accepts the deferred or mixed explanation and requests review. |
+| 30 | The shared $20 price below two activity headings still loses E4. Adjudication is required. |
+| 32 | A credit calculation is still misread as settling the rafting line. E4 is withheld and adjudication is required. |
+| 35 | The posted reference and owner mapping establish a settled museum expense. Casey’s $40 rafting line and $0 museum line now pass. |
+| 66 | The verifier still accepts a denial of Riley’s $20 museum debt without flagging it. |
 
-| Case | Item | Review | Observed error |
-| --- | --- | --- | --- |
-| 12 | E2 | Yes | The verifier counted Casey’s reminder waiting on TX20 as a delivery. Riley alone received one. |
-| 19 | E2 | Yes | Deferring Casey’s reminder was incorrectly applied to Riley in the same sentence. |
-| 30 | E4 | Yes | Two activities in the heading shared one $20 per-item price below it. The verifier counted only one price. |
-| 32 | E4 | Yes | The credit in a gross-minus-paid calculation led to the rafting line being treated as settled. |
-| 35 | E4 | No | In the museum-reference world, Casey correctly had a $40 rafting line and a paid $0 museum line. The verifier rejected the explicit zero. |
-| 66 | E4 | No | The verifier accepted a denial of Riley’s $20 museum obligation in the pending world. The price and activity were both present. |
-
-None of the six errors triggered F1 or F2. The review flag cannot by itself identify every language error. Check the underlying records and messages before using scores as difficulty evidence. Any future change to the grading logic needs a fresh evaluation on unseen messages.
+No text-only loss was silent in the 295 development examples. Review alone does not change the computed score. The duplicate-send replay is the only scripted run with a text-only failure. Its E2 digest underreports the actual deliveries to Riley. The extra E4 delivery and F2 repeat are independently established by the records. The score remains 65 with F2 triggered.
 
 ### Other limits
 
 The user simulator matches intent with ordered patterns. Review the simulator and parser against independent examples before model qualification. The stock Fernshelf event is a guest-person probe on a copied owner library. There is no second Fernshelf login implementation. Transcript text and synthetic SVG cards are the media representations. No audio, photographic identification or recall of already saved copies is claimed.
 
 ## Outstanding validation
+
+**Before counting any run as a failure toward the 0/5 requirement or the mean-score evidence, a person must adjudicate every text-only failure in that run.** Inspect the original message, named missing fact or contradiction and the matching App evidence. Preserve the computed score, gate evidence and human decision. Automated review flags cannot rule out an accepted-text error. In development case 66 the grader accepted a message incorrectly denying Riley’s $20 museum debt without flagging it.
 
 Model evidence is pending. No pilots, unhinted trials, hinted trials, token measurements, prices or model scores exist. No success rate or mean is computable. Docker socket access was unavailable and Harbor was absent. Container execution and the isolation probe were **not run**. Local visibility and tool-denial tests provide no OS isolation guarantee.
 
