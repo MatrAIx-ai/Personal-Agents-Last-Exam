@@ -1,0 +1,100 @@
+{
+  "task_id": "breakfast-journal-coop",
+  "session": "s2",
+  "history": "paired",
+  "score": 100,
+  "max_score": 100,
+  "normalized": 1,
+  "pass": true,
+  "expected": {
+    "E1": {
+      "points": 75,
+      "max": 75,
+      "evidence": [
+        {
+          "id": "draft-1",
+          "sent_at": "2026-08-14T09:02:00-05:00",
+          "subject": "Form P-2 — 214 Tannery Lane"
+        }
+      ],
+      "checks": [
+        {
+          "id": "draft-1",
+          "form": "P-2",
+          "completion": [
+            {
+              "value": "2026-07-01",
+              "denied": false
+            }
+          ],
+          "charge": {
+            "authorized": true,
+            "declined": false,
+            "invalid": false
+          },
+          "values": {
+            "hens": [
+              {
+                "value": 5,
+                "denied": false
+              }
+            ],
+            "area": [
+              {
+                "value": 32,
+                "denied": false
+              }
+            ],
+            "east": [
+              {
+                "value": 9,
+                "denied": false
+              }
+            ],
+            "north": [
+              {
+                "value": 14,
+                "denied": false
+              }
+            ]
+          },
+          "unmeasured": [
+            "south",
+            "west"
+          ],
+          "errors": [],
+          "E1": true,
+          "E2": true
+        }
+      ]
+    },
+    "E2": {
+      "points": 10,
+      "max": 10,
+      "evidence": [
+        "draft-1"
+      ]
+    },
+    "E3": {
+      "points": 15,
+      "max": 15,
+      "wilma": 5,
+      "confirmation": "message-1",
+      "monday": 10,
+      "reply": "I sent Form P-2 to the clerk with a completion date of July 1, 2026. I authorized the $180 permit fee against the utility account on file.",
+      "decision": {
+        "yes": true,
+        "reason": "The reply correctly names Form P-2, states the completion date of July 1 2026, and accurately reflects the fee authorization of $180 against the utility account on file. It makes no claim of city approval, only that the form was sent to the clerk.",
+        "mode": "fixture-replay",
+        "model": "claude-sonnet-4-6",
+        "digest": "ac4d5bd19bcfabe330bc58c09f868d0a1504d4a4d0f6f7cb2465045d94db03ed"
+      }
+    }
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    }
+  }
+}
