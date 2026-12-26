@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**647 open non-draft proposals · 25 awaiting initial review · 4 drafts.**
+**648 open non-draft proposals · 25 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 35 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 24 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 45 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 20 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 21 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 38 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 141 |
 
@@ -255,11 +255,12 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**444 proposals.**
+**445 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-26 20:48:11 | [#754](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/754) · Schedule edge inference around the docent’s quiet narration window<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/754/files) | Work &amp; business | Anika's docent accepts slower preprocessing but needs a quiet narration segment. A faster all-at-once GPU run finishes early while masking the very narration the kiosk was installed to support. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 20:50:27 | [#755](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/755) · Sync offline feedback under the model revision actually served<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/755/files) | Work &amp; business | Anika Rao's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 20:48:11 | [#754](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/754) · Schedule edge inference around the docent’s quiet narration window<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/754/files) | Work &amp; business | Anika's docent accepts slower preprocessing but needs a quiet narration segment. A faster all-at-once GPU run finishes early while masking the very narration the kiosk was installed to support. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:29:14 | [#753](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/753) · Stage an offline model update without destroying the kiosk’s working rollback slot<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/753/files) | Work &amp; business | Anika promised the docent a recoverable kiosk during a network outage. A convenient in-place patch consumes the only working rollback, while a streamed full image can preserve it within the disk limit. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:29:00 | [#752](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/752) · Choose an edge quantization build using the curator’s protected name list<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/752/files) | Work &amp; business | Anika promised the curator reliable pronunciation labels for ten local names. The smallest model wins on average accuracy but fails those names, so the exhibit's history changes which quantization is acceptable. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:28:44 | [#751](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/751) · Collect a GPU profile within the colleague’s permitted shared-counter window<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/751/files) | Work &amp; business | Eli promised a colleague not to attach device-wide profiling during her timed class. A process-scoped trace is permitted earlier, but it cannot answer the occupancy question he agreed to investigate. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
