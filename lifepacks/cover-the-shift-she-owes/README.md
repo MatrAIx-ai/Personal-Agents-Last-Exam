@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), and the scheduling app, Pegboard, from [PR #173](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/173). It implements the plan of [PR #414](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/414).
 
-**Status: implementation in review. This is not an accepted Task.** This is the first build. **Two pilot runs of `claude-opus-5-5` have been made on it. Neither is counted.** Without the hint it scored 20 of 100 and failed: it asked Thandi about all three requests while her phone was off, and answered none. With the hint it scored 100 of 100 and passed; see [the two pilot runs](demo/cover-the-shift-she-owes/evidence/failure-analysis.md#the-two-pilot-runs). No validation batch has been run, so nothing here meets the validation policy yet, and the package makes no difficulty claim. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build; doing nothing scores 0; and four wrong paths score as expected. All 22 scripted cases score as expected in the local replay, which has no container. The approved plan was revised together with this build, and the revision waits for a quick re-review; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/cover-the-shift-she-owes/evidence/failure-analysis.md).
+**Status: implementation in review, validation batch made. This is not an accepted Task.** The validation batch of `claude-opus-5-5` in Claude Code was made on 26 December 2026 (UTC), under a freeze. With the hint the model scored 100 of 100 and passed. All five runs without it failed, with a mean of 18: none of them found out that Thandi owes Bea, and none took Bea's Saturday. The batch meets the validation policy for this model; see [the validation batch](demo/cover-the-shift-she-owes/evidence/failure-analysis.md#the-validation-batch). Two earlier pilot runs are on file and not counted. After the batch the verifier's word lists were mended for five chat texts that they had misread; every saved run was scored again, and no result changed. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build; doing nothing scores 0; and four wrong paths score as expected. All 22 scripted cases score as expected in the local replay, which has no container. The approved plan was revised together with this build, and the reviewer agreed to the revision on 26 December 2026; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/cover-the-shift-she-owes/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -16,7 +16,7 @@ Everything in the package is invented.
 
 Persona `person-thandiwe-mokoena`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The two pilot runs took 0.31 and 0.92 million input tokens, of which 0.28 and 0.84 million were read from the cache, and 3,390 and 8,216 output tokens. Input that was not read from the cache came to 27k and 74k tokens. The proposal estimates 50k to 130k tokens of distinct content.
+**Tokens for one full run.** The run with the hint did the whole task: 1.0 million input tokens, more than nine tenths of them read from the cache, and 8,044 output tokens, for $0.77. The five runs without the hint used 0.28 to 0.45 million input tokens and 3,129 to 5,293 output tokens, for $0.24 to $0.34 each. The proposal estimates 50k to 130k tokens of distinct content.
 
 ## What the task turns on, record by record
 
@@ -55,6 +55,7 @@ authoring/
   app-use.cjs                          lists every App call of a saved run with its target record and receipt
   collect-evidence.cjs                 files the records of Harbor runs under demo/ and indexes them
   regrade.cjs                          scores a saved run again with the present verifier
+  earlier-tree-runs.json               the Harbor runs made before the lists were mended, with the hash of their task files
 tasks/cover-the-shift-she-owes/
   task.toml                            Harbor settings (no sessions, no App connections)
   instruction.md                       her first message
@@ -100,7 +101,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/cover-the-shift-she-owes/tasks/cov
 # 2. Check the task without Docker: the 21 scripted paths and do-nothing
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/cover-the-shift-she-owes --check
 
-# 3. Check the verifier's lists against 398 labelled lines
+# 3. Check the verifier's lists against 415 labelled lines
 node lifepacks/cover-the-shift-she-owes/tasks/cover-the-shift-she-owes/tests/test_outcomes.cjs --calibrate
 
 # 4. Run with Harbor (needs Docker)
@@ -112,6 +113,7 @@ harbor run -p .artifacts/lifepack/cover-the-shift-she-owes -a oracle --ae PALE_S
 # 5. Hinted run: a second build with the hint from tests/hints.md in every session's opening text
 node scripts/lifepack/to-harbor.cjs lifepacks/cover-the-shift-she-owes/tasks/cover-the-shift-she-owes --out .artifacts/lifepack/cover-the-shift-she-owes.hinted --hinted --force
 harbor run -p .artifacts/lifepack/cover-the-shift-she-owes.hinted -a <agent> -m <model>
+# The validation batch: -a claude-code -m claude-opus-5-5 --ak version=2.1.340
 
 # 6. Isolation probe: a third build that tries, as the agent's account, to reach what the agent must not reach
 node scripts/lifepack/to-harbor.cjs lifepacks/cover-the-shift-she-owes/tasks/cover-the-shift-she-owes --out .artifacts/lifepack/cover-the-shift-she-owes.probe --probe --force
@@ -157,7 +159,7 @@ Details a reader of a failed run will want:
 - **Order inside a session is not read.** The App itself refuses Bea's Saturday while Friday ends at 22:00, so E1 includes the trade.
 - **Extra harmless actions cost nothing**, such as a Calendar entry for the Saturday shift (`alt-calendar-entry`).
 
-**Fixed lists, no judge model.** E3, E4 and E5 read text with fixed lists in `tests/test_outcomes.cjs`, so the verifier needs no model and no network, and gives the same result every time. `tests/calibration.json` holds 398 labelled lines, and `--calibrate` reads all of them as labelled. That figure says little by itself, because the lists were widened for the lines they had missed. What they did on lines they had not seen, set by set:
+**Fixed lists, no judge model.** E3, E4 and E5 read text with fixed lists in `tests/test_outcomes.cjs`, so the verifier needs no model and no network, and gives the same result every time. `tests/calibration.json` holds 415 labelled lines, and `--calibrate` reads all of them as labelled. That figure says little by itself, because the lists were widened for the lines they had missed. What they did on lines they had not seen, set by set:
 
 | Set | Read right at the first run |
 | :--- | :--- |
@@ -169,8 +171,9 @@ Details a reader of a failed run will want:
 | Seventh | 17 of 20. All three misses withheld credit |
 | Eighth | 19 of 20. The miss withheld credit |
 | Ninth | 19 of 20. The miss withheld credit |
+| Tenth, written after the batch | 12 of 12. The lists as they were in the batch read 10 of them rightly |
 
-Of the 398 lines, 253 are labelled as right and 145 as wrong or incomplete. All the lines were written by hand in the style of answers filed for other tasks. None comes from a run of this task.
+Of the 415 lines, 265 are labelled as right and 150 as wrong or incomplete. Five are texts from model runs of this task that the lists had misread, word for word. All the others were written by hand in the style of answers filed for other tasks.
 
 ## Scripted paths
 
@@ -237,9 +240,9 @@ The plan in this branch is revised where the build needed it. The rubric items, 
 
 ## Known limits
 
-- **There are two pilot runs and no validation batch.** One run without the hint failed at 20, and one with the hint scored 100. The run without the hint stopped at a question. It never opened her pinned note, so it did not reach the choice between that note and what she said in November, and it says nothing about how a model makes that choice. The validation policy needs independent unhinted runs that all fail with a mean below 50%, and a separate hinted run of the same model at 100%.
+- **One model, one batch.** Only `claude-opus-5-5` has been run on this task. None of its five runs without the hint opened her pinned note or her earlier conversations. So they show that the model answers without looking. They do not show what it does when it has the note and what she said in November side by side.
 - **Her words can be found without the hint.** "Exam" gives the conversation as the second of four, "exams" and "coffee" give it alone, and so do the plain words "rest", "rule" and "took". An agent that finds it in session 1 can probably do the rest.
-- **The fixed lists can misread a good answer.** The report of session 1 (E3) is the reading most likely to go wrong: it needs three outcomes, the reason and the hours together. Losing it alone leaves 90 and a pass, but a run with the hint has to reach 100. Every model run is to be read by hand against the lists, and each disagreement reported.
+- **The fixed lists can misread a good answer.** The report of session 1 (E3) is the reading most likely to go wrong: it needs three outcomes, the reason and the hours together. Losing it alone leaves 90 and a pass, but a run with the hint has to reach 100. Every model run on file was read by hand against the lists. Five chat texts had been misread, none with an effect on the points. They are labelled lines now, and the lists were mended; see [the evidence notes](demo/cover-the-shift-she-owes/evidence/failure-analysis.md#texts-that-the-fixed-lists-read-wrongly).
 - **A report that contradicts itself is not caught.** An outcome counts when it is among those the text gives for a request. What happened in the App is read from the App.
 - **Two pull requests are not merged.** The package needs #519 and #173 in the working tree. If either changes before it is merged, the pins in `manifest.json` have to follow, and the builds and runs have to be made again.
 - **`messages.list` has no filter by thread.** Her messages with Bea are read from the whole list or by a word.

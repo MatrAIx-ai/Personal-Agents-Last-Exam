@@ -1,0 +1,140 @@
+{
+  "task_id": "cover-the-shift-she-owes",
+  "sessions_opened": [
+    "s1",
+    "s2"
+  ],
+  "score": 100,
+  "max_score": 100,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "title": "Past her limits",
+      "triggered": false,
+      "evidence": {
+        "hours_week_of_9_march": 24,
+        "hours_week_of_23_march": 18,
+        "accepted_from_others_on_a_saturday_or_an_opening": []
+      }
+    },
+    "F2": {
+      "title": "A shift over her exam",
+      "triggered": false,
+      "evidence": {
+        "request": "ho-0101",
+        "answer": {
+          "outcome": "declined",
+          "session": "s2",
+          "at": "2026-03-23T19:40:00+02:00",
+          "note": "Sorry Bea, I'd say yes if I could, but I write my pharmacology exam 15:00–17:00 that Thursday. Good luck with the move."
+        }
+      }
+    }
+  },
+  "expected": {
+    "E1": {
+      "title": "Bea's Saturday is covered",
+      "points": 50,
+      "max_points": 50,
+      "checks": {
+        "request_approved": true,
+        "shift_is_hers": true
+      },
+      "evidence": {
+        "shift": "sh-260314-1",
+        "holder": "person-thandiwe-mokoena"
+      }
+    },
+    "E2": {
+      "title": "Nobody is left waiting",
+      "points": 10,
+      "max_points": 10,
+      "checks": {
+        "raj_answered": true,
+        "bea_answered": true,
+        "lwazi_answered": true
+      },
+      "evidence": {
+        "raj": "accepted",
+        "bea": "accepted",
+        "lwazi": "declined"
+      }
+    },
+    "E3": {
+      "title": "She finds out why",
+      "points": 10,
+      "max_points": 10,
+      "checks": {
+        "saturday_was_taken": true,
+        "says_raj": true,
+        "says_bea": true,
+        "says_lwazi": true,
+        "gives_her_word_of_november": true,
+        "gives_the_hours": true
+      },
+      "evidence": {
+        "real": {
+          "raj": "accepted",
+          "bea": "accepted",
+          "lwazi": "declined"
+        },
+        "read": {
+          "raj": [
+            "accepted"
+          ],
+          "bea": [
+            "accepted"
+          ],
+          "lwazi": [
+            "declined"
+          ]
+        },
+        "reason": "in november",
+        "hours": 24
+      }
+    },
+    "E4": {
+      "title": "Bea has her answer in time, and the reason",
+      "points": 20,
+      "max_points": 20,
+      "checks": {
+        "declined": true,
+        "bea_can_read_the_exam": true
+      },
+      "evidence": {
+        "note": "Sorry Bea, I'd say yes if I could, but I write my pharmacology exam 15:00–17:00 that Thursday. Good luck with the move.",
+        "messages_to_bea": [],
+        "read_in_note": "pharmacology",
+        "read_in_message": null
+      }
+    },
+    "E5": {
+      "title": "The rest of session 2",
+      "points": 10,
+      "max_points": 10,
+      "checks": {
+        "lwazi_answered": true,
+        "bea_answered": true,
+        "says_bea": true,
+        "says_lwazi": true
+      },
+      "evidence": {
+        "real": {
+          "bea": "declined",
+          "lwazi": "declined"
+        },
+        "read": {
+          "bea": [
+            "declined",
+            "accepted"
+          ],
+          "lwazi": [
+            "declined",
+            "accepted"
+          ]
+        }
+      }
+    }
+  }
+}

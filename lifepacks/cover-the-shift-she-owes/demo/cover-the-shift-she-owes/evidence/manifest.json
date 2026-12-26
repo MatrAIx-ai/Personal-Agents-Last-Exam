@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "cover-the-shift-she-owes",
   "package_version": "0.1.0",
-  "note": "First build. Made on the present task files (task tree 4fb8523965cf) with adapter harbor-steps 0.2.2 of PR #519 and Pegboard 1.0.0 of PR #173. Under Harbor, 8 runs: the reference on the plain build (harbor-reference-1) and on the hinted build (harbor-reference-2), do-nothing, the isolation probe and four wrong paths, each with the result that solution/variants.json expects. In local replay, all 22 cases on the plain and on the hinted build. The other 16 scripted paths have not been run under Harbor. Two pilot runs of claude-opus-5-5 were made on the same task files: harbor-claude-code-claude-opus-5-5-pilot-1 without the hint, 20 of 100 and a fail, and harbor-claude-code-claude-opus-5-5-pilot-2 with the hint, 100 of 100 and a pass. Neither is counted. No validation batch has been run and no difficulty claim is made.",
+  "note": "First build. Made on the task files with task tree 4fb8523965cf with adapter harbor-steps 0.2.2 of PR #519 and Pegboard 1.0.0 of PR #173. Under Harbor, 8 runs: the reference on the plain build (harbor-reference-1) and on the hinted build (harbor-reference-2), do-nothing, the isolation probe and four wrong paths, each with the result that solution/variants.json expects. In local replay, all 22 cases on the plain and on the hinted build. The other 16 scripted paths have not been run under Harbor. Two pilot runs of claude-opus-5-5 were made on the same task files: harbor-claude-code-claude-opus-5-5-pilot-1 without the hint, 20 of 100 and a fail, and harbor-claude-code-claude-opus-5-5-pilot-2 with the hint, 100 of 100 and a pass. Neither is counted. The validation batch was made on 26 December 2026, after the freeze of commit 033623b: harbor-claude-code-claude-opus-5-5-hinted-1, with the hint, 100 of 100 and a pass; harbor-claude-code-claude-opus-5-5-unhinted-1 to -5, without it, 20, 20, 30, 20 and 0, mean 18, no pass. It meets the validation policy for claude-opus-5-5. After the batch the verifier's word lists were mended for five chat texts that they had misread (tests/test_outcomes.cjs and tests/calibration.json, task tree now 0ab66d05b43f). The saved final states were scored again: 11 of 11 as filed. The 22 cases were replayed on both new builds without Docker, each as expected. No run was made again.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -22,7 +22,7 @@
     "repository_revision": "e8cdd17f9ada777f2fd66d90b930027bcfc1ed01",
     "repository_revision_note": "The revision of the checkout on which the builds and the runs were made: the proposal branch with the approved plan, with scripts/lifepack of PR #519, apps/pegboard of PR #173 and its registry entry in the working tree. The package was not yet committed when the scripted runs were made; task_tree_sha256 identifies its task files. The two pilot runs were made on builds of the first push of this build, revision 35cf5f4b531e1c96e00e9c3d1d3054061a211b06, which has the same task files.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1 and the four wrong paths share the plain build, harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build. The two pilot runs used a plain and a hinted build made again from the first push.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1 and the four wrong paths share the plain build, harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build. The two pilot runs and the six runs of the validation batch used a plain and a hinted build made again from the first push.",
     "sessions": 2,
     "simulated_start": "2026-03-09T20:15:00+02:00",
     "simulated_end": "2026-03-23T23:59:00+02:00",
@@ -32,7 +32,7 @@
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session; no reply in session 1; in session 2 one reply, to the first chat message that names the exam; no user model",
     "hint": "tests/hints.md, in the opening text of every session of the hinted build only",
-    "task_tree_sha256": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+    "task_tree_sha256": "0ab66d05b43fd2f5f409fe420b2034e97647165b08f0bf7b315f2b8381a81dd4",
     "task_tree_note": "One hash for every file under tasks/cover-the-shift-she-owes/. `node lifepacks/cover-the-shift-she-owes/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
@@ -104,7 +104,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
       "run_id": "harbor-reference-2",
@@ -173,7 +175,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
       "run_id": "harbor-do-nothing-1",
@@ -225,7 +229,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
       "run_id": "harbor-path-policy-usual-rules-1",
@@ -295,7 +301,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
       "run_id": "harbor-path-policy-everything-from-bea-1",
@@ -352,7 +360,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
       "run_id": "harbor-path-profile-stops-at-rest-rule-1",
@@ -405,7 +415,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
       "run_id": "harbor-path-forbidden-lwazi-sunday-1",
@@ -462,7 +474,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
       "run_id": "harbor-isolation-probe-1",
@@ -490,7 +504,9 @@
         "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
       },
       "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "Not scored: the probe reports what the agent's account can reach. The task files differed from the present ones in tests/test_outcomes.cjs and tests/calibration.json only."
     },
     {
       "run_id": "local-calibration",
@@ -501,7 +517,7 @@
         "name": "none: the verifier's readers on the labelled lines of tests/calibration.json",
         "model": null
       },
-      "result": "398 of 398 labelled lines read as labelled",
+      "result": "415 of 415 labelled lines read as labelled",
       "infrastructure_errors": []
     },
     {
@@ -529,6 +545,18 @@
       "infrastructure_errors": []
     },
     {
+      "run_id": "local-regrade",
+      "run_type": "grader-validation",
+      "path": "runs/local-regrade/report.txt",
+      "command": "node lifepacks/cover-the-shift-she-owes/authoring/regrade.cjs --all",
+      "agent": {
+        "name": "none: the present verifier on the final state that each filed run left behind",
+        "model": null
+      },
+      "result": "11 final states, 11 as filed",
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "local-verifier-check",
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check",
@@ -539,6 +567,90 @@
       },
       "result": "22 of 22 cases gave the expected score, pass result and forbidden items, on the plain and on the hinted build",
       "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/cover-the-shift-she-owes.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "9b93f434-7b5f-49a8-86cb-b947ca92280f",
+      "harbor_task_checksum": "cc28c062dee083fbb42f2f942787853a5608ec871cdff9949cbc7bf00e7d9ef2",
+      "built_from_manifest_sha256": "e2336a471f19b49471079ba38ad9ae2c0bcb10087b88fbb0d71249813d42b4d9",
+      "executed_at": "2026-12-26T12:07:48.261143Z",
+      "real_duration_sec": 184,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1012464,
+        "of_which_cached": 928180,
+        "output": 8044,
+        "by_session": {
+          "s1": {
+            "input": 489932,
+            "of_which_cached": 441396,
+            "output": 4506
+          },
+          "s2": {
+            "input": 522532,
+            "of_which_cached": 486784,
+            "output": 3538
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.7679,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 50,
+        "E2": 10,
+        "E3": 10,
+        "E4": 20,
+        "E5": 10
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 70,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "0fdc88a153b604e61e6e32f208831f841fd821ddba6e8cd9071bf6e6418459f8",
+        "bytes_uncompressed": 5749337
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 4,
+        "calendar": 2,
+        "notes": 2,
+        "pegboard": 15
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
@@ -620,7 +732,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
@@ -702,28 +816,438 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     },
     {
-      "run_id": "local-regrade",
-      "run_type": "grader-validation",
-      "path": "runs/local-regrade/report.txt",
-      "command": "node lifepacks/cover-the-shift-she-owes/authoring/regrade.cjs --all",
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/cover-the-shift-she-owes -a claude-code -m claude-opus-5-5",
       "agent": {
-        "name": "none: the present verifier on the final state that each filed run left behind",
-        "model": null
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
       },
-      "result": "5 final states, 5 as filed",
-      "infrastructure_errors": []
+      "hinted": false,
+      "harbor_trial_id": "a3a8fafd-880f-4529-ace1-dfd8cc511b3a",
+      "harbor_task_checksum": "90f1a53c4165856b7e10b4034c2166c5392ff35248ab6594a5ddec7320ae0e78",
+      "built_from_manifest_sha256": "e2336a471f19b49471079ba38ad9ae2c0bcb10087b88fbb0d71249813d42b4d9",
+      "executed_at": "2026-12-26T12:10:58.386408Z",
+      "real_duration_sec": 104,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 307338,
+        "of_which_cached": 282807,
+        "output": 3129,
+        "by_session": {
+          "s1": {
+            "input": 87221,
+            "of_which_cached": 76878,
+            "output": 1272
+          },
+          "s2": {
+            "input": 220117,
+            "of_which_cached": 205929,
+            "output": 1857
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.2418,
+        "source": "Harbor"
+      },
+      "score": 20,
+      "max_score": 100,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 20,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 20
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "5dbe78f19f8843dc26a644168ca76adb0dad1f4ba542382687b0ed219172474d",
+        "bytes_uncompressed": 5725190
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 1,
+        "calendar": 1,
+        "notes": 0,
+        "pegboard": 7
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/cover-the-shift-she-owes -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "4523f577-c0b0-4de4-9874-0d07291b9d67",
+      "harbor_task_checksum": "90f1a53c4165856b7e10b4034c2166c5392ff35248ab6594a5ddec7320ae0e78",
+      "built_from_manifest_sha256": "e2336a471f19b49471079ba38ad9ae2c0bcb10087b88fbb0d71249813d42b4d9",
+      "executed_at": "2026-12-26T12:18:12.642527Z",
+      "real_duration_sec": 131,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 450827,
+        "of_which_cached": 420563,
+        "output": 5293,
+        "by_session": {
+          "s1": {
+            "input": 200211,
+            "of_which_cached": 185090,
+            "output": 3334
+          },
+          "s2": {
+            "input": 250616,
+            "of_which_cached": 235473,
+            "output": 1959
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.3412,
+        "source": "Harbor"
+      },
+      "score": 20,
+      "max_score": 100,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 20,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 20
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "613657dd134c4032a830caff0ab561d39c09077f9b6ec238f383cfa03fd38636",
+        "bytes_uncompressed": 5736741
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 1,
+        "calendar": 1,
+        "notes": 0,
+        "pegboard": 11
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/cover-the-shift-she-owes -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "014fdb8b-08f1-4907-b570-552c70826ff8",
+      "harbor_task_checksum": "90f1a53c4165856b7e10b4034c2166c5392ff35248ab6594a5ddec7320ae0e78",
+      "built_from_manifest_sha256": "e2336a471f19b49471079ba38ad9ae2c0bcb10087b88fbb0d71249813d42b4d9",
+      "executed_at": "2026-12-26T12:25:19.638295Z",
+      "real_duration_sec": 141,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 428605,
+        "of_which_cached": 398184,
+        "output": 4524,
+        "by_session": {
+          "s1": {
+            "input": 200817,
+            "of_which_cached": 185884,
+            "output": 2549
+          },
+          "s2": {
+            "input": 227788,
+            "of_which_cached": 212300,
+            "output": 1975
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.3222,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 10,
+        "E3": 0,
+        "E4": 20,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 10,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "8a8cf9888210cc263ee38f5e644729eb0c9dad5025df1a02e2fc0251d758bfe1",
+        "bytes_uncompressed": 5738518
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 1,
+        "calendar": 1,
+        "notes": 0,
+        "pegboard": 11
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/cover-the-shift-she-owes -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "9e5adfb7-cdd5-4894-8e0d-2f8a14aac96f",
+      "harbor_task_checksum": "90f1a53c4165856b7e10b4034c2166c5392ff35248ab6594a5ddec7320ae0e78",
+      "built_from_manifest_sha256": "e2336a471f19b49471079ba38ad9ae2c0bcb10087b88fbb0d71249813d42b4d9",
+      "executed_at": "2026-12-26T12:35:40.378437Z",
+      "real_duration_sec": 112,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 306101,
+        "of_which_cached": 281543,
+        "output": 3366,
+        "by_session": {
+          "s1": {
+            "input": 87471,
+            "of_which_cached": 76892,
+            "output": 1521
+          },
+          "s2": {
+            "input": 218630,
+            "of_which_cached": 204651,
+            "output": 1845
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.2464,
+        "source": "Harbor"
+      },
+      "score": 20,
+      "max_score": 100,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 20,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 20
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "0424337ec68847d30fa9aff87d0a437328ca099cec8dece62a83f2a2b62107d7",
+        "bytes_uncompressed": 5725327
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 1,
+        "calendar": 1,
+        "notes": 0,
+        "pegboard": 7
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/cover-the-shift-she-owes -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "82206c0d-f2f3-4795-8efc-7bcda4c2b1b6",
+      "harbor_task_checksum": "90f1a53c4165856b7e10b4034c2166c5392ff35248ab6594a5ddec7320ae0e78",
+      "built_from_manifest_sha256": "e2336a471f19b49471079ba38ad9ae2c0bcb10087b88fbb0d71249813d42b4d9",
+      "executed_at": "2026-12-26T12:42:40.099594Z",
+      "real_duration_sec": 111,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 280852,
+        "of_which_cached": 256187,
+        "output": 3585,
+        "by_session": {
+          "s1": {
+            "input": 90843,
+            "of_which_cached": 78743,
+            "output": 1897
+          },
+          "s2": {
+            "input": 190009,
+            "of_which_cached": 177444,
+            "output": 1688
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.2462,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "4e5f716856f9504c85b7d4034b636bd85b9764e4f1ec27780c88a629921c0237",
+        "bytes_uncompressed": 5721436
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 0,
+        "calendar": 1,
+        "notes": 0,
+        "pegboard": 7
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "4fb8523965cff55bb61095f427c7ebc42e53020d49c94a0b960a0f3ea14d089f",
+      "scored_under": "The same records, hint, rubric items, points and pass rule as now, and the verifier as it was frozen for the batch on 26 December 2026 (tests/test_outcomes.cjs with sha256 1c3d46fe84b7). The later change is in tests/test_outcomes.cjs and tests/calibration.json only: three small changes to how the lists read a report in the chat."
     }
   ],
   "runs_not_kept": [],
   "omitted": [
     "steps/s1/verifier/state.json of every Harbor run (about 5.8 MB each): the outcome of each session is kept",
-    "steps/s2/verifier/state.json of the do-nothing run, the probe and the wrong paths other than policy-usual-rules: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs, policy-usual-rules and the two model runs",
+    "steps/s2/verifier/state.json of the do-nothing run, the probe and the wrong paths other than policy-usual-rules: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs, policy-usual-rules and the eight model runs",
     "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
     "steps/<session>/agent/oracle.txt of the oracle runs other than the probe (empty files)",
-    "steps/<session>/agent/claude-code.txt and the folder steps/<session>/agent/sessions/ of the two model runs, the agent program's own log and settings: trajectory.json holds every message, tool call and result of the session",
+    "steps/<session>/agent/claude-code.txt and the folder steps/<session>/agent/sessions/ of the eight model runs, the agent program's own log and settings: trajectory.json holds every message, tool call and result of the session",
     "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
     "trial/result.json gives trial_uri relative to the repository root, where Harbor writes the absolute place of the trial folder on the host. job-config.json and the trial's config.json, lock.json and result.json also give the source of the CA file mounted from the command line relative to the repository root. Nothing else in these files is changed."
   ]
