@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**633 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
+**636 open non-draft proposals · 27 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -255,10 +255,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**430 proposals.**
+**433 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 19:15:05 | [#743](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/743) · Repair a paired GPU experiment reservation after device ordinals change<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/743/files) | Learning &amp; research | Tessa's calibration experiment must revisit the same physical GPU pair, while her throughput demos accept equivalent replacements. A scheduler's familiar device numbers no longer identify the pair she promised to compare. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 19:15:01 | [#742](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/742) · Rebuild a KV-cache comparison after an adapter revision without contaminating its cold runs<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/742/files) | Learning &amp; research | Tessa separates first-visit latency from repeat-visit latency in her teaching report. Her old speed-demo habit favors prewarming, but her current report agreement makes cache history part of each measurement. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 19:14:56 | [#741](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/741) · Resume the committed training trajectory after a misleading checkpoint upload<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/741/files) | Learning &amp; research | Tessa's paired ablation requires continuation of the signed trajectory; a newer exploratory checkpoint is useful for her demos but cannot replace the comparison she promised to finish. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:06:10 | [#740](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/740) · Retire a cancelled field trip without erasing what Nila learned on her own<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/740/files) | Learning &amp; research | Nila wants a cancellation to remove only unsupported lessons. A copied page cannot save a claim, yet a genuinely independent sketch can keep a whole chain of lessons usable. | Changes requested | Changes requested (1) |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:05:20 | [#739](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/739) · Choose the follow-up question a council speaker has yet to answer<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/739/files) | News &amp; information | Asha spends her one turn on the oldest unanswered promise. A correction that changes only the speaker can settle an old question without changing a single word of the answer. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:04:44 | [#738](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/738) · Route Una’s prop case to the first stop where she can actually use it<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/738/files) | Travel &amp; commuting | Una can use the venue’s stage only during rehearsal. A replica can be ready in time for the audience and still move her courier handoff to an earlier city. | Changes requested | Changes requested (1) |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
