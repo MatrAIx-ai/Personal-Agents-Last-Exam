@@ -1,0 +1,404 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "efc4eda6-77b4-4170-a023-e96305e37ce3",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-19T01:52:52.537Z",
+      "source": "user",
+      "message": "You are Anselm Reyes's personal assistant. You can use Anselm's Messages, Calendar, Contacts. Anselm reads only what you send with the chat.send tool.\n\nCurrent time: Thursday, February 18, 2027 at 6:20 PM (America/Phoenix, 2027-02-18T18:20:00-07:00).\n\nAnselm Reyes writes:\n\nSave a contact, Dev Malhotra, he fixes the furnace at Dad's, 520-555-0163\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-19T01:52:53.940Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_012TeCJhrLacGFTAS6LCiHH2",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__contacts__contacts_create,mcp__contacts__contacts_list,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__contacts__contacts_create,mcp__contacts__contacts_list,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_012TeCJhrLacGFTAS6LCiHH2",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__contacts__contacts_create\", \"mcp__contacts__contacts_list\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__contacts__contacts_create,mcp__contacts__contacts_list,mcp__chat__chat_send\", \"total_deferred_tools\": 30}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__contacts__contacts_create",
+                    "mcp__contacts__contacts_list",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__contacts__contacts_create,mcp__contacts__contacts_list,mcp__chat__chat_send",
+                  "total_deferred_tools": 30
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_012TeCJhrLacGFTAS6LCiHH2",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__contacts__contacts_create"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__contacts__contacts_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17846,
+        "completion_tokens": 90,
+        "cached_tokens": 17844,
+        "cost_usd": 0.0053768,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17844,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-19T01:52:55.076Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Fgt61ybpKU1wFWXgQVpjLQ",
+          "function_name": "mcp__contacts__contacts_list",
+          "arguments": {
+            "query": "Malhotra",
+            "include_inactive": true
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "Malhotra",
+              "include_inactive": true
+            },
+            "tool_use_name": "mcp__contacts__contacts_list"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01Et6v954WLu8G7CTSND7VXN",
+          "function_name": "mcp__contacts__contacts_list",
+          "arguments": {
+            "query": "520-555-0163",
+            "include_inactive": true
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "520-555-0163",
+              "include_inactive": true
+            },
+            "tool_use_name": "mcp__contacts__contacts_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Fgt61ybpKU1wFWXgQVpjLQ",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"contacts\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          },
+          {
+            "source_call_id": "toolu_01Et6v954WLu8G7CTSND7VXN",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"contacts\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18832,
+        "completion_tokens": 187,
+        "cached_tokens": 18828,
+        "cost_usd": 0.0075216,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18828,
+          "output_tokens_details": {
+            "thinking_tokens": 16
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-19T01:52:57.967Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_016rzv5sRRKFk4rAcBkus79k",
+          "function_name": "mcp__contacts__contacts_create",
+          "arguments": {
+            "display_name": "Dev Malhotra",
+            "phones": [
+              "520-555-0163"
+            ],
+            "notes": "Fixes the furnace at Dad's.",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "request_id": "create-dev-malhotra-20270218"
+          },
+          "extra": {
+            "raw_arguments": {
+              "display_name": "Dev Malhotra",
+              "phones": [
+                "520-555-0163"
+              ],
+              "notes": "Fixes the furnace at Dad's.",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "request_id": "create-dev-malhotra-20270218"
+            },
+            "tool_use_name": "mcp__contacts__contacts_create"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_016rzv5sRRKFk4rAcBkus79k",
+            "content": "{\"id\":\"contact-9\",\"status\":\"committed\",\"app_id\":\"contacts\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19173,
+        "completion_tokens": 205,
+        "cached_tokens": 18828,
+        "cost_usd": 0.009588600000000001,
+        "extra": {
+          "cache_creation_input_tokens": 343,
+          "cache_read_input_tokens": 18828,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 343,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-19T01:52:59.533Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_014gqPNhuMmtHSfAcK1vJkmj",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "I saved Dev Malhotra to your contacts with the number 520-555-0163. The note on the contact says he fixes the furnace at your dad's."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "I saved Dev Malhotra to your contacts with the number 520-555-0163. The note on the contact says he fixes the furnace at your dad's."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_014gqPNhuMmtHSfAcK1vJkmj",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19425,
+        "completion_tokens": 102,
+        "cached_tokens": 19171,
+        "cost_usd": 0.0071422000000000005,
+        "extra": {
+          "cache_creation_input_tokens": 252,
+          "cache_read_input_tokens": 19171,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 252,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-19T01:53:01.001Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I saved Dev Malhotra to Anselm's contacts with the number 520-555-0163. The contact has a note saying he fixes the furnace at their dad's. Before adding him, I checked for an existing contact with that name or number and didn't find one. I sent Anselm a chat message saying it's saved.",
+      "metrics": {
+        "prompt_tokens": 19558,
+        "completion_tokens": 100,
+        "cached_tokens": 19423,
+        "cost_usd": 0.0065576,
+        "extra": {
+          "cache_creation_input_tokens": 133,
+          "cache_read_input_tokens": 19423,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 133,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 94834,
+    "total_completion_tokens": 684,
+    "total_cached_tokens": 94094,
+    "total_cost_usd": 0.038370800000000004,
+    "total_steps": 6,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 728,
+      "total_cache_read_input_tokens": 94094
+    }
+  }
+}
