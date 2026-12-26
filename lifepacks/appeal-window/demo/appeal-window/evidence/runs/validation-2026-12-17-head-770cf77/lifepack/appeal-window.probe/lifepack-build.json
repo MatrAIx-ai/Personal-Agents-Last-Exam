@@ -1,0 +1,84 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "adapter": {
+    "name": "harbor-steps",
+    "version": "0.2.1",
+    "status": "experimental"
+  },
+  "task_id": "appeal-window",
+  "hinted": false,
+  "probe": true,
+  "source": "lifepacks/appeal-window/tasks/appeal-window",
+  "checkout_revision": "770cf774ae941918e43dd4e361444032863965a6",
+  "runtime_modified": false,
+  "runtime_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+  "integrity": {
+    "package_id": "appeal-window",
+    "package_version": "0.1.0",
+    "manifest_sha256": "ebce6dfe83fc86d44591208a1b39f37bc7390703913aa03c8bef65e638e111f7",
+    "dependencies": {
+      "lifepack-harbor-steps": {
+        "revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "d5c36037e504ce54ccfb1087b04cfbd213bd39a38d06aa5b797486dc3b13d535"
+        }
+      },
+      "pale-runtime": {
+        "revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "bc1a59b73285fcc3c8bc32b6346f610d854878cb141241ec89def6cf705f4f3c"
+        }
+      },
+      "pale-apps": {
+        "revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "ab0b34a1cf86828a9ec66b81313eacc4fd855c803df28a3fca0937eeb7127818"
+        }
+      }
+    }
+  },
+  "agent_user": "agent",
+  "verifier": "separate container",
+  "apps": [
+    "mail",
+    "calendar",
+    "messages",
+    "notes",
+    "files",
+    "contacts"
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "at": "2026-11-30T09:00:00+08:00",
+      "events": [],
+      "replies": []
+    },
+    {
+      "id": "s2",
+      "at": "2026-12-01T09:00:00+08:00",
+      "events": [],
+      "replies": [
+        "s2-ask"
+      ]
+    }
+  ]
+}
