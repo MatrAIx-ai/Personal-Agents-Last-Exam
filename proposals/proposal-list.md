@@ -8,16 +8,16 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**625 open non-draft proposals · 34 awaiting initial review · 4 drafts.**
+**626 open non-draft proposals · 33 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 35 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 24 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 45 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 7 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 8 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 32 |
-| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 151 |
+| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 152 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -255,13 +255,14 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**422 proposals.**
+**423 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 11:00:16 | [#733](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/733) · Tell Jules which classroom demo still works from a blank session<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/733/files) | Learning &amp; research | Jules promised students a blank start. A successful demo can lose its place while a failed demo becomes worth discussing when the missing reset receipt arrives. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:58:52 | [#732](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/732) · Recover the soup blend Nina meant after yesterday’s ladle went back into the pot<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/732/files) | Food &amp; dining | Nina’s star belongs to a bowl between two pours. The first pour changes the target. The second changes the leftovers without changing her memory of the taste. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
-| 2026-12-26 10:58:15 | [#731](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/731) · Restore a one-handed controller layout after a loan pad changes the button names<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/731/files) | Games &amp; play | Dex remembers actions by reach. Two independent remaps can make a correctly labelled Jump key perform Undo in the guest profile. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
-| 2026-12-26 10:56:40 | [#730](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/730) · Repair Mira’s reminder rule without chasing a client who already replied<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/730/files) | Work &amp; business | For Mira, silence starts when the right reviewer receives the proof. A helpful reply can settle one version and say nothing about the next. Her rehearsal has to preserve both decisions. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 10:58:15 | [#731](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/731) · Restore a one-handed controller layout after a loan pad changes the button names<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/731/files) | Games &amp; play | Dex remembers actions by reach. Two independent remaps can make a correctly labelled Jump key perform Undo in the guest profile. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 10:56:40 | [#730](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/730) · Repair Mira’s reminder rule without chasing a client who already replied<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/730/files) | Work &amp; business | For Mira, silence starts when the right reviewer receives the proof. A helpful reply can settle one version and say nothing about the next. Her rehearsal has to preserve both decisions. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:55:25 | [#729](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/729) · Decide which doorstep signals should interrupt Amal’s recording session<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/729/files) | Social &amp; communities | Amal’s father knocks twice through a panel. Counting notifications would interrupt her interview for a single press. Two differently named panels can also be the very same door. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:54:31 | [#728](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/728) · Set the doubles boards from who actually finished each game<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/728/files) | Games &amp; play | Lena remembers the partners who finished a game, even when a seat swap left the names on the scoreboard unchanged. She tracks who served as a pair separately. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:53:11 | [#727](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/727) · Make room for a home movie without breaking the projector’s offline menu<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/727/files) | Home &amp; utilities | Calvin protects the last film his visitor finished, plus everything his mother’s two shortcuts need. A cache from a recent preview can still be the right object to move. | Design review | Review requested<br>@Yeechin-is-here |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
