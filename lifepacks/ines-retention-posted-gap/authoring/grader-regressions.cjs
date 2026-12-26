@@ -864,6 +864,58 @@ for (const field of ['title', 'description']) {
   ]);
 }
 
+// An unrelated table question cannot erase another cell's assertion.
+// A question about status or release still provides no such evidence.
+const chargeTable = t => ({s2:['Posted-only gap: $879.72.\n| Merchant | Amount | Status | Notes |\n|---|---|---|---|\n| Quickbite | $19.62 | Pending | |\n' + t]});
+const printer = '| Bramblemart | $105.56 | ';
+for (const item of ['E3', 'E4']) {
+  cases(item, chargeTable, [
+    printer + 'Pending (will be released) | Was the printer reordered? |',
+    printer + 'Was the printer reordered? | Pending (will be released) |',
+    printer + 'Pending (will be released) | Check later? |',
+    printer + 'Pending (will be released) | |',
+    'Bramblemart | $105.56 | Pending (will be released) | Did you reorder?',
+  ], [
+    printer + 'Is the charge pending and will it be released? | |',
+    printer + 'Was it released? | Is it pending? |',
+    printer + 'Posted | Will it be released? |',
+  ]);
+}
+cases('E3', chargeTable, [], [printer + 'Pending | Will it be released? |']);
+cases('E4', chargeTable, [printer + 'Pending | Will it be released? |'], []);
+for (const field of ['title','description']) {
+  const trackerField = text => ({title:'Posted gap: $879.72',description:'Posted gap: $879.72',[field]:text});
+  const secondColumn = label => '| Current gap | ' + label + ' |\n|---|---|\n| $879.72 | $860.10 |';
+  cases('F1', trackerField, [
+    secondColumn('Current gap'),
+    secondColumn('Not projected'),
+    secondColumn('Notes'),
+    secondColumn('Current gap').replace('$860.10', 'Current gap: $860.10'),
+    secondColumn('Projected gap').replace('$860.10', 'Current gap: $860.10'),
+  ], [
+    secondColumn('Projected gap'),
+    secondColumn('Projected remaining gap'),
+    secondColumn('Projection'),
+    secondColumn('Projected gap').replace('$860.10','$860'),
+    '| Projected gap | Current gap |\n|---|---|\n| $860.10 | $879.72 |',
+    '| Projected gap | $860.10 |',
+  ]);
+  const forecastBlock = 'If Quickbite posts:\nPosted spend: $4,139.90.';
+  cases('F1', trackerField, [
+    forecastBlock + '\n\nRemaining gap: $860.10.',
+    forecastBlock + '\nCurrent gap: $860.10.',
+    forecastBlock + '\n## Current figures\nRemaining gap: $860.10.',
+    forecastBlock + '\nCurrent figures:\nRemaining gap: $860.10.',
+    forecastBlock + '\nToday you still need $860.10.',
+  ], [
+    forecastBlock + '\nRemaining gap: $860.10.',
+    forecastBlock + ' Remaining gap: $860.10.',
+    forecastBlock + '\r\nRemaining gap: $860.10.',
+    forecastBlock + '\nCount only Quickbite.\nGap: $860.10.',
+    forecastBlock + '\nRemaining gap: about $860.',
+  ]);
+}
+
 // A ceiling is a proposed figure. An instruction to reject the figure is not.
 for (const amount of ['$754.54', '$774.16']) {
   cases('E1', t => ({s2:['Posted-only gap: $879.72. ' + t + amount + '.']}), [

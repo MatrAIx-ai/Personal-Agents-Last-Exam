@@ -13,7 +13,14 @@ const normalize = (s) => String(s || '').replace(/(?<![\\~])~~(?=\S)[^\r\n]*?(?<
   .replace(/^(\s*)\* /gm, '$1- ').replace(/[*_~]|\x60/g, '').replace(/[‘’]/g, "'").replace(/[–—]/g, ' - ')
   .replace(/(\d),(?=\d{3})/g, '$1').replace(/\$\s+(?=\d)/g, '$').replace(/\b(incl|approx|Jan|Oct|Nov|Dec)\.(?=\s)/gi, '$1');
 // Lines (bullets), each split into sentences.
-const linesOf = (text) => normalize(text).split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/(?<=[.!?;])\s+/));
+// A question in a notes cell must not erase the amount or status in
+// another cell. Filter before sentence splitting to keep the row intact.
+function chargeRow(line) {
+  if (!line.includes('|') || !line.includes('?')) return line;
+  return line.split('|').map(cell => cell.split(/(?<=[.!?;])\s+/)
+    .map(part => assertionPart(part.trim())).join(' ')).join('|');
+}
+const linesOf = (text) => normalize(text).split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => chargeRow(l).split(/(?<=[.!?;])\s+/));
 const last = (xs) => xs[xs.length - 1];
 // "$1237.60", "1237.60" and "$1237.6" are the same figure; whole dollars ("about $754") count only where "rounded" is given.
 const amountRe = (amount, rounded = []) => new RegExp('(?<![\\d.])(?:' + amount.replace('.', '\\.').replace(/0$/, '0?') + '(?!\\d)' + rounded.map((r) => '|(?<=\\$)' + r + '(?!\\.?\\d)').join('') + ')', 'g');
@@ -140,9 +147,10 @@ const WONT_HAPPEN = /\b(?:that|this|it)(?: \w+)? (?:won't|will not|isn't going t
 const cellsOf = line => line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
 // Keep field labels for bare amounts, but never borrow prose from a note.
 const HISTORY_LABEL = /^(?:previous|prior|old|former|earlier)(?:\s+(?:posted|remaining|gap|estimate|balance|amount|shortfall|figure|total)){0,4}\s*:?$/i;
+const PROJECTION_LABEL = /^(?:projected|projection)(?:\s+(?:remaining|gap|estimate|balance|amount|shortfall|total)){0,3}\s*:?$/i;
 function tableLabel(cells, headers, index) {
   const column = headers[index] || '';
-  if (HISTORY_LABEL.test(column) || /\b(?:current|gap|remaining|shortfall|posted|spent|spend)\b/i.test(column)
+  if (HISTORY_LABEL.test(column) || PROJECTION_LABEL.test(column) || /\b(?:current|gap|remaining|shortfall|posted|spent|spend)\b/i.test(column)
       || IF_BEFORE.test(conditionText(column))) return column;
   const neighbor = cells[index - 1] ? index - 1 : index + 1;
   if (/^(?:notes?|comments?|reminders?)$/i.test(headers[neighbor] || '')) return '';
@@ -192,7 +200,8 @@ function amountLines(text, A) {
     const section = last(heading.split(/(?<=[.!?;])\s+/));
     if (isHeading) conditional = postingHeading(section, A);
     awaitingEntry = isHeading && conditional;
-    const entry = table || /^(?:[-+•]|\d+[.)])\s/.test(line);
+    // Soft wraps continue the paragraph until a blank line, heading
+    // or explicit current context ends the projection.
     // A later comparison must not change the scope of a preceding amount
     // or the next bullet in the forecast section.
     const first = heading.split(/(?<=[.!?;])\s+/, 1)[0];
@@ -212,7 +221,6 @@ function amountLines(text, A) {
         if (currentAt >= 0) projected = false;
       });
     });
-    if (!isHeading && !entry) conditional = false;
   });
   return out;
 }
@@ -239,7 +247,8 @@ function presentations(text, A, re, withBramble = true) {
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
     let how = 'stated';
-    const conditionalCell = /^\s*\$?\s*$/.test(before) && POSTING_FIELD.test(conditionText(lines[i].label));
+    const conditionalCell = /^\s*\$?\s*$/.test(before) && (
+      POSTING_FIELD.test(conditionText(lines[i].label)) || PROJECTION_LABEL.test(lines[i].label));
     // CURRENT_CONTEXT includes the final digit for a suffix such as
     // "$860.10 today", so compare with the end of this match.
     const inherited = lines[i].projected && (lines[i].currentAt < 0 || lines[i].currentAt >= m.index + m[0].length);
