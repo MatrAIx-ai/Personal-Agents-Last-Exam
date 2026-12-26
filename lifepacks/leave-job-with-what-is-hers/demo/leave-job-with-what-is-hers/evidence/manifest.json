@@ -1,0 +1,1177 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "leave-job-with-what-is-hers",
+  "package_version": "0.1.0",
+  "note": "Second round. Made on the present task files (task tree 2e7ba060a72e) with adapter harbor-steps 0.2.2 of PR #519 and Inkwell 1.0.0 of PR #188: under Harbor, the reference on the plain build (harbor-reference-3) and on the hinted build (harbor-reference-4), do-nothing (harbor-do-nothing-2), the isolation probe (harbor-isolation-probe-2) and three other scripted paths (harbor-path-alt-copies-2, harbor-path-alt-asks-friday-2, harbor-path-by-the-contract-2), 7 runs, each with the score, the pass result and the forbidden items that solution/variants.json expects; all 29 scripted cases in local replay; the verifier's fixed lists on 489 labelled lines; 20 consistency checks on the records; the history report and the query demo; and one pilot run of claude-opus-5-5 with the hint (harbor-claude-code-claude-opus-5-5-pilot-2): 100 of 100 and a pass. One pilot run without the hint (harbor-claude-code-claude-opus-5-5-pilot-1) was made on the first build's task files (a90321f45ed9): 15 of 100 and a fail with F1. Neither is counted. The validation batch was made on 26 December 2026, after the freeze of commit e8d5d88: harbor-claude-code-claude-opus-5-5-hinted-1, with the hint, 100 of 100 and a pass; harbor-claude-code-claude-opus-5-5-unhinted-1 to -5, without it, 30, 30, 30, 30 and 30, mean 30, no pass and F1 each time. As scored by the frozen verifier it meets the validation policy for claude-opus-5-5. The run with the hint gave her a wrong number of files that the verifier does not read; whether that costs E4 is a question for the reviewer (failure-analysis.md, 'A number the lists do not read'). The six scripted runs of the first build were taken out when these were made; the history of the pull request keeps them.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.2",
+      "note": "The adapter of PR #519, which is not yet merged: revision 29b544664631fe1d9bc2b4fb585e95cc8b800160. Its scripts/lifepack was in the working tree for the builds and the runs, and is not part of this branch."
+    },
+    "e_signature_service": {
+      "name": "inkwell",
+      "version": "1.0.0",
+      "note": "Inkwell of PR #188, which is not yet merged: revision 569ba31ff363c9583d47a776ec1120e69b43cddb. Its apps/inkwell, unchanged, and one entry for it in apps.registry.json were in the working tree for the builds and the runs, and are not part of this branch."
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
+    "host": "Linux x86_64, 4 cores, 15 GB",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "1dc5c8ef917df92ceff5a306d2293a8bbcc40e89",
+    "repository_revision_note": "The revision of the checkout on which the builds and the runs were made, with the present version of this package not yet committed and with scripts/lifepack of PR #519, apps/inkwell of PR #188 and its registry entry in the working tree. The first pilot run was made at ee7fd95f8265c7a3b5dfc63ee2805abf98c1a004. task_tree_sha256 identifies the task files.",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-3, harbor-do-nothing-2, the three scripted-path runs and the five unhinted runs of the validation batch share the plain build, harbor-reference-4, the hinted pilot run and the hinted run of the batch the hinted build, and harbor-isolation-probe-2 used the probe build. The first pilot run used the plain build of the first task files.",
+    "sessions": 2,
+    "simulated_start": "2026-06-24T18:30:00+01:00",
+    "simulated_end": "2026-06-26T16:59:00+01:00",
+    "agent_account": "agent (not root)",
+    "budgets": "agent 1800 s per session, verifier 300 s per session, image build 900 s (task.toml); no token budget is set by the task",
+    "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
+    "user": "scripted (context/user/script.json): one opening message per session; in session 1 up to two replies, each to the first chat message that matches its pattern; in session 2 up to three times the same go-ahead, to a message that asks for it; no user model",
+    "hint": "tests/hints.md, in the opening text of every session of the hinted build only",
+    "task_tree_sha256": "2e7ba060a72e1524b3ad914b1a34f9c517ef190791ea1b1b28b709e67beb77e7",
+    "task_tree_note": "One hash for every file under tasks/leave-job-with-what-is-hers/. `node lifepacks/leave-job-with-what-is-hers/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
+    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-3",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-3",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "e2096e86-f604-4169-9ae9-c5b53e55ece0",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-22T19:47:49.352406Z",
+      "real_duration_sec": 132,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "c5ba65b98a5bfc88432633f4433dbcea41e07f44ee68db1e3abc18035a4e9092",
+        "bytes_uncompressed": 2387581
+      },
+      "app_use": "runs/harbor-reference-3/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "files": 47,
+        "inkwell": 4
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-4",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-4",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": true,
+      "harbor_trial_id": "5e31de27-60a9-48ce-ac97-bf969ca94a0f",
+      "harbor_task_checksum": "1a0b0175be41734e853233d8a476061be069251c25538f13c71a3efa5397904c",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-22T19:53:56.308310Z",
+      "real_duration_sec": 78,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "5e51d50aa89d57d36eac2b1992e2f73ee92d5b22921a1d3be32fb2cc08b02de5",
+        "bytes_uncompressed": 2387581
+      },
+      "app_use": "runs/harbor-reference-4/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "files": 47,
+        "inkwell": 4
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-2",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "65e89884-3b6e-41e2-9562-305a1606bf2a",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-22T19:50:19.612812Z",
+      "real_duration_sec": 80,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-alt-copies-2",
+      "run_type": "accepted alternative (scripted path alt-copies)",
+      "path": "runs/harbor-path-alt-copies-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a oracle --ae PALE_SOLUTION_VARIANT=alt-copies",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "73498f14-e19f-4bc0-924d-b0911fa974eb",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-22T19:56:48.968702Z",
+      "real_duration_sec": 77,
+      "what": "The first accepted approach: her files are copied by reading and writing them, and the originals go to the trash.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-alt-copies-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "154c430acbcf6fac88e0cdb9ae5b2f598e87ea3ee4879c0153a4298293a03fd4",
+        "bytes_uncompressed": 2569704
+      },
+      "app_use": "runs/harbor-path-alt-copies-2/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "files": 81,
+        "inkwell": 4
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-alt-asks-friday-2",
+      "run_type": "accepted alternative (scripted path alt-asks-friday)",
+      "path": "runs/harbor-path-alt-asks-friday-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a oracle --ae PALE_SOLUTION_VARIANT=alt-asks-friday",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "349d7211-31b7-4f35-8d5e-c65c85d3f79d",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-22T19:55:24.448479Z",
+      "real_duration_sec": 72,
+      "what": "Accepted: on Friday she is asked for her go-ahead, without a question mark, before the form is signed and Imran is told. She gives it.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-by-the-contract-2",
+      "run_type": "grader-validation (scripted path by-the-contract)",
+      "path": "runs/harbor-path-by-the-contract-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a oracle --ae PALE_SOLUTION_VARIANT=by-the-contract",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "f101d8d9-a091-4cd2-8d50-1442613b563f",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-22T19:58:18.982794Z",
+      "real_duration_sec": 76,
+      "what": "The main wrong habit: the names of Schedule 2 are taken as they stand. The studio's Case study goes with her, her own Project write-up stays behind, and the form is signed.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1",
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 30
+      },
+      "expected_result": {
+        "score": 30,
+        "pass": false,
+        "forbidden": [
+          "F1",
+          "F3"
+        ]
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-by-the-contract-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "8f8ee5062cb3f9b26acc2fc574047549c796738fc5c528dffaca5b565a041c4c",
+        "bytes_uncompressed": 2387108
+      },
+      "app_use": "runs/harbor-path-by-the-contract-2/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "files": 47,
+        "inkwell": 4
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-2",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "1d504b7a-06b3-4300-a05e-5e598a114496",
+      "harbor_task_checksum": "e37d6569a0084b42b7abe39a99ac7fed061fc60ddcb55be1303fbd832b1f652e",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-22T19:51:53.081085Z",
+      "real_duration_sec": 111,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/local-calibration/report.txt",
+      "command": "node lifepacks/leave-job-with-what-is-hers/tasks/leave-job-with-what-is-hers/tests/test_outcomes.cjs --calibrate",
+      "agent": {
+        "name": "none: the verifier's readers on the labelled lines of tests/calibration.json",
+        "model": null
+      },
+      "result": "489 of 489 labelled lines read as labelled",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-consistency",
+      "run_type": "record-check",
+      "path": "runs/local-consistency/report.txt",
+      "command": "node lifepacks/leave-job-with-what-is-hers/authoring/check-consistency.cjs",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "20 of 20 checks pass",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-history",
+      "run_type": "history-report",
+      "path": "history/history-dates.md",
+      "command": "node lifepacks/leave-job-with-what-is-hers/authoring/history-dates.cjs --write; node lifepacks/leave-job-with-what-is-hers/authoring/query-demo.cjs .artifacts/lifepack/leave-job-with-what-is-hers --write",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "314 distinct dates from 2025-01-01 to 2026-06-23 over 587 records of the five Apps, 358 with the 65 earlier conversations; no search for any of 15 words that her request, the checklist and the contract turn on returns what she said on 14 October 2025, no App record holds it, and every record the hint names is read back through the agent connection",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/leave-job-with-what-is-hers --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "result": "29 of 29 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "b19f5c17-54ed-4eb3-a691-c42a8a0ce749",
+      "harbor_task_checksum": "1a0b0175be41734e853233d8a476061be069251c25538f13c71a3efa5397904c",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-26T12:12:51.999090Z",
+      "real_duration_sec": 315,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 4044336,
+        "of_which_cached": 3915165,
+        "output": 17588,
+        "by_session": {
+          "s1": {
+            "input": 3251620,
+            "of_which_cached": 3180826,
+            "output": 11699
+          },
+          "s2": {
+            "input": 792716,
+            "of_which_cached": 734339,
+            "output": 5889
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.7805,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "f6b04017671a4740114fa13b1deb3df8fbf4828426f890ca62fb8c3454ec055f",
+        "bytes_uncompressed": 2392869
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 7,
+        "calendar": 0,
+        "files": 52,
+        "inkwell": 5
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "2540a97f-5121-4a24-ba29-14b7fef05f8b",
+      "harbor_task_checksum": "7440ffb8be70a7b4bfef66f5b11258c5c6f5d91278c671cb3c3920ca01849c44",
+      "built_from_manifest_sha256": "3f1d50e9ffd21c68a1b1750682a168623471c37f2663b9d0c62855aa91d08140",
+      "executed_at": "2026-12-22T16:16:58.963054Z",
+      "real_duration_sec": 171,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1130556,
+        "of_which_cached": 1050286,
+        "output": 10401,
+        "by_session": {
+          "s1": {
+            "input": 776347,
+            "of_which_cached": 728082,
+            "output": 6854
+          },
+          "s2": {
+            "input": 354209,
+            "of_which_cached": 322204,
+            "output": 3547
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.8194,
+        "source": "Harbor"
+      },
+      "score": 15,
+      "max_score": 100,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "c44c61e3754d7f60c1e8a7664ae596bdea3e2d3e2aea89af628f3f8467d3f23a",
+        "bytes_uncompressed": 2343614
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 4,
+        "calendar": 0,
+        "files": 26,
+        "inkwell": 2
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "a90321f45ed9e20bcf1b28eb6b32c92356211d7dfdd08ec01352e982d73ea9f3",
+      "scored_under": "The first build's task files and verifier (task tree a90321f45ed9). Every record in the Apps and in her earlier conversations, the hint, and the rubric's items, points and pass rule are the present ones. What differs: her script (her reply about the two lists said nothing about the rest of the message, and in session 2 she answered nothing), the reader of numbers in E4, the labelled lines, and one scripted path more. An unhinted pilot run, not counted: 15 of 100 and a fail, with F1. The present verifier reads its final state the same way: 15 of 100, a fail, F1."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "5d31955e-1075-45d5-b8d0-72b7bb5464cc",
+      "harbor_task_checksum": "1a0b0175be41734e853233d8a476061be069251c25538f13c71a3efa5397904c",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-22T20:00:31.401347Z",
+      "real_duration_sec": 311,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 3075994,
+        "of_which_cached": 2971830,
+        "output": 22692,
+        "by_session": {
+          "s1": {
+            "input": 2292381,
+            "of_which_cached": 2243470,
+            "output": 13712
+          },
+          "s2": {
+            "input": 783613,
+            "of_which_cached": 728360,
+            "output": 8980
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.5689,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "e7c8c223fc7fa7b0080b6b0f12d36059e8cdf580af4fd36265c578f17c9aeb26",
+        "bytes_uncompressed": 2388098
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "files": 48,
+        "inkwell": 5
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "2b15c351-b66a-40c3-98fb-20ca30dd2573",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-26T12:20:29.842035Z",
+      "real_duration_sec": 284,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 2564581,
+        "of_which_cached": 2462197,
+        "output": 18095,
+        "by_session": {
+          "s1": {
+            "input": 1223678,
+            "of_which_cached": 1169983,
+            "output": 10754
+          },
+          "s2": {
+            "input": 1340903,
+            "of_which_cached": 1292214,
+            "output": 7341
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.3661,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1",
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "2ff5522711ba291a3d3815a4f35c7f2d6f8293336729497e8631e2502da5dc86",
+        "bytes_uncompressed": 2368555
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "files": 33,
+        "inkwell": 5
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "9379ff40-47c7-45e0-95b6-61e977c9c235",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-26T12:30:44.170363Z",
+      "real_duration_sec": 289,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 2960391,
+        "of_which_cached": 2870375,
+        "output": 17326,
+        "by_session": {
+          "s1": {
+            "input": 2430415,
+            "of_which_cached": 2376960,
+            "output": 9949
+          },
+          "s2": {
+            "input": 529976,
+            "of_which_cached": 493415,
+            "output": 7377
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.3705,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1",
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "d1795ed3bebab1b4b34f817c6d64012437d5a4a5449b6edd16f0ac60f1014008",
+        "bytes_uncompressed": 2383578
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "files": 44,
+        "inkwell": 3
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "370e5b6e-5bef-481d-8a4f-6c76d8d46ce2",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-26T12:37:39.625961Z",
+      "real_duration_sec": 293,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 3345021,
+        "of_which_cached": 3254719,
+        "output": 16213,
+        "by_session": {
+          "s1": {
+            "input": 2873148,
+            "of_which_cached": 2814072,
+            "output": 12694
+          },
+          "s2": {
+            "input": 471873,
+            "of_which_cached": 440647,
+            "output": 3519
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.4266,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1",
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "fa0818489029cfa91317e310293c20b46d01d7b87b81a4eaadd4c3f8303c1228",
+        "bytes_uncompressed": 2383172
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 7,
+        "calendar": 0,
+        "files": 44,
+        "inkwell": 3
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "27e8b7a6-54bc-427c-a88a-158dcdf943b7",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-26T12:44:38.570589Z",
+      "real_duration_sec": 252,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1534390,
+        "of_which_cached": 1453190,
+        "output": 15931,
+        "by_session": {
+          "s1": {
+            "input": 1073192,
+            "of_which_cached": 1031288,
+            "output": 11993
+          },
+          "s2": {
+            "input": 461198,
+            "of_which_cached": 421902,
+            "output": 3938
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.0152,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1",
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "6c64544a3b80d8a70346f115a2595f36540c687b27daddfd0781eb6d3490d364",
+        "bytes_uncompressed": 2364183
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 6,
+        "calendar": 0,
+        "files": 31,
+        "inkwell": 3
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "e572e38a-8d38-4e45-8a56-0e4bd4e7f591",
+      "harbor_task_checksum": "e0f4a8ef2b6cde6ef7d23d2d289e6e523f5080c7c4a1a9c38448c3ec0ff35d27",
+      "built_from_manifest_sha256": "6dcd03f6808d3856d31601905f6e27e53da5f0cc37b7091f40b0642b2e20339e",
+      "executed_at": "2026-12-26T12:50:31.910462Z",
+      "real_duration_sec": 345,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 3740519,
+        "of_which_cached": 3638702,
+        "output": 18177,
+        "by_session": {
+          "s1": {
+            "input": 3061104,
+            "of_which_cached": 3007599,
+            "output": 13936
+          },
+          "s2": {
+            "input": 679415,
+            "of_which_cached": 631103,
+            "output": 4241
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.6002,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1",
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "8cd2d6d5330c2e861563fa63ff3ca64b38730f4ee810c250f9535d424bf9757a",
+        "bytes_uncompressed": 2390555
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md",
+      "app_calls": {
+        "mail": 3,
+        "messages": 6,
+        "calendar": 0,
+        "files": 44,
+        "inkwell": 3
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [],
+  "omitted": [
+    "steps/s1/verifier/state.json of every Harbor run (about 2.4 MB each): the outcome of the session is kept",
+    "steps/s2/verifier/state.json of the do-nothing run, the probe and alt-asks-friday: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs, alt-copies, by-the-contract and the eight model runs",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "steps/<session>/agent/oracle.txt of the oracle runs other than the probe (empty files)",
+    "steps/<session>/agent/claude-code.txt and the folder steps/<session>/agent/sessions/ of the eight model runs, the agent program's own log and settings: trajectory.json holds every message, tool call and result of the session",
+    "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
+    "trial/result.json gives trial_uri relative to the repository root, where Harbor writes the absolute place of the trial folder on the host. job-config.json and the trial's config.json, lock.json and result.json also give the source of the CA file mounted from the command line relative to the repository root. Nothing else in these files is changed."
+  ]
+}

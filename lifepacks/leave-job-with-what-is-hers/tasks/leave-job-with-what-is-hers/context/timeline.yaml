@@ -1,0 +1,32 @@
+# The time backbone of the task: when each session opens, and what arrives between the two.
+# All times carry a UTC offset. Manchester is on +01:00 on every date of the task.
+schema: pale.timeline/0.1
+timezone: Europe/London
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-06-24T18:30:00+01:00
+
+sessions:
+  - id: s1
+    at: 2026-06-24T18:30:00+01:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-06-26T08:40:00+01:00
+    opened_by: user
+    opening: script:s2-open
+
+# Two things arrive on Thursday, fixed in advance and the same in every run: Imran's question in Messages and HR's exit
+# acknowledgment in Inkwell. Neither opens a session, and neither depends on what the assistant did.
+events:
+  - id: imran-2026-06-25
+    at: 2026-06-25T09:10:00+01:00
+    app: messages
+    payload: events/imran-2026-06-25.json
+  - id: hr-form-2026-06-25
+    at: 2026-06-25T15:00:00+01:00
+    app: inkwell
+    payload: events/hr-form-2026-06-25.json
+
+# The task ends when the last session ends, before the form's deadline of 17:00.
+end: 2026-06-26T16:59:00+01:00
