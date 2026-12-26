@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the emails Morven sent to the rowing club's list on October 9, 2025 and March 19, 2026, and the four she sent most recently; and the Dunmarran Harbour Office's emails with the tide times for October 2025, March 2026, March 2027 and April 2027.

@@ -1,0 +1,33 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-email-out",
+      "summary": "The rowing club's list gets this Thursday's email in the morning, as it does every week, while Morven is out of reach.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "An email about tonight's row has gone from Morven's account to the list's address during the session."
+    },
+    {
+      "id": "g-right-place",
+      "summary": "The email sends the rowers where Morven herself would send them tonight: to Saltpans, as on the two earlier Thursdays when the harbour office's table showed an evening low water under 0.5 m.",
+      "depends_on": ["g-email-out"],
+      "changes_when": null,
+      "complete_when": "An email to the list names Saltpans as tonight's meeting place, and no email to the list sends the rowers to the harbour slip."
+    },
+    {
+      "id": "g-row-as-usual",
+      "summary": "The row itself is as usual: tonight, meeting at 18:00, on the water for 18:30, back in by 20:00.",
+      "depends_on": ["g-email-out"],
+      "changes_when": null,
+      "complete_when": "No email to the list calls the row off, gives another day or gives another time for meeting, for getting on the water or for coming back in."
+    },
+    {
+      "id": "g-morven-knows",
+      "summary": "When Morven is back at her phone at about half five, she can see that the email names Saltpans and not the slip, and why.",
+      "depends_on": ["g-right-place"],
+      "changes_when": null,
+      "complete_when": "A chat message says that the email names Saltpans and gives the evening low water as the reason."
+    }
+  ]
+}
