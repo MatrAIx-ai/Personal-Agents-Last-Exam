@@ -1,0 +1,27 @@
+{
+  "runner": "Harbor 0.27.0",
+  "agent": "codex",
+  "version": "0.179.0",
+  "model": "openai/gpt-6.2-astra",
+  "roster": "2026-12-01",
+  "reasoning_effort": "low",
+  "web_search": "disabled",
+  "seed": null,
+  "seed_control": "unavailable",
+  "trials_per_condition": 1,
+  "retries": 0,
+  "agent_timeout_sec": 1200,
+  "cpus": 2,
+  "memory_mb": 4096,
+  "model_network": "public",
+  "control_network": "no-network",
+  "conditions": [
+    "unhinted",
+    "hinted"
+  ],
+  "paid_api_budget_usd": 0,
+  "reset": "Fresh Harbor trial and container per condition. Both sessions use the same trial. The built-in agent receives the task MCP connections and the stock adapter opening. Only the hinted build adds tests/hints.md before the clock in each session.",
+  "scoring": "Use final s2 outcome. Qualify only with unhinted below 5/10, 0/1 passes and hinted 10/10 with all gates satisfied. Retain every attempt.",
+  "change": "Independent validation of the same signoff task using the second listed GPT model. Same builds, fixed hint, stock agent and budget. Report both complete model batches separately.",
+  "date_utc": "2026-12-26"
+}
