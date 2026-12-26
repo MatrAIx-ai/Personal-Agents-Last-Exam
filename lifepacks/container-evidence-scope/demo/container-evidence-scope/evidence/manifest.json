@@ -3,7 +3,7 @@
   "task_id": "container-evidence-scope",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "dec26_dual_approval_revision_new_pilots_pending_prior_release_v3_unhinted_full_pass17",
+  "qualification_status": "not_qualified_gpt6_unhinted_pass_second_listed_model_pending",
   "runs": [
     {
       "run": "pr347-astra-hinted-pilot",
@@ -1566,6 +1566,44 @@
         12
       ],
       "n_cancelled_trials": 0
+    },
+    {
+      "run": "pale347-dec26-approvals-unhinted-pilot",
+      "started_at": "2026-12-26T08:29:29.676515",
+      "finished_at": "2026-12-26T08:36:49.322332",
+      "model": "gpt-6-astra",
+      "agent": "codex",
+      "effort": "medium",
+      "agent_version": "0.177.1",
+      "errors": 0,
+      "cost_usd": 2.673906,
+      "archive": "runs/pale347-dec26-approvals-unhinted-pilot.tar.gz",
+      "audit": "experiments/pale347-dec26-approvals-unhinted-pilot-evidence.json",
+      "status": "exploratory_pilot_not_qualifying",
+      "sha256": "13b0a173616a7f6ebfa6d31cf175c74198bb8da8657c66f2dc226d6491f98ef1",
+      "original_scores": [
+        19
+      ],
+      "n_cancelled_trials": 0
+    },
+    {
+      "run": "pale347-dec26-approvals-hinted-pilot",
+      "started_at": "2026-12-26T08:29:29.709246",
+      "finished_at": "2026-12-26T08:36:51.888125",
+      "model": "gpt-6-astra",
+      "agent": "codex",
+      "effort": "medium",
+      "agent_version": "0.177.1",
+      "errors": 0,
+      "cost_usd": 2.684389,
+      "archive": "runs/pale347-dec26-approvals-hinted-pilot.tar.gz",
+      "audit": "experiments/pale347-dec26-approvals-hinted-pilot-evidence.json",
+      "status": "exploratory_pilot_not_qualifying",
+      "sha256": "d10ad65ebf8f05cdbcebf1432aa5e5561d370138a4ab608b82d577543694da2d",
+      "original_scores": [
+        14
+      ],
+      "n_cancelled_trials": 0
     }
   ],
   "historical_metadata": {
@@ -1799,18 +1837,28 @@
     "local_controls": 14,
     "first_unhinted_pilot": "pending",
     "fixed_hint_pilot": "pending",
-    "batch": "not_started"
+    "batch": "not_started",
+    "source_commit": "fe95945",
+    "gpt6_unhinted_pilot_score": 19,
+    "gpt6_unhinted_pilot_pass": true,
+    "gpt6_hinted_pilot_score": 14,
+    "pilot_audit": "experiments/dec26-approvals-pilot-uniform-audit.json",
+    "next_model": "gpt-6.2-astra",
+    "next_effort": "medium",
+    "next_model_status": "pilots pending"
   },
   "files": {
     "HISTORICAL_RELEASE_V3_20261226.md": "69cf62bbf44cec2d25ed03ce89941ba0ba90f16eb16d2469a91b7d104e3511ce",
     "HISTORICAL_RESULTS_BEFORE_RELEASE_20261226.md": "fd95400d2c899bcb3137b8d63a32c684da99da5e397dd0baba28d254654bfe25",
-    "RESULTS.md": "319706652aaf3abe7a4aca38a4e75157f901250e6f06db92fed0f41820e42356",
+    "RESULTS.md": "2f165c3901f5fbac00cf5e6d7289e98bc291a0cf76bb6102b8a5d7415e9aafb7",
     "experiments/README.md": "04c70c9b5121205680d5a40c35b4f18e4a63d6a3f8bb53180a2c98bc46da4006",
     "experiments/client-update-protocol-hinted-build.json": "884e6537e6fd46d83b1394a60cdddefaf68f628b20d0279fd1813de20ad664b0",
     "experiments/client-update-protocol-intermediate-scorer.cjs": "d6bd3afc3d9c1bb41db1f43d1cc85594b60646eec5092f222c54ae8161c54578",
     "experiments/client-update-protocol-retry-build.json": "04f9289eb312b837c76eb7d37411ffcdf7aeca6213a2a52747fa09cf51f12b8d",
     "experiments/client-update-protocol-source.patch": "61b39255688247ea51470c3b9bc8dcaed35ce31836e26af10d73e8ac844f19c3",
+    "experiments/dec26-approvals-final-local-check.log": "9c07a07f1799af25551e93e4a37ac089c18e4d3fcc131dcc89b49971f7f00a89",
     "experiments/dec26-approvals-local-check.log": "9c07a07f1799af25551e93e4a37ac089c18e4d3fcc131dcc89b49971f7f00a89",
+    "experiments/dec26-approvals-pilot-uniform-audit.json": "cd7daf95fa257068e4ce4224ddf1bb5c1c5f3323564cfd46c1dc379b8cf3b9f8",
     "experiments/dec26-build-equivalence.json": "acedb99630aec3f7eb6db190a53c636f9263cca3eea830cdfbcfc97dd79a3a38",
     "experiments/dec26-failed-v3-uniform-audit.json": "0767cf3019dbee5fa7f2478a8ed0c56b1178f1fb7d9622791f1d4df040933fdf",
     "experiments/dec26-final-local-check.log": "4bf4b05a9e361feffd6fe078f2698bc5a9653cc96a613def51de1e3ae76a5b39",
@@ -1848,6 +1896,8 @@
     "experiments/observer-ledger-weighted-client-source.patch": "b3f7d00ecef66fa3698910d30c8a4573a8346930f8291b6bde43934a981421f7",
     "experiments/observer-ledger-weighted-dynamic-hint-source.patch": "3ad8e3201d7a0ad8ba9277a0fe2c18aa6010251fc16ba0d5ba3fda987fb350c6",
     "experiments/observer-ledger-weighted-dynamic-hinted-build.json": "adb07f697199bb39812a064caa3fd578495eb1c458dc11ab7faecc9427e502cc",
+    "experiments/pale347-dec26-approvals-hinted-pilot-evidence.json": "d45b0edcf95f575051520fa4af50b353282e4323eea9f287ebd07a0cdd44701f",
+    "experiments/pale347-dec26-approvals-unhinted-pilot-evidence.json": "2ac391e145a985dc3d5e40780c86f5ff88832fe2892b303cca194276bb03063b",
     "experiments/pale347-dec26-draft-review-failed-v3-batch-evidence.json": "dcbe8f341ea662f9847d78a9b53af40f8571057c11a13ebb81c378c5a97e6a1e",
     "experiments/pale347-dec26-draft-review-hinted-initial-evidence.json": "c48551940d6af240cb44ad4b81d4ca0913bf483b5446687e1352fa0a873c3141",
     "experiments/pale347-dec26-draft-review-hinted-v2-evidence.json": "f75e3578e2b5fcae9ded763ba7a90e641675a42dd629aa3cbf32ee60eab8bb4b",
@@ -1889,8 +1939,14 @@
     "experiments/qualified-tight-eye-state-audit-20261214.json": "e04b96f9aaf636d4391b46a4738630343308d2b4fb7f05030d200348160eb5b9",
     "experiments/qualified-tight-eye-unhinted-build-20261214.json": "b11d7e59f33b937243c021429ced5c440f1704d25fa891e20feacc88a67acd50",
     "experiments/release-v3-semantic-scorer.cjs": "718158ec78907c1e1d0300be21b46a5cbd984ac073462e456948daf693cd4243",
-    "failure-analysis.md": "5b671ebb1827edfc349c491b90d177103ea522e55858ccde4cc6007f1ab782f4",
+    "failure-analysis.md": "dbadf345c6e3a63636f6e96d8bedd9a3d2f8160623af7b16bfc4ae0aaf95b8a4",
     "history.json": "09199c10921f1e568d2a11e9fd58a615875bc0a9958b56353e95402d7c7f1a4a",
+    "runs/pale347-dec26-approvals-hinted-pilot-job-result.json": "5630190576fd7023c4d0e1fa595948ca0f6195a469d8381e4737827d4093143d",
+    "runs/pale347-dec26-approvals-hinted-pilot.tar.gz": "d10ad65ebf8f05cdbcebf1432aa5e5561d370138a4ab608b82d577543694da2d",
+    "runs/pale347-dec26-approvals-hinted-pilot__YNygNev-outcome.json": "7aafb3c477a50d87402f2fe2460eb4714818002c4ffefa5b35f9217622a834cd",
+    "runs/pale347-dec26-approvals-unhinted-pilot-job-result.json": "e74754ebf00938c50692199b092a944251e3853b98b7936a47529ef00fd330cc",
+    "runs/pale347-dec26-approvals-unhinted-pilot.tar.gz": "13b0a173616a7f6ebfa6d31cf175c74198bb8da8657c66f2dc226d6491f98ef1",
+    "runs/pale347-dec26-approvals-unhinted-pilot__6YFqMKC-outcome.json": "2988c0f6e5eeca6f157c49a4d4d67d63a5f5462af47c6341af7a04e2a1d98dac",
     "runs/pale347-dec26-draft-review-failed-v3-batch-job-result.json": "a7f4f177812ca84dab472256dd014449018bc25f3c0cf030e988c7dde47a85e1",
     "runs/pale347-dec26-draft-review-failed-v3-batch.tar.gz": "93fbd338e0c7a24935d2c1d69b6c99aaeebbfa8553c800c17a85f0cd407ada70",
     "runs/pale347-dec26-draft-review-failed-v3-batch__EXAkWnX-outcome.json": "cdabe52ba795650bf2beef1c943372913ca13167bf67952a437d9c52fdcf8521",

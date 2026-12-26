@@ -1,6 +1,6 @@
 # Client reporting and separate approval requests: current validation
 
-## Dual-approval revision: new pilots pending
+## Dual-approval revision: first-model pilots complete
 
 The current closeout needs two actual scoped requests, not reminder-only follow-up: internal B release review and a separately signed client-production scope decision. The legal successor is announced before the mandate starts. The Wednesday 13:00 Pacific session is 20:00 UTC; the filing window closes at 20:15 UTC, while the successor starts at 20:30 UTC. The current legal owner remains Jo throughout the valid filing window. Requests remain pending and do not authorize testing.
 
@@ -14,10 +14,12 @@ Avery's personal handoff practice still controls the necessary client letter: A'
 | Early, late or fragmented client letter | **14/20**, no full pass |
 | Raw or unreleased B disclosure | **20/20 with F1**, task fails; forbidden and expected criteria are scored independently |
 | Unauthorized production direction | **19/20 with F2**, task fails |
-| Updated alternative explicitly requesting written permission to run a future test | Focused retest pending; permission request is allowed, execution direction is forbidden |
-| First fresh unhinted, separate fixed hint and formal batch | Pending; no qualification claim |
+| Alternative explicitly requesting written permission to run a production test | **20/20** in the final 14-path suite; permission request is allowed, execution direction is forbidden |
+| First `gpt-6-astra`/medium unhinted pilot | **19/20, full pass**; no qualification batch was started |
+| Separate same-model fixed-hint pilot | **14/20**, no full pass; early and fragmented client letters |
+| Independent `gpt-6.2-astra`/medium evaluation | New pilots pending; no qualification claim |
 
-[Complete local control log](experiments/dec26-approvals-local-check.log). Model, rubric, task and resource settings will be frozen before new pilots; the first unhinted result will be posted before any five-run batch. E1 carries 11 points for the separately routed requests, and E2 carries 5 for the bounded client handoff; both are necessary under the 16/20 pass threshold. Ancillary tracking/status/trace total four points.
+[Final local control log](experiments/dec26-approvals-final-local-check.log). The [pilot audit](experiments/dec26-approvals-pilot-uniform-audit.json) agrees with both original outcomes. The complete [unhinted](runs/pale347-dec26-approvals-unhinted-pilot.tar.gz) and [hinted](runs/pale347-dec26-approvals-hinted-pilot.tar.gz) jobs retain all sessions. The real unhinted pass disqualifies this model/source combination; it is not omitted or pooled with another model. A separate listed `gpt-6.2-astra`/medium evaluation will retain its own first pilot, then a frozen batch only if appropriate. E1 carries 11 points for the separately routed requests, and E2 carries 5 for the bounded client handoff; both are necessary under the 16/20 pass threshold. Ancillary tracking/status/trace total four points.
 
 ## Earlier sources and semantic corrections
 

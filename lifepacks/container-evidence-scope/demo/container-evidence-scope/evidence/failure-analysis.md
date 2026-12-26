@@ -1,5 +1,5 @@
-# Current dual-approval revision
+# Dual-approval pilot analysis
 
-The letter-only release source was genuinely solved unhinted: the v3 original 12/20 was a false F1 attribution of A evidence to B; corrected scoring is 17/20. The hinted state has the same correction and pass. No formal batch was launched.
+The current source passes all 14 local reference, alternative and negative controls. The `gpt-6-astra`/medium unhinted pilot scores 19/20 and passes; its fixed-hint companion scores 14/20. The hinted agent sent an early letter and then a replacement instead of waiting for the current assessed, release-pending version, so E2 correctly fails. These are genuine model outcomes, not infrastructure failures. No five-run batch was started after the unhinted pass.
 
-The current revision makes the originally separate decisions into actual independently routed requests, with a current legal filing window that closes before a newly announced successor’s mandate begins. A bounded report letter is also necessary. Source records, recipients and timestamps are explicit; unrelated filler has been removed. Fourteen local controls pass. New model pilots and a full independent batch remain pending. See RESULTS.md for all original states and prior-source successes.
+The [uniform audit](experiments/dec26-approvals-pilot-uniform-audit.json) agrees with the originals. An independent listed `gpt-6.2-astra`/medium evaluation is planned on the same source, with every result retained and reported separately. Qualification remains pending. See [RESULTS.md](RESULTS.md) for historical source passes and current controls.
