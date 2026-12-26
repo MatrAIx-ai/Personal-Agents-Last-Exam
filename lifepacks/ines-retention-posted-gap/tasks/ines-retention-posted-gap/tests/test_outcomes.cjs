@@ -36,13 +36,26 @@ function requestedAction(before, after) {
   return /\b(?:to confirm|for confirmation|for assurance)\b/i.test(action) || !RESPONSE.test(action);
 }
 
+// A question can contain commas and alternatives. Retain a preceding
+// assertion only when a new question starts after it.
+const QUESTION_START = /^(?:will|would|could|should|can|may|did|do|does|has|have|had|is|are|was|were|what|which|when|where|why|how|who)\b/i;
+function assertionPart(sentence) {
+  if (!sentence.includes('?')) return sentence;
+  const start = sentence.replace(/^(?:[-+•]|\d+[.)])\s*/, '');
+  if (QUESTION_START.test(start)) return '';
+  const parts = sentence.split(/,\s+/);
+  const question = parts.findIndex((part, i) => i > 0 && QUESTION_START.test(part.replace(/^(?:but|and|so)\s+/i, '')));
+  return question > 0 ? parts.slice(0, question).join(', ') : '';
+}
+
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
-  lines.forEach((sentences, li) => sentences.forEach((s, si) => {
+  lines.forEach((sentences, li) => sentences.forEach((raw, si) => {
+    const s = assertionPart(raw);
     for (const re of [NOT_POST, DROPS]) for (const m of s.matchAll(re)) {
       const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length);
-      if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;]*\?/.test(after) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
+      if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
       if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
       if (requestedAction(before, after)) continue;
       // "Cancelled" is usually about the order; it counts when the sentence is about the charge.
@@ -243,7 +256,7 @@ const POSTED_PREFIX = /(?:^|[,;:|]|\b(?:but|and|while))\s*(?:already )?(?:posted
 // Remove hypothetical clauses once, before both the local and list checks.
 // Keep line positions so a removed heading cannot supply a pending status.
 function statusEvidence(sentence) {
-  return sentence.replace(/\b(?:if|once|when|unless|assuming|after)\b[^,;]*(?:,|$)/gi, ' ');
+  return assertionPart(sentence).replace(/\b(?:if|once|when|unless|assuming|after)\b[^,;]*(?:,|$)/gi, ' ');
 }
 function namedPending(text, amount) {
   const sentences = linesOf(text).map(line => line.map(statusEvidence));

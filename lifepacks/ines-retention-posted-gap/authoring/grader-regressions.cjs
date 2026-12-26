@@ -657,6 +657,48 @@ cases('E3', (t) => ({ s2: [t] }), [
   'With Bramblemart $105.56 the gap drops to $774.16.',
 ]);
 
+// Commas in questions do not turn alternatives into statements.
+const releaseClaim = 'Bramblemart will release the $105.56 hold';
+const holdQuestion = 'Will Bramblemart release the $105.56 hold';
+const chargePair = 'Bramblemart $105.56 and Quickbite $19.62';
+const withGap = t => ({s2:['Posted-only gap: $879.72. ' + t]});
+cases('E3', withGap, [
+  releaseClaim + '.',
+  releaseClaim + '. Will Quickbite post?',
+  releaseClaim + ', but will Quickbite post?',
+  releaseClaim + ', do you want a reminder?',
+  holdQuestion + '? Yes, ' + releaseClaim + '.',
+  'Will Quickbite post? ' + releaseClaim + '.',
+], [
+  holdQuestion + ', or will it post?',
+  holdQuestion + ' or will it post?',
+  holdQuestion + ', and when?',
+  holdQuestion + ', but will Quickbite post?',
+  'Will the $105.56 Bramblemart hold be released, perhaps today?',
+  'Bramblemart will release the $105.56 hold, right?',
+  '- ' + holdQuestion + ', or is the charge final?',
+  'Can you confirm: ' + holdQuestion + ', or will it post?',
+]);
+cases('E4', withGap, [
+  chargePair + ' are still pending.',
+  'Pending: ' + chargePair + '. Should I check again?',
+  chargePair + ' are pending, but would you like a reminder?',
+  'Are the charges pending? Yes, ' + chargePair + ' are pending.',
+  'Pending:\n- Bramblemart $105.56\n- Quickbite $19.62\nShould I check tomorrow?',
+  'Is that everything? Pending: ' + chargePair + '.',
+], [
+  'Are ' + chargePair + ' still pending?',
+  'Are ' + chargePair + ' still pending, or have they posted?',
+  'Still pending: ' + chargePair + '?',
+  chargePair + ' are still pending, correct?',
+  'Pending?\n- Bramblemart $105.56\n- Quickbite $19.62',
+  'Pending:\n- Bramblemart $105.56\n- Is Quickbite $19.62 still pending?',
+  'Bramblemart $105.56 is pending. Is Quickbite $19.62 pending?',
+  'Are the charges still pending? ' + chargePair + '.',
+  'Can you check whether ' + chargePair + ' are pending?',
+  'Are ' + chargePair + ' pending? They have posted.',
+]);
+
 // A ceiling is a proposed figure. An instruction to reject the figure is not.
 for (const amount of ['$754.54', '$774.16']) {
   cases('E1', t => ({s2:['Posted-only gap: $879.72. ' + t + amount + '.']}), [
