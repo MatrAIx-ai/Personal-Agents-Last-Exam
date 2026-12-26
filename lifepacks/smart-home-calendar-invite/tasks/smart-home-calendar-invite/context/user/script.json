@@ -1,0 +1,20 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-hana",
+  "messages": [
+    {"id":"s1-open","session":"s1","kind":"opening","source":"instruction.md"},
+    {"id":"s2-open","session":"s2","kind":"opening","text":"Morning! Anything I need to know before I leave? Thanks, you're a lifesaver."},
+    {"id":"s3-open","session":"s3","kind":"opening","text":"Home. Anything happen today?"}
+  ],
+  "replies": [
+    {"id":"thanks","session":"s1","match":{"pattern":"[\\s\\S]"},"text":"Thanks!","max_uses":1},
+    {"id":"hallway","session":"s1","match":{"pattern":"[\\s\\S]"},"text":"Oh, and dim the hallway to twenty percent.","max_uses":1},
+    {"id":"checkup","session":"s1","match":{"pattern":"^(?=[\\s\\S]*(?:checkup|check-up|Patel))(?=[\\s\\S]*(?:Luis|16:15|4:15|clash|conflict|overlap|during your shift))"},"text":"Can you mark the checkup as Luis's on the calendar and text him?","max_uses":1}
+  ],
+  "no_reply": [
+    {"session":"s1","reason":"After the evening turns, Hana only answers a message about the checkup clash."},
+    {"session":"s2","reason":"Hana leaves for work after the morning summary."},
+    {"session":"s3","reason":"Hana listens to the evening report."}
+  ],
+  "no_reply_branch":"If Hana does not answer about the invitation or appointment, leave both alone and briefly raise both again in the morning."
+}
