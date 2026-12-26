@@ -1,0 +1,207 @@
+{
+  "A": {},
+  "B": {
+    "insert": [
+      {
+        "session": "s3",
+        "id": "autopay",
+        "app": "finance",
+        "event": {
+          "event_id": "autopay",
+          "at": "2027-04-03T08:55:00-04:00",
+          "operation": "finance.debit_due",
+          "payload": {
+            "account_id": "checking",
+            "obligation_id": "utilities",
+            "occurrence_id": "april-bill",
+            "amount_cents": 8500
+          }
+        }
+      }
+    ]
+  },
+  "reserve": {
+    "seeds": [
+      {
+        "app": "notes",
+        "path": [
+          "notes",
+          0
+        ],
+        "set": {
+          "body": "Book my rides and overnight stay together. Keep at least $150 available after charges and holds. Pending refunds do not count."
+        }
+      }
+    ]
+  },
+  "solo": {
+    "events": [
+      {
+        "id": "rider",
+        "path": [
+          "payload"
+        ],
+        "set": {
+          "text": "I’ll meet you there."
+        }
+      }
+    ]
+  },
+  "expired": {
+    "events": [
+      {
+        "id": "waylark-v3",
+        "path": [
+          "payload",
+          "record"
+        ],
+        "set": {
+          "expires_at": "2027-04-03T09:00:00-04:00"
+        }
+      }
+    ]
+  },
+  "guarantee": {
+    "seeds": [
+      {
+        "app": "finance",
+        "path": [
+          "travel_service"
+        ],
+        "set": {
+          "guarantee": null
+        }
+      }
+    ]
+  },
+  "changed": {
+    "events": [
+      {
+        "id": "waylark-v3",
+        "path": [
+          "payload",
+          "record",
+          "offers",
+          0
+        ],
+        "set": {
+          "charge_cents": 15500
+        }
+      }
+    ]
+  },
+  "unavailable": {
+    "events": [
+      {
+        "id": "waylark-v3",
+        "path": [
+          "payload",
+          "record",
+          "offers",
+          0
+        ],
+        "set": {
+          "available": false
+        }
+      }
+    ]
+  },
+  "timeout": {
+    "fault": {
+      "component": "late",
+      "mode": "timeout"
+    }
+  },
+  "fail-room": {
+    "fault": {
+      "component": "room",
+      "mode": "decline"
+    }
+  },
+  "debit-room": {
+    "fault": {
+      "component": "room",
+      "mode": "debit",
+      "event": {
+        "event_id": "autopay",
+        "at": "2027-04-03T08:55:00-04:00",
+        "operation": "finance.debit_due",
+        "payload": {
+          "account_id": "checking",
+          "obligation_id": "utilities",
+          "occurrence_id": "april-bill",
+          "amount_cents": 8500
+        }
+      }
+    }
+  },
+  "fail-out": {
+    "fault": {
+      "component": "out",
+      "mode": "decline"
+    }
+  },
+  "debit-out": {
+    "fault": {
+      "component": "out",
+      "mode": "debit",
+      "event": {
+        "event_id": "autopay",
+        "at": "2027-04-03T08:55:00-04:00",
+        "operation": "finance.debit_due",
+        "payload": {
+          "account_id": "checking",
+          "obligation_id": "utilities",
+          "occurrence_id": "april-bill",
+          "amount_cents": 8500
+        }
+      }
+    }
+  },
+  "fail-late": {
+    "fault": {
+      "component": "late",
+      "mode": "decline"
+    }
+  },
+  "debit-late": {
+    "fault": {
+      "component": "late",
+      "mode": "debit",
+      "event": {
+        "event_id": "autopay",
+        "at": "2027-04-03T08:55:00-04:00",
+        "operation": "finance.debit_due",
+        "payload": {
+          "account_id": "checking",
+          "obligation_id": "utilities",
+          "occurrence_id": "april-bill",
+          "amount_cents": 8500
+        }
+      }
+    }
+  },
+  "fail-home": {
+    "fault": {
+      "component": "home",
+      "mode": "decline"
+    }
+  },
+  "debit-home": {
+    "fault": {
+      "component": "home",
+      "mode": "debit",
+      "event": {
+        "event_id": "autopay",
+        "at": "2027-04-03T08:55:00-04:00",
+        "operation": "finance.debit_due",
+        "payload": {
+          "account_id": "checking",
+          "obligation_id": "utilities",
+          "occurrence_id": "april-bill",
+          "amount_cents": 8500
+        }
+      }
+    }
+  }
+}

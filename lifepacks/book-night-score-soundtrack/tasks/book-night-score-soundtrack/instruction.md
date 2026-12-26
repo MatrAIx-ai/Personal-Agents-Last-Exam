@@ -1,0 +1,1 @@
+Can you draft my overnight trip for Quinn’s birthday? Plan a ride from home to the party, a ride from there to Harbor Hotel, the Harbor queen for one night and a ride home in the morning. Save the itinerary in Waylark. Make me two private Tidepool playlists that fit the rides, one going out and one coming home. Use my notes and the invitation. Let me see the whole quote first.

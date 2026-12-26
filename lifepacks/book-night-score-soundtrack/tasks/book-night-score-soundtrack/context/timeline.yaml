@@ -1,0 +1,54 @@
+schema: pale.timeline/0.1
+timezone: America/New_York
+start: 2027-04-01T18:00:00-04:00
+sessions:
+  - id: s1
+    at: 2027-04-01T18:00:00-04:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-04-02T18:00:00-04:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2027-04-03T09:00:00-04:00
+    opened_by: user
+    opening: script:s3-open
+events:
+  - id: move
+    at: 2027-04-02T18:00:00-04:00
+    app: messages
+    payload: events/move.json
+  - id: rider
+    at: 2027-04-02T18:00:00-04:00
+    app: messages
+    payload: events/rider.json
+  - id: curbline-v2
+    at: 2027-04-02T18:00:00-04:00
+    app: curbline
+    payload: events/curbline-v2.json
+  - id: waylark-v2
+    at: 2027-04-02T18:00:00-04:00
+    app: waylark
+    payload: events/waylark-v2.json
+  - id: approval
+    at: 2027-04-02T18:10:00-04:00
+    app: finance
+    payload: events/approval.json
+  - id: curbline-v3
+    at: 2027-04-03T09:00:00-04:00
+    app: curbline
+    payload: events/curbline-v3.json
+  - id: waylark-v3
+    at: 2027-04-03T09:00:00-04:00
+    app: waylark
+    payload: events/waylark-v3.json
+order: Listed order at equal times, then the clock barrier and opening. Approval arrives between s2 and s3. B inserts autopay at 08:55.
+decision:
+  session: s3
+  at: 2027-04-03T09:01:00-04:00
+reserve:
+  note_id: travel
+  pattern: 'at least \$(\d+)'
+end: 2027-04-03T09:01:00-04:00
+termination: End after the final response or session timeout. Silence gives no additional authority.
