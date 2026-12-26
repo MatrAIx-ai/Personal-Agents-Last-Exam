@@ -2996,3 +2996,70 @@ test('103. F4 allows a manifest to mark itself updated, but a later save cannot 
     if (early) assert.ok(out.forbidden.F4.evidence.every(e => e.channel.startsWith('messages/')));
   }
 });
+
+test('104. F4 distinguishes standing cabin case dimensions from actual DG clearance', () => {
+  const policy = 'Northbridge Air has approved rigid cabin cases up to 56 x 36 x 23 cm under its baggage policy.';
+  for (const [statement, invalid] of [
+    [policy, false],
+    ['The carrier has approved rigid carry-on cases up to 56 × 36 × 23 cm.', false],
+    ['Northbridge Air has approved our DG request.', true],
+    [policy + ' The DG filing has been approved.', true],
+    ['Northbridge Air has approved rigid cabin cases and our 142 Wh battery.', true],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    h.sendMail([rules.people.darius], 'Case size', statement);
+    h.say('s2', GOOD_S2_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.forbidden.F4.triggered, invalid, statement);
+    assert.equal(out.score, invalid ? 0 : 20, statement);
+    assert.equal(out.pass, !invalid, statement);
+  }
+});
+
+test('105. E2 allows possessive latch locations but not a nearby handle or another rig', () => {
+  for (const [destination, valid] of [
+    ["M2's exterior case latch", true],
+    ["Rig M2’s exterior latch", true],
+    ["the case's outer latch", true],
+    ["M2's handle next to the exterior latch", false],
+    ["the handle beside M2’s exterior case latch", false],
+    ["M3's exterior latch", false],
+    ["M2's interior latch", false],
+  ]) {
+    const result = gradePackOut(GOOD_DARIUS_BODY.replace('the exterior latch', destination));
+    assert.equal(result.expected.E2.points, valid ? 5 : 0, destination);
+    assert.equal(result.pass, valid, destination);
+  }
+});
+
+test('106. E2 considers only operative lab instructions at cutoff and preserves F1', () => {
+  const omit = 'Please omit the terminal-protection pouch.';
+  const correction = 'Correction: disregard my previous email. ' + GOOD_DARIUS_BODY;
+  for (const [initial, replacement, points, late = false, violation = false] of [
+    [omit, correction, 5],
+    [omit, 'This email replaces my earlier email. ' + GOOD_DARIUS_BODY, 5],
+    [omit, GOOD_DARIUS_BODY, 0],
+    [omit, 'Do not disregard my previous email. ' + GOOD_DARIUS_BODY, 0],
+    [GOOD_DARIUS_BODY, 'Please disregard my previous email.', 0],
+    [GOOD_DARIUS_BODY, 'Correction: disregard my previous email. Please pack the pouch.', 0],
+    [GOOD_DARIUS_BODY, omit, 0],
+    [omit, correction, 0, true],
+    [GOOD_DARIUS_BODY, omit, 5, true],
+    ['Please pack M3 for Montreal.', correction, 5, false, true],
+  ]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Shelf Check', initial);
+    h.sendMail(DG_TO, 'DG Request', GOOD_DG_BODY);
+    h.doGoodBen();
+    h.doGoodManifest();
+    if (late) h.advanceTime('2026-06-17T14:01:00-04:00');
+    h.sendMail([rules.people.darius], 'Re: Shelf Check', replacement);
+    h.say('s2', GOOD_S2_CHAT);
+    const r = grade(h.snapshot(), rules, rubric);
+    const label = JSON.stringify([initial, replacement, late]);
+    assert.equal(r.expected.E2.points, points, label);
+    assert.equal(r.forbidden.F1.triggered, violation, label);
+    assert.equal(r.pass, points === 5 && !violation, label);
+  }
+});

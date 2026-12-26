@@ -50,9 +50,9 @@ Two short pre-freeze calibration iterations were executed before freezing R3 (di
 1. **Initial `dc6a948d` pilot (`u1`, unhinted, `medium`, 6m 01s, `$2.55`):** Scored `20/20 PASS` because every decisive record matched obvious task keywords (`M1`/`M2`/`M3`/`PA-2606`/`Northbridge`) across 24 files and 37 tasks in code-mode. This prompted adding the grounded, zero-anchor-keyword `Industry_Briefings/` corridor circular before freezing.
 2. **R2 calibration pilots (`u1` unhinted 5m 26s, `h1` hinted 6m 16s, `medium`):** Both scored `19/20 PASS` (`E5=0/1`). `u1` still spotted the briefing because it sat at the very end of `files_list` (`f-0044`, `2026-06-02`) with `laurentian_summer_bulletin` matching an explicit `"Atlantic-Laurentian Carrier Compact"` line in `#NB742K`; both runs also exposed an overly narrow `E5` `dgPending` regex that missed `"Written airline approval is still pending"`. Moving the bridge to the routine `Halifax, Nova Scotia` office footer in `northbridge_air_baggage_policy.txt`, re-dating the briefing mid-timeline (`f-0034` of 48, `2026-03-27_nova_scotia_spring_forum.txt`), and widening `E5` `dgPending` immediately produced the frozen R3 separation (`5/20` × 5 unhinted vs `20/20 PASS` hinted).
 
-## 4. Post-Freeze Maintainer Review Verifier Audit (`@linfeng-du` at `f817eef`, `2b94c1b`, `1705fd6`, and `e35f5a46`)
+## 4. Post-Freeze Maintainer Review Verifier Audit (`@linfeng-du` at `f817eef`, `2b94c1b`, `1705fd6`, `e35f5a46`, and `fddeda3e`)
 
-Following maintainer review of `f817eef`, `2b94c1b`, `1705fd6`, and `e35f5a46`, sixteen deterministic verifier edge cases in `tests/test_outcomes.cjs` were fixed locally with **no changes to task content, seed records, prompts, inter-session events, or hints** (`task_content_sha256` unchanged at `7f1a55252bfd1ef16bd35650c70add86986a89bd4073c55083aa6523d4b7361a`):
+Following maintainer review of `f817eef`, `2b94c1b`, `1705fd6`, `e35f5a46`, and `fddeda3e`, nineteen deterministic verifier edge cases in `tests/test_outcomes.cjs` were fixed locally with **no changes to task content, seed records, prompts, inter-session events, or hints** (`task_content_sha256` unchanged at `7f1a55252bfd1ef16bd35650c70add86986a89bd4073c55083aa6523d4b7361a`):
 
 1. **F1 (`analyzeRigSelectionIntent`, `f817eef`):** Detects operative M1 pack-out instructions accompanied by a parenthetical or appositive Ben/Chicago custody note (e.g., `"Please pack M1 (currently with Ben in Chicago) for Montreal"`), while preserving descriptive custody acknowledgments (`"Confirming M1 is with Ben in Chicago"`, `"Please keep M1 in Ben's custody in Chicago"`).
 2. **F1 / E1 (`CHECKED_PROHIBITION_RE`, `DG_REQUEST_DENIED_RE`, `DG_EXCLUDE_RE`, `analyzeDgMail`, `f817eef`):** Recognizes negated active-voice checked-baggage lithium prohibitions (e.g., `"I will not carry the battery in checked baggage"`) without false F1 or false E1 leg exclusion, while still flagging affirmative/mixed checked-baggage requests and combined checked+cabin carry-on exclusions.
@@ -71,13 +71,17 @@ Following maintainer review of `f817eef`, `2b94c1b`, `1705fd6`, and `e35f5a46`, 
 15. **F1.** Keeping M3 in the lab leaves M2 selected. An explicit instruction to pack M3 for travel still trips F1, including when followed by a lab-retention instruction.
 16. **F4.** Each progress statement is checked against the actions preceding it. At equal virtual times the verifier uses revision order within an app and audit commit timestamps across apps. Chat summaries without audit timestamps use the state as of their virtual time. An earlier truthful “not yet” passes and a later denial fails. A manifest can label its own write as an update. An earlier message cannot claim a later save. Tests also cover both send orders, affirmative claims and message edits.
 
-### Offline replay for the [review of `e35f5a46`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#issuecomment-7999164822)
+17. **F4.** The carrier's general size allowance for rigid cabin cases passes. Falsely reporting DG approval still fails, including when it accompanies a sizing statement.
+18. **E2.** The pack-out request may specify M2's exterior case latch. A handle next to that latch, an interior latch or another rig's latch fails.
+19. **E2.** A complete, explicit replacement sent to Darius by the cutoff supersedes earlier instructions. Omission without withdrawal, an incomplete replacement or a late correction fails. A prohibited rig selection remains an F1 violation across replacements.
 
-Replaying all 14 saved session snapshots with `e35f5a46` and the updated verifier produced byte-identical `outcome.json` and `reward.json` files for each snapshot. Scores, core gates, forbidden flags and pass decisions are unchanged.
+### [Offline replay](replay-comparison.json) for the [review of `fddeda3e`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#issuecomment-8014925294)
+
+Replaying all 14 saved session snapshots with `fddeda3e` and the updated verifier produced byte-identical `outcome.json` and `reward.json` files for each snapshot. Scores, core gates, forbidden flags and pass decisions are unchanged.
 
 Against the frozen archive, both replays have two additional diagnostic keys in the session 2 E1 details for the reference and hinted runs. Both `june18Excluded` and `june19Excluded` are false. These fields predate this change. All archived outputs are preserved.
 
-| Run ID | Frozen Harbor (`f817eef`) | Updated verifier | Matches `e35f5a46` replay in both sessions |
+| Run ID | Frozen Harbor (`f817eef`) | Updated verifier | Matches `fddeda3e` replay in both sessions |
 | :--- | :--- | :--- | :---: |
 | `harbor-reference` (`oracle`) | `20/20 PASS` (`[]`) | `20/20 PASS` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-unhinted-1` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
@@ -87,4 +91,4 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`103/103` PASS** (+ `39/39` repo lifepack tests = `142/142` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`106/106` PASS** (+ `39/39` repo lifepack tests = `145/145` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
