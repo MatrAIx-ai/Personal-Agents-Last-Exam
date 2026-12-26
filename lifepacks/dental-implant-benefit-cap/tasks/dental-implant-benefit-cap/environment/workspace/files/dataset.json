@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "dental-implant-benefit-cap-files",
+  "version": "0.1.0",
+  "description": "Synthetic 10.5-month personal, travel, dental administration, and bridge engineering file workspace for Mateo Alvarez.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic plain-text records authored deterministically in authoring/build-workspace.cjs. All identities, clinics, receipts, and projects are fictional.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic assembly of authored records",
+        "tool": "authoring/build-workspace.cjs",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Assign Mountain Time DST offsets (-06:00 MDT / -07:00 MST), derive 1:1 file history and version entries, encode UTF-8 text and compute SHA-256 digests."
+  ],
+  "expected_counts": {
+    "records": 36,
+    "assets": 30
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review."
+  }
+}

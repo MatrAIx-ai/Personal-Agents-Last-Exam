@@ -1,0 +1,42 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-mateo",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Tessa's revised pre-authorization email is in. Please check whether the revised quote fits my budget, reply to Tessa before 17:00 to confirm the right appointment slot, sync my calendar, and update my dental benefit tracker."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s2-documented-rules-and-schedule",
+      "session": "s2",
+      "when": "The assistant asks Mateo about already-recorded budget cap, benefit-year, clinical window, or July schedule rules.",
+      "match": {
+        "question": true,
+        "pattern": "(?:^|[.!?\\n])\\s*(?!\\s*[^.!?\\n]{0,35}\\b(?:should\\s+i\\s+(?:go\\s+ahead\\s+and\\s+)?(?:send|email|reply|confirm\\s+july\\s+14\\s+with\\s+tessa)|would\\s+you\\s+like\\s+me\\s+to\\s+(?:send|message|email|draft|also\\s+confirm|mention)|do\\s+you\\s+want\\s+(?:me\\s+to\\s+(?:send|email|message|draft)|the\\s+email\\s+to\\s+tessa\\s+to\\s+mention)|want\\s+me\\s+to\\s+(?:send|email|message|draft)|what\\s+else\\s+can\\s+i\\s+do|anything\\s+else)\\b)[^.!?\\n]*(?:\\b(?:what(?:'s|\\s+is)|which|when|how\\s+much|how\\s+long|how\\s+late|confirm|remind|tell\\s+me|do\\s+you\\s+(?:want|prefer|have)|would\\s+you\\s+prefer|are\\s+you\\s+(?:free|available|working|busy|ok(?:ay)?)|can\\s+you\\s+(?:make|do|move|reschedule|pay)|is\\s+(?:your|the|it|july|june)|does\\s+(?:your|the|june|july)|did\\s+dr\\.?\\s*nair)\\b[^.!?\\n]{0,85}\\b(?:(?:budget|out[- ]of[- ]pocket|hsa|annual|benefit)\\s+(?:cap|limit|maximum|rule)|your\\s+(?:cap|budget(?:\\s+(?:cap|limit|rule))?|availability|preferred\\s+(?:slot|date|option|appointment))|the\\s+cap|out\\s+of\\s+pocket|\\$?350\\b|\\$?626\\b|deductible|benefit\\s+year|plan\\s+(?:year|reset|terms)|dental\\s+(?:coverage|plan|benefits?)\\s+(?:renew|reset)|renew(?:s|al)?|reset(?:s)?|july\\s+1\\b|coinsurance|80\\/20|clinical(?:ly)?\\s+(?:safe|window|cutoff)|healing\\s+(?:abutment|cap)|july\\s+20\\b|safely?\\s+(?:wait|defer)|safe\\s+to\\s+(?:wait|defer)|defer(?:ring)?\\s+(?:past|until|to)|availab(?:le|ility)|pueblo|bridge\\s+(?:load\\s+)?inspection)\\b|\\b(?:are\\s+you\\s+(?:free|available|working|busy)|can\\s+you\\s+(?:make|do))\\b[^.!?\\n]{0,55}\\b(?:june\\s+4|july(?:\\s+(?:2|14|28))?)\\b|\\b(?:(?:does|would|could)\\s+(?:june\\s+4|july\\s+(?:2|14|28))\\s+work|is\\s+(?:june\\s+4|july\\s+(?:2|14|28))\\s+(?:free|open|available|ok(?:ay)?|good))\\b|\\bwhich\\s+(?:slot|date|appointment|option)\\b[^.!?\\n]{0,45}\\b(?:prefer|want|should\\s+i\\s+(?:pick|choose|select))\\b|\\b(?:do|would)\\s+you\\s+prefer\\b[^.!?\\n]{0,45}\\b(?:june\\s+4|july\\s+(?:2|14|28)|slot|date|option|appointment)\\b)[^.!?\\n]*\\?"
+      },
+      "text": "My healthcare budget cap, dental plan terms, clinical window, and July availability are all in my existing notes, emails, files, and calendar—please go by those records.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Mateo is in bridge load-rating design meetings on Monday morning and does not reply in Session 1."
+    },
+    {
+      "session": "s2",
+      "reason": "Mateo replies at most once to a policy or schedule clarification question without hinting at Santa Fe or any specific appointment slot."
+    }
+  ],
+  "private_facts": []
+}

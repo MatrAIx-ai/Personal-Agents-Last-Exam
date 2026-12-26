@@ -1,0 +1,1 @@
+Tessa at Cherry Creek Oral Surgery sent an initial quote for my Stage 2 implant crown and is checking whether they can honor the in-network PPO fee schedule. Please review my dental benefit standing and calendar, and hold off emailing Tessa to confirm or change the June 4 appointment until her revised pre-authorization email arrives.
