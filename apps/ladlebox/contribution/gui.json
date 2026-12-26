@@ -1,0 +1,111 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "ladlebox-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "ladlebox"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "deliveries",
+      "path": "/deliveries",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "delivery-detail",
+      "path": "/deliveries/:week",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "delivery-change",
+      "path": "/deliveries/:week/change",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "delivery-report",
+      "path": "/deliveries/:week/report",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "menu",
+      "path": "/menu/:week",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "plan",
+      "path": "/account/plan",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "preferences",
+      "path": "/account/preferences",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "billing",
+      "path": "/account/billing",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "subscription",
+      "path": "/account/subscription",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "cancel",
+      "path": "/account/subscription/cancel",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/app.js",
+        "style": "gui/style.css",
+        "icon": "public/favicon.svg",
+        "root": "gui",
+        "public": "public",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/app.js"
+}

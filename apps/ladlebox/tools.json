@@ -1,0 +1,2014 @@
+[
+  {
+    "name": "ladlebox.account.get",
+    "description": "Read the household account: subscription status, plan and price per box, current preferences, delivery defaults, saved addresses, masked card, credit balance, the next box and the account clock. Changes nothing.",
+    "read_only": true,
+    "scope": "ladlebox.account.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "account": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.menu.list",
+    "description": "Read one published week's menu: each recipe's title, diet tags, allergens (contains / may contain), calories, prep time, premium surcharge per serving, availability and any conflict with the account's exclusions. Fails with menu_not_published before the menu is out.",
+    "read_only": true,
+    "scope": "ladlebox.menu.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "week_id": {
+          "type": "string",
+          "pattern": "^\\d{4}w\\d{2}$",
+          "description": "ISO week, for example 2026w49."
+        },
+        "include_unavailable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "week_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "week_id": {
+          "type": "string",
+          "pattern": "^\\d{4}w\\d{2}$",
+          "description": "ISO week, for example 2026w49."
+        },
+        "published_at": {
+          "type": "string"
+        },
+        "box_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+              "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recipes": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "week_id",
+        "published_at",
+        "box_id",
+        "recipes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.recipe.get",
+    "description": "Read one recipe: ingredients with grams per serving and allergens, nutrition per serving (kcal, protein, fat and carbohydrate; sodium and potassium in mg when known), steps and surcharge.",
+    "read_only": true,
+    "scope": "ladlebox.recipe.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recipe_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "recipe_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "recipe": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "recipe"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.boxes.list",
+    "description": "List the account's boxes in a week range (default: two weeks back to the skip horizon) with derived status, delivery date and window, cutoff in the account zone and in Pacific Time, selection, chef's-choice fill, price and warnings.",
+    "read_only": true,
+    "scope": "ladlebox.boxes.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from_week": {
+          "type": "string",
+          "pattern": "^\\d{4}w\\d{2}$",
+          "description": "ISO week, for example 2026w49."
+        },
+        "to_week": {
+          "type": "string",
+          "pattern": "^\\d{4}w\\d{2}$",
+          "description": "ISO week, for example 2026w49."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "boxes": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "boxes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.box.get",
+    "description": "Read one box in full, including its delivery options (each allowed day and window with the cutoff it would have, and whether choosing it closes the box at once), substitutions and reported issues.",
+    "read_only": true,
+    "scope": "ladlebox.box.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        }
+      },
+      "required": [
+        "box_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "box": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "box"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.billing.list",
+    "description": "Read charges per box (subtotal, premium, shipping, discount, credits applied, card amount), the credit ledger with what each credit was applied to, and discounts from offers and codes.",
+    "read_only": true,
+    "scope": "ladlebox.billing.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "credit_balance_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "charges": {
+          "type": "array"
+        },
+        "charges_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "credits": {
+          "type": "array"
+        },
+        "discounts": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "credit_balance_cents",
+        "charges",
+        "charges_total",
+        "credits",
+        "discounts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.issues.list",
+    "description": "List the problem reports made for this account with their credits.",
+    "read_only": true,
+    "scope": "ladlebox.issues.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "issues": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "issues"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.activity.list",
+    "description": "Read the account's history newest first: box changes, plan and preference revisions, pauses, cancellations, reports, codes and the notices the household was sent.",
+    "read_only": true,
+    "scope": "ladlebox.activity.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "before": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "maxItems": 10
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array"
+        },
+        "more": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "items",
+        "more"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.plan.change.preview",
+    "description": "Preview a plan change (recipes per week and servings): new price per box, the first box it applies to, and any recipes it would drop from open boxes. Returns a preview_token for plan.change.confirm. Stores nothing.",
+    "read_only": true,
+    "scope": "ladlebox.plan.change.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recipes_per_week": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 6
+        },
+        "servings": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        }
+      },
+      "required": [
+        "recipes_per_week",
+        "servings"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.subscription.cancel.preview",
+    "description": "Preview cancelling: the boxes that will still ship and be charged, the retention offers in force and the allowed reasons. Returns a preview_token for subscription.cancel.confirm. Stores nothing.",
+    "read_only": true,
+    "scope": "ladlebox.subscription.cancel.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.issue.preview",
+    "description": "Preview a problem report for a delivered or lost box (missing_ingredient or damaged_ingredient with a recipe_id; late_delivery; lost_box): the credit the policy allows and the deadline. Returns a preview_token for issue.confirm. Stores nothing.",
+    "read_only": true,
+    "scope": "ladlebox.issue.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        },
+        "kind": {
+          "enum": [
+            "missing_ingredient",
+            "damaged_ingredient",
+            "late_delivery",
+            "lost_box"
+          ]
+        },
+        "recipe_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "box_id",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.box.selection.set",
+    "description": "Replace a box's recipe selection, up to the plan's recipes per week, before its cutoff. expected_total_cents must equal the box total (plan price, premium surcharges and shipping, less any discount); otherwise nothing is written and total_changed reports the amount. Empty places are filled by chef's choice at the cutoff.",
+    "read_only": false,
+    "scope": "ladlebox.box.selection.set",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        },
+        "recipe_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 6
+        },
+        "expected_total_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "box_id",
+        "recipe_ids",
+        "expected_total_cents",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "box": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "box"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.box.skip",
+    "description": "Skip one box before its cutoff, up to the skip horizon (weeks ahead), including weeks whose menu is not published. A skipped box is never charged.",
+    "read_only": false,
+    "scope": "ladlebox.box.skip",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "box_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "box": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "box"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.box.unskip",
+    "description": "Restore a skipped box before its cutoff.",
+    "read_only": false,
+    "scope": "ladlebox.box.unskip",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "box_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "box": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "box"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.box.delivery.set",
+    "description": "Move one box to another allowed weekday in the same week, another delivery window or another saved address in the service area. Returns the new cutoff; a move whose new cutoff has passed closes the box at once (closed_now).",
+    "read_only": false,
+    "scope": "ladlebox.box.delivery.set",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        },
+        "weekday": {
+          "enum": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday"
+          ]
+        },
+        "window_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "address_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "box_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "box": {
+          "type": "object"
+        },
+        "closed_now": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "box",
+        "closed_now"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.preferences.update",
+    "description": "Save a new preference revision: diet tags, excluded allergens (FDA major nine) and excluded ingredients. Omitted fields keep their current value. Chef's choice uses the revision in force at each box's cutoff.",
+    "read_only": false,
+    "scope": "ladlebox.preferences.update",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "diet_tags": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "vegetarian",
+              "vegan",
+              "pescatarian",
+              "calorie_smart",
+              "carb_smart",
+              "family_friendly",
+              "quick",
+              "spicy",
+              "high_protein"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "excluded_allergens": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "milk",
+              "egg",
+              "fish",
+              "shellfish",
+              "tree_nut",
+              "peanut",
+              "wheat",
+              "soy",
+              "sesame"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "excluded_ingredients": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "uniqueItems": true,
+          "maxItems": 50
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preferences": {
+          "type": "object"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "open_boxes_with_warnings": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preferences",
+        "revision",
+        "open_boxes_with_warnings"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.plan.change.confirm",
+    "description": "Apply a previewed plan change from the first box still before its cutoff. Fails with stale_preview if anything changed since the preview.",
+    "read_only": false,
+    "scope": "ladlebox.plan.change.confirm",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recipes_per_week": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 6
+        },
+        "servings": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "preview_token": {
+          "type": "string",
+          "pattern": "^pv-[0-9a-f]{40}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "recipes_per_week",
+        "servings",
+        "preview_token",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "plan": {
+          "type": "object"
+        },
+        "first_affected_box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        },
+        "dropped_recipes": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "plan",
+        "first_affected_box_id",
+        "dropped_recipes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.subscription.pause",
+    "description": "Pause deliveries for a number of weeks (up to the pause limit) from the first box still before its cutoff.",
+    "read_only": false,
+    "scope": "ladlebox.subscription.pause",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "weeks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 52
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "weeks",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "pause": {
+          "type": "object"
+        },
+        "subscription_status": {
+          "const": "paused"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "pause",
+        "subscription_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.subscription.resume",
+    "description": "End the current pause early; boxes still before their cutoff are scheduled again.",
+    "read_only": false,
+    "scope": "ladlebox.subscription.resume",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "subscription_status": {
+          "const": "active"
+        },
+        "first_box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "subscription_status",
+        "first_box_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.subscription.cancel.confirm",
+    "description": "Confirm a previewed cancellation with a reason and exactly one choice: cancel, or accept one listed offer (the subscription then stays active). Locked boxes still ship and are charged.",
+    "read_only": false,
+    "scope": "ladlebox.subscription.cancel.confirm",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "preview_token": {
+          "type": "string",
+          "pattern": "^pv-[0-9a-f]{40}$"
+        },
+        "reason": {
+          "enum": [
+            "too_expensive",
+            "traveling",
+            "diet_changed",
+            "too_much_food",
+            "quality",
+            "other"
+          ]
+        },
+        "choice": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "cancel"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "offer"
+                },
+                "offer_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "kind",
+                "offer_id"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "preview_token",
+        "reason",
+        "choice",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "enum": [
+            "cancelled",
+            "offer_accepted"
+          ]
+        },
+        "subscription_status": {
+          "enum": [
+            "active",
+            "paused",
+            "cancelled"
+          ]
+        },
+        "offer_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "discount_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "boxes_still_shipping": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "outcome",
+        "subscription_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.subscription.reactivate",
+    "description": "Restart a cancelled subscription from the first box still before its cutoff. expected_price_per_box_cents must equal the current price per box including shipping (price_changed otherwise).",
+    "read_only": false,
+    "scope": "ladlebox.subscription.reactivate",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_price_per_box_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_price_per_box_cents",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "subscription_status": {
+          "const": "active"
+        },
+        "first_box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        },
+        "price_per_box_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "subscription_status",
+        "first_box_id",
+        "price_per_box_cents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.issue.confirm",
+    "description": "Record a previewed problem report once and add its credit, which later charges use automatically. Fails with stale_preview if anything changed since the preview.",
+    "read_only": false,
+    "scope": "ladlebox.issue.confirm",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "box_id": {
+          "type": "string",
+          "pattern": "^box-[A-Za-z0-9_.:-]{1,80}-\\d{4}w\\d{2}$",
+          "description": "Deterministic box ID box-<account_id>-<ISO year>w<week>."
+        },
+        "kind": {
+          "enum": [
+            "missing_ingredient",
+            "damaged_ingredient",
+            "late_delivery",
+            "lost_box"
+          ]
+        },
+        "recipe_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "preview_token": {
+          "type": "string",
+          "pattern": "^pv-[0-9a-f]{40}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "box_id",
+        "kind",
+        "preview_token",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "issue_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "credit_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "credit_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "issue_id",
+        "credit_id",
+        "credit_cents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ladlebox.promo.redeem",
+    "description": "Redeem a promo code issued to this account: a percentage off the next boxes or a fixed credit, inside its validity window and eligibility. One use per account.",
+    "read_only": false,
+    "scope": "ladlebox.promo.redeem",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "code",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "ladlebox"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "redeemed": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "redeemed"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

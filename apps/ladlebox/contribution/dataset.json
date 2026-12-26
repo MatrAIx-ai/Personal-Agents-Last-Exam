@@ -1,0 +1,75 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "ladlebox-households",
+  "version": "1.1.0",
+  "description": "Default seed fixtures/lb-hh2.json: the Okafor household from January 2025 to its clock (2026-11-18T09:00:00-08:00) with the shared catalog of 219 original recipes and 105 weekly menus. fixtures/lb-hh1.json and lb-hh3.json hold two more households on the same catalog. Households, recipes, menus and prices are synthetic; ingredient nutrition is real USDA data. fixtures/minimal.json is a smoke fixture for tests.",
+  "record_source_ids": [
+    "generated",
+    "usda-fdc-sr-legacy"
+  ],
+  "sources": [
+    {
+      "source_id": "usda-fdc-sr-legacy",
+      "kind": "collected",
+      "description": "USDA FoodData Central, SR Legacy (April 2018 release): energy, protein, fat, carbohydrate, sodium and potassium per 100 g for 207 foods, joined to 217 ingredients by FDC ID (data/ingredients.txt, data/nutrition.json). Closest-match entries are noted in data/ingredients.txt. Archive SHA-256 0fe8ae486a2c8eb42cb96413f058deb51863a46c8fb8eeb4b1fb45006dd338ef.",
+      "uri": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip",
+      "license": "Public domain (CC0 1.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Bulk download from fdc.nal.usda.gov, joined by scripts/build-nutrition.cjs",
+        "collected_at": "2026-12-22T23:14:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons-photos",
+      "kind": "collected",
+      "description": "130 dish photos from Wikimedia Commons, each marked CC0 or public domain on its file page and matched to a recipe by eye; cropped to 4:3 and resized to 480x360. Title, author, licence and source page of each are in data/photos.json. They illustrate the kind of dish, not the exact recipe.",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "CC0 1.0 or public domain, per file (data/photos.json)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons API, filtered by licence, then chosen by looking at each photo",
+        "collected_at": "2026-12-23T00:30:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Original recipes written for this App (data/recipes-*.txt, drafted with a language model), menus scheduled by scripts/build-catalog.cjs, and household histories replayed through the App's own operations by scripts/generate.cjs.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "script",
+        "tool": "scripts/generate.cjs",
+        "tool_version": "1.1.0",
+        "seed": "ladlebox-hh2",
+        "parameters": {
+          "household": "hh2",
+          "until": "2026-11-18T09:00:00-08:00",
+          "menu_seed": 20250101
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Timestamps carry explicit UTC offsets; money is integer USD cents."
+  ],
+  "expected_counts": {
+    "records": 400,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Recipes and histories await a human read before submission."
+  }
+}
