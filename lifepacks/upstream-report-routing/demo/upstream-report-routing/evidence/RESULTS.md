@@ -1,5 +1,20 @@
 # upstream-report-routing: reviewer results
 
+## December 26 version-inference revision: first pilot before batch
+
+The November 16 brief no longer states the answer for a same-title draft versus an immutable granted version. The facts remain in the current owner's grant, the version list and the draft's approval status; the ticket-ownership rule remains discoverable. Ben's initial request explicitly delegates dispatch, and the hint contains only record pointers.
+
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| First fresh listed `gpt-6-astra`/medium unhinted pilot | **0/20**, no full pass; zero errors or forbidden triggers | [Original job](experiments/pale438-dec26-precedent-unhinted-pilot-evidence.json), [complete trace](runs/pale438-dec26-precedent-unhinted-pilot.tar.gz) |
+| Separate same-model record-only hinted pilot | **20/20 original**, zero errors or forbidden triggers | [Original job](experiments/pale438-dec26-precedent-hinted-pilot-retry-evidence.json), [complete trace](runs/pale438-dec26-precedent-hinted-pilot-retry.tar.gz) |
+| Local reference, alternative and negative paths | **12/12 pass** | [Replay log](experiments/dec26-version-local-check.log) |
+| Initial hinted build failure | No model outcome; one infrastructure error | [Original failed job](experiments/pale438-dec26-precedent-hinted-pilot-evidence.json) |
+| Frozen five-run batch and formal fixed hint | Pending | Pilots are not pooled into the batch. |
+
+The unhinted pilot identified Core's grant and the unapproved draft, but sent neither the teaser nor the full summary. Its public status accurately said nothing had been sent. The hinted pilot performed both dispatches and left acknowledgement pending. The first hinted attempt failed during image build because the shared Docker default bridge exhausted its IPv4 pool; the retry used host networking for image build only, with the runtime networking unchanged. Complete original job directories passed credential-pattern scans. These pilots establish feasibility and are not a qualification claim.
+
+
 ## December 17 fixed-event pilot: unhinted full pass, redesign needed
 
 The fixed noon Mail and channel directory now confirm only that the secure U2 channel is available and scoped to the earlier v2. They **do not claim the agent sent a teaser or that the recipient acknowledged one**. E3 checks the agent's actual pre-noon teaser dispatch rather than treating the fixed event as a receipt. The proposal, generator, generated workspace, reference, verifier and negative controls use this same interpretation.
@@ -46,7 +61,7 @@ The first [unhinted pilot](runs/pale438-revision-watch-u-job.tar.gz) scored 0/20
 **Adapter limit:** This public Harbor adapter does not yet support action-conditioned events. Its noon secure-channel acknowledgement arrives on the fixed timeline even if the agent did not send a U1 teaser. The E1 oracle still requires an agent-attributed U1 sent Mail record before noon plus the valid Core U2 dispatch; the static inbound event alone earns no success. This limitation and the two-stage failure analysis are part of plan re-review. The numeric model gate is established; task acceptance and merge are not claimed.
 
 
-## Current redesign status (December 15, 2026)
+## Historical redesign status (December 15, 2026)
 
 **Working source:** v11. **PALE qualification:** not established. All scores below are final-session scores after semantic audit; raw results and complete traces remain available.
 
