@@ -21,6 +21,7 @@ for(const run of index.runs) test(run.run_id,()=>{
   const {state,verdict}=JSON.parse(zlib.gunzipSync(data));
   assert.deepEqual(verdict,run.verdict);
   assert.deepEqual(grade(state,rubric),verdict);
+  assert.equal(verdict.review_required,false,JSON.stringify(verdict.manual_review));
   assert.equal(state.checkpoints.length,4);
   assert.equal(state.receivers.length,6);
   const expected=run.variant==='nop'?{score:0,pass:false,forbidden:[]}:

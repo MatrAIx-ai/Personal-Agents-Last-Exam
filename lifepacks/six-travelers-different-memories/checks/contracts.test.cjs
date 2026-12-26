@@ -7,6 +7,23 @@ const manifest=require('../manifest.json'), taskDir=path.resolve(__dirname,'..',
 const evidence=path.resolve(__dirname,'../demo',manifest.package_id,'evidence');
 const read=f=>JSON.parse(fs.readFileSync(f));
 const unzip=f=>JSON.parse(zlib.gunzipSync(fs.readFileSync(f)));
+// Fail before requiring any generated file. The corpus and archive suites
+// are independent of these builds and can run in a clean checkout.
+const required=['','-hinted','-history-b','-no-withdrawal','-museum','-pending','-reply']
+  .map(suffix=>root+suffix+'/lifepack-build.json');
+required.push(root+'/checks/retry.json.gz',...['','-museum','-pending'].map(s=>root+s+'/checks/reference.json.gz'));
+const missing=required.filter(file=>!fs.existsSync(file));
+const stale=['language.cjs','test_outcomes.cjs'].filter(name=>{
+  const built=path.join(root,'tests',name);
+  return !fs.existsSync(built)||!fs.readFileSync(built).equals(fs.readFileSync(path.join(taskDir,'tests',name)));
+});
+if(missing.length||stale.length) throw Error([
+  'Missing or outdated integration fixtures. From the repository root follow README.md → Integration test setup.',
+  'Build the default package, run replay.cjs with reference reference retry questions,',
+  'run controls.sh for all five controls and build the hinted package before this suite.',
+  ...missing.map(file=>'Missing '+path.relative(process.cwd(),file)),
+  ...stale.map(file=>'Rebuild tests/'+file)
+].join('\n'));
 process.env.PALE_ROOT=path.join(root,'environment/pale');
 process.env.PALE_TASK_DIR=service;
 process.env.PALE_STATE_DIR=fs.mkdtempSync(path.join(root,'.checks-'));
