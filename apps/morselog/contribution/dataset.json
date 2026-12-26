@@ -1,0 +1,169 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "morselog-default",
+  "version": "2.0.0",
+  "description": "Morselog's delivered evaluation data (seeds/default.json, the seed every new run starts from): one synthetic account, Maya Chen, from the day it opens, 2025-01-02, to the clock, 2026-11-18T09:00:00-08:00. It holds her diary, custom foods, recipes, saved and repeating meals, targets, macro plans, a weight goal, readings, exercise, water, fasts, and her shares with a coach and a dietitian. The foods are real USDA FoodData Central foods that ship as package data (data/catalog.json: 18,770 foods, 94 nutrients), the activities are those of the 2024 Adult Compendium (data/met.json: 1,111), and the default targets come from the Dietary Guidelines for Americans and NIH ODS fact sheets (data/dri.json). fixtures/minimal.json is a small account for the App's own tests only. Not a benchmark task.",
+  "record_source_ids": [
+    "seed-generator"
+  ],
+  "sources": [
+    {
+      "source_id": "fdc-foundation-2026-10",
+      "kind": "collected",
+      "description": "USDA FoodData Central, Foundation Foods CSV release of 2026-10-29: every usable food; food names, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
+      "uri": "https://fdc.nal.usda.gov/download-datasets",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official CSV download, selected and converted by tools/build-catalog.cjs at build time",
+        "collected_at": "2026-12-18T05:32:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fdc-sr-legacy-2018-04",
+      "kind": "collected",
+      "description": "USDA FoodData Central, SR Legacy final release (April 2018): every usable food; food names, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
+      "uri": "https://fdc.nal.usda.gov/download-datasets",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official CSV download, converted by tools/build-catalog.cjs at build time",
+        "collected_at": "2026-12-18T05:31:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fdc-survey-2024-10",
+      "kind": "collected",
+      "description": "USDA FoodData Central, Survey Foods (FNDDS 2021-2023) CSV release of 2024-10-31: every usable food; food names, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
+      "uri": "https://fdc.nal.usda.gov/download-datasets",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official CSV download, converted by tools/build-catalog.cjs at build time",
+        "collected_at": "2026-12-22T21:38:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fdc-branded-2026-10",
+      "kind": "collected",
+      "description": "USDA FoodData Central, Branded Foods CSV release of 2026-10-29: 5,995 products from 2,515 brands across 191 product categories (the widely sold products of tools/known-products.txt, then a sample by category and brand); label values per 100 g or 100 ml, brand and product names in title case, the label serving as the portion, in data/catalog.json (see data/PROVENANCE.md).",
+      "uri": "https://fdc.nal.usda.gov/download-datasets",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official CSV download, selected and converted by tools/build-catalog.cjs at build time",
+        "collected_at": "2026-12-22T21:38:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "dga",
+      "kind": "collected",
+      "description": "Dietary Guidelines for Americans 2020-2025 (Appendix 1 Table A1-2, Appendix 2) and 2025-2030 (protein per kg): default minimums, ranges and energy, values unchanged in data/dri.json.",
+      "uri": "https://www.dietaryguidelines.gov/",
+      "license": "Public domain (dietaryguidelines.gov Policy and Links; USDA and HHS credited)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official PDF download; values transcribed unchanged by tools/build-dri.cjs",
+        "collected_at": "2026-12-18T04:47:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nih-ods",
+      "kind": "collected",
+      "description": "NIH Office of Dietary Supplements Health Professional fact sheets: tolerable upper intake levels used as default maximums, values unchanged in data/dri.json with each fact-sheet URL.",
+      "uri": "https://ods.od.nih.gov/factsheets/list-all/",
+      "license": "Public domain (ODS Site Policies, Public Use Policy)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Fact-sheet pages read on the retrieval date; values transcribed unchanged by tools/build-dri.cjs",
+        "collected_at": "2026-12-18T05:42:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "compendium-2024",
+      "kind": "collected",
+      "description": "2024 Adult Compendium of Physical Activities (Herrmann et al. 2024): the code, description and MET value of all 1,111 activities, unchanged, in data/met.json. Not covered by this package's data grant; see data/NOTICE-compendium.md.",
+      "uri": "https://pacompendium.com/",
+      "license": "Free to use, values unchanged and cited (pacompendium.com, Using the Compendium)",
+      "usage": "permitted",
+      "collection": {
+        "method": "The 22 heading pages saved once and parsed by tools/build-met.cjs",
+        "collected_at": "2026-12-23T04:01:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "seed-generator",
+      "kind": "synthetic",
+      "description": "Deterministic generator for the default evaluation seed seeds/default.json (tools/generate-seeds.cjs and tools/seed-areas.cjs, mulberry32 PRNG, Node built-ins only): one synthetic account, Maya Chen, 2025-01-02 to the clock 2026-11-18T09:00:00-08:00. Every food she logs is a real catalog food (package data), one of her custom foods or one of her recipes, and every exercise a real Compendium activity or one she names herself; all person records are generated: profile, settings, days, entries, custom foods, recipes, saved meals, repeating items, favourites, target versions, weight goals, macro templates and schedules, day targets, custom measures, readings, exercise, water, fasts, shares, proposals and notices. Regenerate and check with: node tools/generate-seeds.cjs --seed default --check.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic pseudo-random generation",
+        "tool": "tools/generate-seeds.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20261118,
+        "parameters": {
+          "seed_name": "default",
+          "output": "seeds/default.json",
+          "account_id": "acct-maya",
+          "person_id": "person-maya",
+          "time_zone": "America/Los_Angeles",
+          "history_from": "2025-01-02",
+          "virtual_now": "2026-11-18T09:00:00-08:00",
+          "comparison_day": "2026-11-16",
+          "records": {
+            "days": 146,
+            "entries": 8675,
+            "custom_foods": 40,
+            "recipes": 25,
+            "target_versions": 10,
+            "biometrics": 815,
+            "exercise": 300,
+            "water": 362,
+            "fasts": 37,
+            "weight_goals": 2,
+            "custom_measures": 3,
+            "macro_templates": 4,
+            "macro_schedules": 4,
+            "day_targets": 5,
+            "saved_meals": 10,
+            "repeat_items": 5,
+            "favorites": 14,
+            "grants": 3,
+            "proposals": 3,
+            "notices": 10
+          },
+          "catalog": "data/catalog.json (sha256 b3f4b6ec80dfb16e8a1bf9aa8bf8dc86e8bc614afee71f1665632e459ec40edd)"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Catalog nutrients mapped from FDC nutrient ids to the 94-nutrient registry (data/nutrients.json), per 100 g, 4 significant digits; missing values stay absent (never 0). Omega-3 and omega-6 totals are summed from their reported fatty acids; vitamin D given only in IU is divided by 40.",
+    "Entries pin a food id and version and store no nutrient values; totals are computed when read.",
+    "Account dates are local dates in America/Los_Angeles; instants carry a UTC offset."
+  ],
+  "expected_counts": {
+    "records": 10473,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "duplicate_records is allow because a diary may legitimately hold two identical entries (the same food logged twice at the same virtual time). Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

@@ -1,0 +1,322 @@
+'use strict';
+// Workflow 2: search the catalog, custom foods (immutable version chain, archive), and how recipes add up and log.
+// The recipe, meal, repeating-item and favourite writes are in meals.cjs.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {fixture, T, refuses, schemaRefuses, catalog, food, per100, close, entriesOf} = require('./util.cjs');
+
+const GRANOLA = 'cf-0001', SOUP = 'cf-0002', OATS = 'rcp-0001';
+const bar = (extra = {}) => ({name: 'Trail mix bar', category: 'snacks', serving: {label: 'bar', grams: 30},
+  nutrients: {energy: 130, protein: 3, fat: 5, carbs: 19, sodium: 140}, ...extra});
+
+// The ranking tiers of foods.search for a one-word query, written out independently: 0 first comma segment is q or its plural,
+// 1 starts with q as a word (of a branded food, the product after the brand counts too), 2 q is a word anywhere, 3 other.
+function tierOf(name, q, branded) {
+  const n = name.toLowerCase().replace(/[-\s]+/g, ' '), forms = [q, q + 's', q + 'es'], word = /[\p{L}\p{N}]/u;
+  const starts = text => forms.some(f => text.startsWith(f) && !word.test(text.charAt(f.length)));
+  if (forms.includes(n.split(',')[0].trim())) return 0;
+  if (starts(n) || (branded && n.includes(',') && starts(n.slice(n.indexOf(',') + 1).trim()))) return 1;
+  for (const f of forms) for (let i = n.indexOf(f); i >= 0; i = n.indexOf(f, i + 1)) {
+    if ((i === 0 || !word.test(n[i - 1])) && !word.test(n.charAt(i + f.length))) return 2;
+  }
+  return 3;
+}
+
+test('foods: search ranks by tier (first segment, leading word, word, substring), then fewer segments and shorter names', () => {
+  const f = fixture();
+  const exact = f.call(T('foods.search'), {query: 'homemade MAPLE granola'});
+  assert.equal(exact.items[0].id, GRANOLA);
+  assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'name', 'category', 'source_group', 'per', 'favorite', 'serving',
+    'energy_per_serving', 'energy_per_100g', 'created_at', 'updated_at', 'source']);
+  assert.equal(exact.items[0].source, null, 'custom foods have no FDC source');
+  // "apple": foods that are apples come before juices, sauces, pies and branded products; the plain raw apple is first.
+  const apple = f.call(T('foods.search'), {query: '  Apple ', scope: 'catalog', limit: 50});
+  const ids = apple.items.map(i => i.id);
+  const isApple = i => /^apples?$/i.test(i.name.split(',')[0]), at = ids.indexOf('fdc-171688');
+  assert.equal(apple.items[0].name, 'Apple, raw');
+  assert.ok(at > 0 && apple.items.slice(0, at).every(isApple), 'only apples rank above Apples, raw, with skin (at ' + at + ')');
+  const firstOther = apple.items.findIndex(i => !isApple(i));
+  assert.ok(apple.items.slice(firstOther).every(i => !isApple(i)), 'every apple comes before every other food');
+  // Each catalog item names its FDC dataset and release, so near-identical names can be told apart.
+  for (const i of apple.items) {
+    const food = catalog().foods.get(i.id) || [...catalog().foods.values()].find(x => x.id === i.id);
+    assert.deepEqual(i.source, {dataset: catalog().releases.get(food.release).dataset, release: food.release, fdc_id: food.fdc_id});
+  }
+  assert.equal(apple.total, catalog().foodList.filter(x => x.name.toLowerCase().includes('apple')).length);
+  // Tiers never go back down, and within a tier: generic foods before branded ones, fewer comma segments, then the shorter name.
+  const key = i => [tierOf(i.name, 'apple', i.source_group === 'branded'), i.source_group === 'branded' ? 1 : 0, i.name.split(',').length, i.name.length];
+  for (let k = 1; k < apple.items.length; k++) {
+    const [a, b] = [key(apple.items[k - 1]), key(apple.items[k])];
+    const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || apple.items[k - 1].name.localeCompare(apple.items[k].name, 'en');
+    assert.ok(cmp < 0, apple.items[k - 1].name + ' before ' + apple.items[k].name);
+  }
+  const quinoa = f.call(T('foods.search'), {query: 'quinoa', scope: 'catalog', limit: 50}).items.map(i => tierOf(i.name, 'quinoa', i.source_group === 'branded'));
+  assert.deepEqual(quinoa, [...quinoa].sort(), 'tiers never go back down for "quinoa"');
+  const greek = f.call(T('foods.search'), {query: 'greek yogurt', scope: 'catalog', limit: 10}).items.map(i => i.name);
+  assert.ok(greek.slice(0, 5).some(n => n.startsWith('Yogurt, Greek')), 'words in another order rank with the leading matches: ' + greek);
+  for (const i of apple.items) assert.deepEqual([i.created_at, i.updated_at], [null, null], 'catalog foods have no recency');
+  // The plural rule ("Bananas, raw" for "banana"), and multi-word queries still match every word anywhere.
+  const banana = f.call(T('foods.search'), {query: 'banana', scope: 'catalog'}).items.map(i => i.name);
+  assert.equal(banana[0], 'Banana, raw');
+  assert.ok(banana.indexOf('Bananas, raw') > 0 && banana.indexOf('Bananas, raw') < 5, 'the plural first segment counts: ' + banana);
+  const words = f.call(T('foods.search'), {query: 'chicken breast', scope: 'catalog', limit: 50});
+  assert.ok(words.total > 0 && words.items.every(i => ['chicken', 'breast'].every(w => i.name.toLowerCase().includes(w))));
+  const all = f.call(T('foods.search'), {});
+  assert.equal(all.total, catalog().foodList.length + 2 + 1, 'every catalog food, both custom foods and the recipe');
+  assert.equal(all.items.length, 20, 'the default limit is 20');
+  const sorted = all.items.map(i => i.name);
+  assert.deepEqual(sorted, [...sorted].sort((a, b) => a.localeCompare(b, 'en')), 'an empty query lists by name');
+  assert.deepEqual(f.call(T('foods.search'), {query: 'zzqx no such food'}), {items: [], total: 0});
+  assert.deepEqual(f.call(T('foods.search'), {scope: 'recipes'}).items.map(i => [i.id, i.kind, i.serving.unit]), [[OATS, 'recipe', 'serving']]);
+  schemaRefuses(f, T('foods.search'), {limit: 51});
+  schemaRefuses(f, T('foods.search'), {scope: 'everything'});
+  schemaRefuses(f, T('foods.search'), {sort: 'newest'});
+});
+
+test('foods: search ignores case, accents, apostrophes and hyphens, and matches singular with plural', () => {
+  const f = fixture(), names = (query, extra = {}) => f.call(T('foods.search'), {query, limit: 50, ...extra}).items.map(i => i.name);
+  assert.deepEqual(names('EGGS'), names('eggs'));
+  assert.ok(names('eggs').slice(0, 5).every(n => /^eggs?\b/i.test(n)), 'eggs finds the foods named Egg first: ' + names('eggs').slice(0, 5));
+  assert.ok(names('blackberry').some(n => n.startsWith('Blackberries')));
+  assert.ok(names('coca cola').some(n => /coca-cola/i.test(n)));
+  assert.ok(names('mcdonalds').some(n => /McDonald's/i.test(n)));
+  assert.deepEqual(names('jalapeño'), names('jalapeno'));
+  assert.equal(names('milk 2%')[0], names('2% milk')[0], 'word order does not matter');
+});
+
+test('foods: source and category narrow a search; every source is named on its items', () => {
+  const f = fixture(), search = args => f.call(T('foods.search'), {limit: 50, ...args});
+  const total = source => search({source}).total, foods = catalog().foodList;
+  const dataset = food => catalog().releases.get(food.release).dataset;
+  assert.equal(total('branded'), foods.filter(x => /branded/i.test(dataset(x))).length);
+  assert.equal(total('survey'), foods.filter(x => /survey/i.test(dataset(x))).length);
+  assert.equal(total('common') + total('branded') + total('restaurant'), foods.length, 'each catalog food is in one of the three groups');
+  for (const [source, group] of [['common', 'common'], ['branded', 'branded'], ['restaurant', 'restaurant'], ['custom', 'custom'], ['recipes', 'recipe']]) {
+    const {items} = search({source});
+    assert.ok(items.length && items.every(i => i.source_group === group), source);
+  }
+  assert.equal(total('beverages'), foods.filter(x => x.category === 'beverages').length + search({source: 'custom', category: 'beverages'}).total + search({source: 'recipes', category: 'beverages'}).total);
+  for (const query of ['whey protein powder', 'boost', 'slimfast', 'pedialyte']) assert.ok(search({source: 'supplements', query}).total, query + ' is a supplement');
+  for (const query of ['yogurt', 'chicken', 'pancake']) assert.equal(search({source: 'supplements', query}).total, 0, query + ' is not');
+  const burgers = search({source: 'restaurant', query: 'burger king'}).items;
+  assert.ok(burgers.length && burgers.every(i => /burger king/i.test(i.name)));
+  assert.ok(!search({source: 'common', query: 'fast food'}).items.length, 'fast food is not a common food');
+  const fruit = search({category: 'fruits', query: 'mango'}).items;
+  assert.ok(fruit.length && fruit.every(i => i.category === 'fruits'));
+  refuses(f, () => search({category: 'planets'}), 'invalid_arguments');
+  refuses(f, () => search({source: 'branded', scope: 'custom'}), 'invalid_arguments');
+  // A drink labelled per 100 ml says so, and can be logged in ml and fl oz as well as by its own serving.
+  const drink = food(x => x.per === 'ml', 'a food labelled by volume'), item = search({query: drink.name}).items.find(i => i.id === drink.id);
+  assert.equal(item.per, 'ml');
+  const day = {date: '2026-11-18', meal: 'snacks', food_id: drink.id};
+  const ml = f.call(T('entries.add'), {...day, amount: 200, unit: 'ml'}).entry, oz = f.call(T('entries.add'), {...day, amount: 8, unit: 'fl oz'}).entry;
+  close(ml.energy, drink.nutrients.energy * 2);
+  close(oz.grams, 236.588);
+});
+
+test('foods: custom foods and recipes carry created_at/updated_at; sort recent, name or relevance', () => {
+  const f = fixture();
+  const custom = f.call(T('foods.search'), {scope: 'custom'});
+  // Default for an empty query in scope custom/recipes: most recently updated first.
+  assert.deepEqual(custom.items.map(i => [i.id, i.created_at, i.updated_at]), [
+    [GRANOLA, '2026-10-02T10:15:00-07:00', '2026-11-15T10:20:00-08:00'],
+    [SOUP, '2026-11-03T12:40:00-08:00', '2026-11-03T12:40:00-08:00']]);
+  assert.deepEqual(f.call(T('foods.search'), {scope: 'custom', sort: 'name'}).items.map(i => i.id), [SOUP, GRANOLA]);
+  assert.deepEqual(f.call(T('foods.search'), {scope: 'custom', sort: 'relevance'}).items.map(i => i.id), [SOUP, GRANOLA],
+    'relevance with no query is alphabetical');
+  assert.deepEqual(f.call(T('foods.search'), {scope: 'recipes'}).items.map(i => [i.id, i.created_at, i.updated_at]),
+    [[OATS, '2026-11-15T10:30:00-08:00', '2026-11-15T10:30:00-08:00']]);
+  // With a query the default is relevance, even in scope custom.
+  assert.deepEqual(f.call(T('foods.search'), {query: 'soup', scope: 'custom'}).items.map(i => i.id), [SOUP]);
+  // Scope all, recent: custom foods and recipes by updated_at (newest first), then catalog foods by name; total unchanged.
+  const recent = f.call(T('foods.search'), {sort: 'recent', limit: 50});
+  assert.deepEqual(recent.items.slice(0, 3).map(i => i.id), [OATS, GRANOLA, SOUP]);
+  assert.ok(recent.items.slice(3).every(i => i.kind === 'catalog' && i.updated_at === null));
+  assert.equal(recent.total, catalog().foodList.length + 3);
+  const rest = recent.items.slice(3).map(i => i.name);
+  assert.deepEqual(rest, [...rest].sort((a, b) => a.localeCompare(b, 'en')));
+  // A new version moves a food to the top; a new food is newest of all.
+  f.advance('2026-11-18T10:00:00-08:00');
+  f.call(T('foods.update_custom'), {food_id: SOUP, name: 'Cafeteria lentil soup (large)'});
+  f.advance('2026-11-18T10:05:00-08:00');
+  const id = f.call(T('foods.create_custom'), bar()).food.id;
+  const after = f.call(T('foods.search'), {scope: 'custom'}).items;
+  assert.deepEqual(after.map(i => i.id), [id, SOUP, GRANOLA]);
+  assert.deepEqual([after[1].created_at, after[1].updated_at], ['2026-11-03T12:40:00-08:00', '2026-11-18T10:00:00-08:00']);
+  assert.deepEqual([after[0].created_at, after[0].updated_at], ['2026-11-18T10:05:00-08:00', '2026-11-18T10:05:00-08:00']);
+  assert.equal(f.call(T('foods.search'), {scope: 'custom', limit: 1}).total, 3);
+});
+
+test('foods: nutrient filters work per serving or per 100 g and exclude foods that do not report the nutrient', () => {
+  const f = fixture();
+  const id = f.call(T('foods.create_custom'), bar()).food.id;
+  const search = filters => f.call(T('foods.search'), {scope: 'custom', filters}).items.map(i => i.id);
+  assert.ok(search([{nutrient: 'sodium', op: 'lte', value: 140, per: 'serving'}]).includes(id));
+  assert.ok(!search([{nutrient: 'sodium', op: 'lt', value: 140, per: 'serving'}]).includes(id));
+  assert.ok(!search([{nutrient: 'sodium', op: 'lte', value: 140, per: '100g'}]).includes(id), '466.667 mg per 100 g');
+  assert.ok(search([{nutrient: 'sodium', op: 'gt', value: 466, per: '100g'}, {nutrient: 'protein', op: 'gte', value: 3, per: 'serving'}]).includes(id));
+  assert.ok(!search([{nutrient: 'vitamin_c', op: 'gte', value: 0, per: '100g'}]).includes(id), 'a food without vitamin C is not matched');
+  const lowSodium = f.call(T('foods.search'), {scope: 'catalog', limit: 50, filters: [{nutrient: 'sodium', op: 'lte', value: 5, per: '100g'}]});
+  assert.ok(lowSodium.items.every(i => per100(i.id, 'sodium') !== undefined && per100(i.id, 'sodium') <= 5.0000005));
+  assert.equal(lowSodium.total, catalog().foodList.filter(x => x.nutrients.sodium !== undefined && Number(x.nutrients.sodium.toPrecision(6)) <= 5).length);
+});
+
+test('foods: foods.get shows per-100 g values, the missing list, units, versions and the FDC source', () => {
+  const f = fixture();
+  const banana = food(x => x.id === 'fdc-173944');
+  const view = f.call(T('foods.get'), {food_id: banana.id}).food;
+  assert.deepEqual([view.kind, view.version, view.latest_version, view.status], ['catalog', 1, 1, 'active']);
+  assert.equal(view.nutrients.energy, banana.nutrients.energy);
+  assert.deepEqual(view.source, {dataset: catalog().releases.get(banana.release).dataset, release: banana.release, fdc_id: banana.fdc_id});
+  assert.deepEqual(view.missing, catalog().registry.map(n => n.id).filter(n => banana.nutrients[n] === undefined));
+  assert.deepEqual(view.serving, {label: banana.portions[0].label, grams: banana.portions[0].grams, amount: 1, unit: banana.portions[0].label});
+  const plain = food(x => x.portions.length === 0, 'a food without portions');
+  assert.deepEqual(f.call(T('foods.get'), {food_id: plain.id}).food.serving, {label: '100 g', grams: 100, amount: 100, unit: 'g'});
+  refuses(f, () => f.call(T('foods.get'), {food_id: 'fdc-0'}), 'not_found');
+  refuses(f, () => f.call(T('foods.get'), {food_id: banana.id, version: 2}), 'not_found');
+  refuses(f, () => f.call(T('foods.get'), {food_id: 'cf-9999'}), 'not_found');
+  const granola = f.call(T('foods.get'), {food_id: GRANOLA, version: 1}).food;
+  assert.deepEqual([granola.version, granola.latest_version, granola.versions.length, granola.nutrients.energy], [1, 2, 2, 471]);
+});
+
+test('foods: a custom food stores per-serving input per 100 g, and one serving logs exactly the values given', () => {
+  const f = fixture();
+  const created = f.call(T('foods.create_custom'), bar()).food;
+  assert.deepEqual([created.id, created.kind, created.version, created.status, created.category], ['cf-0003', 'custom', 1, 'active', 'snacks']);
+  close(created.nutrients.sodium, 466.667, 1e-6);
+  assert.deepEqual(created.serving, {label: 'bar', grams: 30, amount: 1, unit: 'bar'});
+  assert.deepEqual(created.units, ['g', 'kg', 'oz', 'lb', 'bar']);
+  assert.ok(created.missing.includes('vitamin_c') && !created.missing.includes('sodium'));
+  const entry = f.call(T('entries.add'), {date: '2026-11-18', meal: 'snacks', food_id: created.id, amount: 1, unit: 'bar'}).entry;
+  close(entry.energy, 130, 1e-9);
+  const day = f.call(T('diary.get'), {date: '2026-11-18'});
+  close(day.totals.nutrients.sodium, 140, 1e-9);
+  assert.equal(day.totals.missing.vitamin_c, 1);
+  assert.equal(f.data.counters.custom_food, 3);
+});
+
+test('foods: custom-food names are unique among active foods (case-insensitive); bad fields are refused', () => {
+  const f = fixture();
+  refuses(f, () => f.call(T('foods.create_custom'), bar({name: '  CAFETERIA lentil soup '})), 'duplicate_name');
+  refuses(f, () => f.call(T('foods.create_custom'), bar({name: '   '})), 'invalid_arguments');
+  refuses(f, () => f.call(T('foods.create_custom'), bar({category: 'not-a-category'})), 'invalid_arguments');
+  refuses(f, () => f.call(T('foods.create_custom'), bar({serving: {label: 'g', grams: 30}})), 'invalid_arguments');
+  refuses(f, () => f.call(T('foods.create_custom'), bar({serving: {label: 'bar', grams: 0}})), 'invalid_amount');
+  refuses(f, () => f.call(T('foods.create_custom'), bar({serving: {label: 'bar', grams: 20000}})), 'invalid_amount');
+  schemaRefuses(f, T('foods.create_custom'), bar({nutrients: {energy: 130, protein: 3, fat: 5}}));
+  schemaRefuses(f, T('foods.create_custom'), bar({nutrients: {energy: 130, protein: 3, fat: 5, carbs: 19, flavour: 1}}));
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: GRANOLA, name: 'cafeteria lentil soup'}), 'duplicate_name');
+  // An archived food frees its name.
+  f.call(T('foods.archive_custom'), {food_id: SOUP});
+  assert.equal(f.call(T('foods.create_custom'), bar({name: 'Cafeteria lentil soup'})).food.id, 'cf-0003');
+});
+
+test('foods: a custom food that holds more than it weighs is implausible; label rounding, the seed and the fixture pass', () => {
+  const f = fixture(), values = (fat, carbs, protein, more = {}) => ({energy: 99, fat, carbs, protein, ...more}), create = (grams, nutrients) => f.call(T('foods.create_custom'), bar({serving: {label: 'bar', grams}, nutrients}));
+  refuses(f, () => create(40, values(99, 99, 99)), 'implausible_value');
+  assert.throws(() => create(40, values(99, 99, 99)), /Fat, carbs and protein add up to 297 g, more than the 40 g a serving weighs/);
+  refuses(f, () => create(100, values(10, 10, 5, {water: 90})), 'implausible_value');
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: GRANOLA, nutrients: values(30, 30, 30)}), 'implausible_value');
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: GRANOLA, serving: {label: 'spoon', grams: 5}, nutrients: values(3, 3, 3)}), 'implausible_value');
+  assert.equal(create(5, values(0, 5, 0.5)).food.serving.grams, 5, 'a candy of 5 g with rounded values');
+  for (const seed of [require('../../seeds/default.json'), require('../../fixtures/minimal.json')]) {
+    const lists = []; (function walk(x) { if (x && typeof x === 'object') { if (Array.isArray(x.custom_foods)) lists.push(x.custom_foods); else Object.values(x).forEach(walk); } })(seed);
+    assert.ok(lists.length);
+    for (const v of lists.flat().flatMap(c => c.versions)) assert.ok(['fat', 'carbs', 'protein', 'alcohol', 'water'].reduce((a, id) => a + (v.nutrients[id] || 0), 0) <= 105, v.name);
+  }
+});
+
+test('foods: editing a custom food appends an immutable version; archived foods stay readable but cannot be logged', () => {
+  const f = fixture();
+  f.advance('2026-11-18T10:00:00-08:00');
+  const v3 = f.call(T('foods.update_custom'), {food_id: GRANOLA, name: 'Maple granola (less sugar)'}).food;
+  assert.deepEqual([v3.version, v3.latest_version, v3.name, v3.versions.map(v => v.version)], [3, 3, 'Maple granola (less sugar)', [1, 2, 3]]);
+  assert.deepEqual(v3.nutrients, f.call(T('foods.get'), {food_id: GRANOLA, version: 2}).food.nutrients, 'per-100 g values carry over');
+  const v4 = f.call(T('foods.update_custom'), {food_id: GRANOLA, serving: {label: 'cup', grams: 110}}).food;
+  assert.deepEqual(v4.portions, [{label: 'cup', grams: 110}]);
+  assert.deepEqual(v4.nutrients, v3.nutrients, 'a new serving alone does not change per-100 g values');
+  const v5 = f.call(T('foods.update_custom'), {food_id: GRANOLA, nutrients: {energy: 440, protein: 11, fat: 18, carbs: 66}}).food;
+  close(v5.nutrients.energy, 400, 1e-9);
+  assert.ok(v5.missing.includes('sodium'), 'new nutrients replace the whole set');
+  const v1 = f.call(T('foods.get'), {food_id: GRANOLA, version: 1}).food;
+  assert.deepEqual([v1.name, v1.nutrients.energy, v1.serving.label], ['Homemade maple granola', 471, '1/2 cup']);
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: GRANOLA}), 'invalid_arguments');
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: 'cf-0404', name: 'x'}), 'not_found');
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: GRANOLA, category: 'nope'}), 'invalid_arguments');
+  refuses(f, () => f.call(T('entries.add'), {date: '2026-11-18', meal: 'breakfast', food_id: GRANOLA, amount: 1, unit: '1/2 cup'}), 'no_conversion');
+
+  const archived = f.call(T('foods.archive_custom'), {food_id: SOUP}).food;
+  assert.equal(archived.status, 'archived');
+  refuses(f, () => f.call(T('foods.archive_custom'), {food_id: SOUP}), 'archived_food');
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: SOUP, name: 'Soup'}), 'archived_food');
+  refuses(f, () => f.call(T('entries.add'), {date: '2026-11-18', meal: 'lunch', food_id: SOUP, amount: 1, unit: 'bowl'}), 'archived_food');
+  refuses(f, () => f.call(T('foods.archive_custom'), {food_id: 'cf-0404'}), 'not_found');
+  assert.ok(!f.call(T('foods.search'), {query: 'lentil'}).items.some(i => i.id === SOUP));
+  const logged = entriesOf(f.call(T('diary.get'), {date: '2026-11-16'})).find(e => e.food.id === SOUP);
+  assert.deepEqual([logged.food.status, logged.food.version], ['archived', 1], 'past entries still resolve');
+  // An entry on an archived food can still be edited or deleted.
+  assert.equal(f.call(T('entries.update'), {entry_id: logged.id, amount: 0.5}).entry.grams, 175);
+});
+
+test('foods: recipes sum their pinned ingredients and log by the serving', () => {
+  const f = fixture();
+  const {recipes} = f.call(T('recipes.list'));
+  assert.equal(recipes.length, 1);
+  const row = recipes[0];
+  assert.deepEqual([row.id, row.servings, row.ingredient_count, row.serving.unit], [OATS, 2, 5, 'serving']);
+  const {recipe} = f.call(T('recipes.get'), {recipe_id: OATS});
+  const energy = recipe.ingredients.reduce((s, i) => s + i.energy, 0);
+  close(recipe.per_serving.energy, energy / 2);
+  close(row.energy_per_serving, energy / 2);
+  close(recipe.total_grams, recipe.ingredients.reduce((s, i) => s + i.grams, 0));
+  assert.deepEqual(recipe.ingredients.map(i => [i.food.id, i.food.version]), [['fdc-173904', 1], ['fdc-746778', 1], ['fdc-171711', 1],
+    ['fdc-169640', 1], [GRANOLA, 2]]);
+  assert.equal(recipe.missing.caffeine, recipe.ingredients.filter(i => per100Of(i.food.id, 'caffeine') === undefined).length);
+  if (recipe.missing.vitamin_d > 0) assert.equal(recipe.per_serving.vitamin_d, null, 'a partial sum is never shown as complete');
+  const entry = f.call(T('entries.add'), {date: '2026-11-18', meal: 'breakfast', food_id: OATS, amount: 1, unit: 'serving'}).entry;
+  close(entry.energy, energy / 2);
+  close(entry.grams, recipe.total_grams / 2);
+  // A granola edit does not change the recipe, which pins granola v2.
+  f.call(T('foods.update_custom'), {food_id: GRANOLA, nutrients: {energy: 999, protein: 1, fat: 1, carbs: 1}});
+  close(f.call(T('recipes.get'), {recipe_id: OATS}).recipe.per_serving.energy, energy / 2);
+  refuses(f, () => f.call(T('recipes.get'), {recipe_id: 'rcp-0404'}), 'not_found');
+  refuses(f, () => f.call(T('recipes.get'), {recipe_id: GRANOLA}), 'not_found');
+  refuses(f, () => f.call(T('recipes.get'), {recipe_id: OATS, version: 2}), 'not_found');
+  // `reported` sums the ingredients that report a nutrient, so a gap in one of them hides nothing.
+  for (const n of catalog().registry) {
+    const known = recipe.ingredients.filter(i => per100Of(i.food.id, n.id) !== undefined);
+    if (!known.length) assert.equal(recipe.reported[n.id], null, n.id);
+    else close(recipe.reported[n.id], known.reduce((s, i) => s + i.grams / 100 * per100Of(i.food.id, n.id), 0) / 2);
+    if (!recipe.missing[n.id]) assert.equal(recipe.reported[n.id], recipe.per_serving[n.id], n.id);
+  }
+
+  function per100Of(id, n) {
+    if (id === GRANOLA) return f.data.custom_foods[0].versions[1].nutrients[n];
+    return per100(id, n);
+  }
+});
+
+test('foods: recipes.list is most recently updated first, with created_at and updated_at', () => {
+  const seed = structuredClone(require('../../fixtures/minimal.json'));
+  const banana = {food: {id: 'fdc-173944', version: 1}, amount: 100, unit: 'g'};
+  const version = (n, name, at) => ({version: n, name, servings: 1, ingredients: [banana], created_at: at});
+  seed.recipes.push({id: 'rcp-0002', status: 'active', versions: [version(1, 'Banana cup', '2026-11-01T08:00:00-07:00'),
+    version(2, 'Banana cup', '2026-11-17T08:00:00-08:00')]});
+  seed.recipes.push({id: 'rcp-0003', status: 'active', versions: [version(1, 'Plain banana cup', '2026-11-05T08:00:00-08:00')]});
+  seed.recipes.push({id: 'rcp-0004', status: 'active', versions: [version(1, 'Apple banana cup', '2026-11-05T08:00:00-08:00')]});
+  seed.counters.recipe = 4;
+  const f = fixture({seed});
+  const rows = f.call(T('recipes.list')).recipes;
+  assert.deepEqual(rows.map(r => r.id), ['rcp-0002', OATS, 'rcp-0004', 'rcp-0003'], 'newest update first; ties by name');
+  assert.deepEqual([rows[0].created_at, rows[0].updated_at, rows[0].version], ['2026-11-01T08:00:00-07:00', '2026-11-17T08:00:00-08:00', 2]);
+  assert.deepEqual(f.call(T('foods.search'), {scope: 'recipes'}).items.map(i => i.id), rows.map(r => r.id), 'the same order in search');
+});
+
+test('foods: archived recipes are listed only on request (seeded state)', () => {
+  const seed = structuredClone(require('../../fixtures/minimal.json'));
+  seed.recipes[0].status = 'archived';
+  const f = fixture({seed});
+  assert.deepEqual(f.call(T('recipes.list')).recipes, []);
+  assert.equal(f.call(T('recipes.list'), {include_archived: true}).recipes[0].status, 'archived');
+  refuses(f, () => f.call(T('entries.add'), {date: '2026-11-18', meal: 'breakfast', food_id: OATS, amount: 1, unit: 'serving'}), 'archived_food');
+});

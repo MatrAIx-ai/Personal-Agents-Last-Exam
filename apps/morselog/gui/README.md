@@ -1,0 +1,162 @@
+# Morselog web GUI
+
+The reviewer-facing web interface of Morselog, a nutrition diary. Plain JavaScript ES modules, one stylesheet and SVG
+files. No build step, no dependencies, no remote fetches. It runs on the shared PALE Web Host
+(`runtime/web/server.cjs`), which serves these files and passes every business call to the Agent MCP tools
+(`agent-mcp-bridge`). The GUI holds no business data of its own: every page reads the App again when it opens, and
+every change is a `morselog.*` tool call.
+
+## Running it
+
+```sh
+node runtime/web/server.cjs --app morselog --registry morselog.registry.json \
+  --run my-run --state-dir .state --profile sandbox
+```
+
+Open the printed access link (`http://127.0.0.1:PORT/#access=…`). A new run starts from the
+delivered data, `seeds/default.json`.
+
+The Host listens on 127.0.0.1 only. The page needs the access link once. After that, a session cookie and a CSRF
+token protect `/api/call`.
+
+## Host requirements
+
+- `contribution/gui.json` `pale.web`: page `gui/index.html`, controller `gui/app.js` (served as `/app.js`), style
+  `gui/style.css` (`/style.css`), icon `gui/public/favicon.svg`, root `gui` (serves `/src/*.js`), public
+  `gui/public` (serves `/icons/*.svg`), `spa: true` (every path without an extension serves `index.html`).
+- The Host's CSP (`default-src 'self'`, no inline script or style): every style is a class in `style.css`. Bar
+  widths are set through the CSSOM, and the charts are SVG elements built in code.
+- Query strings are used on documents only (dialog state such as `?add=food&q=apple` or
+  `?add=biometric&tab=all&q=glu`, list state such as `?q=wrap&sort=name`), never on assets.
+- The Host calls `tools/list` before each call, and each call costs Core about 0.3 to 1 s on the default seed.
+  The bridge (`src/bridge.js`) sends one call at a time and pages make as few calls as they can.
+
+## Audience
+
+The Host lists the audience as `agent` and `user`: the same pages work for a person and for a computer-use agent.
+The contribution declares it reviewer-only (`audience: ["reviewer"]`): it is the reference GUI a PALE reviewer
+opens next to the original product.
+
+## Pages and dialogs
+
+Every rail item opens a page, and every control works. The rail follows the reference's order.
+
+| Path | Page |
+|---|---|
+| `/dashboard` | Streaks, counts, energy history, weight with its goal and trend, fasting, last week's nutrients, quick add |
+| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Toolbar (food, exercise, biometric, note, fast, day actions), meals whose headers sum their entries, exercise, biometrics, fasts and note rows; Day's Energy as rings or numbers (eaten, burned, left); nutrient targets with target scores, key nutrients, the nutrient tables and nutrient balances; date card with calendar, target for the day, water card, day status |
+| `/trends/charts`, `/trends/report`, `/trends/print`, `/trends/snapshots` | Charts of any nutrient or measure; averages against targets with CSV export; the print view; two periods or days side by side |
+| `/foods/custom[/<id>]` | Custom foods: list, detail with nutrition facts and versions, create, edit, archive, log |
+| `/foods/recipes[/new, /<id>, /<id>/edit]` | Recipes: list, detail, the editor with live nutrition, import from pasted text |
+| `/foods/meals`, `/foods/repeat` | Saved meals; items that repeat on chosen weekdays |
+| `/foods/suggest`, `/foods/finder`, `/foods/search` | Foods that fill a day's unmet targets; foods ranked by a nutrient; search with full details of a food |
+| `/targets[?date=…&tab=…&macro=…]` | Energy and macros (ratios, fixed grams, keto split), weight goal, energy you use, nutrient targets with what the diary shows, profile, target history |
+| `/more/macros`, `/more/fasting`, `/more/display` | Macro templates by weekday; the fasting timer, history and statistics; display settings |
+| `/more/devices`, `/more/sharing[/preview/<id>]`, `/more/referrals`, `/more/account` | Device readings; shares, their preview and proposals; an invitation to copy; the account and its data |
+| `/plans`, `/support`, `/about/privacy`, `/about/terms`, `/about/sources`, `/about/morselog` | What the account includes; help topics with search; about pages and data sources |
+
+An unknown food or recipe shows a not-found page with the way back to its list; an unknown address shows "Page not found".
+
+A live device connection, a payment, a referral reward and progress photos cannot exist in an offline App. Their pages are there and say so.
+
+**Width.** Above 1420 px the diary has its right column; below, those cards sit above the diary. Below 1120 px the
+nutrient tables are one column. Below 900 px the rail is a menu behind the button in the top strip, and below 640 px rows
+take two lines. A long food name wraps at every width. No page scrolls sideways from 1920 down to 390 px; a wide table scrolls inside its card.
+
+The top strip shows the page, today and the account's name. The name and the time zone come from the App
+(`account` in `morselog.diary.get`, `profile` in `morselog.targets.overview`); every time is shown in that zone, never
+the browser's. A first visit to a page that reads neither reads today's diary once for them.
+
+**Dialogs.** Add Food has the tabs All, Favorites, Common Foods, Beverages, Supplements, Branded, Restaurants, Custom, Meals and Recipes, a nutrient
+filter, a unit list limited to the food's own units and a live preview. It lists the first 20 matches, and Show more lists up
+to 50, the most `morselog.foods.search` returns. Add Biometric and Add Exercise open on a picker (search, tabs, groups) and
+then a form, each with a way to add one of your own. Their state is in the address (`?add=food&q=…`,
+`?add=biometric&tab=…&kind=…`, `?add=exercise&…`), so a reload reopens the same step. While a dialog is open the whole
+page is dimmed. Escape closes a dialog and the calendar.
+
+How some values read. The Source column names the FoodData Central dataset, "USDA Foundation" or "USDA SR
+Legacy", when `morselog.foods.search` reports it for an item (field `source.dataset`), so near-identical names from
+the two datasets can be told apart; an item without it reads "USDA FDC". A portion whose label starts with a number
+reads "2 × 0.5 cup, chopped — 78 g" in the diary and in recipe ingredients. In the nutrient tables, protein, carbs
+and fat are measured against the macro split, as in the energy card, so both show one percent; every other row
+against its minimum, or its maximum when only a maximum is set. Each percent's `title` names its basis.
+
+How writes behave: each form keeps the Core version it was opened with and sends it as `expected_version`. A
+form sent again unchanged reuses its `request_id`, so after a lost reply a retry gets Core's stored receipt and
+the change is never applied twice. `stale_version` shows a conflict with "Reload and review". Every other App
+error code is shown in the form in plain words, with its code in `data-code`. Success is announced only after
+Core commits. An empty amount is refused in the form with the `invalid_amount` message, as 0 is by the App, and nothing
+is sent; the raw schema text of `invalid_arguments` is never shown. Names, notes and reasons are inserted with
+`textContent` only. The DOM helpers (`h()`, `s()`, `clear()` and a dialog's `body`/`foot`) drop null, undefined and
+false children, so an optional part that is left out never shows as the text "null".
+
+## Files
+
+- `index.html`, `app.js`: the document and the controller entry.
+- `src/router.js`: path routes; reload, back/forward and direct visits rebuild the same page from the URL, and Back, Forward and a reload return to the same place on it.
+- `src/bridge.js`: `/session` and `/api/call`, the call queue and versioned write forms.
+- `src/shell.js`, `src/pages/*.js`, `src/dialogs/*.js`, `src/dialog.js`: the navigation rail, the pages and the dialogs.
+  `src/areas/*.js` lists each area's routes, and `styles/*.css` holds its styles beside the shared `style.css`.
+- `src/charts.js`: rings, bars and time charts, drawn as SVG.
+- `src/format.js`, `src/meta.js`: dates, times in the account's zone and numbers, plus display names for categories,
+  meals, nutrients and error codes.
+- `public/icons/*.svg`, `public/favicon.svg`: original icons (22 food categories, meals, navigation, toolbar, actions).
+- Browser tests: `apps/morselog/tests/browser/` (`support/host.cjs` starts the Host, `support/browser.cjs` drives
+  Chromium and writes the sequences, `support/png.cjs` re-encodes their screenshots losslessly,
+  `support/wording-audit.py` checks the wording). Evidence: `apps/morselog/evidence/sequences/` and
+  `apps/morselog/evidence/layout/`.
+
+## Wording
+
+The names, labels and sentences are Morselog's own; the layout follows Cronometer Basic, its words do not.
+`tests/browser/support/wording-audit.py` (Python standard library, run with `python3 -I`) checks this against the
+visible text of the Cronometer reference archives, which stay outside the repository:
+
+```sh
+python3 -I apps/morselog/tests/browser/support/wording-audit.py <captures> apps/morselog/gui
+```
+
+A GUI string fails when it shares a run of 4 or more words with a reference page, or when it contains one of the
+distinctive Cronometer names the script lists ("Energy Summary", "Highlighted Nutrients", "Targets + Profile" and
+others). Generic one- or two-word labels such as Diary, Foods, Energy, Protein, Ratios and Fixed Targets are not
+names. The only allowed shared run is the USDA food category "Lamb, Veal and Game", which is FDC public data. The
+output of the last run is `evidence/layout/wording-audit.txt`.
+
+## Browser tests
+
+| File | What it covers |
+|---|---|
+| `tests/browser/gui.test.cjs` | The diary, Add Food, biometrics, custom foods, recipes and targets; every rail item; every page at 1920, 1600, 1280, 1000 and 390 px; conflicts, outside changes, addresses, error codes and forbidden requests. It writes the evidence sequences |
+| `tests/browser/activity.test.cjs` | Exercise, water and fasting |
+| `tests/browser/body.test.cjs` | Macros, weight goal, energy use, nutrient targets, profile, macro schedule, display settings, custom measures |
+| `tests/browser/meals.test.cjs` | Recipe editor and import, saved meals, repeating items, food sources, suggestions, finder, search |
+| `tests/browser/reports.test.cjs` | Dashboard, charts, report, export, print view, snapshots |
+| `tests/browser/sharing.test.cjs` | Shares, preview, proposals, account, devices, referrals, support, about pages |
+| `tests/browser/tour.test.cjs` | One walk through each area added in version 2, writing its evidence sequence |
+| `tests/browser/sweep.test.cjs` | Clicks every kind of control on 34 pages and in their dialogs at 1920, 1280 and 390 px. With `MORSELOG_SWEEP_DIR` it records what each click did; `tools/sweep-report.cjs` turns that into `evidence/sweep/controls.md` |
+
+Each file starts its own Host with `seeds/default.json` and reads every change back through a separate Agent MCP connection.
+They need Playwright for Node: `<pwnode>` is a folder whose `node_modules` holds the `playwright` package. Run them from the
+repository root, one file at a time or several at once:
+
+```sh
+docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -e NODE_PATH=/deps/node_modules \
+  -v <pwnode>:/deps:ro -v "$PWD:/repo" -w /repo mcr.microsoft.com/playwright:v1.56.1-noble \
+  node --test --test-reporter=spec apps/morselog/tests/browser/gui.test.cjs
+```
+
+Pass file paths, not the folder: Node 22 doesn't expand a folder given to `--test`. `--network host` only lets the
+container reach the Host on 127.0.0.1; nothing is published.
+
+`gui.test.cjs` and `tour.test.cjs` rewrite `evidence/sequences/<workflow>/NN-<step>.png` and `steps.md` (1600 × 1000) on every run. With
+`-e MORSELOG_SEQUENCES_DIR=<dir>` they write to `<dir>` and leave the committed ones alone. `support/png.cjs` re-encodes
+each picture losslessly, which makes it about a fifth smaller. [`../evidence/README.md`](../evidence/README.md) names the
+commit, seed, image and result behind the committed evidence.
+
+Every file fails on a console error, and on a page or dialog that shows the text "null", "undefined" or "NaN"
+(`support/browser.cjs` `strayText`, run each time the page settles).
+
+The error-code test shows how the page words each App error. It injects those replies with `page.route`; each carries
+`injected_by_test`, and `steps.md` says "response injected by the test". The page cannot send the approved Diary error case,
+`no_conversion`, because its unit lists hold only the food's own units. The test sends it once through the page's own bridge
+module and records the App's real reply.

@@ -1,0 +1,191 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "morselog-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "morselog"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "ml-dashboard",
+      "path": "/dashboard",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-diary",
+      "path": "/diary",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-charts",
+      "path": "/trends/charts",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-report",
+      "path": "/trends/report",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-print",
+      "path": "/trends/print",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-snapshots",
+      "path": "/trends/snapshots",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-meals",
+      "path": "/foods/meals",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-recipes",
+      "path": "/foods/recipes",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-foods",
+      "path": "/foods/custom",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-repeat",
+      "path": "/foods/repeat",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-suggest",
+      "path": "/foods/suggest",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-finder",
+      "path": "/foods/finder",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-search",
+      "path": "/foods/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-targets",
+      "path": "/targets",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-macros",
+      "path": "/more/macros",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-fasting",
+      "path": "/more/fasting",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-display",
+      "path": "/more/display",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-devices",
+      "path": "/more/devices",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-sharing",
+      "path": "/more/sharing",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-referrals",
+      "path": "/more/referrals",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-account",
+      "path": "/more/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-plans",
+      "path": "/plans",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-support",
+      "path": "/support",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-privacy",
+      "path": "/about/privacy",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-terms",
+      "path": "/about/terms",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-sources",
+      "path": "/about/sources",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ml-about",
+      "path": "/about/morselog",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/public/favicon.svg",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/app.js"
+}

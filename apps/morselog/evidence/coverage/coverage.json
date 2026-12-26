@@ -1,0 +1,2476 @@
+{
+  "schema": "morselog.coverage.v1",
+  "seed": {
+    "file": "seeds/default.json",
+    "bytes": 1846793,
+    "sha256": "4ef3a31fc6391336ae552222b8dccc727b352f62f3f0c38764a9d7f8fcafaa59",
+    "virtual_now": "2026-11-18T09:00:00-08:00",
+    "generator": "tools/generate-seeds.cjs --seed default (mulberry32, seed 20261118)"
+  },
+  "zone": "America/Los_Angeles",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+  },
+  "core": {
+    "loaded": 10473,
+    "app_objects": 10473,
+    "stored_equals_seed": true,
+    "dataset_id": "morselog-default",
+    "bundle_automated_pass": true
+  },
+  "agent_reads": {
+    "tools": [
+      "morselog.diary.range",
+      "morselog.biometrics.list",
+      "morselog.exercise.list",
+      "morselog.recipes.list",
+      "morselog.foods.search",
+      "morselog.foods.get",
+      "morselog.targets.history",
+      "morselog.account.get",
+      "morselog.fasting.list",
+      "morselog.goals.get",
+      "morselog.measures.list",
+      "morselog.macros.list",
+      "morselog.meals.list",
+      "morselog.repeats.list",
+      "morselog.shares.list",
+      "morselog.proposals.list",
+      "morselog.notices.outbound",
+      "morselog.diary.get"
+    ],
+    "range_windows": 8,
+    "window_days_max": 92
+  },
+  "cross_checks": [
+    {
+      "name": "diary.range covers every date of the window",
+      "pass": true
+    },
+    {
+      "name": "live entries per date (diary.range)",
+      "pass": true
+    },
+    {
+      "name": "day status per date (diary.range)",
+      "pass": true
+    },
+    {
+      "name": "dates with a note (diary.range)",
+      "pass": true
+    },
+    {
+      "name": "readings by id (biometrics.list)",
+      "pass": true
+    },
+    {
+      "name": "readings by kind (biometrics.list)",
+      "pass": true
+    },
+    {
+      "name": "exercise by id, code and minutes (exercise.list)",
+      "pass": true
+    },
+    {
+      "name": "every exercise has its energy (exercise.list)",
+      "pass": true
+    },
+    {
+      "name": "water, fasts, goals, own measures, macro plans, saved meals, repeats, favourites, proposals, notices (their lists and account.get)",
+      "pass": true
+    },
+    {
+      "name": "shares by id and status, expiry worked out at the clock (shares.list)",
+      "pass": true
+    },
+    {
+      "name": "recipes incl. archived (recipes.list)",
+      "pass": true
+    },
+    {
+      "name": "active recipes (recipes.list, foods.search scope recipes)",
+      "pass": true
+    },
+    {
+      "name": "custom foods: active (foods.search) + archived (foods.get)",
+      "pass": true
+    },
+    {
+      "name": "target versions (targets.history)",
+      "pass": true
+    },
+    {
+      "name": "catalog foods (foods.search scope catalog)",
+      "pass": true
+    },
+    {
+      "name": "Core's env.load_seed `loaded` = App objects = seed records",
+      "pass": true
+    },
+    {
+      "name": "stored snapshot equals the seed",
+      "pass": true
+    },
+    {
+      "name": "comparison day 2026-11-16 (diary.get): 14 entries, capture order",
+      "pass": true
+    },
+    {
+      "name": "every nutrient of the App, and how many of the 14 foods do not report it, on 2026-11-16 (diary.get)",
+      "pass": true
+    }
+  ],
+  "record_kinds": [
+    {
+      "kind": "catalog_foods",
+      "where": "package data (data/catalog.json), not in the seed",
+      "records": 18770,
+      "label": "real",
+      "sources": {
+        "fdc-foundation-2026-10": 282,
+        "fdc-sr-legacy-2018-04": 7389,
+        "fdc-survey-2024-10": 5104,
+        "fdc-branded-2026-10": 5995
+      },
+      "dated": "no (downloaded 2026-12-18 and 2026-12-22)"
+    },
+    {
+      "kind": "activities",
+      "where": "package data (data/met.json), not in the seed",
+      "records": 1111,
+      "label": "real",
+      "sources": {
+        "compendium-2024": 1111
+      },
+      "dated": "no (saved 2026-12-23)"
+    },
+    {
+      "kind": "profile",
+      "where": "seed",
+      "records": 1,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 1
+      },
+      "dated": "no"
+    },
+    {
+      "kind": "days",
+      "where": "seed",
+      "records": 146,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 146
+      },
+      "dated": "date"
+    },
+    {
+      "kind": "entries",
+      "where": "seed",
+      "records": 8675,
+      "label": "synthetic (each pins a real catalog food, a custom food or a recipe)",
+      "sources": {
+        "seed-generator": 8675
+      },
+      "dated": "date"
+    },
+    {
+      "kind": "custom_foods",
+      "where": "seed",
+      "records": 40,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 40
+      },
+      "dated": "versions[].created_at"
+    },
+    {
+      "kind": "recipes",
+      "where": "seed",
+      "records": 25,
+      "label": "mixed: real FDC ingredients, synthetic composition (labelled synthetic in evidence/data/labels.json, as private records must be)",
+      "sources": {
+        "seed-generator": 25
+      },
+      "dated": "versions[].created_at"
+    },
+    {
+      "kind": "target_versions",
+      "where": "seed",
+      "records": 10,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 10
+      },
+      "dated": "effective_from"
+    },
+    {
+      "kind": "biometrics",
+      "where": "seed",
+      "records": 815,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 815
+      },
+      "dated": "taken_at (local date)"
+    },
+    {
+      "kind": "exercise",
+      "where": "seed",
+      "records": 300,
+      "label": "synthetic (activity codes and MET values are the Compendium's)",
+      "sources": {
+        "seed-generator": 300
+      },
+      "dated": "date"
+    },
+    {
+      "kind": "water",
+      "where": "seed",
+      "records": 362,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 362
+      },
+      "dated": "date"
+    },
+    {
+      "kind": "fasts",
+      "where": "seed",
+      "records": 37,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 37
+      },
+      "dated": "start_at (local date)"
+    },
+    {
+      "kind": "weight_goals",
+      "where": "seed",
+      "records": 2,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 2
+      },
+      "dated": "effective_from"
+    },
+    {
+      "kind": "custom_measures",
+      "where": "seed",
+      "records": 3,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 3
+      },
+      "dated": "no"
+    },
+    {
+      "kind": "macro_templates",
+      "where": "seed",
+      "records": 4,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 4
+      },
+      "dated": "created_at"
+    },
+    {
+      "kind": "macro_schedules",
+      "where": "seed",
+      "records": 4,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 4
+      },
+      "dated": "effective_from"
+    },
+    {
+      "kind": "day_targets",
+      "where": "seed",
+      "records": 5,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 5
+      },
+      "dated": "date"
+    },
+    {
+      "kind": "saved_meals",
+      "where": "seed",
+      "records": 10,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 10
+      },
+      "dated": "created_at"
+    },
+    {
+      "kind": "repeat_items",
+      "where": "seed",
+      "records": 5,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 5
+      },
+      "dated": "from"
+    },
+    {
+      "kind": "favorites",
+      "where": "seed",
+      "records": 14,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 14
+      },
+      "dated": "added_at"
+    },
+    {
+      "kind": "grants",
+      "where": "seed",
+      "records": 3,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 3
+      },
+      "dated": "versions[].created_at"
+    },
+    {
+      "kind": "proposals",
+      "where": "seed",
+      "records": 3,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 3
+      },
+      "dated": "received_at"
+    },
+    {
+      "kind": "notices",
+      "where": "seed",
+      "records": 10,
+      "label": "synthetic",
+      "sources": {
+        "seed-generator": 10
+      },
+      "dated": "at"
+    },
+    {
+      "kind": "catalog_corrections",
+      "where": "seed",
+      "records": 0,
+      "label": "-",
+      "sources": {},
+      "dated": "-"
+    }
+  ],
+  "per_kind_dates": {
+    "days": {
+      "records": 146,
+      "distinct_dates": 146,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-17"
+    },
+    "entries": {
+      "records": 8675,
+      "distinct_dates": 621,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-18"
+    },
+    "custom_food_versions": {
+      "records": 53,
+      "distinct_dates": 50,
+      "earliest": "2025-01-06",
+      "latest": "2026-11-13"
+    },
+    "recipe_versions": {
+      "records": 35,
+      "distinct_dates": 34,
+      "earliest": "2025-02-16",
+      "latest": "2026-11-14"
+    },
+    "target_versions": {
+      "records": 10,
+      "distinct_dates": 10,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-30"
+    },
+    "biometrics": {
+      "records": 815,
+      "distinct_dates": 464,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-18"
+    },
+    "exercise": {
+      "records": 300,
+      "distinct_dates": 261,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-18"
+    },
+    "water": {
+      "records": 362,
+      "distinct_dates": 76,
+      "earliest": "2025-01-04",
+      "latest": "2026-11-17"
+    },
+    "fasts": {
+      "records": 37,
+      "distinct_dates": 37,
+      "earliest": "2025-09-12",
+      "latest": "2026-11-14"
+    },
+    "weight_goals": {
+      "records": 2,
+      "distinct_dates": 2,
+      "earliest": "2025-01-02",
+      "latest": "2026-01-05"
+    },
+    "macro_templates": {
+      "records": 4,
+      "distinct_dates": 3,
+      "earliest": "2025-03-09",
+      "latest": "2026-01-04"
+    },
+    "macro_schedules": {
+      "records": 4,
+      "distinct_dates": 4,
+      "earliest": "2025-03-10",
+      "latest": "2026-04-01"
+    },
+    "day_targets": {
+      "records": 5,
+      "distinct_dates": 5,
+      "earliest": "2025-11-27",
+      "latest": "2026-11-26"
+    },
+    "saved_meals": {
+      "records": 10,
+      "distinct_dates": 10,
+      "earliest": "2025-01-19",
+      "latest": "2026-10-26"
+    },
+    "repeat_items": {
+      "records": 5,
+      "distinct_dates": 5,
+      "earliest": "2025-01-13",
+      "latest": "2026-10-19"
+    },
+    "favorites": {
+      "records": 14,
+      "distinct_dates": 13,
+      "earliest": "2025-01-05",
+      "latest": "2026-11-02"
+    },
+    "grant_versions": {
+      "records": 6,
+      "distinct_dates": 6,
+      "earliest": "2025-03-11",
+      "latest": "2026-11-03"
+    },
+    "proposals": {
+      "records": 3,
+      "distinct_dates": 3,
+      "earliest": "2025-10-20",
+      "latest": "2026-11-17"
+    },
+    "notices": {
+      "records": 10,
+      "distinct_dates": 10,
+      "earliest": "2025-03-11",
+      "latest": "2026-11-17"
+    }
+  },
+  "global": {
+    "distinct_dates": 662,
+    "earliest": "2025-01-02",
+    "latest": "2026-11-30",
+    "days_in_history": 686,
+    "logged_dates": 621,
+    "unlogged_dates": 65,
+    "unlogged_share_pct": 9.5
+  },
+  "entries": {
+    "total": 8675,
+    "live": 8557,
+    "deleted": 118,
+    "edited": 425,
+    "history_rows": 572,
+    "by_meal": {
+      "breakfast": 2583,
+      "lunch": 2093,
+      "dinner": 2161,
+      "snacks": 1720
+    },
+    "food_refs": {
+      "fdc-sr-legacy-2018-04": 5585,
+      "fdc-foundation-2026-10": 1721,
+      "custom-food": 625,
+      "recipe": 625,
+      "fdc-survey-2024-10": 1
+    },
+    "distinct_catalog_foods": 121
+  },
+  "days": {
+    "records": 146,
+    "by_status": {
+      "open": 51,
+      "completed": 90,
+      "reopened": 5
+    },
+    "notes": 62
+  },
+  "custom_foods": {
+    "records": 40,
+    "versions": 53,
+    "by_status": {
+      "archived": 3,
+      "active": 37
+    }
+  },
+  "recipes": {
+    "records": 25,
+    "versions": 35,
+    "by_status": {
+      "active": 24,
+      "archived": 1
+    },
+    "ingredient_rows": 173,
+    "ingredient_refs": {
+      "fdc-sr-legacy-2018-04": 115,
+      "fdc-foundation-2026-10": 56,
+      "custom-food": 2
+    },
+    "distinct_catalog_ingredients": 64
+  },
+  "target_versions": {
+    "records": 10,
+    "by_set_by": {
+      "self": 8,
+      "professional": 2
+    }
+  },
+  "biometrics": {
+    "records": 815,
+    "by_kind": {
+      "weight": 306,
+      "waist": 14,
+      "cm-0001": 10,
+      "cm-0002": 3,
+      "body_fat": 40,
+      "hba1c": 2,
+      "cholesterol_total": 2,
+      "ldl_cholesterol": 2,
+      "hdl_cholesterol": 2,
+      "triglycerides": 2,
+      "vitamin_d_25oh": 2,
+      "ferritin": 1,
+      "hemoglobin": 1,
+      "tsh": 1,
+      "glucose": 24,
+      "blood_pressure": 226,
+      "steps": 47,
+      "resting_heart_rate": 43,
+      "stress": 10,
+      "mood": 8,
+      "sleep": 61,
+      "creatinine": 1,
+      "cm-0003": 7
+    },
+    "by_source": {
+      "manual": 111,
+      "device": 704
+    },
+    "by_unit": {
+      "kg": 308,
+      "cm": 14,
+      "sec": 10,
+      "%": 42,
+      "mg/dL": 33,
+      "ng/mL": 3,
+      "g/dL": 1,
+      "mIU/L": 1,
+      "mmHg": 226,
+      "steps": 47,
+      "bpm": 43,
+      "/10": 18,
+      "hours": 68,
+      "lb": 1
+    }
+  },
+  "exercise": {
+    "records": 300,
+    "days": 261,
+    "compendium": 290,
+    "activities": 17,
+    "custom": 10
+  },
+  "water": {
+    "records": 362,
+    "days": 76
+  },
+  "fasts": {
+    "records": 37,
+    "by_preset": {
+      "12-12": 32,
+      "14-10": 5
+    }
+  },
+  "shares": {
+    "records": 3,
+    "by_status": {
+      "revoked": 1,
+      "expired": 1,
+      "active": 1
+    },
+    "each": [
+      "share-0001 revoked",
+      "share-0002 expired",
+      "share-0003 active"
+    ]
+  },
+  "proposals": {
+    "records": 3,
+    "by_status": {
+      "declined": 1,
+      "accepted": 1,
+      "pending": 1
+    }
+  },
+  "by_month": {
+    "2025-01": {
+      "days": 2,
+      "entries": 496,
+      "custom_food_versions": 4,
+      "recipe_versions": 0,
+      "target_versions": 1,
+      "biometrics": 21,
+      "exercise": 14,
+      "water": 24,
+      "fasts": 0,
+      "weight_goals": 1,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 1,
+      "repeat_items": 1,
+      "favorites": 3,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 491,
+      "distinct_dates": 30,
+      "logged_dates": 30,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 106,
+        "fdc-sr-legacy-2018-04": 374,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 11,
+        "recipe": 0
+      },
+      "synthetic_records": 568,
+      "mixed_records": 0
+    },
+    "2025-02": {
+      "days": 3,
+      "entries": 404,
+      "custom_food_versions": 3,
+      "recipe_versions": 1,
+      "target_versions": 0,
+      "biometrics": 9,
+      "exercise": 15,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 2,
+      "repeat_items": 0,
+      "favorites": 2,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 397,
+      "distinct_dates": 28,
+      "logged_dates": 27,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 86,
+        "fdc-sr-legacy-2018-04": 288,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 21,
+        "recipe": 2
+      },
+      "synthetic_records": 438,
+      "mixed_records": 1
+    },
+    "2025-03": {
+      "days": 4,
+      "entries": 457,
+      "custom_food_versions": 3,
+      "recipe_versions": 3,
+      "target_versions": 1,
+      "biometrics": 13,
+      "exercise": 13,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 1,
+      "macro_schedules": 1,
+      "day_targets": 0,
+      "saved_meals": 1,
+      "repeat_items": 0,
+      "favorites": 1,
+      "grant_versions": 1,
+      "proposals": 0,
+      "notices": 1,
+      "live_entries": 453,
+      "distinct_dates": 31,
+      "logged_dates": 30,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 106,
+        "fdc-sr-legacy-2018-04": 311,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 23,
+        "recipe": 13
+      },
+      "synthetic_records": 497,
+      "mixed_records": 3
+    },
+    "2025-04": {
+      "days": 1,
+      "entries": 417,
+      "custom_food_versions": 3,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 14,
+      "exercise": 12,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 1,
+      "repeat_items": 1,
+      "favorites": 1,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 413,
+      "distinct_dates": 28,
+      "logged_dates": 28,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 91,
+        "fdc-sr-legacy-2018-04": 281,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 26,
+        "recipe": 15
+      },
+      "synthetic_records": 450,
+      "mixed_records": 2
+    },
+    "2025-05": {
+      "days": 4,
+      "entries": 428,
+      "custom_food_versions": 4,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 23,
+      "exercise": 15,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 1,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 422,
+      "distinct_dates": 30,
+      "logged_dates": 29,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 88,
+        "fdc-sr-legacy-2018-04": 287,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 24,
+        "recipe": 23
+      },
+      "synthetic_records": 475,
+      "mixed_records": 2
+    },
+    "2025-06": {
+      "days": 4,
+      "entries": 428,
+      "custom_food_versions": 1,
+      "recipe_versions": 2,
+      "target_versions": 1,
+      "biometrics": 12,
+      "exercise": 17,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 1,
+      "day_targets": 0,
+      "saved_meals": 1,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 1,
+      "proposals": 0,
+      "notices": 1,
+      "live_entries": 420,
+      "distinct_dates": 29,
+      "logged_dates": 29,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 79,
+        "fdc-sr-legacy-2018-04": 293,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 27,
+        "recipe": 21
+      },
+      "synthetic_records": 467,
+      "mixed_records": 2
+    },
+    "2025-07": {
+      "days": 6,
+      "entries": 403,
+      "custom_food_versions": 2,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 13,
+      "exercise": 13,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 1,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 402,
+      "distinct_dates": 29,
+      "logged_dates": 28,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 77,
+        "fdc-sr-legacy-2018-04": 279,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 26,
+        "recipe": 20
+      },
+      "synthetic_records": 438,
+      "mixed_records": 2
+    },
+    "2025-08": {
+      "days": 7,
+      "entries": 254,
+      "custom_food_versions": 2,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 8,
+      "exercise": 8,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 251,
+      "distinct_dates": 24,
+      "logged_dates": 23,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 45,
+        "fdc-sr-legacy-2018-04": 158,
+        "fdc-survey-2024-10": 1,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 25,
+        "recipe": 22
+      },
+      "synthetic_records": 279,
+      "mixed_records": 2
+    },
+    "2025-09": {
+      "days": 5,
+      "entries": 420,
+      "custom_food_versions": 2,
+      "recipe_versions": 3,
+      "target_versions": 1,
+      "biometrics": 38,
+      "exercise": 18,
+      "water": 0,
+      "fasts": 10,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 1,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 1,
+      "proposals": 0,
+      "notices": 1,
+      "live_entries": 414,
+      "distinct_dates": 28,
+      "logged_dates": 28,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 90,
+        "fdc-sr-legacy-2018-04": 271,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 29,
+        "recipe": 24
+      },
+      "synthetic_records": 497,
+      "mixed_records": 3
+    },
+    "2025-10": {
+      "days": 10,
+      "entries": 336,
+      "custom_food_versions": 1,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 35,
+      "exercise": 13,
+      "water": 0,
+      "fasts": 4,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 1,
+      "repeat_items": 0,
+      "favorites": 1,
+      "grant_versions": 1,
+      "proposals": 1,
+      "notices": 3,
+      "live_entries": 330,
+      "distinct_dates": 29,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 62,
+        "fdc-sr-legacy-2018-04": 210,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 32,
+        "recipe": 26
+      },
+      "synthetic_records": 406,
+      "mixed_records": 2
+    },
+    "2025-11": {
+      "days": 3,
+      "entries": 407,
+      "custom_food_versions": 4,
+      "recipe_versions": 2,
+      "target_versions": 0,
+      "biometrics": 45,
+      "exercise": 17,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 1,
+      "macro_schedules": 0,
+      "day_targets": 1,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 1,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 400,
+      "distinct_dates": 30,
+      "logged_dates": 29,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 71,
+        "fdc-sr-legacy-2018-04": 265,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 34,
+        "recipe": 30
+      },
+      "synthetic_records": 479,
+      "mixed_records": 2
+    },
+    "2025-12": {
+      "days": 3,
+      "entries": 363,
+      "custom_food_versions": 3,
+      "recipe_versions": 1,
+      "target_versions": 0,
+      "biometrics": 23,
+      "exercise": 13,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 1,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 358,
+      "distinct_dates": 27,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 83,
+        "fdc-sr-legacy-2018-04": 212,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 34,
+        "recipe": 29
+      },
+      "synthetic_records": 406,
+      "mixed_records": 1
+    },
+    "2026-01": {
+      "days": 3,
+      "entries": 375,
+      "custom_food_versions": 3,
+      "recipe_versions": 2,
+      "target_versions": 1,
+      "biometrics": 55,
+      "exercise": 11,
+      "water": 0,
+      "fasts": 6,
+      "weight_goals": 1,
+      "macro_templates": 2,
+      "macro_schedules": 1,
+      "day_targets": 0,
+      "saved_meals": 1,
+      "repeat_items": 2,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 365,
+      "distinct_dates": 31,
+      "logged_dates": 27,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 77,
+        "fdc-sr-legacy-2018-04": 221,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 22,
+        "recipe": 45
+      },
+      "synthetic_records": 461,
+      "mixed_records": 2
+    },
+    "2026-02": {
+      "days": 7,
+      "entries": 356,
+      "custom_food_versions": 3,
+      "recipe_versions": 1,
+      "target_versions": 0,
+      "biometrics": 58,
+      "exercise": 16,
+      "water": 0,
+      "fasts": 4,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 1,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 352,
+      "distinct_dates": 28,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 66,
+        "fdc-sr-legacy-2018-04": 225,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 25,
+        "recipe": 36
+      },
+      "synthetic_records": 445,
+      "mixed_records": 1
+    },
+    "2026-03": {
+      "days": 6,
+      "entries": 353,
+      "custom_food_versions": 1,
+      "recipe_versions": 2,
+      "target_versions": 1,
+      "biometrics": 45,
+      "exercise": 14,
+      "water": 0,
+      "fasts": 4,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 347,
+      "distinct_dates": 31,
+      "logged_dates": 27,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 79,
+        "fdc-sr-legacy-2018-04": 208,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 32,
+        "recipe": 28
+      },
+      "synthetic_records": 424,
+      "mixed_records": 2
+    },
+    "2026-04": {
+      "days": 10,
+      "entries": 345,
+      "custom_food_versions": 1,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 55,
+      "exercise": 14,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 1,
+      "day_targets": 1,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 341,
+      "distinct_dates": 30,
+      "logged_dates": 25,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 64,
+        "fdc-sr-legacy-2018-04": 221,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 30,
+        "recipe": 26
+      },
+      "synthetic_records": 427,
+      "mixed_records": 0
+    },
+    "2026-05": {
+      "days": 12,
+      "entries": 293,
+      "custom_food_versions": 2,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 42,
+      "exercise": 11,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 289,
+      "distinct_dates": 29,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 50,
+        "fdc-sr-legacy-2018-04": 184,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 30,
+        "recipe": 25
+      },
+      "synthetic_records": 360,
+      "mixed_records": 0
+    },
+    "2026-06": {
+      "days": 5,
+      "entries": 331,
+      "custom_food_versions": 1,
+      "recipe_versions": 1,
+      "target_versions": 0,
+      "biometrics": 56,
+      "exercise": 7,
+      "water": 66,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 1,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 326,
+      "distinct_dates": 29,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 55,
+        "fdc-sr-legacy-2018-04": 188,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 34,
+        "recipe": 49
+      },
+      "synthetic_records": 467,
+      "mixed_records": 1
+    },
+    "2026-07": {
+      "days": 9,
+      "entries": 383,
+      "custom_food_versions": 0,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 51,
+      "exercise": 8,
+      "water": 73,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 1,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 376,
+      "distinct_dates": 29,
+      "logged_dates": 26,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 73,
+        "fdc-sr-legacy-2018-04": 242,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 29,
+        "recipe": 32
+      },
+      "synthetic_records": 525,
+      "mixed_records": 0
+    },
+    "2026-08": {
+      "days": 2,
+      "entries": 404,
+      "custom_food_versions": 0,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 44,
+      "exercise": 10,
+      "water": 81,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 399,
+      "distinct_dates": 31,
+      "logged_dates": 29,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 82,
+        "fdc-sr-legacy-2018-04": 240,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 22,
+        "recipe": 55
+      },
+      "synthetic_records": 541,
+      "mixed_records": 0
+    },
+    "2026-09": {
+      "days": 7,
+      "entries": 342,
+      "custom_food_versions": 0,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 48,
+      "exercise": 5,
+      "water": 16,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 339,
+      "distinct_dates": 29,
+      "logged_dates": 27,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 62,
+        "fdc-sr-legacy-2018-04": 209,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 28,
+        "recipe": 40
+      },
+      "synthetic_records": 418,
+      "mixed_records": 0
+    },
+    "2026-10": {
+      "days": 19,
+      "entries": 433,
+      "custom_food_versions": 6,
+      "recipe_versions": 4,
+      "target_versions": 1,
+      "biometrics": 71,
+      "exercise": 19,
+      "water": 61,
+      "fasts": 3,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 1,
+      "repeat_items": 1,
+      "favorites": 0,
+      "grant_versions": 1,
+      "proposals": 0,
+      "notices": 1,
+      "live_entries": 430,
+      "distinct_dates": 31,
+      "logged_dates": 31,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 78,
+        "fdc-sr-legacy-2018-04": 269,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 43,
+        "recipe": 40
+      },
+      "synthetic_records": 617,
+      "mixed_records": 4
+    },
+    "2026-11": {
+      "days": 14,
+      "entries": 247,
+      "custom_food_versions": 4,
+      "recipe_versions": 3,
+      "target_versions": 3,
+      "biometrics": 36,
+      "exercise": 17,
+      "water": 41,
+      "fasts": 6,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 1,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 1,
+      "grant_versions": 1,
+      "proposals": 2,
+      "notices": 3,
+      "live_entries": 242,
+      "distinct_dates": 21,
+      "logged_dates": 18,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 51,
+        "fdc-sr-legacy-2018-04": 149,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 18,
+        "recipe": 24
+      },
+      "synthetic_records": 376,
+      "mixed_records": 3
+    },
+    "2026-12": {
+      "days": 0,
+      "entries": 0,
+      "custom_food_versions": 0,
+      "recipe_versions": 0,
+      "target_versions": 0,
+      "biometrics": 0,
+      "exercise": 0,
+      "water": 0,
+      "fasts": 0,
+      "weight_goals": 0,
+      "macro_templates": 0,
+      "macro_schedules": 0,
+      "day_targets": 0,
+      "saved_meals": 0,
+      "repeat_items": 0,
+      "favorites": 0,
+      "grant_versions": 0,
+      "proposals": 0,
+      "notices": 0,
+      "live_entries": 0,
+      "distinct_dates": 0,
+      "logged_dates": 0,
+      "entry_food_refs": {
+        "fdc-foundation-2026-10": 0,
+        "fdc-sr-legacy-2018-04": 0,
+        "fdc-survey-2024-10": 0,
+        "fdc-branded-2026-10": 0,
+        "custom-food": 0,
+        "recipe": 0
+      },
+      "synthetic_records": 0,
+      "mixed_records": 0
+    }
+  },
+  "gaps": {
+    "unlogged_dates": [
+      "2025-02-09",
+      "2025-03-02",
+      "2025-04-17",
+      "2025-04-22",
+      "2025-05-24",
+      "2025-05-30",
+      "2025-06-07",
+      "2025-07-03",
+      "2025-07-05",
+      "2025-07-30",
+      "2025-08-05",
+      "2025-08-10..2025-08-11",
+      "2025-08-13",
+      "2025-08-16",
+      "2025-08-20..2025-08-21",
+      "2025-08-31",
+      "2025-09-11",
+      "2025-09-24",
+      "2025-10-05",
+      "2025-10-10..2025-10-11",
+      "2025-10-25",
+      "2025-10-27",
+      "2025-11-06",
+      "2025-12-21..2025-12-22",
+      "2025-12-28..2025-12-30",
+      "2026-01-01..2026-01-02",
+      "2026-01-26",
+      "2026-01-29",
+      "2026-02-03",
+      "2026-02-09",
+      "2026-03-09",
+      "2026-03-13",
+      "2026-03-17",
+      "2026-03-22",
+      "2026-04-01",
+      "2026-04-09",
+      "2026-04-18",
+      "2026-04-20",
+      "2026-04-25",
+      "2026-05-01..2026-05-02",
+      "2026-05-08..2026-05-09",
+      "2026-05-17",
+      "2026-06-13",
+      "2026-06-15",
+      "2026-06-25",
+      "2026-06-27",
+      "2026-07-02",
+      "2026-07-05",
+      "2026-07-07",
+      "2026-07-19",
+      "2026-07-22",
+      "2026-08-15..2026-08-16",
+      "2026-09-07",
+      "2026-09-09",
+      "2026-09-11"
+    ],
+    "before_opening": "2025-01-01 (the account opens on 2025-01-02)",
+    "after_clock": "2026-11-19..2026-12-31 (43 days after the clock 2026-11-18T09:00:00-08:00, empty by design; only plans she made before it are dated there: tv-0009 takes effect on 2026-11-30; tv-0010 takes effect on 2026-11-23; dt-0005 is the target of 2026-11-26)",
+    "sparse": [
+      "2025-08-09..2025-08-17 Honolulu trip (-10:00), part-logged",
+      "2026-05-16..2026-05-23 Boston trip (-04:00), part-logged",
+      "2025-12-20..2026-01-04 winter holidays, lower logging"
+    ],
+    "clock_day": "2026-11-18 holds breakfast only (logged before 09:00)"
+  },
+  "samples": [
+    {
+      "date": "2026-11-16",
+      "label": "Cronometer comparison day (Mon): the 14 captured foods, in order",
+      "status": "open",
+      "note": "",
+      "entries": 14,
+      "energy_kcal": 1720.5,
+      "sodium_mg": 458,
+      "meals": {
+        "uncategorized": [],
+        "breakfast": [
+          "1 × cup · Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+          "1 × medium (7\" to 7-7/8\" long) · Bananas, raw",
+          "1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water",
+          "0.25 × cup · Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+        ],
+        "lunch": [
+          "150 g · Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+          "1 × cup · Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+          "2 × 0.5 cup, chopped · Broccoli, cooked, boiled, drained, without salt",
+          "1 × tablespoon · Oil, olive, salad or cooking"
+        ],
+        "dinner": [
+          "150 g · Fish, salmon, Atlantic, wild, cooked, dry heat",
+          "1 × medium (2\" dia, 5\" long, raw) · Sweet potato, cooked, baked in skin, flesh, without salt",
+          "2 × cup · Spinach, raw"
+        ],
+        "snacks": [
+          "170 g · Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",
+          "28 g · Nuts, almonds",
+          "1 × medium (3\" dia) · Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)"
+        ]
+      }
+    },
+    {
+      "date": "2026-11-18",
+      "label": "Clock day (Wed): breakfast only, logged before 09:00",
+      "status": "open",
+      "note": "",
+      "entries": 6,
+      "energy_kcal": 515.8,
+      "sodium_mg": 508,
+      "meals": {
+        "uncategorized": [],
+        "breakfast": [
+          "2 × egg, whole without shell · Eggs, Grade A, Large, egg whole",
+          "2 × slice · Bread, whole-wheat, prepared from recipe, toasted",
+          "1 × cup · Spinach, raw",
+          "120 g · Blueberries, raw",
+          "2 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water",
+          "0.25 × cup · Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+        ],
+        "lunch": [],
+        "dinner": [],
+        "snacks": []
+      }
+    },
+    {
+      "date": "2026-10-15",
+      "label": "Cardiology visit: the professional 1,500 mg sodium cap starts",
+      "status": "completed",
+      "note": "Cardiology appointment. Sodium cap 1,500 mg from today. Need to read labels.",
+      "entries": 19,
+      "energy_kcal": 1790.8,
+      "sodium_mg": 959,
+      "meals": {
+        "uncategorized": [],
+        "breakfast": [
+          "2 × egg, whole without shell · Eggs, Grade A, Large, egg whole",
+          "1 × slice · Bread, whole-wheat, prepared from recipe, toasted",
+          "1 × cup · Spinach, raw",
+          "1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water",
+          "0.25 × cup · Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+        ],
+        "lunch": [
+          "90 g · Lettuce, romaine, green, raw",
+          "2 × egg, whole without shell · Eggs, Grade A, Large, egg whole",
+          "2 × 5 tomatoes · Tomatoes, grape, raw",
+          "60 g · Cucumber, with peel, raw",
+          "25 g · Cheese, feta, whole milk, crumbled",
+          "65 g · Avocado, Hass, peeled, raw",
+          "1 × tablespoon · Oil, olive, salad or cooking"
+        ],
+        "dinner": [
+          "2 × thigh, bone and skin removed · Chicken, broilers or fryers, thigh, meat only, cooked, stewed",
+          "1 × potato (2-1/2\" dia, sphere) · Potatoes, boiled, cooked in skin, flesh, without salt",
+          "200 g · Cabbage, bok choy, raw",
+          "2 × serving (5 fl oz) · Alcoholic Beverage, wine, table, red, Pinot Noir"
+        ],
+        "snacks": [
+          "1 × bar · Protein Bar (homemade)",
+          "1 × medium · Apples, raw, fuji, with skin (Includes foods for USDA's Food Distribution Program)",
+          "1 × cup (8 fl oz) · Beverages, tea, herb, other than chamomile, brewed"
+        ]
+      }
+    },
+    {
+      "date": "2025-11-27",
+      "label": "Thanksgiving",
+      "status": "open",
+      "note": "Thanksgiving at Aunt May's. Not counting the second slice of pie.",
+      "entries": 13,
+      "energy_kcal": 1883.8,
+      "sodium_mg": 2529,
+      "meals": {
+        "uncategorized": [],
+        "breakfast": [
+          "1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water",
+          "1 × medium (7\" to 7-7/8\" long) · Bananas, raw"
+        ],
+        "lunch": [
+          "1 × container · Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",
+          "1 × medium (3\" dia) · Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)"
+        ],
+        "dinner": [
+          "130 g · Turkey, whole, dark meat, cooked, roasted",
+          "1 × cup · Grandma's Cornbread Stuffing",
+          "0.75 × cup · Potatoes, mashed, home-prepared, whole milk and butter added",
+          "4 × tbsp · Gravy, turkey, canned, ready-to-serve",
+          "2 × slice (1/2\" thick, approx 8 slices per can) · Cranberry sauce, canned, sweetened",
+          "0.5 × cup · Beans, snap, green, canned, regular pack, drained solids",
+          "1 × piece (2-1/2\" x 2\" dia) · Sweet potato, cooked, candied, home-prepared",
+          "1 × serving (5 fl oz) · Alcoholic Beverage, wine, table, red, Pinot Noir"
+        ],
+        "snacks": [
+          "1 × slice (1/8 pie) · Pumpkin Pie (homemade)"
+        ]
+      }
+    },
+    {
+      "date": "2026-05-20",
+      "label": "Boston trip (sparse logging, -04:00 timestamps)",
+      "status": "open",
+      "note": "Lobster roll by the harbor. Worth it.",
+      "entries": 5,
+      "energy_kcal": 1027.5,
+      "sodium_mg": 1519,
+      "meals": {
+        "uncategorized": [],
+        "breakfast": [
+          "2 × egg, whole without shell · Eggs, Grade A, Large, egg whole",
+          "2 × slice · Bread, whole-wheat, prepared from recipe, toasted",
+          "1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water"
+        ],
+        "lunch": [],
+        "dinner": [
+          "1 × roll · Lobster Roll (restaurant)",
+          "1 × can · Lager Beer, 12 oz Can"
+        ],
+        "snacks": []
+      }
+    },
+    {
+      "date": "2025-03-12",
+      "label": "An ordinary weekday",
+      "status": "open",
+      "note": "",
+      "entries": 17,
+      "energy_kcal": 1526.8,
+      "sodium_mg": 2047,
+      "meals": {
+        "uncategorized": [],
+        "breakfast": [
+          "1 × egg, whole without shell · Eggs, Grade A, Large, egg whole",
+          "2 × slice · Bread, whole-wheat, prepared from recipe, toasted",
+          "50 g · Avocado, Hass, peeled, raw",
+          "1 × each, 2-7/8\" dia · Oranges, raw, navels",
+          "1 × cup (8 fl oz) · Beverages, coffee, brewed, prepared with tap water",
+          "0.5 × cup · Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D"
+        ],
+        "lunch": [
+          "60 g · Lettuce, romaine, green, raw",
+          "1 × can, drained solids · Fish, tuna, light, canned in water, drained solids",
+          "0.5 × cup · Tomatoes, grape, raw",
+          "75 g · Cucumber, with peel, raw",
+          "25 g · Cheese, feta, whole milk, crumbled",
+          "1 × tablespoon · Oil, olive, salad or cooking"
+        ],
+        "dinner": [
+          "2 × cup spaghetti not packed · Pasta, cooked, unenriched, with added salt",
+          "1 × serving 1/2 cup · Sauce, pasta, spaghetti/marinara, ready-to-serve",
+          "2 × tbsp · Cheese, parmesan, grated"
+        ],
+        "snacks": [
+          "100 g · Mandarin, seedless, peeled, raw",
+          "0.5 × oz (approx 60 pcs) · Candies, semisweet chocolate, made with butter"
+        ]
+      }
+    }
+  ],
+  "catalog": {
+    "file": "data/catalog.json",
+    "bytes": 7083170,
+    "sha256": "b3f4b6ec80dfb16e8a1bf9aa8bf8dc86e8bc614afee71f1665632e459ec40edd",
+    "foods": 18770,
+    "releases": [
+      {
+        "id": "fdc-foundation-2026-10",
+        "dataset": "Foundation Foods",
+        "published": "2026-10-29",
+        "archive_url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+        "archive_sha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+        "fdc_own_count": 424,
+        "in_archive": 424,
+        "eligible": 364,
+        "in_catalog": 282,
+        "in_catalog_checked": 282
+      },
+      {
+        "id": "fdc-sr-legacy-2018-04",
+        "dataset": "SR Legacy",
+        "published": "2018-04",
+        "archive_url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+        "archive_sha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+        "fdc_own_count": 7793,
+        "in_archive": 7793,
+        "eligible": 7402,
+        "in_catalog": 7389,
+        "in_catalog_checked": 7389
+      },
+      {
+        "id": "fdc-survey-2024-10",
+        "dataset": "Survey (FNDDS)",
+        "published": "2024-10-31",
+        "archive_url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-31.zip",
+        "archive_sha256": "5ccc25ec2777a8982fbb61378a42f415316173eb11e48c9a8ba4cb19f5a4f29c",
+        "fdc_own_count": 5432,
+        "in_archive": 5432,
+        "eligible": 5203,
+        "in_catalog": 5104,
+        "in_catalog_checked": 5104
+      },
+      {
+        "id": "fdc-branded-2026-10",
+        "dataset": "Branded Foods",
+        "published": "2026-10-29",
+        "archive_url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-10-29.zip",
+        "archive_sha256": "8083c1ee3d64d34b2ce5339bfca691b5c46cc675e51a938a64cb7c7eb9eab5e5",
+        "fdc_own_count": 2010212,
+        "in_archive": 2010212,
+        "eligible": 180856,
+        "in_catalog": 5995,
+        "in_catalog_checked": 5995
+      }
+    ],
+    "selection": "Every Foundation, SR Legacy and Survey (FNDDS) food that passes the rules (no baby food or formula, a food group, nothing industrial, energy, protein, fat and carbohydrate present and not negative; of foods with the same name the one with household portions is kept). Then 5,995 Branded Foods: 366 of the 397 widely sold products of tools/known-products.txt, and a sample spread over FDC's branded categories and the brands in each. Details: data/PROVENANCE.md and data/catalog-manifest.json (tools/build-catalog.cjs).",
+    "exclusions": {
+      "fdc-foundation-2026-10": {
+        "missing energy, protein, fat or carbohydrate": 50,
+        "negative carbs value": 10,
+        "duplicate name": 82
+      },
+      "fdc-sr-legacy-2018-04": {
+        "duplicate name": 13,
+        "baby food, formula or human milk": 345,
+        "industrial item": 46
+      },
+      "fdc-survey-2024-10": {
+        "baby food, formula or human milk": 152,
+        "duplicate name": 99,
+        "no food group": 77
+      },
+      "fdc-branded-2026-10": {
+        "oil labelled by volume (its weight is not given)": 876,
+        "label data older than 2021-01-01": 241775,
+        "not sold in the United States, or discontinued": 3119,
+        "no serving size with a household measure": 13449,
+        "baby food, supplement or non-food category": 2759,
+        "no brand": 519,
+        "branded category not mapped": 17,
+        "missing energy, protein, fat or carbohydrate": 101,
+        "duplicate name": 5,
+        "label energy that does not fit its macronutrients": 16,
+        "label values that cannot be right (over 105 g or 905 kcal per 100)": 24,
+        "no usable product name": 48,
+        "not in the branded sample": 174861
+      }
+    }
+  },
+  "nutrients": {
+    "catalog_foods": 18770,
+    "live_entries": 8557,
+    "rows": [
+      {
+        "nutrient": "energy",
+        "name": "Energy",
+        "unit": "kcal",
+        "catalog_foods": 18770,
+        "entries": 8557
+      },
+      {
+        "nutrient": "alcohol",
+        "name": "Alcohol",
+        "unit": "g",
+        "catalog_foods": 10146,
+        "entries": 5266
+      },
+      {
+        "nutrient": "ash",
+        "name": "Ash",
+        "unit": "g",
+        "catalog_foods": 7673,
+        "entries": 7890
+      },
+      {
+        "nutrient": "beta_hydroxybutyrate",
+        "name": "Beta-Hydroxybutyrate",
+        "unit": "g",
+        "catalog_foods": 0,
+        "entries": 0
+      },
+      {
+        "nutrient": "caffeine",
+        "name": "Caffeine",
+        "unit": "mg",
+        "catalog_foods": 9975,
+        "entries": 5250
+      },
+      {
+        "nutrient": "oxalate",
+        "name": "Oxalate",
+        "unit": "mg",
+        "catalog_foods": 10,
+        "entries": 18
+      },
+      {
+        "nutrient": "phytate",
+        "name": "Phytate",
+        "unit": "mg",
+        "catalog_foods": 0,
+        "entries": 0
+      },
+      {
+        "nutrient": "water",
+        "name": "Water",
+        "unit": "g",
+        "catalog_foods": 12777,
+        "entries": 7891
+      },
+      {
+        "nutrient": "carbs",
+        "name": "Carbs",
+        "unit": "g",
+        "catalog_foods": 18770,
+        "entries": 8557
+      },
+      {
+        "nutrient": "fiber",
+        "name": "Fiber",
+        "unit": "g",
+        "catalog_foods": 17332,
+        "entries": 7158
+      },
+      {
+        "nutrient": "insoluble_fiber",
+        "name": "Insoluble Fiber",
+        "unit": "g",
+        "catalog_foods": 41,
+        "entries": 79
+      },
+      {
+        "nutrient": "soluble_fiber",
+        "name": "Soluble Fiber",
+        "unit": "g",
+        "catalog_foods": 52,
+        "entries": 79
+      },
+      {
+        "nutrient": "starch",
+        "name": "Starch",
+        "unit": "g",
+        "catalog_foods": 1222,
+        "entries": 2650
+      },
+      {
+        "nutrient": "sugars",
+        "name": "Sugars",
+        "unit": "g",
+        "catalog_foods": 16563,
+        "entries": 6921
+      },
+      {
+        "nutrient": "allulose",
+        "name": "Allulose",
+        "unit": "g",
+        "catalog_foods": 0,
+        "entries": 0
+      },
+      {
+        "nutrient": "fructose",
+        "name": "Fructose",
+        "unit": "g",
+        "catalog_foods": 1796,
+        "entries": 4910
+      },
+      {
+        "nutrient": "galactose",
+        "name": "Galactose",
+        "unit": "g",
+        "catalog_foods": 1564,
+        "entries": 4491
+      },
+      {
+        "nutrient": "glucose",
+        "name": "Glucose",
+        "unit": "g",
+        "catalog_foods": 1791,
+        "entries": 4910
+      },
+      {
+        "nutrient": "lactose",
+        "name": "Lactose",
+        "unit": "g",
+        "catalog_foods": 1756,
+        "entries": 4864
+      },
+      {
+        "nutrient": "maltose",
+        "name": "Maltose",
+        "unit": "g",
+        "catalog_foods": 1762,
+        "entries": 4910
+      },
+      {
+        "nutrient": "sucrose",
+        "name": "Sucrose",
+        "unit": "g",
+        "catalog_foods": 1782,
+        "entries": 4885
+      },
+      {
+        "nutrient": "added_sugars",
+        "name": "Added Sugars",
+        "unit": "g",
+        "catalog_foods": 3971,
+        "entries": 0
+      },
+      {
+        "nutrient": "sugar_alcohol",
+        "name": "Sugar Alcohol",
+        "unit": "g",
+        "catalog_foods": 84,
+        "entries": 0
+      },
+      {
+        "nutrient": "fat",
+        "name": "Fat",
+        "unit": "g",
+        "catalog_foods": 18770,
+        "entries": 8557
+      },
+      {
+        "nutrient": "monounsaturated",
+        "name": "Monounsaturated",
+        "unit": "g",
+        "catalog_foods": 12881,
+        "entries": 6663
+      },
+      {
+        "nutrient": "polyunsaturated",
+        "name": "Polyunsaturated",
+        "unit": "g",
+        "catalog_foods": 12868,
+        "entries": 6575
+      },
+      {
+        "nutrient": "omega_3",
+        "name": "Omega-3",
+        "unit": "g",
+        "catalog_foods": 10501,
+        "entries": 5934
+      },
+      {
+        "nutrient": "ala",
+        "name": "ALA",
+        "unit": "g",
+        "catalog_foods": 11760,
+        "entries": 6400
+      },
+      {
+        "nutrient": "dha",
+        "name": "DHA",
+        "unit": "g",
+        "catalog_foods": 10528,
+        "entries": 5934
+      },
+      {
+        "nutrient": "epa",
+        "name": "EPA",
+        "unit": "g",
+        "catalog_foods": 10569,
+        "entries": 5934
+      },
+      {
+        "nutrient": "omega_6",
+        "name": "Omega-6",
+        "unit": "g",
+        "catalog_foods": 11110,
+        "entries": 6187
+      },
+      {
+        "nutrient": "aa",
+        "name": "AA",
+        "unit": "g",
+        "catalog_foods": 11112,
+        "entries": 6187
+      },
+      {
+        "nutrient": "la",
+        "name": "LA",
+        "unit": "g",
+        "catalog_foods": 11865,
+        "entries": 6599
+      },
+      {
+        "nutrient": "saturated",
+        "name": "Saturated",
+        "unit": "g",
+        "catalog_foods": 17618,
+        "entries": 7329
+      },
+      {
+        "nutrient": "trans",
+        "name": "Trans-Fats",
+        "unit": "g",
+        "catalog_foods": 9445,
+        "entries": 4971
+      },
+      {
+        "nutrient": "cholesterol",
+        "name": "Cholesterol",
+        "unit": "mg",
+        "catalog_foods": 17449,
+        "entries": 6357
+      },
+      {
+        "nutrient": "phytosterol",
+        "name": "Phytosterol",
+        "unit": "mg",
+        "catalog_foods": 459,
+        "entries": 1213
+      },
+      {
+        "nutrient": "protein",
+        "name": "Protein",
+        "unit": "g",
+        "catalog_foods": 18770,
+        "entries": 8557
+      },
+      {
+        "nutrient": "alanine",
+        "name": "Alanine",
+        "unit": "g",
+        "catalog_foods": 5004,
+        "entries": 5657
+      },
+      {
+        "nutrient": "arginine",
+        "name": "Arginine",
+        "unit": "g",
+        "catalog_foods": 5049,
+        "entries": 5667
+      },
+      {
+        "nutrient": "aspartic_acid",
+        "name": "Aspartic acid",
+        "unit": "g",
+        "catalog_foods": 4849,
+        "entries": 5657
+      },
+      {
+        "nutrient": "cystine",
+        "name": "Cystine",
+        "unit": "g",
+        "catalog_foods": 4912,
+        "entries": 5657
+      },
+      {
+        "nutrient": "glutamic_acid",
+        "name": "Glutamic acid",
+        "unit": "g",
+        "catalog_foods": 5006,
+        "entries": 5657
+      },
+      {
+        "nutrient": "glycine",
+        "name": "Glycine",
+        "unit": "g",
+        "catalog_foods": 5004,
+        "entries": 5657
+      },
+      {
+        "nutrient": "histidine",
+        "name": "Histidine",
+        "unit": "g",
+        "catalog_foods": 5065,
+        "entries": 5667
+      },
+      {
+        "nutrient": "hydroxyproline",
+        "name": "Hydroxyproline",
+        "unit": "g",
+        "catalog_foods": 1498,
+        "entries": 1055
+      },
+      {
+        "nutrient": "isoleucine",
+        "name": "Isoleucine",
+        "unit": "g",
+        "catalog_foods": 5073,
+        "entries": 5667
+      },
+      {
+        "nutrient": "leucine",
+        "name": "Leucine",
+        "unit": "g",
+        "catalog_foods": 5072,
+        "entries": 5667
+      },
+      {
+        "nutrient": "lysine",
+        "name": "Lysine",
+        "unit": "g",
+        "catalog_foods": 5086,
+        "entries": 5667
+      },
+      {
+        "nutrient": "methionine",
+        "name": "Methionine",
+        "unit": "g",
+        "catalog_foods": 5084,
+        "entries": 5667
+      },
+      {
+        "nutrient": "phenylalanine",
+        "name": "Phenylalanine",
+        "unit": "g",
+        "catalog_foods": 5068,
+        "entries": 5667
+      },
+      {
+        "nutrient": "proline",
+        "name": "Proline",
+        "unit": "g",
+        "catalog_foods": 4995,
+        "entries": 5657
+      },
+      {
+        "nutrient": "serine",
+        "name": "Serine",
+        "unit": "g",
+        "catalog_foods": 5004,
+        "entries": 5632
+      },
+      {
+        "nutrient": "threonine",
+        "name": "Threonine",
+        "unit": "g",
+        "catalog_foods": 5069,
+        "entries": 5667
+      },
+      {
+        "nutrient": "tryptophan",
+        "name": "Tryptophan",
+        "unit": "g",
+        "catalog_foods": 5023,
+        "entries": 5667
+      },
+      {
+        "nutrient": "tyrosine",
+        "name": "Tyrosine",
+        "unit": "g",
+        "catalog_foods": 5027,
+        "entries": 5657
+      },
+      {
+        "nutrient": "valine",
+        "name": "Valine",
+        "unit": "g",
+        "catalog_foods": 5072,
+        "entries": 5667
+      },
+      {
+        "nutrient": "thiamin",
+        "name": "B1 (Thiamin)",
+        "unit": "mg",
+        "catalog_foods": 12585,
+        "entries": 7070
+      },
+      {
+        "nutrient": "riboflavin",
+        "name": "B2 (Riboflavin)",
+        "unit": "mg",
+        "catalog_foods": 12575,
+        "entries": 6972
+      },
+      {
+        "nutrient": "niacin",
+        "name": "B3 (Niacin)",
+        "unit": "mg",
+        "catalog_foods": 12631,
+        "entries": 7070
+      },
+      {
+        "nutrient": "pantothenic_acid",
+        "name": "B5 (Pantothenic Acid)",
+        "unit": "mg",
+        "catalog_foods": 6214,
+        "entries": 6054
+      },
+      {
+        "nutrient": "vitamin_b6",
+        "name": "B6 (Pyridoxine)",
+        "unit": "mg",
+        "catalog_foods": 12380,
+        "entries": 7267
+      },
+      {
+        "nutrient": "vitamin_b12",
+        "name": "B12 (Cobalamin)",
+        "unit": "µg",
+        "catalog_foods": 12072,
+        "entries": 6262
+      },
+      {
+        "nutrient": "biotin",
+        "name": "Biotin",
+        "unit": "µg",
+        "catalog_foods": 127,
+        "entries": 249
+      },
+      {
+        "nutrient": "choline",
+        "name": "Choline",
+        "unit": "mg",
+        "catalog_foods": 9388,
+        "entries": 6092
+      },
+      {
+        "nutrient": "folate",
+        "name": "Folate",
+        "unit": "µg",
+        "catalog_foods": 11677,
+        "entries": 7086
+      },
+      {
+        "nutrient": "vitamin_a",
+        "name": "Vitamin A",
+        "unit": "µg",
+        "catalog_foods": 12897,
+        "entries": 6237
+      },
+      {
+        "nutrient": "alpha_carotene",
+        "name": "Alpha-carotene",
+        "unit": "µg",
+        "catalog_foods": 10121,
+        "entries": 6197
+      },
+      {
+        "nutrient": "beta_carotene",
+        "name": "Beta-carotene",
+        "unit": "µg",
+        "catalog_foods": 10206,
+        "entries": 5974
+      },
+      {
+        "nutrient": "beta_cryptoxanthin",
+        "name": "Beta-cryptoxanthin",
+        "unit": "µg",
+        "catalog_foods": 10110,
+        "entries": 6197
+      },
+      {
+        "nutrient": "lutein_zeaxanthin",
+        "name": "Lutein+Zeaxanthin",
+        "unit": "µg",
+        "catalog_foods": 10057,
+        "entries": 5288
+      },
+      {
+        "nutrient": "lycopene",
+        "name": "Lycopene",
+        "unit": "µg",
+        "catalog_foods": 10081,
+        "entries": 6145
+      },
+      {
+        "nutrient": "retinol",
+        "name": "Retinol",
+        "unit": "µg",
+        "catalog_foods": 11544,
+        "entries": 6186
+      },
+      {
+        "nutrient": "vitamin_c",
+        "name": "Vitamin C",
+        "unit": "mg",
+        "catalog_foods": 13677,
+        "entries": 6220
+      },
+      {
+        "nutrient": "vitamin_d",
+        "name": "Vitamin D",
+        "unit": "µg",
+        "catalog_foods": 14177,
+        "entries": 6046
+      },
+      {
+        "nutrient": "vitamin_e",
+        "name": "Vitamin E",
+        "unit": "mg",
+        "catalog_foods": 10356,
+        "entries": 6306
+      },
+      {
+        "nutrient": "beta_tocopherol",
+        "name": "Beta Tocopherol",
+        "unit": "mg",
+        "catalog_foods": 1856,
+        "entries": 4687
+      },
+      {
+        "nutrient": "delta_tocopherol",
+        "name": "Delta Tocopherol",
+        "unit": "mg",
+        "catalog_foods": 1838,
+        "entries": 4685
+      },
+      {
+        "nutrient": "gamma_tocopherol",
+        "name": "Gamma Tocopherol",
+        "unit": "mg",
+        "catalog_foods": 1854,
+        "entries": 4687
+      },
+      {
+        "nutrient": "vitamin_k",
+        "name": "Vitamin K",
+        "unit": "µg",
+        "catalog_foods": 9883,
+        "entries": 5810
+      },
+      {
+        "nutrient": "calcium",
+        "name": "Calcium",
+        "unit": "mg",
+        "catalog_foods": 17852,
+        "entries": 7715
+      },
+      {
+        "nutrient": "chromium",
+        "name": "Chromium",
+        "unit": "µg",
+        "catalog_foods": 23,
+        "entries": 0
+      },
+      {
+        "nutrient": "copper",
+        "name": "Copper",
+        "unit": "mg",
+        "catalog_foods": 12322,
+        "entries": 7677
+      },
+      {
+        "nutrient": "fluoride",
+        "name": "Fluoride",
+        "unit": "µg",
+        "catalog_foods": 458,
+        "entries": 1747
+      },
+      {
+        "nutrient": "iodine",
+        "name": "Iodine",
+        "unit": "µg",
+        "catalog_foods": 65,
+        "entries": 737
+      },
+      {
+        "nutrient": "iron",
+        "name": "Iron",
+        "unit": "mg",
+        "catalog_foods": 17854,
+        "entries": 7677
+      },
+      {
+        "nutrient": "magnesium",
+        "name": "Magnesium",
+        "unit": "mg",
+        "catalog_foods": 12561,
+        "entries": 7677
+      },
+      {
+        "nutrient": "manganese",
+        "name": "Manganese",
+        "unit": "mg",
+        "catalog_foods": 6620,
+        "entries": 7463
+      },
+      {
+        "nutrient": "molybdenum",
+        "name": "Molybdenum",
+        "unit": "µg",
+        "catalog_foods": 66,
+        "entries": 70
+      },
+      {
+        "nutrient": "phosphorus",
+        "name": "Phosphorus",
+        "unit": "mg",
+        "catalog_foods": 12591,
+        "entries": 7677
+      },
+      {
+        "nutrient": "potassium",
+        "name": "Potassium",
+        "unit": "mg",
+        "catalog_foods": 16887,
+        "entries": 7758
+      },
+      {
+        "nutrient": "selenium",
+        "name": "Selenium",
+        "unit": "µg",
+        "catalog_foods": 11745,
+        "entries": 6458
+      },
+      {
+        "nutrient": "sodium",
+        "name": "Sodium",
+        "unit": "mg",
+        "catalog_foods": 18665,
+        "entries": 8343
+      },
+      {
+        "nutrient": "zinc",
+        "name": "Zinc",
+        "unit": "mg",
+        "catalog_foods": 12528,
+        "entries": 7677
+      }
+    ]
+  },
+  "commands": [
+    "cd apps/morselog",
+    "node tools/generate-seeds.cjs --seed default --check",
+    "node tools/lookup-sample.cjs --check",
+    "node tools/coverage.cjs --check",
+    "node tools/load-seed.cjs --seed seeds/default.json --run demo --state-dir ../../.state",
+    "node tools/real-data.cjs --check"
+  ]
+}

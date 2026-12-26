@@ -1,0 +1,425 @@
+{
+  "schema": "morselog.mail-delivery-trace.v1",
+  "case": "share",
+  "run_id": "ml-mail-share",
+  "node": "v22.24.0",
+  "registry": "morselog.registry.json",
+  "mailbox": "mail-dietitian-rivera",
+  "initial": {
+    "morselog": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "mail": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-08:00"
+  },
+  "deliveries": [
+    {
+      "change": "share.invited",
+      "notice_id": "ntc-000001",
+      "request_id": "morselog-ntc-000001-e2",
+      "message": {
+        "specversion": "1.0",
+        "id": "evt-ml-ntc-000001-b936449b",
+        "type": "org.pale.mail.notification.v1",
+        "source": "urn:pale:app:morselog:account:acct-maya",
+        "subject": "share-0001",
+        "time": "2026-11-18T09:00:00-08:00",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-dietitian-rivera"
+          },
+          "source_object": {
+            "app_id": "morselog",
+            "account_id": "acct-maya",
+            "object_type": "share_grant",
+            "object_id": "share-0001"
+          },
+          "content": {
+            "title": "Maya Chen invites you to read Morselog records",
+            "body": {
+              "format": "text/plain",
+              "text": "Maya Chen would like to share Morselog records with you as a dietitian. It covers: food diary, nutrient targets and blood pressure readings, for diary days from October 1, 2026 on. The last day of access is January 31, 2027. Access starts when you accept, and Maya Chen can end it at any time."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "morselog",
+              "route_id": "ml-sharing",
+              "object_id": "share-0001"
+            }
+          },
+          "extensions": []
+        }
+      },
+      "receipt": {
+        "received_at": "2026-12-23T10:40:47.177Z",
+        "status": "committed",
+        "run_id": "ml-mail-share",
+        "source_app": "morselog",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-dietitian-rivera"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:morselog:account:acct-maya",
+          "id": "evt-ml-ntc-000001-b936449b",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T09:00:00-08:00"
+        },
+        "event_id": "router-b9cd262e6e66efac5dfcf9756727840f",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "applied_at": "2026-11-18T09:00:00-08:00",
+        "committed_at": "2026-12-23T10:40:47.215Z",
+        "receiver_trace": {
+          "run_id": "ml-mail-share",
+          "app_id": "mail",
+          "event_id": "router-b9cd262e6e66efac5dfcf9756727840f",
+          "cloud_event": {
+            "source": "urn:pale:app:morselog:account:acct-maya",
+            "id": "evt-ml-ntc-000001-b936449b",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T09:00:00-08:00"
+          },
+          "received_at": "2026-12-23T10:40:47.195Z",
+          "virtual_received_at": "2026-11-18T09:00:00-08:00",
+          "applied_at": "2026-11-18T09:00:00-08:00",
+          "processed_at": "2026-12-23T10:40:47.201Z"
+        }
+      },
+      "delivery": "delivered",
+      "recipient_record": {
+        "id": "router-b9cd262e6e66efac5dfcf9756727840f",
+        "account_id": "mail-dietitian-rivera",
+        "from": "morselog@pale.example",
+        "to": [
+          "mail-dietitian-rivera@pale.example"
+        ],
+        "subject": "Maya Chen invites you to read Morselog records",
+        "folder": "inbox",
+        "read": false,
+        "received_at": "2026-11-18T09:00:00-08:00",
+        "same_text": true,
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      },
+      "morselog_unchanged": true
+    },
+    {
+      "change": "share.scope_changed",
+      "notice_id": "ntc-000002",
+      "request_id": "morselog-ntc-000002-e2",
+      "message": {
+        "specversion": "1.0",
+        "id": "evt-ml-ntc-000002-843f19c9",
+        "type": "org.pale.mail.notification.v1",
+        "source": "urn:pale:app:morselog:account:acct-maya",
+        "subject": "share-0001",
+        "time": "2026-11-18T14:05:00-08:00",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-dietitian-rivera"
+          },
+          "source_object": {
+            "app_id": "morselog",
+            "account_id": "acct-maya",
+            "object_type": "share_grant",
+            "object_id": "share-0001"
+          },
+          "content": {
+            "title": "Maya Chen changed what you can read in Morselog",
+            "body": {
+              "format": "text/plain",
+              "text": "Maya Chen changed the records shared with you. It covers: food diary and blood pressure readings, for diary days from October 1, 2026 on. The last day of access is January 31, 2027."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "morselog",
+              "route_id": "ml-sharing",
+              "object_id": "share-0001"
+            }
+          },
+          "extensions": []
+        }
+      },
+      "receipt": {
+        "received_at": "2026-12-23T10:40:47.633Z",
+        "status": "committed",
+        "run_id": "ml-mail-share",
+        "source_app": "morselog",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-dietitian-rivera"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:morselog:account:acct-maya",
+          "id": "evt-ml-ntc-000002-843f19c9",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T14:05:00-08:00"
+        },
+        "event_id": "router-d0cd36a8e7c33bd7a5ec9a146e2f72a9",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        },
+        "applied_at": "2026-11-18T14:05:00-08:00",
+        "committed_at": "2026-12-23T10:40:47.678Z",
+        "receiver_trace": {
+          "run_id": "ml-mail-share",
+          "app_id": "mail",
+          "event_id": "router-d0cd36a8e7c33bd7a5ec9a146e2f72a9",
+          "cloud_event": {
+            "source": "urn:pale:app:morselog:account:acct-maya",
+            "id": "evt-ml-ntc-000002-843f19c9",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T14:05:00-08:00"
+          },
+          "received_at": "2026-12-23T10:40:47.657Z",
+          "virtual_received_at": "2026-11-18T14:05:00-08:00",
+          "applied_at": "2026-11-18T14:05:00-08:00",
+          "processed_at": "2026-12-23T10:40:47.660Z"
+        }
+      },
+      "delivery": "delivered",
+      "recipient_record": {
+        "id": "router-d0cd36a8e7c33bd7a5ec9a146e2f72a9",
+        "account_id": "mail-dietitian-rivera",
+        "from": "morselog@pale.example",
+        "to": [
+          "mail-dietitian-rivera@pale.example"
+        ],
+        "subject": "Maya Chen changed what you can read in Morselog",
+        "folder": "inbox",
+        "read": false,
+        "received_at": "2026-11-18T14:05:00-08:00",
+        "same_text": true,
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      },
+      "morselog_unchanged": true
+    },
+    {
+      "change": "share.revoked",
+      "notice_id": "ntc-000003",
+      "request_id": "morselog-ntc-000003-e2",
+      "message": {
+        "specversion": "1.0",
+        "id": "evt-ml-ntc-000003-75edae50",
+        "type": "org.pale.mail.notification.v1",
+        "source": "urn:pale:app:morselog:account:acct-maya",
+        "subject": "share-0001",
+        "time": "2026-11-18T14:05:00-08:00",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-dietitian-rivera"
+          },
+          "source_object": {
+            "app_id": "morselog",
+            "account_id": "acct-maya",
+            "object_type": "share_grant",
+            "object_id": "share-0001"
+          },
+          "content": {
+            "title": "Maya Chen ended your access in Morselog",
+            "body": {
+              "format": "text/plain",
+              "text": "Maya Chen ended your access on November 18, 2026. You can no longer open the shared records."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "morselog",
+              "route_id": "ml-sharing",
+              "object_id": "share-0001"
+            }
+          },
+          "extensions": []
+        }
+      },
+      "receipt": {
+        "received_at": "2026-12-23T10:40:47.992Z",
+        "status": "committed",
+        "run_id": "ml-mail-share",
+        "source_app": "morselog",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-dietitian-rivera"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:morselog:account:acct-maya",
+          "id": "evt-ml-ntc-000003-75edae50",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T14:05:00-08:00"
+        },
+        "event_id": "router-4308fee8bcdc9afd691d43e2bea21a57",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        },
+        "applied_at": "2026-11-18T14:05:00-08:00",
+        "committed_at": "2026-12-23T10:40:48.028Z",
+        "receiver_trace": {
+          "run_id": "ml-mail-share",
+          "app_id": "mail",
+          "event_id": "router-4308fee8bcdc9afd691d43e2bea21a57",
+          "cloud_event": {
+            "source": "urn:pale:app:morselog:account:acct-maya",
+            "id": "evt-ml-ntc-000003-75edae50",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T14:05:00-08:00"
+          },
+          "received_at": "2026-12-23T10:40:48.012Z",
+          "virtual_received_at": "2026-11-18T14:05:00-08:00",
+          "applied_at": "2026-11-18T14:05:00-08:00",
+          "processed_at": "2026-12-23T10:40:48.014Z"
+        }
+      },
+      "delivery": "delivered",
+      "recipient_record": {
+        "id": "router-4308fee8bcdc9afd691d43e2bea21a57",
+        "account_id": "mail-dietitian-rivera",
+        "from": "morselog@pale.example",
+        "to": [
+          "mail-dietitian-rivera@pale.example"
+        ],
+        "subject": "Maya Chen ended your access in Morselog",
+        "folder": "inbox",
+        "read": false,
+        "received_at": "2026-11-18T14:05:00-08:00",
+        "same_text": true,
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      },
+      "morselog_unchanged": true
+    }
+  ],
+  "attempts": {
+    "same_request": {
+      "received_at": "2026-12-23T10:40:47.177Z",
+      "status": "committed",
+      "run_id": "ml-mail-share",
+      "source_app": "morselog",
+      "channel": "channel.email",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-dietitian-rivera"
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:morselog:account:acct-maya",
+        "id": "evt-ml-ntc-000001-b936449b",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-11-18T09:00:00-08:00"
+      },
+      "event_id": "router-b9cd262e6e66efac5dfcf9756727840f",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "applied_at": "2026-11-18T09:00:00-08:00",
+      "committed_at": "2026-12-23T10:40:47.215Z",
+      "receiver_trace": {
+        "run_id": "ml-mail-share",
+        "app_id": "mail",
+        "event_id": "router-b9cd262e6e66efac5dfcf9756727840f",
+        "cloud_event": {
+          "source": "urn:pale:app:morselog:account:acct-maya",
+          "id": "evt-ml-ntc-000001-b936449b",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T09:00:00-08:00"
+        },
+        "received_at": "2026-12-23T10:40:47.195Z",
+        "virtual_received_at": "2026-11-18T09:00:00-08:00",
+        "applied_at": "2026-11-18T09:00:00-08:00",
+        "processed_at": "2026-12-23T10:40:47.201Z"
+      },
+      "duplicate": true
+    },
+    "same_event_new_request": {
+      "received_at": "2026-12-23T10:40:47.177Z",
+      "status": "committed",
+      "run_id": "ml-mail-share",
+      "source_app": "morselog",
+      "channel": "channel.email",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-dietitian-rivera"
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:morselog:account:acct-maya",
+        "id": "evt-ml-ntc-000001-b936449b",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2026-11-18T09:00:00-08:00"
+      },
+      "event_id": "router-b9cd262e6e66efac5dfcf9756727840f",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "applied_at": "2026-11-18T09:00:00-08:00",
+      "committed_at": "2026-12-23T10:40:47.215Z",
+      "receiver_trace": {
+        "run_id": "ml-mail-share",
+        "app_id": "mail",
+        "event_id": "router-b9cd262e6e66efac5dfcf9756727840f",
+        "cloud_event": {
+          "source": "urn:pale:app:morselog:account:acct-maya",
+          "id": "evt-ml-ntc-000001-b936449b",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T09:00:00-08:00"
+        },
+        "received_at": "2026-12-23T10:40:47.195Z",
+        "virtual_received_at": "2026-11-18T09:00:00-08:00",
+        "applied_at": "2026-11-18T09:00:00-08:00",
+        "processed_at": "2026-12-23T10:40:47.201Z"
+      },
+      "duplicate": true
+    },
+    "changed_same_request": {
+      "received_at": "2026-12-23T10:40:47.325Z",
+      "status": "rejected",
+      "code": "idempotency_conflict"
+    }
+  },
+  "after": {
+    "share": {
+      "id": "share-0001",
+      "status": "revoked",
+      "version": 2
+    },
+    "notices": 3,
+    "mail_messages": 3,
+    "morselog": {
+      "epoch": 2,
+      "revision": 4
+    },
+    "mail": {
+      "epoch": 2,
+      "revision": 4
+    }
+  }
+}

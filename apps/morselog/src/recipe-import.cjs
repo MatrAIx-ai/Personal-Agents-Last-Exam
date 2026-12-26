@@ -1,0 +1,245 @@
+'use strict';
+// recipes.import: read a pasted recipe and match its ingredient lines to foods. It only previews.
+// A volume converts only through a volume portion of the matched food (its own measured weight), a count only through a
+// portion that names it; there is no guessed density, so a line that cannot be converted comes back without an amount.
+const foods = require('./foods.cjs');
+const catalog = require('./catalog.cjs');
+const units = require('./units.cjs');
+const {fail, round} = require('./common.cjs');
+const {resolver, summary, singular} = foods;
+
+// ---- units ----
+const TSP = 4.92892159375, ML = {tsp: TSP, tbsp: 3 * TSP, 'fl oz': 6 * TSP, cup: 48 * TSP, pint: 96 * TSP, quart: 192 * TSP, gallon: 768 * TSP, ml: 1, l: 1000};
+const MASS = {g: 'g', gram: 'g', gm: 'g', kg: 'kg', kilogram: 'kg', kilo: 'kg', oz: 'oz', ounce: 'oz', lb: 'lb', pound: 'lb'};
+const VOLUME = {tsp: 'tsp', teaspoon: 'tsp', t: 'tsp', tbsp: 'tbsp', tbs: 'tbsp', tbl: 'tbsp', tablespoon: 'tbsp', T: 'tbsp', 'fl oz': 'fl oz', 'fluid ounce': 'fl oz',
+  cup: 'cup', c: 'cup', pint: 'pint', pt: 'pint', quart: 'quart', qt: 'quart', gallon: 'gallon', ml: 'ml', milliliter: 'ml', millilitre: 'ml', cc: 'ml',
+  l: 'l', liter: 'l', litre: 'l'};
+const COUNT = new Set(['clove', 'slice', 'can', 'tin', 'jar', 'package', 'pack', 'packet', 'pkg', 'bag', 'box', 'container', 'carton', 'bottle', 'stick', 'stalk', 'rib',
+  'head', 'bunch', 'sprig', 'leaf', 'ear', 'fillet', 'piece', 'strip', 'cube', 'dash', 'pinch', 'handful', 'scoop', 'sheet', 'loaf', 'patty', 'link', 'wedge', 'block']);
+const SAME = {tin: 'can', pack: 'package', pkg: 'package', rib: 'stalk'};
+const SIZES = ['small', 'medium', 'large'];
+const FRACTIONS = {'½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6',
+  '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8'};
+const NUMBER_WORDS = {a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, dozen: 12, half: 0.5};
+const NUM = '(?:\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d*\\.\\d+|\\d+)';
+const toNumber = s => s.trim().split(/\s+/).reduce((sum, part) => { const [a, b] = part.split('/').map(Number); return sum + (b ? a / b : a); }, 0);
+
+// Words that say how a food is cut or bought, not which food it is.
+const PREP = new Set(('chopped diced minced sliced grated shredded crushed peeled seeded deveined trimmed halved quartered cubed julienned torn mashed melted softened ' +
+  'divided optional packed heaping scant level rinsed drained washed cleaned thawed beaten sifted toasted thinly finely roughly coarsely freshly fresh thick thin ' +
+  'cut into bite sized size inch pieces chunks rounds strips plus more extra about approximately for serving garnish needed desired taste to as with and or the of your ' +
+  'favorite good quality room temperature cold warm hot boneless skinless bone in skin on ripe organic store bought homemade large medium small whole virgin kosher ' +
+  'separated reserved lightly well firmly').split(' '));
+// Words that make a food another one ("Blueberries, dried", "Oat milk"), and words that only say how it was prepared. Both
+// count against a food when the line does not hold them, the first far more.
+const OTHER = new Set(('powder dried dry juice sauce soup flour oil butter milk bread mix paste syrup chip cracker cake pie cookie salad sandwich candy baby babyfood ' +
+  'infant imitation substitute replacement restaurant fast breaded fried pickled dehydrated flake condensed instant flavored glazed stuffed creamed snack beverage drink ' +
+  'dessert yogurt cereal seed leaf peel cured smoked chocolate casserole dressing spread dip gravy stew ice cream free native wild puffed sticky coffee bar dough ' +
+  'topping filling honey cheese turkey light glutinous vegetarian').split(' '));
+const PREPARED = new Set('canned frozen cooked raw baked roasted toasted scrambled sweetened unprepared overripe'.split(' '));
+
+// Household names whose foods the catalog lists under other words. A single word counts only as the last word of the line's
+// food: "2 tsp cinnamon", not "cinnamon rolls".
+const ALIAS = {scallion: 'onion spring', 'green onion': 'onion spring', cilantro: 'coriander leaf', garbanzo: 'chickpea', 'bell pepper': 'pepper sweet',
+  'confectioner sugar': 'sugar powdered', 'icing sugar': 'sugar powdered', 'powdered sugar': 'sugar powdered', 'black pepper': 'spice pepper black',
+  'all purpose flour': 'flour wheat all purpose', 'unsalted butter': 'without salt butter', stock: 'soup broth', broth: 'soup broth', parmesan: 'cheese parmesan',
+  cheddar: 'cheese cheddar', mozzarella: 'cheese mozzarella', feta: 'cheese feta', spaghetti: 'pasta', penne: 'pasta', linguine: 'pasta', cumin: 'spice cumin',
+  cinnamon: 'spice cinnamon', bay: 'spice bay leaf', oregano: 'spice oregano', paprika: 'spice paprika', turmeric: 'spice turmeric', 'chili powder': 'spice chili powder',
+  walnut: 'nut walnut', almond: 'nut almond', pecan: 'nut pecan', cashew: 'nut cashew', 'ground beef': 'beef ground', courgette: 'squash zucchini', zucchini: 'squash zucchini', aubergine: 'eggplant',
+  'rolled oat': 'oat', 'white sugar': 'sugar granulated'};
+// A line that says only this means the usual kind: "1 cup flour" is wheat flour, not carob flour.
+const USUAL = {flour: 'white wheat all purpose flour', bread: 'white bread', oat: 'old fashioned rolled oat', noodle: 'egg noodle', lentil: 'raw lentil',
+  'greek yogurt': 'plain low fat milk greek yogurt', 'plain greek yogurt': 'plain low fat milk greek yogurt'};
+
+// ---- the text ----
+const TITLE = /^(?:recipe|title|name)\s*:\s*/i;
+const SERVES = new RegExp('(?:^|\\b)(?:serves?|servings?|yields?|makes?|portions?)\\b\\s*:?\\s*(?:about\\s+)?(' + NUM + ')|^(' + NUM + ')\\s+(?:servings?|portions?)\\b', 'i');
+const INGREDIENTS = /^(?:ingredients?|you(?:'|’)?ll need|what you need)\b[^,]*:?$/i;
+const STEPS = /^(?:instructions?|directions?|method|steps?|preparation|how to make it|notes?|nutrition)\b\s*:?/i;
+const SKIP = /^(?:prep(?:aration)?|cook|total|active|rest|cooling|baking)(?:ing)?\s+time\b|^https?:\/\//i;
+
+// A cooking step among the ingredients, without a heading that says so: a line that starts with no amount and tells what to
+// do. Verbs that are also foods or their description ("brown sugar", "toast") count only before an object ("Brown the beef").
+const DO = new RegExp('^(?:add|adjust|allow|arrange|bake|beat|blend|boil|bring|brush|chill|chop|coat|combine|continue|cook|cover|crack|discard|dissolve|divide|drain|drizzle|enjoy|' +
+  'fill|flip|fold|fry|garnish with|heat|knead|ladle|let|lower|make|marinate|mash|melt|microwave|place|poach|pour|pre-?heat|prepare|pulse|put|reduce|refrigerate|reheat|remove|' +
+  'repeat|reserve|return|rinse|saut[eé]|scrape|sear|season with|serve|set|shape|shred|sift|simmer|soak|spoon|sprinkle|start|steam|stir|store|strain|taste|thaw|toss|transfer|turn|wait|whisk|wipe)\\s', 'i');
+const DO_IT = new RegExp('^(?:broil|brown|butter|caramelize|cool|crumble|cut|dice|flour|freeze|garnish|grate|grease|grill|juice|layer|line|mince|mix|peel|press|process|puree|roast|roll|rub|season|shake|slice|' +
+  'spray|spread|toast|top|trim|warm|wash|whip)\\s+(?:the|an?|it|them|both|all|each|until|with|together|into|over|everything)\\b', 'i');
+const TELLS = /^(?:step\s*\d|(?:in|into|to|on|over|using|with)\s+(?:an?|the|another|each)\s|to\s+(?:assemble|make|prepare)\b|(?:when|once|while|after|before|if|as|then|next|meanwhile|finally|gently|carefully|slowly|immediately)\b,?\s)/i;
+const LASTS = /^\d[\d\s./–-]*(?:to\s+\d+\s*)?(?:minutes?|mins?|hours?|hrs?|seconds?|degrees?)\b/i;
+const isStep = (line, quantity) => LASTS.test(line) || (quantity === null && (DO.test(line) || DO_IT.test(line) || TELLS.test(line) || (/[.!]$/.test(line) && line.split(' ').length >= 8)));
+
+function clean(line) {
+  return line.replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, c => ' ' + FRACTIONS[c]).replace(/⁄/g, '/').replace(/^\s*(?:[-*•‣▢☐□·–—]+|\d+[.)]\s(?=\s*\S))\s*/, '').replace(/\s+/g, ' ').trim();
+}
+// {quantity, unit: {mass | volume | count}, size, each: {quantity, mass}, text, rest, note}
+function parseLine(raw) {
+  let s = clean(raw).replace(new RegExp('^(juice|zest)\\s+(?:of|from)\\s+(' + NUM + '|an?|one|half)\\s+(.*)$', 'i'), '$2 $3 $1'), quantity = null, note = null, each = null, size = null, unit = null;
+  const lead = new RegExp('^(' + NUM + ')(?:\\s*(?:-|–|to|or)\\s*(' + NUM + '))?\\s*').exec(s);
+  if (lead) {
+    quantity = toNumber(lead[1]);
+    if (lead[2]) note = 'The line gives a range; the first amount is used.';
+    s = s.slice(lead[0].length);
+  } else {
+    const w = /^(\S+)\s+(?:(dozen)\s+)?/.exec(s.toLowerCase());
+    if (w && Object.hasOwn(NUMBER_WORDS, w[1])) { quantity = NUMBER_WORDS[w[1]] * (w[2] ? 12 : 1); s = s.slice(w[0].length).replace(/^an?\s+/i, ''); }
+  }
+  // "(15 oz)" beside a container is the weight of each one.
+  const weight = new RegExp('\\((?:about\\s+)?(' + NUM + ')[\\s-]*(g|grams?|kg|oz|ounces?|lbs?|pounds?)\\b\\.?(?:\\s*each)?\\)', 'i').exec(s);
+  if (weight) each = {quantity: toNumber(weight[1]), mass: MASS[singular(weight[2].toLowerCase())] || MASS[weight[2].toLowerCase()] || 'lb'};
+  s = s.replace(/^\([^)]*\)\s*/, '');
+  const sized = /^(small|medium|large|extra[- ]large)\s+/i.exec(s);
+  if (sized) { size = /extra/i.test(sized[1]) ? 'extra large' : sized[1].toLowerCase(); s = s.slice(sized[0].length); }
+  const m = /^(fl\.?\s*oz|fluid\s+ounces?|[A-Za-z]+)\.?(?=\s|$|\(|,)\s*(?:of\s+)?/.exec(s);
+  if (m) {
+    const w = m[1] === 'T' ? 'T' : m[1].toLowerCase().replace(/^fl\.?\s*oz$/, 'fl oz').replace(/^fluid\s+ounces?$/, 'fluid ounce');
+    const key = [w, singular(w), w.replace(/s$/, ''), w === 'leaves' ? 'leaf' : w === 'loaves' ? 'loaf' : null]
+      .find(k => k && (Object.hasOwn(MASS, k) || Object.hasOwn(VOLUME, k) || COUNT.has(k)));
+    if (key && (quantity !== null || key.length > 1)) {
+      unit = Object.hasOwn(MASS, key) ? {mass: MASS[key]} : Object.hasOwn(VOLUME, key) ? {volume: VOLUME[key]} : {count: SAME[key] || key};
+      s = s.slice(m[0].length);
+      quantity ??= 1;           // "pinch of salt"
+    }
+  }
+  let text = s.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  // "4 salmon fillets", "3 garlic cloves": the last word is the unit.
+  const tail = !unit && /^([^,]*\S)\s+([A-Za-z]+)(,.*)?$/.exec(text), word = tail && singular(tail[2].toLowerCase());
+  if (tail && COUNT.has(word)) { unit = {count: SAME[word] || word}; text = tail[1] + (tail[3] || ''); }
+  const comma = text.search(/,| - /);
+  const named = SIZES.find(z => new RegExp('\\b' + z + '\\b', 'i').test(text)) || null;
+  // "2 carrots, diced": the food is before the comma; what follows still helps to choose between its forms. A comma
+  // inside a list of adjectives ("boneless, skinless chicken") does not end the food.
+  const before = comma > 0 ? text.slice(0, comma) : text, adjectives = comma > 0 && foodWords(before, true).length === 0;
+  return {quantity, unit, size: size || named, each, text: adjectives ? text.replace(/,/g, ' ') : before, rest: adjectives || comma < 0 ? '' : text.slice(comma), note};
+}
+
+// ---- matching ----
+const words = s => foods.wordsOf(catalog.searchText(s)).map(singular);
+// The words that name the food. With `strict`, a text of preparation words alone gives none.
+function foodWords(text, strict = false) {
+  let s = ' ' + words(text).join(' ') + ' ';
+  for (const [from, to] of Object.entries(ALIAS)) if (from.includes(' ') ? s.includes(' ' + from + ' ') : s.endsWith(' ' + from + ' ')) s = s.replace(' ' + from + ' ', ' ' + to + ' ');
+  if (Object.hasOwn(USUAL, s.trim())) s = USUAL[s.trim()];
+  const all = s.trim().split(' ').filter(w => w && !/^\d/.test(w)), kept = all.filter(w => !PREP.has(w));
+  return kept.length || strict ? kept : all;
+}
+let names = null;       // the words of every generic food's name, and of its first segment
+function nameWords() {
+  const ix = catalog.index();
+  return names ||= ix.list.flatMap((f, i) => (ix.group[i] === 'common' ? [{id: f.id, list: words(f.name), first: words(f.name.split(',')[0]), category: f.category, mixed: MIXED.test(f.name)}] : []));
+}
+// "Rice, white, with corn": a second food, unlike "with skin" or "with added vitamin D".
+const MIXED = /\bwith (?!added|salt|skin|bone|peel|liquid|juice|water|out\b|vitamin|calcium|low|non|\d)/i;
+const RAW = new Set(['vegetables', 'fruits', 'beef', 'pork', 'poultry', 'fish-seafood', 'lamb-veal-game', 'dairy-eggs']);
+const ASKED_FORMS = ['canned', 'cooked', 'frozen', 'dried', 'dry', 'boiled', 'roasted'];
+// How well a food's name fits the words of a line. It must hold the head word (the last one). A word the name lacks costs;
+// so does another word in the name, most of all in its first segment ("Blackeyed peas" for "peas") or when it names a form
+// the line does not ask for ("powder", "canned", "pie"). 0 is no match.
+function score(name, wanted, asked, head) {
+  if (!name.list.includes(head)) return 0;
+  let s = 100 * wanted.filter(w => name.list.includes(w)).length / wanted.length;
+  for (const w of name.list) {
+    if (wanted.includes(w)) continue;
+    if (w === 'raw' && RAW.has(name.category)) s += ASKED_FORMS.some(f => asked.has(f)) ? -8 : 8;
+    else if (asked.has(w)) s += 6;
+    else s -= OTHER.has(w) ? 40 : PREPARED.has(w) ? 14 : name.first.includes(w) ? 10 : 1.5;
+  }
+  if (name.mixed && !asked.has('with')) s -= 14;
+  if (name.first.every(w => wanted.includes(w))) s += 14;
+  else if (!name.first.some(w => wanted.includes(w))) s -= 20;
+  if (name.first.includes(head)) s += 8;
+  if (name.list.includes('nfs')) s += 5;
+  return s;
+}
+
+// The amount of `food` that the line states, as {amount, unit, grams}, or null.
+const VOLUME_PORTION = /^(\d+\/\d+|\d*\.?\d+)?\s*(cups?|tbsp|tablespoons?|tsp|teaspoons?|fl oz|quarts?|pints?|gallon|ml)\b/i;
+function convert(food, p, asked) {
+  const amountOf = (amount, unit, fit = 4) => {
+    const a = round(amount);
+    return a > 0 && a <= units.MAX_AMOUNT ? {amount: a, unit, grams: round(units.toGrams(food, a, unit)), fit} : null;
+  };
+  if (p.quantity === null) return null;
+  if (p.unit && p.unit.mass) return amountOf(p.quantity, p.unit.mass);
+  const best = list => list.sort((a, b) => b.fit - a.fit)[0];
+  if (p.unit && p.unit.volume) {
+    const portion = best(food.portions.flatMap(x => {
+      const m = VOLUME_PORTION.exec(x.label);
+      if (!m || /yield|dry,/i.test(x.label)) return [];
+      const unit = VOLUME[singular(m[2].toLowerCase())] || m[2].toLowerCase(), rest = words(x.label.slice(m[0].length));
+      return [{label: x.label, ml: toNumber(m[1] || '1') * ML[unit], fit: (unit === p.unit.volume ? 4 : 0) + 3 * rest.filter(w => asked.has(w)).length - rest.length}];
+    }));
+    return portion ? amountOf(p.quantity * ML[p.unit.volume] / portion.ml, portion.label, portion.fit) : p.each ? amountOf(p.each.quantity, p.each.mass) : null;
+  }
+  if (p.each) return amountOf(p.each.quantity * p.quantity, p.each.mass);
+  const want = p.unit ? p.unit.count : null, head = foodWords(p.text).pop();
+  const portion = best(food.portions.flatMap(x => {
+    const w = words(x.label), count = /^(\d+\/\d+|\d*\.?\d+)\s/.exec(x.label);
+    if (VOLUME_PORTION.test(x.label) || /yield|refuse|surface|cubic|^juice of/i.test(x.label)) return [];
+    const named = want ? w.includes(want) : w.includes(head) || ['whole', 'each', 'fruit', 'item'].some(k => w.includes(k)), sized = SIZES.some(z => w.includes(z));
+    if (want ? !named : !named && !sized) return [];
+    if (!want && /slice|piece|leaf|ring|stick|strip/i.test(x.label) && !named) return [];
+    return [{label: x.label, per: count ? toNumber(count[1]) : 1, fit: (named ? 4 : 0) + (w.includes(p.size ? p.size.split(' ').pop() : 'medium') ? 3 : 0) -
+      (!p.size && ['baby', 'new', 'small', 'miniature'].some(k => w.includes(k)) ? 4 : 0) - w.length / 4}];
+  }));
+  return portion ? amountOf(p.quantity / portion.per, portion.label, portion.fit) : null;
+}
+
+function match(r, state, p) {
+  const wanted = foodWords(p.text), asked = new Set([...words(p.text), ...words(p.rest), ...(p.unit && p.unit.count === 'can' ? ['canned'] : [])]);
+  if (!wanted.length) return [];
+  const head = wanted[wanted.length - 1], phrase = catalog.searchText(p.text), found = [];
+  // A custom food or recipe with exactly this name comes first.
+  for (const c of [...foods.pool(state, {source: 'custom'}), ...foods.pool(state, {source: 'recipes'})]) if (c.text === phrase) found.push({id: c.id, s: 500});
+  for (const name of nameWords()) { const s = score(name, wanted, asked, head); if (s > 40) found.push({id: name.id, s}); }
+  found.sort((a, b) => b.s - a.s || (a.id < b.id ? -1 : 1));
+  // Among the best names, one the line's amount converts with is worth more than a better name without it.
+  return found.slice(0, 30).map(x => { const food = r.resolve(x.id), amount = convert(food, p, asked); return {food, amount, s: x.s + (amount ? 26 + amount.fit : 0)}; })
+    .sort((a, b) => b.s - a.s || a.food.name.length - b.food.name.length).slice(0, 6);
+}
+
+function importText(ctx, state, args) {
+  const r = resolver(state), out = {name: null, servings: null, items: [], unmatched: [], left_out: []};
+  let part = 'head', cooking = false;
+  const leave = line => { if (out.left_out.length < 100) out.left_out.push(line.slice(0, 500)); };
+  const lines = args.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean), listed = lines.some(l => INGREDIENTS.test(clean(l)));
+  for (const raw of lines) {
+    const line = clean(raw);
+    if (!line || SKIP.test(line)) continue;
+    if (INGREDIENTS.test(line)) { part = 'ingredients'; cooking = false; continue; }
+    if (STEPS.test(line)) { part = 'steps'; if (/\w/.test(line.replace(STEPS, ''))) leave(line); continue; }      // "Step 1: Boil the rice."
+    if (part === 'steps') { leave(line); continue; }
+    const serves = SERVES.exec(line);
+    if (serves && out.servings === null) {
+      out.servings = round(toNumber(serves[1] || serves[2]));
+      const before = line.slice(0, serves.index).replace(/[\s(,:–-]+$/, '');
+      if (before && !out.name) out.name = before.slice(0, 200);
+      continue;
+    }
+    const p = parseLine(raw);
+    if (part === 'head' && out.name === null && !out.items.length && (p.quantity === null || TITLE.test(line))) { out.name = line.replace(TITLE, '').slice(0, 200) || null; continue; }
+    if (part === 'head' && listed && p.quantity === null) continue;         // an introduction before the ingredient list
+    if (/:$/.test(line) && p.quantity === null) { cooking = false; continue; }                    // "For the sauce:"
+    // Once the steps have begun, a line without an amount belongs to them ("Season to taste").
+    if (isStep(line, p.quantity) || (cooking && p.quantity === null)) { cooking = out.items.length > 0; leave(line); continue; }
+    if (out.items.length >= 100) fail('invalid_arguments', 'A recipe holds at most 100 ingredients.');
+    const found = match(r, state, p), top = found[0], shown = line.slice(0, 500);
+    const matched = x => ({food: summary(x.food), amount: x.amount ? x.amount.amount : null, unit: x.amount ? x.amount.unit : null, grams: x.amount ? x.amount.grams : null,
+      energy: x.amount ? round(foods.nutrientIn(x.food, x.amount.grams, 'energy')) : null, energy_per_100g: round(x.food.nutrients.energy) ?? null,
+      portions: x.food.portions.map(q => ({label: q.label, grams: round(q.grams)}))});
+    if (!top) {
+      out.items.push({line: shown, food: null, amount: null, unit: null, grams: null, energy: null, energy_per_100g: null, portions: [], note: null, alternatives: []});
+      out.unmatched.push({line: shown, reason: 'No food matches this line. Search for the food yourself, or leave the line out.'});
+      continue;
+    }
+    out.items.push({line: shown, ...matched(top), note: p.note, alternatives: found.slice(1).map(matched)});
+    if (!top.amount) {
+      out.unmatched.push({line: shown, reason: p.quantity === null ? 'The line gives no amount. Enter one, or leave the line out.'
+        : 'This food has no portion that fits the amount. Enter an amount in one of its units.'});
+    }
+  }
+  if (!out.items.length) fail('invalid_arguments', 'No ingredient lines were found. Put each ingredient on its own line, with its amount first.');
+  return out;
+}
+
+module.exports = {importText, parseLine};

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "app_id": "morselog",
+  "version": "2.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:morselog (GitHub @wangyz1999)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "seeds/default.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [
+    {
+      "app_id": "mail",
+      "version": "1.3.0"
+    }
+  ],
+  "event_types": [
+    "morselog.biometrics.imported",
+    "morselog.catalog.corrected",
+    "morselog.share.accepted",
+    "morselog.share.declined",
+    "morselog.proposal.received"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "local web GUI (gui/; see contribution/gui.json)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Runs offline with one synthetic account: no live device connection, payment, referral reward or photo upload. Device readings arrive only as the morselog.biometrics.imported Infra event.",
+    "One account per App instance. Diary dates are local dates in the profile's time zone; there is no wall clock, only the run's virtual time.",
+    "The food catalog is read-only package data from USDA FoodData Central; catalog corrections arrive only as the morselog.catalog.corrected Infra event.",
+    "Nutrient values are reference values, not medical advice."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

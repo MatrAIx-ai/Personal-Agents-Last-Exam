@@ -1,0 +1,593 @@
+{
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "morselog.biometrics.imported"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "const": "device"
+            },
+            "device_label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "readings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "reading_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "weight",
+                          "body_fat",
+                          "lean_mass",
+                          "body_water",
+                          "waist",
+                          "hips",
+                          "chest",
+                          "neck",
+                          "upper_arm",
+                          "thigh",
+                          "body_temperature",
+                          "blood_pressure",
+                          "resting_heart_rate",
+                          "heart_rate_variability",
+                          "oxygen_saturation",
+                          "respiratory_rate",
+                          "vo2_max",
+                          "steps",
+                          "glucose",
+                          "hba1c",
+                          "ketones",
+                          "cholesterol_total",
+                          "ldl_cholesterol",
+                          "hdl_cholesterol",
+                          "triglycerides",
+                          "vitamin_d_25oh",
+                          "vitamin_b12_serum",
+                          "ferritin",
+                          "iron_serum",
+                          "hemoglobin",
+                          "tsh",
+                          "creatinine",
+                          "uric_acid",
+                          "crp",
+                          "sleep",
+                          "sleep_quality",
+                          "mood",
+                          "energy_level",
+                          "stress",
+                          "pain"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^cm-[A-Za-z0-9_.:-]{1,97}$"
+                      }
+                    ]
+                  },
+                  "taken_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "weight": {
+                    "type": "number"
+                  },
+                  "systolic": {
+                    "type": "number"
+                  },
+                  "diastolic": {
+                    "type": "number"
+                  },
+                  "pulse": {
+                    "type": "number"
+                  },
+                  "glucose": {
+                    "type": "number"
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "context": {
+                    "enum": [
+                      "fasting",
+                      "before_meal",
+                      "after_meal"
+                    ]
+                  }
+                },
+                "required": [
+                  "reading_id",
+                  "kind",
+                  "taken_at"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 500
+            }
+          },
+          "required": [
+            "source",
+            "device_label",
+            "readings"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "morselog.catalog.corrected"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "food_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "nutrient": {
+              "enum": [
+                "energy",
+                "alcohol",
+                "ash",
+                "beta_hydroxybutyrate",
+                "caffeine",
+                "oxalate",
+                "phytate",
+                "water",
+                "carbs",
+                "fiber",
+                "insoluble_fiber",
+                "soluble_fiber",
+                "starch",
+                "sugars",
+                "allulose",
+                "fructose",
+                "galactose",
+                "glucose",
+                "lactose",
+                "maltose",
+                "sucrose",
+                "added_sugars",
+                "sugar_alcohol",
+                "fat",
+                "monounsaturated",
+                "polyunsaturated",
+                "omega_3",
+                "ala",
+                "dha",
+                "epa",
+                "omega_6",
+                "aa",
+                "la",
+                "saturated",
+                "trans",
+                "cholesterol",
+                "phytosterol",
+                "protein",
+                "alanine",
+                "arginine",
+                "aspartic_acid",
+                "cystine",
+                "glutamic_acid",
+                "glycine",
+                "histidine",
+                "hydroxyproline",
+                "isoleucine",
+                "leucine",
+                "lysine",
+                "methionine",
+                "phenylalanine",
+                "proline",
+                "serine",
+                "threonine",
+                "tryptophan",
+                "tyrosine",
+                "valine",
+                "thiamin",
+                "riboflavin",
+                "niacin",
+                "pantothenic_acid",
+                "vitamin_b6",
+                "vitamin_b12",
+                "biotin",
+                "choline",
+                "folate",
+                "vitamin_a",
+                "alpha_carotene",
+                "beta_carotene",
+                "beta_cryptoxanthin",
+                "lutein_zeaxanthin",
+                "lycopene",
+                "retinol",
+                "vitamin_c",
+                "vitamin_d",
+                "vitamin_e",
+                "beta_tocopherol",
+                "delta_tocopherol",
+                "gamma_tocopherol",
+                "vitamin_k",
+                "calcium",
+                "chromium",
+                "copper",
+                "fluoride",
+                "iodine",
+                "iron",
+                "magnesium",
+                "manganese",
+                "molybdenum",
+                "phosphorus",
+                "potassium",
+                "selenium",
+                "sodium",
+                "zinc"
+              ]
+            },
+            "corrected": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                "per": {
+                  "const": "100 g"
+                }
+              },
+              "required": [
+                "value",
+                "unit",
+                "per"
+              ],
+              "additionalProperties": false
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "food_id",
+            "nutrient",
+            "corrected",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "morselog.share.accepted"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "grant_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "grant_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "morselog.share.declined"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "grant_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "grant_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "morselog.proposal.received"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "proposal_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "grant_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "nutrient": {
+              "enum": [
+                "alcohol",
+                "ash",
+                "beta_hydroxybutyrate",
+                "caffeine",
+                "oxalate",
+                "phytate",
+                "water",
+                "carbs",
+                "fiber",
+                "insoluble_fiber",
+                "soluble_fiber",
+                "starch",
+                "sugars",
+                "allulose",
+                "fructose",
+                "galactose",
+                "glucose",
+                "lactose",
+                "maltose",
+                "sucrose",
+                "added_sugars",
+                "sugar_alcohol",
+                "fat",
+                "monounsaturated",
+                "polyunsaturated",
+                "omega_3",
+                "ala",
+                "dha",
+                "epa",
+                "omega_6",
+                "aa",
+                "la",
+                "saturated",
+                "trans",
+                "cholesterol",
+                "phytosterol",
+                "protein",
+                "alanine",
+                "arginine",
+                "aspartic_acid",
+                "cystine",
+                "glutamic_acid",
+                "glycine",
+                "histidine",
+                "hydroxyproline",
+                "isoleucine",
+                "leucine",
+                "lysine",
+                "methionine",
+                "phenylalanine",
+                "proline",
+                "serine",
+                "threonine",
+                "tryptophan",
+                "tyrosine",
+                "valine",
+                "thiamin",
+                "riboflavin",
+                "niacin",
+                "pantothenic_acid",
+                "vitamin_b6",
+                "vitamin_b12",
+                "biotin",
+                "choline",
+                "folate",
+                "vitamin_a",
+                "alpha_carotene",
+                "beta_carotene",
+                "beta_cryptoxanthin",
+                "lutein_zeaxanthin",
+                "lycopene",
+                "retinol",
+                "vitamin_c",
+                "vitamin_d",
+                "vitamin_e",
+                "beta_tocopherol",
+                "delta_tocopherol",
+                "gamma_tocopherol",
+                "vitamin_k",
+                "calcium",
+                "chromium",
+                "copper",
+                "fluoride",
+                "iodine",
+                "iron",
+                "magnesium",
+                "manganese",
+                "molybdenum",
+                "phosphorus",
+                "potassium",
+                "selenium",
+                "sodium",
+                "zinc"
+              ]
+            },
+            "minimum": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "unit"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maximum": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "unit"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "effective_from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "proposal_id",
+            "grant_id",
+            "nutrient",
+            "minimum",
+            "maximum",
+            "effective_from",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
