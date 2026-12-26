@@ -1,0 +1,202 @@
+{
+ "schema": "pale.app-verification.v1",
+ "runtime_version": "1.6.0",
+ "core_api_version": "1.2.0",
+ "app_id": "chalkline",
+ "app_version": "1.0.0",
+ "package_sha256": "6e1bd527d5bb7d3def5bebe120afd6003188d6e2dbe128d8ade6e340e594d13f",
+ "node": "v24.22.1",
+ "verified_at": "2026-12-23T04:46:42.285Z",
+ "checks": [
+  {
+   "name": "Manifest, schemas, seed, references, media and declarations load",
+   "status": "passed"
+  },
+  {
+   "name": "business standalone command succeeds",
+   "status": "passed"
+  },
+  {
+   "name": "event-example standalone command succeeds",
+   "status": "passed"
+  },
+  {
+   "name": "Agent discovery excludes administrative tools",
+   "status": "passed"
+  },
+  {
+   "name": "Published input/output for chalkline.memberships.list",
+   "status": "passed"
+  },
+  {
+   "name": "Published input/output for chalkline.certifications.list",
+   "status": "passed"
+  },
+  {
+   "name": "Published input/output for chalkline.guest_passes.list",
+   "status": "passed"
+  },
+  {
+   "name": "Published input/output for chalkline.routes.list",
+   "status": "passed"
+  },
+  {
+   "name": "Published input/output for chalkline.sends.list",
+   "status": "passed"
+  },
+  {
+   "name": "Published input/output for chalkline.competitions.list",
+   "status": "passed"
+  },
+  {
+   "name": "Published input/output for chalkline.classes.list",
+   "status": "passed"
+  },
+  {
+   "name": "Published input/output for chalkline.plans.list",
+   "status": "passed"
+  },
+  {
+   "name": "Infra exposes the lifecycle interface and host clock operation",
+   "status": "passed"
+  },
+  {
+   "name": "Agent cannot call env.advance_time",
+   "status": "passed"
+  },
+  {
+   "name": "Agent cannot call env.apply_event",
+   "status": "passed"
+  },
+  {
+   "name": "Agent cannot call env.event_status",
+   "status": "passed"
+  },
+  {
+   "name": "Agent cannot call env.load_seed",
+   "status": "passed"
+  },
+  {
+   "name": "Agent cannot call env.reset",
+   "status": "passed"
+  },
+  {
+   "name": "Agent cannot call env.snapshot",
+   "status": "passed"
+  },
+  {
+   "name": "Agent cannot call env.validate_bundle",
+   "status": "passed"
+  },
+  {
+   "name": "Real MCP business read succeeds",
+   "status": "passed"
+  },
+  {
+   "name": "MCP content and structured result agree",
+   "status": "passed"
+  },
+  {
+   "name": "MCP envelope remains unchanged",
+   "status": "passed"
+  },
+  {
+   "name": "Read does not change business data",
+   "status": "passed"
+  },
+  {
+   "name": "Caller cannot override run or role",
+   "status": "passed"
+  },
+  {
+   "name": "Infra loads history, relationships and assets",
+   "status": "passed"
+  },
+  {
+   "name": "Loaded historical records match input",
+   "status": "passed"
+  },
+  {
+   "name": "Invalid history is rejected",
+   "status": "passed"
+  },
+  {
+   "name": "Rejected history leaves business state unchanged",
+   "status": "passed"
+  },
+  {
+   "name": "Declared incoming event commits",
+   "status": "passed"
+  },
+  {
+   "name": "Event changes business data",
+   "status": "passed"
+  },
+  {
+   "name": "Committed event is queryable",
+   "status": "passed"
+  },
+  {
+   "name": "Identical event retry is deduplicated",
+   "status": "passed"
+  },
+  {
+   "name": "Duplicate has no additional state change",
+   "status": "passed"
+  },
+  {
+   "name": "Same event ID with changed content is rejected",
+   "status": "passed"
+  },
+  {
+   "name": "Old version cannot reset a changed App",
+   "status": "passed"
+  },
+  {
+   "name": "A separate run retains its own initial data",
+   "status": "passed"
+  },
+  {
+   "name": "Reset returns ready",
+   "status": "passed"
+  },
+  {
+   "name": "Reset restores the loaded business baseline",
+   "status": "passed"
+  },
+  {
+   "name": "Reset advances epoch",
+   "status": "passed"
+  },
+  {
+   "name": "New MCP process reads persisted App state",
+   "status": "passed"
+  },
+  {
+   "name": "Submitted package remains unchanged",
+   "status": "passed"
+  }
+ ],
+ "stages": [
+  {
+   "name": "business",
+   "status": "passed",
+   "exit_code": 0,
+   "output": "\u2714 default seed is the delivered dataset within the 2 MiB load cap (2.609997ms)\n\u2714 records are not self-contradictory (78.270111ms)\n\u2714 current routes are 149 rope + 129 boulder, named by colour and grade (1.027301ms)\n\u2714 real classes, plans and events carry published names and prices (43.437417ms)\n\u2714 focus member has certifications, sends, passes and a freeze (1.386561ms)\n\u2714 December freeze does not block November guest-pass redemption (53.401721ms)\n\u2714 book_test takes capacity, price and prerequisite from the class record (51.204843ms)\n\u2714 second attempt on the same route at the same time is a distinct record (33.218662ms)\n\u2714 GUI shell has no inline style and no paleBridge (2.266762ms)\n\u2714 24 PDFs have a page and catalog attribution agrees with the seed (2.875626ms)\n\u2714 private reads and writes are scoped to the bound member (123.46233ms)\n\u2714 non-certification classes cannot create a credential (42.95321ms)\n\u2714 freeze respects plan eligibility and the one-month minimum (47.611631ms)\n\u2714 guest-pass issuance enforces plan entitlement; expiry is local month end across DST (73.715806ms)\n\u2714 guest-pass reads derive expired status after the clock passes expiry (28.634632ms)\n\u2714 multi-category registration requires an explicit category (63.460546ms)\n\u2714 notifications queue as pending and record router receipts on drain (25.817855ms)\n\u2714 dataset generator has no process-randomized hash (0.593491ms)\n\u2714 cancellation is terminal: unfreeze cannot reactivate a cancelled membership (23.544513ms)\n\u2714 annual prepaid memberships cannot be cancelled early (52.055349ms)\n\u2714 certification-expiry sweep event queues the notice exactly once after a clock advance (20.80378ms)\n\u2714 generated records obey the rules the App enforces (7.27659ms)\n\u2714 monthly cancellation terms: two months of dues and the 5-day window (45.523447ms)\n\u2714 empty guest name is a readable validation error (19.180564ms)\n\u2139 tests 24\n\u2139 suites 0\n\u2139 pass 24\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 1031.462982\n",
+   "errors": ""
+  },
+  {
+   "name": "event-example",
+   "status": "passed",
+   "exit_code": 0,
+   "output": "{\n  \"certifications\": [\n    \"lead:booked\",\n    \"boulder:expired\",\n    \"belay:expiring\"\n  ],\n  \"guest_pass_issued\": {\n    \"id\": \"pass-1\",\n    \"expires_at\": \"2026-12-01T07:59:59.000Z\"\n  },\n  \"december_freeze_scheduled\": {\n    \"status\": \"active\",\n    \"windows\": 2\n  },\n  \"november_pass_redeemed_despite_december_freeze\": \"redeemed\",\n  \"learn_to_lead_booked\": {\n    \"class_id\": \"class-learn-to-lead\",\n    \"price_cents\": 13000,\n    \"duration_minutes\": 150,\n    \"capacity_source\": \"class record\"\n  },\n  \"event_registered\": {\n    \"id\": \"registration-1\",\n    \"competition_id\": \"event-bring-friend-dec\"\n  },\n  \"second_attempt_same_time\": {\n    \"first_attempt\": 1,\n    \"second_attempt\": 2\n  }\n}\n",
+   "errors": ""
+  }
+ ],
+ "passed": true,
+ "remaining": [
+  "App-specific approved workflow coverage",
+  "Human data/media/provenance review",
+  "Production remote authentication and deployment checks when applicable"
+ ]
+}
