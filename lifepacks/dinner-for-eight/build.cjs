@@ -32,7 +32,7 @@ function build(out, name = 'B', options = []) {
     fs.rmSync(path.join(root,'examples/apps',f),{ recursive:true, force:true });
   }
   assemble(root);
-  for (const f of ['runner.cjs','world.cjs']) fs.copyFileSync(path.join(__dirname,'adapter',f), path.join(image,'private',f));
+  for (const f of ['runner.cjs','world.cjs','sticker.cjs']) fs.copyFileSync(path.join(__dirname,'adapter',f), path.join(image,'private',f));
   fs.copyFileSync(path.join(__dirname,'adapter/door'),path.join(image,'door'));
   fs.chmodSync(path.join(image,'door'),0o755);
   fs.writeFileSync(path.join(image,'pale-task.cjs'), "require('./private/runner.cjs');\n");

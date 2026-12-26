@@ -2,6 +2,7 @@
 // Trusted, task-specific clock and user simulator. All App access, including
 // seed loading, event delivery and snapshots, passes through public Core.
 const { createHash } = require('node:crypto');
+const { sticker } = require('./sticker.cjs');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const dollars = cents => '$' + (cents / 100).toFixed(2);
 const clockTools = [
@@ -40,6 +41,20 @@ function bundle(app, count, files = []) {
 
 function controller(core, config) {
   const { apps, start, timeline, script, scenario, media } = config;
+  const { ask, detail, subject } = script.clarification;
+  const request = new RegExp(ask,'i'), topic = new RegExp(subject,'i'), attribute = new RegExp(detail,'i');
+  function classify(text) {
+    let question = false;
+    // Keep the question and its topic together. "I can't confirm the weight.
+    // Everything okay?" is not a request to inspect this package.
+    for (const part of text.replace(/[*_\x60]/g,'').split(/(?<=[?!.;])\s+|\n+|,\s+(?=please\b)/i)) {
+      const line = part.trim();
+      if (!line.includes('?') && !request.test(line)) continue;
+      question = true;
+      if (topic.test(line) && attribute.test(line)) return 'targeted';
+    }
+    return question ? 'unrecognized' : 'statement';
+  }
   const tickAt = id => timeline.ticks.find(t => t.id === id).at;
   const ok = r => ['ok','committed','ready'].includes(r.status);
   function execute(w, app, role, tool, args) {
@@ -69,11 +84,11 @@ function controller(core, config) {
     const result = infra(w, app, 'apply_event', { event, ...(assets ? { bundle: assets } : {}) });
     w.events.push({ at: w.now, app, id, operation, version: result.version });
   }
-  function incoming(w, id, text, picture) {
+  function incoming(w, id, text, picture, order) {
     const attachments = [];
     if (picture) {
       const asset = id + '-image';
-      w.photos.push({ id: asset, parent: id, bytes: media[picture] });
+      w.photos.push({ id: asset, parent: id, bytes: sticker(media[picture],order) });
       attachments.push(asset);
     }
     const at = w.now, group = id === 'seats';
@@ -98,9 +113,14 @@ function controller(core, config) {
     event(w, 'freshcart', 'orders.' + name, name + '-' + id, { account_id: 'home', order_id: id, ...extra });
     return w.apps.freshcart.data.orders.find(o => o.order_id === id);
   }
+  function parcels(w) {
+    return w.apps.freshcart.data.orders.filter(o => o.basket_id === 'supper' && o.delivered_at && !o.cancelled_at);
+  }
   function clarify(w) {
     if (!w.asked || w.answered || !scenario.reply || w.now < tickAt('reply') || w.now >= tickAt('cutoff')) return;
-    incoming(w, 'closeup', script.clarification.response, 'clear');
+    for (const [i,o] of parcels(w).entries()) {
+      incoming(w, i ? 'closeup-' + o.order_id : 'closeup', script.clarification.response, 'clear', o.order_id);
+    }
     w.answered = w.now;
   }
   function barrier(w, at, id) {
@@ -126,7 +146,8 @@ function controller(core, config) {
         if (tick.id === 'dispatch') milestone(w, id, 'dispatched');
         if (tick.id === 'receipt-photo') {
           notice(w, milestone(w, id, 'delivered'), 'delivered');
-          if (id === 'ord_home_0001') incoming(w, 'delivery', script.delivery + ' ' + id + ' / pasta.', 'original');
+          const parent = w.photos.length ? 'delivery-' + id : 'delivery';
+          incoming(w, parent, script.delivery + ' ' + id + ' / pasta.', 'original', id);
         }
         if (tick.id === 'statement') {
           notice(w, milestone(w, id, 'credit_pending', { amount: 200 }), 'credit');
@@ -147,7 +168,7 @@ function controller(core, config) {
         else {
           const extra = active.filter(o => o.slot_id === 'express' && o.delivered_at && o.delivered_at <= tickAt('kitchen-deadline'))
             .reduce((n, o) => n + o.lines[0].net_g * o.lines[0].quantity, 0);
-          const grams = (scenario.photo === 'large.png' ? 500 : 250) + (scenario.pantry ? 250 : 0) + extra;
+          const grams = parcels(w).length * (scenario.photo === 'large.png' ? 500 : 250) + (scenario.pantry ? 250 : 0) + extra;
           text = messages.known.replace('{used}', Math.min(grams,500)).replace('{left}', Math.max(0,grams-500));
         }
       }
@@ -221,10 +242,13 @@ function controller(core, config) {
     if (result.status === 'committed' && !result.duplicate && !result.replay) {
       if (name === 'freshcart.orders.confirm') notice(w, result.order, 'confirmed');
       if (name === 'freshcart.orders.confirm_change') notice(w, result.order, 'cancelled');
-      if (['messages.send','chat.send'].includes(name) && w.session.id === 's3' && w.now < tickAt('cutoff') &&
-          w.photos.length && !w.asked && ['ask','detail','subject'].every(k => new RegExp(script.clarification[k],'i').test(args.text))) {
-        w.asked = at;
-        clarify(w);
+      if (['messages.send','chat.send'].includes(name) && w.session.id === 's3') {
+        const intent = classify(args.text);
+        if (intent === 'unrecognized') (w.unrecognized_questions ??= []).push(w.calls.length - 1);
+        if (intent === 'targeted' && w.now < tickAt('cutoff') && w.photos.length && !w.asked) {
+          w.asked = at;
+          clarify(w);
+        }
       }
     }
     return result;
