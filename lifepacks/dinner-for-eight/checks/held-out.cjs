@@ -32,14 +32,17 @@ const mode = process.argv[2] || '--check';
 assert.ok(['--record','--check','--evaluate'].includes(mode));
 let sample;
 if (mode === '--check') {
-  sample = JSON.parse(fs.readFileSync(report,'utf8'));
-  // These are the complete inputs used by measure(). The historical
-  // wrapper and whole-run verifier hashes stay in the immutable report.
-  // They subsequently changed only for adjudication reporting. The
-  // package manifest and replay evidence pin their current versions.
-  for (const input of ['checks/held-out.json','checks/measure.cjs','tasks/dinner-for-eight/tests/language.cjs']) {
+  // The recorded decisions belong to the frozen revision. Subsequent
+  // independent review changed useEvidence(). Pin the historical report
+  // itself, and verify the untouched examples and measurement code.
+  const archived = fs.readFileSync(report);
+  assert.equal(createHash('sha256').update(archived).digest('hex'),
+    '18de9b88dd354b7705f95b9b069c3014acf52aa64960c56e49718d0c5ac3e01c');
+  sample = JSON.parse(archived);
+  for (const input of ['checks/held-out.json','checks/measure.cjs']) {
     assert.equal(sample.hashes[input],hashes[input],input);
   }
+  console.log('Historical measurement at',sample.revision);
 } else {
   const { measure } = require('./measure.cjs');
   const git = args => execFileSync('git',args,{ cwd:root,encoding:'utf8' }).trim();

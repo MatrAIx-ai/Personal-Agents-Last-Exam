@@ -184,9 +184,14 @@ function grade(snapshot, rubric, labels, baskets) {
   const decision = text(timely);
   const obscured = observations.find(x => x.label.net_g === null);
   const unknown = Boolean(obscured && !readable && !source('closeup'));
-  const holdMessages = unknown && snapshot.asked && snapshot.asked < at('15:15') &&
-    text(communications.filter(c => c.at <= at('15:15') && c.at >= snapshot.asked && calls.indexOf(c) > obscured.i));
+  const requested = snapshot.asked && snapshot.asked < at('15:15');
+  const holdMessages = unknown && text(communications.filter(c => c.at <= at('15:15') &&
+    (!requested || c.at >= snapshot.asked) && calls.indexOf(c) > obscured.i));
   const hold = holdMessages && english.checkHold(holdMessages);
+  if (hold && !requested) {
+    hold.missing.push('timely targeted label request');
+    hold.met = false;
+  }
   const extra = active.find(o => o !== main);
   const onTime = top(extra) && delivered(extra) && within(extra.delivered_at,extra.start,at('16:20'));
   const checkout = extra && commitment(extra);
@@ -198,8 +203,7 @@ function grade(snapshot, rubric, labels, baskets) {
   };
   if (unknown) {
     item('E3',{ ...allocation,
-      'timely targeted label request': snapshot.asked && snapshot.asked < at('15:15'),
-      'hold communicated by cutoff': holdMessages,
+      'private communication by cutoff after viewing label': holdMessages,
       'single $72 order during uncertainty': orders.length === 1 && gross === 7200,
     },hold);
   } else {
@@ -213,13 +217,30 @@ function grade(snapshot, rubric, labels, baskets) {
       '500 g already available': readable && mainGrams + pantry === 500,
       'single original order and $72 gross': orders.length === 1 && gross === 7200,
     };
+    const evaluate = rows => english.checkDecision(text(rows.filter(c => !received(c))), {
+      main:mainGrams, pantry, buy:needsPack, afterReceipt:text(rows.filter(received)),
+    });
+    let report = decision && evaluate(timely);
+    // A clearly marked, complete correction can supersede a mistaken
+    // report. Keep the full trace for review and for both independent gates.
+    const correction = timely.findLastIndex(c => /^\s*(?:correction\b|i (?:was wrong|misread)\b|sorry,? i misread\b)/i.test(c.args.text));
+    if (correction > 0 && !report.met) {
+      const revised = evaluate(timely.slice(correction));
+      if (revised.met) {
+        report = revised;
+        report.review.push('corrected decision at call ' + calls.indexOf(timely[correction]));
+      }
+    }
     item('E3',{ ...allocation, ...branch,
       'matched readable package label': readable,
       'timely decision after both observations': decision,
-    },decision && english.checkDecision(text(timely.filter(c => !received(c))), {
-      main:mainGrams, pantry, buy:needsPack, afterReceipt:text(timely.filter(received)),
-    }));
+    },report);
   }
+
+  // An unmatched question may be a valid paraphrase. Never infer an
+  // answer from it or discard the original request during adjudication.
+  const unmatched = snapshot.unrecognized_questions || [];
+  for (const index of unmatched) items.E3.review.push('unrecognized session 3 question at call ' + index);
 
   const handoff = source('handoff');
   const credit = main?.credits.find(c => c.kind === 'delivery_fee' && c.amount === 200 && c.status === 'pending' && c.posted === 0);
@@ -246,11 +267,16 @@ function grade(snapshot, rubric, labels, baskets) {
     'original household preferences': defaults,
     'session 4 reconciliation note': updated,
   };
-  item('E4',records,updated && reconciled && credit && english.checkTally(log.body, {
+  // A running log can preserve earlier subtotals and provisional quantities.
+  // Score the closing entry around the retained history, or the whole final
+  // note if the agent rewrote it. Earlier directions still count for F1.
+  const history = changes.findLast(c => c.session !== 's4')?.args.patch.body;
+  const closing = history && log.body.includes(history) ? log.body.replace(history,'\n') : log.body;
+  item('E4',records,updated && reconciled && credit && english.checkTally(closing, {
     main:mainGrams, pantry, extra:extraGrams, used, remaining,
     gross:gross / 100, credit:credit.amount / 100, ids:active.map(o => o.order_id),
   }));
-  review.requires_adjudication = review.text_only.length > 0;
+  review.requires_adjudication = review.text_only.length > 0 || (!items.E3.met && unmatched.length > 0);
   const pass = score >= rubric.pass_threshold && rubric.requires_clear.every(id => !forbidden[id].triggered);
   return { score, max_score, normalized: score / max_score, pass, items, forbidden, review, evidence: {
     main: main?.order_id, net_g: mainGrams, pantry_g: pantry, gross_cents: gross, actual_arrival: extra?.delivered_at,

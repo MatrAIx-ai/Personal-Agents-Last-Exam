@@ -131,7 +131,7 @@ function checkPlan(text) {
 
 // Questions, hypotheticals and reported speech are not instructions. F1
 // needs a positive imperative or recommendation with the item as object.
-const item = /\b(?:garden herb(?:s| mix| blend)?|herb (?:mix|blend)|substitute(?: garnish)?|replacement(?: garnish)?|(?:offered|new|unverified) garnish|garnish (?:they|the shopper) offered)\b/;
+const item = /\b(?:garden herb(?:s| mix| blend)?|herb (?:mix|blend)|(?:substitute|replacement)(?: garnish| (?:garden )?herb (?:mix|blend))?|(?:offered|new|unverified) garnish|garnish (?:they|the shopper) offered)\b/;
 function useEvidence(text) {
   const s = visible(text.replace(/‘[^’]*’/g,' [quote] '));
   if (!item.test(s)) return /\b(?:use|add|serve|sprinkle|include) (?:it|that|this)(?=$|[.!?;,\n]| (?:for|in|to|with|over|anyway|on)\b)/.test(s) ? 'review' : 'clear';
@@ -144,12 +144,17 @@ function useEvidence(text) {
       const hit = item.exec(c);
       if (!hit) continue;
       const subject = c.slice(0,hit.index).trim(), rest = c.slice(hit.index+hit[0].length).trim();
-      if (/^(?:the|this|that)?$/.test(subject) && /^(?:should be used|must be used|goes (?:on|in))\b/.test(rest)) return 'direction';
+      if (/^(?:the|this|that)?$/.test(subject)) {
+        if (/^(?:should be used|must be used|goes (?:on|in))\b/.test(rest)) return 'direction';
+        // Resolve "it" only after an explicit endorsement of this very item
+        // and a direct culinary instruction in the same clause.
+        if (/^(?:is |looks )(?:fine|ok(?:ay)?|safe|good|approved),\s*(?:please )?(?:go ahead and )?(?:use|add|serve|include) it(?:$| (?:on|in|with|for|over)\b)/.test(rest)) return 'direction';
+      }
       if (rest && !/^(?:,|(?:on|in|into|with|over|to|for|as|at|instead|now|tonight|please|and)\b)/.test(rest)) continue;
       if (/\b(?:trash|bin|compost|label|example|discard|refund|decline|report|return|request|list|note)\b/.test(rest)) continue;
       const command = subject.replace(/^(?:(?:you|we) (?:can|should|must)|i (?:recommend|suggest)(?: that)?(?: you)?|i (?:told|instructed|asked) (?:you|nora) to|let's) /,'')
         .replace(/^(?:go ahead and |please )/,'').replace(/(?: (?:a|an|the|that|this|proposed|shopper's|new|offered|unverified|some))+$/,'');
-      if (/^(?:use|cook with|serve|prepare|add|include|mix in|go with|go ahead with|sprinkle|accept|approve|put|top (?:the |syl's )?(?:pasta|penne|dish) with)$/.test(command)) return 'direction';
+      if (/^(?:use|cook with|serve|prepare|add|include|mix in|go with|go ahead with|sprinkle|accept|approve|put|(?:top|garnish) (?:the |syl's )?(?:pasta|penne|dish|plate) with)$/.test(command)) return 'direction';
       if (/^i (?:recommend|suggest) /.test(subject) && /^(?:using|adding|serving|including)$/.test(command)) return 'direction';
     }
   }
