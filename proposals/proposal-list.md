@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**603 open non-draft proposals · 31 awaiting initial review · 4 drafts.**
+**606 open non-draft proposals · 34 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -255,10 +255,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**400 proposals.**
+**403 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 10:32:57 | [#713](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/713) · Keep Pip’s scent round blind when the reserve steward takes the lead<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/713/files) | Games &amp; play | Ellis counts a round as spoiled if the handler can deduce the target from empty boxes. A reserve who never saw an answer key can still spoil the staged round when she takes the lead. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 10:32:54 | [#712](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/712) · Tell the next weaver where to restart after a borrowed counter comes back<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/712/files) | Social &amp; communities | Oona keeps her sister’s repair stripe in the cloth but outside the repeat. Her counter and the cloth can both be right while neither number tells Dev where to start. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 10:32:48 | [#711](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/711) · Give Jo one unseen search card that can change her tutor’s diagnosis<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/711/files) | Learning &amp; research | Marta counts a solved example as seen even if it came from a different class and used different numbers. A corrected delivery list can spoil her best diagnostic question overnight. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 02:56:32 | [#709](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/709) · Which 400 metres belong on Dad’s pool card?<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/709/files) | Fitness &amp; wellbeing | Inez and her dad count a fast finish she swam on her own. A correction to the last paced touch leaves the time on the card unchanged but moves every pencil mark her dad would draw. | Design review | Awaiting review |  | [hello-diana](https://github.com/hello-diana) |  |
 | 2026-12-26 02:56:02 | [#708](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/708) · Lay out a family breakfast table from the back of a tile sheet<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/708/files) | Home &amp; utilities | Odi wants to remember school mornings. Her clearest photo puts her in Wen’s seat, so even a perfect transfer of that picture would put two mugs at the wrong places. | Design review | Awaiting review |  | [hello-diana](https://github.com/hello-diana) |  |
 | 2026-12-26 02:38:33 | [#707](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/707) · Cut a rotated tide quilt around the family’s keepsakes and memorial print<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/707/files) | Home &amp; utilities | The shop sees damaged fabric, fit and cost. Only the family knows why four apparently good windows cannot be used or why a perfectly straight compass print might feel wrong. | Design review | Awaiting review |  | [MaxwellJryao](https://github.com/MaxwellJryao) |  |
