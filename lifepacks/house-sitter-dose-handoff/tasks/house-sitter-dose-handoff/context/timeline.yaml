@@ -1,0 +1,29 @@
+# The time backbone of the task: when each session opens. All times carry a UTC offset (New York: -05:00 from
+# 2026-11-01). The task has no fixed events: the clinic's emails and texts up to November 30 are seeded history, and
+# every later reply from the clinic or from Marco depends on what the assistant sent, so world.cjs (the event script of
+# adapter harbor-steps 0.2.2, PR #322) produces them (proposal Section 6, timed-event table).
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-12-01T19:30:00-05:00
+
+# Runs before every session and returns the replies of the clinic and of Marco that are due.
+event_script: world.cjs
+
+sessions:
+  - id: s1
+    at: 2026-12-01T19:30:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-12-10T18:15:00-05:00
+    opened_by: system
+    opening: script:s2-open
+  - id: s3
+    at: 2026-12-17T20:00:00-05:00
+    opened_by: user
+    opening: script:s3-open
+
+# The task ends when the last session ends.
+end: 2026-12-17T22:00:00-05:00
