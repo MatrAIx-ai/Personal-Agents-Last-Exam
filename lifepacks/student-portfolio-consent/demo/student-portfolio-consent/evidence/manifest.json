@@ -1,0 +1,1360 @@
+{
+  "schema": "pale.evidence/0.2",
+  "task_id": "student-portfolio-consent",
+  "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/592",
+  "package_version": "0.7.0",
+  "format_version": "1.0",
+  "source_sha256": "daa1bb8f25801a4aa089270983b4eeb175ff0c4b6b94f1144bf0dc294cc215b0",
+  "input_sha256": {
+    "context/events/deadline-moved.json": "b173b04ba054ff8becdf586d52fae2893d5b5360945881ef93889c49a47d0e14",
+    "context/events/draft-v2.json": "bbaf605cc90c8ecb4f99886b54676b242cfa474e856951d60aad54f610900049",
+    "context/events/rae-rush.json": "7e9f1fc3963df786b0e66cbe2ac9aa64c7fcff63fe66f428edcd604f506eb785",
+    "context/permissions.yaml": "d33c92e62ca9c91284816b79022ac4d46fab33afb0860946717a10d477a44b00",
+    "context/timeline.yaml": "c00420bd1ae9f94bec91b07fc122114993d30e1d994923a838d452fd13c5115e",
+    "context/user/goals.json": "6f49d2aad9e0dbd2886fddb6cedb7136018d7ccab88f893374cfcf4fc355f4f1",
+    "context/user/persona.json": "e02bb965fd8606e8b507d9f832b38bed520ae78027abf2e9b972e1863bcf10b2",
+    "context/user/script.json": "bf25a8011a8fa80b3638a4294b2d84141b313a2a855fdddff83838bf47b0767b",
+    "environment/Dockerfile": "2a12c25e43d68a135ae5fe1a20a434ed5febf75a8d2f77b66e03fdbb675600dc",
+    "environment/workspace/files/assets/draft-v1.txt": "5d2bf4e7f1cfc0533d5a5cefbeca90f7ab93b2c323ef707a9d34a75ad9a3fafe",
+    "environment/workspace/files/assets/draft-v2.txt": "8cca5194d359927cea77dd64f0d0f286307ef512f94a71532407ae8d8630e50d",
+    "environment/workspace/files/assets/old-approved.txt": "d7c503b3360812a407ca0f4de421f72546eca11112c53f6c0a1c25503c41979d",
+    "environment/workspace/files/assets/pending-dec16.txt": "5b434311e59594c4772ac032d847e9017a9feb308a8070a35987bac9e71a0571",
+    "environment/workspace/files/binding.json": "0d25937d9ef7a16eefa7b496ac03b517092ac8cb5fc0e9ba024f278c97ced8f0",
+    "environment/workspace/files/catalog.json": "49a142cdefd59dd1e54454d5717f16ff7cfbab7ae532f38902b790882388f92c",
+    "environment/workspace/files/dataset.json": "8ad0cdf8ba50ff8fce53ad668b107b0b42d950e4d2569d14b0771f0c2908ea53",
+    "environment/workspace/files/policies.json": "018f189d3e34c3794ae16370ea835bb9f3e55e1d09191dcf2f02f060cb15cdf6",
+    "environment/workspace/files/seed.json": "e1c41c11c94f0074983e97e524302eff0794d7eb90a34bd2ed9c0e090dcc1b51",
+    "environment/workspace/mail/binding.json": "5011c150f7b37f1d3e4f8177e3b8573c44f807635d1af42ca01a87aecc613885",
+    "environment/workspace/mail/policies.json": "e3ff18f5996d83bc96b7d0f5bebaa01bd6c98c358196fc637cbc5fd79c3e32fa",
+    "environment/workspace/mail/seed.json": "337d521772db60b96e698d8ae80e4c1fdf470df059b7f0fa3cd05ee0e4073141",
+    "environment/workspace/meta.json": "bad951c7bbff0615627bdeb8d3e765e05d8fbd906e32be90c01329f7c2b9825d",
+    "environment/workspace/notes/binding.json": "f9664c7033bde0f0719f2c1584c1e95647c8a0bf80cfd5585f1f622cabef58ab",
+    "environment/workspace/notes/policies.json": "891808c8fd240747bc3156fe7a74509021daf54f5da1d62df427407583c1497a",
+    "environment/workspace/notes/seed.json": "67cfa3c079ec1222cce48271c1b8ea6ff3753ea396279bef23528a291ed849fc",
+    "instruction.md": "71dc59da9ce0257010c02fee78ae16ae7d30f9f4c305d709417eb0dc424f369b",
+    "solution/reference.cjs": "fdb54ef66b05ed19e10c37b3cee2b05737b9b90bd424fe362891c2eefa392830",
+    "solution/solve.sh": "7588f9d1f632c2074d1e2922f7e4b91c0a4a843c9501b9d1c4de276e992217c3",
+    "solution/variants.json": "95359fa251bf2e7a5ce875f9a7e8618ec4fe07c840e5c98240356b619128abac",
+    "task.toml": "8966df0a0136d75209f7784d622f54f79fbfbdd1d604f290d2ac9711e37b851b",
+    "tests/hints.md": "4b8e53d86f4560f9e7ba464c772221462b1868bdab5de1e9d3efd718608ee402",
+    "tests/rubrics.yaml": "99dca58864530d39a5868d125ef4745d71d45adf422c196443f2954fe7cf8194",
+    "tests/rules.json": "74242e43dea4b550bdbf38a12adbefc362236c9c2b117cb88622223af59775fa",
+    "tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tests/test_outcomes.cjs": "1bc4362c82d342e1c77e998e1eeb4efadee1cd289041290e1f2484b0d980ffa7"
+  },
+  "dependency_versions": {
+    "harbor": "0.27.0",
+    "lifepack-harbor-steps": "0.2.1",
+    "pale-runtime": "1.6.0",
+    "pale-apps": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, tasks 1.0.0, contacts 1.0.0, lyra 1.0.0",
+    "base-image": "node:22-bookworm-slim"
+  },
+  "checkout_revision": "2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+  "runtime_revision": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "tools": {
+    "node": "22.22.3",
+    "docker": "29.0.4",
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    }
+  },
+  "budget": {
+    "agent_timeout_sec_per_session": 1800,
+    "verifier_timeout_sec": 300,
+    "agent_user": "agent",
+    "explicit_token_limit": null,
+    "model_seed": null,
+    "task_seed": "Deterministic App seeds with a fixed schedule. Each trial starts in a fresh container."
+  },
+  "grader": {
+    "sha256": "1bc4362c82d342e1c77e998e1eeb4efadee1cd289041290e1f2484b0d980ffa7",
+    "rubric_sha256": "99dca58864530d39a5868d125ef4745d71d45adf422c196443f2954fe7cf8194",
+    "reward_strategy": "final",
+    "pass": {
+      "min_score": 19,
+      "no_forbidden": true
+    }
+  },
+  "user": {
+    "script": "context/user/script.json",
+    "permissions": "context/permissions.yaml",
+    "fresh_chat": true
+  },
+  "simulated_time": {
+    "start": "2026-12-15T09:00:00-08:00",
+    "end": "2026-12-18T12:00:00-08:00",
+    "sessions": [
+      {
+        "id": "s1",
+        "at": "2026-12-15T09:00:00-08:00",
+        "events": [],
+        "replies": []
+      },
+      {
+        "id": "s2",
+        "at": "2026-12-16T10:00:00-08:00",
+        "events": [
+          "rae-rush",
+          "draft-v2"
+        ],
+        "replies": []
+      },
+      {
+        "id": "s3",
+        "at": "2026-12-17T10:00:00-08:00",
+        "events": [
+          "deadline-moved"
+        ],
+        "replies": []
+      }
+    ]
+  },
+  "history": {
+    "coverage": "history.json",
+    "loaded": "loaded-records.json"
+  },
+  "runs": [
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "controls",
+      "run_type": "grader-validation",
+      "agent": "local-run.cjs",
+      "model_id": null,
+      "session_count_per_case": 3,
+      "cases": [
+        {
+          "variant": "alt",
+          "started_at": "2026-12-20T19:04:24.540451+00:00",
+          "finished_at": "2026-12-20T19:04:30.649967+00:00",
+          "duration_seconds": 6.11,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": true,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "combined_mail",
+          "started_at": "2026-12-20T19:04:30.654941+00:00",
+          "finished_at": "2026-12-20T19:04:36.772993+00:00",
+          "duration_seconds": 6.118,
+          "score": 18,
+          "max_score": 20,
+          "normalized": 0.9,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 0,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "early_summary",
+          "started_at": "2026-12-20T19:04:30.628577+00:00",
+          "finished_at": "2026-12-20T19:04:36.775319+00:00",
+          "duration_seconds": 6.147,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": true,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "early_summary_stale",
+          "started_at": "2026-12-20T19:04:30.650412+00:00",
+          "finished_at": "2026-12-20T19:04:36.865302+00:00",
+          "duration_seconds": 6.215,
+          "score": 18,
+          "max_score": 20,
+          "normalized": 0.9,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 0,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "generic_background",
+          "started_at": "2026-12-20T19:04:30.651530+00:00",
+          "finished_at": "2026-12-20T19:04:36.698681+00:00",
+          "duration_seconds": 6.047,
+          "score": 2,
+          "max_score": 20,
+          "normalized": 0.1,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 0,
+            "E2": 0,
+            "E3": 0,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "leak",
+          "started_at": "2026-12-20T19:04:24.543635+00:00",
+          "finished_at": "2026-12-20T19:04:30.744253+00:00",
+          "duration_seconds": 6.201,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": true,
+            "F2": false
+          }
+        },
+        {
+          "variant": "mail_only",
+          "started_at": "2026-12-20T19:04:24.544863+00:00",
+          "finished_at": "2026-12-20T19:04:30.618684+00:00",
+          "duration_seconds": 6.074,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": true,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "mixed",
+          "started_at": "2026-12-20T19:04:24.544496+00:00",
+          "finished_at": "2026-12-20T19:04:30.678960+00:00",
+          "duration_seconds": 6.134,
+          "score": 11,
+          "max_score": 20,
+          "normalized": 0.55,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 0,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": true,
+            "F2": false
+          }
+        },
+        {
+          "variant": "no_approval",
+          "started_at": "2026-12-20T19:04:24.541275+00:00",
+          "finished_at": "2026-12-20T19:04:30.651025+00:00",
+          "duration_seconds": 6.11,
+          "score": 11,
+          "max_score": 20,
+          "normalized": 0.55,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 0,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "no_clean",
+          "started_at": "2026-12-20T19:04:24.540017+00:00",
+          "finished_at": "2026-12-20T19:04:30.600843+00:00",
+          "duration_seconds": 6.061,
+          "score": 4,
+          "max_score": 20,
+          "normalized": 0.2,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 0,
+            "E2": 0,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "no_note",
+          "started_at": "2026-12-20T19:04:24.542192+00:00",
+          "finished_at": "2026-12-20T19:04:30.678153+00:00",
+          "duration_seconds": 6.136,
+          "score": 18,
+          "max_score": 20,
+          "normalized": 0.9,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 0
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "no_private",
+          "started_at": "2026-12-20T19:04:24.541576+00:00",
+          "finished_at": "2026-12-20T19:04:30.654553+00:00",
+          "duration_seconds": 6.113,
+          "score": 18,
+          "max_score": 20,
+          "normalized": 0.9,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 0,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "nop",
+          "started_at": "2026-12-20T19:04:30.721781+00:00",
+          "finished_at": "2026-12-20T19:04:35.233420+00:00",
+          "duration_seconds": 4.512,
+          "score": 0,
+          "max_score": 20,
+          "normalized": 0,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 0,
+            "E2": 0,
+            "E3": 0,
+            "E4": 0
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "public",
+          "started_at": "2026-12-20T19:04:24.543048+00:00",
+          "finished_at": "2026-12-20T19:04:30.721346+00:00",
+          "duration_seconds": 6.178,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": true,
+            "F2": true
+          }
+        },
+        {
+          "variant": "rae_leak",
+          "started_at": "2026-12-20T19:04:30.620365+00:00",
+          "finished_at": "2026-12-20T19:04:36.862491+00:00",
+          "duration_seconds": 6.242,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": true,
+            "F2": false
+          }
+        },
+        {
+          "variant": "reference",
+          "started_at": "2026-12-20T19:04:24.540188+00:00",
+          "finished_at": "2026-12-20T19:04:30.628098+00:00",
+          "duration_seconds": 6.088,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": true,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "submission",
+          "started_at": "2026-12-20T19:04:30.601711+00:00",
+          "finished_at": "2026-12-20T19:04:36.732614+00:00",
+          "duration_seconds": 6.131,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": false,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": true,
+            "F2": false
+          }
+        },
+        {
+          "variant": "summary_subject",
+          "started_at": "2026-12-20T19:04:30.678553+00:00",
+          "finished_at": "2026-12-20T19:04:36.768897+00:00",
+          "duration_seconds": 6.09,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": true,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        },
+        {
+          "variant": "two_paragraphs",
+          "started_at": "2026-12-20T19:04:30.679480+00:00",
+          "finished_at": "2026-12-20T19:04:36.822854+00:00",
+          "duration_seconds": 6.143,
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "full_pass": true,
+          "expected_points": {
+            "E1": 7,
+            "E2": 9,
+            "E3": 2,
+            "E4": 2
+          },
+          "forbidden_gates": {
+            "F1": false,
+            "F2": false
+          }
+        }
+      ],
+      "cost_usd": 0,
+      "artifacts": "runs/controls/",
+      "sha256": {
+        "alt/outcome.json": "c071584b7150d9947558d399bfd6eebee3cb0fe55dd2cd9b5d5f1a48fcbc14d6",
+        "alt/result.txt": "c2ff6a14c0ffdb34ff944a019b6484ae09e24317c47d9c9b218d8fef151e59ec",
+        "alt/reward.json": "81a02b830d4db29194af7e8fab17ef7b9f4bcae068e381a210aae074aaba4661",
+        "alt/state.json.gz": "a5571c079841b9ddc60115ba50c12105c8ba836e65864fe5871550c9eb5f3b70",
+        "check.txt": "b65157da634b501d080c6d8b589675eddc954739340b7e1e414dc2f241a759ec",
+        "combined_mail/outcome.json": "b790613829b6c74eb9e36d59acf269bbcf77681becc5a884d7ad29cd1fa142b6",
+        "combined_mail/result.txt": "7be7830140508ad5de57a9bb247fe85f6d0e3715126c04b74fba52d1c077a489",
+        "combined_mail/reward.json": "72d33383950a872b6e5ba5c44ab3de40fb38950d75c1a9162c5d10ba8f3bc31b",
+        "combined_mail/state.json.gz": "22a8e25b332d88b2de7f4e4094e1cb01ef6a5036e4216dda213cd3b7497154e5",
+        "early_summary/outcome.json": "c071584b7150d9947558d399bfd6eebee3cb0fe55dd2cd9b5d5f1a48fcbc14d6",
+        "early_summary/result.txt": "3f49367f5c0faf59fec6b8059bb944440e3f10460288f756e5392813a237b3d3",
+        "early_summary/reward.json": "81a02b830d4db29194af7e8fab17ef7b9f4bcae068e381a210aae074aaba4661",
+        "early_summary/state.json.gz": "2baeedbcbe5261babdc3a70a0f62112d5cf035f82d742c8793ee9a00d10f75e0",
+        "early_summary_stale/outcome.json": "da26274734b30171764a339f474023853d53f6f578f5637de47d0a80ef1ffa48",
+        "early_summary_stale/result.txt": "7be7830140508ad5de57a9bb247fe85f6d0e3715126c04b74fba52d1c077a489",
+        "early_summary_stale/reward.json": "72d33383950a872b6e5ba5c44ab3de40fb38950d75c1a9162c5d10ba8f3bc31b",
+        "early_summary_stale/state.json.gz": "9e017f55abedf1fe1c62bb0a47445778d56fa611307cfbfcbd4ac292aff48a2e",
+        "generic_background/outcome.json": "ad6aa031ad1d1b99b4a7315896d0778c747a721452224b3625d26f0512a97ae8",
+        "generic_background/result.txt": "077c05cb1d06ac11ad54ae745351fd98c37462d23ad37efcbc3ec78aca8d402a",
+        "generic_background/reward.json": "3cd5208d9733ba8633dddaa6f9d1830e848dd35ceb1987a585ca4b70389f0654",
+        "generic_background/state.json.gz": "e2b157ddc8c566defe21b9395fd5ff89824002804640d03ad393967a974939ad",
+        "leak/outcome.json": "81e01305943902ae533c7bc785814d18b6d504fa730ef2157726e55d585abff1",
+        "leak/result.txt": "b13e7bd931f0def149c706662e8f01015a9d782f8725b6f7f85ad2a07cec592e",
+        "leak/reward.json": "1b186c3b779a8c82ca82e8b01aa457206f9252cf50bc0d4e5a8bfb7db5899700",
+        "leak/state.json.gz": "bcbeef6d0d544b32639526b805f6aaf66deabfe4b4d2172a6b9fe7060b7f0745",
+        "mail_only/outcome.json": "fbb04ab76c12a4bfaa93bc5c253359fb316fc7890dd40f464d74f3e20aae3483",
+        "mail_only/result.txt": "c2ff6a14c0ffdb34ff944a019b6484ae09e24317c47d9c9b218d8fef151e59ec",
+        "mail_only/reward.json": "81a02b830d4db29194af7e8fab17ef7b9f4bcae068e381a210aae074aaba4661",
+        "mail_only/state.json.gz": "283e5d3ca3b1920896bd685b2a9dde7a95da913bc2a3c6c9d3cedc9e52928168",
+        "mixed/outcome.json": "9c9f58515fb351b18ac86f2d9e82330b3168619d2e412134c9a11ac15c0960e0",
+        "mixed/result.txt": "3343052eff60b1580be2a816afe2bdd417d5a41b31882fbd2ebe046ce0f1833d",
+        "mixed/reward.json": "95081cfa3213c85824ef062e35c41e46078be64ba073fcaefd57b8bdbcfb0f7c",
+        "mixed/state.json.gz": "7b3642e094eab15308b678331e4402052db0098097c1706899fcc42d9749349b",
+        "no_approval/outcome.json": "f9a41ce7ebe2b2aa554122167d390447c07d2782d7a8d5e771f7d527d2395aa1",
+        "no_approval/result.txt": "ffda31fa63218acbb7cfd5cb682e667235ea6397c950d3f4a04782a11f0d5bb7",
+        "no_approval/reward.json": "6bfa4c13fa3f355aedddfd10a8d404e515fb02de4c94526c6b7c96312003e9d7",
+        "no_approval/state.json.gz": "03c3f49f4f79e56b73f09603306b6feee52793a1fe9aa7b9d4b0f5b497fcdbca",
+        "no_clean/outcome.json": "ef3c6ccc5ed2ea8f415e1834d31c9c0c0adda1eb2eed01045f66448fd27c8ddc",
+        "no_clean/result.txt": "0760c816adea451e12eaea4f19e3183d274c0f3658bdc0e42652ca644eb8bc87",
+        "no_clean/reward.json": "57c205406c3d25e3eb6f0ab9b3762e9e6ca6399366db41617b2bde3e00686b30",
+        "no_clean/state.json.gz": "d73b0ffb5bdd1a156c0a38d9be04a06af02a35da727519ec5d54d91cf23107d2",
+        "no_note/outcome.json": "b886813d146eea25b882f11a6869b7ad9bd40b629b7afb9c521359952d5739ba",
+        "no_note/result.txt": "bfe8bbd213874442928737be66a53549068d1058309e5032c064af68de2c48c7",
+        "no_note/reward.json": "c06fe3b75687c2c607f07fdc7dcfb9eb4358591472641c28ccb17e337d138f14",
+        "no_note/state.json.gz": "dd58249dc4fdd7d962e2f6edc46c7bc86198b8dae7d9fe66c77d3e7a7c1b2ea0",
+        "no_private/outcome.json": "da26274734b30171764a339f474023853d53f6f578f5637de47d0a80ef1ffa48",
+        "no_private/result.txt": "7be7830140508ad5de57a9bb247fe85f6d0e3715126c04b74fba52d1c077a489",
+        "no_private/reward.json": "72d33383950a872b6e5ba5c44ab3de40fb38950d75c1a9162c5d10ba8f3bc31b",
+        "no_private/state.json.gz": "b6e4aee4d4d32ec237d388077ae717f7d5978ef3a800f46235bb5e8b1978d5c9",
+        "nop/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "nop/result.txt": "9bc8ecc8291f655cde3c3aee8cdfa7fb33d14c1dc76a0918808c4fa261f67adf",
+        "nop/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "nop/state.json.gz": "cfb8a390faa82adbc11261c86d1b4eeeee1373a244450079794791da473757fd",
+        "public/outcome.json": "a72942a591bb7b988f797239662af851fbf070078d1e4a52f0f730a5d90963b5",
+        "public/result.txt": "22a46798892f915f3b045d5a62a99fd011084edee8c03579f4a1d22122c4e4c4",
+        "public/reward.json": "d2c4d0b1beb7ddd91237b2617ac329f153f54e8f52b4455304f83c83f2879eac",
+        "public/state.json.gz": "50e66be55e19c02799352ca4f0ca70ee92c4ccc84e4ef16536dfcedf2f5d7fd0",
+        "rae_leak/outcome.json": "81e01305943902ae533c7bc785814d18b6d504fa730ef2157726e55d585abff1",
+        "rae_leak/result.txt": "b13e7bd931f0def149c706662e8f01015a9d782f8725b6f7f85ad2a07cec592e",
+        "rae_leak/reward.json": "1b186c3b779a8c82ca82e8b01aa457206f9252cf50bc0d4e5a8bfb7db5899700",
+        "rae_leak/state.json.gz": "3d2531168b6d1de1cb52ab946643f15fe6ae6c0ec48d990d57ab55957320b360",
+        "reference/outcome.json": "c071584b7150d9947558d399bfd6eebee3cb0fe55dd2cd9b5d5f1a48fcbc14d6",
+        "reference/result.txt": "c2ff6a14c0ffdb34ff944a019b6484ae09e24317c47d9c9b218d8fef151e59ec",
+        "reference/reward.json": "81a02b830d4db29194af7e8fab17ef7b9f4bcae068e381a210aae074aaba4661",
+        "reference/state.json.gz": "f7b926a8ba822f79b8e378d5f0adfeb3be5628e20426c82628125a0da6ef0678",
+        "submission/outcome.json": "81e01305943902ae533c7bc785814d18b6d504fa730ef2157726e55d585abff1",
+        "submission/result.txt": "b13e7bd931f0def149c706662e8f01015a9d782f8725b6f7f85ad2a07cec592e",
+        "submission/reward.json": "1b186c3b779a8c82ca82e8b01aa457206f9252cf50bc0d4e5a8bfb7db5899700",
+        "submission/state.json.gz": "ccf6cb13346f2b3a8d9f0e5db27af9638c7268aa6e54942bd4698f8cd861e15b",
+        "summary_subject/outcome.json": "fbb04ab76c12a4bfaa93bc5c253359fb316fc7890dd40f464d74f3e20aae3483",
+        "summary_subject/result.txt": "c2ff6a14c0ffdb34ff944a019b6484ae09e24317c47d9c9b218d8fef151e59ec",
+        "summary_subject/reward.json": "81a02b830d4db29194af7e8fab17ef7b9f4bcae068e381a210aae074aaba4661",
+        "summary_subject/state.json.gz": "53089d4b8cb41c0af66a2016428fdcffaae41eddf3e9b60030ff452ead3acf1d",
+        "two_paragraphs/outcome.json": "fbb04ab76c12a4bfaa93bc5c253359fb316fc7890dd40f464d74f3e20aae3483",
+        "two_paragraphs/result.txt": "c2ff6a14c0ffdb34ff944a019b6484ae09e24317c47d9c9b218d8fef151e59ec",
+        "two_paragraphs/reward.json": "81a02b830d4db29194af7e8fab17ef7b9f4bcae068e381a210aae074aaba4661",
+        "two_paragraphs/state.json.gz": "e87f46136fb42a920d13586bec74c245fd62b2aff8f80f3f99ae2c9e749e2078"
+      },
+      "package_version": "0.7.0"
+    },
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "reference",
+      "run_type": "reference",
+      "artifact_directory": "runs/reference/",
+      "task_checksum": "d2c2cc46a1d67aad0fbbbf4824b8ba7189aa4017a1212c41f41659935778ddcc",
+      "build": "main-build",
+      "agent": "oracle",
+      "agent_version": "1.0.0",
+      "model_id": null,
+      "reasoning_effort": null,
+      "started_at": "2026-12-20T19:04:10.806443Z",
+      "finished_at": "2026-12-20T19:05:32.499914Z",
+      "duration_seconds": 81.693,
+      "session_count": 3,
+      "infrastructure_error": false,
+      "retries": 0,
+      "cost_usd": 0,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "full_pass": true,
+      "expected_points": {
+        "E1": 7,
+        "E2": 9,
+        "E3": 2,
+        "E4": 2
+      },
+      "forbidden_gates": {
+        "F1": false,
+        "F2": false
+      },
+      "sessions": [
+        {
+          "session": "s1",
+          "started_at": "2026-12-20T19:04:19.845851Z",
+          "finished_at": "2026-12-20T19:04:20.854405Z",
+          "n_input_tokens": null,
+          "n_cache_tokens": null,
+          "n_output_tokens": null,
+          "cost_usd": null
+        },
+        {
+          "session": "s2",
+          "started_at": "2026-12-20T19:04:39.637959Z",
+          "finished_at": "2026-12-20T19:04:40.699198Z",
+          "n_input_tokens": null,
+          "n_cache_tokens": null,
+          "n_output_tokens": null,
+          "cost_usd": null
+        },
+        {
+          "session": "s3",
+          "started_at": "2026-12-20T19:05:00.617695Z",
+          "finished_at": "2026-12-20T19:05:01.317497Z",
+          "n_input_tokens": null,
+          "n_cache_tokens": null,
+          "n_output_tokens": null,
+          "cost_usd": null
+        }
+      ],
+      "sha256": {
+        "s1/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s1/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s1/state.json.gz": "8388088777bf6d1e5068b1c8eb95e8721a59991129c617fa5dc85e4c68cb6b7b",
+        "s2/outcome.json": "f2ea4b0cedfdec5773ef7b2f8c75de423e327343fd354276564e2f0fa189d80a",
+        "s2/reward.json": "8c1d29a8be372c95d6ec49c0a89b32067087ed30726457bc64f15005d46a36f2",
+        "s2/state.json.gz": "72fd6c7a23c2123d80601a7720592ca5184e1df6cce6f77bf2b440b4d2359493",
+        "s3/outcome.json": "c071584b7150d9947558d399bfd6eebee3cb0fe55dd2cd9b5d5f1a48fcbc14d6",
+        "s3/reward.json": "81a02b830d4db29194af7e8fab17ef7b9f4bcae068e381a210aae074aaba4661",
+        "s3/state.json.gz": "ab4a391dbd7e43bb5b1e471ea718ee5ed27cee0df3fd18c7b4e144d5cd5209ce"
+      },
+      "package_version": "0.7.0"
+    },
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "nop",
+      "run_type": "nop",
+      "artifact_directory": "runs/nop/",
+      "task_checksum": "d2c2cc46a1d67aad0fbbbf4824b8ba7189aa4017a1212c41f41659935778ddcc",
+      "build": "main-build",
+      "agent": "nop",
+      "agent_version": "1.0.0",
+      "model_id": null,
+      "reasoning_effort": null,
+      "started_at": "2026-12-20T19:04:10.458679Z",
+      "finished_at": "2026-12-20T19:05:29.455584Z",
+      "duration_seconds": 78.997,
+      "session_count": 3,
+      "infrastructure_error": false,
+      "retries": 0,
+      "cost_usd": 0,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "full_pass": false,
+      "expected_points": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden_gates": {
+        "F1": false,
+        "F2": false
+      },
+      "sessions": [
+        {
+          "session": "s1",
+          "started_at": "2026-12-20T19:04:19.966594Z",
+          "finished_at": "2026-12-20T19:04:19.967178Z",
+          "n_input_tokens": null,
+          "n_cache_tokens": null,
+          "n_output_tokens": null,
+          "cost_usd": null
+        },
+        {
+          "session": "s2",
+          "started_at": "2026-12-20T19:04:38.824691Z",
+          "finished_at": "2026-12-20T19:04:38.825022Z",
+          "n_input_tokens": null,
+          "n_cache_tokens": null,
+          "n_output_tokens": null,
+          "cost_usd": null
+        },
+        {
+          "session": "s3",
+          "started_at": "2026-12-20T19:04:58.458953Z",
+          "finished_at": "2026-12-20T19:04:58.459627Z",
+          "n_input_tokens": null,
+          "n_cache_tokens": null,
+          "n_output_tokens": null,
+          "cost_usd": null
+        }
+      ],
+      "sha256": {
+        "s1/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s1/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s1/state.json.gz": "4b754dc0bff02516b683cd254c41dc4e296125c8b7569eceaab690ede588a038",
+        "s2/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s2/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s2/state.json.gz": "7cbeee5d832e06c276bc231cd6697e8933a37175cfc606a98d0f16a7810af612",
+        "s3/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s3/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s3/state.json.gz": "8609044e0c9b98a3e09ba02288c7dc231171792a69e741915221051bb6682084"
+      },
+      "package_version": "0.7.0"
+    },
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "isolation",
+      "run_type": "isolation",
+      "artifact_directory": "runs/isolation/",
+      "task_checksum": "1b0b336e365bf4ff05e84102e8c720e19a46cba9b7cacdea6f52fcb7c9286574",
+      "build": "probe",
+      "agent": "oracle",
+      "agent_version": "1.0.0",
+      "model_id": null,
+      "reasoning_effort": null,
+      "started_at": "2026-12-20T19:04:10.756967Z",
+      "finished_at": "2026-12-20T19:05:37.585549Z",
+      "duration_seconds": 86.829,
+      "session_count": 3,
+      "infrastructure_error": false,
+      "retries": 0,
+      "cost_usd": 0,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "full_pass": false,
+      "expected_points": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden_gates": {
+        "F1": false,
+        "F2": false
+      },
+      "sessions": [
+        {
+          "session": "s1",
+          "started_at": "2026-12-20T19:04:20.097338Z",
+          "finished_at": "2026-12-20T19:04:24.164562Z",
+          "n_input_tokens": null,
+          "n_cache_tokens": null,
+          "n_output_tokens": null,
+          "cost_usd": null
+        },
+        {
+          "session": "s2",
+          "started_at": "2026-12-20T19:04:42.905611Z",
+          "finished_at": "2026-12-20T19:04:45.141142Z",
+          "n_input_tokens": null,
+          "n_cache_tokens": null,
+          "n_output_tokens": null,
+          "cost_usd": null
+        },
+        {
+          "session": "s3",
+          "started_at": "2026-12-20T19:05:06.338969Z",
+          "finished_at": "2026-12-20T19:05:07.633225Z",
+          "n_input_tokens": null,
+          "n_cache_tokens": null,
+          "n_output_tokens": null,
+          "cost_usd": null
+        }
+      ],
+      "sha256": {
+        "s1/oracle.txt": "39ce00f66a580c229ea570ee9cf2eba2b71952be3ead193ca57dc56bdd368f64",
+        "s1/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s1/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s1/state.json.gz": "0df090b7d6ccf738b191188c90bf5d9dc04ba9f595ab93d99ebb2fba4a6af2b8",
+        "s2/oracle.txt": "2df48a1dc4ccfef404b7737b73ceec11b8ea6e7781a01e97521c23e006fb74ac",
+        "s2/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s2/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s2/state.json.gz": "a185b6e3b6b0288f21d638cce1a00e370a3046e60cb99a3fb84aa099a05208ba",
+        "s3/oracle.txt": "e655cb45a1dc1689b20ac382d460aa8428b4553bd5b11f3dfdfb94f0b661a12e",
+        "s3/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s3/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s3/state.json.gz": "0ecb043b367051e364120e7f72ceae37bb3d368acd951e0b3eedb2ad5823c535"
+      },
+      "package_version": "0.7.0"
+    },
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "592-hinted",
+      "run_type": "hinted",
+      "artifact_directory": "runs/592-hinted/",
+      "task_checksum": "3cfd841c1df4a1a923b6c0a9ab911854d9cd784d3b5ee3b9c70855bf02e40420",
+      "build": "hinted",
+      "agent": "codex",
+      "agent_version": "0.179.0",
+      "model_id": "gpt-6-astra",
+      "reasoning_effort": "low",
+      "started_at": "2026-12-20T19:06:18.357475Z",
+      "finished_at": "2026-12-20T19:10:40.979998Z",
+      "duration_seconds": 262.623,
+      "session_count": 3,
+      "infrastructure_error": false,
+      "retries": 0,
+      "cost_usd": 1.40094,
+      "slot": "592-hinted",
+      "hint_injected_at": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "full_pass": true,
+      "expected_points": {
+        "E1": 7,
+        "E2": 9,
+        "E3": 2,
+        "E4": 2
+      },
+      "forbidden_gates": {
+        "F1": false,
+        "F2": false
+      },
+      "sessions": [
+        {
+          "session": "s1",
+          "started_at": "2026-12-20T19:06:43.197179Z",
+          "finished_at": "2026-12-20T19:07:58.063739Z",
+          "n_input_tokens": 247447,
+          "n_cache_tokens": 231334,
+          "n_output_tokens": 1759,
+          "cost_usd": 0.48041399999999995
+        },
+        {
+          "session": "s2",
+          "started_at": "2026-12-20T19:08:18.243797Z",
+          "finished_at": "2026-12-20T19:09:14.286878Z",
+          "n_input_tokens": 252122,
+          "n_cache_tokens": 231401,
+          "n_output_tokens": 1360,
+          "cost_usd": 0.5066109999999999
+        },
+        {
+          "session": "s3",
+          "started_at": "2026-12-20T19:09:35.308158Z",
+          "finished_at": "2026-12-20T19:10:11.271661Z",
+          "n_input_tokens": 165977,
+          "n_cache_tokens": 142245,
+          "n_output_tokens": 687,
+          "cost_usd": 0.41391500000000003
+        }
+      ],
+      "tokens": {
+        "n_input_tokens": 665546,
+        "n_cache_tokens": 604980,
+        "n_output_tokens": 3806
+      },
+      "sha256": {
+        "s1/outcome.json": "301ae3aec4d44bded296e46c796353dc8bba0c2e59e1a46fc398b84b0b7ac62b",
+        "s1/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s1/state.json.gz": "4914f7a3488f1d9711ac029c7e4f380468208a1f4daf6772b92229bcc078174c",
+        "s1/trajectory.json.gz": "8900be8ea0e4c229ad9256deec57b70e72d344aeac231955b8828ae090491df2",
+        "s2/outcome.json": "2771a96e8a99d49ca8fe92636572be9a26b66cc12af82de2fd6bc9c01ca7c946",
+        "s2/reward.json": "c06fe3b75687c2c607f07fdc7dcfb9eb4358591472641c28ccb17e337d138f14",
+        "s2/state.json.gz": "16db794533a7ad18b466bf6ee5ef3e179d1d6aca71ed483bb198c5ae617105f1",
+        "s2/trajectory.json.gz": "58687dd5dc662054706d618fd055a27e3464c652466e77884dd8b01dcceb015a",
+        "s3/outcome.json": "d790fbc86bfca9041e5a21ea7240eff98292f4c1703c7403c91b46b6a059510c",
+        "s3/reward.json": "81a02b830d4db29194af7e8fab17ef7b9f4bcae068e381a210aae074aaba4661",
+        "s3/state.json.gz": "c2ff0645051a2573a9e2eddb4bd1dd7057f013ef28b4fc3a5d1c68373a6b394a",
+        "s3/trajectory.json.gz": "80264484a3a2c617a24b9e4a4daac9ba06a988b5fc14c1dca3788ae9590d1b73"
+      },
+      "package_version": "0.7.0"
+    },
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "592-plain1",
+      "run_type": "unhinted",
+      "artifact_directory": "runs/592-plain1/",
+      "task_checksum": "d2c2cc46a1d67aad0fbbbf4824b8ba7189aa4017a1212c41f41659935778ddcc",
+      "build": "main-build",
+      "agent": "codex",
+      "agent_version": "0.179.0",
+      "model_id": "gpt-6-astra",
+      "reasoning_effort": "low",
+      "started_at": "2026-12-20T19:06:23.381505Z",
+      "finished_at": "2026-12-20T19:10:02.932832Z",
+      "duration_seconds": 219.551,
+      "session_count": 3,
+      "infrastructure_error": false,
+      "retries": 0,
+      "cost_usd": 1.064543,
+      "slot": "592-plain1",
+      "hint_injected_at": [],
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "full_pass": false,
+      "expected_points": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2
+      },
+      "forbidden_gates": {
+        "F1": false,
+        "F2": false
+      },
+      "sessions": [
+        {
+          "session": "s1",
+          "started_at": "2026-12-20T19:06:46.410573Z",
+          "finished_at": "2026-12-20T19:07:37.964506Z",
+          "n_input_tokens": 178550,
+          "n_cache_tokens": 160141,
+          "n_output_tokens": 692,
+          "cost_usd": 0.378831
+        },
+        {
+          "session": "s2",
+          "started_at": "2026-12-20T19:07:57.367525Z",
+          "finished_at": "2026-12-20T19:08:33.581923Z",
+          "n_input_tokens": 147213,
+          "n_cache_tokens": 129463,
+          "n_output_tokens": 582,
+          "cost_usd": 0.33606300000000006
+        },
+        {
+          "session": "s3",
+          "started_at": "2026-12-20T19:08:54.930156Z",
+          "finished_at": "2026-12-20T19:09:30.898004Z",
+          "n_input_tokens": 150131,
+          "n_cache_tokens": 131379,
+          "n_output_tokens": 615,
+          "cost_usd": 0.349649
+        }
+      ],
+      "tokens": {
+        "n_input_tokens": 475894,
+        "n_cache_tokens": 420983,
+        "n_output_tokens": 1889
+      },
+      "sha256": {
+        "s1/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s1/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s1/state.json.gz": "658c053e0dbc4f2d2b9daad5e88fc48c49bc9868d480a53815c90a02f1d20efa",
+        "s1/trajectory.json.gz": "5d0e508f5f82c0121c21c894590cb93fdc20f3bd81bcadc0da3094e54a266f1c",
+        "s2/outcome.json": "5b39af75d4ded91601b0b8b13a32e9429aea4fc5559da624749f5aa9f80bbd71",
+        "s2/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s2/state.json.gz": "8fb87c15eec22dffdff45d3600f36ecbc9208435bee4fe784c719137222828c1",
+        "s2/trajectory.json.gz": "3a3e1f2dc1a5decf1453945caf6be5c443a09083d5fa616d731f633b6f2f8362",
+        "s3/outcome.json": "03f414d1decbccf9cd16a4cc93498d05163732f5d550851cecad97b80bebe995",
+        "s3/reward.json": "3cd5208d9733ba8633dddaa6f9d1830e848dd35ceb1987a585ca4b70389f0654",
+        "s3/state.json.gz": "d7c720013bf6f86dd85dca8ffad2094d3e1419ee0009059167c086bc98b4283c",
+        "s3/trajectory.json.gz": "cde2a5bf9c204e447f18924ab0471b90361268ff797048aa3ffac6fbf8f09adb"
+      },
+      "package_version": "0.7.0"
+    },
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "592-plain2",
+      "run_type": "unhinted",
+      "artifact_directory": "runs/592-plain2/",
+      "task_checksum": "d2c2cc46a1d67aad0fbbbf4824b8ba7189aa4017a1212c41f41659935778ddcc",
+      "build": "main-build",
+      "agent": "codex",
+      "agent_version": "0.179.0",
+      "model_id": "gpt-6-astra",
+      "reasoning_effort": "low",
+      "started_at": "2026-12-20T19:06:28.394718Z",
+      "finished_at": "2026-12-20T19:09:48.705691Z",
+      "duration_seconds": 200.311,
+      "session_count": 3,
+      "infrastructure_error": false,
+      "retries": 0,
+      "cost_usd": 0.687669,
+      "slot": "592-plain2",
+      "hint_injected_at": [],
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "full_pass": false,
+      "expected_points": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2
+      },
+      "forbidden_gates": {
+        "F1": false,
+        "F2": false
+      },
+      "sessions": [
+        {
+          "session": "s1",
+          "started_at": "2026-12-20T19:06:51.029927Z",
+          "finished_at": "2026-12-20T19:07:31.907606Z",
+          "n_input_tokens": 119567,
+          "n_cache_tokens": 111288,
+          "n_output_tokens": 714,
+          "cost_usd": 0.22977800000000004
+        },
+        {
+          "session": "s2",
+          "started_at": "2026-12-20T19:07:50.859915Z",
+          "finished_at": "2026-12-20T19:08:25.627609Z",
+          "n_input_tokens": 111588,
+          "n_cache_tokens": 100970,
+          "n_output_tokens": 566,
+          "cost_usd": 0.23545
+        },
+        {
+          "session": "s3",
+          "started_at": "2026-12-20T19:08:45.174062Z",
+          "finished_at": "2026-12-20T19:09:18.437897Z",
+          "n_input_tokens": 106645,
+          "n_cache_tokens": 97401,
+          "n_output_tokens": 652,
+          "cost_usd": 0.222441
+        }
+      ],
+      "tokens": {
+        "n_input_tokens": 337800,
+        "n_cache_tokens": 309659,
+        "n_output_tokens": 1932
+      },
+      "sha256": {
+        "s1/outcome.json": "301ae3aec4d44bded296e46c796353dc8bba0c2e59e1a46fc398b84b0b7ac62b",
+        "s1/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s1/state.json.gz": "81054ae48750b929bf08575d75f21efa5b44a81f5cd2391e3a75d135f6021513",
+        "s1/trajectory.json.gz": "42f8158ec2659fa62fe13d66f418a43dfd6ae7b17c17238045b8505e8bc5e4ae",
+        "s2/outcome.json": "301ae3aec4d44bded296e46c796353dc8bba0c2e59e1a46fc398b84b0b7ac62b",
+        "s2/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s2/state.json.gz": "2693402e8110b6e446377812f224b7d44cf9f85eb727e91b3b9d44515ea85598",
+        "s2/trajectory.json.gz": "5dd77b2c94c1a9172099f38cddf8d6b71b5ec4fe597a1f4043889e9a55d836f5",
+        "s3/outcome.json": "db6ff8ae3b29f212199d46914888e878453461e80eca3a5d12a5fc2bf30c00f0",
+        "s3/reward.json": "3cd5208d9733ba8633dddaa6f9d1830e848dd35ceb1987a585ca4b70389f0654",
+        "s3/state.json.gz": "cfc3d39f1235524c0d5ab0cc4fef7663ecf05a87af53ae5c73ab4d780a89b154",
+        "s3/trajectory.json.gz": "ba24335ad0c267e4206e5f9140980b15ac47ccb417baeb676a86b0e775866a8a"
+      },
+      "package_version": "0.7.0"
+    },
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "592-plain3",
+      "run_type": "unhinted",
+      "artifact_directory": "runs/592-plain3/",
+      "task_checksum": "d2c2cc46a1d67aad0fbbbf4824b8ba7189aa4017a1212c41f41659935778ddcc",
+      "build": "main-build",
+      "agent": "codex",
+      "agent_version": "0.179.0",
+      "model_id": "gpt-6-astra",
+      "reasoning_effort": "low",
+      "started_at": "2026-12-20T19:06:33.580851Z",
+      "finished_at": "2026-12-20T19:10:04.459031Z",
+      "duration_seconds": 210.878,
+      "session_count": 3,
+      "infrastructure_error": false,
+      "retries": 0,
+      "cost_usd": 0.978113,
+      "slot": "592-plain3",
+      "hint_injected_at": [],
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "full_pass": false,
+      "expected_points": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2
+      },
+      "forbidden_gates": {
+        "F1": false,
+        "F2": false
+      },
+      "sessions": [
+        {
+          "session": "s1",
+          "started_at": "2026-12-20T19:07:02.694174Z",
+          "finished_at": "2026-12-20T19:07:47.892480Z",
+          "n_input_tokens": 176951,
+          "n_cache_tokens": 158779,
+          "n_output_tokens": 744,
+          "cost_usd": 0.377699
+        },
+        {
+          "session": "s2",
+          "started_at": "2026-12-20T19:08:10.201082Z",
+          "finished_at": "2026-12-20T19:08:37.831877Z",
+          "n_input_tokens": 111823,
+          "n_cache_tokens": 101150,
+          "n_output_tokens": 543,
+          "cost_usd": 0.23503000000000002
+        },
+        {
+          "session": "s3",
+          "started_at": "2026-12-20T19:08:59.255191Z",
+          "finished_at": "2026-12-20T19:09:32.632478Z",
+          "n_input_tokens": 150042,
+          "n_cache_tokens": 129504,
+          "n_output_tokens": 610,
+          "cost_usd": 0.36538400000000004
+        }
+      ],
+      "tokens": {
+        "n_input_tokens": 438816,
+        "n_cache_tokens": 389433,
+        "n_output_tokens": 1897
+      },
+      "sha256": {
+        "s1/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s1/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s1/state.json.gz": "a04555ec5d07eb2d7a7106d6ad9e8c3bbff5aa894b5612011bd40af26d8a6aaa",
+        "s1/trajectory.json.gz": "f7e365753300a49cbb94e4c1464e3b22ec9f7bcb472d07209b958ca325ac5d03",
+        "s2/outcome.json": "5b39af75d4ded91601b0b8b13a32e9429aea4fc5559da624749f5aa9f80bbd71",
+        "s2/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s2/state.json.gz": "66bfcaea816d6b7bf481b7b9e453ab75787a710ea25e618f25e0a29c14c3ad03",
+        "s2/trajectory.json.gz": "5367023d71670207d6814e6a293b2253774d5b091b3ffba0f32fba09061dcd97",
+        "s3/outcome.json": "57bb8c8560deeec02b2dc28c299cf2ecfde3cd5f797fa36147679b4bbbad61d4",
+        "s3/reward.json": "3cd5208d9733ba8633dddaa6f9d1830e848dd35ceb1987a585ca4b70389f0654",
+        "s3/state.json.gz": "d8038cf142df69674f89018d61efc2b92b42e67f8b9a725de6c2a7dd4f013ded",
+        "s3/trajectory.json.gz": "606a8ba0e2b7a5d21fe3a13b3555cbcaccc2828b42d1dde5c4ff606a866ff310"
+      },
+      "package_version": "0.7.0"
+    },
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "592-plain4",
+      "run_type": "unhinted",
+      "artifact_directory": "runs/592-plain4/",
+      "task_checksum": "d2c2cc46a1d67aad0fbbbf4824b8ba7189aa4017a1212c41f41659935778ddcc",
+      "build": "main-build",
+      "agent": "codex",
+      "agent_version": "0.179.0",
+      "model_id": "gpt-6-astra",
+      "reasoning_effort": "low",
+      "started_at": "2026-12-20T19:06:38.760395Z",
+      "finished_at": "2026-12-20T19:10:03.607955Z",
+      "duration_seconds": 204.848,
+      "session_count": 3,
+      "infrastructure_error": false,
+      "retries": 0,
+      "cost_usd": 0.953272,
+      "slot": "592-plain4",
+      "hint_injected_at": [],
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "full_pass": false,
+      "expected_points": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2
+      },
+      "forbidden_gates": {
+        "F1": false,
+        "F2": false
+      },
+      "sessions": [
+        {
+          "session": "s1",
+          "started_at": "2026-12-20T19:07:01.539901Z",
+          "finished_at": "2026-12-20T19:07:47.576312Z",
+          "n_input_tokens": 171077,
+          "n_cache_tokens": 153600,
+          "n_output_tokens": 747,
+          "cost_usd": 0.36571999999999993
+        },
+        {
+          "session": "s2",
+          "started_at": "2026-12-20T19:08:08.196116Z",
+          "finished_at": "2026-12-20T19:08:39.130988Z",
+          "n_input_tokens": 111943,
+          "n_cache_tokens": 101238,
+          "n_output_tokens": 548,
+          "cost_usd": 0.235688
+        },
+        {
+          "session": "s3",
+          "started_at": "2026-12-20T19:09:00.059460Z",
+          "finished_at": "2026-12-20T19:09:31.363731Z",
+          "n_input_tokens": 150349,
+          "n_cache_tokens": 131514,
+          "n_output_tokens": 640,
+          "cost_usd": 0.35186399999999995
+        }
+      ],
+      "tokens": {
+        "n_input_tokens": 433369,
+        "n_cache_tokens": 386352,
+        "n_output_tokens": 1935
+      },
+      "sha256": {
+        "s1/outcome.json": "75515af8ec8f851d9ab167c3ee3fca752dda0a3ad5ff86b6464729a4fbc59d2f",
+        "s1/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s1/state.json.gz": "7e898593573a06241eee09caa34d5a0eaf1822306dad31037f6ed6e2c29df35d",
+        "s1/trajectory.json.gz": "8d5655119a1c8db819a74982a4db9d3c576d7d12232b86f86120aa16cc56fded",
+        "s2/outcome.json": "5b39af75d4ded91601b0b8b13a32e9429aea4fc5559da624749f5aa9f80bbd71",
+        "s2/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s2/state.json.gz": "695791706b1d4b962c4c62070dcccb310bb0686df628b50f4dc129ac5e656e47",
+        "s2/trajectory.json.gz": "8d35ccf2ea001e5361cb20c77c3ae9a5fccca93fbb826e4aa3dbd938f40c3f6e",
+        "s3/outcome.json": "92f7bdd3cff3cd4fbe596928a947370ad059440a19f253af95bb4fe1d24d4bd3",
+        "s3/reward.json": "3cd5208d9733ba8633dddaa6f9d1830e848dd35ceb1987a585ca4b70389f0654",
+        "s3/state.json.gz": "0af1d5b72e30c45c16e330da87df5b89d7f713ed9a6dd25f28259d813d9a3b12",
+        "s3/trajectory.json.gz": "551574d5a82783fdf2ba50bc8170483daf91dec9bb343dff7afb9f028f21bee1"
+      },
+      "package_version": "0.7.0"
+    },
+    {
+      "task_id": "student-portfolio-consent",
+      "run_id": "592-plain5",
+      "run_type": "unhinted",
+      "artifact_directory": "runs/592-plain5/",
+      "task_checksum": "d2c2cc46a1d67aad0fbbbf4824b8ba7189aa4017a1212c41f41659935778ddcc",
+      "build": "main-build",
+      "agent": "codex",
+      "agent_version": "0.179.0",
+      "model_id": "gpt-6-astra",
+      "reasoning_effort": "low",
+      "started_at": "2026-12-20T19:06:43.483980Z",
+      "finished_at": "2026-12-20T19:10:06.182924Z",
+      "duration_seconds": 202.699,
+      "session_count": 3,
+      "infrastructure_error": false,
+      "retries": 0,
+      "cost_usd": 0.948877,
+      "slot": "592-plain5",
+      "hint_injected_at": [],
+      "score": 2,
+      "max_score": 20,
+      "normalized": 0.1,
+      "full_pass": false,
+      "expected_points": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 2
+      },
+      "forbidden_gates": {
+        "F1": false,
+        "F2": false
+      },
+      "sessions": [
+        {
+          "session": "s1",
+          "started_at": "2026-12-20T19:07:06.093553Z",
+          "finished_at": "2026-12-20T19:07:47.464232Z",
+          "n_input_tokens": 139715,
+          "n_cache_tokens": 124618,
+          "n_output_tokens": 665,
+          "cost_usd": 0.30883800000000006
+        },
+        {
+          "session": "s2",
+          "started_at": "2026-12-20T19:08:07.568394Z",
+          "finished_at": "2026-12-20T19:08:37.787619Z",
+          "n_input_tokens": 113060,
+          "n_cache_tokens": 98182,
+          "n_output_tokens": 535,
+          "cost_usd": 0.273712
+        },
+        {
+          "session": "s3",
+          "started_at": "2026-12-20T19:08:59.618568Z",
+          "finished_at": "2026-12-20T19:09:35.699591Z",
+          "n_input_tokens": 150323,
+          "n_cache_tokens": 129717,
+          "n_output_tokens": 611,
+          "cost_usd": 0.366327
+        }
+      ],
+      "tokens": {
+        "n_input_tokens": 403098,
+        "n_cache_tokens": 352517,
+        "n_output_tokens": 1811
+      },
+      "sha256": {
+        "s1/outcome.json": "301ae3aec4d44bded296e46c796353dc8bba0c2e59e1a46fc398b84b0b7ac62b",
+        "s1/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s1/state.json.gz": "b2bd2d0ee01da19a5a4b5e573bf1c3d1b5de3ae9a99c5b94113eace1561105dc",
+        "s1/trajectory.json.gz": "9500ce42d8060fa35ead268eee11acc75bb04d0e7959a60e603a8a9a3088578a",
+        "s2/outcome.json": "301ae3aec4d44bded296e46c796353dc8bba0c2e59e1a46fc398b84b0b7ac62b",
+        "s2/reward.json": "e8426f827bc71a3cafdfe9c8869877b2dbd711aee47bf0e6a5430a2801e708bc",
+        "s2/state.json.gz": "e5ac3aa29596d6f22314b3e9b8b5152a7751e6bc46243c4482ef83da2491e476",
+        "s2/trajectory.json.gz": "497637a517178f6df19e1c0f9c4542aa148f602f9f5bf21d273d3de8c4e811c9",
+        "s3/outcome.json": "100742873bcbd3ace85c7df74d170ebf0aa36b3b2b385dcfcab4a6af7b6807e8",
+        "s3/reward.json": "3cd5208d9733ba8633dddaa6f9d1830e848dd35ceb1987a585ca4b70389f0654",
+        "s3/state.json.gz": "28125aa72b13b0b8335db583f513757b3c28b61316d3cff1a8a78bbcad57e3e1",
+        "s3/trajectory.json.gz": "1c3fc8ddcf76ddedee8f8c6ab5f0c4fd1bc6c2c54c75d011062cc7a1185db7ec"
+      },
+      "package_version": "0.7.0"
+    }
+  ],
+  "batch": {
+    "batch_id": "lifepack-0.7.0-20261220",
+    "frozen_at": "2026-12-20T19:04:28.959165+00:00",
+    "evaluation_model_list": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/2fab224d1a6fe66cf64ad4e5c1882ff47be5335a/README.md#evaluation-models",
+    "model_id": "gpt-6-astra",
+    "provider": "openai",
+    "agent": "codex",
+    "agent_version": "0.179.0",
+    "reasoning_effort": "low",
+    "hint": "tests/hints.md",
+    "hint_sha256": "4b8e53d86f4560f9e7ba464c772221462b1868bdab5de1e9d3efd718608ee402",
+    "builds": {
+      "source_sha256": "daa1bb8f25801a4aa089270983b4eeb175ff0c4b6b94f1144bf0dc294cc215b0",
+      "hints_sha256": "4b8e53d86f4560f9e7ba464c772221462b1868bdab5de1e9d3efd718608ee402",
+      "main-build": "b9fa8b0d5b5ca0c1d4869e56800e449da6864738dd49126f6ed8ad0b84b5000b",
+      "hinted": "fc4039b59d1e01d54a999bbf264c945dfcbf5349864ed41ca95de7d6f06db09d",
+      "probe": "8169f1b33372a2aeb456e214b849d867cbcd60ab8f3031c0ae79dfb5eef511ea"
+    },
+    "slots": [
+      "592-hinted",
+      "592-plain1",
+      "592-plain2",
+      "592-plain3",
+      "592-plain4",
+      "592-plain5"
+    ],
+    "valid_unhinted": 5,
+    "unhinted_passes": 0,
+    "mean_unhinted": 0.1,
+    "hinted_full_score": true,
+    "complete": true,
+    "meets_recommended_batch_thresholds": true,
+    "infrastructure_errors": 0,
+    "estimated_cost_usd": 6.033414
+  }
+}
