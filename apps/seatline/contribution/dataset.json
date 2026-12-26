@@ -1,0 +1,74 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "seatline-programme",
+  "version": "0.1.0",
+  "description": "Local event listings and venue charts with private purchase scenarios.",
+  "record_source_ids": [
+    "authored",
+    "listings",
+    "plans"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Private wallet and ticket activity, simulated terms and inventory",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "Seatline build-package.py",
+        "tool_version": "0.1.0",
+        "seed": 1,
+        "parameters": {
+          "scene": "december"
+        }
+      }
+    },
+    {
+      "source_id": "listings",
+      "kind": "collected",
+      "description": "Event facts with item URLs in fixtures/programme.json",
+      "uri": "https://hksl.org/",
+      "license": "Facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "Manual extraction and local resizing",
+        "collected_at": "2026-12-17T03:45:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "plans",
+      "kind": "collected",
+      "description": "Two CC plans with authors and links in PROVENANCE.md",
+      "uri": "https://commons.wikimedia.org/wiki/File:Sitzplan_volksoper.jpg",
+      "license": "CC-BY-SA-3.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Manual extraction and local resizing",
+        "collected_at": "2026-12-17T03:45:00Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Each venue chart is owned by one representative show. Other listings in that venue use the same resource."
+  ],
+  "expected_counts": {
+    "records": 173,
+    "assets": 2
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
