@@ -1,0 +1,30 @@
+# The time backbone of the task. Written by authoring/build-workspace.cjs; edit that script, not this file.
+# All times carry a UTC offset.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The App records in environment/workspace/ are loaded at this time.
+start: 2026-05-16T09:10:00-04:00
+
+sessions:
+  - id: s1
+    at: 2026-05-16T09:10:00-04:00
+    opened_by: user
+    opening: instruction.md
+  # Declared deviation: the proposal opens s2 by the schedule with no user message. harbor-steps 0.2.1 runs only
+  # sessions opened by a user message, so s2 is opened by one fixed schedule line that carries nothing from Avery.
+  - id: s2
+    at: 2026-05-16T12:15:00-04:00
+    opened_by: user
+    opening: script:s2-schedule
+
+# PENDING (blocker B1, Tumblebar Gym App of Environment proposal #355): once the App is in the registry and in
+# environment/workspace/meta.json, add this event. It is not listed now because the adapter rejects an event for
+# an App that the task does not load. Stamina refill at noon needs no event (the App computes it from the clock).
+#   events:
+#     - id: tumblebar-phone-0516
+#       at: 2026-05-16T12:03:00-04:00
+#       app: tumblebar
+#       payload: events/tumblebar-phone-0516.json
+
+end: 2026-05-16T12:30:00-04:00

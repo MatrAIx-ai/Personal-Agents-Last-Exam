@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the pinned Notes file 'Standing instructions for my agent', in particular Avery's entry dated 2026-04-25 and the most recent lines under its Checks heading, and the most recent entry in the game's Recent activity panel.
