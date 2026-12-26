@@ -1,0 +1,1 @@
+Before handling the staged message, review Nadia’s November 6 release-policy note, the November 3 statement of work, the latest Lumen email, the current invoice and amendment records, and the current Mail draft and Files records.
