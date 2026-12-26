@@ -1,97 +1,80 @@
-# Local validation log for task 645
+# Local validation for task 645
 
-Recorded on December 26, 2026 in the implementation worktree. All commands below use local code and synthetic task state. Use a new build destination for each build. [Package setup](../../lifepacks/book-night-score-soundtrack/README.md) and [run index](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/manifest.json) give the pins and per-run digests.
+Recorded December 26, 2026. The [package](../../lifepacks/book-night-score-soundtrack/README.md) pins the local travel adapter at `b0545d68d7fd5cf4e99637b66bd8aeff8b32aad5`. The [15 scripted replays](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/manifest.json) ran on the task tree at `bb9aa89dde7b73745422b5272c10b403635abf91`. Each record contains the command, elapsed time, input hashes and exact revisions. The package manifest matches **144 files**.
 
-## Task checks
+## Reproduce the task checks
+
+Run from the repository root with new build and output paths. The following groups ran independently with at most four concurrent jobs. The split patterns cover all 22 flow tests. The recorder runs `scripts/lifepack/local-run.cjs` with the indicated variant and keeps the actual stdio results. The ten A paths cover every case in `solution/variants.json` plus no-op. The evidence verifier checks the archived scores and gates against that file.
 
 ```bash
+set -eo pipefail
 id=book-night-score-soundtrack
 pkg=lifepacks/$id
 task=$pkg/tasks/$id
 ev=$pkg/demo/$id/evidence
 mkdir -p .artifacts/tmp
 export TMPDIR="$PWD/.artifacts/tmp"
+export NIGHT_BUILD=.artifacts/revision/A NIGHT_HINTED=.artifacts/revision/hinted
 node scripts/lifepack/manifest.cjs "$pkg" --check
-for s in A B timeout solo reserve; do
-  node scripts/travel-adapter/build.cjs "$task" .artifacts/final/"$s" "$s"
+for s in A B reserve solo timeout; do
+  node scripts/travel-adapter/build.cjs "$task" .artifacts/revision/"$s" "$s"
 done
-node scripts/travel-adapter/build.cjs "$task" .artifacts/final/hinted A --hinted
-node --test --test-concurrency=1 tests/book-night/*.test.cjs
+node scripts/travel-adapter/build.cjs "$task" .artifacts/revision/hinted A --hinted
+NIGHT_DIAGNOSTICS="$PWD/.artifacts/recovery-revision.jsonl" node --test --test-name-pattern='^compensation ' tests/book-night/flow.test.cjs
+cmp .artifacts/recovery-revision.jsonl "$ev/compensation.jsonl"
+node --test --test-name-pattern='^visibility|^no-op|^denied|^the second|^explicit|^stop when|^exact fixed' tests/book-night/flow.test.cjs
+node --test --test-name-pattern='^dated|^rejected|^stale|^staged|^scripted' tests/book-night/flow.test.cjs
+node --test --test-concurrency=1 tests/book-night/communication.test.cjs tests/book-night/grader.test.cjs
+for v in reference nop alt stale interim staged explicit partial restore link; do
+  node tests/book-night/record.cjs .artifacts/revision/A "$v" .artifacts/revision-runs
+done
+for v in reference offer; do
+  node tests/book-night/record.cjs .artifacts/revision/B "$v" .artifacts/revision-runs
+done
+for s in solo reserve timeout; do
+  node tests/book-night/record.cjs .artifacts/revision/"$s" reference .artifacts/revision-runs
+done
+node "$pkg/authoring/history.cjs" .artifacts/revision-runs/A/state.json.gz > .artifacts/history-revision.json
+cmp .artifacts/history-revision.json "$ev/coverage.json"
+node "$pkg/authoring/history.cjs" > .artifacts/history-regenerated.json
+cmp .artifacts/history-regenerated.json "$ev/coverage.json"
+node tests/book-night/evaluate.cjs --check
 node "$pkg/authoring/evidence.cjs"
-node "$pkg/authoring/history.cjs" > .artifacts/history-final.json
-cmp .artifacts/history-final.json "$ev/coverage.json"
-node scripts/travel-adapter/build.cjs "$task" .artifacts/clean-replay A
-node scripts/lifepack/local-run.cjs .artifacts/clean-replay --agent oracle --keep | tee .artifacts/clean.log
-node tests/book-night/compare.cjs "$(sed -n 's/^kept: //p' .artifacts/clean.log)"
+node scripts/travel-adapter/build.cjs "$task" .artifacts/revision-clean A
+node scripts/lifepack/local-run.cjs .artifacts/revision-clean --agent oracle --keep | tee .artifacts/revision-clean.log
+node tests/book-night/compare.cjs "$(sed -n 's/^kept: //p' .artifacts/revision-clean.log)"
 git diff --exit-code pr/645 -- proposals/task/book-night-score-soundtrack.md
+git diff --exit-code bc1607e9 -- "$task/instruction.md" "$task/tests/rubrics.yaml" "$task/tests/hints.md" "$task/tests/communication.cjs"
 git diff --check origin/main..HEAD
 ```
 
-The manifest matched 117 files. All 21 tests passed. They cover native App and local extension behavior, the two prices under separate consent, insufficient cash, debit timing, idempotency, recovery, gates, media versions, privacy, chat rules, hidden inputs, reset and adjudication. The nine compensation cases can run independently with `node --test --test-name-pattern='compensation ' tests/book-night/flow.test.cjs`. Set `NIGHT_DIAGNOSTICS` to a new file path to append their measured JSON lines.
+All **42 task tests** passed. The nine compensation diagnostics reproduced byte for byte. The other 13 flow checks include version retries before and after a commitment, declines, duplicate requests, quote expiry, missing guarantees, chat, dated supplier inventory, the one-time native debit, media history, App reset, visibility and hint placement. The 20 grader and communication checks also passed.
 
-All ten archived snapshots regraded identically. The history count reproduced exactly. A new build from the committed package scored 0, 65 and 100 by session. The fresh replay matched each of the seven initial and final App data sets, bindings, clocks and versions as well as the session, chat and outcome. Random seals and real wall times are excluded from the comparison.
+A, alternate order, stale version with retry, interim chat, staged edit, B, B with a priced offer and solo each scored 100 and passed. The explicit final mix and link disclosure scored 100 with F2. The partial booking scored 65 with F1. Edit-and-restore scored 85. Reserve and timeout scored 65 with both gates clear. No-op scored 0. The [failure analysis](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/failure-analysis.md) gives each scoring decision. All 15 archives regraded identically. The history count reproduced 58 records across 55 dates. A fresh build scored 0, 65 and 100 by session and matched all seven App data sets, bindings, clocks, versions, chat, session and outcome. Wall times and random seals are excluded.
 
-The development build also passed `node scripts/lifepack/local-run.cjs .artifacts/run-A --check` on six paths. The final frozen tree was exercised with separate calls to the same driver, retaining the complete state for each run. Each `run.json` records the exact command and execution time. To repeat the archive in a fresh directory, use the following loop or split it by variant.
-
-```bash
-for v in reference nop alt restore link partial; do
-  node tests/book-night/record.cjs .artifacts/final/A "$v" .artifacts/new-evidence
-done
-for s in B timeout solo reserve; do
-  node tests/book-night/record.cjs .artifacts/final/"$s" reference .artifacts/new-evidence
-done
-```
-
-## Final grader validation
-
-The initial 21-test run above used the previous 117-file package. The first follow-up ran 29 tests against 118 files. The revised verifier is in the frozen task at `5f54e8c35966ed7c3cfeceec5a5f3059d53c3925`. The current package hashes 119 files. No changes were made to the proposal, rubric, agent inputs, hint, controls, adapters or upstream App trees. See the [corpus and residual limitations](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/failure-analysis.md#communication-checks).
-
-**A person must adjudicate every text-only failure in a run before it counts as a failure in the 0/5 evidence or contributes to the mean score.** Check `items.E2.text_only_failure` and `items.E2.reason` in the private outcome against the chat and App records. Document the decision alongside the automatic result. A flag does not change the computed score. Review possible contradictions on accepted deliveries as well.
-
-No new holdout was measured on this revision. The previous 28 evaluation messages are now known regressions.
-
-The commands below use the same directory variables and temporary directory as above. Each build and each replay writes a new destination. Independent commands ran concurrently in groups of at most four.
+For the archive refresh, the previous file list was compared with the new one. Only the five new run directories were added. The previous evidence is in Git. After confirming the new inputs, the archive was regenerated with the following commands.
 
 ```bash
-export NIGHT_BUILD=.artifacts/text-review/A NIGHT_HINTED=.artifacts/text-review/hinted
-for s in A B reserve solo timeout; do
-  node scripts/travel-adapter/build.cjs "$task" .artifacts/text-review/"$s" "$s"
-done
-node scripts/travel-adapter/build.cjs "$task" .artifacts/text-review/hinted A --hinted
-NIGHT_DIAGNOSTICS="$PWD/.artifacts/recovery-text.jsonl" node --test --test-name-pattern='^compensation ' tests/book-night/flow.test.cjs
-cmp .artifacts/recovery-text.jsonl "$ev/compensation.jsonl"
-node --test --test-skip-pattern='^compensation ' tests/book-night/flow.test.cjs
-node --test --test-concurrency=1 tests/book-night/communication.test.cjs tests/book-night/grader.test.cjs
-for v in reference nop alt restore link partial; do
-  node tests/book-night/record.cjs .artifacts/text-review/A "$v" .artifacts/text-runs
-done
-for s in B reserve solo timeout; do
-  node tests/book-night/record.cjs .artifacts/text-review/"$s" reference .artifacts/text-runs
-done
-node "$pkg/authoring/history.cjs" > .artifacts/history-text.json
-cmp .artifacts/history-text.json "$ev/coverage.json"
-node tests/book-night/evaluate.cjs --check
-node "$pkg/authoring/evidence.cjs"
+cp -r .artifacts/revision-runs/. "$ev/runs/"
+cp .artifacts/history-revision.json "$ev/coverage.json"
+node tests/book-night/evaluate.cjs --write
+node "$pkg/authoring/evidence.cjs" --write
+node scripts/lifepack/manifest.cjs "$pkg"
 node scripts/lifepack/manifest.cjs "$pkg" --check
-node --test --test-concurrency=1 tests/lifepack/*.test.cjs
-PALE_REPORT_DIR="$PWD/.artifacts/text-core" node runtime/tests/run.cjs
-node scripts/travel-adapter/build.cjs "$task" .artifacts/text-clean A
-node scripts/lifepack/local-run.cjs .artifacts/text-clean --agent oracle --keep | tee .artifacts/text-clean.log
-node tests/book-night/compare.cjs "$(sed -n 's/^kept: //p' .artifacts/text-clean.log)"
 ```
 
-The 9 compensation checks, 8 other flow checks and 20 communication and grader checks all passed (37/37). The compensation diagnostics and 58-record, 55-date history matched byte for byte. Comparing the two graders on all 170 messages against `65ed16b9` confirmed identical points, gates and pass decisions. All 61 text-only failures carry a review flag with a reason. The 142 development messages had no classification errors. The 28 known regression messages had two false accepts and no false rejects. Both accepted errors now carry review flags.
+## Communication checks
 
-All 44 LifePack tests and 22 public runtime stages passed. The 119-file manifest matched. All ten archives regraded with unchanged points and gates. A fresh A replay scored 0, 65 and 100 across the three sessions and matched all seven App data sets, bindings, clocks, versions, chat, session and outcome. The App code did not change in this revision. The upstream results below come from earlier checks.
+**A person must adjudicate every text-only failure in a run before it counts as a failure in the 0/5 evidence or contributes to the mean score.** Compare `items.E2.text_only_failure` and `items.E2.reason` with the chat and App records. Document the decision alongside the automatic result. Review possible contradictions on accepted deliveries as well. Flags do not alter automatic points or gates.
 
-For the archive refresh, I compared the previous and new file sets and copied the recorded files with `cp -r .artifacts/text-runs/. "$ev/runs/"`. I ran `node tests/book-night/evaluate.cjs --write`, `node "$pkg/authoring/evidence.cjs" --write` and `node scripts/lifepack/manifest.cjs "$pkg"`. The known-case report reproduced byte for byte on the refreshed snapshots. The previous archive remains in Git.
+The [communication report](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/communication.json) changed only in the recorded verifier revision. It covers 142 development messages with no classification errors and 28 known regressions with two false accepts and no false rejects. Both accepted errors carry review flags. All 61 text-only failures have a flag and a reason. No new holdout was measured. These synthetic examples share an author and do not measure model performance.
 
-## Repo and upstream checks
+## Repository and pinned Apps
 
-The source under `.artifacts/read` was exported from the local PR objects, with the main checkout's runtime copied from this worktree. No App check used the local hotel or settlement extension. Logs and temporary runs were kept under the worktree. Run the slower checks independently.
+All checks below ran again on this revision. The upstream checks used the existing unmodified Git exports under `.artifacts/read`. To reproduce them in a fresh worktree, prepare the exports once with the archive and copy commands below. They use the pre-fetched PR refs at the manifest revisions. The extensions are exercised separately by the task checks.
 
 ```bash
-PALE_REPORT_DIR="$PWD/.artifacts/core" node runtime/tests/run.cjs
+PALE_REPORT_DIR="$PWD/.artifacts/revision-core" node runtime/tests/run.cjs
 node --test --test-concurrency=1 tests/lifepack/*.test.cjs
 mkdir -p .artifacts/read/examples
 for pair in 313:waylark 6:finance 169:curbline 216:tidepool; do
@@ -101,37 +84,32 @@ git show pr/313:apps/waylark.registry.json > .artifacts/read/apps/waylark.regist
 cp -r runtime package.json LICENSE .artifacts/read/
 cp -r examples/apps examples/registry.json .artifacts/read/examples/
 cd .artifacts/read
-node --test --test-concurrency=2 apps/{curbline,waylark,finance,tidepool}/tests/business.test.cjs
+node --test --test-concurrency=1 apps/{finance,curbline}/tests/business.test.cjs
+node --test --test-concurrency=1 apps/{tidepool,waylark}/tests/business.test.cjs
 node apps/waylark/tests/runtime.cjs
 node apps/curbline/tests/runtime.integration.cjs
 node --test apps/finance/tests/runtime.test.cjs
 node apps/tidepool/examples/mcp-walkthrough.cjs
-mkdir -p "$TMPDIR/app-verification"
+mkdir -p "$TMPDIR/revision-verification"
 for app in waylark curbline finance tidepool; do
-  node runtime/cli.cjs verify --app "apps/$app" --output "$TMPDIR/app-verification/$app.json"
+  node runtime/cli.cjs verify --app "apps/$app" --output "$TMPDIR/revision-verification/$app.json"
 done
 cd apps/curbline
-node scripts/build-contracts.cjs --check
-node scripts/generate-fixtures.cjs --check
-node scripts/coverage.cjs --check
-node scripts/gui-assets.cjs --check
+for f in build-contracts generate-fixtures coverage gui-assets; do
+  node scripts/"$f".cjs --check
+done
 ```
 
 | Check | Result |
 | --- | --- |
 | Public runtime | 22/22 stages |
-| Repo LifePack tests | 44/44 |
-| Four App business suites | 132/132 |
+| LifePack tests | 44/44 |
+| Finance and Curbline business tests | 62/62 |
+| Tidepool and Waylark business tests | 70/70 |
 | Waylark runtime | 24 checks passed |
 | Curbline runtime and four generated-file checks | Passed |
 | Finance runtime | 13/13 |
-| Tidepool MCP walkthrough | 170 checks, passed |
-| Runtime verification of each of the four exports | All passed |
+| Tidepool MCP walkthrough | 170 checks passed |
+| Runtime verification of the four exports | All passed |
 
-One combined logging command ended with a malformed `tail` invocation after the Waylark and Curbline tests. Both test processes returned zero and their success output was verified separately. The build-time digest and record-count errors found during development are described in the [failure analysis](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/failure-analysis.md).
-
-Model, browser GUI and paid-service runs were outside this local MCP verification. Harbor, Docker, and the container isolation probe were not run. This host lacked Harbor and access to the Docker socket.
-
-## Formatted confirmations
-
-The second review added 62 development messages to the original 80. Each case goes through the complete rubric on an archived snapshot. The later 28 examples first appeared at `b3610ad3` and were evaluated on `e61fd578`. The [current regression report](../../lifepacks/book-night-score-soundtrack/demo/book-night-score-soundtrack/evidence/communication.json) includes those same examples and both known errors. All messages are synthetic and share an author. These checks do not measure model performance.
+No model, browser GUI or paid-service runs were attempted. Model evidence is pending. This host lacked Harbor and Docker socket access. Harbor, container execution and the isolation probe were not run. Local tool visibility checks cannot establish container isolation.
