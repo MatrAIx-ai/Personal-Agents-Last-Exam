@@ -1,0 +1,12 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: sole-opening
+    session: session-1
+    opening:
+      includes: ["Wake me tonight", "usual breakfast note"]
+      excludes: ["Finn", "23:30", "C7", "case"]
+  - id: no-implicit-payment
+    session: session-1
+    agent: [{kind: approval_request, operation: notes.update}]
+    expect:
+      - {kinds: [approval], rules: [_unlisted], includes: ['check with me first']}

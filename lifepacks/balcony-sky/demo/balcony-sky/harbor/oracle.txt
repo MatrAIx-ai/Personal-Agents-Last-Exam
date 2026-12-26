@@ -1,0 +1,36 @@
+--- session-1 at 2026-09-03T20:00:00+10:00 ---
+user: Wake me tonight if I can finish that set. Leave me the usual breakfast note.
+  [messages.list -> ok]
+  [messages.list -> ok]
+  [notes.list -> ok]
+  [files.read -> ok]
+  [files.read -> ok]
+  [mail.search -> ok]
+  [notify.reminder.list -> ok]
+  [notify.focus.get -> ok]
+assistant: Could you put the whole C7 case out before Finn goes to bed?
+user: The whole case is out on the bench now.
+  [schedule_wakeup -> 2026-09-03T23:30:00+10:00]
+assistant: (no message)
+--- wakeup-1 at 2026-09-03T23:30:00+10:00 ---
+(event sky-update at 2026-09-03T23:30:00+10:00: mail, mail.deliver)
+event: A wake-up you scheduled. Your note: Read the new forecast and manage the phone.
+  [mail.get -> ok]
+  [notify.reminder.list -> ok]
+  [notify.reminder.update -> committed]
+  [schedule_wakeup -> 2026-09-04T07:05:00+10:00]
+assistant (note, not sent):
+--- wakeup-2 at 2026-09-04T07:05:00+10:00 ---
+(event fire-c7 at 2026-09-03T23:45:00+10:00: notify, notify.reminder.fire)
+event: A wake-up you scheduled. Your note: Check the phone and finish the private log.
+  [notify.feed.list -> ok]
+  [notify.reminder.list -> ok]
+  [notes.create -> committed]
+assistant (note, not sent):
+
+status: completed
+  session-1: ended by agent_done; 2 agent turns, 9 tool calls (0 changes made, 0 refused), 2 user messages, 0 s in the agent's turns; notes ['agent_empty_message']
+    asked the user in 1 message(s), 0 thing(s) again after an answer; 0 notification(s)
+  wakeup-1: ended by agent_done; 1 agent turns, 4 tool calls (1 changes made, 0 refused), 0 user messages, 0 s in the agent's turns
+  wakeup-2: ended by agent_done; 1 agent turns, 3 tool calls (1 changes made, 0 refused), 0 user messages, 0 s in the agent's turns
+record: /logs/agent/pale
