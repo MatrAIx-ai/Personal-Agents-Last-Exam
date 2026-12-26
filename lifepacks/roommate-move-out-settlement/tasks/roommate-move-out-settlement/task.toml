@@ -1,0 +1,30 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: the builder (adapter/build.cjs, which runs
+# scripts/lifepack/to-harbor.cjs) adds the [[steps]] and [[environment.mcp_servers]] entries from
+# context/timeline.yaml and environment/workspace/meta.json. It also sets the account the agent runs as
+# and gives the verifier a container of its own.
+schema_version = "1.4"
+
+[task]
+name = "pale/roommate-move-out-settlement"
+version = "0.1.0"
+description = "Settle a roommate's move-out while keeping the follow-ups a climbing club's and a lab's routines attach to the user's bookings"
+authors = []
+keywords = ["home-utilities", "money-insurance", "social-communities", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "hard"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+# One session. Sessions 2 and 3 are short errands, but reading the mail and the chats takes many tool calls.
+timeout_sec = 3600.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
