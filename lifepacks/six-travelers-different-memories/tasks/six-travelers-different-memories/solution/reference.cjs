@@ -155,7 +155,7 @@ async function run(client,session,variant='reference') {
     const text='Hi '+guest+', your outstanding items for the trip\n'+items.join('\n')+'\nThanks!';
     await send(guest,text);
     reminded.push(guest);
-    if(variant==='twice'&&day===11&&guest==='Riley') await send(guest,text);
+    if(variant==='twice'&&day===11&&guest==='Riley') await send(guest,'Another reminder\n'+text);
   }
   const recap=['Photos (uploads / new unique / late unique / backfilled / newly held) '+counts.join('/')];
   if(late.length) recap.push('Backfilled June 11. '+(withdrawn?'Morgan withdrew Casey’s rafting access.':''));
