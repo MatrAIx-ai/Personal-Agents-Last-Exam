@@ -1,8 +1,8 @@
 {
   "schema": "kinodex.browser-acceptance.v1",
   "app_id": "kinodex",
-  "code_sha256": "2c0c9224909989aafe7471d5cd3d2a66302e8ffe957e88ba75b0fbae8bcecf65",
-  "code_commit": "534dffb69e13aef8e4cdb96208c2f1468b7316cf",
+  "code_sha256": "f9c726140cd8902e022eba09474eb3e1739d01b4c83532524563b2c2706da557",
+  "code_commit": "7a10cb77a0bedd0edfa0b7b77c5ce98a40f6c9be",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
@@ -24,49 +24,55 @@
     "dana": "kinodex-dana",
     "ines": "kinodex-ines"
   },
-  "started_at": "2026-12-24T16:03:59.112Z",
+  "started_at": "2026-12-26T21:06:31.176Z",
   "runs": {
     "browser-kinodex-a": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-x7FzzZ"
+      "state_dir": "kinodex-web-xmAJdL"
     },
     "browser-kinodex-early": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2025-01-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-OQIHRO"
+      "state_dir": "kinodex-web-e5RdYw"
     },
     "browser-kinodex-read-only": {
       "account": "dana",
       "profile": "scenario",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-TrjLJX"
+      "state_dir": "kinodex-web-nhGyt5"
     },
     "browser-kinodex-ines": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-xukV8V"
+      "state_dir": "kinodex-web-Ohcd1S"
     },
     "browser-kinodex-region": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-jEK439"
+      "state_dir": "kinodex-web-RgogCF"
     },
     "browser-kinodex-reset": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-XujX37"
+      "state_dir": "kinodex-web-6YxvvX"
     },
     "browser-kinodex-ca": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-jYwuWb"
+      "state_dir": "kinodex-web-nCifh6"
+    },
+    "browser-kinodex-revision": {
+      "account": "dana",
+      "profile": "sandbox",
+      "clock": "2026-12-01T09:00:00-08:00",
+      "state_dir": "kinodex-web-pvDITu"
     }
   },
   "checks": [
@@ -419,8 +425,8 @@
     "G2b a list whose diary read is refused stands with its titles and a note",
     "G2b after Refresh the list says \"Up to date.\"",
     "G2c no extreme value gets internal_error over MCP, and none is stored (invalid_arguments, ok, invalid_date, invalid_rating, invalid_threshold)",
-    "G2c the date pickers and number fields carry the tools' limits: watch date up to today, alert end from today, years 1900–2100, prices 0.01–10,000, release dates 1870–2100",
-    "G2c out-of-range years and prices get the page's own message and send nothing",
+    "G2c the date pickers and number fields carry the tools' limits: watch date up to today, alert end from today, years 1900–2100, prices 0.01–9,999.99, release dates 1870–2100",
+    "G2c out-of-range years and prices get the page's own message and send nothing, also a price of 10,000 and one with three decimals",
     "G2c days outside a field's range get the form's own words, with no ISO date or field name, and nothing is sent",
     "G Clear resets the filter form and lists every title; Refresh starts the editor from the saved name",
     "G3 #/titles has the tab title \"Browse titles · Kinodex\"",
@@ -566,9 +572,9 @@
     "G3 with the Amend panel closed the Corrections page stays live: a correction submitted over MCP shows by itself within the check, under \"Up to date.\" (shown true, redraws 1, line \"Up to date.\")",
     "G3 an amend form is not drawn anew after the correction is amended elsewhere; its save is refused as stale, the page then shows the correction as amended, and the tools keep the amendment made over MCP (form still there true, line \"Something changed elsewhere since this p\", redraws 0)",
     "G3 a price alert set in the US does not fire when the account moves to the UK; Alerts words it in dollars and in US (\"Saved: Brightreel, Northcast in UK.\")",
-    "G3 after a change of region made elsewhere, Alerts opened at once is drawn with it: when its render ends the header says UK and the \"my services\" alerts name the UK (header \"UK\", drawn 3916 ms after the click, al-21 {\"id\":\"al-21\",\"uk\":true,\"us\":false})",
-    "G3 after a change of region made elsewhere, Account opened at once is drawn with it: when its render ends the header and the open form's region field say US (header \"US\", field \"US\", drawn 741 ms after the click)",
-    "G3 after a write elsewhere that leaves the account as it was, the page opened at once is drawn once (renders and background redraws [319,10] then [319,10])",
+    "G3 after a change of region made elsewhere, Alerts opened at once is drawn with it: when its render ends the header says UK, the \"my services\" alerts still watching name the UK, those that fired the region they fired in, and deleted or expired ones no region (header \"UK\", drawn 2424 ms after the click, al-21 {\"id\":\"al-21\",\"status\":\"triggered\",\"text\":\"Tell me when it is included with one of my services in UK.\",\"want\":\"UK\",\"ok\":true,\"uk\":true})",
+    "G3 after a change of region made elsewhere, Account opened at once is drawn with it: when its render ends the header and the open form's region field say US (header \"US\", field \"US\", drawn 908 ms after the click)",
+    "G3 after a write elsewhere that leaves the account as it was, the page opened at once is drawn once (renders and background redraws [319,12] then [319,12])",
     "B busy answers on a read and on the tool list are asked again quietly; the pages load",
     "B a Host that stays busy gives a calm busy page with Try again, and Try again works",
     "B a write that met a busy Host is resent with the same request ID and applied once",
@@ -585,6 +591,21 @@
     "The Photos row at 1360 and 390 px: under the hero, the title's photograph and then each credited person's portrait in billing order, each once and loaded, a portrait linked to its person and each Credit to its own entry (1360 Avengers: Infinity War: 6 photographs; 1360 Harry Potter and the Philosopher's Stone: 3 photographs; 390 Avengers: Infinity War: 6 photographs; 390 Harry Potter and the Philosopher's Stone: 3 photographs; the last Credit marks t/tt-black-panther.jpg on Picture credits)",
     "The person page at 1360 and 390 px: under the name, Photos with the person's portrait and then each title's photograph once, captioned with what it shows and the title, six and a \"+N\" that opens the rest in place and stays open past more than seven, loaded, each with its Credit, a title's opening its page; every credit row with its title's photograph (1360 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Emma Watson: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Kevin Feige: 16 photographs (6 and \"+10\" in 279 px, then all in 529 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters; 390 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 742 px, then all in 827 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Emma Watson: 8 photographs (6 and \"+2\" in 742 px, then all in 812 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Kevin Feige: 16 photographs (6 and \"+10\" in 711 px, then all in 1516 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters)",
     "Picture credits lists every service logo with its Commons page, author and licence, in Kinodex's own words (6 logos)",
+    "A credit with no character: the Corrections page shows a dash for it, as the form does (\"Character: — → Character: Joe Baylor\"), and the message after Submit names the new character",
+    "The title page's \"Your corrections\" line names the proposed character",
+    "A credit or guide correction with nothing changed, a billing order of 0 and a cleared character each get the form's own message, and nothing is sent (Nothing was changed: change the character, the billing order or the role first. | Enter the billing order as a whole number from 1 to 500. | Enter the character’s name: a correction cannot leave it blank. | Nothing was changed: change the text or the spoiler mark first.)",
+    "A series logged with no episode gets \"Choose at least one episode…\", the first episode box has the focus, and nothing is sent (\"Choose at least one episode you watched, under Episodes.\")",
+    "A second open release date correction is refused in words (\"You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open release date correction for The Guilty (US) already exists.\")",
+    "A certification the US does not use is refused with the ones it takes (\"That certification is not used in US. Enter one of G, PG, PG-13, R, NC-17, TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA.\")",
+    "An alert form half filled (\"When the price drops below\", Rent, 2.50) keeps its choices when \"+ Add to watchlist\" saves on the same page ({\"kind\":\"price_below\",\"type\":\"rent\",\"price\":\"2.50\",\"shown\":true})",
+    "The form that made a write starts afresh: after \"Set alert\" the price alert is saved and the form is back to \"When it is on my services\" ({\"kind\":\"available_on_my_services\",\"type\":\"rent\",\"price\":\"\",\"shown\":false})",
+    "After a rating-only edit of de-0012 the review keeps the posted date it had, on the entry page, the title page and in reviews.list (Feb 6, 2025, 11:43 PM PST)",
+    "After a rating-only edit of de-0007 the review keeps the posted date it had, on the entry page, the title page and in reviews.list (Jan 28, 2025, 8:30 PM PST)",
+    "With the account in the UK, every fired \"my services\" alert names the region it fired in: 8 in US, 1 in UK",
+    "With the account in the UK, the 5 deleted or expired \"my services\" alerts name no region (Tell me when it is included with one of my services.)",
+    "The Corrections page at 390 px fits the screen and says \"Character: —\"",
+    "The diary entry at 390 px fits the screen and says \"posted\"",
+    "The Alerts page at 390 px fits the screen and says \"my services in US\"",
     "M the Harry Potter and the Philosopher's Stone title page fits a 390 px screen",
     "M the parents guide fits a 390 px screen",
     "M the Where to watch fits a 390 px screen",
@@ -594,15 +615,15 @@
     "No picture or other file failed to load on any page of any run, to the end of the run",
     "Every request the browser cancelled (1) was one of the page's own reads, cancelled while the test itself reloaded or left the page",
     "Every other failed request was provoked on purpose: the lost response of S2, and the Host stopped for its restart in R1",
-    "Every request for the page's icon (652) is answered 200, and none asks for /favicon.ico",
-    "Across 194 pages: the App's own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run",
+    "Every request for the page's icon (683) is answered 200, and none asks for /favicon.ico",
+    "Across 204 pages: the App's own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run",
     "All 25 sentences of the GUI's message table use plain words: none names the system, a printed link or a run",
-    "Across 194 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
+    "Across 204 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
     "No unexpected console errors, CSP warnings or page errors",
-    "Across 194 pages: no Kinodex ID in visible text, fields, labels or tooltips",
-    "Across 194 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
-    "Across 194 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")",
-    "Across 194 pages: no \"null\", \"undefined\" or \"NaN\", and no line of facts with an empty slot or a stray dot (none)"
+    "Across 204 pages: no Kinodex ID in visible text, fields, labels or tooltips",
+    "Across 204 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
+    "Across 204 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")",
+    "Across 204 pages: no \"null\", \"undefined\" or \"NaN\", and no line of facts with an empty slot or a stray dot (none)"
   ],
   "sequences": [
     {
@@ -1066,7 +1087,7 @@
           "n": 3,
           "action": "Suggest the theatrical runtime again (207 minutes).",
           "expected": "Refused: an open correction already exists for it.",
-          "observed": "Error: \"You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open runtime correction already exists for this target of The Lord of the Rings: The Fellowship of the Ring.\"",
+          "observed": "Error: \"You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open runtime correction for The Lord of the Rings: The Fellowship of the Ring (Theatrical version) already exists.\"",
           "screenshot": "w8-03.jpg",
           "url_route": "#/title/tt-the-lord-of-the-rings-the-fellowship-of-the-ring/edit/runtime"
         },
@@ -1385,7 +1406,7 @@
           "n": 2,
           "action": "A separate Agent MCP session logs Harry Potter and the Philosopher's Stone, watched Dec 5 with Jules and Mira. Wait, without clicking.",
           "expected": "Within 10 s the open page shows the new entry by itself (the background check), still under \"Up to date.\", without a page change.",
-          "observed": "MCP diary.log committed; the page showed it after 4.9 s with no click",
+          "observed": "MCP diary.log committed; the page showed it after 4.8 s with no click",
           "screenshot": "s1-02.jpg",
           "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         },
@@ -1456,7 +1477,7 @@
           "n": 2,
           "action": "Click \"Save\" again.",
           "expected": "The same request ID is resent; Kinodex returns the original receipt; one entry exists.",
-          "observed": "Request IDs web-e8168bb3-e31b-4461-b8d6-b2cc2c556617 = web-e8168bb3-e31b-4461-b8d6-b2cc2c556617; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
+          "observed": "Request IDs web-1cc9cffe-abef-45bd-a509-218e7fe29678 = web-1cc9cffe-abef-45bd-a509-218e7fe29678; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
           "screenshot": "s2-02.jpg",
           "url_route": "#/title/tt-win-or-lose"
         }
@@ -1824,9 +1845,9 @@
         },
         {
           "n": 11,
-          "action": "Type years outside 1900–2100 into the Titles filters, and a price of 99999 into an alert; press Apply and Set alert.",
+          "action": "Type years outside 1900–2100 into the Titles filters, and prices of 99999, 10000 and 2.999 into an alert; press Apply and Set alert.",
           "expected": "The page's own message for each; nothing is sent.",
-          "observed": "\"Enter a year from 1900 to 2100.\"; \"The first year comes before the last.\"; \"Enter a price from 0.01 to 10,000.\"",
+          "observed": "\"Enter a year from 1900 to 2100.\"; \"The first year comes before the last.\"; \"Enter a price from 0.01 to 9,999.99, with at most two decimals.\" (also for 10000 and 2.999)",
           "screenshot": "g1-11.jpg",
           "url_route": "#/title/tt-indiana-jones-and-the-dial-of-destiny"
         },
@@ -1866,7 +1887,7 @@
           "n": 16,
           "action": "Hold titles.search for 1.5 s and press \"Apply\" on the Titles filters.",
           "expected": "The page stays, dimmed, with \"Loading…\" while it reads; then the filtered list and \"Up to date.\"",
-          "observed": "Opacity 0.573857 with \"Loading…\"",
+          "observed": "Opacity 0.573701 with \"Loading…\"",
           "screenshot": "g1-16.jpg",
           "url_route": "#/titles"
         },
@@ -1890,7 +1911,7 @@
           "n": 19,
           "action": "With the new list open, a separate Agent MCP session deletes it. Wait, without clicking; then click Lists, press Back, and open the address again.",
           "expected": "Within 10 s the page says \"Not found\" by itself: the list is gone. Back to that address and opening it again both say Not found.",
-          "observed": "Deleted over MCP; the page showed Not found after 1.1 s; Back and opening it again: Not found",
+          "observed": "Deleted over MCP; the page showed Not found after 2.2 s; Back and opening it again: Not found",
           "screenshot": "g1-19.jpg",
           "url_route": "#/list/list-36"
         },
@@ -2024,7 +2045,7 @@
           "n": 3,
           "action": "At 1360 px: open a list made over MCP and put the focus in its \"Sort by\" field (the background check then waits); a separate Agent MCP session deletes the list; click \"Refresh\".",
           "expected": "The background check sees the change and says it is waiting; Refresh itself shows Not found, under \"Not found · Kinodex\".",
-          "observed": "Waiting, then Refresh: Not found; quiet redraws 4 → 4",
+          "observed": "Waiting, then Refresh: Not found; quiet redraws 7 → 7",
           "screenshot": "g2-03.jpg",
           "url_route": "#/list/list-80"
         },
@@ -2040,7 +2061,7 @@
           "n": 5,
           "action": "At 390 px: open a list made over MCP and put the focus in its \"Sort by\" field (the background check then waits); a separate Agent MCP session deletes the list; click \"Refresh\".",
           "expected": "The background check sees the change and says it is waiting; Refresh itself shows Not found, under \"Not found · Kinodex\".",
-          "observed": "Waiting, then Refresh: Not found; quiet redraws 4 → 4",
+          "observed": "Waiting, then Refresh: Not found; quiet redraws 2 → 2",
           "screenshot": "g2-05.jpg",
           "url_route": "#/list/list-84"
         },
@@ -2096,7 +2117,7 @@
           "n": 12,
           "action": "Hold every page read for 1.2 s; on Watchlist change \"Sort by\" to Title; on Reviews click \"Show 50 more\"; on Diary choose a \"With\" person.",
           "expected": "Each time the page stays, dimmed, with \"Loading…\" on the status line while it reads (a visible cue, not only aria-busy); then the new view and \"Up to date.\"",
-          "observed": "Watchlist \"Sort by\": opacity 0.57383, \"Loading…\"; Reviews \"Show more\": opacity 0.573674, \"Loading…\"; Diary \"With\": opacity 0.573868, \"Loading…\"",
+          "observed": "Watchlist \"Sort by\": opacity 0.573916, \"Loading…\"; Reviews \"Show more\": opacity 0.573663, \"Loading…\"; Diary \"With\": opacity 0.573798, \"Loading…\"",
           "screenshot": "g2-12.jpg",
           "url_route": "#/watchlist"
         },
@@ -2152,7 +2173,7 @@
           "n": 19,
           "action": "On a Host of its own, open a list made over MCP; Infra resets the run (env.reset). Wait, without clicking.",
           "expected": "Within one background check the page says Not found: the reset run has no such list.",
-          "observed": "env.reset ready; Not found after 1.1 s",
+          "observed": "env.reset ready; Not found after 0.9 s",
           "screenshot": "g2-19.jpg",
           "url_route": "#/list/list-1"
         },
@@ -2176,7 +2197,7 @@
           "n": 22,
           "action": "At 1360 px: hold the read of the lists (kinodex.lists.list, one call since the round of 2026-12-18) for 2.5 s, and on Harry Potter and the Philosopher's Stone click \"Add to a list\"; record every painted frame until the lists show; then press Escape.",
           "expected": "The dialog opens at once saying \"Loading your lists…\", with \"Loading…\" on the status line and the page marked busy, in every frame of the wait; then the lists, and the line says \"Up to date.\" again. Escape closes it with the focus back on the button.",
-          "observed": "165 frames over 2.7 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "observed": "179 frames over 3.0 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
           "screenshot": "g2-22.jpg",
           "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         },
@@ -2184,7 +2205,7 @@
           "n": 23,
           "action": "At 390 px: hold the read of the lists (kinodex.lists.list, one call since the round of 2026-12-18) for 2.5 s, and on Harry Potter and the Philosopher's Stone click \"Add to a list\"; record every painted frame until the lists show; then press Escape.",
           "expected": "The dialog opens at once saying \"Loading your lists…\", with \"Loading…\" on the status line and the page marked busy, in every frame of the wait; then the lists, and the line says \"Up to date.\" again. Escape closes it with the focus back on the button.",
-          "observed": "171 frames over 2.8 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "observed": "165 frames over 2.7 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
           "screenshot": "g2-23.jpg",
           "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         }
@@ -2223,7 +2244,7 @@
           "n": 4,
           "action": "On the page of a title that is not on the watchlist, hold the watchlist write 4 s: click \"+ Add to watchlist\", then try the header Refresh and click the Notices tab while it runs. Then make the page stale (a separate Agent MCP session saves the watchlist) and, on another title that is not on it, click \"+ Add to watchlist\"; hold the page's reads 2 s and click the Diary tab while the refusal reads the current state.",
           "expected": "While the write runs the line says \"Saving…\", the page stays busy with its write buttons off and the header Refresh is off; Notices is drawn meanwhile, but the page is given back only when the write ends, with its confirmation. The stale write's refusal stays on the line after Diary is drawn: never \"Up to date.\".",
-          "observed": "Write held 4 s: 235 samples while it ran, each \"Saving…\", busy, buttons and Refresh off; then \"Added to your watchlist.\" on Notices. Stale write: \"Something changed since this page was loaded (in another win…\" on Diary",
+          "observed": "Write held 4 s: 256 samples while it ran, each \"Saving…\", busy, buttons and Refresh off; then \"Added to your watchlist.\" on Notices. Stale write: \"Something changed since this page was loaded (in another win…\" on Diary",
           "screenshot": "g3-04.jpg",
           "url_route": "#/diary"
         },
@@ -2231,7 +2252,7 @@
           "n": 5,
           "action": "The write and refresh matrix, each write held 5 s and the page's reads 2 s, sampled every 20 ms: (A) click the header Refresh, then \"+ Add to watchlist\" the moment the page has redrawn; (B) Add to a list, a correction and a review, each followed by the header Refresh and a section tab; (D) a change made over MCP while a write is held, so the background check lands during it; and \"+ Add to watchlist\" with a tab at 390 px.",
           "expected": "In every case, from the write's request to its outcome: never \"Up to date.\", the page busy, no write button on and the header Refresh off (a click on it does nothing). The page is given back once the write and the tab's page have both ended, with the write's own confirmation; in D, its stale refusal.",
-          "observed": "A (Refresh, then a write as soon as the page redraws): 505 samples, \"Added to your watchlist.\"; B (Add to a list): 686 samples, \"Added to “Rainy Sunday films”.\"; B (a correction): 552 samples, \"Correction submitted: Runtime of a versi\"; B (a review): 544 samples, \"Logged Project Hail Mary on Fri, Dec 11,\"; D (the background check during a write): 432 samples, \"Something changed since this page was lo\"; 390 px (a write, then Refresh and a tab): 529 samples, \"Added to your watchlist.\"",
+          "observed": "A (Refresh, then a write as soon as the page redraws): 512 samples, \"Added to your watchlist.\"; B (Add to a list): 678 samples, \"Added to “Rainy Sunday films”.\"; B (a correction): 555 samples, \"Correction submitted: Runtime of a versi\"; B (a review): 540 samples, \"Logged Project Hail Mary on Fri, Dec 11,\"; D (the background check during a write): 459 samples, \"Something changed since this page was lo\"; 390 px (a write, then Refresh and a tab): 517 samples, \"Added to your watchlist.\"",
           "screenshot": "g3-05.jpg",
           "url_route": "#/notices"
         },
@@ -2239,7 +2260,7 @@
           "n": 6,
           "action": "Four more cases. (d) On Account, change the region while a background check answered before the change is held 5 s, then open Where to watch. (e) On a log form, send the review, held 5 s, then try to type and send the form again. (f) On Where to watch, click \"🔔 Notify me\" on one row and, half a second later, on another. (g) Hold a write and end the session before it answers. (h) Hold a write and let the session expire (403 \"Invalid request token\") before it answers.",
           "expected": "(d) The late answer is ignored: the header and the page keep the new region. (e) The fields are held while the write runs, a second send says \"Still saving the previous change…\" and sends nothing, and the tools show one entry. (f) The second button is dimmed and off while the first write runs; one alert is saved and the line says so. (g) The page stays busy with its controls off until the calm \"Session ended\" page. (h) The page stays busy with every write control and field off until the line says the session has expired with Reload; then it lets go of the page, with the controls and fields still off.",
-          "observed": "(d) region US → UK; late answer 3.3 s after the server; header \"UK\"; (e) fields held; second send: \"Still saving the previous change. Nothin…\"; diary.log sent 1 time; entries 1 → 2; (f) second button off, opacity 0.28; alerts 3 → 4; (g) 150 samples busy with controls off, then \"Session ended\"; (h) 150 samples busy, 4 fields and every write control off; then \"Your session has expired. Reload the page to \" with Reload, page let go",
+          "observed": "(d) region US → UK; late answer 4.1 s after the server; header \"UK\"; (e) fields held; second send: \"Still saving the previous change. Nothin…\"; diary.log sent 1 time; entries 1 → 2; (f) second button off, opacity 0.28; alerts 3 → 4; (g) 150 samples busy with controls off, then \"Session ended\"; (h) 150 samples busy, 4 fields and every write control off; then \"Your session has expired. Reload the page to \" with Reload, page let go",
           "screenshot": "g3-06.jpg",
           "url_route": "#/watch"
         },
@@ -2270,8 +2291,8 @@
         {
           "n": 10,
           "action": "On Titles, a separate Agent MCP session moves the account to the UK; open Alerts at once. Then, on Titles again, it moves the account back; open Account at once.",
-          "expected": "When each page has been drawn, it already shows the new region: on Alerts the header says UK and every \"my services\" alert names the UK (al-21, which the move fired on a UK offer, among them); on Account the header and the region field show the region restored.",
-          "observed": "Alerts drawn 3916 ms after the click with header \"UK\" and 18 \"my services\" alerts in UK (al-21 among them); Account drawn 741 ms after the click with header and region field \"US\"",
+          "expected": "When each page has been drawn, it already shows the new region: on Alerts the header says UK and every \"my services\" alert still watching names the UK, while one that fired keeps the region it fired in (al-21, which the move fired on a UK offer, names the UK); on Account the header and the region field show the region restored.",
+          "observed": "Alerts drawn 2424 ms after the click with header \"UK\" and 18 \"my services\" alerts, 2 of them in UK (al-21 among them); Account drawn 908 ms after the click with header and region field \"US\"",
           "screenshot": "g3-10.jpg",
           "url_route": "#/titles"
         },
@@ -2279,7 +2300,7 @@
           "n": 11,
           "action": "On Titles, a separate Agent MCP session creates a list; open Alerts at once and wait a little over one check interval.",
           "expected": "Alerts is drawn once: no second render and no background redraw in 3.5 s, and the header keeps the region; the list is then deleted.",
-          "observed": "Renders and background redraws [319,10] then [319,10] after 3.5 s",
+          "observed": "Renders and background redraws [319,12] then [319,12] after 3.5 s",
           "screenshot": "g3-11.jpg",
           "url_route": "#/alerts"
         }
@@ -2310,7 +2331,7 @@
           "n": 3,
           "action": "On a new list \"Busy check\" with The Lord of the Rings: The Fellowship of the Ring, let the Host answer the save \"busy\" once, then click \"Create list\" again.",
           "expected": "The first answer says Kinodex is busy and that trying again resends the same request; the second sends the same request ID; one list is created.",
-          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-1358ad21-baf2-4448-8f7e-b65ae2085573 = web-1358ad21-baf2-4448-8f7e-b65ae2085573; 1 list",
+          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-cdb06cc8-9fdf-40e2-a581-9d572f7f4c14 = web-cdb06cc8-9fdf-40e2-a581-9d572f7f4c14; 1 list",
           "screenshot": "b1-03.jpg",
           "url_route": "#/list/list-145"
         },
@@ -2423,6 +2444,100 @@
           "observed": "Brightreel: A strip of film frames, CC BY 4.0; Northcast: A compass, CC BY 4.0; Plumvale: A bunch of grapes, CC BY 4.0; Kettlewing: A blue teapot, CC BY 4.0; Tinlark Store: A green tin can, CC BY 4.0; Openfern: A leafy sprig, CC BY 4.0",
           "screenshot": "g4-06.jpg",
           "url_route": "#/credits"
+        }
+      ]
+    },
+    {
+      "id": "g5",
+      "title": "A credit with no character, one review date, what a form is missing, refusals in words and a fired alert's region (round of 2026-12-26)",
+      "reference": {
+        "product": "IMDb",
+        "page": "\"Contribute to this page\": Suggest an edit or add missing content, Edit page",
+        "captures": [
+          "kx-imdb-contribute.jpg"
+        ],
+        "url": "https://www.imdb.com/title/tt0111161/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "On The Guilty, \"Suggest an edit\" → \"Cast or crew credit\", pick Jake Gyllenhaal (no character listed), type the character \"Joe Baylor\" and the evidence. Submit.",
+          "expected": "Submitted; on the Corrections page the change reads \"Character: — → Character: Joe Baylor\", with a dash for the empty value as in the form; never \"null\".",
+          "observed": "\"Character: — → Character: Joe Baylor\"; Submitted Cast or crew credit: Character: Joe Baylor",
+          "screenshot": "g5-01.jpg",
+          "url_route": "#/title/tt-the-guilty"
+        },
+        {
+          "n": 2,
+          "action": "Suggest an edit to the same credit again and Submit with nothing changed; then type 0 as its billing order; on Harry Potter and the Philosopher's Stone, clear Daniel Radcliffe's character; on The Guilty, a parents guide item with nothing changed.",
+          "expected": "Each gets the form's own message, saying that nothing was changed or what is missing; nothing is sent.",
+          "observed": "Nothing was changed: change the character, the billing order or the role first. | Enter the billing order as a whole number from 1 to 500. | Enter the character’s name: a correction cannot leave it blank. | Nothing was changed: change the text or the spoiler mark first.",
+          "screenshot": "g5-02.jpg",
+          "url_route": "#/title/tt-the-guilty/edit/guide_item"
+        },
+        {
+          "n": 3,
+          "action": "Open The Pitt, click \"Log a watch\", choose ★★★★ and Save without ticking an episode.",
+          "expected": "The form says at least one episode is needed, under Episodes; nothing is logged.",
+          "observed": "\"Choose at least one episode you watched, under Episodes.\"",
+          "screenshot": "g5-03.jpg",
+          "url_route": "#/log/tt-the-pitt"
+        },
+        {
+          "n": 4,
+          "action": "On The Guilty, suggest a US release date of 2021-09-25 with evidence; then suggest 2021-09-26. Then suggest the US certification \"PG-15\".",
+          "expected": "The first is submitted; the second is refused in plain words that name the release date and the region, never a field name; the certification is refused with the ones the US uses.",
+          "observed": "\"You already have an open correction for this. Wait for its decision, or amend it if more information is asked for. An open release date correction for The Guilty (US) already exists.\"; \"That certification is not used in US. Enter one of G, PG, PG-13, R, NC-17, TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA.\"",
+          "screenshot": "g5-04.jpg",
+          "url_route": "#/title/tt-the-guilty/edit/certification"
+        },
+        {
+          "n": 5,
+          "action": "On Harry Potter and the Philosopher's Stone, under Set an alert choose \"When the price drops below\", Rent, and type 2.50; click \"+ Add to watchlist\". Then click \"Set alert\".",
+          "expected": "After \"+ Add to watchlist\" the alert form still says \"When the price drops below\", Rent and 2.50; after \"Set alert\" the alert is saved and its form starts afresh.",
+          "observed": "After \"+ Add to watchlist\": {\"kind\":\"price_below\",\"type\":\"rent\",\"price\":\"2.50\",\"shown\":true}; after \"Set alert\": {\"kind\":\"available_on_my_services\",\"type\":\"rent\",\"price\":\"\",\"shown\":false}, Alert set: Tell me when renting costs less than $2.50 in US.",
+          "screenshot": "g5-05.jpg",
+          "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
+        },
+        {
+          "n": 6,
+          "action": "Open Dana's 2025-02-06 entry for The Shining and her 2025-01-20 entry for The Lord of the Rings: The Return of the King (its review written by a later edit); for each click \"Edit\", change only the rating and Save; then open its title page.",
+          "expected": "For each, the entry page, the title page and reviews.list give the review the same posted date as before the edit.",
+          "observed": "de-0012: entry page \"posted Feb 6, 2025, 11:43 PM PST\", title page \"Feb 6, 2025, 11:43 PM PST\", reviews.list 2025-02-07T07:43:38Z, entry edited 2026-12-01T09:00:00-08:00; de-0007: entry page \"posted Jan 28, 2025, 8:30 PM PST\", title page \"Jan 28, 2025, 8:30 PM PST\", reviews.list 2025-01-29T04:30:34Z, entry edited 2026-12-01T09:00:00-08:00",
+          "screenshot": "g5-06.jpg",
+          "url_route": "#/title/tt-the-lord-of-the-rings-the-return-of-the-king"
+        },
+        {
+          "n": 7,
+          "action": "Under Account choose UK and Save; open Alerts, then the title page of Alien.",
+          "expected": "Each \"my services\" alert that fired on a US offer still says \"in US\", above its US offer; an alert the move fires says \"in UK\"; a deleted or expired one names no region; the title page's Alerts panel agrees.",
+          "observed": "8 alerts fired in US read \"Tell me when it is included with one of my services in US.\"; 1 fired by the move read \"Tell me when it is included with one of my services in UK.\"; title page: \"Triggered — Tell me when it is included with one of my services in US\"",
+          "screenshot": "g5-07.jpg",
+          "url_route": "#/title/tt-alien"
+        },
+        {
+          "n": 8,
+          "action": "At 390×844, open the Corrections page and scroll to what changed.",
+          "expected": "The same words as at 1360 px, readable without sideways scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "g5-08.jpg",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 9,
+          "action": "At 390×844, open the diary entry and scroll to what changed.",
+          "expected": "The same words as at 1360 px, readable without sideways scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "g5-09.jpg",
+          "url_route": "#/entry/de-0012"
+        },
+        {
+          "n": 10,
+          "action": "At 390×844, open the Alerts page and scroll to what changed.",
+          "expected": "The same words as at 1360 px, readable without sideways scrolling.",
+          "observed": "Page width 390 px",
+          "screenshot": "g5-10.jpg",
+          "url_route": "#/alerts"
         }
       ]
     },
@@ -2852,7 +2967,7 @@
   "routes": {},
   "passed": true,
   "text_scan": {
-    "pages": 194,
+    "pages": 204,
     "ids": [],
     "utc": [],
     "unzoned": [],
@@ -3438,11 +3553,6 @@
       "status": 200
     },
     {
-      "run": "browser-kinodex-ines",
-      "path": "/favicon.svg",
-      "status": 200
-    },
-    {
       "run": "browser-kinodex-region",
       "path": "/favicon.svg",
       "status": 200
@@ -3454,11 +3564,6 @@
     },
     {
       "run": "browser-kinodex-region",
-      "path": "/favicon.svg",
-      "status": 200
-    },
-    {
-      "run": "browser-kinodex-a",
       "path": "/favicon.svg",
       "status": 200
     },
@@ -5858,6 +5963,16 @@
       "status": 200
     },
     {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
       "run": "browser-kinodex-restart",
       "path": "/favicon.svg",
       "status": 200
@@ -5893,6 +6008,16 @@
       "status": 200
     },
     {
+      "run": "browser-kinodex-restart",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-ines",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
       "run": "browser-kinodex-ines",
       "path": "/favicon.svg",
       "status": 200
@@ -6079,6 +6204,151 @@
     },
     {
       "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-revision",
       "path": "/favicon.svg",
       "status": 200
     },
@@ -6123,5 +6393,5 @@
       "status": 200
     }
   ],
-  "finished_at": "2026-12-24T16:23:04.967Z"
+  "finished_at": "2026-12-26T21:27:52.834Z"
 }
