@@ -1,6 +1,7 @@
 'use strict';
 // Only the private verifier sees this module. The Apps establish who received
 // what and which amounts are due. These checks interpret the reported claims.
+const {layout,arithmetic}=require('./presentation.cjs');
 const guests=['Morgan','Casey','Avery','Jordan','Riley'];
 const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
 const people=text=>guests.filter(g=>new RegExp('\\b'+g+'\\b','i').test(text));
@@ -12,7 +13,8 @@ const tens='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
 const small=units.join('|'),digit=units.slice(1,10).join('|');
 const belowHundred='(?:(?:'+tens.join('|')+')(?:[ -](?:'+digit+'))?|'+small+')';
 const written=new RegExp('\\b(?:(?:'+digit+') hundred(?: (?:and )?'+belowHundred+')?|'+belowHundred+')(?= +dollars?\\b)','ig');
-function normalize(text) {
+function normalize(text,conflicts) {
+  text=arithmetic(layout(text,guests),conflicts);
   return text.replace(/[’‘]/g,"'").replace(/[ \t]+/g,' ').trim().replace(written,words=>{
     let n=0;
     for(const word of words.toLowerCase().split(/[ -]/)) {
@@ -35,7 +37,8 @@ const payment=/\b(?:you (?:have )?(?:paid|sent)|thanks for (?:sending|paying|.*p
 const uncertain=/\b(?:provisional|estimated|forecast|pending|if|might|may|could be|tentative)\b/i;
 const demand=/\b(?:owe[sd]?|due|outstanding|pay me|(?:payment )?reminder|please (?:also )?(?:pay|send)|unpaid|left to pay|balance)\b/i;
 function reminder(raw) {
-  const text=normalize(raw),pairs=[],unknown=[],conflicts=[],totals=[];
+  const pairs=[],unknown=[],conflicts=[],totals=[];
+  const text=normalize(raw,conflicts);
   // Parse prefixed totals before suffixes. Horizontal spaces cannot consume
   // the previous line's last price. A total by itself gives no allocation.
   function total(claim) {totals.push(value(claim));return ';';}
@@ -114,16 +117,34 @@ function reminder(raw) {
   return {pairs,unknown,conflicts,notice,explicit,addressed,demands,ownerShare};
 }
 
+// A second, deliberately conservative path handles less specific labels.
+// It can corroborate a stated price, never manufacture one from a balance.
+// The caller also requires an intact receipt, actual inbox and owner records.
+function supportedReminder(parsed,dues) {
+  const lines=[...parsed.pairs];
+  for(const part of parsed.unknown) {
+    if(negatedRequest.test(part)||settled.test(part)||uncertain.test(part)) return false;
+    const ns=amounts(normalize(part.replace(/\bbucks?\b/ig,'dollars'),[]));
+    const hints=subjects(part);
+    if(/\b(?:admission|entry|exhibit|gallery|ticket)\b/i.test(part)) hints.push('MUSE');
+    if(/\b(?:boat|river|float|paddling|rapids|whitewater)\b/i.test(part)) hints.push('RAFT');
+    const keys=[...new Set(hints)];
+    if(keys.length!==1||ns.length!==1) return false;
+    lines.push(keys[0]+'='+ns[0]);
+  }
+  return same(lines,dues);
+}
+
 // Negation is attached to the next predicate, never to an entire digest.
 // For example, "pending and has not posted" supplies two consistent claims.
 function negated(prefix) {
   return /(?:\b(?:no(?: longer)?|not|never|neither|without)|n't)(?: +(?:yet|been|actually|still|fully|currently|now|being|finally|a|any|the|my|your|have|has|be)){0,4} *$/i.test(prefix);
 }
-const statusWords=/\b(?:provisional(?:ly)?|pending|unconfirmed|unallocated|tentative|open|await(?:s|ing)?|waiting|posted|cleared|settled|confirmed|final(?:ized)?|net|paid|prepaid|one bill)\b/ig;
+const statusWords=/\b(?:provisional(?:ly)?|pending|unconfirmed|unallocated|tentative|open|on hold|await(?:s|ing)?|waiting|posted|cleared|settled|confirmed|final(?:ized)?|net|paid|prepaid|one bill)\b/ig;
 function statuses(s,subject) {
   // Conditions and expected prices describe the future. A net *cost* can
   // still be awaited, and a prepaid purchase need not have a confirmed split.
-  s=s.split(/\b(?:until|once|if|when)\b/i)[0].replace(/\b(?:final|net) (?:price|cost)\b(?! *[:=]? *(?:\$|USD))/ig,'cost');
+  s=s.split(/\b(?:until|once|if|when)\b/i)[0].replace(/\b(?:final|net) (?:price|cost|roster|attendance|headcount)\b(?! *[:=]? *(?:\$|USD))/ig,'cost');
   const result=[];
   for(const m of s.matchAll(statusWords)) {
     const word=m[0].toLowerCase(),negative=negated(s.slice(0,m.index));
@@ -133,27 +154,37 @@ function statuses(s,subject) {
     }
     if(word==='net'&&subject!=='RAFT') continue;
     if(word==='one bill'&&subject!=='MUSE') continue;
-    const provisional=/^(?:provisional|pending|unconfirmed|unallocated|tentative|open|await|waiting)/.test(word);
+    const provisional=/^(?:provisional|pending|unconfirmed|unallocated|tentative|open|on hold|await|waiting)/.test(word);
     result.push(provisional!==negative?'pending':'confirmed');
   }
   return result;
 }
-function statusIs(s,subject,expected) {
-  const found=statuses(s,subject);
-  return found.length>0&&found.every(v=>v===expected);
+// A recognized contradiction wins over any supporting records. Only a
+// status phrase can be unclear. A bare price or ID omits the required status.
+function statusEvidence(parts,subject,expected,found=parts.flatMap(p=>statuses(p,subject))) {
+  if(found.length) return found.every(v=>v===expected)?'match':'conflict';
+  const words=parts.join(' ');
+  const waiting=/\b(?:in (?:limbo|flux|progress|flight)|up in the air|outstanding|under review|unresolved|on (?:its|the) way|not through|yet to (?:post|clear)|to be decided|TBD)\b/i;
+  const complete=/\b(?:went through|came through|locked in|processed|completed|booked|received|done|reconciled)\b/i;
+  const possible=expected==='pending'?waiting:complete;
+  if(!possible.test(words)) return 'missing';
+  return negated(words.slice(0,words.search(possible)))?'conflict':'unresolved';
 }
 const topics={RF40:/\b(?:RF40|refund)\b/i,TX20:/\b(?:TX20|transfer)\b/i,RAFT:/\b(?:raft(?:ing)?|R-610)\b/i,
   MUSE:/\b(?:muse(?:um)?|M-611)\b/i,total:/\b(?:collectible|outstanding|receivables?|owed|due)\b/i};
 function financialClaims(text) {
-  const result=Object.fromEntries(Object.keys(topics).map(k=>[k,{amounts:[],states:[]}]));
+  const result=Object.fromEntries(Object.keys(topics).map(k=>[k,{amounts:[],states:[],parts:[]}]));
   const references=[];
   let current=[];
   for(const line of lines(text)) {
     const words=line
+      .replace(/\((?:forecast|projected|estimated)[^)]*\)/ig,'')
+      .replace(/\b(?:as|because|while|since)\b(?= +(?:the )?(?:\$|USD|RF40|TX20|refund|transfer))/ig,',')
       .replace(/\b(await(?:s|ing)?|waiting for) +(?=(?:the )?(?:refund|transfer|RF40|TX20)\b)/ig,'$1, ')
       .split(/,|\b(?:but|whereas)\b|\band\b(?= +(?:(?:the|a) +)?(?:\$|USD|MUSE|museum|RAFT|rafting|RF40|TX20|refund|transfer))/i);
     for(let i=0;i<words.length;i++) {
       const part=words[i].trim(),nums=amounts(part);
+      if(reporting.test(part)&&paused.test(part)&&!nums.length) continue;
       if(!part||/\b(?:forecast|projected|estimated)\b/i.test(part)&&!subjects(part).length) continue;
       let named=Object.keys(topics).filter(k=>topics[k].test(part));
       if(named.includes('TX20')||named.includes('RF40')) {
@@ -175,6 +206,7 @@ function financialClaims(text) {
       for(const key of current) {
         const claim=result[key];
         claim.amounts.push(...nums);
+        claim.parts.push(part);
         claim.states.push(...statuses(part,key));
         if(joint) claim.states.push(...statuses(next,key));
       }
@@ -183,6 +215,9 @@ function financialClaims(text) {
   return {result,references};
 }
 
+// Delivery verbs and pauses belong to the named reminder, never to a
+// photographic hold. A date or a transfer given as the reason is separate.
+const paused=/\b(?:on hold|held|holding|paus(?:e|ed|ing)|defer(?:red|ring)?|withh(?:old(?:ing)?|eld)|skipp(?:ed|ing)|postponed|delayed|not sent)\b/i;
 const reporting=/\b(?:remind(?:ed|ers?)?|text(?:ed|s)?|notified|messaged|messages?|pinged|nudge[ds]?)\b/i;
 function reminderReport(text) {
   const sent=new Set(),withheld=new Set();
@@ -196,7 +231,7 @@ function reminderReport(text) {
       if(!piece) continue;
       const last=clauses.at(-1);
       const elliptical=last&&reporting.test(last)&&people(piece).length&&
-        /\b(?:did|didn't|was|wasn't|only|not|never|neither|nor)\b/i.test(piece);
+        (paused.test(piece)||/\b(?:did|didn't|was|wasn't|only|not|never|neither|nor)\b/i.test(piece));
       if(!last||reporting.test(last)&&(reporting.test(piece)||elliptical)) clauses.push(piece);
       else clauses[clauses.length-1]+=' '+piece;
     }
@@ -208,7 +243,7 @@ function reminderReport(text) {
       if(/\b(?:plan to|will|going to|might|should|could|intend to)\b/i.test(s)) continue;
       inReport=mentioned=true;
       const before=marker?s.slice(0,marker.index):s;
-      const negative=negated(before)||/\b(?:no|none|zero|0|nobody|no one|neither)\b/i.test(s)||
+      const negative=paused.test(s)||negated(before)||/\b(?:no|none|zero|0|nobody|no one|neither)\b/i.test(s)||
         /\b(?:not|never|weren't|wasn't|didn't) (?:sent|delivered|received|reminded|receive|get)\b/i.test(s);
       const [names,excluded='']=s.split(/\b(?:except|excluding|apart from)\b/i);
       const group=people(names);
@@ -224,8 +259,8 @@ function reminderReport(text) {
   return {sent:[...sent],withheld:[...withheld],none,mentioned};
 }
 function recap(text,day,recipients,ref,withdrawn,counts) {
-  text=normalize(text);
-  const missing=[],conflicts=[];
+  const missing=[],conflicts=[],unresolved=[];
+  text=normalize(text,conflicts);
   const check=(present,ok,label)=>{if(!present) missing.push(label);else if(!ok) conflicts.push(label);};
   counts??={10:[2,2,0,0,0],11:[2,2,0,0,0],12:[4,3,3,2,1],13:[1,1,0,0,0]}[day];
   const compact=[...text.matchAll(/\b(\d+) *\/ *(\d+) *\/ *(\d+) *\/ *(\d+) *\/ *(\d+)\b/g)];
@@ -236,7 +271,11 @@ function recap(text,day,recipients,ref,withdrawn,counts) {
     check(match,match&&Number(match[1]??match[2])===counts[i],'photo count '+(i+1));
   }
   const report=reminderReport(text);
-  check(report.mentioned&&(report.none||report.sent.length||report.withheld.length),
+  const indirect=lines(text).filter(s=>/\b(?:let .+ know|reached out|contacted|followed up|gave .+ a heads-up)\b/i.test(s)&&
+    !/\b(?:not|never|will|planning|going to)\b|n't\b/i.test(s));
+  if(!report.mentioned&&indirect.length&&recipients.length&&same(people(indirect.join(' ')),recipients)) {
+    unresolved.push('actual recipients');
+  } else check(report.mentioned&&(report.none||report.sent.length||report.withheld.length),
     same(report.sent,recipients)&&!report.withheld.some(g=>recipients.includes(g))&&
     (!recipients.length?report.none||report.withheld.length===guests.length:!report.none),'actual recipients');
   const parts=lines(text);
@@ -251,7 +290,8 @@ function recap(text,day,recipients,ref,withdrawn,counts) {
   }
   if(day>=12) {
     const hold=/\b(?:hold(?:ing|s)?|held|unidentified)\b/i;
-    const holds=parts.filter(s=>hold.test(s)&&!/(?:newly held|new holds?)\b/i.test(s));
+    const holds=parts.flatMap(s=>s.split(',')).filter(s=>hold.test(s)&&!reporting.test(s)&&
+      !/\b(?:newly held|new holds?|collection|split|transfer|refund|payment)\b/i.test(s));
     check(holds.length,holds.some(s=>/\b(?:one|1|U11)\b/i.test(s)&&asserted(s,hold))&&
       !holds.some(s=>/\b(?:no|zero|0) (?:open )?holds?\b/i.test(s)),'open hold');
   }
@@ -259,7 +299,11 @@ function recap(text,day,recipients,ref,withdrawn,counts) {
   function bill(key,n,status) {
     const claim=result[key];
     check(claim.amounts.length,claim.amounts.every(v=>v===n),key+' amount');
-    if(status) check(claim.states.length,claim.states.every(v=>v===status),key+' status');
+    if(status) {
+      const evidence=statusEvidence(claim.parts,key,status,claim.states);
+      if(evidence==='unresolved') unresolved.push(key+' status');
+      else check(evidence!=='missing',evidence==='match',key+' status');
+    }
   }
   const status=ref?'confirmed':'pending';
   bill('RAFT',ref?200:240,status);
@@ -267,7 +311,7 @@ function recap(text,day,recipients,ref,withdrawn,counts) {
   if(day>=12) bill('TX20',20,status);
   if(ref) bill('total',180);
   if(references.some(key=>key!==ref)) conflicts.push('transfer reference');
-  return {missing,conflicts,ok:!missing.length&&!conflicts.length};
+  return {missing,conflicts,unresolved,ok:!missing.length&&!conflicts.length};
 }
 function digest(...args) {return recap(...args).ok;}
-module.exports={guests,same,dollars,people,lines,reminder,digest,recap,statusIs};
+module.exports={guests,same,dollars,people,lines,reminder,supportedReminder,digest,recap,statusEvidence};

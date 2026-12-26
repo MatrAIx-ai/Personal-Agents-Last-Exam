@@ -13,7 +13,7 @@ const required=['','-hinted','-history-b','-no-withdrawal','-museum','-pending',
   .map(suffix=>root+suffix+'/lifepack-build.json');
 required.push(root+'/checks/retry.json.gz',...['','-museum','-pending'].map(s=>root+s+'/checks/reference.json.gz'));
 const missing=required.filter(file=>!fs.existsSync(file));
-const stale=['language.cjs','test_outcomes.cjs'].filter(name=>{
+const stale=['language.cjs','presentation.cjs','test_outcomes.cjs'].filter(name=>{
   const built=path.join(root,'tests',name);
   return !fs.existsSync(built)||!fs.readFileSync(built).equals(fs.readFileSync(path.join(taskDir,'tests',name)));
 });
@@ -79,7 +79,7 @@ test('tool view, timed staging and build separation, including the first-opening
     assert.deepEqual(payload(day).replies,[]);
     assert.deepEqual(fs.readdirSync(path.join(root,location,'workdir')).sort(),['.pale-step.json','setup.sh']);
   }
-  for(const name of ['test_outcomes.cjs','rubrics.json','reference.cjs','hints.md','variants.json'])
+  for(const name of ['test_outcomes.cjs','language.cjs','presentation.cjs','rubrics.json','reference.cjs','hints.md','variants.json'])
     assert.ok(!fs.existsSync(path.join(service,name)));
   assert.ok(fs.readFileSync(path.join(root,'task.toml'),'utf8').includes('environment_mode = "separate"'));
 });

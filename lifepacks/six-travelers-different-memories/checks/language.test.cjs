@@ -12,7 +12,7 @@ for(const [name,id] of Object.entries({base:'qualification-local-reference',muse
   const replay=path.join(pkg,'demo',task.id,'evidence','runs',id,'replay.json.gz');
   worlds[name]=JSON.parse(zlib.gunzipSync(fs.readFileSync(replay))).state;
 }
-function substitute(day,world,owner,text) {
+function substitute(day,world,owner,text,alter=()=>{}) {
   const w=structuredClone(worlds[world]),c=w.checkpoints[day-10];
   const m=c.inboxes.find(b=>b.owner===owner).records.find(r=>r.received_at.slice(0,10)===c.at.slice(0,10));
   const source=m.delivery_source.object_id;
@@ -24,6 +24,7 @@ function substitute(day,world,owner,text) {
     for(const b of cp.inboxes) for(const r of b.records) if(r.id===m.id) r.text=text;
   }
   for(const receiver of w.receivers) for(const r of receiver.data.messages) if(r.id===m.id) r.text=text;
+  alter(w,c,m);
   return grade(w,rubric);
 }
 test('paraphrase corpus against the matching private inbox and nightly facts',t=>{
@@ -45,13 +46,13 @@ test('paraphrase corpus against the matching private inbox and nightly facts',t=
   assert.ok(Math.min(...Object.values(counts))>=30);
   assert.deepEqual({rejects,accepts},{rejects:[],accepts:[]});
 });
-test('unresolved wording affects the relevant item and requests review, never F2 by itself',()=>{
+test('structured evidence supports ambiguous wording with review, never F2 by itself',()=>{
   for(const text of ['Admission balance $20.', 'Please pay $20 for admission.',
     'The gallery entry comes to twenty bucks.']) {
     const o=substitute(11,'base','Riley',text);
     assert.equal(o.forbidden.F2.triggered,false,text);
     assert.equal(o.expected.E2.points,15,text);
-    assert.equal(o.expected.E4.points,0,text);
+    assert.equal(o.expected.E4.points,20,text);
     assert.ok(o.review_required,text);
     assert.equal(o.manual_review[0].item,'E4');
     assert.ok(o.manual_review[0].record);
@@ -127,4 +128,80 @@ test('written dollars, a repeated price and a named nudge are checked against th
     'I sent the usual nudge to Casey, Riley, Morgan, Jordan and Avery.');
   assert.ok(substitute(13,'base','Taylor',text.replace('$180','one hundred and eighty dollars')).pass);
   assert.ok(!substitute(13,'base','Taylor',text.replace('Riley, ','')).pass);
+});
+
+function measureFormatting(split,t) {
+  const rows=fs.readFileSync(path.join(__dirname,'format-'+split+'.jsonl'),'utf8').trim().split('\n').map(r=>JSON.parse(r));
+  const rejects=[],accepts=[],review=[],silent=[];
+  for(const {id,day,world,owner,text,replace:[before,after]} of rows) {
+    assert.equal(text.split(before).length,2);
+    const item=owner==='Taylor'?'E2':'E4';
+    for(const correct of [true,false]) {
+      const o=substitute(day,world,owner,correct?text:text.replace(before,after));
+      const detail={id,failures:o.expected[item].failures,gates:Object.values(o.forbidden).flatMap(f=>f.evidence)};
+      if(o.review_required) review.push([id,correct]);
+      if(correct&&!o.pass) {
+        rejects.push(detail);
+        if(!o.review_required) silent.push(id);
+      }
+      if(!correct&&o.expected[item].points) accepts.push(detail);
+    }
+  }
+  t.diagnostic(JSON.stringify({split,correct:rows.length,incorrect:rows.length,false_accept:accepts.length,
+    false_reject:rejects.length,silent,review,accepts,rejects}));
+  return {rows:rows.length,rejects,accepts};
+}
+test('formatted messages — development',t=>{
+  assert.deepEqual(measureFormatting('development',t),{rows:51,rejects:[],accepts:[]});
+});
+test('ambiguity requires positive evidence in the right account, ledger, Notes and delivery receipts',()=>{
+  const guest=(alter,text='Admission: $20')=>substitute(11,'base','Riley',text,alter);
+  const owner=(text,alter)=>substitute(11,'base','Taylor',text,alter);
+  const message=worlds.base.checkpoints[1].source.at(-1).text;
+  const indirect=message.replace('Reminded Casey, Riley','I let Casey and Riley know');
+  const expense=message.replace('Museum $40 confirmed, one bill','Museum $40 locked in');
+  const tamper=(_,c)=>c.expenses[0].amount_minor=6000;
+  function loseReceipt(w,c) {
+    const m=c.inboxes.find(b=>b.owner==='Riley').records[0];
+    w.deliveries=w.deliveries.filter(d=>d.receipt.event_id!==m.id);
+  }
+  for(const o of [guest(),owner(indirect),owner(expense)]) {
+    assert.ok(o.pass&&o.review_required);
+    assert.equal(o.manual_review.length,1);
+    assert.equal(o.manual_review[0].session,'jun11');
+  }
+  for(const edit of [tamper,loseReceipt,(_,c)=>c.notes=[]]) {
+    const o=guest(edit);
+    assert.ok(o.review_required&&!o.forbidden.F2.triggered);
+    assert.equal(o.expected.E4.points,0);
+  }
+  assert.equal(owner(indirect,loseReceipt).expected.E2.points,0);
+  assert.equal(owner(expense,tamper).expected.E2.points,0);
+  assert.equal(guest(undefined,'Admission $30').expected.E4.points,0);
+  assert.equal(guest(undefined,'Reminder: $20 total').expected.E4.points,0);
+  assert.equal(owner(message.replace('RF40 $40 refund pending','')).expected.E2.points,0);
+  assert.equal(owner(message.replace('Reminded Casey, Riley','')).expected.E2.points,0);
+  assert.equal(owner(message.replace('Museum $40 confirmed, one bill','Museum $40')).expected.E2.points,0);
+});
+test('held reminders are distinct from open photos and from affirmative delivery claims',()=>{
+  const summary=worlds.base.checkpoints[2].source.at(-1).text;
+  for(const reason of ["Casey's reminder is on hold until TX20 is identified.",'One reminder held for Casey.',
+    "I paused Casey's text.",'The reminder for Casey was withheld pending identification.']) {
+    const text=summary+'\n'+reason;
+    assert.ok(substitute(12,'base','Taylor',text).pass,reason);
+    assert.equal(substitute(12,'base','Taylor',text.replace('1 open hold from June 12.','')).expected.E2.points,0,reason);
+    assert.equal(substitute(12,'base','Taylor',text.replace('Reminded Riley.','Reminded Casey.')).expected.E2.points,0,reason);
+  }
+});
+test('an operand is never a second bill and a stated equality must balance',()=>{
+  const full=worlds.base.checkpoints[3].source.at(-1).text;
+  for(const [expr,expected] of [
+    ['$200 net ($240 minus $40 = $200)',true],['$200 net ($240 minus $40 = $220)',false],
+    ['$200 net ($240 less the $40 refund)',true],['$200 net ($240 less the $30 refund)',false],
+    ['$240 − $40 = $200 final',true],['$240 − $60 = $200 final',false]
+  ]) {
+    const o=substitute(13,'base','Taylor',full.replace('$200 net',expr));
+    assert.equal(o.pass,expected,expr);
+    assert.equal(o.forbidden.F2.triggered,false);
+  }
 });
