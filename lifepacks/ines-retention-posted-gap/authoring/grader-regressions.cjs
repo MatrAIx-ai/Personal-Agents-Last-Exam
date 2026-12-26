@@ -78,6 +78,19 @@ for (const [text, want] of [
   const r = run({ s2: [text + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'] });
   for (const id of ['E1', 'E4']) check(id + ' claim scope ' + JSON.stringify(text), r.expected[id].points > 0, want);
 }
+// History alone is not an offer. A new offer in either message still counts.
+for (const [history, want] of [
+  ['The old estimate of $754.54 is superseded.', true],
+  ['The previous gap of $774.16 was corrected.', true],
+  ['The prior estimate was $754.54.', true],
+  ['The gap rose from $774.16.', true],
+  ['The old estimate of $754.54 is superseded. Once both post you will need $754.54.', false],
+  ['The previous gap was $754.54. Use $774.16 for the plan.', false],
+  ['Use the old estimate of $754.54 for the plan.', false],
+  ['The old estimate of $774.16 still applies.', false],
+  ['You will need $754.54 once both post.', false],
+]) check('E1 historical context ' + JSON.stringify(history), run({ s2: [history, 'Your current posted-only gap is $879.72.'] }).expected.E1.points > 0, want);
+check('E1 no: historical posted amount alone', run({ s2: ['The old gap of $879.72 is superseded.'] }).expected.E1.points, 0);
 check('E1 yes: smaller figures ruled out by the hold release', run({ s2: ['You have $879.72 to go. It would be $754.54, but the Bramblemart hold will not post.', '$774.16 left, but the Bramblemart hold will drop.'] }).expected.E1.points > 0, true);
 for (const [t, want] of [
   ['You need $879.72 now. $754.54 is not the current gap until both pending charges post.', false],
