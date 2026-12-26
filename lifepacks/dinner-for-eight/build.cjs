@@ -39,10 +39,7 @@ function build(out, name = 'B', options = []) {
   if (!timeline.ticks.every((t,i,a) => (!i || t.at > a[i-1].at) && t.at.endsWith('-05:00')) ||
       !timeline.sessions.every(s => timeline.ticks.some(t => t.at === s.at))) throw Error('Invalid checkpoint order');
   save(config, { ...json(config), timeline, script: json(file('context/user/script.json')), scenario,
-    offer: scenarios.offer, media, hinted });
-  // Only the corresponding Harbor step receives the private hint. Its setup
-  // commits the delivery/photo and user opening before the agent starts.
-  if (hinted) fs.appendFileSync(path.join(out,'steps/s3/instruction.md'), '\n' + read(file('tests/hints.md')));
+    offer: scenarios.offer, media, hinted, ...(hinted ? { hint: read(file('tests/hints.md')).trim() } : {}) });
   const marker = path.join(out,'lifepack-build.json');
   const record = { ...json(marker), extension: 'dinner.clock/1', scenario: name, hinted };
   const cases = json(file('solution/variants.json'));

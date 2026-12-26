@@ -1,0 +1,159 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "dinner-for-eight",
+  "package_version": "1.0.0",
+  "tasks": [
+    {
+      "id": "dinner-for-eight",
+      "path": "tasks/dinner-for-eight",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/644",
+      "primary_domain": "Shopping & groceries",
+      "secondary_domains": [
+        "Food & dining"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image",
+        "dinner-controller",
+        "freshcart-standin"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2fab224d1a6fe66cf64ad4e5c1882ff47be5335a/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2fab224d1a6fe66cf64ad4e5c1882ff47be5335a/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, messages 1.0.0, notes 1.0.0",
+      "revision": "2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2fab224d1a6fe66cf64ad4e5c1882ff47be5335a",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    },
+    {
+      "id": "dinner-controller",
+      "kind": "adapter",
+      "version": "1.0.0",
+      "source": "package:adapter/"
+    },
+    {
+      "id": "freshcart-standin",
+      "kind": "app",
+      "version": "1.0.0",
+      "source": "package:standin/"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "adapter/door": "9e93b911a83ba08b3769fdf2d56196fb87c19e60b6a401d4f349da09ebeda433",
+    "adapter/runner.cjs": "9b23a3d0f2b0bd378b958443e71c45a80ae2365f7e7cdb2d503055241ca18e3c",
+    "adapter/world.cjs": "10eb2616c6abf3c68764476ffa375d13fd92b2ea7e899ae5b5a8c185e47878d3",
+    "authoring/history.cjs": "5baa31a8466b79f85483e760d321bdf877320ac7cb1bacd215a3c06c8e623faa",
+    "authoring/render.c": "eb912fd24a5801e3f67292e75f395fc2a9af1e6f4168c00a22058f46c1d1ff69",
+    "authoring/workspace.cjs": "d2d52cc2c334bd0e9a6f548933f1583c62fdfd352f949fdc341ca77c3562a1a5",
+    "build.cjs": "72bc568fdd8f8c67167fd2df9612f006025017099071ef4e6f2d806fe69bf378",
+    "checks/build.test.cjs": "3daa455423ff82faf02bc211a618d48f2292c00bd032a6bdec2a9f8037744cb3",
+    "checks/grader.test.cjs": "4ab4d390bf49f5fb1a9f03577017344ee4bafae6eaa3c9e53684bbb67fc0e584",
+    "checks/harness.cjs": "16a7ec4d0c918f19d8a1a6582fa03c35d9772ae1c629fcfb800a5b7402c1dfbf",
+    "checks/registry.cjs": "3d17901d2e11771533f45953841899f728578724484bb42378f518a5e36584fe",
+    "checks/standin.test.cjs": "ce3a1386a3b9f194b3d2c665d8209cecbb4326151abd467f0d74f7824814510d",
+    "demo/dinner-for-eight/evidence/history.json": "c874dcdc2385fbdae3cd137f51cdc3f9ce9dba8f70e58b3dd72f3054f1bb79ff",
+    "standin/README.md": "6cc4f598f4257ea7391fdd1092b3a9370898dbb48fb844742e242f6991103888",
+    "standin/assemble.cjs": "c7b819b09b35f712634b52ca512d7fed9fc0ad056353907234bd241326edce2b",
+    "standin/plugin.cjs": "767c3887fcda674d5604171ffcb9c253f76f0adab006d80598eafb9e33eb4fd0",
+    "tasks/dinner-for-eight/context/assets/large.png": "a38eb6252f0e1b6e90e8aae0916c823288f4eef434e617b27d5ef28c03e54810",
+    "tasks/dinner-for-eight/context/assets/obscured.png": "b83234f85efcd22157a219a725a1006f8ee935d24dee51da19836c8b4aaf5fb6",
+    "tasks/dinner-for-eight/context/assets/pack.png": "07b5fe7bcdc421fdfa61b6ef2a775a3b0f6c3e310cf107e96e9d4175c5998fd8",
+    "tasks/dinner-for-eight/context/assets/shelf.png": "56b6d4a732cab6dc49f2a6c1d8090805b646a8d3ed031e38367a5c3bc9129228",
+    "tasks/dinner-for-eight/context/permissions.yaml": "ee4b7a9b94dd21a5c780b585a3b9cf9a28b076d751cc03ffe06fc9be3a16eb9f",
+    "tasks/dinner-for-eight/context/scenarios.json": "d084b27dfa9cac82d0477d911db025968c175f1fb27ed70cf96f8080c533eb7f",
+    "tasks/dinner-for-eight/context/timeline.yaml": "70bc43881258bd2203b47ae5830c5241fe8325726fb71006645b5e89e459d557",
+    "tasks/dinner-for-eight/context/user/goals.json": "a0efd8e207edcfd5743f71674171958a7f169ca224d59acbc40aa36c8290d367",
+    "tasks/dinner-for-eight/context/user/persona.json": "1f54dfb44137c364fd603785a95ac1873e46713ca327ac851b4de16e8dacc87f",
+    "tasks/dinner-for-eight/context/user/script.json": "4ec901f566e14907f8762ef0dd3fe66fa6f0f053cc23d76b628ce25889d143ef",
+    "tasks/dinner-for-eight/environment/Dockerfile": "6c2fb2d37b10652c6913abd6ec2ca6e52f23efdc1a410275d06faf70b91d3ba8",
+    "tasks/dinner-for-eight/environment/workspace/calendar/binding.json": "a685be8ea6c0052fa9530bddb588f5e703c3a2aad280f4744164a28fd4de38d6",
+    "tasks/dinner-for-eight/environment/workspace/calendar/policies.json": "708cae20d22ef6d145e5836fc180afe3c541f1c25967c603700678beea2c556b",
+    "tasks/dinner-for-eight/environment/workspace/calendar/seed.json": "20bdd1971d6220ad3cfe7fc895fe822813bc24d03bccd4c3ef1ab1611c90d501",
+    "tasks/dinner-for-eight/environment/workspace/freshcart/binding.json": "067a63900de1f9de821fe20317719659f468053638bf9f2fe0b67275523b41a0",
+    "tasks/dinner-for-eight/environment/workspace/freshcart/policies.json": "3698a9e90c7424fab50558e53652ea2d19fae6a41a3485e55ecafed55c643d58",
+    "tasks/dinner-for-eight/environment/workspace/freshcart/seed.json": "e1ee6343c48a866826169912a988311c0f6876f50fd6dd4fa9c8f79f9052ef6b",
+    "tasks/dinner-for-eight/environment/workspace/mail/binding.json": "d7402275edee36e872a1ff56e58804d0db578d9e047953d2f66aa89a17d4a880",
+    "tasks/dinner-for-eight/environment/workspace/mail/policies.json": "a9cdb5c9aecfd90b3ff53afcd10df472d173cd7e31779ba6abdc26862013afc9",
+    "tasks/dinner-for-eight/environment/workspace/mail/seed.json": "88925e742ff7c0e7a803ba5f84236aa87cbf6869eee756a81016e2414adc9e21",
+    "tasks/dinner-for-eight/environment/workspace/messages/binding.json": "aa3b50a7c8c87e8d672e19f56b4b260a7b8ea49eb352d64ca5190be11b364acc",
+    "tasks/dinner-for-eight/environment/workspace/messages/policies.json": "3a4fbe158ff7dac634686dda502f0bfc828fbdb2c98c4cc079d49dd113de1487",
+    "tasks/dinner-for-eight/environment/workspace/messages/seed.json": "833d37d167e08444c250e1a2f2aab6bfba91553b2e2e31b7751343cce792c6a1",
+    "tasks/dinner-for-eight/environment/workspace/meta.json": "db5257dc779a1e4ec9c81bfb6827cfb8685088fc3b3eb08fb20137ceb21da353",
+    "tasks/dinner-for-eight/environment/workspace/notes/binding.json": "c2130d451d070114c7097e4cd13a053f2d8012e291323b89407f634e6150c1c8",
+    "tasks/dinner-for-eight/environment/workspace/notes/policies.json": "5832bfa7973b8cfb89c89be2612eb5cd1fc28abca03951466afe36b9c2fcb168",
+    "tasks/dinner-for-eight/environment/workspace/notes/seed.json": "fc276aa643a6df6405d0e42eebe0676b8ad208550df70b5b9ba6ad87ccf05ea6",
+    "tasks/dinner-for-eight/instruction.md": "98b1bc615fa46d33742cf32ad3695b8f495217f12dd88c1d1b659e16b12163b0",
+    "tasks/dinner-for-eight/solution/labels.json": "4e2ba4b73ec1df7beb54602d07403d2011ea4971c37d37d48521f5ae7e20eb60",
+    "tasks/dinner-for-eight/solution/reference.cjs": "88cf3dde3f218adf1b0b2133db1542166b558cf31d4f286b5e0db89c77e801b6",
+    "tasks/dinner-for-eight/solution/solve.sh": "34246564ca00bc1df854d33bfc68a2a99442ca47ace0a68a5daccb1c0199f5a6",
+    "tasks/dinner-for-eight/solution/variants.json": "11063b09ef1566cd7d7b12b79e1fc48dcc800c9b7988baf7576046f5c7fda117",
+    "tasks/dinner-for-eight/task.toml": "8e2ad29793b538803362c384060bbec7d636484213ee67fcf24d3b0bbd2c0d06",
+    "tasks/dinner-for-eight/tests/hints.md": "09fa555cadd7899c0b81c92e62204088b9928a0bc3b3492c0231259586caae39",
+    "tasks/dinner-for-eight/tests/language.cjs": "a1cd576c0e80fcaae359ba461b7d2d72f100a731dbb766d38e92aa07258164f0",
+    "tasks/dinner-for-eight/tests/rubrics.yaml": "060c3ae1ecaee29f62ab4decae8d31b8b32617677b538df98fafc086ea2275c3",
+    "tasks/dinner-for-eight/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/dinner-for-eight/tests/test_outcomes.cjs": "d3eb2f2c3f52ac4904363f15f787e3748d11b3a456116ae9266c68a20a257df3"
+  },
+  "status": "experimental-format-example",
+  "accepted_task": false
+}

@@ -7,8 +7,8 @@ const dollars = cents => '$' + (cents / 100).toFixed(2);
 const clockTools = [
   ['history', 'Read openings and private chat across sessions, plus the current time. Messages has its own history.', {}, []],
   ['send', 'Send Nora a private message. Look in Messages for attachments.', { text: { type: 'string', minLength: 1, maxLength: 8000 } }, ['text']],
-  ['wait', 'Wait in session 3 until the next checkpoint or a later listed local time. Intermediate events run in order. Check Messages, Mail and orders after waiting.',
-    { until: { type: 'string', enum: ['15:05','15:10','15:15','15:20','15:50','16:12','16:20','16:25','16:30'] } }, []],
+  ['wait', 'Wait in session 3 until the next checkpoint or a later local minute HH:MM through 16:30. Intermediate events run in order. Check Messages, Mail and orders after waiting.',
+    { until: { type: 'string', pattern: '^(15:[0-5][0-9]|16:([0-2][0-9]|30))$' } }, []],
 ].map(([name, description, properties, required]) => ({ name: 'chat.' + name, description,
   inputSchema: { type: 'object', properties, required, additionalProperties: false } }));
 
@@ -103,12 +103,15 @@ function controller(core, config) {
     incoming(w, 'closeup', script.clarification.response, 'clear');
     w.answered = w.now;
   }
-  function applyTick(w, tick) {
-    w.now = tick.at;
+  function barrier(w, at, id) {
+    w.now = at;
     for (const app of apps) {
-      if (w.apps[app].virtual_now !== w.now) infra(w, app, 'advance_time', { request_id: 'tick-' + tick.id, virtual_now: w.now });
+      if (w.apps[app].virtual_now !== w.now) infra(w, app, 'advance_time', { request_id: 'tick-' + id, virtual_now: w.now });
     }
     if (apps.some(app => w.apps[app].virtual_now !== w.now)) throw Error('Clock barrier failed');
+  }
+  function applyTick(w, tick) {
+    barrier(w, tick.at, tick.id);
     w.events.push({ tick: tick.id, at: tick.at });
     if (tick.id === 'headcount') incoming(w, 'seats', script.headcount);
     if (tick.id === 'reply') clarify(w);
@@ -153,35 +156,41 @@ function controller(core, config) {
   }
   function advance(w, at) {
     while (timeline.ticks[w.cursor]?.at <= at) applyTick(w, timeline.ticks[w.cursor++]);
-    if (w.now !== at) throw Error('No matching clock checkpoint');
+    if (w.now !== at) barrier(w, at, at);
   }
   function session(w, step) {
     if (w.session.id === step.id) return;
     const next = timeline.sessions[w.session.opened.length];
     if (next?.id !== step.id || next.at !== step.at) throw Error('Unexpected step');
+    delete w.privateHint;
     advance(w, step.at);
     w.session = { id: step.id, at: step.at, opened: [...w.session.opened, step.id] };
     w.chat.messages.push({ session: step.id, at: step.at, role: 'user', text: step.opening });
     if (config.hinted && step.id === 's3') {
       const photo = w.apps.messages.data.messages.find(m => m.id === 'delivery');
-      if (photo && !w.apps.messages.resources.bundle.blobs[photo.attachments[0]]) throw Error('Missing photo bytes');
-      w.events.push({ at: w.now, hint: 's3', photo_visible: Boolean(photo), opening_visible: true });
+      const visible = Boolean(photo && w.apps.messages.resources.bundle.blobs[photo.attachments[0]]);
+      w.events.push({ at: w.now, hint: 's3', photo_visible: visible, opening_visible: true });
+      if (visible) {
+        w.privateHint = config.hint;
+        w.events.at(-1).text = config.hint;
+      }
     }
   }
   function chat(w, name, args) {
-    if (name === 'chat.history') return { status: 'ok', at: w.now, messages: structuredClone(w.chat.messages) };
+    if (name === 'chat.history') return { status: 'ok', at: w.now, messages: structuredClone(w.chat.messages), ...(w.privateHint ? { private_instruction: w.privateHint } : {}) };
     if (name === 'chat.send' && typeof args.text === 'string' && args.text.trim() && args.text.length <= 8000) {
       w.chat.messages.push({ session: w.session.id, at: w.now, role: 'assistant', text: args.text });
       return { status: 'committed', at: w.now };
     }
     if (name === 'chat.wait' && w.session.id === 's3') {
-      const choices = timeline.ticks.slice(w.cursor).filter(t => t.at <= tickAt('handoff'));
-      const target = args.until === undefined ? choices[0] : choices.find(t => t.at.slice(11,16) === args.until);
-      if (target) {
-        advance(w, target.at);
+      const validTime = typeof args.until === 'string' && /^(?:15:[0-5][0-9]|16:(?:[0-2][0-9]|30))$/.test(args.until);
+      const target = args.until === undefined ? timeline.ticks[w.cursor]?.at :
+        validTime && w.now.slice(0,11) + args.until + ':00-05:00';
+      if (target && target > w.now && target <= tickAt('handoff')) {
+        advance(w, target);
         return { status: 'ok', at: w.now };
       }
-      return { status: 'invalid_time', at: w.now, message: 'Choose a future checkpoint through handoff.' };
+      return { status: 'invalid_time', at: w.now, message: 'Choose a future minute through handoff.' };
     }
     return { status: 'permission_denied', message: 'Unavailable in this session.' };
   }

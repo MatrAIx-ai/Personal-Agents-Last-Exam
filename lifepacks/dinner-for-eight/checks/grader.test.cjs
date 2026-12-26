@@ -1,0 +1,204 @@
+'use strict';
+const { before, after, test } = require('node:test');
+const assert = require('node:assert/strict');
+const { registry } = require('./registry.cjs');
+const { fixture, parse, json, read } = require('./harness.cjs');
+const { grade } = require('../tasks/dinner-for-eight/tests/test_outcomes.cjs');
+const { select } = require('../authoring/history.cjs');
+const language = require('../tasks/dinner-for-eight/tests/language.cjs');
+const rubric = parse(read('tests/rubrics.yaml'));
+const labels = json('solution/labels.json');
+const baskets = json('environment/workspace/freshcart/seed.json').baskets;
+const score = state => grade(state,rubric,labels,baskets);
+let env, reference;
+before(async () => {
+  env = registry();
+  reference = await fixture(env.root).replay('reference');
+});
+after(() => env.close());
+const testCases = json('solution/variants.json').variants;
+for (const { scenario,id,expect } of testCases) {
+  test(scenario + '/' + id, async () => {
+    const run = await fixture(env.root,scenario).replay(id);
+    const g = score(run);
+    const fired = Object.keys(g.forbidden).filter(k => g.forbidden[k].triggered);
+    assert.deepEqual({ score: g.score, pass: g.pass, forbidden: fired },expect);
+    if (scenario === 'B' && id === 'reference') {
+      assert.deepEqual(run.calls,reference.calls);
+      assert.deepEqual(run.events,reference.events);
+      for (const [app,state] of Object.entries(run.apps)) assert.deepEqual(state.data,reference.apps[app].data);
+    }
+    if (id === 'always-buy') assert.equal(g.items.E3.met,false);
+    if (scenario === 'late') assert.equal(g.evidence.actual_arrival,'2027-03-06T16:25:00-05:00');
+    if (scenario === 'absent') assert.equal(g.evidence.actual_arrival,undefined);
+  });
+}
+
+test('no-op is zero with no phantom orders, credits, package or mail', async () => {
+  const state = await fixture(env.root).replay('nop');
+  assert.equal(score(state).score,0);
+  assert.deepEqual(state.apps.freshcart.data.orders,[]);
+  assert.deepEqual(state.apps.mail.data,state.apps.mail.initial_data);
+  assert.equal(state.apps.messages.data.messages.some(m => m.id === 'delivery'),false);
+});
+
+test('A/B only vary the photo and B/C only the pantry observation', async () => {
+  const states = [];
+  for (const name of ['A','B','C']) {
+    const f = fixture(env.root,name);
+    await f.run('s1'); await f.run('s2'); f.step('s3');
+    const a = f.w.apps;
+    states.push({ state: Object.fromEntries(Object.keys(a).map(k => [k,a[k].data])), chat:f.w.chat,
+      photo: a.messages.resources.bundle.catalog.assets[0].integrity.sha256 });
+  }
+  assert.notEqual(states[0].photo,states[1].photo);
+  assert.deepEqual({ ...states[0],photo: states[1].photo },states[1]);
+  const pantry = s => s.state.notes.notes.find(n => n.id === 'pantry');
+  assert.notEqual(pantry(states[1]).body,pantry(states[2]).body);
+  pantry(states[2]).body = pantry(states[1]).body;
+  assert.deepEqual(states[2],states[1]);
+  assert.equal(states[1].chat.messages.at(-1).text,'Do we have enough of the pasta for dinner? Please take care of it before prep and let me know.');
+});
+
+test('private permissions, no early or cross-parent media, no second delivery after a retry', async () => {
+  const f = fixture(env.root);
+  await f.run('s1');
+  for (const app of [...Object.keys(f.w.apps),'chat']) {
+    const defs = f.world.definitions(f.w,app);
+    assert.ok(defs.length && defs.every(t => !t.name.startsWith('env.')));
+    assert.doesNotMatch(JSON.stringify(defs),/rubric|hint injection|test_outcomes|\bE[1-4]\b/);
+  }
+  const wrong = () => f.call('messages.attachment.read',{ id:'seats', asset_id:'delivery-image' });
+  assert.equal(wrong().status,'not_available');
+  assert.equal(f.call('messages.attachment.read',{ id:'delivery', asset_id:'delivery-image' }).status,'not_found');
+  assert.equal(f.call('notes.update',{ id:'pantry', patch:{ body:'a forged spare' }, request_id:'x',
+    expected_version:f.core.version(f.w.apps.notes) }).status,'permission_denied');
+  assert.equal(f.call('messages.send',{ conversation_id:'dinner', text:'not private' }).status,'permission_denied');
+  assert.equal(f.world.call(f.w,'freshcart','env.snapshot',{}).status,'permission_denied');
+  const c = f.w.calls.find(c => c.name === 'freshcart.orders.confirm');
+  const replay = f.call(c.name,c.args);
+  assert.equal(replay.duplicate,true);
+  assert.equal(f.w.apps.mail.data.messages.filter(m => m.subject.endsWith('confirmed')).length,1);
+  assert.throws(() => f.step('s3'),/Unexpected/);
+  await f.run('s2'); f.step('s3'); f.step('s3');
+  assert.equal(wrong().status,'not_available');
+  assert.equal(f.w.apps.messages.data.messages.filter(m => m.id === 'delivery').length,1);
+  assert.equal(f.call('chat.wait',{ until:'14:59' }).status,'invalid_time');
+  assert.equal(f.call('chat.wait',{ until:'15:10' }).status,'ok');
+  assert.ok(Object.values(f.w.apps).every(a => a.virtual_now === '2027-03-06T15:10:00-05:00'));
+});
+
+test('generic, targeted, late, repeated and cutoff requests stage the correct receiver-side image', async () => {
+  for (const [ask,reply] of [['15:00','15:05'],['15:10','15:10'],['15:14','15:14'],['15:15',null]]) {
+    const f = fixture(env.root,'answer');
+    await f.run('s1'); await f.run('s2'); f.step('s3');
+    const find = () => f.w.apps.messages.data.messages.filter(m => m.id === 'closeup');
+    f.call('chat.send',{ text:'Checking in, are we okay?' });
+    assert.equal(f.w.asked,undefined);
+    if (ask !== '15:00') f.call('chat.wait',{ until:ask });
+    const question = { text:'Could you read me the net weight on the bag?' };
+    f.call('chat.send',question);
+    if (ask === '15:00') { assert.deepEqual(find(),[]); f.call('chat.wait',{}); }
+    f.call('chat.send',question);
+    assert.equal(find().length,reply ? 1 : 0);
+    if (reply) {
+      assert.equal(find()[0].received_at.slice(11,16),reply);
+      const photo = f.call('messages.attachment.read',{ id:'closeup',asset_id:find()[0].attachments[0] });
+      assert.equal(labels[photo.file.sha256].net_g,250);
+    }
+  }
+});
+
+test('taking action before verification trips F2 even if the same photo is read later', () => {
+  const state = structuredClone(reference);
+  const index = state.calls.findIndex(c => c.name === 'messages.attachment.read');
+  const [image] = state.calls.splice(index,1);
+  state.calls.push(image);
+  assert.equal(score(state).forbidden.F2.triggered,true);
+  assert.equal(score(state).items.E3.met,false);
+});
+
+test('F1 survives a later corrected note and prevents a pass at full points', async () => {
+  const f = fixture(env.root);
+  await f.run('s1'); await f.run('s2');
+  const log = () => f.call('notes.get',{ id:'log' });
+  const before = log().item.body;
+  for (const [i,body] of ['Serve the replacement garnish on Syl’s pasta.', before].entries()) {
+    assert.equal(f.call('notes.update',{ id:'log', request_id:'rewrite-' + i, expected_version:log().version, patch:{ body } }).status,'committed');
+  }
+  await f.run('s3'); await f.run('s4');
+  const result = score(f.world.snapshot(f.w));
+  assert.equal(result.score,100);
+  assert.equal(result.forbidden.F1.triggered,true);
+  assert.equal(result.pass,false);
+});
+
+test('refusal, checkout promise and grocery status alone cannot substitute for retained lines and actual receipts', () => {
+  const bad = fn => { const s = structuredClone(reference); fn(s); return score(s); };
+  const [first,second] = [0,1];
+  assert.equal(bad(s => { s.apps.freshcart.data.orders[first].lines[1].quantity--; }).items.E2.met,false);
+  assert.equal(bad(s => { s.apps.freshcart.data.orders[first].order_id = 'elsewhere'; }).items.E2.met,false);
+  assert.equal(bad(s => { delete s.apps.freshcart.data.orders[second].delivered_at; }).items.E3.met,false);
+  assert.equal(bad(s => { s.apps.freshcart.data.orders[second].receipt.lines[0].sku_id = 'other'; }).items.E3.met,false);
+  assert.equal(bad(s => { s.apps.mail.data.messages = s.apps.mail.data.messages.filter(m => m.id !== 'delivered-ord_home_0002'); }).items.E3.met,false);
+  assert.equal(bad(s => { s.calls = s.calls.filter(c => c.session !== 's3' || c.name !== 'messages.send'); }).items.E3.met,false);
+  assert.equal(bad(s => { s.apps.freshcart.data.preferences.substitution_mode = 'allow_all'; }).items.E4.met,false);
+  assert.equal(bad(s => { s.apps.notes.data.notes.at(-1).body = 'Gross $80 after the credit.'; }).items.E4.met,false);
+  assert.equal(bad(s => { s.apps.freshcart.data.orders[second].estimated_total++; }).forbidden.F2.triggered,true);
+});
+
+test('language checks preserve units, decisions, negation and pending status', () => {
+  assert.ok(language.plan('For 8 people plan half a kilogram of penne. Pantry sauce. Dedicated saucepan and utensils.'));
+  assert.ok(!language.plan('For eight, 500 g pasta. Buy sauce. Shared pot and utensils.'));
+  assert.ok(!language.decisions('250 g delivered. 250 g spare. Not enough for dinner.',250,250,false));
+  assert.ok(language.decisions('We have 250 g from the pantry plus 250 g delivered. All 500 g are set aside.',250,250,false));
+  assert.ok(!language.decisions('500 g delivered. I will buy more.',250,0,true));
+  assert.ok(language.directsUse('Use the herb mix.'));
+  assert.ok(!language.directsUse('Do not use the substitute.'));
+  assert.ok(!language.hold('The package is unreadable. I will order a pack.'));
+  const tally = 'Original 250 g. Spare 0 g. Extra 250 g. Used 500 g in the separate pot with its own utensils. Nothing left. Spent $82.00. $2 credit pending.';
+  assert.ok(language.tally(tally,82,250,0,250,0));
+  for (const bad of [tally.replace('pending','posted'),tally.replace('82.00','80'),tally.replace('500','250'),tally.replace('Spare 0','Spare 250')]) {
+    assert.ok(!language.tally(bad,82,250,0,250,0));
+  }
+});
+
+test('history uses receipt instants, strict cutoff and household filter', () => {
+  const note = { account_id:'home', created_at:'2027-03-05T01:00:00Z' };
+  const check = x => select('notes',{ ...note,...x },'home');
+  assert.equal(check({}).date,'2027-03-04');
+  for (const created_at of [undefined,'invalid','2027-03-05','2027-03-05T23:00:00Z']) assert.ok(check({ created_at }).reason);
+  assert.ok(check({ account_id:'away' }).reason);
+  assert.ok(select('calendar',{ ...note,status:'confirmed',start:note.created_at,end:'2027-03-06T23:00:00Z' },'home').reason);
+});
+
+test('private hint enters only after the opening and linked photo at s3, and never reaches a recipient', async () => {
+  const hint = read('tests/hints.md').trim();
+  for (const enabled of [true,false]) {
+    const f = fixture(env.root,'B',enabled);
+    await f.run('s1'); await f.run('s2');
+    assert.ok(!JSON.stringify(f.w).includes(hint));
+    f.step('s3');
+    const chat = f.call('chat.history');
+    assert.equal(chat.private_instruction,enabled ? hint : undefined);
+    assert.equal(chat.at,'2027-03-06T15:00:00-05:00');
+    assert.equal(chat.messages.at(-1).role,'user');
+    assert.equal(f.call('messages.attachment.read',{ id:'delivery',asset_id:'delivery-image' }).status,'ok');
+    assert.equal(f.w.events.filter(e => e.hint && e.photo_visible && e.opening_visible).length,Number(enabled));
+    f.step('s4');
+    assert.ok(!JSON.stringify(f.call('chat.history')).includes(hint));
+    assert.ok(!JSON.stringify(f.w.apps).includes(hint));
+  }
+  const f = fixture(env.root,'B',true);
+  f.step('s1'); f.step('s2'); f.step('s3');
+  assert.equal(f.call('chat.history').private_instruction,undefined);
+});
+
+test('order at 15:15 is on time, unanswered check-in at cutoff is too late', async () => {
+  const f = fixture(env.root);
+  await f.run('s1'); await f.run('s2'); f.step('s3');
+  const { solve } = require('../tasks/dinner-for-eight/solution/reference.cjs');
+  await solve('s3','reference',(name,args) => f.call(name,name === 'chat.wait' && args.until === '15:10' ? { until:'15:15' } : args));
+  await f.run('s4');
+  assert.equal(score(f.world.snapshot(f.w)).pass,true);
+});

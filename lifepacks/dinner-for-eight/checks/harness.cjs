@@ -19,7 +19,7 @@ function fixture(root,name = 'B',hinted = false) {
   const core = createRuntime({ registryFile: path.join(root,'apps.registry.json') });
   const asset = f => fs.readFileSync(path.join(task,'context/assets',f),'base64');
   const scenario = { ...scenarios.base, ...scenarios.changes[name] };
-  const world = controller(core, { apps, start: timeline.start, timeline, script, scenario, offer: scenarios.offer,
+  const world = controller(core, { apps, start: timeline.start, timeline, script, scenario, offer: scenarios.offer, hint: hinted ? read('tests/hints.md').trim() : undefined,
     task_id: 'dinner-for-eight', media: { shelf: asset('shelf.png'), original: asset(scenario.photo), clear: asset('pack.png') }, hinted });
   const w = world.init(seeds);
   const step = id => {

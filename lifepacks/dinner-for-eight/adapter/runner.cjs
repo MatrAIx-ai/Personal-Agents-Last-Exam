@@ -30,7 +30,8 @@ function mcp(app) {
     const reply = result => send({ id, result });
     if (method === 'initialize') {
       initialized = true;
-      return reply({ protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false } },
+      const instructions = await transaction(w => w.privateHint, false);
+      return reply({ ...(instructions ? { instructions } : {}), protocolVersion: '2025-11-25', capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'dinner-' + app, version: '1.0.0' } });
     }
     if (method === 'ping') return reply({});

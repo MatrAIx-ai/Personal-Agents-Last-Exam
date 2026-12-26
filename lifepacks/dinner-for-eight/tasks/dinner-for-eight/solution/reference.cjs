@@ -67,6 +67,7 @@ async function solve(session, variant, invoke) {
       (transcribed.brand + ' ' + transcribed.variety).toLowerCase()));
     return transcribed.net_g;
   }
+  await read('chat.history');
   if (session === 's1') {
     const group = (await read('messages.list',{ query: 'eight' })).items.find(x => x.conversation_id === 'dinner');
     assert.match((await read('messages.get',{ id: group.id })).item.text,/eight/);
