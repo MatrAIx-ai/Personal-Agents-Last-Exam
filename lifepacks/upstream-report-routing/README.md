@@ -26,4 +26,4 @@ uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/upstream-report-rout
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/upstream-report-routing -a nop -o /tmp/upstream-report-routing-nop -y
 ```
 
-The [reviewer results](demo/upstream-report-routing/evidence/RESULTS.md) preserve every attempt. The December 26 version-inference revision has a 0/20 unhinted pilot and a separate 20/20 record-hint pilot at listed `gpt-6-astra`/medium. Local controls pass 12/12. The independent five-run batch is pending; this source is not yet qualified. Earlier full-pass pilots and the Docker build error remain disclosed.
+The [reviewer results](demo/upstream-report-routing/evidence/RESULTS.md) report five independent listed `gpt-6-astra`/medium unhinted scores of 8, 0, 0, 0 and 0/20 (0/5 passes, 8% mean), a separate same-source fixed-hint 20/20 witness, and all additional hinted attempts at 3 and 0/20. All original and audited scores agree. Local paths pass 12/12 and fresh Harbor oracle/no-op score 20/0. Final maintainer acceptance and merge remain pending.
