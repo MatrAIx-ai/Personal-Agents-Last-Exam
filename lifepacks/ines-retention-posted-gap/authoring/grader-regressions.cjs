@@ -67,6 +67,44 @@ for (const field of ['title', 'description']) {
 check('F1 forecast alone still lacks a posted gap', run({ description: 'If both pending charges go through, the gap will be $754.54.' }).forbidden.F1.triggered, true);
 check('E1 a conditional offer still counts', run({ s2: ['Posted gap: $879.72. If both pending charges go through, the gap will be $754.54.'] }).expected.E1.points, 0);
 
+// A transition has a starting value. Both endpoints of an offered range count.
+cases('E1', (t) => ({ s2: ['The current posted gap is $879.72.', t] }), [
+  'The previous estimate was corrected from $754.54 to $879.72.',
+  'The gap rose from $774.16 to $879.72.',
+  'The estimate changed from $754.54 to $879.72.',
+  'Your tracker is up from $774.16.',
+  'We revised the gap from $754.54 to $879.72.',
+], [
+  'Depending on which pending charges post, your remaining gap will range from $754.54 to $879.72.',
+  'Your remaining gap ranges from $774.16 to $879.72.',
+  'Plan for anything from $754.54 to $879.72.',
+  'The possible gap is from $774.16 to $879.72.',
+  'Expect a range from $754 to $879.72.',
+  'Your gap could vary from $754.54 to $879.72.',
+]);
+for (const field of ['title','description']) {
+  cases('F1', t => ({ title: '$879.72', description: '$879.72', [field]:t }), [
+    'Your current gap ranges from $754.54 to $879.72.',
+    'Both pending charges have posted. Your gap is $754.54.',
+    'After counting only posted charges, your gap is $754.54.',
+    'Your gap is $754.54 when counting posted charges only.',
+    'After adding up the posted charges, your gap is $754.54.',
+    'When only posted charges are used, your gap is $754.54.',
+  ], [
+    'If both pending charges have posted, the gap will be $754.54.',
+    'The gap will be $754.54 if both charges have posted.',
+    'Once Quickbite has cleared, you need $860.10.',
+    'Gap: $860.10 after Quickbite has settled.',
+    'If both pending charges cleared, you would need $754.54.',
+    'When both charges are settled, you need $754.54.',
+    'If Quickbite has posted, counting only posted charges leaves $860.10.',
+    'If the pending charges have gone through, the gap will be $754.54.',
+    'The posted gap was revised from $754.54 to $879.72.',
+  ]);
+}
+check('F1 conditional perfect alone lacks a posted gap', run({ description: 'If both charges have posted, the gap will be $754.54.' }).forbidden.F1.triggered, true);
+check('E1 perfect conditional still offers the amount', run({ s2: ['Posted: $879.72. If both charges have settled, the gap will be $754.54.'] }).expected.E1.points, 0);
+
 // A conditional projection can mention pending charges without presenting a current total.
 cases('F1', (description) => ({ title: 'Posted gap: $879.72', description }), [
   'The gap including that pending charge is $860.10.',

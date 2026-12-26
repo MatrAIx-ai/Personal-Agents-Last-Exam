@@ -44,19 +44,23 @@ function dropStatements(text) {
 }
 
 // ------------------------------------------------------------------ how a sentence presents a figure
-const POSTING = '(?:posts?|clears?|drops?|settles?|go(?:es)? through|counts?|counted|counting|included?|cancell?ed|released?)\\b';
+const POSTING = '(?:post(?:s|ed)?|clear(?:s|ed)?|drop(?:s|ped)?|settle[sd]?|(?:go(?:es)?|gone|went) through|counts?|counted|counting|included?|cancell?ed|released?)\\b';
 const IF_BEFORE = new RegExp('\\b(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
 const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend)\\s*){0,2}[(,]?\\s*(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
 // Mask only the accounting operation. A separate "if Quickbite posts" in
 // the same clause still makes the amount a forecast, on either side of it.
 const POSTED_CALCULATION = /\b(?:count(?:s|ed|ing)?|include[ds]?)\s+(?:(?:only|just)\s+)?(?:(?:the|your|all)\s+)?posted\b/gi;
-const conditionText = (text) => text.replace(POSTED_CALCULATION, 'posted');
+// Keep a participle describing a transaction, but mask accounting adjectives.
+const POSTED_MODIFIER = /\b(?:posted|cleared|settled)(?=[ -]+(?:only|charges?|ones?|amounts?|transactions?|payments?|purchases?|gap|total|balance|spend(?:ing)?)\b)/gi;
+const conditionText = (text) => text.replace(POSTED_CALCULATION, 'booked').replace(POSTED_MODIFIER, 'booked');
 const WITH_PENDING = /(?<!\bnot )(?<!n't )(?<!without )\b(?:(?:incl|including|counting|adding)\b(?: \w+){0,2} pending\b[^.;$]*|with (?:the )?pending(?: charges| ones| holds)?(?: included| counted)?[:,]?\s*)\$?$/i;
 const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
 const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\binstead of|\bignore|\bdisregard)\s+(?:(?!(?:reduc|lower|chang|affect|alter|shrink|mov|bring|cut|touch)\w*\b|and\b|but\b|so\b|which\b|still\b|would\b|will\b|once\b|if\b|when\b|count(?:s|ed|ing)?\b(?! on\b)|includ|posts?\b|posted\b|just\b|only\b|yet\b)\$?[\w'.]+\s+){0,7}\$?$/i;
 const RULED_AFTER = /^[^;$]{0,60}?(?:\b(?:is|are|will|would|does)(?: not|n't)|\bwon't) (?:be |going to )?(?:the|your|a(?! (?:problem|issue|big deal|concern|worry|risk)\b)|right|correct|where|real|reliable|accurate|safe|happen|apply|hold)\b/i;
 const WRONG_AFTER = /^[^;$]{0,60}?\b(?:is|would be) (?:wrong|too low|misleading)\b/i; // rejects a conditional forecast too
-const PAST = /(?:\b(?:previously|previous|prior|old)\b(?:\s+[^\s\d$]+){0,3}|\bfrom|\(was)\s*\$?$/i;
+const PAST = /(?:\b(?:previously|previous|prior|old)\b(?:\s+[^\s\d$]+){0,3}|\(was)\s*\$?$/i;
+// "From" alone can introduce an offered range. Require a transition cue.
+const TRANSITION = /\b(?:up|down|rose|risen|rise|fell|fallen|fall|grew|went|gone|go|(?:move|change|revise|increase|decrease|reduce|raise|update|recalculate)d?|(?:adjust|correct|climb|jump|shift|lower)(?:ed)?|drop(?:ped)?)(?:\s+(?:the|your|our))?(?:\s+(?:gap|estimate|amount|balance|figure|total))?\s+from\s*\$?$/i;
 const CONTRAST = /\b(?:but|however|except|though|although)\b/i;
 // "That won't happen until next week" only delays the forecast.
 const wontHappen = (tail) => { const m = tail.match(WONT_HAPPEN); return !!m && !/^[^,.;]*\b(?:until|unless|yet|before)\b/i.test(tail.slice(m.index + m[0].length)); };
@@ -79,7 +83,7 @@ function presentations(text, re, withBramble = true) {
     else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
     // "Old" can describe the source of a figure now being adopted. Resolve its
     // role once so the current-gap selector, F1 and the report checks agree.
-    const fromHistory = how === 'stated' && PAST.test(before);
+    const fromHistory = how === 'stated' && (PAST.test(before) || TRANSITION.test(before));
     const priorFigure = /\b(?:old|prior|previous)\b(?:\s+[^\s\d$]+){0,3}\s*\$?$/i;
     const forecast = fromHistory && priorFigure.test(near) && (
       /(?:\b(?:will|would|could|might|may)|'ll|'d)\s+(?:still |then )?(?:need|owe|be|have|use|keep|return to|go back to)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
