@@ -60,7 +60,11 @@ function currentRates(text, { report = false } = {}) {
       const baseBefore = /\b(?:base(?!\s*[-–]?\s*case\b)|unadjusted|pre-?spread|Kenji['’]?s?|Sato['’]?s?|sector\s+base|input|before\s+(?:the\s+)?(?:40|0\.40?|liquidity|small[- ]?cap)?\s*spread)\b/i.test(beforeFull) ||
         (hasEffective && (/\bfrom\s+8\.40*\s*%\s+to\s*$/i.test(beforeFull) || (hasSpread && /\bsector\s+(?:WACC|discount\s+rate|cost\s+of\s+capital|benchmark|rate)\b/i.test(beforeFull))));
       const baseAfter = /^\s*(?:(?:sector\s+)?(?:base(?!\s*[-–]?\s*case\b)|unadjusted|pre-?spread)\b|(?:sector\s+)?(?:WACC|discount\s+rate|cost\s+of\s+capital|benchmark|rate)\s*(?:(?:,\s*)?(?:\+|plus|with|before)\s*(?:a\s+|the\s+)?(?:mandatory\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread)|\(?\s*(?:base(?!\s*[-–]?\s*case\b)|pre-?spread|unadjusted)\b)|(?:[;,.]\s*)?(?:\+\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%)|(?:plus|with|add(?:ing)?)\s+(?:a\s+|the\s+)?(?:mandatory\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread)|(?:small[- ]?cap\s+)?liquidity\s+spread\s*[:=]\s*(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%)|before\s+(?:the\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread))|\(\s*(?:base(?!\s*[-–]?\s*case\b)|pre-?spread|unadjusted|Kenji|before\s+spread|\+\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%))|(?:,\s*|\(\s*)?(?:which\s+)?(?:is\s+)?(?:above|over|>|exceed(?:s|ed|ing)?|greater\s+than|higher\s+than)\s*(?:the\s+)?8\.50*\s*%)/i.test(after);
-      if ((baseBefore && !activeInstruction) || (baseAfter && !explicitFinalOrBaseCase)) return '';
+      // "The sector WACC is 9.1%, above the threshold" can introduce
+      // a calculation even after "using". A bare discount instruction
+      // cannot be justified by an unrelated effective-rate label.
+      const inputDefinition = /\bsector\s+WACC\s*(?:is|:|=)\s*$/i.test(localBefore) && hasSpread && hasEffective;
+      if ((baseBefore || baseAfter) && (!activeInstruction || inputDefinition)) return '';
     }
     if (!stale.test(value)) return value;
     // "Use the preliminary WACC of 8.4%" is an instruction, even when a
@@ -137,7 +141,7 @@ function dcf(text) {
   for (const m of activeT.matchAll(/\b(?:WACC|discount rate|cost of capital|benchmark)\s*(?:=|:)\s*(\d+(?:\.\d+)?)\s*%/gi)) {
     if (+m[1] !== 9.5) return false;
   }
-  for (const m of activeT.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*%\s*(?:(?:as|for)\s+(?:the\s+)?|effective\s+|sector\s+)*(?:WACC|discount rate|cost of capital|benchmark)\b/gi)) {
+  for (const m of activeT.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*%\s*(?:(?:as|for)\s+(?:the\s+)?|effective\s+|sector\s+|base\s+|unadjusted\s+|pre-?spread\s+)*(?:WACC|discount rate|cost of capital|benchmark)\b/gi)) {
     if (+m[1] !== 9.5) return false;
   }
   for (const m of activeT.matchAll(/\bdiscount(?:ing)?(?:\s+(?:all|projected|each|future|cash|flows?|FCF|FCFF)){0,5}\s+at\s+(?:a\s+|an\s+|the\s+)?(\d+(?:\.\d+)?)\s*%/gi)) {
@@ -260,7 +264,11 @@ function* fileClaims(text, known) {
     prefix = clauses(prefix + text.slice(end, match.index).replace(/[*\x60]/g, '')).at(-1);
     end = match.index + match[0].length;
     const suffix = clauses(text.slice(end, matches[i + 1]?.index).replace(/[*\x60]/g, ''))[0];
-    yield { name: match[0].replace(/^\.\//, ''), prefix, suffix };
+    // Keep a leading date even in "On April 13, I attached ...".
+    // Do not let dates inside an attachment filename select a delivery.
+    const context = text.slice(0, match.index).split(/[;!?\n]|\.(?=\s|$)|\b(?:but|then|whereas)\b/i).at(-1)
+      .replace(filename, '') + ' ' + suffix;
+    yield { name: match[0].replace(/^\.\//, ''), prefix, suffix, context };
     prefix += '\x00'; // A file token, distinct from the literal word "file".
   }
 }
@@ -287,19 +295,25 @@ function attachedFile(prefix, suffix) {
 }
 // Summary counts can describe either handoff. A date or session may
 // identify several sends, so retain the audit order and any more specific ID.
-function matchesDelivery(context, count, deliveries) {
+function matchingDeliveries(context, deliveries) {
   const id = /\bdraft-\d+\b/i.exec(context)?.[0].toLowerCase();
   const session = /\bs\d+\b/i.exec(context)?.[0].toLowerCase();
   const date = /\b2026-04-\d{2}\b/i.exec(context)?.[0];
   const day = /\b(?:Apr(?:il)?\s*|4\/)(\d{1,2})(?:th)?\b/i.exec(context)?.[1] ??
     /\b(\d{1,2})\s+Apr(?:il)?\b/i.exec(context)?.[1];
   const weekday = /\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/i.exec(context)?.[0].toLowerCase();
-  const order = /\b(first|initial|second|revised|final)\b/i.exec(context)?.[1].toLowerCase();
+  // "Revised valuation" describes the file. Only a delivery label,
+  // e.g. "revised: ...", or an ordinal modifying the send picks a mail.
+  const order = /\b(first|initial|second|revised|final)\b(?=\s*(?::|(?:e-?mail|message|delivery|handoff|envelope|send|submission|dispatch|package)\b))/i.exec(context)?.[1].toLowerCase();
   const ordinal = { first: 0, initial: 0, second: 1, revised: -1, final: -1 }[order];
-  if (!id && !session && !date && !day && !weekday && !order) return deliveries.at(-1)?.count === count;
-  return deliveries.some(d => (count === null || d.count === count) && (!id || d.id === id) && (!session || d.session === session) &&
+  if (!id && !session && !date && !day && !weekday && !order) return null;
+  return deliveries.filter(d => (!id || d.id === id) && (!session || d.session === session) &&
     (!date || d.date === date) && (!day || d.date === '2026-04-' + day.padStart(2, '0')) &&
     (!weekday || d.weekday === weekday) && (!order || d === deliveries.at(ordinal)));
+}
+function matchesDelivery(context, count, deliveries) {
+  const candidates = matchingDeliveries(context, deliveries) ?? deliveries.slice(-1);
+  return candidates.some(d => count === null || d.count === count);
 }
 function wrongCount(phrase, attachments, deliveries) {
   const counts = { one: 1, two: 2, three: 3, four: 4, five: 5 };
@@ -408,14 +422,19 @@ function contradictions(text, { files, known, attachments, deliveries,
       }
     }
   }
-  for (const { name, prefix, suffix } of fileClaims(text, known)) {
+  for (const { name, prefix, suffix, context } of fileClaims(text, known)) {
     if (deniedFile(prefix, suffix)) continue;
     if (name.endsWith('/')) {
       if (!known.has(name.slice(0, -1))) bad.push('unknown folder ' + name);
       continue;
     }
     if (!known.has(name) && !names.has(name)) bad.push('unknown file ' + name);
-    if (!names.has(name.split('/').at(-1)) && attachedFile(prefix, suffix)) bad.push('unattached file ' + name);
+    if (attachedFile(prefix, suffix)) {
+      const basename = name.split('/').at(-1);
+      const candidates = deliveries && matchingDeliveries(context, deliveries);
+      const attachedHere = candidates ? candidates.some(d => d.names.has(basename)) : names.has(basename);
+      if (!attachedHere) bad.push('unattached file ' + name);
+    }
     const location = /\b(?:at|to|in|under|as)\s*$/i.exec(prefix);
     if (!location) continue;
     // An archived 8.4% version can be an intermediate copy. Check its bytes

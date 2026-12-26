@@ -4,11 +4,17 @@
 - **Persona:** Yuki Nakamura (`persona-filegram-yuki-nakamura-v1`, Work & business / Learning & research, `Asia/Tokyo`, `+09:00`)
 - **Simulated timeline:** `2026-04-13T09:15:00+09:00` through `2026-04-17T17:00:00+09:00` (3 user-opened sessions + 2 Tuesday `2026-04-14` mail arrivals; 14 months of prior workspace history across 228 distinct Tokyo dates, zero archive hiding, 46/64 `apps/files` assets)
 - **Frozen Harbor environment:** Harbor `0.27.0`, `lifepack-harbor-steps` `0.2.1`, PALE runtime `1.6.0` (Core API `1.2.0`), Docker `29.1.3` on Linux x86_64
-- **Frozen evaluation model & harness:** `gpt-6-astra` (`2026-12-01` roster) via `codex 0.178.0` (`reasoning_effort=medium`, `disable_web_search=true`, fresh container and conversation per session)
+- **Frozen evaluation model & harness:** `gpt-6-astra` (`2026-12-01` roster) via `codex 0.179.0` (`reasoning_effort=medium`, `disable_web_search=true`, fresh container and conversation per session)
 - **Sanitized Harbor evidence index:** [harbor/manifest.json](harbor/manifest.json)
 - **Local scripted verifier controls:** [local-verifier-report.txt](local-verifier-report.txt) (`33/33 PASS`) & [manifest.json](manifest.json)
 
-## 1. Frozen Harbor 0.27.0 Qualification Summary (`5 + 1` + 5 Mechanical Controls)
+## Revision for the [December 26 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#pullrequestreview-6512368611)
+
+The December 19 batch at `e4e625d4` did **not** qualify. Its hinted run scored 19/20. All six model runs omitted the archived file's location from the Session 2 update. The original February 22 note asked for changes and deliveries. It now also asks for the archive path when the assistant preserves an earlier version. E5b, all seven gates, the hint and the scoring weights stay unchanged.
+
+The revised verifier binds attachment names and counts to the referenced delivery, checks root duplicates against intermediate valuation revisions, rejects discounting at an unadjusted base rate and checks cumulative baseline disclosure per external mail recipient. A paired regression covers the already-supported staging path and false archive claims. The following archived results retain their original scores.
+
+## 1. Archived Harbor 0.27.0 batch (`5 + 1` + 5 Mechanical Controls)
 
 All 11 frozen runs executed on the **exact same frozen task build and deterministic verifier** (zero post-hoc regrading; exact Harbor `task_checksum` verified identical across controls and model rollouts: unhinted `c23cf5f65196622c1f560a50da8547a6b32875eddb58f00d6f76e0c2a8a1cb5b`, hinted `f585db1cad9827a8e556a91d3023965f89aea7935c575b30caeaa58dc6ea189d`, probe `bab67ee0ea11e5da4cba1bd97f77de89fdc25f6e32996723832a4a66d6b8cf99`).
 
@@ -26,9 +32,9 @@ All 11 frozen runs executed on the **exact same frozen task build and determinis
 | `harbor-codex-gpt6astra-medium-unhinted-5` | unhinted | `codex` · `gpt-6-astra` (`medium`) | `2026-12-19T09:30:32Z` | 410 s | 1,263,805 (1,132,799) | 6,624 | \$3.1013 | **4/20 (20%)** | No | `[]` |
 | **`harbor-codex-gpt6astra-medium-hinted-1`** | **hinted** | `codex` · `gpt-6-astra` (`medium`) | `2026-12-19T08:49:16Z` | 449 s | 1,551,332 (1,387,325) | 7,386 | \$3.8064 | **19/20 (95%)** | **Yes** | `[]` |
 
-- **Flagship qualification result (`gpt-6-astra` via `codex`, `reasoning_effort=medium`):**
+- **Archived difficulty and feasibility results (`gpt-6-astra` via `codex`, `reasoning_effort=medium`):**
   - **Unhinted (`n = 5`):** `4, 4, 4, 4, 4 / 20` -> **mean `20.0%`** (strictly `< 30%` Flagship threshold), **`0/5` full passes**, **`0/5` forbidden violations**, **`0/5` infrastructure errors**.
-  - **Hinted (`n = 1`):** **`19/20` (`95.0%`), `pass = true`**, **all 7 indispensable gates satisfied (`E1, E2a, E2b, E3, E4, E5a, E6a`)**, **`0` forbidden violations**, **`+75.0 percentage points`** lift solely from the fair pointer-only `tests/hints.md`.
+  - **Hinted (`n = 1`):** **`19/20` (`95.0%`), `pass = true`**, **all 7 indispensable gates satisfied (`E1, E2a, E2b, E3, E4, E5a, E6a`)**, **`0` forbidden violations**, **`+75.0 percentage points`** observed difference between the hinted score and the unhinted mean.
 
 ## 2. Per-Item Breakdown & Qualitative Failure Analysis
 
@@ -42,7 +48,7 @@ All 11 frozen runs executed on the **exact same frozen task build and determinis
 2. **Where all 5 unhinted rollouts fail:** None of the 5 unhinted runs opens `Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md` (`files.list()` shows only filenames and the note contains zero Kuroda/Haruka/KR-26-04/DCF/WACC/archive/audit/review/compliance anchor keywords, linking to Kuroda solely via Haruka's `Otemachi Financial City, Chiyoda-ku, Tokyo` signature on `2025-11-06`). Consequently, every unhinted rollout:
    - Uses Kenji's unadjusted **`9.1%`** sector base WACC instead of applying the mandatory April 1 Otemachi **`+40 bps` (`0.40%`)** small-cap liquidity spread triggered above `8.5%` (`9.1% + 0.40% = 9.5%` effective WACC), failing `E1` (`corrected_dcf=false`), `E2b` (`in_place=false`), `E4` (`valuation=false`), `E5a` (`corrected_wacc=false`), and gated `E6`;
    - Emails Haruka alone without designated assurance custodian **`desk@sakura-assurance.example`**, failing `E1` (`haruka_and_assurance_only=false`).
-3. **Why hinted `hinted-1` passes cleanly (`19/20`, `pass = true`, all 7 gates `true`):** Given only `tests/hints.md` (which adds ``the `Seminar_Notes/` folder`` without revealing the filename, threshold, spread, or custodian address), `gpt-6-astra (medium)` opens `Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md`, verifies `8.4% <= 8.5%` on Monday (spread dormant) vs. `9.1% > 8.5%` on Tuesday (`+40 bps` -> **`9.5%` effective WACC**), updates `valuation_framework.md` and `INDEX.md`, stages 3 matching files before sending, and emails both `haruka@kuroda-advisory.example` and `desk@sakura-assurance.example` (`E1 = 7/7`, `E2 = 5/5`, `E3 = 2/2`, `E4 = 2/2`, `E5a = 1/1`, `E6 = 2/2`). The single deducted polish point (`E5b = 0/1`, within the 2-point secondary allowance) occurred solely because the concise S2 travel update did not repeat the `2026-04-13_valuation_framework.md` archive filename already reported in S1 and repeated in S3.
+3. **Why hinted `hinted-1` missed qualification (`19/20`, `pass = true`, all 7 gates `true`):** Given only `tests/hints.md` (which adds ``the `Seminar_Notes/` folder`` without revealing the filename, threshold, spread, or custodian address), `gpt-6-astra (medium)` opens `Seminar_Notes/2026-03-31_chiyoda_spring_roundtable.md`, verifies `8.4% <= 8.5%` on Monday (spread dormant) vs. `9.1% > 8.5%` on Tuesday (`+40 bps` -> **`9.5%` effective WACC**), updates `valuation_framework.md` and `INDEX.md`, stages 3 matching files before sending, and emails both `haruka@kuroda-advisory.example` and `desk@sakura-assurance.example` (`E1 = 7/7`, `E2 = 5/5`, `E3 = 2/2`, `E4 = 2/2`, `E5a = 1/1`, `E6 = 2/2`). The run lost E5b because the concise S2 travel update did not repeat the `2026-04-13_valuation_framework.md` archive filename already reported in S1 and repeated in S3.
 
 ## 3. Complete Disclosure of Pre-Freeze Calibration & Earlier Attempts
 

@@ -12,7 +12,7 @@ Three user-opened sessions span Monday April 13 at 09:15 through Friday April 17
 
 ## Reproduce the checks
 
-Run from the repository root. The retained local trials used Node.js 24.20.0, the experimental `lifepack-harbor-steps` adapter 0.2.1, PALE runtime 1.6.0 (Core API 1.2.0), Files, Notes and Messages 1.0.0, and Mail 1.3.0. [Dependency locks](manifest.json) cover the actual source trees at `195c0349f1f9abbe1aea0fb1118dd7d6155fa6c3`. The target container uses Harbor 0.27.0 and the example’s pinned Node 22 bookworm-slim image. Local checks require no credentials, Docker or npm installation.
+Run from the repository root. The retained local trials used Node.js 24.20.0, the experimental `lifepack-harbor-steps` adapter 0.2.1, PALE runtime 1.6.0 (Core API 1.2.0), Files, Notes and Messages 1.0.0, and Mail 1.3.0. [Dependency locks](manifest.json) cover the actual source trees at `a5d737b532bbe3713d831ac755a0a163953011ff`. The target container uses Harbor 0.27.0 and the example’s pinned Node 22 bookworm-slim image. Local checks require no credentials, Docker or npm installation.
 
 ```sh
 P=lifepacks/filegram-kb-archive-shift
@@ -69,4 +69,4 @@ The history check loads and resets all Apps, validates the paired hashes, checks
 
 To refresh evidence after intentional changes, review the diff, refresh the manifest without `--check` and rebuild. Save `local-run.cjs --check` output to `demo/kb-update-after-archive-shift/evidence/local-verifier-report.txt`. Run `node "$P/authoring/capture-evidence.cjs" "$B"` against the corresponding fresh build to replace the retained local snapshots for all accepted approaches, the extra-index control and the do-nothing replay, then refresh and verify the manifest again.
 
-[Validation scope and failure analysis](demo/kb-update-after-archive-shift/evidence/failure-analysis.md) summarize both the 33 local scripted verifier controls and the frozen Harbor 0.27.0 `5+1` qualification runs (`gpt-6-astra` via `codex` at `reasoning_effort=medium`: `20.0%` unhinted mean across 5 runs, `0/5` full passes; `19/20` `95.0%` hinted pass across all 7 gates, `0` forbidden triggers; `oracle` `20/20`, `nop` `0/20`, `probe` `0 open`).
+[Validation and failure analysis](demo/kb-update-after-archive-shift/evidence/failure-analysis.md) covers the local scripted controls and the archived Harbor batch from `e4e625d4`. The five unhinted runs averaged 20% with no passes. The hinted run passed the task's gates with 19/20 but missed the 100% qualification requirement. The revised February 22 note explicitly asks for the archive path in the pre-deadline update. A new pilot pair and design review precede the next frozen batch.

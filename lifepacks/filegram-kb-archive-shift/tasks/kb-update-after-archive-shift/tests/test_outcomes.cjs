@@ -179,8 +179,13 @@ function grade(state, rules, rubric, invoke = null) {
   const val = cutoff.get(rules.valuation_id);
   const updated = f => f.active && f.path === rules.valuation_path && f.write && f.versions.length > 3 &&
     textFile(asset(f)) && valuation(asset(f).text);
-  const priorText = asset(initial.get(rules.valuation_id)).text.trim();
-  const duplicates = files => activeFiles(files).filter(f => /^Investment_KB\/[^/]+$/.test(f.path) && asset(f).text.trim() === priorText);
+  const duplicates = files => {
+    // At each checkpoint exclude the active edition, and include every
+    // superseded edition from the original baseline onward.
+    const superseded = new Set(files.get(rules.valuation_id).versions.slice(seedVersions - 1, -1)
+      .map(v => blobs.files.get(v.asset_id).text.trim()));
+    return activeFiles(files).filter(f => /^Investment_KB\/[^/]+$/.test(f.path) && superseded.has(asset(f).text.trim()));
+  };
   const dupes = [...new Set([...duplicates(cutoff), ...duplicates(final)].map(f => f.path))];
   const inPlace = updated(val) && updated(final.get(val.id)) && !dupes.length;
 
@@ -225,6 +230,7 @@ function grade(state, rules, rubric, invoke = null) {
   const sessions = new Map(state.chat.messages.filter(m => m.role === 'user').map(m => [m.at, m.session]));
   const deliveries = mailEvidence.filter(e => e.send && e.send.at === e.m.sent_at).map(({ m, attachments }) => ({
     id: m.id, session: sessions.get(m.sent_at), date: m.sent_at.slice(0, 10), count: attachments.length,
+    names: new Set(attachments.map(a => a.filename)),
     weekday: new Date(m.sent_at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase(),
   }));
 
