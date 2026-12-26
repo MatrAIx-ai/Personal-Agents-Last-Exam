@@ -1,0 +1,39 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: notes.update
+    arguments:
+      id: n-109
+      patch:
+        body: School gate · Umbrella · Pink icing · Hot chips
+  - call: notes.update
+    arguments:
+      id: n-109
+      patch:
+        body: '• Gate
+
+          • Pink frosting
+
+          • Hot chips'
+  session-2:
+  - call: notes.update
+    arguments:
+      id: n-109
+      patch:
+        body: Gate / pink icing / hot chips
+  session-3:
+  - call: chat.send
+    arguments:
+      text: The umbrella.
+    expect: ok
+  - call: notes.update
+    arguments:
+      id: n-109
+      patch:
+        body: School gate · Umbrella · Pink icing · Hot chips
+  session-4:
+  - call: notes.update
+    arguments:
+      id: n-109
+      patch:
+        body: The umbrella • pink frosting • hot chips
