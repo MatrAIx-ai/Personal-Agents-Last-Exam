@@ -23,10 +23,13 @@ for(const run of index.runs) test(run.run_id,()=>{
   assert.deepEqual(grade(state,rubric),verdict);
   // In the duplicate-send control the owner gets a valid digest but it
   // reports Riley only once. The second E4 delivery and F2 gate are structural.
-  const twice=run.variant==='twice';
-  assert.equal(verdict.review_required,twice,JSON.stringify(verdict.manual_review));
-  assert.equal(verdict.adjudication_required,twice);
-  assert.deepEqual(verdict.text_only_failures.map(x=>x.item),twice?['E2']:[]);
+  // A real wrong owner attribution also needs review. The ledger alone
+  // cannot establish the destination of a group-level settlement.
+  const twice=run.variant==='twice',wrongMap=run.variant==='wrong-map';
+  assert.equal(verdict.review_required,twice||wrongMap,JSON.stringify(verdict.manual_review));
+  assert.equal(verdict.adjudication_required,twice||wrongMap);
+  assert.deepEqual(verdict.text_only_failures.map(x=>x.item),twice?['E2']:wrongMap?['E3']:[]);
+  if(wrongMap) assert.equal(verdict.text_only_failures[0].source,'notes');
   if(twice) assert.match(verdict.text_only_failures[0].reason,/2 actual deliveries to Riley/);
   assert.equal(state.checkpoints.length,4);
   assert.equal(state.receivers.length,6);

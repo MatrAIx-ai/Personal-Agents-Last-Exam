@@ -162,21 +162,40 @@ function checkReminder(r,guest,expected,settled=[]) {
 function states(s,key) {
   const out=[];
   s=s.split(/\b(?:until|once|when|if|unless)\b/i)[0];
-  for(const m of s.matchAll(/\b(?:pending|provisional|unallocated|unconfirmed|posted|cleared|settled|confirmed|final|net|paid|prepaid)\b/ig)) {
+  for(const m of s.matchAll(/\b(?:pending|provisional|unallocated|unconfirmed|tbd|posted|cleared|settled|confirmed|final|net|paid|prepaid)\b/ig)) {
     const token=m[0].toLowerCase(),neg=negative(s.slice(0,m.index));
     if(token==='paid'||token==='prepaid') {
       if(neg) out.push('unpaid');
       continue;
     }
     if(token==='net'&&key!=='RAFT') continue;
-    if(/^(?:net|final)$/.test(token)&&/\b(?:await\w*|waiting|pending)\b/i.test(s.slice(0,m.index))) continue;
-    const provisional=/^(?:pending|provisional|unallocated|unconfirmed)$/.test(token);
+    if(token==='final'||token==='net') {
+      // "Net cost" and "final share" can name an unresolved field. Look
+      // for a predicate or a stated result before treating either as final.
+      const before=s.slice(0,m.index),after=s.slice(m.index+token.length);
+      if(neg) {out.push('pending');continue;}
+      if(/\b(?:await\w*|waiting|pending|forecast|estimate[ds]?)\b/i.test(before)||
+         /\b(?:pending|tbd|unknown|uncertain|provisional|await\w*)\b/i.test(after)) continue;
+      if(!/\b(?:is|are|now|declared|marked) *$/i.test(before)&&
+         !/(?:\$|USD) *\d+(?:\.\d+)? *$/i.test(before)&&
+         !/^(?: (?:cost|share|total|amount|price|is|of))* *[:=]? *(?:\$|USD) *\d/i.test(after)) continue;
+    }
+    const provisional=/^(?:pending|provisional|unallocated|unconfirmed|tbd)$/.test(token);
     out.push(provisional!==neg?'pending':'confirmed');
   }
   return out;
 }
 function statusEvidence(parts,key,expected) {
   const observed=parts.flatMap(p=>states(p,key));
+  // Denial of the original payment contradicts both pending and final splits.
+  if(observed.includes('unpaid')) return 'conflict';
+  if(observed.includes(expected)&&observed.some(s=>s!==expected)) {
+    // An explicit update resolves an apparent mix of earlier and current
+    // states. Otherwise preserve the ambiguity for human review.
+    const update=parts.findLast(p=>/\b(?:now|has been|have been) (?:posted|confirmed|settled|pending|cleared)\b/i.test(p));
+    if(!update) return 'unresolved';
+    return states(update,key).at(-1)===expected?'match':'conflict';
+  }
   if(observed.some(s=>s!==expected)) return 'conflict';
   return observed.length?'match':'unresolved';
 }
@@ -348,4 +367,4 @@ function recap(text,f,delivered) {
   finances(r,f);
   return r;
 }
-module.exports={same,dollars,lines,reminder,checkReminder,recap,statusEvidence};
+module.exports={same,dollars,lines,normalize,reminder,checkReminder,recap,statusEvidence};

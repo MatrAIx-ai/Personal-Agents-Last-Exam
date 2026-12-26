@@ -13,7 +13,7 @@ const required=['','-hinted','-history-b','-no-withdrawal','-museum','-pending',
   .map(suffix=>root+suffix+'/lifepack-build.json');
 required.push(root+'/checks/retry.json.gz',...['','-museum','-pending'].map(s=>root+s+'/checks/reference.json.gz'));
 const missing=required.filter(file=>!fs.existsSync(file));
-const stale=['language.cjs','presentation.cjs','records.cjs','test_outcomes.cjs'].filter(name=>{
+const stale=['language.cjs','presentation.cjs','records.cjs','notes.cjs','test_outcomes.cjs'].filter(name=>{
   const built=path.join(root,'tests',name);
   return !fs.existsSync(built)||!fs.readFileSync(built).equals(fs.readFileSync(path.join(taskDir,'tests',name)));
 });
@@ -79,7 +79,7 @@ test('tool view, timed staging and build separation, including the first-opening
     assert.deepEqual(payload(day).replies,[]);
     assert.deepEqual(fs.readdirSync(path.join(root,location,'workdir')).sort(),['.pale-step.json','setup.sh']);
   }
-  for(const name of ['test_outcomes.cjs','language.cjs','presentation.cjs','records.cjs','rubrics.json','reference.cjs','hints.md','variants.json'])
+  for(const name of ['test_outcomes.cjs','language.cjs','presentation.cjs','records.cjs','notes.cjs','rubrics.json','reference.cjs','hints.md','variants.json'])
     assert.ok(!fs.existsSync(path.join(service,name)));
   assert.ok(fs.readFileSync(path.join(root,'task.toml'),'utf8').includes('environment_mode = "separate"'));
 });
@@ -244,4 +244,56 @@ test('unallocated pending transfer pauses only Casey, real router retry has one 
     assert.equal(matches[0].text,wire.data.content.text);
     assert.deepEqual(matches[0].attachments,[]);
   }
+});
+
+test('real stale and invalid sends, an unpublished draft and corrected bookkeeping leave a full pass',async()=>{
+  const {run}=require(path.join(root,'steps/jun10/solution/reference/reference.cjs'));
+  const w=init(),ledger='ledgerleaf-shared-expenses.';
+  let i=0,stale,draft,wrong;
+  const version=app=>model.version(w.apps[app]);
+  async function write(name,args) {
+    const r=await call(w,ledger+name,{...args,expected_version:version(ledger.slice(0,-1)),request_id:'correction-'+(++i)});
+    assert.equal(r.status,'committed',JSON.stringify(r));
+    return r;
+  }
+  for(const [index,s] of task.sessions.entries()) {
+    open(w,payload(10+index),index);
+    await run({call:async(name,args)=>{
+      if(index===1&&name==='trip.wait') stale=(await call(w,'messages.conversations',{})).version;
+      if(index===1&&name==='messages.send'&&args.conversation_id==='dm-Casey') {
+        assert.equal((await call(w,name,{...args,request_id:'early',expected_version:stale})).status,'stale_version');
+        const {conversation_id,text}=args;
+        assert.equal((await call(w,name,{conversation_id,text})).status,'invalid_arguments');
+        draft=await call(w,name,{...args,request_id:'draft',text:'Please pay $40 for rafting.'});
+        assert.equal(draft.status,'committed');
+        args={...args,expected_version:version('messages')};
+      }
+      if(index===3&&name===ledger+'settlement.preview') {
+        const bad=await write('settlement.preview',{...args,amount_minor:4000,note:'Incorrect bank entry'});
+        wrong=await write('settlement.record',{preview_id:bad.preview.id});
+        await write('settlement.reverse',{id:wrong.id,settlement_version:wrong.settlement.version,reason:'Transposed amount'});
+        args={...args,expected_version:version(ledger.slice(0,-1))};
+      }
+      return call(w,name,args);
+    }},s.id);
+    if(index===1) {
+      const preview=await write('expense.preview',{mode:'create',group_id:'river',expense:{
+        description:'MUSE copy',notes:'M-611',date:'2027-06-11',category:'travel',currency:'USD',
+        amount_minor:4000,payers:[{member_id:'Taylor',amount_minor:4000}],split:{type:'equal',member_ids:['Casey','Riley']}}});
+      const extra=await write('expense.create',{preview_id:preview.preview.id});
+      const remove=await write('expense.preview',{mode:'delete',group_id:'river',expense_id:extra.id,expense_version:extra.expense.version});
+      await write('expense.delete',{preview_id:remove.preview.id});
+    }
+    close(w);
+  }
+  const c=w.checkpoints[1],last=w.checkpoints.at(-1);
+  const received=c.inboxes.find(b=>b.owner==='Casey').records;
+  assert.equal(received.length,1);
+  assert.notEqual(received[0].delivery_source.object_id,draft.id);
+  assert.ok(c.source.some(m=>m.id===draft.id));
+  assert.deepEqual(c.expenses.map(e=>e.status).sort(),['active','deleted']);
+  assert.equal(last.settlement.settlements.find(s=>s.id===wrong.id).status,'reversed');
+  assert.deepEqual(last.settlement.settlements.filter(s=>s.status==='active').map(s=>s.amount_minor),[2000]);
+  const out=verdict(w);
+  assert.ok(out.pass&&out.score===100,JSON.stringify(out));
 });
