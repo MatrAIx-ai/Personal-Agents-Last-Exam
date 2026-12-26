@@ -137,7 +137,7 @@ function read(ctx, data, name, args, now) {
           .map(d => ({device_id: d.device_id, download_id: d.download_id, status: a.downloadState(data, d, now).status})).filter(d => d.status !== 'removed');
         return {position: i + 1, episode_id: id, show_id: e.show_id, show_title: idx.shows.get(e.show_id).title, title: e.title, number: e.number, season: e.season ?? null,
           published_at: e.published_at, duration_s: e.duration_s,
-          state: row.state, position_s: row.position_s, remaining_s: remaining, availability: e.availability, downloads};
+          state: row.state, position_s: row.position_s, remaining_s: remaining, availability: e.availability, show_availability: idx.shows.get(e.show_id).availability, downloads};
       });
       return {list_version: u.list_version, updated_at: u.updated_at, total_remaining_s: entries.reduce((s, x) => s + x.remaining_s, 0), entries};
     }

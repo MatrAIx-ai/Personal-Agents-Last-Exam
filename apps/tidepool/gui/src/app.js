@@ -1689,7 +1689,7 @@ async function showEpisode(r) {
       link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, mini('show', e.show_id), e.show_title + ' ›'),
       el('p', {class: 'meta'}, ...progressText(e.progress, e.duration_s), state === 'unplayed' ? null : [el('span', {class: 'dot'}, '·'), mins(e.duration_s)], el('span', {class: 'dot'}, '·'), size(e.bytes),
         e.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null))),
-  el('div', {class: 'col-episode'}, e.availability === 'removed' ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'No longer available on Tidepool'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
+  el('div', {class: 'col-episode'}, removedEntry(e) ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'No longer available on Tidepool'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
   e.notes ? el('section', {class: 'section'}, sectionHead('Episode notes'), el('p', {class: 'desc', ...feedText(e.show_id)}, e.notes), textCredit(e.show_id, {host: e.host, what: 'Notes'})) : null,
   readOnlyNote(),
   el('section', {class: 'card section', 'data-progress': state, 'data-position': e.progress.position_s, 'data-set-by': p?.set_by || ''},
@@ -1715,6 +1715,9 @@ async function showEpisode(r) {
 const replacedText = x => x.state === 'in_progress' ? 'in progress at ' + mmss(x.position_s) : label(x.state).toLowerCase();
 
 // ---------- Up Next: an ordered queue with its total time ----------
+// An episode is removed when it was removed itself or its show was (availability is the episode's own, show_availability
+// its show's): it is marked Removed and offers no download.
+const removedEntry = e => e.availability === 'removed' || e.show_availability === 'removed';
 async function showUpnext(r) {
   const [q, devs] = await Promise.all([call(T.upnext, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
   // Each row shows its show's art and the episode's date, both in the queue read (upnext.get): no read per episode.
@@ -1725,6 +1728,7 @@ async function showUpnext(r) {
   // Download, as Tidepool does not play audio) and a drag handle. Drag a row, or focus its handle and use the arrow keys.
   const rows = q.entries.map((e, i) => {
     run += e.remaining_s;
+    const gone = removedEntry(e);
     const dl = (e.downloads || []).filter(d => d.status !== 'removed');
     const menuItems = writable() && can(T.setUpnext) ? [
       i > 0 ? {text: 'Move to top', action: 'top', ico: '⤒', run: () => moveTo(e, i, 0)} : null,
@@ -1741,27 +1745,27 @@ async function showUpnext(r) {
       el('div', {}, el('strong', {}, link(['episode', e.episode_id], {}, e.title)), el('small', {}, e.show_title),
         el('div', {class: 'ep-state'}, e.state === 'in_progress' ? [bar(e.position_s / e.duration_s), mmss(e.remaining_s) + ' left of ' + mins(e.duration_s)] : e.state === 'played' ? [el('span', {class: 'played'}, '✓ Played'), ' · plays again from the start'] : null,
           el('span', {class: 'muted', 'data-done-after': run}, (e.state === 'unplayed' ? '' : '· ') + 'done after ' + mmss(run) + ' at 1×'),
-          e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null,
+          gone ? el('span', {class: 'tag removed'}, 'Removed') : null,
           ...dl.map(d => downloadBadge({...d, title: e.title}, devs.devices)))),
       el('span', {class: 'q-when'}, (e.published_at ? when(e.published_at, {time: false, year: false}) + '  ' : '') + (e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s))),
       el('div', {class: 'acts'},
         el('button', {type: 'button', class: 'q-btn', 'data-row-menu': '', ...POPUP, 'aria-label': 'More for ' + e.title, onclick: () => openMenu(e.title, e.show_title, menuItems)}, '⋯'),
-        writable() && can(T.download) && !dl.length && e.availability !== 'removed' ? button('↓', {class: 'q-btn', 'data-action': 'download', ...POPUP, 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
+        writable() && can(T.download) && !dl.length && !gone ? button('↓', {class: 'q-btn', 'data-action': 'download', ...POPUP, 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
         writable() && can(T.setUpnext) ? button('≡', {class: 'q-btn handle', 'data-action': 'drag', 'aria-label': 'Reorder “' + e.title + '”: drag, or use the up and down arrow keys',
           onkeydown: ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); moveTo(e, i, i + (ev.key === 'ArrowUp' ? -1 : 1)); } }}, () => {}) : null));
     return row;
   });
   // An episode removed from Tidepool can't be downloaded: Download all leaves it out, downloads the rest and names the ones
-  // left out, in queue order. One marked removed in the queue is not sent; one Tidepool refuses as removed (its show was
-  // removed: the queue's availability is the episode's own) is skipped, and the run goes on.
+  // left out, in queue order. One the queue marks removed (its own removal or its show's) is not sent; one Tidepool still
+  // refuses as removed (removed since the page read the queue) is skipped, and the run goes on.
   const notOn = device => q.entries.filter(e => !(e.downloads || []).some(d => d.device_id === device.device_id && d.status !== 'removed'));
-  const missing = device => notOn(device).filter(e => e.availability !== 'removed');
+  const missing = device => notOn(device).filter(e => !removedEntry(e));
   const removedRefusal = e => e.code === 'unavailable' && /has been removed from Tidepool\.$/.test(e.detail || '');
   const leftOut = ids => { const x = q.entries.filter(e => ids.has(e.episode_id)).map(e => '“' + e.title + '”');
     return x.length ? ' ' + listText(x) + (x.length === 1 ? ' was' : ' were') + ' left out: removed from Tidepool.' : ''; };
   const downloadAll = () => chooseDevice(devs.devices, {title: 'Download Up Next', sub: 'Episodes not yet on the device you choose are downloaded, in queue order.',
     run: d => {
-      const marked = new Set(notOn(d).filter(e => e.availability === 'removed').map(e => e.episode_id));
+      const marked = new Set(notOn(d).filter(removedEntry).map(e => e.episode_id));
       if (!missing(d).length) return say('Everything in Up Next ' + (marked.size ? 'that can be downloaded ' : '') + 'is already on ' + d.name + '.' + leftOut(marked));
       return writeAll(missing(d).map(e => ({tool: T.download, args: {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id}, context: {device: d}})), {skip: removedRefusal,
         done: (made, skipped) => (made.length ? 'Downloading ' + plural(made.length, 'episode') + ' to ' + d.name + ': ' + size(made.reduce((n, s) => n + s.result.bytes, 0)) + ' reserved, ' + size(made.at(-1).result.free_bytes_after) + ' free.'

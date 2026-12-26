@@ -76,7 +76,9 @@ function episodeView(idx, data, e, member) {
   const p = progressOf(data, member.member_id, e.episode_id);
   return {item_type: 'episode', episode_id: e.episode_id, show_id: e.show_id, show_title: idx.shows.get(e.show_id).title, number: e.number,
     season: e.season ?? null, title: e.title, published_at: e.published_at, duration_s: e.duration_s, explicit: e.explicit, filtered: member.explicit_filter && e.explicit,
-    availability: e.availability, bytes: e.bytes, progress: p ? {state: p.state, position_s: p.position_s} : {state: 'unplayed', position_s: 0}};
+    // availability is the episode's own; show_availability is its show's (a removed show's episodes are removed with it).
+    availability: e.availability, show_availability: idx.shows.get(e.show_id).availability, bytes: e.bytes,
+    progress: p ? {state: p.state, position_s: p.position_s} : {state: 'unplayed', position_s: 0}};
 }
 function view(idx, data, type, item, member) {
   if (type === 'track') return trackView(idx, item, member.explicit_filter);

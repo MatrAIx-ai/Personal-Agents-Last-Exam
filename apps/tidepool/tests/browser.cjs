@@ -2855,14 +2855,22 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         && /^Removed “/.test(removedSaid) && /^Moved “.+” to #1\.$/.test(movedSaid));
       return '"' + removedSaid + '"; "' + movedSaid + '"';
     });
-    await step(pageQ, 'Infra removes the whole show Kettle Theory (two of its episodes are in Up Next); click Refresh, then "↓ Download all…", and choose Priya\'s phone.', 'Every other episode not yet on the phone is downloaded; the status line says how many and names, in queue order, the removed episode and the two episodes of the removed show as left out.', async () => {
+    await step(pageQ, 'Infra removes the whole show Kettle Theory (two of its episodes are in Up Next); click Refresh, then "↓ Download all…", and choose Priya\'s phone.', 'The two episodes of the removed show are marked Removed and offer no download; Download all sends nothing for them or for the removed episode, downloads every other episode not yet on the phone, and names the three left out in queue order.', async () => {
       await qv.apply({event_id: 'browser-remove-kettletheory', at: '2026-11-25T12:05:00-08:00', operation: 'catalog.update', payload: {item_type: 'show', item_id: 'show-kettletheory', availability: 'removed'}});
       await refreshPage(pageQ);
       const entries = (await qv.agent.call('tidepool.upnext.get', {id: PRIYA})).entries, kettle = entries.filter(e => e.show_id === 'show-kettletheory');
+      const rowsOf = await Promise.all(kettle.map(async e => ({tag: await pageQ.locator('[data-queue] [data-episode-id="' + e.episode_id + '"] .tag.removed').count(),
+        down: await pageQ.locator('[data-queue] [data-episode-id="' + e.episode_id + '"] [data-action=download]').count()})));
+      check('Episodes of a removed show keep their own availability and carry show_availability removed in upnext.get; their Up Next rows are marked Removed and offer no download',
+        kettle.length === 2 && kettle.every(e => e.availability === 'available' && e.show_availability === 'removed') && rowsOf.every(x => x.tag === 1 && x.down === 0));
+      const sent = [], seen = r => { if (new URL(r.url()).pathname === '/api/call') { try { const {name, arguments: args = {}} = r.postDataJSON(); if (name === 'tidepool.downloads.add') sent.push(args.item_id); } catch {} } };
+      pageQ.on('request', seen);
       const want = entries.filter(e => e.availability !== 'removed' && e.show_id !== 'show-kettletheory' && !(e.downloads || []).some(d => d.device_id === PHONE_ID && d.status !== 'removed')).map(e => e.episode_id);
       const named = entries.filter(e => e.availability === 'removed' || e.show_id === 'show-kettletheory').map(e => '“' + e.title + '”');
       await downloadTo(pageQ, '[data-action=download-all]');
+      pageQ.off('request', seen);
       const said = await text(pageQ, '#status'), on = (await downloads(qv)).filter(d => d.device_id === PHONE_ID && d.status !== 'removed').map(d => d.item_id);
+      check('Download all sends a download for each episode it downloads and none for a removed one (' + sent.length + ' sent)', same(sent, want));
       check('Download all with a removed episode and two episodes of a removed show in Up Next downloads the ' + want.length + ' others not yet on the phone, skips the refused ones and names all three as left out',
         kettle.length === 2 && kettle.every(e => e.availability === 'available') && want.length > 1 && want.every(x => on.includes(x)) && !on.includes(HPR) && !kettle.some(e => on.includes(e.episode_id))
         && said.startsWith('Downloading ' + want.length + ' episodes to ') && said.endsWith(named.slice(0, -1).join(', ') + ' and ' + named.at(-1) + ' were left out: removed from Tidepool.') && named[0] === '“' + HPR_TITLE + '”');
@@ -2876,11 +2884,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Queueing a removed episode is refused, Up Next is unchanged, and the refusal names the episode', same(await queue(qv), before) && said.includes('“Designing the Roadmap to Mars” has been removed from Tidepool.'));
       return said;
     });
-    await step(pageQ, 'Open Kettle Theory, the show just removed.', 'The show is marked Removed, and each of its episodes is marked as a removed episode is.', async () => {
+    await step(pageQ, 'Open Kettle Theory, the show just removed; then its episode "Dry brining".', 'The show is marked Removed, and each of its episodes is marked as a removed episode is; the episode page says it is no longer available.', async () => {
       await route(pageQ, '#/show/show-kettletheory');
       const rows = await pageQ.locator('.ep[data-episode-id]').evaluateAll(xs => xs.map(x => ({removed: x.classList.contains('unavailable'), tag: x.querySelector('.tag.removed')?.textContent || ''})));
       check('A removed show\'s page marks the show and every one of its episodes removed (' + rows.length + ' rows)', (await pageQ.locator('.hero .tag.removed').count()) === 1 && rows.length > 0 && rows.every(x => x.removed && x.tag));
-      return rows.length + ' episodes, each marked "' + rows[0].tag + '"';
+      await route(pageQ, '#/episode/ep-kettletheory-052');
+      const banner = await pageQ.locator('[data-removed]').count();
+      check('The episode page of a removed show\'s episode says it is no longer available (from show_availability in its own read)', banner === 1);
+      return rows.length + ' episodes, each marked "' + rows[0].tag + '"; the episode page: "' + await text(pageQ, '[data-removed]') + '"';
     });
     // At the clock of the show's removal, so the downloads Download all just started are still queued for the next steps.
     await step(pageQ, 'Infra removes the album "Women in Music, Pt. III"; open it, then HAIM\'s page; open its song "The Steps" and add it to "Focus".', 'Every song of the album is marked Unavailable on the album page and in HAIM\'s Popular; Tidepool refuses the addition, and the status line names the song.', async () => {

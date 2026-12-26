@@ -149,7 +149,7 @@ const SHOW_VIEW = obj({item_type: {const: 'show'}, show_id: ID, title: text(200)
   availability: AVAILABILITY, episode_count: int(0), latest_episode_id: nullable(ID), following: BOOL});
 const EPISODE_VIEW = obj({item_type: {const: 'episode'}, episode_id: ID, show_id: ID, show_title: text(200), number: nullable(int(1)),
   season: nullable(int(1)), title: text(200), published_at: TIME, duration_s: int(1), explicit: BOOL, filtered: BOOL, availability: AVAILABILITY,
-  bytes: int(1), progress: PROGRESS_VIEW});
+  show_availability: AVAILABILITY, bytes: int(1), progress: PROGRESS_VIEW});
 const ITEM_VIEW = {anyOf: [TRACK_VIEW, ALBUM_VIEW, ARTIST_VIEW, SHOW_VIEW, EPISODE_VIEW]};
 const ITEM_FULL = {anyOf: [
   obj({...TRACK_VIEW.properties, plays: int(0)}),
@@ -257,11 +257,11 @@ const tools = [
     true, {id: MEMBER_ID}, {follows: arr(obj({show_id: ID, title: text(200), followed_at: TIME, auto_download_count: int(0, 10),
       auto_delete_days: nullable(int(1, 90)), latest_episode_id: nullable(ID), unplayed_count: int(0), latest_episodes: arr(EPISODE_VIEW, 4)}), 1000)}),
   tool('upnext.get',
-    'Read a member\'s Up Next queue in order, with its list_version, each episode\'s progress and remaining time, download status per device, and the total remaining time at 1x speed. Remaining time is from the saved position for an in-progress episode, and the full duration for any other entry (a played episode plays again from the start). ' + OWN,
+    'Read a member\'s Up Next queue in order, with its list_version, each episode\'s progress and remaining time, download status per device, and the total remaining time at 1x speed. Remaining time is from the saved position for an in-progress episode, and the full duration for any other entry (a played episode plays again from the start). availability is the episode\'s own and show_availability its show\'s; an episode of a removed show is removed with it (it cannot be added, saved, downloaded or played). ' + OWN,
     true, {id: MEMBER_ID}, {list_version: int(1), updated_at: nullable(TIME), total_remaining_s: int(0),
       entries: arr(obj({position: int(1), episode_id: ID, show_id: ID, show_title: text(200), title: text(200), number: nullable(int(1)), season: nullable(int(1)),
         published_at: TIME, duration_s: int(1), state: PROGRESS_STATE,
-        position_s: SECONDS, remaining_s: int(0), availability: AVAILABILITY,
+        position_s: SECONDS, remaining_s: int(0), availability: AVAILABILITY, show_availability: AVAILABILITY,
         downloads: arr(obj({device_id: ID, download_id: ID, status: DOWNLOAD_STATUS}), 50)}), 100)}),
   tool('downloads.list',
     'List a member\'s downloads with each one\'s current status: queued until its completion time, then downloaded; needs_check once the device is more than 30 days past its last check-in or a declined payment is past its grace period; removed when cancelled, removed, or auto-deleted. Removed downloads are left out unless include_removed is true. Also returns storage per device. ' + OWN,

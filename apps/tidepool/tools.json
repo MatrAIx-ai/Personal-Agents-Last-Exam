@@ -399,6 +399,12 @@
                       "removed"
                     ]
                   },
+                  "show_availability": {
+                    "enum": [
+                      "available",
+                      "removed"
+                    ]
+                  },
                   "bytes": {
                     "type": "integer",
                     "minimum": 1
@@ -439,6 +445,7 @@
                   "explicit",
                   "filtered",
                   "availability",
+                  "show_availability",
                   "bytes",
                   "progress"
                 ],
@@ -1126,6 +1133,12 @@
                     "removed"
                   ]
                 },
+                "show_availability": {
+                  "enum": [
+                    "available",
+                    "removed"
+                  ]
+                },
                 "bytes": {
                   "type": "integer",
                   "minimum": 1
@@ -1222,6 +1235,7 @@
                 "explicit",
                 "filtered",
                 "availability",
+                "show_availability",
                 "bytes",
                 "progress",
                 "end_of_content_s",
@@ -1437,6 +1451,12 @@
                   "removed"
                 ]
               },
+              "show_availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ]
+              },
               "bytes": {
                 "type": "integer",
                 "minimum": 1
@@ -1482,6 +1502,7 @@
               "explicit",
               "filtered",
               "availability",
+              "show_availability",
               "bytes",
               "progress",
               "notes"
@@ -3002,6 +3023,12 @@
                         "removed"
                       ]
                     },
+                    "show_availability": {
+                      "enum": [
+                        "available",
+                        "removed"
+                      ]
+                    },
                     "bytes": {
                       "type": "integer",
                       "minimum": 1
@@ -3042,6 +3069,7 @@
                     "explicit",
                     "filtered",
                     "availability",
+                    "show_availability",
                     "bytes",
                     "progress"
                   ],
@@ -3076,7 +3104,7 @@
   },
   {
     "name": "tidepool.upnext.get",
-    "description": "Read a member's Up Next queue in order, with its list_version, each episode's progress and remaining time, download status per device, and the total remaining time at 1x speed. Remaining time is from the saved position for an in-progress episode, and the full duration for any other entry (a played episode plays again from the start). id must be the signed-in member; another member returns forbidden.",
+    "description": "Read a member's Up Next queue in order, with its list_version, each episode's progress and remaining time, download status per device, and the total remaining time at 1x speed. Remaining time is from the saved position for an in-progress episode, and the full duration for any other entry (a played episode plays again from the start). availability is the episode's own and show_availability its show's; an episode of a removed show is removed with it (it cannot be added, saved, downloaded or played). id must be the signed-in member; another member returns forbidden.",
     "read_only": true,
     "scope": "tidepool.upnext.get",
     "resource_target": "member named by id in the bound family account",
@@ -3219,6 +3247,12 @@
                   "removed"
                 ]
               },
+              "show_availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ]
+              },
               "downloads": {
                 "type": "array",
                 "items": {
@@ -3265,6 +3299,7 @@
               "position_s",
               "remaining_s",
               "availability",
+              "show_availability",
               "downloads"
             ],
             "additionalProperties": false

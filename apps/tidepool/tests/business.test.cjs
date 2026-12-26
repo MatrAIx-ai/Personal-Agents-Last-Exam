@@ -249,6 +249,22 @@ test('a song of a removed album is removed with it: saving, downloading, adding 
   named(() => f.call('tidepool.playlists.update_tracks', {id, playlist_id: 'pl-priya-focus', operations: [{op: 'add', track_id: 'tr-marrow-01'}]}), 'All of the Time in the World to Kill');
 });
 
+test('an episode of a removed show keeps its own availability and reports its show\'s as show_availability, in Up Next and in every episode view', () => {
+  const f = fixture(), id = 'mem-priya', ep = 'ep-kettletheory-052';
+  const kettle = () => ({
+    queued: f.call('tidepool.upnext.get', {id}).entries.find(e => e.episode_id === ep),
+    item: f.call('tidepool.catalog.get_item', {item_id: ep}).item,
+    listed: f.call('tidepool.shows.get_episodes', {show_id: 'show-kettletheory', limit: 50}).episodes.find(e => e.episode_id === ep),
+    latest: f.call('tidepool.follows.list', {id}).follows.find(x => x.show_id === 'show-kettletheory').latest_episodes[0]});
+  for (const x of Object.values(kettle())) assert.deepEqual([x.availability, x.show_availability], ['available', 'available']);
+  f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-kettle', at: '2026-11-24T19:13:00-08:00'}, {item_type: 'show', item_id: 'show-kettletheory'}));
+  for (const [where, x] of Object.entries(kettle())) assert.deepEqual([x.availability, x.show_availability], ['available', 'removed'], where);
+  // Another show's episode in the same queue, and a search result of another show, still read available.
+  assert.equal(f.call('tidepool.upnext.get', {id}).entries.find(e => e.show_id !== 'show-kettletheory').show_availability, 'available');
+  const hit = f.call('tidepool.catalog.search', {query: 'Houston', item_type: 'episode', limit: 1}).results[0];
+  assert.deepEqual([hit.availability, hit.show_availability], ['available', 'available']);
+});
+
 test('T02 W1: a removed item cannot be queued, saved or downloaded (unavailable), and its downloads end', () => {
   const f = fixture();
   unchanged(f, () => f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-lanternledger-003'], expected_list_version: 1}), 'unavailable');
