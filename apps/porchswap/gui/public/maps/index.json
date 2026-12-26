@@ -1,0 +1,413 @@
+{
+ "schema": "porchswap.maps.v1",
+ "note": "Map pictures of the web pages, drawn from OpenStreetMap data by scripts/build-maps.py (no map tiles are used). Page files, not App data: no tool reads them.",
+ "credit": "© OpenStreetMap contributors",
+ "source": "https://www.openstreetmap.org/copyright",
+ "licence": "Map data © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0). These pictures are Produced Works drawn by scripts/build-maps.py from that data.",
+ "drawn_by": "scripts/build-maps.py",
+ "plan": "scripts/maps-plan.json",
+ "style": "Colours of the OpenStreetMap standard map style; fonts DejaVu Sans; Web Mercator projection; drawn at 4x and scaled down (Lanczos) to 1x and 2x.",
+ "overpass_endpoint": "https://overpass-api.de/api/interpreter",
+ "osm_bbox": [
+  47.672,
+  -122.39,
+  47.742,
+  -122.262
+ ],
+ "osm_data": [
+  {
+   "file": "q1-base.json",
+   "content": "base",
+   "endpoint": "https://overpass-api.de/api/interpreter",
+   "user_agent": "porchswap-map-pictures/1.0 (static map pictures drawn from OSM data for a test package)",
+   "query": "[out:json][timeout:240][bbox:47.672,-122.390,47.742,-122.262];\n(\n  way[\"highway\"~\"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road|pedestrian|track|busway)$\"];\n  way[\"highway\"~\"^(footway|path|cycleway|steps|bridleway)$\"][\"footway\"!~\"^(sidewalk|crossing|traffic_island|access_aisle)$\"];\n  way[\"railway\"~\"^(light_rail|subway|rail|tram)$\"];\n  way[\"natural\"~\"^(water|wood|scrub|wetland)$\"];\n  relation[\"natural\"~\"^(water|wood|wetland)$\"];\n  way[\"waterway\"~\"^(riverbank|river|stream|canal|ditch)$\"];\n  relation[\"waterway\"=\"riverbank\"];\n  way[\"leisure\"~\"^(park|golf_course|playground|pitch|garden|nature_reserve|track|sports_centre|dog_park|common)$\"];\n  relation[\"leisure\"~\"^(park|golf_course|nature_reserve|playground|pitch)$\"];\n  way[\"landuse\"~\"^(grass|cemetery|forest|retail|commercial|industrial|recreation_ground|meadow|village_green|religious|railway|construction)$\"];\n  relation[\"landuse\"~\"^(grass|cemetery|forest|retail|commercial|industrial|recreation_ground)$\"];\n  way[\"amenity\"~\"^(school|college|university|hospital|parking|grave_yard)$\"];\n  relation[\"amenity\"~\"^(school|college|university|hospital|parking)$\"];\n  node[\"place\"~\"^(neighbourhood|suburb|quarter|locality)$\"];\n  node(id:150946177,150933254,150960538,150972830,12838451101);\n  way(id:34151057,34744244,34151089,733048383);\n);\nout geom qt;\n",
+   "retrieved_at": "2026-12-12T18:44:25Z",
+   "timestamp_osm_base": "2026-12-12T18:44:01Z",
+   "bytes": 19545353,
+   "sha256": "d10dd6204a642de498ae4a364f265f0faf0a629d6c93b9a34ceae92a5e215dc6"
+  },
+  {
+   "file": "q2-buildings.json",
+   "content": "buildings",
+   "endpoint": "https://overpass-api.de/api/interpreter",
+   "user_agent": "porchswap-map-pictures/1.0 (static map pictures drawn from OSM data for a test package)",
+   "query": "[out:json][timeout:240][bbox:47.688,-122.367,47.732,-122.286];\nway[\"building\"];\nout skel geom qt;\nrelation[\"building\"];\nout geom qt;\n",
+   "retrieved_at": "2026-12-12T18:52:55Z",
+   "timestamp_osm_base": "2026-12-12T18:52:02Z",
+   "bytes": 27253902,
+   "sha256": "47bb60af23d3074cfabe756b389caf9b0fc6180c1e188dc1d9b84b547bb8262e"
+  },
+  {
+   "file": "q3-stations.json",
+   "content": "stations",
+   "endpoint": "https://overpass-api.de/api/interpreter",
+   "user_agent": "porchswap-map-pictures/1.0 (static map pictures drawn from OSM data for a test package)",
+   "query": "[out:json][timeout:120][bbox:47.672,-122.390,47.742,-122.262];\n(\n  node[\"railway\"=\"station\"];\n  way[\"railway\"=\"station\"];\n  node[\"public_transport\"=\"station\"];\n  way[\"public_transport\"=\"station\"];\n);\nout center tags qt;\n",
+   "retrieved_at": "2026-12-12T19:08:18Z",
+   "timestamp_osm_base": "2026-12-12T19:07:25Z",
+   "bytes": 3774,
+   "sha256": "81bf451a26e5804392efb5317654d2d9f1098d85d42742cc907ff7c507caa503"
+  }
+ ],
+ "maps": [
+  {
+   "id": "maple-leaf",
+   "kind": "approximate-area",
+   "file": "maps/maple-leaf.png",
+   "size": [
+    760,
+    300
+   ],
+   "sha256": "1b1f3067cbda40f9bd413edc4d0afa0771ffa39e3dec103e0a4a5a0ab0f60d6c",
+   "file_2x": "maps/maple-leaf@2x.png",
+   "size_2x": [
+    1520,
+    600
+   ],
+   "sha256_2x": "aa701a28b41fd0869754e7ba0ee563f7dadffbbcf11c73548e653c4bed9a8ee2",
+   "centre": {
+    "lat": 47.699017,
+    "lon": -122.317612
+   },
+   "zoom": 14.17,
+   "metres_per_pixel": 5.714,
+   "places": [
+    {
+     "name": "Maple Leaf",
+     "osm": "node/150946177",
+     "osm_name": "Maple Leaf",
+     "lat": 47.6990174,
+     "lon": -122.317612,
+     "radius_m": 600,
+     "radius_px": 105.0
+    }
+   ],
+   "labels": [
+    "15th Ave NE",
+    "35th Ave NE",
+    "5th Ave NE",
+    "Aurora Ave N",
+    "I 5",
+    "Kingfisher Natural Area",
+    "LICTON SPRINGS",
+    "MAPLE LEAF",
+    "N 90th St",
+    "N 92nd St",
+    "NE 92nd St",
+    "NE 95th St",
+    "Northgate",
+    "Roosevelt Way NE",
+    "SR 99"
+   ]
+  },
+  {
+   "id": "licton-springs",
+   "kind": "approximate-area",
+   "file": "maps/licton-springs.png",
+   "size": [
+    760,
+    300
+   ],
+   "sha256": "3b46a05af7b40d9614cdbf0a247139df8b2ec3518c1101fc65d4d0b5b53b45d1",
+   "file_2x": "maps/licton-springs@2x.png",
+   "size_2x": [
+    1520,
+    600
+   ],
+   "sha256_2x": "0f62d42f56ccae85c3434bd0d5787934741320dbd7d084bf928244904be754d9",
+   "centre": {
+    "lat": 47.697775,
+    "lon": -122.335052
+   },
+   "zoom": 14.17,
+   "metres_per_pixel": 5.714,
+   "places": [
+    {
+     "name": "Licton Springs",
+     "osm": "node/150933254",
+     "osm_name": "Licton Springs",
+     "lat": 47.6977746,
+     "lon": -122.3350519,
+     "radius_m": 600,
+     "radius_px": 105.0
+    }
+   ],
+   "labels": [
+    "15th Ave NE",
+    "1st Ave NE",
+    "3rd Ave NW",
+    "5th Ave NE",
+    "Aurora Ave N",
+    "GREENWOOD",
+    "Greenwood Ave N",
+    "I 5",
+    "LICTON SPRINGS",
+    "MAPLE LEAF",
+    "N 85th St",
+    "N 90th St",
+    "N 92nd St",
+    "NE 92nd St",
+    "Northgate",
+    "Roosevelt Way NE",
+    "SR 99",
+    "Wallingford Ave N"
+   ]
+  },
+  {
+   "id": "haller-lake",
+   "kind": "approximate-area",
+   "file": "maps/haller-lake.png",
+   "size": [
+    760,
+    300
+   ],
+   "sha256": "8cb8027e8fb0a68a2c96e133eff612289b93e62bf59394f730f38d1622b687c3",
+   "file_2x": "maps/haller-lake@2x.png",
+   "size_2x": [
+    1520,
+    600
+   ],
+   "sha256_2x": "d42432efd390fa637ac9fdf1412a9e818d5829cddf197391aa6d80d28cdcc146",
+   "centre": {
+    "lat": 47.72202,
+    "lon": -122.33419
+   },
+   "zoom": 14.17,
+   "metres_per_pixel": 5.714,
+   "places": [
+    {
+     "name": "Haller Lake",
+     "osm": "node/150960538",
+     "osm_name": "Haller Lake",
+     "lat": 47.7220202,
+     "lon": -122.3341902,
+     "radius_m": 600,
+     "radius_px": 105.0
+    }
+   ],
+   "labels": [
+    "15th Ave NE",
+    "1st Ave NE",
+    "3rd Ave NW",
+    "5th Ave NE",
+    "Aurora Ave N",
+    "BITTER LAKE",
+    "Bitter Lake",
+    "Dayton Ave N",
+    "Greenwood Ave N",
+    "HALLER LAKE",
+    "Haller Lake",
+    "I 5",
+    "Jackson Park Golf Course",
+    "Meridian Ave N",
+    "N 122nd St",
+    "N 125th St",
+    "N 130th St",
+    "NE 125th St",
+    "PINEHURST",
+    "Pinehurst",
+    "SR 99"
+   ]
+  },
+  {
+   "id": "northgate",
+   "kind": "approximate-area",
+   "file": "maps/northgate.png",
+   "size": [
+    760,
+    300
+   ],
+   "sha256": "f09be66a4b83b245fb0130a83e88fa3b4d0b93e126788d3b6c9836806aee3c32",
+   "file_2x": "maps/northgate@2x.png",
+   "size_2x": [
+    1520,
+    600
+   ],
+   "sha256_2x": "1b54949395e1a32326fb125c60b9a18fa4e666446aae45888b0205ea9054010a",
+   "centre": {
+    "lat": 47.709586,
+    "lon": -122.323334
+   },
+   "zoom": 14.17,
+   "metres_per_pixel": 5.714,
+   "places": [
+    {
+     "name": "Northgate",
+     "osm": "node/150972830",
+     "osm_name": "Northgate",
+     "lat": 47.7095862,
+     "lon": -122.3233343,
+     "radius_m": 600,
+     "radius_px": 105.0
+    }
+   ],
+   "labels": [
+    "15th Ave NE",
+    "1st Ave NE",
+    "5th Ave NE",
+    "Aurora Ave N",
+    "I 5",
+    "Lake City Way NE",
+    "Meridian Ave N",
+    "N 105th St",
+    "N 115th St",
+    "NE 110th St",
+    "NE Northgate Way",
+    "NORTHGATE",
+    "Northgate",
+    "Roosevelt Way NE",
+    "SR 99",
+    "VICTORY HEIGHTS"
+   ]
+  },
+  {
+   "id": "pinehurst",
+   "kind": "approximate-area",
+   "file": "maps/pinehurst.png",
+   "size": [
+    760,
+    300
+   ],
+   "sha256": "5f28676629ce5ad562e9837f6d3465f0105ca5ab7ff6f51811177d76ce92e1c7",
+   "file_2x": "maps/pinehurst@2x.png",
+   "size_2x": [
+    1520,
+    600
+   ],
+   "sha256_2x": "63e1f5c1ec610db2f37aca55b9706b0d332b6891f2579debf4e20ea410362d48",
+   "centre": {
+    "lat": 47.719754,
+    "lon": -122.31815
+   },
+   "zoom": 14.17,
+   "metres_per_pixel": 5.714,
+   "places": [
+    {
+     "name": "Pinehurst",
+     "osm": "node/12838451101",
+     "osm_name": "Pinehurst",
+     "lat": 47.7197541,
+     "lon": -122.3181504,
+     "radius_m": 600,
+     "radius_px": 105.0
+    }
+   ],
+   "labels": [
+    "15th Ave NE",
+    "1st Ave NE",
+    "30th Ave NE",
+    "35th Ave NE",
+    "5th Ave NE",
+    "Aurora Ave N",
+    "HALLER LAKE",
+    "Haller Lake",
+    "I 5",
+    "Jackson Park Golf Course",
+    "LAKE CITY",
+    "Lake City Way NE",
+    "Meridian Ave N",
+    "N 125th St",
+    "N 130th St",
+    "NE 125th St",
+    "OLYMPIC HILLS",
+    "PINEHURST",
+    "Pinehurst",
+    "Roosevelt Way NE",
+    "SR 99"
+   ]
+  },
+  {
+   "id": "meetup-spots",
+   "kind": "meetup-spots",
+   "file": "maps/meetup-spots.png",
+   "size": [
+    760,
+    340
+   ],
+   "sha256": "a89b0ab39b117b100c28d9eabb76e849aa9b7fd52934c88d6ca8aadbd7b95966",
+   "file_2x": "maps/meetup-spots@2x.png",
+   "size_2x": [
+    1520,
+    680
+   ],
+   "sha256_2x": "69dd83fc2bf967921c00ba85bcb10ac0ffbb930c5e3a5393e0b02c894d37d309",
+   "centre": {
+    "lat": 47.704443,
+    "lon": -122.328536
+   },
+   "zoom": 15.912,
+   "metres_per_pixel": 1.708,
+   "places": [
+    {
+     "n": 1,
+     "spot_id": "spot-library",
+     "name": "Northgate Branch, The Seattle Public Library",
+     "osm": "way/34151057",
+     "lat": 47.705977,
+     "lon": -122.322853,
+     "pin_px": [
+      629.2,
+      70.0
+     ],
+     "moved_px": 0.0
+    },
+    {
+     "n": 2,
+     "spot_id": "spot-police",
+     "name": "Seattle Police North Precinct",
+     "osm": "way/34744244",
+     "lat": 47.702908,
+     "lon": -122.334781,
+     "pin_px": [
+      106.1,
+      270.0
+     ],
+     "moved_px": 0.0
+    },
+    {
+     "n": 3,
+     "spot_id": "spot-community",
+     "name": "Northgate Community Center",
+     "osm": "way/34151089",
+     "lat": 47.705457,
+     "lon": -122.322291,
+     "pin_px": [
+      653.9,
+      103.9
+     ],
+     "moved_px": 0.0
+    },
+    {
+     "n": 4,
+     "spot_id": "spot-transit",
+     "name": "Northgate Station park-and-ride garage",
+     "osm": "way/733048383",
+     "lat": 47.703622,
+     "lon": -122.327681,
+     "pin_px": [
+      417.5,
+      223.5
+     ],
+     "moved_px": 0.0
+    }
+   ],
+   "labels": [
+    "1st Ave NE",
+    "3rd Ave NE",
+    "5th Ave NE",
+    "8th Ave NE",
+    "I 5",
+    "Meridian Ave N",
+    "N 105th St",
+    "N 106th St",
+    "N 107th St",
+    "NE 103rd St",
+    "NE 104th St",
+    "NE 105th St",
+    "North Seattle College",
+    "Northgate",
+    "Wallingford Ave N"
+   ]
+  }
+ ]
+}

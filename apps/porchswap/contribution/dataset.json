@@ -1,0 +1,180 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "porchswap-history-and-minimal",
+  "version": "1.0.0",
+  "description": "One account in the north end of Seattle (Northgate, Maple Leaf, Licton Springs, Haller Lake, Pinehurst) on a local secondhand marketplace. fixtures/history.json is the delivered dataset for the 2025-01-01 to 2026-12-31 window: the account from 4 January 2025 to 31 December 2026, 255 listings (195 taken from public secondhand and surplus records and marked mixed, 17 filled from a named public record, 43 synthetic for the account's own listings, scripted story items and three category-floor book and boot items, each with its reason), 25 other members, 39 offers, 45 threads with 232 messages, 34 orders and 13 payouts, reported by month and by record kind in evidence/coverage/report.md and by the env-real-data check in evidence/data/real-data-report.md. Every single month from 2025-01 through 2026-12 is at or above 80% real/mixed/filled (with 16 real listings in December 2026 and all 13 categories grounded in public records). fixtures/minimal.json is the small fixture the package loads by default: the same account cut at the fixture clock, 18 November 2026, with 40 listings. Listings come from GSA Auctions (Washington State and nationwide closed and active lots), Public Surplus (Washington and U.S. public school, college, municipal police unclaimed-property, state surplus and nonprofit ReStore auctions covering bikes, toys, books, clothing and instruments), and real Seattle events for tickets; the four meetup spots are real public places. Members and the account's private records stay synthetic.",
+  "record_source_ids": [
+    "gsa-auctions-wa",
+    "gsa-auctions-us",
+    "public-surplus",
+    "wikipedia-events",
+    "pnb-nutcracker",
+    "spl-pages",
+    "seattle-gov-pages",
+    "osm-overpass",
+    "listing-photos",
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "gsa-auctions-wa",
+      "kind": "collected",
+      "description": "GSA Auctions (U.S. General Services Administration): the public sale pages of closed lots in Washington State, January 2025 to 12 December 2026. 2,501 Washington lots were listed by the site's public search; 428 household-type lots were read in full and 347 kept as candidates. A listing keeps the lot's item, condition, price (the closing bid, or the opening bid when nobody bid) and the day it was put up; the seller is an invented neighbour, the title and description are reworded, and the clock time is Porchswap's because the pages give no time zone. The lots' own photos are used for lots held by federal agencies. Read without signing in, one request at a time, with a descriptive User-Agent; the saved pages stay on the author's machine, named in evidence/data/labels.json by their SHA-256.",
+      "uri": "https://www.gsaauctions.gov/",
+      "license": "Public domain: works of the U.S. federal government (17 U.S.C. 105); GSA Auctions sale data is also published as open data on data.gov. Photos of lots held by Washington State agencies were not used.",
+      "usage": "permitted",
+      "collection": {
+        "method": "The site's public search and lot pages (www.ppms.gov/gw/... behind www.gsaauctions.gov), 1,200 requests; robots.txt has no rule for them; no sign-in.",
+        "collected_at": "2026-12-12T19:12:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "gsa-auctions-us",
+      "kind": "collected",
+      "description": "GSA Auctions (U.S. General Services Administration): public sale pages of closed and active December 2026 lots across Western and U.S. states, January 2025 to 12 December 2026 (including October 2025 when Washington sales paused, active December 2026 lots, competitive non-$5 winning bids, and categories such as bicycles, strollers, toddler lofts, guitars, digital pianos, books, appliances, furniture, tools and electronics). Each listing keeps the lot's item, condition, price and start date; the seller is an invented neighbour and the title and description are rewritten. Federal lots' own public-domain photographs are used where available.",
+      "uri": "https://www.gsaauctions.gov/",
+      "license": "Public domain: works of the U.S. federal government (17 U.S.C. 105); facts only for state-held lots (no non-federal lot photos used).",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public search and lot JSON endpoints on www.ppms.gov/gw/... behind www.gsaauctions.gov, read politely (~1 req/s) without sign-in; robots.txt allows access.",
+        "collected_at": "2026-12-12T19:20:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "public-surplus",
+      "kind": "collected",
+      "description": "Public Surplus (www.publicsurplus.com): public school district, community college, municipal police unclaimed-property, state surplus and Habitat for Humanity ReStore auction pages in Washington State and across the U.S., active in November and December 2026 (covering consumer secondhand categories including LEGO sets, robotics kits, PlayStation 4 and Xbox One consoles, holiday toys, elementary reading books, hardcover encyclopedias and drafting books, women's heels and sandals, men's mesh riding jackets, 20-inch BMX, dual-suspension and full-suspension mountain bikes, commuter e-bikes, Casio digital piano, and Marshall and Fender guitar amplifiers). Each listing keeps the auction's item, category, published current bid on 12 December 2026 (including exact cents) and start timestamp converted from its published time zone to America/Los_Angeles. Sellers are invented neighbours, titles and descriptions are rewritten, and no site text or /images/ files are shipped.",
+      "uri": "https://www.publicsurplus.com/",
+      "license": "Facts only (item, category, published bid, start timestamp); prose is rewritten and photos come from Wikimedia Commons and Flickr under open licences.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public category and auction view pages (/sms/...), read politely (~1 req/s) without sign-in; no /images/ files were fetched from the site.",
+        "collected_at": "2026-12-12T19:25:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikipedia-events",
+      "kind": "collected",
+      "description": "Wikipedia season pages for the Seattle Sounders, the Washington Huskies football and men's basketball teams, at the revisions named in scripts/real-sources.json. Only facts are used: the opponent, the venue and the start time of 7 events. Seats and prices are Porchswap's. Read without signing in, one request at a time, with a descriptive User-Agent; the saved pages stay on the author's machine, named in evidence/data/labels.json by their SHA-256.",
+      "uri": "https://en.wikipedia.org/",
+      "license": "CC BY-SA 4.0 (text); only facts (dates, times, venues, opponents) are used",
+      "usage": "permitted",
+      "collection": {
+        "method": "MediaWiki API, page wikitext at a fixed revision",
+        "collected_at": "2026-12-12T18:19:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "pnb-nutcracker",
+      "kind": "collected",
+      "description": "Pacific Northwest Ballet's Nutcracker performance calendar: the performance of 10 December 2026, 7:30 pm, McCaw Hall. Facts only. Read without signing in, one request at a time, with a descriptive User-Agent; the saved pages stay on the author's machine, named in evidence/data/labels.json by their SHA-256.",
+      "uri": "https://www.pnb.org/nutcracker/",
+      "license": "Facts only (date, time, venue); no text or picture of the site is used",
+      "usage": "permitted",
+      "collection": {
+        "method": "One public page read",
+        "collected_at": "2026-12-12T18:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "spl-pages",
+      "kind": "collected",
+      "description": "The Seattle Public Library's page for the Northgate Branch: address and opening hours of meetup spot 1. Facts only. Read without signing in, one request at a time, with a descriptive User-Agent; the saved pages stay on the author's machine, named in evidence/data/labels.json by their SHA-256.",
+      "uri": "https://www.spl.org/hours-and-locations/northgate-branch",
+      "license": "Facts only (address, hours)",
+      "usage": "permitted",
+      "collection": {
+        "method": "One public page read",
+        "collected_at": "2026-12-12T18:24:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "seattle-gov-pages",
+      "kind": "collected",
+      "description": "City of Seattle pages: the Seattle Police North Precinct page, the SPD Blotter post of 1 July 2021 inviting people to meet online buyers and sellers at precinct parking lots, and Seattle Parks and Recreation's Northgate Community Center page. Addresses and hours of meetup spots 2 and 3. Facts only. Read without signing in, one request at a time, with a descriptive User-Agent; the saved pages stay on the author's machine, named in evidence/data/labels.json by their SHA-256.",
+      "uri": "https://www.seattle.gov/police/about-us/police-locations/north-precinct",
+      "license": "Facts only (addresses, hours)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Three public pages read",
+        "collected_at": "2026-12-12T18:22:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "osm-overpass",
+      "kind": "collected",
+      "description": "OpenStreetMap data from the Overpass API for the north end of Seattle (roads, rail, water, parks, buildings, place nodes, the meetup spots): the map pictures of the pages (gui/public/maps, drawn by scripts/build-maps.py, no map tiles used), the neighbourhood places, and the opening hours of meetup spot 4 (way 733048383). Read without signing in, one request at a time, with a descriptive User-Agent; the saved pages stay on the author's machine, named in evidence/data/labels.json by their SHA-256.",
+      "uri": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL 1.0, © OpenStreetMap contributors; the map pictures are Produced Works and carry that credit",
+      "usage": "permitted",
+      "collection": {
+        "method": "Three Overpass API queries (scripts/maps-plan.json names the area); queries and retrieval times in gui/public/maps/index.json",
+        "collected_at": "2026-12-12T18:26:51Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "listing-photos",
+      "kind": "reused",
+      "description": "Listing and category photos of the pages (gui/public/previews): the GSA lots' own photos (public domain) and photographs from Wikimedia Commons and Flickr under CC0, public domain, CC BY or CC BY-SA, each with its author, licence, source page and changes in gui/public/previews/index.json. Page files, not App data.",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "Per photo: public domain, CC0 1.0, CC BY or CC BY-SA (see gui/public/previews/index.json and NOTICE)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Chosen by eye, one per listing; scaled to at most 800 pixels and saved without metadata",
+        "collected_at": "2026-12-12T21:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Members (invented neighbours), the account and everything private to it (offers, threads and messages, orders, pickups, ledger rows, payouts, notifications, notices, login codes, reports and blocks), and the account holder's own listings plus the specific member listings named verbatim in the account's scripted chats, offers, orders and unit tests, written by hand for this package. Email addresses use .example domains; the phone number is in the 555-01xx range; the account holder's street address is invented.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "scripts/build-history.cjs and scripts/build-fixture.cjs replay scripts/history-source.cjs and scripts/fixture-source.cjs through the App's own handlers",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "workflow_references": [
+            "https://offerup.com/",
+            "https://www.facebook.com/marketplace/",
+            "https://www.mercari.com/"
+          ],
+          "not_collected": "OfferUp, Facebook Marketplace, Craigslist and Mercari forbid automated collection in their terms, so no listing, picture or text was taken from them."
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "scripts/real-sources.json names the public record behind each listing and meetup spot; scripts/build-labels.cjs writes one label per record to evidence/data/labels.json (real, mixed with the changed fields and why, filled with its basis, or synthetic with its reason).",
+    "Listing titles and descriptions are reworded from the lot's facts; sellers are invented neighbours; no agency, address, person, phone, email or lot number from a sale page is in the data.",
+    "Offers, threads, orders, pickups, ledger rows, payouts and notifications come from replaying the dated steps in the two source files through the tool and event handlers.",
+    "fixtures/history.json is replayed to 31 December 2026; scripts/build-history.cjs --as-of <time> gives the history as it stood at an earlier instant, and the cut at the fixture clock is the small fixture's situation. fixtures/minimal.json keeps notifications from 1 October 2026 and an empty email outbox."
+  ],
+  "expected_counts": {
+    "records": 40,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "scripts/check-fixture.cjs checks the counts, the date range, the balance and the identifiers; tests/history.test.cjs checks the history (it replays, every monthly cut is valid, offsets, repeated text and fixed intervals, coverage and real share). The env-real-data check (evidence/data/real-data-report.md) checks the labels against the sources and scans the seeds for leaks. A reviewer's read is still open, so the status stays pending."
+  }
+}

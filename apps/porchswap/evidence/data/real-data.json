@@ -1,0 +1,252 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "porchswap",
+  "timezone": "America/Los_Angeles",
+  "product": "OfferUp (the shape of the pages and workflows); listings come from GSA Auctions and Public Surplus, with real Seattle events for tickets",
+  "seed_files": [
+    "fixtures/history.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "listings",
+      "path": "listings",
+      "id_field": "listing_id",
+      "date_field": "created_at",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "category",
+        "condition"
+      ],
+      "distribution_fields": [
+        "category",
+        "condition"
+      ],
+      "text_fields": [
+        "title",
+        "description"
+      ],
+      "text_policy": "rewritten",
+      "identifying_fields": [
+        "sale_lot",
+        "icn",
+        "contact_names",
+        "contact_emails",
+        "contact_phones",
+        "property_address"
+      ]
+    },
+    {
+      "kind": "meetup_spots",
+      "path": "platform.spots",
+      "id_field": "spot_id",
+      "date_field": null,
+      "public": true,
+      "text_fields": [
+        "notes"
+      ],
+      "text_policy": "rewritten"
+    },
+    {
+      "kind": "members",
+      "path": "members",
+      "id_field": "member_id",
+      "date_field": "joined_at",
+      "public": false,
+      "people_fields": [
+        "name",
+        "about"
+      ],
+      "people": "invented",
+      "reason": "each member is a person; the real-data guidance asks for people to be invented, so no member profile is collected. OfferUp shows profiles publicly, but no real person's name, picture, rating or join date is reused"
+    },
+    {
+      "kind": "offers",
+      "path": "offers",
+      "id_field": "offer_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's offers exists only inside the account: no public source has it"
+    },
+    {
+      "kind": "threads",
+      "path": "threads",
+      "id_field": "thread_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's conversations exists only inside the account: no public source has it",
+      "people_fields": [
+        "member_id"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "orders",
+      "path": "orders",
+      "id_field": "order_id",
+      "date_field": "paid_at",
+      "public": false,
+      "reason": "the account's orders exists only inside the account: no public source has it"
+    },
+    {
+      "kind": "pickups",
+      "path": "pickups",
+      "id_field": "pickup_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's pickups exists only inside the account: no public source has it"
+    },
+    {
+      "kind": "ledger",
+      "path": "ledger",
+      "id_field": "ledger_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "the account's balance rows exists only inside the account: no public source has it"
+    },
+    {
+      "kind": "payouts",
+      "path": "payouts",
+      "id_field": "payout_id",
+      "date_field": "requested_at",
+      "public": false,
+      "reason": "the account's payouts exists only inside the account: no public source has it"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "notification_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "the account's notifications exists only inside the account: no public source has it"
+    },
+    {
+      "kind": "notices",
+      "path": "platform.notices",
+      "id_field": "notice_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "Porchswap's notices to its members; the marketplace and its notices are this package's own"
+    },
+    {
+      "kind": "login_codes",
+      "path": "account.login_codes",
+      "id_field": "code_id",
+      "date_field": "issued_at",
+      "public": false,
+      "reason": "the account's login codes exists only inside the account: no public source has it"
+    },
+    {
+      "kind": "reports",
+      "path": "reports",
+      "id_field": "report_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "the account's reports of other members exists only inside the account: no public source has it"
+    }
+  ],
+  "selection": "Listings: public secondhand and surplus lots from GSA Auctions (Washington State and nationwide closed and active lots, January 2025 to 12 December 2026) and Public Surplus (Washington and U.S. public school, college, municipal police unclaimed-property, state surplus and nonprofit ReStore auctions open in November and December 2026 for toys, clothing, books, bikes and instruments), preferring federal lots with public-domain photographs and competitive non-$5 prices. Ticket listings take real Seattle events in the weeks they are listed. Only the account holder's own listings and the specific items named by the account's private conversations, offers and tests remain synthetic. Meetup spots: the four public places nearest the account's area with published hours.",
+  "product_counts": [
+    {
+      "kind": "listings",
+      "query": "GSA Auctions household categories (2025-01-01 to 2026-12-12, WA + U.S. household lots $5-$1,000) and Public Surplus consumer categories open on 2026-12-12",
+      "count": 54253,
+      "captured": "2026-12-12"
+    }
+  ],
+  "note": "Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json; this file refers to them by source_id. local_collection, local_distributions and leak_scan are written by the env-real-data skill's collect_stats.py from the author's raw folder, which stays on the author's machine. Only fixtures/history.json is checked: it is the delivered dataset. fixtures/minimal.json, the small fixture, is that history cut at the fixture clock (the same listing and member records, checked by tests/history.test.cjs), so checking both would count each record twice.",
+  "clocks": {
+    "fixtures/history.json": "2026-12-31T22:00:00-08:00"
+  },
+  "product_domains": [
+    "offerup.com",
+    "gsaauctions.gov",
+    "ppms.gov",
+    "publicsurplus.com",
+    "craigslist.org",
+    "mercari.com"
+  ],
+  "pictures": {
+    "policy": "Listing photos are page files (gui/public/previews), not App data: the GSA lots' own photos where a federal agency held the lot, otherwise CC photos of the same kind of item; ticket listings show their venue; each with author, licence and source in gui/public/previews/index.json. Map pictures are drawn from OpenStreetMap data.",
+    "licence": "Public domain (U.S. federal works), CC0 1.0, CC BY or CC BY-SA; maps ODbL 1.0 © OpenStreetMap contributors"
+  },
+  "local_collection": [
+    {
+      "kind": "listings",
+      "records": 748,
+      "pages": 747,
+      "raw_files": 747,
+      "raw_bytes": 8561984,
+      "raw_list_sha256": "6a4dd6b02ccbceee41fc62c920088fa6e8114e639f11c9cd956e862dacf542d9",
+      "by_source": {
+        "gsa-auctions-wa": 428,
+        "wikipedia-events": 6,
+        "pnb-nutcracker": 1,
+        "gsa-auctions-us": 269,
+        "public-surplus": 44
+      },
+      "by_month": {
+        "2025-01": 29,
+        "2025-02": 19,
+        "2025-03": 49,
+        "2025-04": 28,
+        "2025-05": 21,
+        "2025-06": 27,
+        "2025-07": 27,
+        "2025-08": 34,
+        "2025-09": 35,
+        "2025-10": 23,
+        "2025-11": 49,
+        "2025-12": 14,
+        "2026-01": 15,
+        "2026-02": 25,
+        "2026-03": 32,
+        "2026-04": 22,
+        "2026-05": 29,
+        "2026-06": 23,
+        "2026-07": 15,
+        "2026-08": 18,
+        "2026-09": 42,
+        "2026-10": 51,
+        "2026-11": 51,
+        "2026-12": 70
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    },
+    {
+      "kind": "meetup_spots",
+      "records": 8,
+      "pages": 8,
+      "raw_files": 8,
+      "raw_bytes": 20127021,
+      "raw_list_sha256": "16fddb6b56bbf8571e0d5d3d933bd4d615d50540f3c4803ee5ef2e06e766de5e",
+      "by_source": {
+        "spl-pages": 2,
+        "seattle-gov-pages": 4,
+        "osm-overpass": 2
+      },
+      "by_month": {
+        "2026-12": 8
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-13",
+    "terms": 2165,
+    "hits": 0,
+    "covers": [
+      "contact_emails",
+      "contact_names",
+      "contact_phones",
+      "icn",
+      "property_address",
+      "sale_lot"
+    ]
+  }
+}
