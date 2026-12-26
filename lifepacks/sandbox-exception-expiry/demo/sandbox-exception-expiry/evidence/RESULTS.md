@@ -27,3 +27,8 @@ The complete [unhinted pilot](runs/pale435-dec26-verifier-unhinted-pilot.tar.gz)
 - [December 26 archive](https://github.com/TianyuCodings/Personal-Agents-Last-Exam/releases/download/pale-opus-5-5-crosscheck-2026-12-26/pale-435-opus-5-5-crosscheck-1226.tar.gz), SHA-256 `9d4e314a2eddb3bf237fcb5a6d11a2190befa31495038c75109211c5a835b6c0`.
 
 [Earlier evidence index](HISTORICAL_RESULTS_BEFORE_DEC26.md) retains prior source revisions, all archives, passes, stopped attempts and infrastructure failures. Those results are not pooled into a future current-source batch.
+
+
+## Fresh frozen batch: genuine unhinted pass
+
+The new batch completed valid scores **0 and 17/20** before a full pass made the zero-pass gate impossible. It was deliberately stopped; two already-started attempts were cancelled and one remained unstarted. None is counted as a model failure. The separate fixed hint scored **20/20 originally** on the frozen final scorer, and Harbor reference/no-op scored 20/0. Despite those mechanical and feasibility checks, this source **does not qualify** because of the real unhinted 17/20 pass. The full stopped job, original outcomes and interrupted-job status remain archived. A substantive scope-boundary authority revision is next; no old batch will be claimed as new-source qualification.

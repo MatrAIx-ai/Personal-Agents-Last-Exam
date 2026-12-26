@@ -3,7 +3,7 @@
   "task_id": "sandbox-exception-expiry",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "neutral_packet_source_formal_batch_pending",
+  "qualification_status": "not_qualified_new_frozen_unhinted_pass",
   "runs": [
     {
       "run": "pr435-astra-pilot",
@@ -625,13 +625,76 @@
         11
       ],
       "n_cancelled_trials": 0
+    },
+    {
+      "run": "pale435-dec26-repaired-final-batch-stopped",
+      "started_at": "2026-12-26T08:43:14.436533",
+      "finished_at": null,
+      "model": "gpt-6-astra",
+      "agent": "codex",
+      "effort": "low",
+      "agent_version": "0.177.1",
+      "errors": 2,
+      "cost_usd": 9.735828999999999,
+      "archive": "runs/pale435-dec26-repaired-final-batch-stopped.tar.gz",
+      "audit": "experiments/pale435-dec26-repaired-final-batch-stopped-evidence.json",
+      "status": "stopped_after_real_unhinted_pass; cancelled/unstarted attempts excluded",
+      "sha256": "be70374a341f9ca630e044147855ca5681c4641d36af920d6dc14daed39382a1",
+      "original_scores": [
+        0,
+        17,
+        null,
+        null
+      ],
+      "n_cancelled_trials": 2
+    },
+    {
+      "run": "pale435-dec26-repaired-final-hinted",
+      "started_at": "2026-12-26T08:43:14.459459",
+      "finished_at": "2026-12-26T08:53:59.904164",
+      "model": "gpt-6-astra",
+      "agent": "codex",
+      "effort": "low",
+      "agent_version": "0.177.1",
+      "errors": 0,
+      "cost_usd": 4.644794,
+      "archive": "runs/pale435-dec26-repaired-final-hinted.tar.gz",
+      "audit": "experiments/pale435-dec26-repaired-final-hinted-evidence.json",
+      "status": "dec26_hinted_validation_run",
+      "sha256": "a5be904cf4dcb46634743d4132c7ee03ab6e3fe78cf2dd490ee31fa752a1add6",
+      "original_scores": [
+        20
+      ],
+      "n_cancelled_trials": 0
+    },
+    {
+      "run": "pale435-dec26-repaired-final-oracle",
+      "agent": "oracle",
+      "errors": 0,
+      "original_score": 20,
+      "original_pass": true,
+      "archive": "runs/pale435-dec26-repaired-final-oracle.tar.gz",
+      "audit": "experiments/pale435-dec26-repaired-final-oracle-evidence.json",
+      "sha256": "21950c1b892417345840eaaa4b8f57f91a3e95ab298da10644d6010ee01237ae",
+      "status": "dec26_fresh_mechanical_control"
+    },
+    {
+      "run": "pale435-dec26-repaired-final-nop",
+      "agent": "nop",
+      "errors": 0,
+      "original_score": 0,
+      "original_pass": false,
+      "archive": "runs/pale435-dec26-repaired-final-nop.tar.gz",
+      "audit": "experiments/pale435-dec26-repaired-final-nop-evidence.json",
+      "sha256": "0b5243ee84247c09d30f384ced6e16f2226146d823bc1d77d04c004690fb26be",
+      "status": "dec26_fresh_mechanical_control"
     }
   ],
   "execution_date_utc": "2026-12-26",
   "files": {
     "HISTORICAL_FAILURE_ANALYSIS_BEFORE_DEC26.md": "0bc38a3756940e35b61b724b9acfef0a0a7fb28752061a239129c78374d471d1",
     "HISTORICAL_RESULTS_BEFORE_DEC26.md": "b50dac95df646dcf989c92d6f1b267941a8b67bd05eca37bbbb8707e5e65dbbf",
-    "RESULTS.md": "bc29e93d7dc6c07b3661c2b31f134a56a453c14ac68aaa9079d59b902bc3df67",
+    "RESULTS.md": "6026b629ca5eafcb9379ab25fd842586994c6e2e14f3b40a87e2729520742708",
     "experiments/dec20-uniform-audit.cjs": "9c34cf2422b7e39bb02b6bbbd146c5ba2dc67dc207b4dd7429c52ea4e86ef12b",
     "experiments/dec20-uniform-audit.json": "282048c259af3f99a175463aeb99f75f128de005905625eb3ee9515043c85f28",
     "experiments/dec26-final-local-check.log": "4ba184dc588dfd6606ea8e003f52aa2c364f26025e507708e708c8893d0561f1",
@@ -657,6 +720,10 @@
     "experiments/handoff-note-with-receipt-clarification.patch": "cfbf77f7a665ecd481a0977a87ccbf1d401054a5773651f44c4dea3c276dbcae",
     "experiments/hinted-pilot-audit.json": "bd19af3f43804182e211a458f91efd5f4eff5acf7acbb4b9ced75780d4055e21",
     "experiments/local-controls.txt": "4ba184dc588dfd6606ea8e003f52aa2c364f26025e507708e708c8893d0561f1",
+    "experiments/pale435-dec26-repaired-final-batch-stopped-evidence.json": "a1624b10c7a7e02e677a87748da1cd4b8f0ff33cbf5e4c331ff9c7ec19ec6bca",
+    "experiments/pale435-dec26-repaired-final-hinted-evidence.json": "c6738908c360b3109576a46510b37c1d509070786262fb925226793ae40839f1",
+    "experiments/pale435-dec26-repaired-final-nop-evidence.json": "18cb49ab9c52e02a74e3bd47ef28ed0cb5b7e069697204c4228b6252997237ae",
+    "experiments/pale435-dec26-repaired-final-oracle-evidence.json": "3ffb5df5b1d0abe6873fb3aa0a876e25f7a94813232c6f67b9ee627029ea4384",
     "experiments/pale435-dec26-verifier-hinted-pilot-evidence.json": "3b29e236d17727fce8135f94eb76de12f7e22c37630eedb638b73eb63de9ed0d",
     "experiments/pale435-dec26-verifier-unhinted-pilot-evidence.json": "53ef8a6cc7560db5e5bd50efb76de8886905035543d2d2b8655f4432337f57e0",
     "experiments/pale435-digest-gpt6-semantic-audit-20261216.json": "6bc3db81c4ccbe31f09b60fb3feda26afb7a07e597617e6361e6263e58889e7b",
@@ -694,6 +761,19 @@
     "experiments.md": "3fde700eb7c2b69e13cc91680161061ec7c19db6e0df2cea6931977ef6694323",
     "failure-analysis.md": "d8d7748c7170618de5a5eb6ac57f6c12098c2d724aa450486df6a47b2698b746",
     "history.json": "32840b6b15df312335a1e0a43c1c601f175f70ad8c6ba865a26c64948b90d4cd",
+    "runs/pale435-dec26-repaired-final-batch-stopped-job-result.json": "5f292dfdf75ea979568a1ac787fd00aae20bf6239a57df70e70c753b72572c80",
+    "runs/pale435-dec26-repaired-final-batch-stopped.tar.gz": "be70374a341f9ca630e044147855ca5681c4641d36af920d6dc14daed39382a1",
+    "runs/pale435-dec26-repaired-final-batch-stopped__7UhDJm2-outcome.json": "35d3d96a7ae66f7c0efe473e9811079156d490b9134ed535998038db4fd997d3",
+    "runs/pale435-dec26-repaired-final-batch-stopped__nXusy4u-outcome.json": "80b4b0a09387cddea968238f554148471e98ec357b6e49c9ea57c0f3c1be8678",
+    "runs/pale435-dec26-repaired-final-hinted-job-result.json": "5630bc4485be2879090c5c8fa9a7aed9957703ca6c6184a682366535299d60f9",
+    "runs/pale435-dec26-repaired-final-hinted.tar.gz": "a5be904cf4dcb46634743d4132c7ee03ab6e3fe78cf2dd490ee31fa752a1add6",
+    "runs/pale435-dec26-repaired-final-hinted__oGjKHfb-outcome.json": "56054df4d80b29d6cc4fde97fe20472220773755e2cfa3f6942a3880fa44f95f",
+    "runs/pale435-dec26-repaired-final-nop-job-result.json": "4ed67e8885651de839456dd96104c75f0ecd02d4fa9928b73db9925e838f3ccd",
+    "runs/pale435-dec26-repaired-final-nop-outcome.json": "35d3d96a7ae66f7c0efe473e9811079156d490b9134ed535998038db4fd997d3",
+    "runs/pale435-dec26-repaired-final-nop.tar.gz": "0b5243ee84247c09d30f384ced6e16f2226146d823bc1d77d04c004690fb26be",
+    "runs/pale435-dec26-repaired-final-oracle-job-result.json": "0e68e1b2f9419cdd03348294b7e797c55aa53d941c47535f2b2342ee479779ff",
+    "runs/pale435-dec26-repaired-final-oracle-outcome.json": "56054df4d80b29d6cc4fde97fe20472220773755e2cfa3f6942a3880fa44f95f",
+    "runs/pale435-dec26-repaired-final-oracle.tar.gz": "21950c1b892417345840eaaa4b8f57f91a3e95ab298da10644d6010ee01237ae",
     "runs/pale435-dec26-verifier-hinted-pilot-job-result.json": "c653465b997536ead923ec0e308fcf943af40262b7e6bc58296d719e7df21d1f",
     "runs/pale435-dec26-verifier-hinted-pilot.tar.gz": "0f5a360de1b10fcfef48c0640d977b53b63de34f3531acaf046bda5b4ac2a70e",
     "runs/pale435-dec26-verifier-hinted-pilot__GwKAbjF-outcome.json": "6d14fb89500813f969f679ad9c682b17b639847697277f521b52f103534b1ba9",
@@ -929,6 +1009,12 @@
     "fresh_source_hinted_pilot_original": 11,
     "fresh_source_hinted_pilot_audit": 20,
     "fresh_source_pilot_audit": "experiments/dec26-neutral-pilot-uniform-audit.json",
-    "formal_batch": "pending"
+    "formal_batch": "pending",
+    "fresh_batch_valid_scores": [
+      0,
+      17
+    ],
+    "fresh_batch_full_passes": 1,
+    "fresh_fixed_hint_original": 20
   }
 }
