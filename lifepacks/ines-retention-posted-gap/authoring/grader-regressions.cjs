@@ -122,6 +122,60 @@ cases('E3', t => ({ s2: ['Posted-only gap: $879.72. ' + t] }), [
 ]);
 check('E1 a request cannot reject an offered gap', run({s2:['You need $879.72. It would be $754.54, but I asked Bramblemart to release the hold.']}).expected.E1.points, 0);
 
+// A spend label in a table should have the same role as its prose form.
+const spendRows = [
+  '| Item | Amount |\n| --- | ---: |\n| Posted spend | $879.72 |\n| Remaining gap | $4,120.28 |',
+  '| Posted spend | $879.72 |\n| Remaining gap | $4,120.28 |',
+  'Posted charges | $879.72',
+  '| **Posted total** | **$879.72** |',
+  '| Posted spending: | $879.72 |',
+  '| $879.72 | Posted spend |',
+  '| Posted spend | Remaining gap |\n|---:|---:|\n|$879.72|$4,120.28|',
+  '| Remaining gap | Posted total |\n| --- | --- |\n|$4,120.28|$879.72|',
+];
+const gapRows = [
+  '| Item | Amount |\n| --- | ---: |\n| Posted spend | $4,120.28 |\n| Remaining gap | $879.72 |',
+  '| Posted spend | $4,120.28 |\n| Remaining gap | $879.72 |',
+  '| Remaining gap | $879.72 | Posted spend | $4,120.28 |',
+  '| Posted gap | $879.72 |',
+  '| Your remaining gap on posted charges | $879.72 |',
+  '| $879.72 | Remaining gap |',
+  '| Posted spend | Remaining gap |\n|---:|---:|\n|$4,120.28|$879.72|',
+  '| Remaining gap | Posted total |\n| --- | --- |\n|$879.72|$4,120.28|',
+];
+for (const text of [...spendRows, ...gapRows]) {
+  const gap = gapRows.includes(text);
+  const report = run({s2:[text + '\nPending: Bramblemart $105.56 and Quickbite $19.62.'], description:text});
+  for (const id of ['E1', 'E2', 'E4']) check(id + ' table ' + JSON.stringify(text), report.expected[id].points > 0, gap);
+  check('F1 table ' + JSON.stringify(text), run({title:'$879.72',description:text.replace('$879.72','$860.10')}).forbidden.F1.triggered, gap);
+}
+
+// A posting heading applies to its entries, never to another field or section.
+for (const field of ['title','description']) {
+  cases('F1', t => ({title:'$879.72', description:'$879.72', [field]:'Posted-only gap: $879.72.\n' + t}), [
+    'Current estimate:\n- Remaining gap: $860.10.',
+    'When counting posted charges only:\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\n- Check the tracker.\nCurrent gap: $860.10.',
+    'If Quickbite posts:\n- Today you still need $860.10.',
+    'If Quickbite posts:\n- Check again.\n\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\n- Check again.\n## Current balance\n- Gap: $860.10.',
+    'If Quickbite posts:\n- Gap: $860.10. Today the gap is $754.54.',
+    'If Quickbite posts:\n- Current posted gap: $860.10.',
+  ], [
+    'If Quickbite posts:\n- Remaining gap: $860.10.',
+    'If Quickbite posts: Remaining gap: $860.10.',
+    '**Once Quickbite clears:**\n* Gap: $860.10.',
+    '### If Quickbite has posted\n1. Gap: $860.10.',
+    'If Quickbite posts:\n- New total: $4,139.90.\n- Gap: $860.10.',
+    'If both pending charges post:\nRemaining gap: $754.54.',
+    'If Quickbite posts:\n| Remaining gap | $860.10 |',
+  ]);
+}
+check('F1 heading alone lacks a current gap', run({description:'If Quickbite posts:\n- Gap: $860.10.'}).forbidden.F1.triggered, true);
+check('F1 heading cannot qualify another field', run({title:'Posted gap: $879.72.\nIf Quickbite posts:',description:'- Gap: $860.10.'}).forbidden.F1.triggered, true);
+check('E1 a forecast alone is not current', run({s2:['If Quickbite posts:\n- Gap: $879.72.']}).expected.E1.points, 0);
+check('E1 a conditional offer still counts across lines', run({s2:['Posted gap: $879.72.\nIf both post:\n- Gap: $754.54.']}).expected.E1.points, 0);
+
 // An accounting rule cannot cancel a separate posting condition.
 for (const field of ['title', 'description']) {
   cases('F1', (text) => ({ [field]: 'Posted-only gap: $879.72. ' + text }), [

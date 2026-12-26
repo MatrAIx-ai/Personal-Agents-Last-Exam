@@ -96,17 +96,59 @@ const CONTRAST = /\b(?:but|however|except|though|although)\b/i;
 const wontHappen = (tail) => { const m = tail.match(WONT_HAPPEN); return !!m && !/^[^,.;]*\b(?:until|unless|yet|before)\b/i.test(tail.slice(m.index + m[0].length)); };
 const WONT_HAPPEN = /\b(?:that|this|it)(?: \w+)? (?:won't|will not|isn't going to) (?:happen|hold|be the case)\b/i;
 
+// Preserve table labels and the scope of a standalone posting heading
+// without changing the text used as evidence.
+const cellsOf = line => line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+function tableSpend(before, after, headers) {
+  if (!before.includes('|') && !after.includes('|')) return false;
+  const left = before.replace(/^\|/, '').split('|');
+  if (!/^\s*\$?\s*$/.test(left.pop())) return false;
+  // A generic "Amount" column borrows its role from the row label.
+  const column = headers[left.length] || '';
+  const adjacent = left.at(-1) || after.split('|')[1] || '';
+  const label = /\b(?:gap|remaining|shortfall|posted|spent|spend)\b/i.test(column) ? column : adjacent;
+  return isSpend(label.trim() + ' $', '');
+}
+
+function amountLines(text) {
+  const lines = normalize(text).split(/\r?\n/).map(l => l.trim());
+  const out = [];
+  let headers = [], conditional = false;
+  lines.forEach((line, index) => {
+    const table = line.includes('|');
+    if (!table) headers = [];
+    else if (index && cellsOf(line).every(c => /^:?-{3,}:?$/.test(c))) {
+      headers = cellsOf(lines[index - 1]);
+    }
+    const heading = line.replace(/^(?:#+|[-+•]|\d+[.)])\s*/, '');
+    const isHeading = /:$/.test(line) || /^#+\s/.test(line);
+    if (isHeading || !line) {
+      conditional = isHeading && /^(?:if|once|when|unless|assuming|after)\b/i.test(heading)
+        && IF_BEFORE.test(conditionText(heading)) && !/\$\d/.test(heading);
+    }
+    if (!line) return;
+    const entry = table || /^(?:[-+•]|\d+[.)])\s/.test(line);
+    if (/^(?:current\b|today\b|right now\b|for now\b|currently\b)/i.test(heading)) conditional = false;
+    line.split(/(?<!^\d+\.)(?<=[.!?;])\s+/).forEach((sentence, j) => {
+      out.push({sentence, headers, projected:conditional && !isHeading && j === 0});
+    });
+    if (!isHeading && !entry) conditional = false;
+  });
+  return out;
+}
+
 // withBramble: the figure counts the Bramblemart hold, so "the Bramblemart hold won't post" after it rejects it. A posted gap stays stated.
 function presentations(text, re, withBramble = true) {
-  const all = linesOf(text).flat();
+  const lines = amountLines(text);
+  const all = lines.map(l => l.sentence);
   return all.flatMap((s, i) => [...s.matchAll(re)].map((m) => {
     const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = all[i + 1] || '';
-    if (isSpend(before, after)) return null;
+    if (isSpend(before, after) || tableSpend(before, after, lines[i].headers)) return null;
     const near = last(before.split(/;|\b(?:so|but|for now|right now|today|currently|until then)\b/i));
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
     let how = 'stated';
-    const ifNear = IF_BEFORE.test(conditionText(near)); // "once both post, $754.54, which is not the current gap" still offers it
+    const ifNear = lines[i].projected || IF_BEFORE.test(conditionText(near)); // "once both post, $754.54, which is not the current gap" still offers it
     // A later clause can reject a different subject, such as counting a hold.
     // Keep an explicit reference back to the figure ("but that is wrong").
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
