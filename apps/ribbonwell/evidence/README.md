@@ -44,6 +44,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | 3 | after an Infra event | Notifications | newest first, with a label in words | "The event's notification appears after a refresh, with a readable label" (16) | `w1-02-notifications.png` |
 | 4 | Wish lists | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (18) | `w1-03-narrow.png` |
 | 5 | Tomas's list | resize to 800 px | every label and button stays on one line | "At 800 px no row label or button breaks inside a word" (18) | `w1-06-width-800.png` |
+| 5a | Home and the search for "an" | resize to 390 px, then 800 px | the line under each member's name sits under the name at normal width | "At 390 px each member row on Home has its text under the name, not squeezed beside the avatar"; the same for search results and at 800 px | `w1-07-members-narrow.png` |
 
 ### W2 The member's own and managed lists
 
