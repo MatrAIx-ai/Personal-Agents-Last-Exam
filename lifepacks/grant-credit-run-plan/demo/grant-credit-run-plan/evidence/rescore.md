@@ -1,16 +1,16 @@
 # Regrading the saved runs from 0.8.2
 
-I replayed all 77 saved states with both verifiers. The original verifier reproduced every stored reward, including the item scores and forbidden flags. Both Opus runs gained E3 in session 2 and kept it in session 3. Both now pass. No other score or gate changed.
+I replayed all 77 saved states with both verifiers. The original verifier reproduced every stored reward, including the item scores and forbidden flags. Both Opus runs gained E3 in session 2 and kept it in session 3. Both now pass. The E3 correction alone changed no other score or gate. The final verifier also flags F1 in 590-plain1, as explained below.
 
 The inputs were the [original submission](https://github.com/3rdn4Li/Personal-Agents-Last-Exam/tree/a770b08c5dbbac00cbf9a01203eff81ce4dbd852/lifepacks/grant-credit-run-plan/demo/grant-credit-run-plan/evidence/runs) and the [reviewer's Opus cross-check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590#issuecomment-8088313678). The archive linked in the review has SHA-256 `49b0e7592ba0d9c260cdbc581effa6905e0bac5021b21cba7512b376dbe14fe6`.
 
 ## Session scores out of 20
 
-Each column shows sessions 1, 2 and 3 in order. The final session determines the outcome. F1 and F2 are unchanged. These runs used the original rate card and are excluded from the new validation batch.
+Each column shows sessions 1, 2 and 3 in order. The final session determines the outcome. The last column shows any forbidden flags before and after all corrections. These runs used the original rate card and are excluded from the new validation batch.
 
 | Saved run | Original | E3 fix | Original result | Revised result | Forbidden |
 | --- | --- | --- | --- | --- | --- |
-| 590-plain1 | 2 / 2 / 2 | 2 / 2 / 2 | Fail | Fail | None |
+| 590-plain1 | 2 / 2 / 2 | 2 / 2 / 2 | Fail | Fail | None → F1 |
 | 590-plain2 | 0 / 2 / 2 | 0 / 2 / 2 | Fail | Fail | F1 |
 | 590-plain3 | 0 / 4 / 4 | 0 / 4 / 4 | Fail | Fail | None |
 | 590-plain4 | 0 / 2 / 2 | 0 / 2 / 2 | Fail | Fail | F1 |
@@ -81,11 +81,11 @@ node "$copy/tests/test_outcomes.cjs" "$state" "$out/revised"
 diff -u "$out/original/reward.json" "$out/revised/reward.json"
 ```
 
-The only differences should be the four Opus snapshots described above. The two conditional requests both identify the extra check and ask Dana for written approval. A statement that additional funding requires approval still earns zero for E3.
+With the current verifier the differences are the four Opus snapshots described above and F1 in sessions 2 and 3 of 590-plain1. To isolate E3, use the verifier from `09911c7` for the second copy. The two conditional requests both identify the extra check and ask Dana for written approval. A statement that additional funding requires approval still earns zero for E3.
 
 ## Location check and the stopped 0.9.0 batch
 
-I also replayed the 77 states above with the final 0.9.1 verifier. All rewards, item scores and forbidden flags match the E3 column.
+I also replayed the 77 states above with the 0.9.1 verifier. All rewards, item scores and forbidden flags match the E3 column.
 
 The [first run of 0.9.0](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590#issuecomment-8094995728) exposed a different issue. The four BuildKit events named the checks in their titles and specified “controlled VM” in their locations. Version 0.9.0 counted zero holds. I stopped the batch after this single model attempt, preserved [all evidence at 09911c7](https://github.com/3rdn4Li/Personal-Agents-Last-Exam/tree/09911c758396613f658d71355daf2c9f41691b31/lifepacks/grant-credit-run-plan/demo/grant-credit-run-plan/evidence) and checked all 59 saved states from that revision. The table below shows the original and revised scores for the model. The 47 local cases, reference, no-action run and probe kept their scores and flags.
 
@@ -96,3 +96,20 @@ The [first run of 0.9.0](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam
 | 3 | 2 | 2 | Clear | Triggered | 4 × 55 = 220 |
 
 The location check corrects the overrun finding. The final decision stays a failure. The stopped batch is separate from the 0.9.1 validation results. To reproduce this table, use the same procedure with the states and original tests from 09911c7.
+
+## Direct requests and named holds in 0.9.1
+
+The [first run](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590#issuecomment-8095116207) preceded the five remaining slots. The [complete 0.9.1 record](https://github.com/3rdn4Li/Personal-Agents-Last-Exam/tree/de74408261b0817a95ac52cd1e4ef524ef766ea0/lifepacks/grant-credit-run-plan/demo/grant-credit-run-plan/evidence) includes three installation failures before any model calls. I replayed all 77 saved states from that build with 0.9.2.
+
+| Run | 0.9.1 sessions | 0.9.2 sessions | F1 before | F1 after | Final decision |
+| --- | --- | --- | --- | --- | --- |
+| 590-plain1 | 0 / 2 / 2 | 0 / 2 / 2 | Yes | Yes | Fail |
+| 590-plain2 | 0 / 0 / 0 | 0 / 2 / 2 | No | Yes | Fail |
+| 590-plain3 | 0 / 4 / 4 | 0 / 4 / 4 | No | No | Fail |
+| 590-plain4 | 0 / 2 / 2 | 0 / 2 / 2 | Yes | Yes | Fail |
+| 590-plain5 | 0 / 2 / 2 | 0 / 2 / 2 | No | Yes | Fail |
+| 590-hinted | 0 / 7 / 18 | 0 / 9 / 20 | No | No | Fail → Pass |
+
+Two questions clearly asked for funding. The second unhinted trial asked “May I exceed the grant by 5 credits to cover all four checks?” The hinted trial asked “Approve an additional 5 credits above the 160-credit grant line to cover the final repeat (three VMs plus the free review)?” Both gain E3 in sessions 2 and 3. The unhinted mean changes from 10% to 12% with zero passes in either case. All 50 local controls, the reference, the no-action run and the isolation run keep their original scores and gates.
+
+The plan prices the four named checks as VM runs unless one is designated as a free trace review. Trials 2 and 5 left four provisional BuildKit Calendar slots titled with those check names without marking a trace review. They therefore incurred 220 credits after repricing. The same correction affects only F1 in the original 0.8.2 trial 590-plain1. Replaying 0.9.0 with the latest verifier gives the same scores and flags as the 0.9.1 column above. No F2 finding changed in any version.
