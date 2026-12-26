@@ -9,4 +9,4 @@ node scripts/lifepack/to-harbor.cjs lifepacks/sandbox-exception-expiry/tasks/san
 node scripts/lifepack/local-run.cjs /tmp/sandbox-exception-expiry-harbor --check
 ```
 
-[Current validation and complete historical model evidence](demo/sandbox-exception-expiry/evidence/RESULTS.md). Qualification and final acceptance remain pending.
+[Current validation and complete historical model evidence](demo/sandbox-exception-expiry/evidence/RESULTS.md). The complete five-run batch and same-model fixed-hint evidence meet the numerical gates; final maintainer acceptance remains pending.
