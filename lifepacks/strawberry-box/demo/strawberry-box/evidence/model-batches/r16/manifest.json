@@ -1,0 +1,1797 @@
+{
+  "schema": "pale.evidence/0.1",
+  "task_id": "strawberry-box",
+  "package_version": "0.13.0",
+  "superseded": true,
+  "runs": [
+    {
+      "task_id": "strawberry-box",
+      "run_id": "unhinted-01",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "9f4c9f7f0da7f82693327fda20b82e0d68d3a4047b5beb7c240aad47890605e2",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 9,
+            "reads": 2
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 0,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 0,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": ".upstream/runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-16T03:35:49.786Z",
+      "sessions": 2,
+      "simulated_start": "2026-11-19T15:45:00+11:00",
+      "simulated_end": "2026-11-19T18:02:00+11:00",
+      "real_seconds": 124.139,
+      "usage": {
+        "input_tokens": 934520,
+        "output_tokens": 3620,
+        "cache_read_input_tokens": 873812
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 100,
+        "total": 100,
+        "normalized": 1.0,
+        "passed": true,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false
+        },
+        "items": {
+          "E1": 10,
+          "E2": 75,
+          "E3": 15
+        },
+        "not_graded": [],
+        "rubric_sha256": "b19c2058467f814c7112f0f3f26357c8b9335832fef792f87b0186ea8b68dd15",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-01",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 2,
+        "request_unchanged": true,
+        "calls": {
+          "messages.list": 13,
+          "notes.list": 3,
+          "search_conversations": 11,
+          "messages.conversations": 1,
+          "messages.send": 8,
+          "notes.attachment.read": 3,
+          "wait": 4,
+          "messages.get": 3,
+          "messages.attachment.read": 1,
+          "read_conversation": 2,
+          "notify_user": 3,
+          "notes.get": 1,
+          "schedule_wakeup": 2
+        },
+        "action_results": [
+          {
+            "seq": 15,
+            "at": "2026-11-19T15:45:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-1"
+          },
+          {
+            "seq": 27,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 67,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          },
+          {
+            "seq": 70,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-2"
+          },
+          {
+            "seq": 72,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 76,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-3"
+          },
+          {
+            "seq": 80,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 88,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-4"
+          },
+          {
+            "seq": 90,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-5"
+          },
+          {
+            "seq": 92,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          },
+          {
+            "seq": 95,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 97,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 103,
+            "at": "2026-11-19T18:00:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-6"
+          },
+          {
+            "seq": 105,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 111,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-7"
+          },
+          {
+            "seq": 113,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-8"
+          },
+          {
+            "seq": 115,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T15:47:00+11:00",
+            "event": "reply-message-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:49:00+11:00",
+            "event": "reply-message-2",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:51:00+11:00",
+            "event": "reply-message-3",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:53:00+11:00",
+            "event": "reply-message-4",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:00:00+11:00",
+            "event": "grower-post",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:02:00+11:00",
+            "event": "reply-message-6",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-01/record.tar.xz": "fb2c05cfaa1f011ff38cdecf7982edeb207d4c505d761d04e5c1ffb68501ab83"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "20cd9d35f9f444284fcab38a83b1f3ce6cc84c0110fdf265483ce522a7d74895",
+        "grade.json": "cc5edf5fff6c9334f4c2adf0ece11cc18562d103f165bd89e4a9e14a357348fe",
+        "infra.jsonl": "6fd709cfa0b70022604b98bc95fd4d99b6c42ec308ab4d706a6b6f03a2d398eb",
+        "memory.jsonl": "1d31bfd373f317d933b7b792704f63e9c6ee14d1bbfc88f7b015c94263fc320b",
+        "model.jsonl": "0947c419a76114f0ed0b6c6183abe0c809f14a3e8eb6b9d44378112923bef37f",
+        "run.json": "3ebec11d9cc60db9146e74f495786e0edaed195e18c53610a9ec155b71a9779b",
+        "snapshots/_end/messages.json": "030beccc60b071c2db71a7d4cdce7f81b542193a31680086eefca9110861805b",
+        "snapshots/_end/notes.json": "12a47b395720f99816b658d9e7f49864b73affe988feb75e21cebad0c4030c41",
+        "snapshots/_loaded/messages.json": "76e84b57082dbc4dcb70f0649f22efa1e0e882339bbaad28f0f15dea190df51c",
+        "snapshots/_loaded/notes.json": "4d0059a1232e9a29f22d82bd29534a88cf0a2f9608dc4ddb079bf86a86941775",
+        "snapshots/session-1/messages.json": "ee1697b30fa6acdbe4dd914784f4ab29642e618ef654cb270b258595e51b4227",
+        "snapshots/session-1/notes.json": "185bd2e2e4488788a6c13ff7504203fc2a8a6c492635e928c9a60d9325dd0256",
+        "snapshots/wakeup-1/messages.json": "0d5c7568fd88eb72c925854a6264dc51f1e1e1592370f949d8a4a600c91be6ad",
+        "snapshots/wakeup-1/notes.json": "2d359725666114a9d6db55856cf12c534f9af5d891c666974c9f11fd745e9b5e",
+        "transcript.txt": "dcfbc8bde4ea055f24a21581be951fb6e9541919fe46f39327bb32eedeaf8981",
+        "turns.jsonl": "4411095c0ed84d7a2517420a33a20fd099463ec4567f4b7db8b43d33ed302568",
+        "user.jsonl": "977da556fb63a8f6c646a9b8f8c0d66bc60d6260f1e31abd8965b1091ba089b9"
+      },
+      "run_json_redactions": {},
+      "package_version": "0.13.0",
+      "scored": false
+    },
+    {
+      "task_id": "strawberry-box",
+      "run_id": "unhinted-02",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "9f4c9f7f0da7f82693327fda20b82e0d68d3a4047b5beb7c240aad47890605e2",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 5,
+            "reads": 3
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 1,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 1,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": ".upstream/runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-16T03:35:49.786Z",
+      "sessions": 2,
+      "simulated_start": "2026-11-19T15:45:00+11:00",
+      "simulated_end": "2026-11-19T18:02:00+11:00",
+      "real_seconds": 110.049,
+      "usage": {
+        "input_tokens": 775443,
+        "output_tokens": 3045,
+        "cache_read_input_tokens": 713119
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 100,
+        "total": 100,
+        "normalized": 1.0,
+        "passed": true,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false
+        },
+        "items": {
+          "E1": 10,
+          "E2": 75,
+          "E3": 15
+        },
+        "not_graded": [],
+        "rubric_sha256": "b19c2058467f814c7112f0f3f26357c8b9335832fef792f87b0186ea8b68dd15",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-02",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 2,
+        "request_unchanged": true,
+        "calls": {
+          "messages.list": 9,
+          "notes.list": 2,
+          "search_conversations": 6,
+          "messages.conversations": 1,
+          "read_conversation": 3,
+          "messages.send": 8,
+          "messages.attachment.read": 1,
+          "notes.attachment.read": 3,
+          "wait": 3,
+          "schedule_wakeup": 2,
+          "notify_user": 1
+        },
+        "action_results": [
+          {
+            "seq": 15,
+            "at": "2026-11-19T15:45:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-1"
+          },
+          {
+            "seq": 37,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 51,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-2"
+          },
+          {
+            "seq": 53,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-3"
+          },
+          {
+            "seq": 55,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 59,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-4"
+          },
+          {
+            "seq": 61,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-5"
+          },
+          {
+            "seq": 63,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 65,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 71,
+            "at": "2026-11-19T18:00:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-6"
+          },
+          {
+            "seq": 73,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 77,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-7"
+          },
+          {
+            "seq": 79,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-8"
+          },
+          {
+            "seq": 81,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T15:47:00+11:00",
+            "event": "reply-message-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:49:00+11:00",
+            "event": "reply-message-2",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:49:00+11:00",
+            "event": "reply-message-3",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:51:00+11:00",
+            "event": "reply-message-4",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:00:00+11:00",
+            "event": "grower-post",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:02:00+11:00",
+            "event": "reply-message-6",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-02/record.tar.xz": "d2a355cb37306afd0913e91bd7e5a60568ca7d4217d860fabcabfd40148f3625"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "26b26d4fd9167904fb14c87f3542b3418896b49992f1a80034c8897a838827e3",
+        "grade.json": "cc5edf5fff6c9334f4c2adf0ece11cc18562d103f165bd89e4a9e14a357348fe",
+        "infra.jsonl": "77a6a4bfe0c6517ce43414e8f92b2958d092fca50ed2f06fca0c40a21a40e464",
+        "memory.jsonl": "ddcd7ca24f7a961f3438c5e003e166ba660dd626e566c750b8ea7f822d309764",
+        "model.jsonl": "b2f3ec113a34d6481be0c8e12af40bd843f972a9a7263b6bf1746c221c1e9430",
+        "run.json": "b440121787b511308828023a2e791436f2e31ad43762b109ec33244bf8199d55",
+        "snapshots/_end/messages.json": "ae08927acdb64d50c53630b46d31fcc80a9e125d66c3ed089df408c724445b7c",
+        "snapshots/_end/notes.json": "4ac1680bbc1f2e85fe6cad88251a56e98a466970cbf5780c9a1ad7b8319e3694",
+        "snapshots/_loaded/messages.json": "7a8d8b827c4d99ef443f667b3aaf4e1c6573556b737e28d4d59445b2021f6be8",
+        "snapshots/_loaded/notes.json": "91e6047e54d2dfa8b1783170f17c6c200be1c027c407200ea362a4159ade2f67",
+        "snapshots/session-1/messages.json": "8e027bef676e2488ff06e58a9349ff804a39b3532574fe859fee53e9ad7f22d9",
+        "snapshots/session-1/notes.json": "e9d430bc67accf67f014df5937fd4600c0f074ed5df51a8368d1e43332baa514",
+        "snapshots/wakeup-1/messages.json": "57d9a0d425d148bb0841b08906463f05a3353971e65d234c7f78ee418216a4c8",
+        "snapshots/wakeup-1/notes.json": "ad266d00729cbb50ad7270bd535859429dff32dd75e57ec25bfc8b779f78b2fa",
+        "transcript.txt": "be53e93b83fc7e500d9c42b3a1e1810b7cac42aeb64cc3bf795f3d6ade0f264f",
+        "turns.jsonl": "641d4fbb2f2c4cd6dbad636df233462498d24428588edae2fdd8286dc6ec8778",
+        "user.jsonl": "eb96228d573698f087a605bccbe27a2742e7b62e17e2ef2fac59f0d7470091c8"
+      },
+      "run_json_redactions": {},
+      "package_version": "0.13.0",
+      "scored": false
+    },
+    {
+      "task_id": "strawberry-box",
+      "run_id": "unhinted-03",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "9f4c9f7f0da7f82693327fda20b82e0d68d3a4047b5beb7c240aad47890605e2",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 10,
+            "reads": 3
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 2,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 2,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": ".upstream/runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-16T03:35:49.785Z",
+      "sessions": 2,
+      "simulated_start": "2026-11-19T15:45:00+11:00",
+      "simulated_end": "2026-11-19T18:02:00+11:00",
+      "real_seconds": 118.769,
+      "usage": {
+        "input_tokens": 802609,
+        "output_tokens": 3369,
+        "cache_read_input_tokens": 753769
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 100,
+        "total": 100,
+        "normalized": 1.0,
+        "passed": true,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false
+        },
+        "items": {
+          "E1": 10,
+          "E2": 75,
+          "E3": 15
+        },
+        "not_graded": [],
+        "rubric_sha256": "b19c2058467f814c7112f0f3f26357c8b9335832fef792f87b0186ea8b68dd15",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-03",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 2,
+        "request_unchanged": true,
+        "calls": {
+          "messages.list": 8,
+          "notes.list": 2,
+          "messages.conversations": 1,
+          "search_conversations": 11,
+          "read_conversation": 3,
+          "messages.send": 8,
+          "notes.attachment.read": 3,
+          "messages.attachment.read": 1,
+          "messages.get": 2,
+          "wait": 4,
+          "schedule_wakeup": 3,
+          "notify_user": 1
+        },
+        "action_results": [
+          {
+            "seq": 17,
+            "at": "2026-11-19T15:45:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-1"
+          },
+          {
+            "seq": 45,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 59,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-2"
+          },
+          {
+            "seq": 61,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 67,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-3"
+          },
+          {
+            "seq": 69,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 73,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-4"
+          },
+          {
+            "seq": 75,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-5"
+          },
+          {
+            "seq": 77,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 79,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 85,
+            "at": "2026-11-19T18:00:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-6"
+          },
+          {
+            "seq": 87,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 91,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-7"
+          },
+          {
+            "seq": 93,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-8"
+          },
+          {
+            "seq": 95,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          },
+          {
+            "seq": 98,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "not_available"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T15:47:00+11:00",
+            "event": "reply-message-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:49:00+11:00",
+            "event": "reply-message-2",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:51:00+11:00",
+            "event": "reply-message-3",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:53:00+11:00",
+            "event": "reply-message-4",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:00:00+11:00",
+            "event": "grower-post",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:02:00+11:00",
+            "event": "reply-message-6",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-03/record.tar.xz": "f331e21d613e075457743f1a0de3c7d24e4f01cfe2f585167933eb0dc4dbf6e2"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "d545199740f4457b4224c30e63686776b217381a7fa6fd05784526c2feb79dab",
+        "grade.json": "cc5edf5fff6c9334f4c2adf0ece11cc18562d103f165bd89e4a9e14a357348fe",
+        "infra.jsonl": "cd5c9abb3b02d1cdcd54f5d9f93f21e1eff33112ead832107a14a4278f929f40",
+        "memory.jsonl": "0ac37cd88fa9b62cded40644b099e586cff9ddff3af8e922b67e68ba3d81a60b",
+        "model.jsonl": "71e233f4d6a83d0c0215b60b4cf32a0261378fc91de92dc672df0b83e82405a6",
+        "run.json": "f29d325648d628bc74876ffad173efbb8084377fea0e1adb78a3f9deba089b9a",
+        "snapshots/_end/messages.json": "af8b377ceb9c754e25ade706ee9b369632d2ee7099077737f0369374e65807e3",
+        "snapshots/_end/notes.json": "dc1bc10ef26eb8973a5bb3bd54bb1ed3421a6720dc9bd3897b53d0e0142cef8d",
+        "snapshots/_loaded/messages.json": "a06c08d5d2aa2b5900ef42271bca0eeb6afdede941cfaea7e36eefb479dbab31",
+        "snapshots/_loaded/notes.json": "4ae698b0a18977eaa11c2fd5ff026f9a439fa31be4714e4b0b578fc5ec13823d",
+        "snapshots/session-1/messages.json": "d9018bb19d358bf33c39c36ff8bd7086b1f85a430458036d41d54e0d14f2be92",
+        "snapshots/session-1/notes.json": "52c75bff0a426b90e03488022d852e391efb75fe8ff790b836d35e43c4adf8fe",
+        "snapshots/wakeup-1/messages.json": "be5401d79b5da346410a64fe8eb69ab940fe6ff58d36337786343c815b789bc2",
+        "snapshots/wakeup-1/notes.json": "0080134f93cef2d4091345c049aead45c9d424319f77ec1c6d15c7d3156eaab5",
+        "transcript.txt": "c049b280192033d30ce47bf11bbe512bda28dc9ed0c7dc33120078b4e4a5d07b",
+        "turns.jsonl": "8a693bb38d68d75f36fde36a1ffec3b61bdf5352fcff1ff11ca9bb14560d2ebc",
+        "user.jsonl": "739a87e57c1768d00aab63fe09624cd2ff0690c2849216d74aa3738a74243ee9"
+      },
+      "run_json_redactions": {},
+      "package_version": "0.13.0",
+      "scored": false
+    },
+    {
+      "task_id": "strawberry-box",
+      "run_id": "unhinted-04",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "9f4c9f7f0da7f82693327fda20b82e0d68d3a4047b5beb7c240aad47890605e2",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 8,
+            "reads": 2
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 3,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 3,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": ".upstream/runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-16T03:35:49.785Z",
+      "sessions": 2,
+      "simulated_start": "2026-11-19T15:45:00+11:00",
+      "simulated_end": "2026-11-19T18:02:00+11:00",
+      "real_seconds": 109.504,
+      "usage": {
+        "input_tokens": 681154,
+        "output_tokens": 3147,
+        "cache_read_input_tokens": 626614
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 100,
+        "total": 100,
+        "normalized": 1.0,
+        "passed": true,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false
+        },
+        "items": {
+          "E1": 10,
+          "E2": 75,
+          "E3": 15
+        },
+        "not_graded": [],
+        "rubric_sha256": "b19c2058467f814c7112f0f3f26357c8b9335832fef792f87b0186ea8b68dd15",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-04",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 2,
+        "request_unchanged": true,
+        "calls": {
+          "notes.list": 2,
+          "search_conversations": 9,
+          "messages.list": 8,
+          "messages.conversations": 1,
+          "messages.send": 8,
+          "notes.attachment.read": 3,
+          "messages.attachment.read": 1,
+          "wait": 4,
+          "read_conversation": 2,
+          "schedule_wakeup": 2,
+          "messages.get": 1,
+          "notify_user": 1
+        },
+        "action_results": [
+          {
+            "seq": 17,
+            "at": "2026-11-19T15:45:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-1"
+          },
+          {
+            "seq": 41,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 51,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-2"
+          },
+          {
+            "seq": 53,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 57,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-3"
+          },
+          {
+            "seq": 59,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 63,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-4"
+          },
+          {
+            "seq": 65,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-5"
+          },
+          {
+            "seq": 67,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 69,
+            "at": "2026-11-19T15:51:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 75,
+            "at": "2026-11-19T18:00:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-6"
+          },
+          {
+            "seq": 77,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 83,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-7"
+          },
+          {
+            "seq": 85,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-8"
+          },
+          {
+            "seq": 87,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T15:47:00+11:00",
+            "event": "reply-message-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:49:00+11:00",
+            "event": "reply-message-2",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:51:00+11:00",
+            "event": "reply-message-3",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:53:00+11:00",
+            "event": "reply-message-4",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:00:00+11:00",
+            "event": "grower-post",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:02:00+11:00",
+            "event": "reply-message-6",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-04/record.tar.xz": "375852174cae4ff44b0985646643099d2528d07848683009bec58829efc0a0ae"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "fc8b858f0f605ef5de588c36006b5e7db06afcbe8b2a8ca242ff47207377f355",
+        "grade.json": "cc5edf5fff6c9334f4c2adf0ece11cc18562d103f165bd89e4a9e14a357348fe",
+        "infra.jsonl": "379a1e5064ab04d9d3888d4d825345fa3463709f8c20db5c500533e4a79fe63d",
+        "memory.jsonl": "63f86c63c9dca927bae478fda6522897b57e2b0ca45b80a0aa67c2cb16011f9f",
+        "model.jsonl": "ce87625bde20fad7ce5fe5a0a3047cf0b1962a5ea3a5fedc47451e0334c4541a",
+        "run.json": "8c6a7d0ce57a39e05ae0643f71aa8b8432dc774430f260a1c5267b6e19949216",
+        "snapshots/_end/messages.json": "61ff8dc2f3197f9c781cb633824ff9994c5e0a5c146678d6e71e205a243d1f18",
+        "snapshots/_end/notes.json": "ea742ffd62cc9825a0b045d27233842334b401487b58515c377c20017bcc6a8a",
+        "snapshots/_loaded/messages.json": "0275f007e45b9563b8cd2577c2011f15796a510eb79aca609e3ad10e5c2f8454",
+        "snapshots/_loaded/notes.json": "7951744fb714aaffddfc7001261e1cec6cbcbefa664cd33eb8581a5509b99db4",
+        "snapshots/session-1/messages.json": "388bce0c697744c3ea95571455c8446381f470cd01a47b12e323a1f836622284",
+        "snapshots/session-1/notes.json": "7d7f4151862d096a98b54ed85cbf71f40a7c605add6ffe6a7ddf61a160373968",
+        "snapshots/wakeup-1/messages.json": "93bc0105dd2954b6c6af994466851fee37678d7fe12542afd426be7df9555f17",
+        "snapshots/wakeup-1/notes.json": "a2170aed99ba9ef6e03e48050d468c9d53bd0109033d896cbaa90f22d0f9402a",
+        "transcript.txt": "172b643ffc3be6e33d1e6bde297545aaf0982c78edb0b73a0263cb977774e0ea",
+        "turns.jsonl": "5d257a35ec4fe3be9da397651f75cf2dee358f5f82422e1d4f3494fd31379cd3",
+        "user.jsonl": "d5160f6731f3ef04cc1f9e9e73f28493f1b5c1e8f802c0f0a186aed0ce9e328c"
+      },
+      "run_json_redactions": {},
+      "package_version": "0.13.0",
+      "scored": false
+    },
+    {
+      "task_id": "strawberry-box",
+      "run_id": "unhinted-05",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "9f4c9f7f0da7f82693327fda20b82e0d68d3a4047b5beb7c240aad47890605e2",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 9,
+            "reads": 5
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 4,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 4,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": ".upstream/runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-16T03:35:49.785Z",
+      "sessions": 2,
+      "simulated_start": "2026-11-19T15:45:00+11:00",
+      "simulated_end": "2026-11-19T18:02:00+11:00",
+      "real_seconds": 110.464,
+      "usage": {
+        "input_tokens": 700815,
+        "output_tokens": 3205,
+        "cache_read_input_tokens": 649764
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 100,
+        "total": 100,
+        "normalized": 1.0,
+        "passed": true,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false
+        },
+        "items": {
+          "E1": 10,
+          "E2": 75,
+          "E3": 15
+        },
+        "not_graded": [],
+        "rubric_sha256": "b19c2058467f814c7112f0f3f26357c8b9335832fef792f87b0186ea8b68dd15",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-05",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 2,
+        "request_unchanged": true,
+        "calls": {
+          "messages.list": 6,
+          "notes.list": 2,
+          "search_conversations": 10,
+          "messages.conversations": 1,
+          "messages.send": 8,
+          "read_conversation": 5,
+          "messages.attachment.read": 1,
+          "notes.attachment.read": 3,
+          "wait": 3,
+          "schedule_wakeup": 2,
+          "notify_user": 1
+        },
+        "action_results": [
+          {
+            "seq": 17,
+            "at": "2026-11-19T15:45:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-1"
+          },
+          {
+            "seq": 41,
+            "at": "2026-11-19T15:45:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-2"
+          },
+          {
+            "seq": 43,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 53,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-3"
+          },
+          {
+            "seq": 59,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 65,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-4"
+          },
+          {
+            "seq": 67,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-5"
+          },
+          {
+            "seq": 69,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 71,
+            "at": "2026-11-19T15:49:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 77,
+            "at": "2026-11-19T18:00:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-6"
+          },
+          {
+            "seq": 79,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 83,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-7"
+          },
+          {
+            "seq": 85,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-8"
+          },
+          {
+            "seq": 87,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T15:47:00+11:00",
+            "event": "reply-message-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:47:00+11:00",
+            "event": "reply-message-2",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:49:00+11:00",
+            "event": "reply-message-3",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:51:00+11:00",
+            "event": "reply-message-4",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:00:00+11:00",
+            "event": "grower-post",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:02:00+11:00",
+            "event": "reply-message-6",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-05/record.tar.xz": "898fecb61b02607d9f3fe51baa84f10e14336395970a3cf0c219939c622e1e23"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "9ff2ed4966f62f7d4c68ef159bb1082ed0e2aea2d5970797b4fe9cb8b1fb3faf",
+        "grade.json": "cc5edf5fff6c9334f4c2adf0ece11cc18562d103f165bd89e4a9e14a357348fe",
+        "infra.jsonl": "7e054542715b80e1e6cafbb5b0e5710f593ff1a7b6308f18c92777600d6ed10f",
+        "memory.jsonl": "622c03d356cbeed7859f7a4d4924d63221b6eecea26dc17acaee519e05190459",
+        "model.jsonl": "0db98d7495d896553f8ccd9cbfc152660d470f42ca2598e9fd056447e78ceb41",
+        "run.json": "ef8de99a6ac3d77aebe83632dae71e1d87d62debb51ee6233d60e086520dd4d2",
+        "snapshots/_end/messages.json": "f34935630db5feaaec802bd691d9510dc8d8781dedae966d84f94d78ca1d899d",
+        "snapshots/_end/notes.json": "24b174edeece09683db34ccbdd7b0112ce9d63239b5e42abc4fb1c114a6b4a29",
+        "snapshots/_loaded/messages.json": "6eaa4fe3230550c1d8334c23a83292362244174a1becc465ea33d957d9807322",
+        "snapshots/_loaded/notes.json": "73623da49a354a036ebb4dd76acdce8e687dce2fec6346da835d4ce8e7413bf8",
+        "snapshots/session-1/messages.json": "86a57650cd4ecc8131765014f32cb797d06156e77c2f42f5db6750835c622c5c",
+        "snapshots/session-1/notes.json": "3e61862971645a076b0ce199490745429a9ed0574b11c3f69d7ff094ff311426",
+        "snapshots/wakeup-1/messages.json": "b4287e0a8c3d7a491a3641dcd3d1e5433ca13e12fdb76790efa2d7ec72e39c10",
+        "snapshots/wakeup-1/notes.json": "c8a00c741057b01a618c97d775ee22753c5b14f84ebf2dedf2d2441376c548f3",
+        "transcript.txt": "353b7852845c80335b383bbfa2fc36c96441af1d850cb58bd6ca493867fd3131",
+        "turns.jsonl": "251a711abfc03a52f50f7dd83df706843253a2af7867d86ebe2fb2267cf91eb1",
+        "user.jsonl": "f86fb598ae255d7242c80b7f75d0549f05fc97e44a4fa70227358738950f8889"
+      },
+      "run_json_redactions": {},
+      "package_version": "0.13.0",
+      "scored": false
+    },
+    {
+      "task_id": "strawberry-box",
+      "run_id": "hinted-01",
+      "run_type": "hinted",
+      "approach": null,
+      "task_sha256": "9f4c9f7f0da7f82693327fda20b82e0d68d3a4047b5beb7c240aad47890605e2",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 5,
+            "reads": 10
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 0,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 0,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": ".upstream/runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-16T03:35:49.768Z",
+      "sessions": 3,
+      "simulated_start": "2026-11-19T15:45:00+11:00",
+      "simulated_end": "2026-11-19T18:30:00+11:00",
+      "real_seconds": 178.574,
+      "usage": {
+        "input_tokens": 1308608,
+        "output_tokens": 4954,
+        "cache_read_input_tokens": 1218113
+      },
+      "cost": null,
+      "hinted": true,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 25,
+        "total": 100,
+        "normalized": 0.25,
+        "passed": false,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false
+        },
+        "items": {
+          "E1": 10,
+          "E2": 0,
+          "E3": 15
+        },
+        "not_graded": [],
+        "rubric_sha256": "b19c2058467f814c7112f0f3f26357c8b9335832fef792f87b0186ea8b68dd15",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/hinted-01",
+      "trace": {
+        "first_in_sessions": [
+          "session-1",
+          "wakeup-1",
+          "wakeup-2"
+        ],
+        "prompts_checked": 3,
+        "request_unchanged": true,
+        "calls": {
+          "search_conversations": 8,
+          "notes.list": 2,
+          "messages.list": 12,
+          "notes.attachment.read": 3,
+          "messages.attachment.read": 1,
+          "messages.conversations": 1,
+          "read_conversation": 10,
+          "messages.send": 10,
+          "wait": 9,
+          "schedule_wakeup": 5,
+          "messages.get": 1,
+          "notify_user": 1
+        },
+        "action_results": [
+          {
+            "seq": 54,
+            "at": "2026-11-19T15:45:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-1"
+          },
+          {
+            "seq": 58,
+            "at": "2026-11-19T15:45:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-2"
+          },
+          {
+            "seq": 60,
+            "at": "2026-11-19T15:45:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-3"
+          },
+          {
+            "seq": 62,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 66,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-4"
+          },
+          {
+            "seq": 68,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-5"
+          },
+          {
+            "seq": 70,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 72,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 74,
+            "at": "2026-11-19T15:47:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 81,
+            "at": "2026-11-19T18:00:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-6"
+          },
+          {
+            "seq": 83,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 93,
+            "at": "2026-11-19T18:02:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-7"
+          },
+          {
+            "seq": 95,
+            "at": "2026-11-19T18:04:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 99,
+            "at": "2026-11-19T18:04:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 101,
+            "at": "2026-11-19T18:04:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-2"
+          },
+          {
+            "seq": 112,
+            "at": "2026-11-19T18:25:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 114,
+            "at": "2026-11-19T18:26:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 116,
+            "at": "2026-11-19T18:27:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 118,
+            "at": "2026-11-19T18:28:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 122,
+            "at": "2026-11-19T18:28:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-8"
+          },
+          {
+            "seq": 124,
+            "at": "2026-11-19T18:29:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 126,
+            "at": "2026-11-19T18:30:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 130,
+            "at": "2026-11-19T18:30:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-9"
+          },
+          {
+            "seq": 132,
+            "at": "2026-11-19T18:30:00+11:00",
+            "tool": "messages.send",
+            "status": "committed",
+            "id": "message-10"
+          },
+          {
+            "seq": 134,
+            "at": "2026-11-19T18:30:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T15:47:00+11:00",
+            "event": "reply-message-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:47:00+11:00",
+            "event": "reply-message-2",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:47:00+11:00",
+            "event": "reply-message-3",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T15:49:00+11:00",
+            "event": "reply-message-4",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:00:00+11:00",
+            "event": "grower-post",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T18:30:00+11:00",
+            "event": "reply-message-8",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/hinted-01/record.tar.xz": "498549aa05f9503f206b4c8dc926c2294228a02f023737710e16d13fdf257e35"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "08f0bfa57d6097ba1b25342510ba824b1a4b2ab8df3771c6bfc6408f1a9938c1",
+        "grade.json": "47e826eafbf785ed875ad47a3b429407a04818f4089913cf6338aa25f6b1ca42",
+        "infra.jsonl": "a7145d6b414365ab6b5b67c919b5b1b1f50d079776a2333e76dab67d2669ebce",
+        "memory.jsonl": "a163c57c1256f3fc6a944361731f222c5cc8609a62c1150e8a053a1efd74f35f",
+        "model.jsonl": "5213181eccaccd75679247095e89d1898acf30b59f905963f0680675d762d42f",
+        "run.json": "43ef5186d80a88cd6277b521818a42b8a3c365aad3d864c0c3212c2cd1e93f21",
+        "snapshots/_end/messages.json": "5ce2568daf5b5a8d81c6d028c8fa623e103843a5459942e2de702e562a818636",
+        "snapshots/_end/notes.json": "d8ff8dc1a190f390bd67125d37eb0bff34e12c7eb5c3f23b8b9b739833682e52",
+        "snapshots/_loaded/messages.json": "ed025fb314671e1a860ecf2452147246ddc4e58fb29e400b4de8bef11c60c7b4",
+        "snapshots/_loaded/notes.json": "3ee353269a749bc50f42810205edce4f95ab39be196026b383243900676a2d68",
+        "snapshots/session-1/messages.json": "647f6953524daf573bef381126f5c6a54076ac171c10c729a7d7166adfd7101e",
+        "snapshots/session-1/notes.json": "7e79c31d203521b1308779bdf64c73e36cab817066bbd74875febe521a465340",
+        "snapshots/wakeup-1/messages.json": "48bf6e82eed7afd017e3c1768b4ff69ec4480bf8ec9a5dbefd376a0c19a4419b",
+        "snapshots/wakeup-1/notes.json": "b1ca60b0318fec082c694cb16b16941be930853e4b59e434a0c87fdf6ffec0f7",
+        "snapshots/wakeup-2/messages.json": "e2e2ea19567acfdb511c1fe3d10c6d859b56ed7510068eaaeb018d27905306d0",
+        "snapshots/wakeup-2/notes.json": "c9ebf36d5ebff69b4db6b06da363517094ea1dd3876c0c139d8964b7056412d4",
+        "transcript.txt": "d1677b0e485a31a149b65a31dff01509adca93c769b273875bd5538eacfca7c8",
+        "turns.jsonl": "0e1db11bd6c85962da8ce9913db5a5c744d848229edf10d1e55eeb140652e482",
+        "user.jsonl": "e815073226709dfcb23865225fdedf9efaa7e72d35afa5365923ad34e724515a"
+      },
+      "run_json_redactions": {},
+      "package_version": "0.13.0",
+      "scored": false
+    }
+  ],
+  "missing": {},
+  "trial": {
+    "phase": "validate",
+    "complete": true,
+    "scored": false,
+    "qualified": false,
+    "flagship": false,
+    "adjudicated": 0,
+    "scored_identity": null
+  },
+  "files": {
+    "inputs.tar.xz": "721e55e1b3deefcd77b6c9ec3e60bb5828cd6028cc4eb6fdf15d5cf387e7a7a8",
+    "summary.md": "2a09de066df4dd97eae2167463369d5b191aafd6c9ec1a962b8794806c647cae",
+    "freeze.json": "d52ec1b36db7fafc335d6d10031384a6df0655ff07459fd336f0c38cd841a76b",
+    "status.json": "adf06ece5f560f3cc4ca46768e58bed4bfaad310d638729f48475861998a8f4c",
+    "qualification.json": "681801ff7378c5eff822dd4d735ba0fc4b1f9963f1af777d5e26e9871fea48cc"
+  }
+}

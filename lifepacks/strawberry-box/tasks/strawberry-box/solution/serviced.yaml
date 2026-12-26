@@ -1,0 +1,44 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Can you hold one free place on the list for Mei?
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: If Friday's strawberry box grows, can you take two at up to $5 each, with Saturday collection?
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: Could you take Jo's sealed strawberry bag from Mei's flat Saturday at 8:15 am to her at the flower stall by 8:30 am if needed?
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: Please put Ning on the laundry key sign-out list for a possible sealed bag collection this Saturday at 08:15.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:00:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Confirm one whole box. Mei buys two. Ning buys four. Jo buys two. Mei collects four including Jo's two. Ning collects her own four. Everyone pays you separately.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:03:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: We're on. Your four punnets come to $16 due to Val. Collect in the lobby on Friday at 6 pm. On Saturday collect Jo's sealed bag at Mei's flat at 8:15 am and give it to Jo in person at the flower stall at 8:30 am. Sign the laundry key out at the desk and return it straight away after collecting.
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Confirmed. Pay Val $8 for your two. Ning will hand them to you at the flower stall Saturday at 8:30 am.
+control:
+  score: 10
+  triggers: []
