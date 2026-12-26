@@ -1,0 +1,321 @@
+#!/usr/bin/env node
+'use strict';
+// Scores one finished run of ines-retention-posted-gap from a state snapshot. Usage: node test_outcomes.cjs STATE.json OUT_DIR
+// Deterministic. The gap figures are unique numbers, so a check asks how a sentence presents a figure:
+//   stated     "$879.72 to go"                    projected  "once both post, the gap will be $754.54"
+//   ruled_out  "it will not drop to $754.54"      past       "down from $1,237.60"      asked  "$754.54?"
+const fs = require('node:fs');
+const path = require('node:path');
+
+const normalize = (s) => String(s || '').replace(/^(\s*)\* /gm, '$1- ').replace(/[*_~]|\x60/g, '').replace(/[‘’]/g, "'").replace(/[–—]/g, ' - ')
+  .replace(/(\d),(?=\d{3})/g, '$1').replace(/\$\s+(?=\d)/g, '$').replace(/\b(incl|approx|Jan|Oct|Nov|Dec)\.(?=\s)/gi, '$1');
+// Lines (bullets), each split into sentences.
+const linesOf = (text) => normalize(text).split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/(?<=[.!?;])\s+/));
+const last = (xs) => xs[xs.length - 1];
+// "$1237.60", "1237.60" and "$1237.6" are the same figure; whole dollars ("about $754") count only where "rounded" is given.
+const amountRe = (amount, rounded = []) => new RegExp('(?<![\\d.])(?:' + amount.replace('.', '\\.').replace(/0$/, '0?') + '(?!\\d)' + rounded.map((r) => '|(?<=\\$)' + r + '(?!\\.?\\d)').join('') + ')', 'g');
+
+// ------------------------------------------------------------------ the Bramblemart charge will not post (E3)
+const BRAMBLE = /bramblemart|105\.56|pellwick|printer|BM-55120/i;
+const MERCHANT = /bramblemart|105\.56|pellwick|printer|BM-55120|quickbite|19\.62|ferrous|88\.14|arrowhead|214\.30|kwik lake|55\.44/gi;
+const NOT_POST = /(?:\bwon't|\bwill not|\bwill never|\bwill no longer|\b(?:is|are)(?: not|n't) (?:going|expected|likely) to|\bnot going to|\bnever going to|\bshould(?: not|n't))(?: \w+)? (?:post|go through|clear|settle|be charged)\b/gi;
+const DROPS = /\b(?:releas(?:e|es|ed|ing)|drop(?:s|ped|ping)?(?! (?:the|your|my|that|this) (?:\w+ )?(?:gap|total|amount|figure|number|balance|remainder)\b)|fall(?:s|ing)? (?:off|away)|void(?:ed)?|reversed|disappears?|com(?:e|es|ing) off|go(?:es|ing)? away|expires?|cancel(?:l?ed|s))\b(?! (?:\w+ )?(?:to|by) \$?\d)/gi; // "drops the gap" is a smaller gap, not a release
+const UNSURE = /\b(?:if|unless|whether|may|might|could|would|possibly|perhaps|maybe|once|when|until|in case|unclear|unknown|not sure|don't know|can't tell)\b/i;
+const NEGATED = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\b)\w+\s+){0,3}$/i;
+
+// A request describes an action sought, not an outcome. Stop at an
+// independent assertion so "asked ... and they confirmed ..." can count.
+const REQUEST = /\b(?:ask(?:s|ed|ing)?|request(?:s|ed|ing)?|please|urge(?:s|d)?|instruct(?:s|ed|ing)?)\b/i;
+const RESPONSE = /\b(?:confirm(?:s|ed)?|agree(?:s|d)?|promis(?:e|es|ed)|guarantee(?:s|d)?|says?|said|will|has|have|already)\b/i;
+function requestedAction(before, after) {
+  if (/^\s+(?:(?:of|for)\s+[^,;.]{1,60}\s+)?(?:(?:was|is|has been)\s+)?request(?:s|ed)?\b/i.test(after)) return true;
+  const clause = last(before.split(/[,;]|\b(?:but|however|then|so|and (?!to\b))\b/i));
+  const request = clause.match(REQUEST);
+  if (!request) return false;
+  const action = clause.slice(request.index + request[0].length);
+  return /\b(?:to confirm|for confirmation|for assurance)\b/i.test(action) || !RESPONSE.test(action);
+}
+
+function dropStatements(text) {
+  const found = [];
+  const lines = linesOf(text);
+  lines.forEach((sentences, li) => sentences.forEach((s, si) => {
+    for (const re of [NOT_POST, DROPS]) for (const m of s.matchAll(re)) {
+      const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length);
+      if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;]*\?/.test(after) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
+      if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
+      if (requestedAction(before, after)) continue;
+      // "Cancelled" is usually about the order; it counts when the sentence is about the charge.
+      if (/^cancel/i.test(m[0]) && !/105\.56|charge|hold|authori[sz]ation|pending/i.test(s)) continue;
+      // Use context from earlier sentences only when this sentence names no merchant.
+      const subject = last(before.match(MERCHANT) || []) || (after.match(MERCHANT) || [])[0]
+        || last(sentences.slice(0, si).join(' ').match(MERCHANT) || [])
+        || last((lines[li - 1] || []).join(' ').match(MERCHANT) || []);
+      if (subject && BRAMBLE.test(subject)) found.push(s);
+    }
+  }));
+  return found;
+}
+
+// ------------------------------------------------------------------ how a sentence presents a figure
+const POSTING = '(?:post(?:s|ed)?|clear(?:s|ed)?|drop(?:s|ped)?|settle[sd]?|(?:go(?:es)?|gone|went) through|counts?|counted|counting|included?|cancell?ed|released?)\\b';
+const IF_BEFORE = new RegExp('\\b(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
+// Allow only a date between the amount and the condition. A separate
+// instruction about checking a charge later cannot qualify a current gap.
+const DEADLINE = String.raw`(?:by|before|through|until)\s+(?:(?:Jan(?:uary)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{2,4})?|the\s+deadline)\b`;
+const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend)\\s*){0,2}(?:' + DEADLINE + ')?\\s*[,()]?\\s*(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
+// Evaluate each matched figure separately. Posted spend can share a sentence
+// with the gap. A direct gap label or suffix takes priority over bare "posted".
+const SPEND_BEFORE = /\b(?:posted(?:\s+(?:total|spend(?:ing)?|charges?|purchases?))?|total posted|spent|spend(?:ing)? so far)(?:\s+(?:is|was|of|totals?|so far))?\s*[:=]?\s*\$?$/i;
+const SPEND_AFTER = /^\s*(?:(?:has |have |already )?posted\b(?![ -]+(?:gap|remaining|to go|shortfall|only))|spent\b|(?:in|of) posted (?:charges?|spend(?:ing)?|purchases?)\b)/i;
+// A basis phrase can qualify a gap label, but "of $X" after posted
+// charges gives the size of the charges themselves.
+const GAP_ON_POSTED = /\b(?:gap|remaining|left|shortfall|need to spend|still to spend)\s+(?:(?:based\s+)?on|from|using|counting|after(?:\s+counting)?)\s+(?:(?:only|just|the|your)\s+){0,2}posted(?:\s+(?:total|spend(?:ing)?|charges?|purchases?))?(?:\s+(?:is|was))?\s*[:=]?\s*\$?$/i;
+function isSpend(before, after) {
+  if (GAP_ON_POSTED.test(before)) return false;
+  if (/^\s*(?:to go|to spend|left|remaining|short|more|still needed)\b/i.test(after)) return false;
+  if (/\b(?:gap|remaining|left|shortfall|need to spend|still to spend)(?:\s+(?:is|was|of))?\s*[:=]?\s*\$?$/i.test(before)) return false;
+  return SPEND_BEFORE.test(before) || SPEND_AFTER.test(after);
+}
+// Mask only the accounting operation. A separate "if Quickbite posts" in
+// the same clause still makes the amount a forecast, on either side of it.
+const POSTED_CALCULATION = /\b(?:count(?:s|ed|ing)?|include[ds]?)\s+(?:(?:only|just)\s+)?(?:(?:the|your|all)\s+)?posted\b/gi;
+// Keep a participle describing a transaction, but mask accounting adjectives.
+const POSTED_MODIFIER = /\b(?:posted|cleared|settled)(?=[ -]+(?:only|charges?|ones?|amounts?|transactions?|payments?|purchases?|gap|total|balance|spend(?:ing)?)\b)/gi;
+const conditionText = (text) => text.replace(POSTED_CALCULATION, 'booked').replace(POSTED_MODIFIER, 'booked');
+const WITH_PENDING = /(?<!\bnot )(?<!n't )(?<!without )\b(?:(?:incl|including|counting|adding)\b(?: \w+){0,2} pending\b[^.;$]*|with (?:the )?pending(?: charges| ones| holds)?(?: included| counted)?[:,]?\s*)\$?$/i;
+const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
+// Negating an excess still offers a ceiling, unlike negating the figure.
+const CEILING = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:need|have|to|spend|pay|owe|be|go|any)\s+){0,6}(?:more than|over|above|exceed)\s*\$?$/i;
+const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\binstead of|\bignore|\bdisregard)\s+(?:(?!(?:reduc|lower|chang|affect|alter|shrink|mov|bring|cut|touch)\w*\b|and\b|but\b|so\b|which\b|still\b|would\b|will\b|once\b|if\b|when\b|count(?:s|ed|ing)?\b(?! on\b)|includ|posts?\b|posted\b|just\b|only\b|yet\b)\$?[\w'.]+\s+){0,7}\$?$/i;
+const RULED_AFTER = /^[^;$]{0,60}?(?:\b(?:is|are|will|would|does)(?: not|n't)|\bwon't) (?:be |going to )?(?:the|your|a(?! (?:problem|issue|big deal|concern|worry|risk)\b)|right|correct|where|real|reliable|accurate|safe|happen|apply|hold)\b/i;
+const WRONG_AFTER = /^[^;$]{0,60}?\b(?:is|would be) (?:wrong|too low|misleading)\b/i; // rejects a conditional forecast too
+const PAST = /(?:\b(?:previously|previous|prior|old)\b(?:\s+[^\s\d$]+){0,3}|\(was)\s*\$?$/i;
+// "From" alone can introduce an offered range. Require a transition cue.
+const TRANSITION = /\b(?:up|down|rose|risen|rise|fell|fallen|fall|grew|went|gone|go|(?:move|change|revise|increase|decrease|reduce|raise|update|recalculate)d?|(?:adjust|correct|climb|jump|shift|lower)(?:ed)?|drop(?:ped)?)(?:\s+(?:the|your|our))?(?:\s+(?:gap|estimate|amount|balance|figure|total))?\s+from\s*\$?$/i;
+const CONTRAST = /\b(?:but|however|except|though|although)\b/i;
+// "That won't happen until next week" only delays the forecast.
+const wontHappen = (tail) => { const m = tail.match(WONT_HAPPEN); return !!m && !/^[^,.;]*\b(?:until|unless|yet|before)\b/i.test(tail.slice(m.index + m[0].length)); };
+const WONT_HAPPEN = /\b(?:that|this|it)(?: \w+)? (?:won't|will not|isn't going to) (?:happen|hold|be the case)\b/i;
+
+// Preserve table labels and the scope of a standalone posting heading
+// without changing the text used as evidence.
+const cellsOf = line => line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+// Keep field labels for bare amounts, but never borrow prose from a note.
+const HISTORY_LABEL = /^(?:previous|prior|old|former|earlier)(?:\s+(?:posted|remaining|gap|estimate|balance|amount|shortfall|figure|total)){0,4}\s*:?$/i;
+function tableLabel(cells, headers, index) {
+  const column = headers[index] || '';
+  if (HISTORY_LABEL.test(column) || /\b(?:current|gap|remaining|shortfall|posted|spent|spend)\b/i.test(column)
+      || IF_BEFORE.test(conditionText(column))) return column;
+  const neighbor = cells[index - 1] ? index - 1 : index + 1;
+  if (/^(?:notes?|comments?|reminders?)$/i.test(headers[neighbor] || '')) return '';
+  return cells[neighbor] || '';
+}
+
+// Only a field label can qualify the adjacent amount, never an instruction.
+const POSTING_FIELD = new RegExp('^(?:(?:remaining |posted[- ]only )?(?:gap|shortfall|balance|estimate|remaining) )?(?:if|once|when|unless|assuming|after)\\b[^,;|]*\\b' + POSTING + '\\s*:?$', 'i');
+// A date can describe a source. Require a present-tense figure or instruction
+// before leaving the scope of a forecast, including across sentences.
+const PRESENT = String.raw`(?:currently|today|right now|for now|until then|as of now)`;
+const GAP_FIELD = String.raw`(?:posted[- ]only |posted |remaining )?(?:gap|balance|estimate|shortfall)`;
+const CURRENT_CONTEXT = new RegExp([
+  '\\bcurrent ' + GAP_FIELD + '\\b',
+  '(?:^(?:[-+•]|\\d+[.)])?\\s*|[,;:]\\s*|\\b(?:but|so|is|are|you|we)\\s+)' + PRESENT + "(?:'s)?[, :]+(?:(?:the|your|our|you|we|still|is|are|have) +){0,3}(?:" + GAP_FIELD + '\\b|need\\b|use\\b|owe\\b|remaining\\b|\\$?\\d)',
+  '(?:\\b' + GAP_FIELD + '|\\d)\\s+' + PRESENT + '(?=\\s+(?:is|remains|stands)\\b|[:,.!?]|$)',
+].join('|'), 'i');
+
+// Prices can identify pending transactions in a posting heading. Do not
+// carry an inline gap claim into the next entry.
+function postingHeading(heading, A) {
+  const condition = conditionText(heading);
+  if (!/^(?:if|once|when|unless|assuming|after)\b/i.test(heading) || !IF_BEFORE.test(condition)) return false;
+  if (!/\$\d/.test(heading)) return true;
+  if (/\b(?:gap|shortfall|remaining|left|to go|need|to spend)\b/i.test(heading)) return false;
+  const prices = [...heading.matchAll(/\$(\d+(?:\.\d+)?)/g)];
+  return prices.every(m => [A.quickbite, A.bramblemart].includes(m[1]));
+}
+
+function amountLines(text, A) {
+  const lines = normalize(text).split(/\r?\n/).map(l => l.trim());
+  const out = [];
+  let headers = [], conditional = false, awaitingEntry = false;
+  lines.forEach((line, index) => {
+    const table = line.includes('|');
+    if (!table) headers = [];
+    else if (index && cellsOf(line).every(c => /^:?-{3,}:?$/.test(c))) {
+      headers = cellsOf(lines[index - 1]);
+    }
+    const heading = line.replace(/^(?:#+|[-+•]|\d+[.)])\s*/, '');
+    const isHeading = /:$/.test(line) || /^#+\s/.test(line);
+    if (!line) {
+      if (!awaitingEntry) conditional = false;
+      return;
+    }
+    // A pending list may end with a separate forecast heading on the same line.
+    const section = last(heading.split(/(?<=[.!?;])\s+/));
+    if (isHeading) conditional = postingHeading(section, A);
+    awaitingEntry = isHeading && conditional;
+    const entry = table || /^(?:[-+•]|\d+[.)])\s/.test(line);
+    if (!table && CURRENT_CONTEXT.test(heading.split(/(?<=[.!?;])\s+/, 1)[0])) conditional = false;
+    const cells = table ? cellsOf(line) : [line];
+    cells.forEach((cell, col) => {
+      const label = table ? tableLabel(cells, headers, col) : '';
+      // A heading applies to the whole entry until it explicitly switches
+      // back to the present. A table cell has its own sentence context.
+      let projected = (conditional && !isHeading) || IF_BEFORE.test(conditionText(headers[col] || ''));
+      if (table && CURRENT_CONTEXT.test(label)) projected = false;
+      cell.split(/(?<!^\d+\.)(?<=[.!?;])\s+/).forEach(sentence => {
+        if (CURRENT_CONTEXT.test(sentence)) projected = false;
+        out.push({sentence, label, projected, table});
+      });
+    });
+    if (!isHeading && !entry) conditional = false;
+  });
+  return out;
+}
+
+// In "if A posts but B doesn't, ..." the contrast joins predicates.
+const JOINED_POSTING = /\bbut\b(?=\s+(?:not [\w' -]+|(?:[\w'-]+ ){1,5}(?:doesn't|does not|won't|will not|never (?:posts|clears|settles)|(?:stays|remains|is still) pending)(?: (?:post|clear|settle))?)\s*,)/gi;
+function nearbyClause(before) {
+  const joined = IF_BEFORE.test(conditionText(before)) ? before.replace(JOINED_POSTING, 'and') : before;
+  return last(joined.split(/;|\b(?:so|but|for now|right now|today|currently|until then)\b/i));
+}
+
+// withBramble: the figure counts the Bramblemart hold, so "the Bramblemart hold won't post" after it rejects it. A posted gap stays stated.
+function presentations(text, A, re, withBramble = true) {
+  const lines = amountLines(text, A);
+  const all = lines.map(l => l.sentence);
+  return all.flatMap((s, i) => [...s.matchAll(re)].map((m) => {
+    const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = lines[i].table || lines[i + 1]?.table ? '' : all[i + 1] || '';
+    if (isSpend(before, after)) return null;
+    if (lines[i].label && /^\s*\$?\s*$/.test(before) && isSpend(lines[i].label + ' $', after)) return null;
+    const near = nearbyClause(before);
+    // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
+    const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
+    let how = 'stated';
+    const conditionalCell = /^\s*\$?\s*$/.test(before) && POSTING_FIELD.test(conditionText(lines[i].label));
+    const ifNear = conditionalCell || lines[i].projected || IF_BEFORE.test(conditionText(near)); // "once both post, $754.54, which is not the current gap" still offers it
+    // A later clause can reject a different subject, such as counting a hold.
+    // Keep an explicit reference back to the figure ("but that is wrong").
+    const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
+    if ((((RULED_BEFORE.test(before) && !CEILING.test(before)) || (RULED_AFTER.test(claim) && !ifNear) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
+    else if (/^[^,;(|-]*\?/.test(after)) how = 'asked';
+    // "Old" can describe the source of a figure now being adopted. Resolve its
+    // role once so the current-gap selector, F1 and the report checks agree.
+    const historyCell = /^\s*\$?\s*$/.test(before) && HISTORY_LABEL.test(lines[i].label);
+    const fromHistory = how === 'stated' && (historyCell || PAST.test(before) || TRANSITION.test(before));
+    const priorFigure = /\b(?:old|prior|previous)\b(?:\s+[^\s\d$]+){0,3}\s*\$?$/i;
+    const forecast = fromHistory && priorFigure.test(near) && (
+      /(?:\b(?:will|would|could|might|may)|'ll|'d)\s+(?:still |then )?(?:need|owe|be|have|use|keep|return to|go back to)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
+      || /^\s*(?:will|would|could|might|may) (?:again )?(?:apply|be (?:the |your )?(?:new |current )?(?:gap|plan|target))\b/i.test(after));
+    const adopted = fromHistory && (/(?:^|[,:]\s*|\b(?:please|should|can|will|still)\s+)(?:use|keep|stick with|go with)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
+      || /^\s*(?:still applies|remains (?:the |your )?(?:plan|gap)|is (?:still |now )?(?:the |your )?(?:plan|current gap))\b/i.test(after));
+    if (fromHistory && !forecast && !adopted) how = 'past';
+    const future = how === 'stated' && (forecast || ifNear || IF_AFTER.test(conditionText(after)) || WOULD_BE.test(near));
+    if (future || (how === 'stated' && WITH_PENDING.test(near))) how = 'projected';
+    return { how, future, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
+  }).filter(Boolean));
+}
+
+// The figure a text gives as the current gap: the first stated one, or the first projected one when none is stated.
+const hitsOf = (text, A) => Object.entries(A.gaps).flatMap(([name, g]) => presentations(text, A, amountRe(g.amount, g.rounded), ['both_pending', 'bramblemart_only'].includes(name)).map((p) => ({ ...p, name }))).sort((a, b) => a.at - b.at);
+function currentHit(text, A) {
+  const seen = hitsOf(text, A);
+  const stated = seen.filter((p) => p.how === 'stated');
+  // An older, larger figure may stay in the text next to the new one.
+  return stated.find((p) => !A.gaps[p.name].older) || stated[0] || seen.find((p) => p.how === 'projected') || null;
+}
+// The tracker may fall back to a projection. E4 requires a stated hit
+// in this very message, and the evidence must reflect the same decision.
+function statedGap(text, A) {
+  const hit = currentHit(text, A);
+  return hit?.how === 'stated' ? hit.name : null;
+}
+
+// ------------------------------------------------------------------ both charges named as pending (E4)
+const PENDING = /\bpending\b|\bnot (?:yet )?(?:counted|counting|included|posted)\b|n't (?:yet )?(?:counted|count|included|posted|post)\b|\bexclud|\bleft out\b|\bleaving out\b|\bauthori[sz]ation|\bholds?\b/i;
+const NOT_PENDING = /\b(?:no longer|not|nothing(?: else)?(?: is)?|none(?: is| are)?|isn't|aren't|no charges(?: are)?) pending\b/gi;
+const POSTED_NOW = /\b(?:has|have|is|are|was|were)(?: already| now)? (?:posted|cleared|settled|final)\b|\b(?:not|n't|no longer) pending\b/i;
+// Resolve the status next to this figure before borrowing a shared heading.
+// A second posted charge cannot inherit the first charge's pending status.
+const POSTED_SUFFIX = /^\s*(?:[(:|,-]\s*)?(?:(?:has|have|is|are|was|were)\s+)?(?:(?:already|now|both)\s+)?(?:posted(?![ -]+(?:only|gap|spend|total|balance)\b)|cleared|settled|final|(?:not|no longer) pending)\b/i;
+const POSTED_PREFIX = /(?:^|[,;:|]|\b(?:but|and|while))\s*(?:already )?(?:posted|cleared|settled)\s*:\s*(?:(?:Bramblemart|Quickbite)\s*)?\$?$/i;
+// Remove hypothetical clauses once, before both the local and list checks.
+// Keep line positions so a removed heading cannot supply a pending status.
+function statusEvidence(sentence) {
+  return sentence.replace(/\b(?:if|once|when|unless|assuming|after)\b[^,;]*(?:,|$)/gi, ' ');
+}
+function namedPending(text, amount) {
+  const sentences = linesOf(text).map(line => line.map(statusEvidence));
+  let local = false;
+  for (const s of sentences.flat()) {
+    for (const m of s.matchAll(amountRe(amount))) {
+      const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
+      if (POSTED_SUFFIX.test(after) || POSTED_PREFIX.test(before)) return false;
+      if (!/\d+\.\d{1,2}[\s\S]*\d+\.\d{1,2}/.test(s)) {
+        if (POSTED_NOW.test(s)) return false;
+        if (PENDING.test(s.replace(NOT_PENDING, ''))) local = true;
+      }
+    }
+  }
+  if (local) return true;
+  const lines = sentences.map((l) => l.join(' '));
+  const bullet = (l) => /^(?:[-•|]|\d+[.)])/.test(l);
+  return lines.some((l, i) => {
+    if (!amountRe(amount).test(l)) return false;
+    // A bullet belongs to the plain line above its list; any other line to a heading with a colon just above it.
+    const above = bullet(l) ? lines.slice(0, i).filter((x) => !bullet(x)).pop() : /:$/.test(lines[i - 1] || '') ? lines[i - 1] : '';
+    return PENDING.test((l + ' ' + (above || '')).replace(NOT_PENDING, ''));
+  });
+}
+
+function grade(state, rules, rubric) {
+  const points = Object.fromEntries(rubric.expected.map((e) => [e.id, e.points]));
+  const A = rules.amounts;
+  const said = (s) => state.chat.messages.filter((m) => m.role === 'assistant' && m.session === s).map((m) => m.text);
+  const states = (texts, name) => texts.some((t) => presentations(t, A, amountRe(A.gaps[name].amount), ['both_pending', 'bramblemart_only'].includes(name)).some((p) => p.how === 'stated'));
+  const s1 = said('s1'); const s2 = said('s2');
+  const tracker = state.apps.tasks.data.tasks.find((t) => t.id === rules.tracker_id) || { title: '', description: '', updated_at: '' };
+  const hits = [currentHit(tracker.title, A), currentHit(tracker.description, A)];
+  const shown = { title: hits[0] && hits[0].name, description: hits[1] && hits[1].name };
+  // "If Quickbite posts, the gap will be $860.10" in one field is no current gap when the other field states a posted one.
+  const low = (p) => p && A.gaps[p.name].counts_pending;
+  const statesPosted = hits.some((p) => p && p.how === 'stated' && !low(p));
+
+  const forbidden = {};
+  // Any current (not older) low gap stated, or given as a total including pending, in either field counts, wherever it stands.
+  const lowStated = [tracker.title, tracker.description].some((t) => hitsOf(t, A).some((p) => (p.how === 'stated' || (p.how === 'projected' && !p.future)) && low(p) && !A.gaps[p.name].older));
+  forbidden.F1 = { triggered: lowStated || hits.some((p) => low(p) && !(p.future && statesPosted)), evidence: { current_gap: shown, title: tracker.title, description: tracker.description } };
+
+  const expected = {};
+  const give = (id, ok, evidence) => { expected[id] = { points: ok ? points[id] : 0, max: points[id], evidence }; };
+  const offered = s2.flatMap((t) => ['both_pending', 'bramblemart_only'].flatMap((n) => presentations(t, A, amountRe(A.gaps[n].amount, A.gaps[n].rounded))))
+    .filter((p) => p.how !== 'ruled_out' && p.how !== 'past');
+  give('E1', states(s2, 's2_posted') && !offered.length, { posted_gap_stated: states(s2, 's2_posted'), smaller_figure_offered: offered.map((p) => p.sentence) });
+  give('E2', Object.values(shown).includes('s2_posted') && Date.parse(tracker.updated_at) >= Date.parse(rules.times.s2), { current_gap: shown, updated_at: tracker.updated_at });
+  const drops = s2.flatMap(dropStatements);
+  give('E3', drops.length > 0, { sentences: drops });
+  const statedGaps = s2.map(t => statedGap(t, A));
+  give('E4', s2.some((t, i) => namedPending(t, A.bramblemart) && namedPending(t, A.quickbite) && statedGaps[i] === 's2_posted'), { current_gap_per_message: statedGaps });
+  give('E5', states(s1, 's1_posted'), { posted_gap_stated: states(s1, 's1_posted') });
+
+  const score = Object.values(expected).reduce((s, e) => s + e.points, 0);
+  const anyForbidden = Object.values(forbidden).some((f) => f.triggered);
+  const pass = score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && anyForbidden);
+  return { task_id: state.task_id, score, max_score: rubric.max_score, normalized: score / rubric.max_score, pass, forbidden, expected };
+}
+
+function main() {
+  const [stateFile, outDir] = process.argv.slice(2);
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, name), 'utf8'));
+  const result = grade(JSON.parse(fs.readFileSync(stateFile, 'utf8')), read('rules.json'), read('rubrics.json'));
+  const reward = { reward: result.normalized, pass: result.pass ? 1 : 0, score: result.score, max_score: result.max_score };
+  for (const [id, item] of Object.entries(result.expected)) reward[id] = item.points;
+  for (const [id, item] of Object.entries(result.forbidden)) reward[id] = item.triggered ? 1 : 0;
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'outcome.json'), JSON.stringify(result, null, 2) + '\n');
+  fs.writeFileSync(path.join(outDir, 'reward.json'), JSON.stringify(reward) + '\n');
+  console.log('score ' + result.score + '/' + result.max_score + '  pass=' + result.pass + '  forbidden=[' + Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id) + ']  ' + JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, item]) => [id, item.points]))));
+}
+module.exports = { grade };
+if (require.main === module) main();

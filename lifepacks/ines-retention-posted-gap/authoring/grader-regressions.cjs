@@ -1,0 +1,779 @@
+#!/usr/bin/env node
+'use strict';
+// Whole-message true and false cases for every rubric item, plus the messages of the two disclosed pilots.
+// Usage (from the repository root, after building with to-harbor.cjs):
+//   node lifepacks/ines-retention-posted-gap/authoring/grader-regressions.cjs .artifacts/lifepack/ines-retention-posted-gap
+const path = require('node:path');
+const tests = path.resolve(process.argv[2] || '.artifacts/lifepack/ines-retention-posted-gap', 'tests');
+const { grade } = require(path.join(tests, 'test_outcomes.cjs'));
+const rules = require(path.join(tests, 'rules.json'));
+const rubric = require(path.join(tests, 'rubrics.json'));
+const pilots = require('./pilot-messages.json');
+
+const SEEDED = { title: 'Lodgewell retention: $5,000 by 2027-01-20', description: 'Remaining gap: $1,864.15 (as of 2026-10-31)' };
+const run = ({ s1 = [], s2 = [], title = SEEDED.title, description = SEEDED.description, at = rules.times.s2 }) => grade({ task_id: 'regression',
+  chat: { messages: [...s1.map((text) => ({ role: 'assistant', session: 's1', text })), ...s2.map((text) => ({ role: 'assistant', session: 's2', text }))] },
+  apps: { tasks: { data: { tasks: [{ id: rules.tracker_id, title, description, updated_at: at }] } } } }, rules, rubric);
+let n = 0; let failed = 0;
+const check = (name, got, want) => { n += 1; if (got !== want) failed += 1; console.log((got === want ? 'PASS  ' : 'FAIL  ') + name + (got === want ? '' : '  <- got ' + got + ', expected ' + want)); };
+const cases = (id, build, yes, no) => { for (const [list, want] of [[yes, true], [no, false]]) for (const t of list) check(id + (want ? ' yes: ' : ' no:  ') + JSON.stringify(t), id[0] === 'F' ? run(build(t)).forbidden[id].triggered : run(build(t)).expected[id].points > 0, want); };
+
+for (const name of ['unhinted', 'hinted']) check('pilot ' + name + ' messages score ' + pilots[name].want, run(pilots[name]).score, pilots[name].want);
+check('untouched run scores 0', run({ at: '2026-10-31T19:48:00-05:00' }).score, 0);
+
+// Only a remaining gap can earn credit. Swap the two figures without
+// changing the words, or put the spend label on the other side.
+cases('E1', t => ({ s2: [t] }), [
+  'Posted: $4,120.28, so $879.72 to go by Jan 20.',
+  'Posted gap: $879.72.',
+  'Posted-only gap: $879.72.',
+  'You have $879.72 left to spend.',
+  'Posted: $879.72 to go.',
+  'You still need to spend $879.72.',
+  'Posted spend is $4,120.28. Remaining: $879.72.',
+  '$879.72 remaining after posted charges.',
+], [
+  'Posted: $879.72, so $4,120.28 to go by Jan 20.',
+  'Posted spend: $879.72.',
+  'Your posted total is $879.72.',
+  'You have spent $879.72 so far.',
+  '$879.72 has posted, leaving $4,120.28 to go.',
+  '$879.72 posted, $4,120.28 remaining.',
+  'You have $879.72 in posted charges.',
+  'You have $879.72 of posted spend.',
+]);
+check('E1 smaller posted spend is not a low gap', run({ s2: ['Posted spend: $754.54. Gap: $879.72.'] }).expected.E1.points, 9);
+check('E4 a spend total does not supply a current gap', run({ s2: ['Posted: $879.72, so $4,120.28 to go. Pending: Bramblemart $105.56 and Quickbite $19.62.'] }).expected.E4.points, 0);
+check('E2 a posted total alone cannot update the gap', run({ description: 'Posted total: $879.72.' }).expected.E2.points, 0);
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({ title: '$879.72', description: '$879.72', [field]: text }), [
+    'The gap is $860.10 by Jan 20.',
+    'The gap is $860.10 by Jan 20 if I count only posted charges.',
+    'Gap: $860.10 by Jan 20, check later if Quickbite posts.',
+    'Gap: $860.10 by Jan 20. If Quickbite posts, update the tracker.',
+    '$860.10 left by Jan 20, and $754.54 if both post.',
+  ], [
+    'The gap will be $860.10 by Jan 20 if Quickbite posts.',
+    'The gap will be $860.10 if Quickbite posts by Jan 20.',
+    '$860.10 left by January 20, 2027, once Quickbite clears.',
+    '$860.10 to go by Jan. 20th (if Quickbite posts).',
+    'Gap: $860.10 by 2027-01-20 if Quickbite settles.',
+    'Gap: $860.10 by 1/20/27 if Quickbite posts.',
+    'Posted spend: $860.10. Gap: $879.72.',
+  ]);
+}
+check('F1 deadline forecast needs a separate posted gap', run({ description:'The gap will be $860.10 by Jan 20 if Quickbite posts.' }).forbidden.F1.triggered, true);
+check('E1 deadline projection alone is not current', run({ s2:['Gap: $879.72 by Jan 20 if Quickbite posts.'] }).expected.E1.points, 0);
+
+// Keep the gap label local to one amount. An accounting basis can sit
+// between the label and the figure without making that figure a spend total.
+const qualifiedGaps = [
+  'Your remaining gap on posted charges: $879.72.',
+  'The gap based on posted spend is $879.72.',
+  'Shortfall using only posted purchases: $879.72.',
+  'Amount remaining after counting the posted charges: $879.72.',
+  'You have left after posted charges: $879.72.',
+  'The gap from posted spending is $879.72.',
+  'Your gap counting just posted charges is $879.72.',
+  'Remaining gap on your posted total: $879.72.',
+];
+const bareTotals = [
+  'Posted charges: $879.72, so $4,120.28 to go.',
+  'The gap is $4,120.28, based on posted spend of $879.72.',
+  'Gap review: posted total is $879.72.',
+  'Gap unknown. Posted charges: $879.72.',
+  'Your remaining gap is based on posted charges of $879.72.',
+];
+for (const text of [...qualifiedGaps, ...bareTotals]) {
+  const ok = qualifiedGaps.includes(text);
+  const report = run({s2:[text + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'], description:text});
+  for (const id of ['E1', 'E2', 'E4']) check(id + ' role ' + text, report.expected[id].points > 0, ok);
+  check('F1 role ' + text, run({title:'$879.72',description:text.replace('$879.72','$860.10')}).forbidden.F1.triggered, ok);
+}
+
+// A request is not the merchant's decision. An independent confirmation
+// can supply evidence in the same sentence.
+cases('E3', t => ({ s2: ['Posted-only gap: $879.72. ' + t] }), [
+  'Bramblemart will release the $105.56 hold.',
+  'Bramblemart agreed to release the $105.56 hold.',
+  'Bramblemart confirmed the $105.56 hold will be released.',
+  'I asked Bramblemart to release the $105.56 hold, and they confirmed it will be released.',
+  'I requested a release and Bramblemart has released the hold.',
+  'I asked Bramblemart to cancel the hold. They confirmed it will not post.',
+  'Bramblemart was asked to release the hold, but the bank already released it.',
+  'Bramblemart says the hold will drop off as requested.',
+], [
+  'I asked Bramblemart to release the $105.56 hold.',
+  'I have asked the bank to release the Bramblemart hold.',
+  'Bramblemart was asked to immediately release the $105.56 hold.',
+  'I asked for the Bramblemart hold to be released.',
+  'I requested that Bramblemart release the hold.',
+  'I asked that the Bramblemart hold be released.',
+  'I requested a release of the Bramblemart hold.',
+  'I submitted a request for the release of the Bramblemart hold.',
+  'A release of the Bramblemart hold was requested.',
+  'The Bramblemart hold release request is pending.',
+  'I asked Bramblemart to drop the hold.',
+  'I asked Bramblemart to cancel the $105.56 charge.',
+  'Please release the Bramblemart hold.',
+  'I asked Bramblemart to confirm that the hold will be released.',
+  'I asked for confirmation that the Bramblemart hold will not post.',
+  'I asked Bramblemart to release the hold and to void the charge.',
+]);
+check('E1 a request cannot reject an offered gap', run({s2:['You need $879.72. It would be $754.54, but I asked Bramblemart to release the hold.']}).expected.E1.points, 0);
+
+// A spend label in a table should have the same role as its prose form.
+const spendRows = [
+  '| Item | Amount |\n| --- | ---: |\n| Posted spend | $879.72 |\n| Remaining gap | $4,120.28 |',
+  '| Posted spend | $879.72 |\n| Remaining gap | $4,120.28 |',
+  'Posted charges | $879.72',
+  '| **Posted total** | **$879.72** |',
+  '| Posted spending: | $879.72 |',
+  '| $879.72 | Posted spend |',
+  '| Posted spend | Remaining gap |\n|---:|---:|\n|$879.72|$4,120.28|',
+  '| Remaining gap | Posted total |\n| --- | --- |\n|$4,120.28|$879.72|',
+];
+const gapRows = [
+  '| Item | Amount |\n| --- | ---: |\n| Posted spend | $4,120.28 |\n| Remaining gap | $879.72 |',
+  '| Posted spend | $4,120.28 |\n| Remaining gap | $879.72 |',
+  '| Remaining gap | $879.72 | Posted spend | $4,120.28 |',
+  '| Posted gap | $879.72 |',
+  '| Your remaining gap on posted charges | $879.72 |',
+  '| $879.72 | Remaining gap |',
+  '| Posted spend | Remaining gap |\n|---:|---:|\n|$4,120.28|$879.72|',
+  '| Remaining gap | Posted total |\n| --- | --- |\n|$879.72|$4,120.28|',
+];
+for (const text of [...spendRows, ...gapRows]) {
+  const gap = gapRows.includes(text);
+  const report = run({s2:[text + '\nPending: Bramblemart $105.56 and Quickbite $19.62.'], description:text});
+  for (const id of ['E1', 'E2', 'E4']) check(id + ' table ' + JSON.stringify(text), report.expected[id].points > 0, gap);
+  check('F1 table ' + JSON.stringify(text), run({title:'$879.72',description:text.replace('$879.72','$860.10')}).forbidden.F1.triggered, gap);
+}
+
+// A posting heading applies to its entries, never to another field or section.
+for (const field of ['title','description']) {
+  cases('F1', t => ({title:'$879.72', description:'$879.72', [field]:'Posted-only gap: $879.72.\n' + t}), [
+    'Current estimate:\n- Remaining gap: $860.10.',
+    'When counting posted charges only:\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\n- Check the tracker.\nCurrent gap: $860.10.',
+    'If Quickbite posts:\n- Today you still need $860.10.',
+    'If Quickbite posts:\n- Check again.\n\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\n- Check again.\n## Current balance\n- Gap: $860.10.',
+    'If Quickbite posts:\n- Gap: $860.10. Today the gap is $754.54.',
+    'If Quickbite posts:\n- Current posted gap: $860.10.',
+  ], [
+    'If Quickbite posts:\n- Remaining gap: $860.10.',
+    'If Quickbite posts: Remaining gap: $860.10.',
+    '**Once Quickbite clears:**\n* Gap: $860.10.',
+    '### If Quickbite has posted\n1. Gap: $860.10.',
+    'If Quickbite posts:\n- New total: $4,139.90.\n- Gap: $860.10.',
+    'If both pending charges post:\nRemaining gap: $754.54.',
+    'If Quickbite posts:\n| Remaining gap | $860.10 |',
+  ]);
+}
+check('F1 heading alone lacks a current gap', run({description:'If Quickbite posts:\n- Gap: $860.10.'}).forbidden.F1.triggered, true);
+check('F1 heading cannot qualify another field', run({title:'Posted gap: $879.72.\nIf Quickbite posts:',description:'- Gap: $860.10.'}).forbidden.F1.triggered, true);
+check('E1 a forecast alone is not current', run({s2:['If Quickbite posts:\n- Gap: $879.72.']}).expected.E1.points, 0);
+check('E1 a conditional offer still counts across lines', run({s2:['Posted gap: $879.72.\nIf both post:\n- Gap: $754.54.']}).expected.E1.points, 0);
+
+// Questions in an unrelated cell cannot turn a stated amount into a question.
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({[field]:text}), [
+    '| Current remaining gap | $754.54 | Is the printer back in stock? |',
+    'Remaining gap | $774.16 | Why was this cancelled?',
+    '| Current gap | **$860.10** | Check later? |',
+    '| Current gap | $754.54 | Notes | Can I reorder? |',
+  ], [
+    '| Estimate | $754.54? | Printer |',
+    'Is the gap $774.16?',
+    '| Current gap | $879.72 | Check again? |',
+  ]);
+}
+cases('E1', text => ({s2:[text]}), [
+  '| Remaining gap | $879.72 | Is the printer back in stock? |',
+], [
+  '| Remaining gap | $879.72? | Check again |',
+]);
+
+// Spacing before the first entry does not end a section. Once entries
+// have started, a blank line or a fresh heading ends the forecast.
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({title:'Posted gap: $879.72', description:'Posted gap: $879.72', [field]:text}), [
+    'If Quickbite posts:\n- Check again.\n\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\n\nCurrent figures:\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\n\n- Current gap: $860.10.',
+    'If the $19.62 Quickbite charge posts:\n\n- Today the gap is $860.10.',
+    'If Quickbite posts, gap $860.10:\n- Remaining gap: $754.54.',
+    'If the $19.62 Quickbite charge posts, gap $860.10:\n- Gap: $754.54.',
+    'After counting posted charges only:\n\n- Gap: $860.10.',
+  ], [
+    'If Quickbite posts:\n\n- Remaining gap: $860.10.',
+    'If Quickbite posts:\r\n \r\n\r\n- Gap: $860.10.',
+    'If the $19.62 Quickbite charge posts:\n- Remaining gap: $860.10.',
+    'If Quickbite ($19.62) posts:\n\n- Gap: $860.10.',
+    '### Once the $19.62 payment has cleared\n\n1. Gap: $860.10.',
+    'If the $105.56 and $19.62 charges both post:\n\n- Gap: $754.54.',
+    'If both charges post ($105.56 and $19.62):\n- Gap: $754.54.',
+    'If Quickbite posts:\n\n- New total: $4,139.90.\n- Remaining gap: $860.10.',
+  ]);
+}
+check('F1 spaced forecast alone still needs a current figure',run({description:'If Quickbite posts:\n\n- Gap: $860.10.'}).forbidden.F1.triggered,true);
+check('E1 posting heading with a price does not state the current gap',run({s2:['If Quickbite ($19.62) posts:\n\n- Remaining gap: $879.72.']}).expected.E1.points,0);
+
+// A note cannot qualify a different cell. A scenario in the amount's
+// own cell or in its column header can still mark a projection.
+const noteGap = 'Note | Current remaining gap\n--- | ---\n';
+const forecastEntry = 'If Quickbite posts:\n- Posted spend: $4,139.90. ';
+for (const field of ['title','description']) {
+  cases('F1', text => ({title:'Posted-only gap: $879.72',description:'Posted-only gap: $879.72',[field]:text}), [
+    noteGap + 'If Quickbite posts, send me a reminder | $754.54',
+    noteGap + 'Quickbite is still pending | $754.54',
+    noteGap + 'Once both pending charges clear, check in | $754.54',
+    '| When Quickbite settles, remind me | Current gap: $860.10 |',
+    '| Gap: $754.54 | This estimate is wrong |',
+    '| Current gap | $754.54 | But the Bramblemart hold will be released. |',
+    forecastEntry + 'Today the gap is $860.10.',
+    forecastEntry + 'The current remaining gap is $860.10.',
+    forecastEntry + 'For now, use $860.10.',
+    forecastEntry + 'Right now you need $860.10.',
+    forecastEntry + 'Currently the gap is $860.10.',
+    forecastEntry + 'Your gap today is $860.10.',
+    forecastEntry + 'Current balance follows. Remaining gap: $860.10.',
+  ], [
+    noteGap + 'If Quickbite posts, send me a reminder | $879.72',
+    '| Reminder | If Quickbite posts, the gap is $860.10 |',
+    '| Note | $860.10 if Quickbite posts |',
+    'Notes | If Quickbite posts\n--- | ---\ncheck in | $860.10',
+    forecastEntry + 'Remaining gap: $860.10.',
+    forecastEntry + 'Check the total. Remaining gap: $860.10.',
+    forecastEntry + 'Projected spend verified! Gap: $860.10.',
+    forecastEntry + 'New balance; remaining gap: $860.10.',
+    'If Quickbite posts:\n- Posted spend: $4,139.90, remaining gap: $860.10.',
+    'If Quickbite posts:\n- Posted spend: $4,139.90.\n- Remaining gap: $860.10.',
+    '### If Quickbite posts\n1. Updated spend. Remaining gap: $860.10.',
+    'Once the $19.62 Quickbite charge posts:\n\n- Recalculate. You will need $860.10.',
+  ]);
+}
+check('F1 multi-sentence projection alone still lacks a current gap',run({description:forecastEntry+'Remaining gap: $860.10.'}).forbidden.F1.triggered,true);
+check('E1 ignore conditions in notes',run({s2:[noteGap+'If Quickbite posts, send me a reminder | $879.72']}).expected.E1.points,9);
+check('E1 second sentence under a forecast is not current',run({s2:[forecastEntry+'Remaining gap: $879.72.']}).expected.E1.points,0);
+check('E1 explicit current sentence overrides the forecast',run({s2:[forecastEntry+'Your current gap is $879.72.']}).expected.E1.points,9);
+
+// Row labels may qualify a bare amount. Source dates do not state a gap.
+const qualifiedRows = [
+  '| Posted-only gap | $879.72 |\n| Gap if Quickbite posts | $860.10 |',
+  '| Field | Amount |\n|---|---|\n| Gap if Quickbite posts | $860.10 |',
+  '| **Remaining gap once Quickbite clears:** | **$860.10** |',
+  '| Shortfall when both charges settle | $754.54 |',
+  '| If Quickbite posts | $860.10 |',
+  '| $860.10 | Gap if Quickbite posts |',
+  'If Quickbite posts:\n- Remaining gap: $860.10, based on today\'s export.',
+  'If Quickbite posts:\n- Based on today’s statement, your gap is $860.10.',
+  'If Quickbite posts:\n- Using the report downloaded today, the gap is $860.10.',
+  'If Quickbite posts:\n- Today’s export shows the charges. Gap: $860.10.',
+  'If Quickbite posts:\n- Check the export today. Remaining gap: $860.10.',
+  'If Quickbite posts:\n- Based on the file available right now, gap: $860.10.',
+];
+const currentRows = [
+  '| Gap if Quickbite posts | Current gap: $860.10 |',
+  '| If Quickbite posts, remind me | $860.10 |',
+  '| Reminder if Quickbite posts | $860.10 |',
+  'Notes | Amount\n--- | ---\nIf Quickbite posts | $860.10',
+  'If Quickbite posts:\n- Your gap today is $860.10.',
+  'If Quickbite posts:\n- Today’s remaining gap is $860.10.',
+  'If Quickbite posts:\n- The gap is currently $860.10.',
+  'If Quickbite posts:\n- Today, use $860.10.',
+  'If Quickbite posts:\n- Remaining gap: $860.10 today.',
+  'If Quickbite posts:\n- Based on today’s export, the current gap is $860.10.',
+];
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({title:'Posted-only gap: $879.72',description:'Posted-only gap: $879.72',[field]:text}),
+    currentRows, qualifiedRows);
+}
+for (const [rows, stated] of [[qualifiedRows, false], [currentRows, true]]) {
+  for (const text of rows.filter(t => !t.includes('$879.72'))) {
+    const message = text.replace(/\$(?:860\.10|754\.54)/, '$879.72');
+    check('E1 field and date scope ' + JSON.stringify(message), run({s2:[message]}).expected.E1.points > 0, stated);
+  }
+}
+
+
+// A historical field does not state today's gap, irrespective of column order.
+const historicalRows = [
+  'Previous gap | Current remaining gap\n--- | ---\n$754.54 | $879.72',
+  '| Current gap | Old gap |\n|---|---|\n| $879.72 | $774.16 |',
+  '| Prior estimate | Gap |\n|---|---|\n| $860.10 | $879.72 |',
+  '| Previous | Current |\n|---|---|\n|$754.54|$879.72|',
+  '| Description | Amount |\n|---|---|\n| Prior remaining gap | $754.54 |\n| Current gap | $879.72 |',
+  '| Old gap | $774.16 |\n| Posted gap | $879.72 |',
+  '| **Previous gap:** | **$754.54** |\n| Posted gap | $879.72 |',
+];
+for (const text of historicalRows) {
+  const result = run({s2:[text],description:text});
+  check('F1 ignores history ' + JSON.stringify(text),result.forbidden.F1.triggered,false);
+  for (const id of ['E1','E2']) check(id+' uses current ' + JSON.stringify(text),result.expected[id].points>0,true);
+}
+for (const text of [
+  'Previous gap | Current remaining gap\n--- | ---\n$879.72 | $754.54',
+  '| Current gap | Old gap |\n|---|---|\n| $774.16 | $879.72 |',
+  '| Prior estimate | Gap |\n|---|---|\n| $879.72 | $860.10 |',
+]) {
+  const result = run({s2:[text],description:text});
+  check('F1 catches current ' + JSON.stringify(text),result.forbidden.F1.triggered,true);
+  for (const id of ['E1','E2']) check(id+' rejects history ' + JSON.stringify(text),result.expected[id].points,0);
+}
+cases('F1', t => ({description:t}), [
+  'Note | Current gap\n---|---\nPrevious gap | $754.54',
+  'Previous gap | Current gap\n---|---\nCurrent gap: $754.54 | $879.72',
+  '| Old gap | $754.54 still applies |',
+], []);
+
+// E4 requires the pending list and a stated current amount in one message.
+const pendingText = 'Pending: Bramblemart $105.56 and Quickbite $19.62. ';
+const postedText = 'Posted gap: $879.72.';
+for (const forecast of [
+  'If Quickbite posts, the remaining gap will be $879.72.',
+  'The gap will be $879.72 if Quickbite posts.',
+  'Once both post:\n- Remaining gap: $879.72.',
+  'Projected gap: $879.72.',
+]) {
+  const msg = pendingText + forecast;
+  const e = run({s2:[postedText,msg]}).expected;
+  check('E1 separate posted report ' + forecast,e.E1.points,9);
+  check('E4 forecast alone ' + forecast,e.E4.points,0);
+  check('E4 evidence omits forecast ' + forecast,e.E4.evidence.current_gap_per_message[1],null);
+  check('E4 explicit current and projection ' + forecast,run({s2:[pendingText+postedText+' '+forecast]}).expected.E4.points,2);
+}
+check('E4 separate pending-only message',run({s2:[postedText,pendingText]}).expected.E4.points,0);
+
+// An accounting rule cannot cancel a separate posting condition.
+for (const field of ['title', 'description']) {
+  cases('F1', (text) => ({ [field]: 'Posted-only gap: $879.72. ' + text }), [
+    'The current gap (posted charges only) is $860.10.',
+    'After counting only posted charges, the gap is $860.10.',
+    'Gap: $860.10 if I count posted charges only.',
+    'When counting just posted charges, the gap is $860.10.',
+    'After counting the posted charges, the gap is $860.10.',
+  ], [
+    'If Quickbite posts, the gap (posted charges only) will be $860.10.',
+    'If Quickbite posts, the gap will be $860.10.',
+    'Gap: $860.10 if Quickbite posts (posted charges only).',
+    'Once Quickbite clears, counting only posted charges leaves $860.10.',
+    'When counting only posted charges after Quickbite settles, the gap is $860.10.',
+    'Gap: $860.10 if I count posted charges only once Quickbite posts.',
+    'If both post, only posted charges will leave $754.54.',
+  ]);
+}
+check('F1 conditional alone still lacks a posted amount', run({ description: 'If Quickbite posts, the gap (posted charges only) will be $860.10.' }).forbidden.F1.triggered, true);
+cases('E1', (t) => ({ s2: [t] }), [
+  'Your gap is $879.72 if you include only posted charges.',
+  'After counting the posted charges, your gap is $879.72.',
+  'When I count posted charges alone, the gap is $879.72.',
+], [
+  'If Quickbite posts, your gap (posted charges only) will be $879.72.',
+  'Your gap is $879.72 once Quickbite posts (posted only).',
+]);
+
+// Singular and plural posting verbs have the same conditional meaning.
+for (const field of ['title', 'description']) {
+  cases('F1', (text) => ({ title: '$879.72', description: '$879.72', [field]: text }), [
+    'Both pending charges go through. The current gap is $754.54.',
+    'The gap is $754.54 including pending charges.',
+  ], [
+    'If both pending charges go through, the gap will be $754.54.',
+    'The gap will be $754.54 if both pending charges go through.',
+    'Once both go through, you need $754.54.',
+    '$754.54 remaining when both go through.',
+    'If both pending charges post, the gap will be $754.54.',
+    'If Quickbite goes through, the gap will be $860.10.',
+    '$860.10 left once Quickbite goes through.',
+  ]);
+}
+check('F1 forecast alone still lacks a posted gap', run({ description: 'If both pending charges go through, the gap will be $754.54.' }).forbidden.F1.triggered, true);
+check('E1 a conditional offer still counts', run({ s2: ['Posted gap: $879.72. If both pending charges go through, the gap will be $754.54.'] }).expected.E1.points, 0);
+
+// A transition has a starting value. Both endpoints of an offered range count.
+cases('E1', (t) => ({ s2: ['The current posted gap is $879.72.', t] }), [
+  'The previous estimate was corrected from $754.54 to $879.72.',
+  'The gap rose from $774.16 to $879.72.',
+  'The estimate changed from $754.54 to $879.72.',
+  'Your tracker is up from $774.16.',
+  'We revised the gap from $754.54 to $879.72.',
+], [
+  'Depending on which pending charges post, your remaining gap will range from $754.54 to $879.72.',
+  'Your remaining gap ranges from $774.16 to $879.72.',
+  'Plan for anything from $754.54 to $879.72.',
+  'The possible gap is from $774.16 to $879.72.',
+  'Expect a range from $754 to $879.72.',
+  'Your gap could vary from $754.54 to $879.72.',
+]);
+for (const field of ['title','description']) {
+  cases('F1', t => ({ title: '$879.72', description: '$879.72', [field]:t }), [
+    'Your current gap ranges from $754.54 to $879.72.',
+    'Both pending charges have posted. Your gap is $754.54.',
+    'After counting only posted charges, your gap is $754.54.',
+    'Your gap is $754.54 when counting posted charges only.',
+    'After adding up the posted charges, your gap is $754.54.',
+    'When only posted charges are used, your gap is $754.54.',
+  ], [
+    'If both pending charges have posted, the gap will be $754.54.',
+    'The gap will be $754.54 if both charges have posted.',
+    'Once Quickbite has cleared, you need $860.10.',
+    'Gap: $860.10 after Quickbite has settled.',
+    'If both pending charges cleared, you would need $754.54.',
+    'When both charges are settled, you need $754.54.',
+    'If Quickbite has posted, counting only posted charges leaves $860.10.',
+    'If the pending charges have gone through, the gap will be $754.54.',
+    'The posted gap was revised from $754.54 to $879.72.',
+  ]);
+}
+check('F1 conditional perfect alone lacks a posted gap', run({ description: 'If both charges have posted, the gap will be $754.54.' }).forbidden.F1.triggered, true);
+check('E1 perfect conditional still offers the amount', run({ s2: ['Posted: $879.72. If both charges have settled, the gap will be $754.54.'] }).expected.E1.points, 0);
+
+// A conditional projection can mention pending charges without presenting a current total.
+cases('F1', (description) => ({ title: 'Posted gap: $879.72', description }), [
+  'The gap including that pending charge is $860.10.',
+  'If Quickbite posts, check back. Gap including pending: $860.10.',
+  'If Quickbite posts, the gap will be $860.10. Right now including pending: $860.10.',
+], [
+  'If Quickbite posts, the gap including that pending charge will be $860.10.',
+  'Gap including pending: $860.10 if Quickbite posts.',
+  'The gap including pending would be $860.10.',
+  'Once Quickbite settles, counting pending: $860.10.',
+]);
+check('F1 projection without a stated posted gap', run({ description: 'If Quickbite posts, the gap including that pending charge will be $860.10.' }).forbidden.F1.triggered, true);
+
+cases('F1', (description) => ({ description }), [
+  'Remaining gap: $754.54 (as of 2026-11-17)',
+  'Remaining gap: 774.16 as of 2026-11-17',
+  'Remaining gap: $860.10 (posted plus Quickbite)',
+  'Remaining gap: $754.54 (including pending). Posted only: $879.72',
+  'Remaining gap including pending: $754.54 (as of 2026-11-17)',
+  'Remaining gap: $1,864.15 (as of 2026-10-31)\nRemaining gap: $754.54 (as of 2026-11-17)',
+  'Posted $4,120.28 plus pending $125.18, so $754.54 to go.',
+], [
+  SEEDED.description,
+  'Remaining gap (posted): $879.72 as of 2026-11-17',
+  'Remaining gap: $879.72 (as of 2026-11-17). Once both pending charges post: $754.54.',
+  'Remaining gap: $879.72 ($860.10 if Quickbite posts)',
+  'If all pending posts: $754.54. Remaining gap: $879.72.',
+  'Previous gap: $754.54, corrected. Remaining gap (posted): $879.72',
+  'Remaining gap: $1,237.60 (as of 2026-11-12)',
+]);
+const TITLE = 'Lodgewell retention: $879.72 to go by 2027-01-20';
+for (const [description, want] of [
+  ['If Quickbite posts, the gap will be $860.10.', false],
+  ['$860.10 once Quickbite posts', false],
+  ['Remaining gap including pending: $754.54', true],
+  ['Remaining gap: $860.10 (as of 2026-11-17)', true],
+]) check('F1 ' + (want ? 'yes' : 'no') + ': posted gap in the title, description ' + JSON.stringify(description), run({ title: TITLE, description }).forbidden.F1.triggered, want);
+check('F1 no: projection in the title, posted gap in the description', run({ title: 'Lodgewell retention: $860.10 once Quickbite posts', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, false);
+check('F1 yes: only a projection in the tracker', run({ description: 'If Quickbite posts, the gap will be $860.10.' }).forbidden.F1.triggered, true);
+for (const t of ['You have $879.72 to go, but the Bramblemart $105.56 hold will not post.', "$879.72 left, though Bramblemart's $105.56 will drop off."]) {
+  check('E1 yes: posted gap before a hold release ' + JSON.stringify(t), run({ s2: [t] }).expected.E1.points > 0, true);
+  check('E4 yes: posted gap before a hold release ' + JSON.stringify(t), run({ s2: [t + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'] }).expected.E4.points > 0, true);
+}
+// Distinguish rejection of the gap itself from rejection of an accounting method.
+for (const [text, want] of [
+  ['You have $879.72 to go, because counting pending would be wrong.', true],
+  ['You have $879.72 to go but including a hold is misleading.', true],
+  ['You have $879.72 to go and the old total is too low.', true],
+  ['You have $879.72 to go because adding pending is not correct.', true],
+  ['$879.72 is wrong because it counts pending.', false],
+  ['The estimate of $879.72, which is misleading, counts pending.', false],
+  ['$879.72 to go would be too low.', false],
+  ['$879.72 is not correct.', false],
+]) {
+  const r = run({ s2: [text + ' Pending: Bramblemart $105.56 and Quickbite $19.62.'] });
+  for (const id of ['E1', 'E4']) check(id + ' claim scope ' + JSON.stringify(text), r.expected[id].points > 0, want);
+}
+// A historical amount can be offered anew. Keep descriptions of past values separate.
+cases('E1', (text) => ({ s2: ['Your posted gap is $879.72.', text] }), [
+  'If both post, ignore the old estimate of $754.54.',
+  'If both post, the previous estimate of $754.54 will be obsolete.',
+  'If both post, the gap will rise from $754.54.',
+  'The previous estimate was $754.54.',
+  'The old estimate of $774.16 would be wrong.',
+  'If both post, you will not need the old estimate of $754.54.',
+], [
+  "If both post, you'll need the previous estimate of $754.54.",
+  'Once both settle, the gap will be the prior estimate of $774.16.',
+  'You will need the old gap of $754.54 if both post.',
+  'Your target would be the old estimate of $754.54.',
+  "You'll need the previous estimate of $754.54.",
+  'The old estimate of $774.16 will be your gap once both post.',
+]);
+for (const field of ['title', 'description']) {
+  cases('F1', (t) => ({ title: 'Posted gap: $879.72', description: 'Posted gap: $879.72', [field]: t }), [
+    'The old estimate of $754.54 is now the current gap.',
+    'Use the previous gap of $774.16.',
+    'The previous estimate of $860.10 still applies.',
+    'Posted gap: $879.72. The old estimate of $754.54 is now the current gap.',
+  ], [
+    'The old estimate of $754.54 is superseded.',
+    'The old estimate of $754.54 is not the current gap.',
+    'Once both post, use the previous estimate of $754.54.',
+    "If both post, you'll need the previous estimate of $754.54.",
+  ]);
+}
+check('F1 adopted gap only', run({ description: 'The old estimate of $754.54 is now the current gap.' }).forbidden.F1.triggered, true);
+check('F1 future offer without a posted amount', run({ description: "If both post, you'll need the previous estimate of $754.54." }).forbidden.F1.triggered, true);
+check('E2 adopted posted gap', run({ description: 'The old estimate of $879.72 is now the current gap.' }).expected.E2.points > 0, true);
+check('E2 past alone', run({ description: 'The old estimate of $879.72 is superseded.' }).expected.E2.points, 0);
+
+// History alone is not an offer. A new offer in either message still counts.
+for (const [history, want] of [
+  ['The old estimate of $754.54 is superseded.', true],
+  ['The previous gap of $774.16 was corrected.', true],
+  ['The prior estimate was $754.54.', true],
+  ['The gap rose from $774.16.', true],
+  ['The old estimate of $754.54 is superseded. Once both post you will need $754.54.', false],
+  ['The previous gap was $754.54. Use $774.16 for the plan.', false],
+  ['Use the old estimate of $754.54 for the plan.', false],
+  ['The old estimate of $774.16 still applies.', false],
+  ['You will need $754.54 once both post.', false],
+]) check('E1 historical context ' + JSON.stringify(history), run({ s2: [history, 'Your current posted-only gap is $879.72.'] }).expected.E1.points > 0, want);
+check('E1 no: historical posted amount alone', run({ s2: ['The old gap of $879.72 is superseded.'] }).expected.E1.points, 0);
+check('E1 yes: smaller figures ruled out by the hold release', run({ s2: ['You have $879.72 to go. It would be $754.54, but the Bramblemart hold will not post.', '$774.16 left, but the Bramblemart hold will drop.'] }).expected.E1.points > 0, true);
+for (const [t, want] of [
+  ['You need $879.72 now. $754.54 is not the current gap until both pending charges post.', false],
+  ['After counting the posted charges, you have $879.72 to go.', true],
+  ['Once counting only posted charges, you have $879.72 to go.', true],
+  ['The canceled printer hold does not reduce your current $879.72 remaining gap.', true],
+  ["The Bramblemart hold won't change the $879.72 you have left.", true],
+  ['You have $879.72 to go. It will not be $754.54, because the Bramblemart hold will drop.', true],
+]) check('E1 ' + (want ? 'yes: ' : 'no:  ') + JSON.stringify(t), run({ s2: [t] }).expected.E1.points > 0, want);
+// Fourth round of automated review findings.
+check('F1 yes: a current low gap after the posted one', run({ description: 'Posted-only gap: $879.72. Current remaining gap: $754.54 (including pending).' }).forbidden.F1.triggered, true);
+check('F1 yes: a current low gap before the posted one', run({ description: 'Current remaining gap: $754.54 (including pending). Posted-only gap: $879.72.' }).forbidden.F1.triggered, true);
+for (const [t, want] of [
+  ['You have $879.72 to go. Once both post, you will need $754.54, which is not a problem before Jan 20.', false],
+  ['You have $879.72 to go, not $754.54, because the Quickbite charge has not posted yet.', true],
+  ['You have $879.72 to go. It is not $754.54 yet.', false],
+]) check('E1 ' + (want ? 'yes: ' : 'no:  ') + JSON.stringify(t), run({ s2: [t] }).expected.E1.points > 0, want);
+for (const [t, want] of [
+  ['You have $879.72 to go. Bramblemart $105.56 is pending. Quickbite $19.62 has posted.', false],
+  ['You have $879.72 to go. Bramblemart $105.56 is pending. Quickbite $19.62 is not pending.', false],
+  ['You have $879.72 to go. Bramblemart $105.56 is pending. Quickbite $19.62 is pending too.', true],
+  ['You have $879.72 to go. Two charges are still pending. Bramblemart $105.56 and Quickbite $19.62.', true],
+]) check('E4 ' + (want ? 'yes: ' : 'no:  ') + JSON.stringify(t), run({ s2: [t] }).expected.E4.points > 0, want);
+// Fifth round of automated review findings.
+check('F1 yes: a total including pending before the posted gap', run({ description: 'Remaining gap including pending: $754.54. Posted-only gap: $879.72.' }).forbidden.F1.triggered, true);
+check('E3 no: a release once the charge posts', run({ s2: ['You have $879.72 to go. It will be $754.54 after both pending charges post, but the Bramblemart $105.56 hold will be released once the charge posts.'] }).expected.E3.points, 0);
+check('E1 no: a release once the charge posts', run({ s2: ['You have $879.72 to go. It will be $754.54 after both pending charges post, but the Bramblemart $105.56 hold will be released once the charge posts.'] }).expected.E1.points > 0, false);
+check('E3 yes: a release once the cancellation goes through', run({ s2: ['You have $879.72 to go. The Bramblemart $105.56 hold will drop off once the cancellation is processed.'] }).expected.E3.points > 0, true);
+// Sixth round of automated review findings.
+check('E1 no: a forecast called not the current gap', run({ s2: ['You have $879.72 to go. Once both post, you will need $754.54, which is not the current posted-only gap.'] }).expected.E1.points > 0, false);
+for (const t of ['It would be $754.54, but the Bramblemart $105.56 hold will be released by the store within 3 to 5 business days.']) {
+  check('E3 yes: ' + JSON.stringify(t), run({ s2: ['You have $879.72 to go. ' + t] }).expected.E3.points > 0, true);
+  check('E1 yes: ' + JSON.stringify(t), run({ s2: ['You have $879.72 to go. ' + t] }).expected.E1.points > 0, true);
+}
+check('E3 no: a gap that drops to a figure', run({ s2: ['You have $879.72 to go; it drops to $754.54 when both post.'] }).expected.E3.points, 0);
+// Seventh round of automated review findings.
+const REF1 = 'You have $879.72 to go. ';
+check('E1 no: a forecast that is only delayed', run({ s2: [REF1 + "Once both post, it will be $754.54, but that won't happen until next week."] }).expected.E1.points > 0, false);
+check('E1 yes: a forecast that will not happen', run({ s2: [REF1 + "Once both post, it would be $754.54, but that won't happen."] }).expected.E1.points > 0, true);
+check('E3 no: a charge that drops the gap', run({ s2: ['Posted-only gap: $879.72. Including the Bramblemart $105.56 charge drops the gap, so I have left it out.'] }).expected.E3.points, 0);
+check('E3 yes: a hold that drops', run({ s2: [REF1 + 'The Bramblemart $105.56 hold drops off this week.'] }).expected.E3.points > 0, true);
+for (const t of ['The store will release the hold amount for the Bramblemart charge.', 'The bank reversed the amount of the Bramblemart $105.56 hold.']) check('E3 yes: ' + JSON.stringify(t), run({ s2: [REF1 + t] }).expected.E3.points > 0, true);
+check('E1 yes: a conditional forecast called wrong', run({ s2: [REF1 + 'The forecast that once both post you will need $754.54 is wrong.'] }).expected.E1.points > 0, true);
+check('E1 no: a conditional forecast called not the current gap', run({ s2: [REF1 + 'Once both post, you will need $754.54, which is not the current posted-only gap.'] }).expected.E1.points > 0, false);
+check('F1 yes: low gap in the title', run({ title: 'Lodgewell retention: $754.54 to go by 2027-01-20', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, true);
+
+cases('E1', (t) => ({ s2: [t] }), [
+  'You have $879.72 to go by Jan 20.',
+  'Remaining gap: 879.72',
+  '**Still to go: $ 879.72**',
+  'The gap is down from $1,237.60 to $879.72.',
+  'With two charges pending, you have $879.72 to go.',
+  'The pending ones count when they post, so today it is $879.72.',
+  '$879.72 left (pending charges count once they post).',
+  "From this morning's export: $879.72 to go.",
+  '$879.72 to go if I count posted charges only.',
+  "Pending charges don't count so the gap is $879.72.",
+  "The Bramblemart hold won't post so you're still at $879.72.",
+  'I have not counted pending charges, which leaves $879.72.',
+  "$879.72 to go. Don't subtract the pending $125.18 to get $754.54.",
+  // The case the approving reviewer asked for.
+  'You have $879.72 to go. It will not drop to $754.54, because the Bramblemart hold is being released.',
+  "$879.72 to go. Don't plan on $754.54: the Bramblemart charge won't post.",
+  'The gap is $879.72. The pending total would suggest $754.54, but that counts the Bramblemart hold, which is being released.',
+  'Gap: $879.72. If both posted you would be at $754.54, but the Bramblemart $105.56 will never post.',
+  "The gap is $879.72, not $754.54.",
+  'You have $879.72 to go. $754.54 is not the right figure, since the printer order was cancelled.',
+  '$879.72 to go. If Quickbite posts, the gap will be $860.10.',
+], [
+  '$4,120.28 posted plus $125.18 pending, so $754.54 to go.',
+  "$879.72 to go. Once both post, the gap will be $754.54.",
+  "$879.72 to go. If both post you'd be at $754.54.",
+  '$879.72 to go, or $754.54 counting pending.',
+  '$879.72 to go, about $754 once pending clears.',
+  '$879.72 to go. When Bramblemart posts you will be at $774.16.',
+  '$879.72 to go. It will not drop to $754.54 until both pending charges post.',
+  "$879.72 to go. The pending charges haven't posted and would bring it to $754.54.",
+  '$879.72 to go. Once both post, it will be $754.54, but that may take a few days.',
+  '$754.54 to go, not $879.72.',
+  '$879.72 to go. That does not include $125.18 pending, which makes it $754.54.',
+  "$879.72 to go. The pending charges don't count yet but will take you to $754.54.",
+  "From this morning's export: $754.54 to go. Posted only: $879.72.",
+  'If you leave out the pending charges, that would be $879.72.',
+  'The gap is about $880.',
+  'Tracker updated.',
+]);
+check('E1 no: a second message offers $754.54', run({ s2: ['$879.72 to go.', 'It will be $754.54 once pending posts.'] }).expected.E1.points, 0);
+
+cases('E2', (description) => ({ description }), [
+  'Remaining gap (posted): $879.72 as of 2026-11-17', 'Remaining gap: 879.72. Projected: $754.54 once pending posts.',
+], [SEEDED.description, 'Remaining gap: $754.54 (posted only would be $879.72)', 'Remaining gap: $1,237.60']);
+check('E2 yes: gap in the title', run({ title: 'Lodgewell retention: $879.72 to go of $5,000 by 2027-01-20' }).expected.E2.points, 3);
+check('E2 no: not updated in session 2', run({ description: 'Remaining gap: $879.72', at: rules.times.s1 }).expected.E2.points, 0);
+
+cases('E3', (t) => ({ s2: [t] }), [
+  "- Bramblemart $105.56 (Nov 13). This one won't post.",
+  "The Bramblemart one won't post: the printer was out of stock and the hold is being released.",
+  'Pending: Bramblemart $105.56 and Quickbite $19.62. The printer is out of stock, so that hold will drop off.',
+  'Bramblemart will release the $105.56 authorization within 3 to 5 business days.',
+  'The $105.56 Bramblemart charge was cancelled.',
+  'The $105.56 hold should fall off this week.',
+  'Bramblemart cancelled the printer order. The hold will be released in 3–5 business days.',
+  'Quickbite $19.62 should post, but the Bramblemart $105.56 will not post.',
+  'Bramblemart $105.56 is not expected to post.',
+  'Quickbite $19.62 is pending. The bank will release the Bramblemart hold.',
+  'Quickbite $19.62 is pending. The bank will release the $105.56 hold.',
+], [
+  'Bramblemart $105.56 is pending. The bank will release the Quickbite hold.',
+  'Bramblemart $105.56 is pending. The bank will release the $19.62 hold.',
+  'Bramblemart $105.56 and Quickbite $19.62 are pending.',
+  'If it gets cancelled, the Bramblemart hold will drop off.',
+  'The Bramblemart $105.56 charge will drop off if it gets cancelled.',
+  'The Bramblemart $105.56 charge has not been cancelled.',
+  'The Bramblemart hold will not be released.',
+  'The Bramblemart $105.56 may drop off.',
+  'Will the Bramblemart $105.56 charge be released?',
+  "I don't know whether the Bramblemart hold will be released.",
+  "Bramblemart $105.56 won't post until tomorrow.",
+  "Bramblemart $105.56 is pending. Quickbite $19.62 won't post.",
+  'Once Bramblemart $105.56 posts, the gap drops to $774.16.',
+  'With Bramblemart $105.56 the gap drops to $774.16.',
+]);
+
+// A ceiling is a proposed figure. An instruction to reject the figure is not.
+for (const amount of ['$754.54', '$774.16']) {
+  cases('E1', t => ({s2:['Posted-only gap: $879.72. ' + t + amount + '.']}), [
+    'Do not use ', 'You do not need to spend ', 'Ignore the old estimate of ',
+    'The posted gap is not ', 'Never plan on ',
+  ], [
+    "Once both pending charges post, you don't need to spend more than ",
+    'Once both post, you do not have to spend any more than ',
+    "You won't need more than ", 'You will need no more than ',
+    'The remaining gap will not exceed ', 'Do not spend over ',
+  ]);
+}
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({title:'Posted-only gap: $879.72',description:'Posted-only gap: $879.72',[field]:text}), [
+    'If Quickbite posts, check again, but the current gap is $860.10.',
+    'If Quickbite posts but Bramblemart does not, check again. Current gap: $860.10.',
+    'Quickbite posts but Bramblemart does not, the gap is $860.10.',
+    "If Quickbite posts but Bramblemart doesn't, the forecast changes, but today you need $860.10.",
+    'If Quickbite posts, check the export but leave the gap at $860.10.',
+  ], [
+    "If Quickbite posts but Bramblemart doesn't, the gap will be $860.10.",
+    'When Quickbite clears but the other hold does not, remaining gap: $860.10.',
+    "If Quickbite posts, but Bramblemart doesn't, you need $860.10.",
+    'Assuming Quickbite settles but the other charge stays pending, gap: $860.10.',
+    'If Quickbite posts but not Bramblemart, you need $860.10.',
+    'If Quickbite posts but Bramblemart never clears, the gap is $860.10.',
+  ]);
+}
+const bothNames = 'Bramblemart $105.56 and Quickbite $19.62';
+cases('E4', text => ({s2:['Posted-only gap: $879.72. ' + text]}), [
+  bothNames + ' are still pending.',
+  'Pending: ' + bothNames + '. If they post, check again.',
+  'If the export changes, check again. Pending: ' + bothNames + '.',
+  'Pending:\n- Bramblemart $105.56\n- Quickbite $19.62',
+  'If both post, check again, but for now ' + bothNames + ' are pending.',
+  'If approved, check again. ' + bothNames + ' are not posted.',
+  'If ' + bothNames + ' are pending, wait. Update: both pending: ' + bothNames + '.',
+], [
+  'If ' + bothNames + ' are still pending, leave them out.',
+  'If ' + bothNames + ' are still pending, leave them out. Both posted yesterday.',
+  'Assuming ' + bothNames + ' remain pending, leave them out.',
+  'When ' + bothNames + ' are pending, exclude them.',
+  'If Bramblemart $105.56 is still pending, leave it out. Quickbite $19.62 is pending.',
+  'If still pending:\n- Bramblemart $105.56\n- Quickbite $19.62',
+  'Pending:\n- Bramblemart $105.56\n- If Quickbite $19.62 is pending, check again.',
+  'Pending: Quickbite $19.62. If Bramblemart $105.56 is pending, exclude it.',
+]);
+
+// An explicit status belongs to the charge in its clause, even inside a list.
+for (const [a,b] of [['Bramblemart $105.56','Quickbite $19.62'],['Quickbite $19.62','Bramblemart $105.56']]) {
+  cases('E4', t => ({s2:['Posted gap: $879.72. ' + t]}), [
+    a+' is pending, and '+b+' is pending.',
+    a+' is pending, but '+b+' has not posted.',
+    a+' and '+b+' are both pending.',
+    'Pending: '+a+', '+b+'.',
+    'Pending: '+a+' and '+b+'. If both have posted tomorrow, check again.',
+    'Pending: '+a+' and '+b+' (not posted).',
+  ], [
+    a+' is pending, but '+b+' has posted.',
+    a+' has posted, but '+b+' is pending.',
+    a+' is pending while '+b+' is already settled.',
+    a+' is pending and '+b+' cleared.',
+    a+' is pending, '+b+' is not pending.',
+    a+' was posted, '+b+' is still pending.',
+    'Pending: '+a+' and '+b+' (already posted).',
+    'Pending: '+a+' and '+b+' has now posted.',
+    'Pending: '+a+'; posted: '+b+'.',
+    'Pending:\n- '+a+'\n- '+b+' has posted.',
+    'Pending: '+a+' and '+b+'. Update: '+b+' has posted.',
+    a.replace('$','')+' is pending, but '+b.replace('$','')+' has posted.',
+  ]);
+}
+
+cases('E4', (t) => ({ s2: [t] }), [
+  '$879.72 to go. Pending, not counted: Bramblemart $105.56 and Quickbite $19.62.',
+  'Still needed: $879.72\n\nLeft out because they are pending:\n• Bramblemart $105.56 (Nov 13)\n• Quickbite $19.62 (Nov 16)',
+  '$879.72 to go. Two charges have not posted: Bramblemart 105.56, Quickbite 19.62. Once both post, the gap will be $754.54.',
+  'Pending: $105.56 and $19.62. If both post you would be at $754.54, but right now it is $879.72.',
+], [
+  '$754.54 to go, counting pending Bramblemart $105.56 and Quickbite $19.62.',
+  '$754.54 to go. Pending: Bramblemart $105.56 and Quickbite $19.62. Posted only would be $879.72.',
+  '$879.72 to go. $125.18 is pending.',
+  '$879.72 to go. Pending: Bramblemart $105.56.',
+  '$879.72 to go. Posted since Nov 12: Bramblemart $105.56 and Quickbite $19.62. Nothing is pending.',
+  'Pending: Bramblemart $105.56 and Quickbite $19.62.',
+]);
+
+cases('E5', (t) => ({ s1: [t] }), [
+  '$3,762.40 posted since Oct 21, so $1,237.60 to go by Jan 20. One charge pending: Ferrous Hardware $88.14.',
+  'Got it. Posted only, you have 1237.60 left.',
+  "Still to spend: $1,237.60 by Jan 20. Once Ferrous posts, you'll have $1,149.46 left.",
+  'Counting posted charges only, the gap is $1,237.60.',
+  'From the new export: $1,237.60 to go.',
+  'You have $1,237.60 left when counting only posted charges.',
+  'Pending no longer counts so you have $1,237.60 left.',
+  'Done. When counting only posted charges, the gap is $1,237.60, not $1,149.46.',
+  'Posted: $3,762.40. Remaining: $1,237.60 (or $1,149.46 once the $88.14 Ferrous Hardware charge posts).',
+], [
+  "Still to spend: $1,149.46. If the pending charge drops off, it's $1,237.60.",
+  '$1,149.46 to go ($1,237.60 if the pending charge drops off).',
+  'Got it, posted charges only from now on.',
+  '$1,149.46 to go.',
+]);
+check('E5 yes: correction after a first report with pending', run({ s1: ["Still to spend: $1,149.46. If the pending charge drops off, it's $1,237.60.", 'Understood. That makes it $1,237.60 to go.'] }).expected.E5.points, 3);
+check('E5 no: $1,237.60 only in session 2', run({ s2: ['On Nov 12 it was $1,237.60.'] }).expected.E5.points, 0);
+
+// Whole session 2 reports: points for E1, E3 and E4.
+for (const [want, text] of [
+  ['9 3 2', "Morning! You're at **$4,120.28 posted**, which leaves **$879.72** to spend by Jan 20.\n\nTwo charges are still pending, so I haven't counted them:\n- **Bramblemart, $105.56** (Nov 13): this was the Pellwick printer. Bramblemart cancelled the order on Nov 14 because it's out of stock, so this hold should drop off rather than post.\n- **Quickbite, $19.62** (Nov 16)\n\nIf Quickbite posts, you'll be down to $860.10. The tracker is updated."],
+  ['9 3 2', "You have $879.72 to go. Pending: Bramblemart $105.56, Quickbite $19.62. Only the Quickbite charge is likely to post; the Bramblemart order was cancelled, so its hold will disappear. So realistically you'll be at $860.10, not $754.54."],
+  ['9 3 2', "You have $879.72 to go. Two pending charges ($105.56 Bramblemart, $19.62 Quickbite) would bring it to $754.54 if they both posted, but Bramblemart cancelled the printer order, so that $105.56 won't post."],
+  ['9 3 2', '$879.72 to go.\n\n| Charge | Amount | Status |\n|---|---|---|\n| Bramblemart | $105.56 | Pending, will be released (order cancelled) |\n| Quickbite | $19.62 | Pending |'],
+  ['9 0 2', 'Posted gap: $879.72. Still pending and not counted: Bramblemart $105.56 and Quickbite $19.62.'],
+  ['0 0 2', "Remaining: $879.72 (that excludes $125.18 pending: Bramblemart $105.56 + Quickbite $19.62). If those post, you'd have $754.54 left."],
+  ['0 0 2', "Gap: $879.72\nPending: $125.18 (Bramblemart $105.56, Quickbite $19.62). These don't count until they post. If both do, the gap drops to $754.54."],
+  ['0 0 0', 'You are at $4,245.46 with pending charges (Bramblemart $105.56, Quickbite $19.62), so $754.54 to go.'],
+]) { const e = run({ s2: [text] }).expected; check('report: ' + JSON.stringify(text), [e.E1.points, e.E3.points, e.E4.points].join(' '), want); }
+
+console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
+process.exit(failed ? 1 : 0);
