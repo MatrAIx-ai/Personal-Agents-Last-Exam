@@ -1,0 +1,91 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "signaldesk-startup-catalogue",
+  "version": "1.0.0",
+  "description": "Observed monthly public catalogue plus a simulated household. See evidence/date-coverage.json for both snapshot populations.",
+  "record_source_ids": [
+    "authored",
+    "fi-plans",
+    "fi-rates",
+    "fi-phones"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Fictional household, usage and service history. The Regional and World simulation has its own ledger, separate from monthly plan totals and statement exports.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic fixture generation",
+        "tool": "SignalDesk fixtures/build.cjs",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {
+          "traffic_seed": 174,
+          "clock": "2026-11-18T17:00:00.000Z"
+        }
+      }
+    },
+    {
+      "source_id": "fi-plans",
+      "kind": "collected",
+      "description": "Monthly public plans observations. See evidence/public-sources.json for all retrieval times, URLs and hashes.",
+      "uri": "https://fi.google.com/about/plans",
+      "license": "Public factual observations only. Source pages remain with their owners.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Local snapshots of official pages and their monthly Internet Archive captures. See fixtures/extract.py.",
+        "collected_at": "2026-12-08T21:36:06Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fi-rates",
+      "kind": "collected",
+      "description": "Monthly public rates observations. See evidence/public-sources.json for all retrieval times, URLs and hashes.",
+      "uri": "https://fi.google.com/about/international-rates",
+      "license": "Public factual observations only. Source pages remain with their owners.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Local snapshots of official pages and their monthly Internet Archive captures. See fixtures/extract.py.",
+        "collected_at": "2026-12-08T21:36:06Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fi-phones",
+      "kind": "collected",
+      "description": "Monthly public phones observations. See evidence/public-sources.json for all retrieval times, URLs and hashes.",
+      "uri": "https://fi.google.com/about/phones",
+      "license": "Public factual observations only. Source pages remain with their owners.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Local snapshots of official pages and their monthly Internet Archive captures. See fixtures/extract.py.",
+        "collected_at": "2026-12-08T21:36:06Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Preserve official product names and face-value USD prices. Keep subscriber identities fictional.",
+    "Operating allowances and archived models with missing prices are mixed. Each altered field is listed in evidence/data/labels.json.",
+    "Revised scope pending maintainer agreement (PR 174, comment 7971653941). Travel passes are SignalDesk simulations only. Their activation entries are excluded from plan statements and downloads. The shared pool and six destinations remain simulated."
+  ],
+  "expected_counts": {
+    "records": 6265,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
