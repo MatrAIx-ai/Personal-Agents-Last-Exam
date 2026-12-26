@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.2.2.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -58,6 +58,7 @@ After a deliberate source update, review the dependency changes, record their re
 | `context/permissions.yaml` | `system_instructions`, the text every session starts with. The `apps` list is checked against the workspace. |
 | `context/user/script.json` | Opening messages of later sessions and the reply rules. |
 | `context/user/persona.json` | The user's name, for the "… writes:" line. |
+| `context/user/history.json` | Optional. The conversations from before the task, searchable by the agent through the user chat (see [Conversations from before the task](#conversations-from-before-the-task)). |
 | `environment/` | Copied, except `workspace/`. The `Dockerfile` must install Node.js and `sudo`, copy `pale/` and `pale-task/`, and run `install.sh`. |
 | `environment/workspace/meta.json` | The list of Apps and the starting time. |
 | `environment/workspace/<app>/` | `seed.json`, `binding.json`, `policies.json`, and for file contents `catalog.json`, `dataset.json` and `assets/`. Packed into one `env.load_seed` payload per App. |
@@ -102,6 +103,19 @@ end: 2026-11-20T17:00:00-08:00
 
 An event is delivered before the first session whose time is at or after the event's time. Events with the same time keep the order of the file. Every time needs a UTC offset.
 
+### Conversations from before the task
+
+`context/user/history.json` (`pale.user.past/0.1`) holds the user's earlier conversations with the assistant. Each conversation has an `id`, an `at` with a UTC offset, `messages` (each `{"user": text}` or `{"assistant": text}`), and optionally `source` and `visibility`. Conversations are listed in time order, all before the first session, and their IDs differ from the session IDs. A conversation with `visibility: user` is one only the user remembers (for example, with another assistant). The builder leaves it out.
+
+The agent is shown none of these conversations. The builder writes the rest into the private folder, and the user chat offers two more tools, as a chat product's history does:
+
+| Tool | What it returns |
+| :--- | :--- |
+| `chat.search_conversations` | `query` (required), `before`, `limit`, `cursor`. The messages, the user's and the assistant's, that contain every word of the query as a case-insensitive substring. The most recent conversation comes first, and within a conversation the last message first. At most 20 matches a page (the default), and `next_cursor` for the next page. `before` keeps only conversations held before that time. Each match gives the conversation ID, its time, its position, the speaker and the first 400 characters. The query cannot be empty, so there is no listing without words. |
+| `chat.read_conversation` | `id` (required), `limit`, `cursor`. One conversation in order, at most 50 messages a page. |
+
+The task's own sessions that have ended are searched and read the same way, under their session IDs; the session in progress is what `chat.history` shows. There is no model and no embedding in the search, so the same query gives the same pages in every run. Without a `history.json`, the two tools are not offered. The behavior follows PALE-Infra's `--memory search` (runner 0.3.1), so a task runs under the same history interface in both.
+
 ### `context/user/script.json` (`pale.user-script/0.1`)
 
 ```json
@@ -122,7 +136,7 @@ task.toml                              source settings plus the generated ones
 environment/Dockerfile                 from the package
 environment/pale/                      runtime/, apps/, examples/apps/ and the registry from this checkout
 environment/pale-task/                 install.sh, door and the scripts from image/
-environment/pale-task/private/         seed/<app>.json, task.json, apps.txt, steps/<position>-<sha256>
+environment/pale-task/private/         seed/<app>.json, task.json, apps.txt, steps/<position>-<sha256>, history.json
 tests/                                 verifier, rules.json, rubrics.json (no hint)
 steps/<session>/instruction.md         system instructions, current time, the user's message
 steps/<session>/workdir/               setup.sh and .pale-step.json (events and reply rules for this session)
@@ -195,5 +209,6 @@ One build problem is worth knowing. Docker's build cache compares a file's size 
 - **The agent can reach the internet** unless the task turns it off in `task.toml`.
 - **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and events that depend on agent actions are reported as errors.
 - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
+- **One way to see the history.** The conversations in `history.json` are only searched; no build shows them in full or retrieves them for the agent.
 - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
 - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.
