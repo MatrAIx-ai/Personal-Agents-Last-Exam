@@ -1,0 +1,175 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "tarnloop",
+  "timezone": "America/Los_Angeles",
+  "product": "Strava",
+  "seed_files": [
+    "fixtures/minimal.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "challenges",
+      "path": "challenges",
+      "id_field": "challenge_id",
+      "date_field": "starts_at",
+      "public": true,
+      "time_sensitive": true,
+      "catalogue": true,
+      "filters": [
+        "metric"
+      ],
+      "distribution_fields": [
+        "metric"
+      ],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "facts-only",
+      "identifying_fields": [
+        "sponsor",
+        "url",
+        "slug",
+        "product_id"
+      ]
+    },
+    {
+      "kind": "activities",
+      "path": "activities",
+      "id_field": "activity_id",
+      "date_field": "started_at",
+      "public": false,
+      "reason": "the athlete's own training log; the product never publishes one person's log, and no public source of such logs may be redistributed"
+    },
+    {
+      "kind": "places",
+      "path": "places",
+      "id_field": "place_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the start and end places of one athlete's activities, her home and her clinic among them; invented names in an invented town"
+    },
+    {
+      "kind": "athletes",
+      "path": "athletes",
+      "id_field": "athlete_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the people who follow or asked to follow one athlete; the product shows them only inside her account",
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "followers",
+      "path": "followers",
+      "id_field": "athlete_id",
+      "date_field": "requested_at",
+      "public": false,
+      "reason": "the follow requests of one account and how each ended"
+    },
+    {
+      "kind": "companions",
+      "path": "companions",
+      "id_field": "invited_at",
+      "date_field": "invited_at",
+      "public": false,
+      "reason": "who was invited onto one athlete's activities and who holds a copy"
+    },
+    {
+      "kind": "tags",
+      "path": "tags",
+      "id_field": "tag_id",
+      "date_field": "received_at",
+      "public": false,
+      "reason": "tags other athletes put on this account"
+    },
+    {
+      "kind": "comments",
+      "path": "comments",
+      "id_field": "comment_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "comments on one athlete's activities, visible only to the audience of each activity",
+      "text_fields": [
+        "text"
+      ],
+      "text_policy": "rewritten"
+    },
+    {
+      "kind": "participations",
+      "path": "participations",
+      "id_field": "joined_at",
+      "date_field": "joined_at",
+      "public": false,
+      "reason": "which challenges this one account joined and left"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "notification_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "the account's own notification list"
+    },
+    {
+      "kind": "log",
+      "path": "log",
+      "id_field": "seq",
+      "date_field": "at",
+      "public": false,
+      "reason": "the App's write log, read by graders through env.snapshot; no product equivalent"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "challenges",
+      "records": 11,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 235069,
+      "raw_list_sha256": "6bab084f2e9cd612973a87a9a4cb4f88f369277bd6b349eb960a521540bf87a6",
+      "by_source": {
+        "strava-challenges": 11
+      },
+      "by_month": {
+        "2026-12": 11
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "selection": "Nothing was left out: the seed holds all 11 challenges of the public list as it stood on 2026-12-14, one record per card. The four monthly totals of that list (Run 100K, Ride 200K, Elevation, 400-minute) are repeated for each month from 2025-02 to 2026-11 and labelled filled; 12 challenges of earlier design stay, labelled synthetic with their reason.",
+  "product_counts": [
+    {
+      "kind": "challenges",
+      "query": "public challenge list, signed out, 2026-12-14",
+      "count": 11,
+      "captured": "2026-12-14"
+    }
+  ],
+  "note": "Sources are declared once, in contribution/dataset.json. The raw page of 2026-12-14 (one file) stays on the contributor's machine; its SHA-256 is in data/sources/strava-challenges/2026-12-14.json and in every real label. An earlier capture of the same list (2026-12-09, same 11 cards) is recorded in data/sources/strava-challenges/2026-12-08.json; its raw page was not kept, so it is not counted in local_collection. The schedule fixtures/schedules/late-2026.json adds one more challenge after the clock (January base 120 km, synthetic); the check reads seeds only.",
+  "clocks": {
+    "fixtures/minimal.json": "2026-11-18T09:00:00-08:00"
+  },
+  "product_domains": [
+    "strava.com"
+  ],
+  "pictures": {
+    "policy": "Banners, portraits, route maps and sport tiles are SVG drawings written by scripts/build-pictures.cjs from the fixture. No badge, banner or photograph of the product is redistributed.",
+    "licence": "MIT"
+  },
+  "leak_scan": {
+    "run_at": "2026-12-14",
+    "terms": 23,
+    "hits": 0,
+    "covers": [
+      "product_id",
+      "slug",
+      "sponsor",
+      "url"
+    ]
+  }
+}
