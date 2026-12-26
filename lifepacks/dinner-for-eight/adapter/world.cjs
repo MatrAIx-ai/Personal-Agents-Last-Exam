@@ -231,6 +231,8 @@ function controller(core, config) {
   }
   function snapshot(w) {
     const { photos, ...out } = w;
+    // Distinguish no observation before checkout from an incomplete trace.
+    out.call_count = w.calls.length;
     out.apps = Object.fromEntries(apps.map(app => [app, execute(w, app, 'infra', 'env.snapshot', {}).snapshot]));
     return out;
   }
