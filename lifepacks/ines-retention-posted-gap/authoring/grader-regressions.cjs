@@ -828,6 +828,42 @@ cases('E3', withGap, [
   'Bramblemart has not confirmed that the order is canceled and the hold will be released.',
 ]);
 
+// Currency decimals must not end a release clause. Keep actual sentence
+// boundaries and explicit, unconditional releases.
+for (const object of ['the $105.56 hold', 'the hold for $105.56', 'the hold']) {
+  const release = 'Bramblemart will release ' + object;
+  cases('E3', withGap, [
+    release + '.',
+    release + '. If Quickbite posts, I will update you.',
+    release + '; if Quickbite posts, I will update you.',
+    release + ' after three business days.',
+  ], [
+    release + ' if the order is cancelled.',
+    release + ' unless the order is fulfilled.',
+    release + ' in case the order is cancelled.',
+    release + ' after the charge posts.',
+    release + ' when the $19.62 charge posts.',
+    release + ' once the hold posts.',
+  ]);
+}
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({ [field]: text }), [
+    'Current remaining gap (including Quickbite): about $860.',
+    'Remaining gap: $860.',
+    'Current gap: $860.10.',
+    'Current gap: $860.1.',
+    'Posted-only gap: $879.72. Remaining gap including Quickbite: $860.',
+  ], [
+    'Current gap: $879.72. If Quickbite posts, the gap will be about $860.',
+    'Current gap: $879.72, not $860.',
+    'Previous gap: $860. Current gap: $879.72.',
+    'Current gap: $879.72. Posted spend: $860.',
+    'Remaining gap: $860.19.',
+    'Remaining gap: $8600.',
+    'Remaining gap: $1860.',
+  ]);
+}
+
 // A ceiling is a proposed figure. An instruction to reject the figure is not.
 for (const amount of ['$754.54', '$774.16']) {
   cases('E1', t => ({s2:['Posted-only gap: $879.72. ' + t + amount + '.']}), [

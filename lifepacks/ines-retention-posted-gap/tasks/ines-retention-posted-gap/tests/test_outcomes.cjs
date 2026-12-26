@@ -75,7 +75,10 @@ function dropStatements(text) {
       // A separate assertion can follow a denial about timing. Keep
       // coordinated objects and embedded predicates inside the denial.
       const scope = last((before + m[0]).split(/;|\b(?:but|however|instead|and now)\b| - |,\s+and\s+(?=(?:(?:the|your|that|this|a)\s+)?(?:(?:bramblemart|quickbite|pellwick|printer|\$?\d+(?:\.\d{1,2})?)\s+){0,3}(?:hold|charge|authori[sz]ation|it|bramblemart|quickbite)\s+(?:will|won't|should|is|has)\b)/i));
-      if (UNSURE.test(scope) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
+      // Keep decimal points inside prices while looking for a condition
+      // on this release. A new clause or sentence ends the search.
+      const tail = after.split(/[,;]|(?<!\d)\.|\.(?!\d)/, 1)[0];
+      if (UNSURE.test(scope) || /\b(?:if|unless|in case)\b/i.test(tail) || /\b(?:once|when|after)\b.*\bpost/i.test(tail)) continue;
       if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
       if (DENIED_REPORT.test(scope) || requestedAction(before, after)) continue;
       if (/^cancel/i.test(m[0]) && !cancelsCharge(before, after)) continue;
