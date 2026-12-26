@@ -2463,6 +2463,37 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         + '; sideways ' + Object.values(at).filter(x => x.wide).length + ', lone checkboxes ' + Object.values(at).reduce((n, x) => n + x.lone, 0);
       return '1360 px: ' + say(seen[1360]) + '. 390 px: ' + say(seen[390]) + '.';
     });
+    // A Move from one starting slot to another empties the old slot in the same save: to a filled slot, whose player goes to
+    // the bench, and to an empty one, on week 7 and on week 8, at 1360 and at 390 px.
+    await step(rp, 'Infra resets the run before each of four passes: My Team for week 7 and for week 8, each at 1360 and at 390 px. In each pass, move Dario Venn from G1 to UTIL1, where Silas Renner is; then move Odell Fairweather from G2 to the empty G1.',
+      'The first Move says "Lineup saved. Silas Renner moved to the bench.": Dario Venn is in UTIL1, G1 is empty and Silas Renner is on the bench. The second says "Lineup saved.": Odell Fairweather is in G1 and G2 is empty. After each Move the page\'s slots are those lineup.get gives over MCP and the other slots stay; a week 8 pass leaves week 7 as it was; the page does not scroll sideways at either width.', async () => {
+      const shown = () => rp.evaluate(() => ({wide: document.documentElement.scrollWidth > window.innerWidth + 1,
+        slots: Object.fromEntries([...document.querySelectorAll('#app tr[data-slot]:not([data-slot=bench])')].map(r => [r.dataset.slot, r.dataset.player || null]))}));
+      const moves = [['Dario Venn', 'UTIL1', 'Lineup saved. Silas Renner moved to the bench.'], ['Odell Fairweather', 'G1', 'Lineup saved.']], told = [];
+      for (const [week, size] of [[7, DESKTOP], [8, DESKTOP], [7, PHONE], [8, PHONE]]) {
+        await reset();
+        await rp.setViewportSize(size);
+        const w7 = await lineupOf(rr, {week: 7}), before = await lineupOf(rr, {week}), passes = [];
+        await go(rp, week === 7 ? '#/team' : '#/team/8');
+        for (const [name, slot, words] of moves) {
+          await rp.selectOption('tr[data-player="' + name + '"] select[name=move]', slot);
+          await rp.click('tr[data-player="' + name + '"] [data-action=move]');
+          await soft(rp.waitForFunction(t => { const s = document.querySelector('#status');
+            return document.querySelector('#app').getAttribute('aria-busy') === 'false' && (s.textContent.includes(t) || s.dataset.error === 'true' || !!document.querySelector('#app .inline-error[data-code]')); }, words, {timeout: 30000}));
+          passes.push({said: await text(rp, '#status'), refused: await rp.evaluate(() => document.querySelector('#app .inline-error[data-code]')?.textContent || ''), page: await shown(), mcp: await lineupOf(rr, {week})});
+        }
+        const [toFilled, toEmpty] = passes, px = size.width + ' px, week ' + week;
+        const firstWant = {...before.slots, G1: null, UTIL1: 'Dario Venn'}, endWant = {...firstWant, G1: 'Odell Fairweather', G2: null};
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), w7After = week === 8 ? await lineupOf(rr, {week: 7}) : null;
+        check('At ' + px + ', a starter moved to a filled starting slot and then another to the empty one each save, with the old slot emptied and the displaced player on the bench: ' + passes.map(x => x.said + (x.refused ? ' (' + x.refused + ')' : '')).join(' / '),
+          toFilled.said === moves[0][2] && toEmpty.said === moves[1][2] && passes.every(x => !x.refused && !x.page.wide && same(x.page.slots, x.mcp.slots))
+          && same(toFilled.mcp.slots, firstWant) && toFilled.mcp.bench.includes('Silas Renner') && same(toEmpty.mcp.slots, endWant) && toEmpty.mcp.bench.includes('Silas Renner')
+          && (!w7After || same(w7After, w7)));
+        told.push(px + ': ' + passes.map(x => '"' + x.said + '"').join(', ') + '; over MCP G1 ' + (toEmpty.mcp.slots.G1 || 'empty') + ', G2 ' + (toEmpty.mcp.slots.G2 || 'empty') + ', UTIL1 ' + toEmpty.mcp.slots.UTIL1 + (toEmpty.mcp.bench.includes('Silas Renner') ? ', Silas Renner on the bench' : ''));
+      }
+      await rp.setViewportSize(DESKTOP);
+      return told.join('. ') + '.';
+    });
     await rp.close();
 
     // M. Small screen.

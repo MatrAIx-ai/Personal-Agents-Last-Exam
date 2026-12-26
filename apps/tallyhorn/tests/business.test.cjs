@@ -899,6 +899,28 @@ test('T08-T09: a game postponed after its start time with no start event release
   assert.equal(inLineup(lineup(f, {lineup_id: W07}), 'pl-gunnar-ilves').locked, true);
 });
 
+test('A Move from one starting slot to another, as My Team sends it (the old slot emptied in the same patch), goes to a filled slot, whose player goes to the bench, and to an empty one, on week 7 and on week 8', () => {
+  const slots = l => Object.fromEntries(l.slots.map(s => [s.slot, s.player?.player_id ?? null]));
+  for (const id of [W07, 'lu-alder-street-w08']) {
+    const f = fixture(), before = slots(lineup(f, {lineup_id: id})), other = id === W07 ? null : slots(lineup(f, {lineup_id: W07}));
+    // The patch with only the new slot leaves the player in his old one too, and is refused.
+    unchanged(f, () => f.call('tallyhorn.fantasy.lineup.set', {id, patch: {UTIL1: 'pl-dario-venn'}}), {code: 'invalid_lineup'});
+    // Dario Venn from G1 to UTIL1, where Silas Renner is: Silas goes to the bench and G1 is empty.
+    assert.deepEqual(f.call('tallyhorn.fantasy.lineup.set', {id, patch: {G1: null, UTIL1: 'pl-dario-venn'}}).moved_to_bench, ['pl-silas-renner']);
+    assert.deepEqual(slots(lineup(f, {lineup_id: id})), {...before, G1: null, UTIL1: 'pl-dario-venn'});
+    // Odell Fairweather from G2 to the empty G1: nobody goes to the bench and G2 is empty.
+    assert.deepEqual(f.call('tallyhorn.fantasy.lineup.set', {id, patch: {G2: null, G1: 'pl-odell-fairweather'}}).moved_to_bench, []);
+    const after = lineup(f, {lineup_id: id});
+    assert.deepEqual(slots(after), {...before, G1: 'pl-odell-fairweather', G2: null, UTIL1: 'pl-dario-venn'});
+    assert.deepEqual(after.bench.map(p => p.player_id).filter(x => Object.values(before).includes(x)), ['pl-silas-renner']);
+    // Tobias Oyelaran from F1 to F2, where Marek Sallis is.
+    assert.deepEqual(f.call('tallyhorn.fantasy.lineup.set', {id, patch: {F1: null, F2: 'pl-tobias-oyelaran'}}).moved_to_bench, ['pl-marek-sallis']);
+    assert.deepEqual([slotOf(lineup(f, {lineup_id: id}), 'F1'), slotOf(lineup(f, {lineup_id: id}), 'F2')], [null, 'pl-tobias-oyelaran']);
+    // Week 8's moves leave week 7 as it was.
+    if (other) assert.deepEqual(slots(lineup(f, {lineup_id: W07})), other);
+  }
+});
+
 test('Lock time and fantasy week after changes: a postponement before tip-off and a reschedule move the lock; a game moved out of the week moves its week; no game left means never locked', () => {
   const f = through(fixture(), '2026-11-30T17:00:00-08:00', events);
   const rafe = () => inLineup(lineup(f, {lineup_id: W07}), 'pl-rafe-castellan');

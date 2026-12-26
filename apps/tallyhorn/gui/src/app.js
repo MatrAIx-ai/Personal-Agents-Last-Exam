@@ -1433,7 +1433,9 @@ async function showTeam(r) {
     const pick = select('move', [['', 'Move to…'], ...targets], '', {'aria-label': 'Move ' + p.name});
     return el('span', {class: 'row'}, pick, button('Move', {'data-action': 'move'}, () => {
       if (!pick.value) { box.textContent = 'Choose where to move ' + p.name + ' first.'; box.dataset.code = 'choose_target'; pick.focus(); return; }
-      const patch = pick.value === 'bench' ? {[from]: null} : {[pick.value]: p.player_id};
+      // A starter's Move empties his old slot in the same patch (a player fills one slot); whoever held the new slot goes
+      // to the bench, as lineup.set does with a displaced starter, and the status line names him.
+      const patch = pick.value === 'bench' ? {[from]: null} : {...(from ? {[from]: null} : {}), [pick.value]: p.player_id};
       write(T.setLineup, {id: lineup.lineup_id, patch}, {box, done: res => 'Lineup saved.' + (res.moved_to_bench?.length ? ' ' + res.moved_to_bench.map(id => names.get(id) || 'A player').join(', ') + ' moved to the bench.' : '')});
     }));
   };
