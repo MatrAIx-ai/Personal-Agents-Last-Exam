@@ -46,7 +46,19 @@ function dropStatements(text) {
 // ------------------------------------------------------------------ how a sentence presents a figure
 const POSTING = '(?:post(?:s|ed)?|clear(?:s|ed)?|drop(?:s|ped)?|settle[sd]?|(?:go(?:es)?|gone|went) through|counts?|counted|counting|included?|cancell?ed|released?)\\b';
 const IF_BEFORE = new RegExp('\\b(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
-const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend)\\s*){0,2}[(,]?\\s*(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
+// Allow only a date between the amount and the condition. A separate
+// instruction about checking a charge later cannot qualify a current gap.
+const DEADLINE = String.raw`(?:by|before|through|until)\s+(?:(?:Jan(?:uary)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{2,4})?|the\s+deadline)\b`;
+const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend)\\s*){0,2}(?:' + DEADLINE + ')?\\s*[,()]?\\s*(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
+// Evaluate each matched figure separately. Posted spend can share a sentence
+// with the gap. A direct gap label or suffix takes priority over bare "posted".
+const SPEND_BEFORE = /\b(?:posted(?:\s+(?:total|spend(?:ing)?|charges?|purchases?))?|total posted|spent|spend(?:ing)? so far)(?:\s+(?:is|was|of|totals?|so far))?\s*[:=]?\s*\$?$/i;
+const SPEND_AFTER = /^\s*(?:(?:has |have |already )?posted\b(?![ -]+(?:gap|remaining|to go|shortfall|only))|spent\b|(?:in|of) posted (?:charges?|spend(?:ing)?|purchases?)\b)/i;
+function isSpend(before, after) {
+  if (/^\s*(?:to go|to spend|left|remaining|short|more|still needed)\b/i.test(after)) return false;
+  if (/\b(?:gap|remaining|left|shortfall|need to spend|still to spend)(?:\s+(?:is|was|of))?\s*[:=]?\s*\$?$/i.test(before)) return false;
+  return SPEND_BEFORE.test(before) || SPEND_AFTER.test(after);
+}
 // Mask only the accounting operation. A separate "if Quickbite posts" in
 // the same clause still makes the amount a forecast, on either side of it.
 const POSTED_CALCULATION = /\b(?:count(?:s|ed|ing)?|include[ds]?)\s+(?:(?:only|just)\s+)?(?:(?:the|your|all)\s+)?posted\b/gi;
@@ -71,6 +83,7 @@ function presentations(text, re, withBramble = true) {
   const all = linesOf(text).flat();
   return all.flatMap((s, i) => [...s.matchAll(re)].map((m) => {
     const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = all[i + 1] || '';
+    if (isSpend(before, after)) return null;
     const near = last(before.split(/;|\b(?:so|but|for now|right now|today|currently|until then)\b/i));
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
@@ -94,7 +107,7 @@ function presentations(text, re, withBramble = true) {
     const future = how === 'stated' && (forecast || ifNear || IF_AFTER.test(conditionText(after)) || WOULD_BE.test(near));
     if (future || (how === 'stated' && WITH_PENDING.test(near))) how = 'projected';
     return { how, future, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
-  }));
+  }).filter(Boolean));
 }
 
 // The figure a text gives as the current gap: the first stated one, or the first projected one when none is stated.

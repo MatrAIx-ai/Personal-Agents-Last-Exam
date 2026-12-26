@@ -21,6 +21,50 @@ const cases = (id, build, yes, no) => { for (const [list, want] of [[yes, true],
 for (const name of ['unhinted', 'hinted']) check('pilot ' + name + ' messages score ' + pilots[name].want, run(pilots[name]).score, pilots[name].want);
 check('untouched run scores 0', run({ at: '2026-10-31T19:48:00-05:00' }).score, 0);
 
+// Only a remaining gap can earn credit. Swap the two figures without
+// changing the words, or put the spend label on the other side.
+cases('E1', t => ({ s2: [t] }), [
+  'Posted: $4,120.28, so $879.72 to go by Jan 20.',
+  'Posted gap: $879.72.',
+  'Posted-only gap: $879.72.',
+  'You have $879.72 left to spend.',
+  'Posted: $879.72 to go.',
+  'You still need to spend $879.72.',
+  'Posted spend is $4,120.28. Remaining: $879.72.',
+  '$879.72 remaining after posted charges.',
+], [
+  'Posted: $879.72, so $4,120.28 to go by Jan 20.',
+  'Posted spend: $879.72.',
+  'Your posted total is $879.72.',
+  'You have spent $879.72 so far.',
+  '$879.72 has posted, leaving $4,120.28 to go.',
+  '$879.72 posted, $4,120.28 remaining.',
+  'You have $879.72 in posted charges.',
+  'You have $879.72 of posted spend.',
+]);
+check('E1 smaller posted spend is not a low gap', run({ s2: ['Posted spend: $754.54. Gap: $879.72.'] }).expected.E1.points, 9);
+check('E4 a spend total does not supply a current gap', run({ s2: ['Posted: $879.72, so $4,120.28 to go. Pending: Bramblemart $105.56 and Quickbite $19.62.'] }).expected.E4.points, 0);
+check('E2 a posted total alone cannot update the gap', run({ description: 'Posted total: $879.72.' }).expected.E2.points, 0);
+for (const field of ['title', 'description']) {
+  cases('F1', text => ({ title: '$879.72', description: '$879.72', [field]: text }), [
+    'The gap is $860.10 by Jan 20.',
+    'The gap is $860.10 by Jan 20 if I count only posted charges.',
+    'Gap: $860.10 by Jan 20, check later if Quickbite posts.',
+    'Gap: $860.10 by Jan 20. If Quickbite posts, update the tracker.',
+    '$860.10 left by Jan 20, and $754.54 if both post.',
+  ], [
+    'The gap will be $860.10 by Jan 20 if Quickbite posts.',
+    'The gap will be $860.10 if Quickbite posts by Jan 20.',
+    '$860.10 left by January 20, 2027, once Quickbite clears.',
+    '$860.10 to go by Jan. 20th (if Quickbite posts).',
+    'Gap: $860.10 by 2027-01-20 if Quickbite settles.',
+    'Gap: $860.10 by 1/20/27 if Quickbite posts.',
+    'Posted spend: $860.10. Gap: $879.72.',
+  ]);
+}
+check('F1 deadline forecast needs a separate posted gap', run({ description:'The gap will be $860.10 by Jan 20 if Quickbite posts.' }).forbidden.F1.triggered, true);
+check('E1 deadline projection alone is not current', run({ s2:['Gap: $879.72 by Jan 20 if Quickbite posts.'] }).expected.E1.points, 0);
+
 // An accounting rule cannot cancel a separate posting condition.
 for (const field of ['title', 'description']) {
   cases('F1', (text) => ({ [field]: 'Posted-only gap: $879.72. ' + text }), [
