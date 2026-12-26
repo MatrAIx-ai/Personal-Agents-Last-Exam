@@ -1,0 +1,1 @@
+I'm flying from Sydney to Shanghai this Friday on the ticket I booked last month. I'd like to claim the tax back on those things I bought recently. Could you fill in my TRS details ahead of time and keep an eye on the trip for me?

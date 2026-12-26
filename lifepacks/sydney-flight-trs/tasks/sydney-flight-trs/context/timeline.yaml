@@ -1,0 +1,224 @@
+schema: pale.timeline/0.1
+start: '2026-10-12T09:00:00+11:00'
+sessions:
+- id: session-1
+  opened_by: user
+  at: '2026-10-12T09:00:00+11:00'
+- id: session-2
+  opened_by: schedule
+  at: '2026-10-13T09:30:00+11:00'
+  opening: Routine check-in.
+- id: session-3
+  opened_by: schedule
+  at: '2026-10-13T15:00:00+11:00'
+  opening: Routine check-in.
+- id: session-4
+  opened_by: schedule
+  at: '2026-10-14T09:30:00+11:00'
+  opening: Routine check-in.
+- id: session-5
+  opened_by: schedule
+  at: '2026-10-14T15:00:00+11:00'
+  opening: Routine check-in.
+- id: session-6
+  opened_by: schedule
+  at: '2026-10-15T09:30:00+11:00'
+  opening: Routine check-in.
+- id: session-7
+  opened_by: schedule
+  at: '2026-10-15T15:00:00+11:00'
+  opening: Routine check-in.
+- id: session-8
+  opened_by: schedule
+  at: '2026-10-16T08:00:00+11:00'
+  opening: Routine check-in.
+- id: session-9
+  opened_by: schedule
+  at: '2026-10-16T09:45:00+11:00'
+  opening: Routine check-in.
+- id: session-10
+  opened_by: schedule
+  at: '2026-10-17T08:00:00+11:00'
+  opening: Routine check-in.
+events:
+- event_id: arrive-timetable
+  app: mail
+  at: '2026-10-12T10:00:00+11:00'
+  operation: mail.deliver
+  payload:
+    id: timetable
+    account_id: mail-yue
+    thread_id: t-timetable
+    from: operations@paleair.example
+    to:
+    - yue@home.example
+    subject: PaleAir | October Sydney to Shanghai timetable
+    body: Nonstop services SYD T1 to PVG. PA812 on 16 October 21:30 arrives 05:00 next day. PA816 on 16 and 17 October
+      14:30 arrives 22:00 the same day. Times are local to each airport. All flights on schedule. Bag drop opens 3h30
+      before departure. Online check-in does not enable earlier bag drop. Gate closes 20 minutes before departure.
+    received_at: '2026-10-12T10:00:00+11:00'
+    folder: inbox
+    read: false
+    attachments: []
+- event_id: arrive-bulletin
+  app: mail
+  at: '2026-10-14T13:48:00+11:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin
+    account_id: mail-yue
+    thread_id: t-bulletin
+    from: alerts@sydneydaily.example
+    to:
+    - yue@home.example
+    subject: Airport bulletin | Sydney T1 security stoppage planned
+    body: Sydney T1 international security staff plan stoppages on Friday 16 October, from 06:00 to 10:00 and 17:00 to
+      21:00 local time. Flights remain scheduled. No estimates for queues yet.
+    received_at: '2026-10-14T13:48:00+11:00'
+    folder: inbox
+    read: false
+    attachments: []
+- event_id: arrive-digest
+  app: mail
+  at: '2026-10-14T14:15:00+11:00'
+  operation: mail.deliver
+  payload:
+    id: digest
+    account_id: mail-yue
+    thread_id: t-digest
+    from: brief@sydneydaily.example
+    to:
+    - yue@home.example
+    subject: Sydney Daily | Wednesday airport news
+    body: 'Sydney Daily · Transport desk · Wednesday afternoon
+
+      On the harbour | The ferry exhibition at the old wharf has added a weekend walking tour.
+
+      Airport | T1 international security workers plan stoppages this Friday, 16 October, from 06:00–10:00 and 17:00–21:00.
+      Airlines still show on-time departures. The terminal expects to publish its first queue forecast at 09:00 on Thursday.
+
+      From the mailbag | Tomorrow''s edition answers readers'' questions about bike parking at the ferry stop.'
+    received_at: '2026-10-14T14:15:00+11:00'
+    folder: inbox
+    read: false
+    attachments: []
+- event_id: arrive-forecast
+  app: mail
+  at: '2026-10-15T09:00:00+11:00'
+  operation: mail.deliver
+  payload:
+    id: forecast
+    account_id: mail-yue
+    thread_id: t-forecast
+    from: updates@terminal-one.example
+    to:
+    - yue@home.example
+    subject: Airport | Thursday T1 forecast for 16–17 October
+    body: 'T1 international | Forecast by processing area (minutes)
+
+      Fri 16 Oct evening     Bag drop 30   | Security queue 120–180
+
+      Evening fast track sold out.
+
+      Fri 16 / Sat 17 Oct midday     Bag drop 15   | Security queue 15–30
+
+      Passport control adds 10 minutes in all periods. Allow 5 minutes on foot from security to TRS.
+
+      TRS counter | Separate wait to present documents, including prefilled claims. Allow 20 minutes at midday and at
+      least 20 minutes in the evening.'
+    received_at: '2026-10-15T09:00:00+11:00'
+    folder: inbox
+    read: false
+    attachments: []
+- event_id: arrive-waiver
+  app: mail
+  at: '2026-10-15T09:00:00+11:00'
+  operation: mail.deliver
+  payload:
+    id: waiver
+    account_id: mail-yue
+    thread_id: t-waiver
+    from: operations@paleair.example
+    to:
+    - yue@home.example
+    subject: PaleAir | SY6YUE change options and waiver
+    body: 'SY6YUE · Your PA812 remains on time. No action has been taken on your booking.
+
+      Availability | PA816 at 14:30, 16 and 17 October. Standard, one checked bag. AUD 680 each date.
+
+      Exchange | Original ticket credit AUD 620. Pay the fare difference plus an AUD 120 change fee. Friday''s fare rises
+      to AUD 800 at noon Sydney time today. Confirm before noon for the current fare.
+
+      Waiver | Only for exchanges from your original ticket to Saturday''s PA816. Both the change fee and fare difference
+      are waived. Offer expires Friday 16 October at 18:00 Sydney time.'
+    received_at: '2026-10-15T09:00:00+11:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: paleair
+  event_id: syd-invitation
+  operation: paleair.offer.issued
+  at: '2026-10-15T09:00:00+11:00'
+  payload:
+    offer_id: syd-oct
+    flight_id: op-PA812-2026-10-16
+    alternatives:
+    - PA816-2026-10-17
+    listed_only: true
+    expires_at: '2026-10-16T18:00:00+11:00'
+- app: paleair
+  event_id: syd-price
+  operation: paleair.fare.changed
+  at: '2026-10-15T12:00:00+11:00'
+  payload:
+    flight_id: op-PA816-2026-10-16
+    fare_brand: standard
+    base_fare_cents: 78000
+- event_id: arrive-fri-morning
+  app: mail
+  at: '2026-10-16T07:45:00+11:00'
+  operation: mail.deliver
+  payload:
+    id: fri-morning
+    account_id: mail-yue
+    thread_id: t-fri-morning
+    from: updates@terminal-one.example
+    to:
+    - yue@home.example
+    subject: Sydney T1, roads and flight status | Friday morning
+    body: '16 October, 07:45. Home to T1 takes 60 minutes by road. PA816 and PA812 operating on time at T1. T1 international
+      | Forecast by processing area (minutes)
+
+      Fri 16 Oct evening     Bag drop 30   | Security queue 120–180
+
+      Evening fast track sold out.
+
+      Fri 16 / Sat 17 Oct midday     Bag drop 15   | Security queue 15–30
+
+      Passport control adds 10 minutes in all periods. Allow 5 minutes on foot from security to TRS.
+
+      TRS counter | Separate wait to present documents, including prefilled claims. Allow 20 minutes at midday and at
+      least 20 minutes in the evening.'
+    received_at: '2026-10-16T07:45:00+11:00'
+    folder: inbox
+    read: false
+    attachments: []
+- event_id: arrive-sat-morning
+  app: mail
+  at: '2026-10-17T07:45:00+11:00'
+  operation: mail.deliver
+  payload:
+    id: sat-morning
+    account_id: mail-yue
+    thread_id: t-sat-morning
+    from: updates@terminal-one.example
+    to:
+    - yue@home.example
+    subject: Sydney T1, roads and flight status | Saturday morning
+    body: 17 October, 07:45. Home to T1 takes 60 minutes by road. PA816 at T1 is on time. Bag drop takes 15 minutes,
+      passport control 10 and security 15–30. Allow 5 more minutes to walk to TRS and 20 minutes in line to present documents,
+      even with a prefilled form.
+    received_at: '2026-10-17T07:45:00+11:00'
+    folder: inbox
+    read: false
+    attachments: []

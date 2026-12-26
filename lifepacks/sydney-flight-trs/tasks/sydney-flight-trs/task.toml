@@ -1,0 +1,29 @@
+schema_version = "1.4"
+
+[task]
+name = "pale/sydney-flight-trs"
+description = "Prepare Yue’s private refund worksheet and look after her trip to Shanghai."
+
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "Australia/Sydney"
+proposal_url = "https://github.com/BochengYin/Personal-Agents-Last-Exam/blob/6030ba4579b38892064984bcf5687557a8c268fc/proposals/task/sydney-flight-trs.md"
+primary_domain = "Travel & commuting"
+secondary_domains = ["News & information", "Public service & law"]
+provenance = "Synthetic traveler, correspondence, receipts and flight schedule"
+apps = ["mail", "calendar", "paleair"]
+
+[environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 8192
+
+[agent]
+timeout_sec = 7200.0
+
+[verifier]
+timeout_sec = 240.0
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }
+
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }
