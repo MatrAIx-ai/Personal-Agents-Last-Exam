@@ -2198,39 +2198,53 @@ const FORM_CHANGED = 'Changed elsewhere: the form below now shows the current va
 let submitting = null, ownForm = null;
 page.addEventListener('submit', e => { submitting = e.target; }, true);
 page.addEventListener('submit', () => { submitting = null; });
-const fieldChanged = x => ['checkbox', 'radio'].includes(x.type) ? x.checked !== x.defaultChecked
-  : x.tagName === 'SELECT' ? x.value !== ([...x.options].find(o => o.defaultSelected) || x.options[0])?.value : x.value !== x.defaultValue;
-const drawnValue = x => ['checkbox', 'radio'].includes(x.type) ? x.defaultChecked
+const isBox = x => ['checkbox', 'radio'].includes(x.type);
+const drawnValue = x => isBox(x) ? x.defaultChecked
   : x.tagName === 'SELECT' ? ([...x.options].find(o => o.defaultSelected) || x.options[0])?.value : x.defaultValue;
 const formFields = f => [...f.elements].filter(x => x.name && !['submit', 'button', 'hidden'].includes(x.type));
 // What the form was drawn with, field by field (a box by its value), to tell whether its saved values changed meanwhile.
-const drawnForm = f => formFields(f).map(x => x.name + '=' + (['checkbox', 'radio'].includes(x.type) ? x.value + ':' : '') + drawnValue(x)).sort().join('\n');
+const drawnForm = f => formFields(f).map(x => x.name + '=' + (isBox(x) ? x.value + ':' : '') + drawnValue(x)).sort().join('\n');
+// A form's fields by name: a radio group, or boxes that share a name (the collaborators), is one field.
+const fieldGroups = f => { const m = new Map(); for (const x of formFields(f)) m.set(x.name, [...(m.get(x.name) || []), x]); return m; };
+// A field's value as chosen now, or as it was drawn: the boxes ticked (a radio group's one choice), or the list's or text's value.
+const fieldValue = (xs, drawn) => isBox(xs[0]) ? JSON.stringify(xs.filter(x => drawn ? x.defaultChecked : x.checked).map(x => x.value)) : drawn ? drawnValue(xs[0]) : xs[0].value;
 function unsavedChoices(skip) {
   const out = [];
   for (const f of page.querySelectorAll('form[data-form]')) {
     if (f.dataset.form === skip) continue;
-    const fields = formFields(f).filter(fieldChanged);
-    if (fields.length) out.push({key: f.dataset.form, drawn: drawnForm(f), fields: fields.map(x => ({name: x.name, value: x.value, checked: x.checked, drawn: drawnValue(x), box: ['checkbox', 'radio'].includes(x.type)}))});
+    const fields = [...fieldGroups(f)].filter(([, xs]) => fieldValue(xs) !== fieldValue(xs, true)).map(([name, xs]) => ({name, value: fieldValue(xs), drawn: fieldValue(xs, true)}));
+    if (fields.length) out.push({key: f.dataset.form, drawn: drawnForm(f), fields});
   }
   return out;
 }
 // Puts the choices back. When the form is drawn with saved values that changed meanwhile (elsewhere), the status line
-// says so (FORM_CHANGED), and a choice whose own field changed shows the new value instead. Returns how many choices
-// were put back and how many forms changed elsewhere.
+// says so (FORM_CHANGED), and a choice whose own field changed (a radio group or a set of boxes as a whole) shows the
+// new value instead. Returns how many choices were put back and how many forms changed elsewhere.
 function putBack(choices) {
   const n = {kept: 0, changed: 0};
   for (const {key, drawn, fields} of choices) {
     const f = page.querySelector('form[data-form="' + key + '"]');
     if (!f) continue;
     if (drawnForm(f) !== drawn) n.changed++;
+    const groups = fieldGroups(f);
     for (const c of fields) {
-      const x = formFields(f).find(e => e.name === c.name && (!c.box || e.value === c.value));
-      // A choice whose own field changed elsewhere, or that the form no longer offers (the person invited elsewhere
+      const xs = groups.get(c.name);
+      // A choice whose field changed elsewhere, or that the form no longer offers (the person invited elsewhere
       // meanwhile, say), is not put back.
-      if (!x || drawnValue(x) !== c.drawn || (x.tagName === 'SELECT' && ![...x.options].some(o => o.value === c.value))) continue;
-      if (c.box) x.checked = c.checked; else x.value = c.value;
-      x.dispatchEvent(new Event('change', {bubbles: true}));
-      n.kept++;
+      if (!xs || fieldValue(xs, true) !== c.drawn) continue;
+      if (isBox(xs[0])) {
+        const want = JSON.parse(c.value);
+        if (!want.every(v => xs.some(x => x.value === v))) continue;
+        // A box closed by the form's own state (a collaborator while the playlist is not collaborative) is left as drawn;
+        // one held only while the page is busy (data-locked) takes the choice.
+        for (const x of xs) if ((!x.disabled || x.hasAttribute('data-locked')) && x.checked !== want.includes(x.value)) {
+          x.checked = want.includes(x.value); x.dispatchEvent(new Event('change', {bubbles: true}));
+        }
+      } else {
+        if (xs[0].tagName === 'SELECT' && ![...xs[0].options].some(o => o.value === c.value)) continue;
+        xs[0].value = c.value; xs[0].dispatchEvent(new Event('change', {bubbles: true}));
+      }
+      if (fieldValue(xs) === c.value) n.kept++;
     }
   }
   return n;

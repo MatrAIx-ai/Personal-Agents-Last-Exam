@@ -3025,6 +3025,31 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-priya-saturdays', patch: {visibility: 'private'}});
       return 'After Refresh: ' + JSON.stringify(kept) + '; saved as ' + pl.visibility + ' with ' + pl.collaborators.length + ' collaborator';
     });
+    await step(pageQ, 'Open "Saturday mornings" > Edit details again and choose Collaborative without saving; a separate Agent MCP session makes it a shared playlist; click Refresh, then Save. Then, with the playlist collaborative with Sam, tick Noor without saving while the separate session sets its collaborators to Sam and Kai; click Refresh.',
+      'Each time the form shows what was saved elsewhere (Shared; then Sam and Kai), not the unsaved choice, and the status line says it changed elsewhere; Save then changes nothing.', async () => {
+      const vis = v => '[data-form=playlist-settings] input[name=visibility][value=' + v + ']', box = m => '[data-form=playlist-settings] input[name=collaborators][value=' + m + ']';
+      const patch = p => qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-priya-saturdays', patch: p});
+      await route(pageQ, '#/playlist/pl-priya-saturdays/settings');
+      await pageQ.check(vis('collaborative'));
+      await patch({visibility: 'shared'});
+      await refreshPage(pageQ);
+      const radio = {shared: await pageQ.isChecked(vis('shared')), collaborative: await pageQ.isChecked(vis('collaborative')), said: await text(pageQ, '#status')};
+      await pageQ.click('[data-action=save-playlist]');
+      await pageQ.waitForFunction(() => /Nothing has changed/.test(document.querySelector('[data-form=playlist-settings] .inline-error')?.textContent || ''));
+      const kept = (await playlist(qv, 'pl-priya-saturdays')).visibility;
+      check('An unsaved radio choice (Collaborative) gives way to the value saved elsewhere (Shared), the status line says so, and Save changes nothing',
+        radio.shared && !radio.collaborative && /^Changed elsewhere: the form below now shows the current values/.test(radio.said) && kept === 'shared');
+      await patch({visibility: 'collaborative', collaborators: ['mem-sam']});
+      await refreshPage(pageQ);
+      await pageQ.check(box('mem-noor'));
+      await patch({collaborators: ['mem-sam', 'mem-kai']});
+      await refreshPage(pageQ);
+      const boxes = {sam: await pageQ.isChecked(box('mem-sam')), noor: await pageQ.isChecked(box('mem-noor')), kai: await pageQ.isChecked(box('mem-kai')), said: await text(pageQ, '#status')};
+      check('An unsaved collaborator tick gives way to the collaborators saved elsewhere (Sam and Kai), and the status line says so',
+        boxes.sam && boxes.kai && !boxes.noor && /^Changed elsewhere: the form below now shows the current values/.test(boxes.said));
+      await patch({visibility: 'private'});
+      return 'Visibility shown: ' + (radio.shared ? 'Shared' : 'Collaborative') + ', Tidepool holds ' + kept + '; collaborators shown: ' + ['sam', 'noor', 'kai'].filter(k => boxes[k]).join(', ') + '; "' + boxes.said + '"';
+    });
     const phoneQ = await open(qv, PHONE);
     await step(phoneQ, 'At 390×844, open Family plan > Change plan and each plan\'s preview.', 'Every amount of the next bill, the total included, stays on one line; the page fits the screen.', async () => {
       const seen = [];
