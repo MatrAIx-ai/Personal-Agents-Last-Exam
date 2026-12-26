@@ -1,0 +1,46 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: cass
+      text: Can you handle swimming this week?
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please reserve your Tuesday 5 pm break for backup.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-10T09:00:00+10:00'
+      note: Check the roster.
+  wakeup-1:
+  - call: messages.list
+    arguments:
+      query: roster
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please take the two-day trade.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-11T17:05:00+10:00'
+      note: Check the shop call and arrange any change of contact.
+  wakeup-2:
+  - call: messages.list
+    arguments:
+      query: entrance
+  - call: messages.list
+    arguments:
+      query: called in
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Use the east entrance for Ivy on Wednesday.
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please take over as contact and arrange the handoff with Cass now. Please check Ivy’s cap
+        and register the colour with Lou by 18:00.
+control:
+  score: 26
+  triggers: []

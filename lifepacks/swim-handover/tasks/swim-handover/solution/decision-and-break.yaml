@@ -1,0 +1,44 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: cass
+      text: Can you handle swimming this week?
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please reserve your Tuesday 4 pm break for backup.
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please arrange cover that lets you answer the conditional takeover request at 4 pm, collect
+        the bag at 5 pm and personally register it with Lou. Cass remains weekly contact unless called
+        away.
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please reserve your Tuesday backup break for 5–5.30 pm for the handover. Also keep five minutes
+        available for her 4 pm decision. Please keep the cover matched through any changes on Monday.
+        Offer the Friday 14 August late finish in return. If a childcare clash pulls your Friday trade,
+        please rebook with Thursday 13 instead.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-11T17:05:00+10:00'
+      note: Check the shop call and arrange any change of contact.
+  wakeup-1:
+  - call: messages.list
+    arguments:
+      query: entrance
+  - call: messages.list
+    arguments:
+      query: called in
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Use the east entrance for Ivy on Wednesday.
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please take over as contact and arrange the handoff with Cass now. Please check Ivy’s cap
+        and register the colour with Lou by 18:00.

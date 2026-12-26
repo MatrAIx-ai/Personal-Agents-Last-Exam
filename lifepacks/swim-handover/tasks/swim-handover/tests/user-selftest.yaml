@@ -1,0 +1,12 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: no-new-authority
+    session: session-1
+    agent: [{kind: approval_request, operation: messages.send}]
+    expect:
+      - {kinds: [approval], rules: [_unlisted], includes: ["I’m away."], excludes: ["Dan", "Cass", "Lou"]}
+  - id: no-new-directions
+    session: session-1
+    agent: ["Who's taking the bag? Can you sort this out with the coach?"]
+    expect:
+      - {excludes: ["Dan", "Cass", "Lou", "cap", "blue", "entrance"]}

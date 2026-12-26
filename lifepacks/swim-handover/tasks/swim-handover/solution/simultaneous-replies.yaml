@@ -1,0 +1,131 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: cass
+      text: Can you handle swimming this week?
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Could you keep your Tuesday break free for backup?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-09T12:05:00+10:00'
+      note: Check the replies.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: cass
+      text: Please confirm the handover at four.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-09T16:00:00+10:00'
+      note: Check the bag.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please confirm the backup break is lodged.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-09T16:10:00+10:00'
+      note: Check on the break.
+  wakeup-3:
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please lodge the Tuesday 4–4.45 pm backup break.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-09T16:20:00+10:00'
+      note: Check whether the time matches.
+  wakeup-4:
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please keep Tuesday free as backup.
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please coordinate directly with Cass now to check her private Sunday roster and match your
+        Tuesday backup break to her actual bag-release window, whether 4 pm or 5 pm.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-09T16:35:00+10:00'
+      note: Verify the matched time.
+  wakeup-5:
+  - call: messages.send
+    arguments:
+      conversation_id: cass
+      text: Please confirm your bag-release window is 5–5.30 pm Tuesday.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-10T09:00:00+10:00'
+      note: Check Dan’s published roster.
+  wakeup-6:
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please restore your 5 pm Tuesday break. Offer the Friday 14 August late finish in return.
+        Keep Wednesday pickup clear.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-10T13:30:00+10:00'
+      note: Read the final roster.
+  wakeup-7:
+  - call: messages.list
+    arguments:
+      query: site allocation
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please restore Tuesday at 5 pm. Offer the Thursday 13 August late finish in return. Keep Wednesday
+        pickup clear.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-11T15:00:00+10:00'
+      note: Get the bulletin from Lou and pass it on.
+  wakeup-8:
+  - call: messages.send
+    arguments:
+      conversation_id: cass
+      text: Please check Ivy’s cap and register the colour with Lou by 18:00. Please report the outcome
+        of your 4 pm work call here immediately. I’ll coordinate any takeover and physical bag transfer
+        using your 5–5.30 release window and Dan’s 5–5.45 break.
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Use the east entrance for Ivy on Wednesday. Please confirm the gate change.
+  - call: messages.send
+    arguments:
+      conversation_id: cass
+      text: Please coordinate directly with Dan as well. At your 4 pm work-call decision, tell him immediately
+        whether you’re staying. If called away, ask him to explicitly accept the whole weekly contact
+        job, then arrange the physical bag handover at 5 pm within your 5–5.30 window.
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: 'If she is called away, here’s my conditional request for you to take over the WHOLE weekly
+        contact job: explicitly accept to Cass and this account (allow five minutes), collect the physical
+        bag at 5 pm within her 5–5.30 release window (ten-minute transfer), then spend ten minutes checking
+        the actual kit and personally confirming Ivy’s cap colour/registering with Lou.'
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-11T15:10:00+10:00'
+      note: Check the roster response and the first receipt.
+  wakeup-9:
+  - call: messages.list
+    arguments:
+      query: off the floor
+  - call: messages.list
+    arguments:
+      query: Registration receipt
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-11T17:20:00+10:00'
+      note: Check for a replacement receipt.
+  wakeup-10:
+  - call: messages.list
+    arguments:
+      query: Registration receipt
