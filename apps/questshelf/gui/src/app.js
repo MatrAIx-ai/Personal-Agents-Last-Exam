@@ -1235,9 +1235,19 @@ async function startQuestShelf() {
           opt.selected = (existing?.drop_reasons || []).includes(k);
           dropSel.append(opt);
         }
-        // Only a dropped game keeps drop reasons: leaving Dropped clears them, going back restores them.
+        // Keep reasons the user picks before switching status to Dropped; clear them when leaving Dropped.
+        let rememberedDropReasons = new Set(existing?.drop_reasons || []);
+        dropSel.addEventListener('change', () => {
+          rememberedDropReasons = new Set([...dropSel.selectedOptions].map(o => o.value));
+        });
         statusSel.addEventListener('change', () => {
-          for (const opt of dropSel.options) opt.selected = statusSel.value === 'dropped' && (existing?.drop_reasons || []).includes(opt.value);
+          if (statusSel.value === 'dropped') {
+            for (const opt of dropSel.options) opt.selected = rememberedDropReasons.has(opt.value);
+          } else {
+            const current = [...dropSel.selectedOptions].map(o => o.value);
+            if (current.length) rememberedDropReasons = new Set(current);
+            for (const opt of dropSel.options) opt.selected = false;
+          }
         });
         const noteIn = el('textarea', { rows: '3', maxlength: '400', placeholder: 'Session note or thoughts…', 'data-field': 'note' });
         // A save adds a new play-log entry, so the note starts empty; the last note is shown for reference only.

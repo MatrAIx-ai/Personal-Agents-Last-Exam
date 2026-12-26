@@ -155,6 +155,14 @@ async function defaultSeed(w) {
   await setStatus('dropped'); await w.pick('drop_reasons', 'too_long'); await w.click('Save shelf entry');
   check('dropping it again excludes the same games again', same((await excludedNow()).page, dropped.page));
   await setStatus('playing'); await w.click('Save shelf entry');
+  // Picking drop reasons before switching status to Dropped (including after a refusal) keeps them selected.
+  await w.go('/games/game-balatro'); await w.click('Log hours / update shelf');
+  await w.pick('drop_reasons', 'too_long'); await w.click('Save shelf entry');
+  const dropRefused = await w.formError();
+  await w.pick('status', 'dropped'); await w.click('Save shelf entry');
+  const balatroAfter = (await w.call('shelf.list')).shelves.find(s => s.game_id === 'game-balatro');
+  check('shelf dialog keeps drop reasons when status is switched to Dropped after refusal', /only be saved when the shelf status is Dropped/.test(dropRefused) && !await w.dialogOpen() && same(balatroAfter?.drop_reasons || [], ['too_long']), `${dropRefused} -> ${JSON.stringify(balatroAfter?.drop_reasons)}`);
+  await setStatus('playing'); await w.click('Save shelf entry');
 
   // Shelf dialog: values written over MCP, notes of only spaces, and an out-of-date page.
   const shelf = async id => (await w.call('shelf.list')).shelves.find(s => s.game_id === id);
