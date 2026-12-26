@@ -1,0 +1,1 @@
+Relevant starting records: Daria's November 12 Notes release rule; her November 14 archived Notes memo and its revision history; the Files component inventory and November 13 Notes manifest checklist.

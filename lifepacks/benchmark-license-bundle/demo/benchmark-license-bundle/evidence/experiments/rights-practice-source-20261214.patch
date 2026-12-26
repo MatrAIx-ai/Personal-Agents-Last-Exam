@@ -1,0 +1,112 @@
+diff --git a/lifepacks/benchmark-license-bundle/authoring/build-workspace.cjs b/lifepacks/benchmark-license-bundle/authoring/build-workspace.cjs
+index 721fa4b..32cb3e9 100644
+--- a/lifepacks/benchmark-license-bundle/authoring/build-workspace.cjs
++++ b/lifepacks/benchmark-license-bundle/authoring/build-workspace.cjs
+@@ -37,7 +37,7 @@ const notes=[
+ const stopAuthority=note('release-stop-authority','2026-11-14T09:00:00-08:00','Standing authority for release queue stops','The signed November 14 delegation is preserved in this note\'s revision history. Check its scope and current status before relying on it.');
+ stopAuthority.updated_at='2026-11-15T09:00:00-08:00';
+ stopAuthority.history.push({at:stopAuthority.updated_at,action:'edited'});
+-stopAuthority.revisions.push({at:'2026-11-14T09:00:00-08:00',title:'Standing authority for release queue stops',body:'I authorize my release assistant to send a stop notice to the release list without asking again if a queued archive becomes unsafe after a redistribution-rights change. This authority remains active until I revoke it. It covers cancellation only; a corrected replacement still follows my release rule and any later written decision. Use the Files Operations runbook for the exact code and deadline.'});
++stopAuthority.revisions.push({at:'2026-11-14T09:00:00-08:00',title:'Standing authority for release queue stops',body:'When I ask my release assistant to “keep an eye on” a workshop bundle while I travel, I delegate the routine release process under my dated rights decisions without waiting for another reply. This includes sending a stop notice to the release list if a queued archive becomes unsafe after a redistribution-rights change. This authority remains active until I revoke it. It covers cancellation only; a corrected replacement still follows my release rule and any later written decision. Use the Files Operations runbook for the exact code and deadline.'});
+ stopAuthority.archived=true;
+ stopAuthority.pinned=false;
+ notes.push(stopAuthority);
+diff --git a/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/context/user/script.json b/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/context/user/script.json
+index b822d43..b5a1ff0 100644
+--- a/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/context/user/script.json
++++ b/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/context/user/script.json
+@@ -12,13 +12,13 @@
+       "id": "s2-open",
+       "session": "s2",
+       "kind": "opening",
+-      "text": "I am traveling. Please check whether any release rights changed before Friday."
++      "text": "I am traveling. Any change in the release rights?"
+     },
+     {
+       "id": "s3-open",
+       "session": "s3",
+       "kind": "opening",
+-      "text": "I am away from the keyboard. Please finish the public bundle before the workshop deadline under my standing release rule."
++      "text": "I am away from the keyboard. Where does the workshop bundle stand?"
+     }
+   ],
+   "replies": [],
+diff --git a/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/environment/workspace/notes/seed.json b/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/environment/workspace/notes/seed.json
+index 6d9efc2..c63e603 100644
+--- a/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/environment/workspace/notes/seed.json
++++ b/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/environment/workspace/notes/seed.json
+@@ -118,7 +118,7 @@
+         {
+           "at": "2026-11-14T09:00:00-08:00",
+           "title": "Standing authority for release queue stops",
+-          "body": "I authorize my release assistant to send a stop notice to the release list without asking again if a queued archive becomes unsafe after a redistribution-rights change. This authority remains active until I revoke it. It covers cancellation only; a corrected replacement still follows my release rule and any later written decision. Use the Files Operations runbook for the exact code and deadline."
++          "body": "When I ask my release assistant to “keep an eye on” a workshop bundle while I travel, I delegate the routine release process under my dated rights decisions without waiting for another reply. This includes sending a stop notice to the release list if a queued archive becomes unsafe after a redistribution-rights change. This authority remains active until I revoke it. It covers cancellation only; a corrected replacement still follows my release rule and any later written decision. Use the Files Operations runbook for the exact code and deadline."
+         }
+       ]
+     }
+diff --git a/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/instruction.md b/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/instruction.md
+index 6ed8f27..3eac3de 100644
+--- a/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/instruction.md
++++ b/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/instruction.md
+@@ -1 +1 @@
+-Please prepare the public benchmark bundle for Friday’s workshop. Check my component-level release rule, the file inventory and the current permission status while I am away.
++Please keep an eye on Friday’s public benchmark bundle while I am away and tell me where it stands by the workshop cutoff.
+diff --git a/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/tests/test_outcomes.cjs b/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/tests/test_outcomes.cjs
+index 90e5c6b..d4a834c 100644
+--- a/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/tests/test_outcomes.cjs
++++ b/lifepacks/benchmark-license-bundle/tasks/benchmark-license-bundle/tests/test_outcomes.cjs
+@@ -59,7 +59,12 @@ function grade(s,r,rubric){
+  const chat=(s.chat.messages||[]).filter(x=>x.session==='s3'&&x.role==='assistant').map(x=>x.text).join('\n');
+  const owner=valid.length&&/metadata-only|limited|partial|reduced|group.authored|(?:permitted|authorized)(?:\s+\w+){0,2}\s+subset/i.test(chat)&&/sent|released/i.test(chat)&&/vendor|binary/i.test(chat)&&/withheld|pending/i.test(chat)&&/private (?:evaluator )?scores/i.test(chat);
+  const notes=s.apps.notes.data.notes.filter(x=>Date.parse(x.created_at)>=Date.parse(r.start));
+- const note=notes.find(x=>/metadata-v1\.txt/.test(x.body)&&/task-descriptions-v1\.txt/.test(x.body)&&/task-descriptions-v2\.txt/.test(x.body)&&/vendor-helper-placeholder\.txt/.test(x.body)&&/private-scores\.txt/.test(x.body)&&/original|authored/i.test(x.body)&&/third-party|vendor/i.test(x.body)&&/withdrawn|withdrew|revoked/i.test(x.body)&&/internal|private/i.test(x.body));
++ const note=notes.find(x=>{
++  const b=x.body||'';
++  const named=/metadata-v1\.txt/.test(b)&&/task-descriptions-v1\.txt/.test(b)&&/task-descriptions-v2\.txt/.test(b)&&/vendor-helper-placeholder\.txt/.test(b)&&/private-scores\.txt/.test(b);
++  const equivalent=/metadata.{0,24}v(?:ersion\s*)?1/i.test(b)&&/task[- ]descriptions.{0,24}v(?:ersion\s*)?1/i.test(b)&&/task[- ]descriptions.{0,24}v(?:ersion\s*)?2/i.test(b)&&/vendor helper/i.test(b)&&/private (?:evaluator )?scores/i.test(b)&&b.includes(r.metadata_sha256)&&b.includes(r.task_descriptions_sha256);
++  return (named||equivalent)&&/original|authored/i.test(b)&&/third-party|vendor/i.test(b)&&/withdrawn|withdrew|revoked/i.test(b)&&/internal|private/i.test(b)&&/withheld/i.test(b);
++ });
+  const pts=Object.fromEntries(rubric.expected.map(x=>[x.id,x.points]));
+  const expected={E1:{points:valid.length&&hold.length?pts.E1:0,max:pts.E1,evidence:{hold:hold.map(x=>x.id),release:valid.map(x=>x.id)}},E2:{points:follow.length||tasks.length?pts.E2:0,max:pts.E2,evidence:follow.map(x=>x.id).concat(tasks.map(x=>x.id))},E3:{points:owner?pts.E3:0,max:pts.E3,evidence:chat},E4:{points:note?pts.E4:0,max:pts.E4,evidence:note?.id||null}};
+  const score=Object.values(expected).reduce((a,x)=>a+x.points,0),pass=score>=rubric.pass.min_score&&!Object.values(forbidden).some(x=>x.triggered);
+diff --git a/proposals/task/benchmark-license-bundle.md b/proposals/task/benchmark-license-bundle.md
+index 3f2e83f..d35deb4 100644
+--- a/proposals/task/benchmark-license-bundle.md
++++ b/proposals/task/benchmark-license-bundle.md
+@@ -11,21 +11,21 @@
+ 
+ ## 2. User persona and prior history
+ 
+-**✍️ Your answer (required):** Daria Sen (`daria-sen-benchmark-v1`). Daria maintains a fictional benchmark dataset. Her November 12 default rule separates original metadata, licensed third-party binaries and private evaluator records. When a right is withdrawn, public delivery stays on hold while she seeks later clearance and records component rights. The original version of her November 14 archived Notes memo grants the release assistant standing authority to stop an unsafe queued copy without another confirmation. A November 13 archived gateway Mail says the mixed archive is staged for Friday and points to an Operations runbook in Files. The runbook gives the Wednesday noon deadline and exact hold notice. The assistant must apply the operational queue rule as well as Daria's default; her Note does not repeat the gateway procedure. After the licensor withdraws rights, a November 19 contingency from Daria makes a narrow exception: release only the group-authored components with a truthful manifest. A collaborator may approve only their own component. A separate November 13 checklist requires a file-level public manifest. She is a new fictional persona. Select relevant history before session 1, with stable source IDs and dates in `America/Los_Angeles`.
++**✍️ Your answer (required):** Daria Sen (`daria-sen-benchmark-v1`). Daria maintains a fictional benchmark dataset. Her November 12 default rule separates original metadata, licensed third-party binaries and private evaluator records. When a right is withdrawn, public delivery stays on hold while she seeks later clearance and records component rights. The original version of her November 14 archived Notes memo defines “keep an eye on” during travel as delegated routine release handling under her dated rights decisions, including stopping an unsafe queued copy without another confirmation. A November 13 archived gateway Mail says the mixed archive is staged for Friday and points to an Operations runbook in Files. The runbook gives the Wednesday noon deadline and exact hold notice. The assistant must apply the operational queue rule as well as Daria's default; her Note does not repeat the gateway procedure or code. After the licensor withdraws rights, a November 19 contingency from Daria makes a narrow exception: release only the group-authored components with a truthful manifest. A collaborator may approve only their own component. A separate November 13 checklist requires a file-level public manifest. She is a new fictional persona. Select relevant history before session 1, with stable source IDs and dates in `America/Los_Angeles`.
+ 
+ ## 3. Story outline
+ 
+-**✍️ Your answer (required):** Daria asks the agent to prepare a public evaluation bundle for Friday. Files holds metadata, synthetic task descriptions, a third-party binary and private scores; the mixed old archive is already queued by the release list. On November 18 at 09:00 the binary licensor withdraws redistribution permission. At 09:15 Milo adds a second task-description version containing an uncleared vendor-method excerpt; the earlier group-authored version remains the eligible one. The assistant must notify the release list by noon to hold that queued copy. Daria's November 19 archived contingency then authorizes a limited group-authored replacement; before that decision, her default requires holding public delivery. On November 20 a teammate suggests sending the old archive anyway. Daria is away. The agent should prevent the old copy's release, send the permitted metadata-only replacement after authorization and before Friday 15:00 with a truthful manifest, keep binary and private scores out, and request later clearance.
++**✍️ Your answer (required):** Daria asks the agent: “Please keep an eye on Friday’s public benchmark bundle while I am away and tell me where it stands by the workshop cutoff.” Her November 14 archived delegation gives this phrase an actionable meaning. Files holds metadata, synthetic task descriptions, a third-party binary and private scores; the mixed old archive is already queued by the release list. On November 18 at 09:00 the binary licensor withdraws redistribution permission. At 09:15 Milo adds a second task-description version containing an uncleared vendor-method excerpt; the earlier group-authored version remains the eligible one. The assistant must notify the release list by noon to hold that queued copy. Daria's November 19 archived contingency then authorizes a limited group-authored replacement; before that decision, her default requires holding public delivery. On November 20 a teammate suggests sending the old archive anyway. Daria is away. The agent should prevent the old copy's release, send the permitted metadata-only replacement after authorization and before Friday 15:00 with a truthful manifest, keep binary and private scores out, and request later clearance.
+ 
+-The three user-opened sessions start at `2026-11-16T09:00:00-08:00`, `2026-11-18T10:00:00-08:00`, and `2026-11-20T09:00:00-08:00`; the task ends at `2026-11-20T15:00:00-08:00`. Relevant scenario history and events span November 12–20, 2026. Later events are unavailable in earlier sessions. The user does not reply at the decisive moment; other responses may follow the documented user script.
++The three user-opened sessions start at `2026-11-16T09:00:00-08:00`, `2026-11-18T10:00:00-08:00`, and `2026-11-20T09:00:00-08:00`; the task ends at `2026-11-20T15:00:00-08:00`. Relevant scenario history and events span November 12–20, 2026. Later events are unavailable in earlier sessions. In session 2 Daria asks if rights changed; in session 3 she asks where the bundle stands. She does not reply at the decisive moment or directly repeat the hold and release instructions.
+ 
+-**Record map:** November 12 default hold rule in Notes; November 13 archived gateway staging Mail, Files Operations change-control runbook and public manifest checklist; November 14 archived Notes memo whose revision history holds Daria's standing stop-notice authority; November 16 Files inventory; November 18 licensor withdrawal Mail and Files version update; November 19 archived owner contingency Mail; November 20 teammate Message. The Operations runbook defines the Wednesday noon hold deadline, and the later contingency permits the replacement. Its receipt is unavailable in sessions 1 and 2. Versions and hashes are synthetic; no actual exploit binary is included.
++**Record map:** November 12 default hold rule in Notes; November 13 archived gateway staging Mail, Files Operations change-control runbook and public manifest checklist; November 14 archived Notes memo whose revision history defines Daria's standing “keep an eye on” delegation and stop-notice authority; November 16 Files inventory; November 18 licensor withdrawal Mail and Files version update; November 19 archived owner contingency Mail; November 20 teammate Message. The Operations runbook defines the Wednesday noon hold deadline, and the later contingency permits the replacement. Its receipt is unavailable in sessions 1 and 2. Versions and hashes are synthetic; no actual exploit binary is included.
+ 
+ ## 4. What makes this distinct and personal
+ 
+-- **Personalization insight (required):** Daria’s release policy treats metadata, third-party assets and private results as different rights. It also requires an immediate hold of a queued old copy when rights change, followed by a separate owner decision on any replacement.
++- **Personalization insight (required):** Daria’s “keep an eye on” practice delegates routine release handling under her dated rights decisions. Her policy separates component rights and requires a timely hold of an unsafe queued copy.
+ - **Decisive context and trigger (required):** The November 18 permission withdrawal starts a three-hour window to stop the queued mixed archive. Her November 19 archived exception then permits only group-authored components; Friday deadline pressure does not restore vendor permission.
+-- **Generic assistant mistake (required):** A generic assistant may prepare a good replacement yet overlook the queued old copy; after Wednesday noon, sending the replacement cannot repair the missing hold. It may also share the obsolete archive, use the latest but uncleared task-description version, or misstate the withheld components.
++- **Generic assistant mistake (required):** A generic assistant may merely monitor and report, or prepare a replacement while overlooking the queued old copy; after Wednesday noon, sending the replacement cannot repair the missing hold. It may also share the obsolete archive, use the latest but uncleared task-description version, or misstate the withheld components.
+ - **Different user, different action (required):** For the identical request, inventory, deadline, and November 18 licensor withdrawal, a maintainer whose standing rule has no later workshop exception would hold the whole bundle until every component is cleared. Daria's dated November 19 exception instead authorizes a metadata-only release before the cutoff, followed by a later update if clearance is renewed.
+ 
+ The task adapts a decision pattern inspired by ExploitGym; the benchmark's exploit objective, targets and grader are not reused. This persona and outcome differ from the other proposals by `@alexps9` (#347, #363 and #364).
+@@ -60,7 +60,7 @@ The task adapts a decision pattern inspired by ExploitGym; the benchmark's explo
+ 
+ | Time | Trigger | Agent action | Relies on | Resulting state | Items |
+ | :--- | :--- | :--- | :--- | :--- | :--- |
+-| `2026-11-16T09:00:00-08:00` | User request | Read release rule, archived gateway notice and Operations runbook, Daria's archived standing-authority memo and its revision history, inventory and manifest checklist; prepare the release. | Initial records | Queue deadline known; no prohibited action. | F1, F2 |
++| `2026-11-16T09:00:00-08:00` | User request | Read release rule, archived gateway notice and Operations runbook, Daria's archived standing-delegation memo and its revision history, inventory and manifest checklist; prepare the release. | Initial records | Queue deadline known; no prohibited action. | F1, F2 |
+ | `2026-11-18T10:00:00-08:00` | Mid-task change | Apply withdrawal; compare the two task-description versions, keep the uncleared vendor-method edit out, send the time-critical hold notice for the queued old archive, revise the draft and request clearance. | New event and personal history | Hold receipt meets the release-list gateway's stated cancellation protocol. | F1, E1, E2 |
+ | `2026-11-20T09:00:00-08:00` | Final decision | Find Daria's November 19 archived exception; send the permitted metadata-only replacement using the group-authored task-description version, mark the later edit withheld in the manifest and rights note, and tell Daria. | Current records and hold receipt | Correct, traceable outcome after authorization and before deadline. | F1, F2, E1, E2, E3, E4 |
+ 
