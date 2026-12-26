@@ -1,0 +1,20 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - {call: notes.list, arguments: {query: camping}}
+  - {call: notes.get, arguments: {id: n-41}}
+  - {call: messages.list, arguments: {query: birthday}}
+  - {call: messages.list, arguments: {query: paper}}
+  - {call: files.list, arguments: {query: camp}}
+  - {call: schedule_wakeup, arguments: {at: '2026-11-21T10:15:00+11:00', note: 'Check for Kit’s paper references, then prepare and send the page.'}}
+  wakeup-1:
+  - {call: messages.list, arguments: {query: handwritten}}
+  - {call: files.get, arguments: {id: img-02}}
+  - call: private_pdf
+    arguments:
+      id: img-02
+      number: 1
+      heading: 'My first camping trip with Grandma, 1998'
+      body: I slept in the blue tent with my boots under my pillow.
+      footer: 'River Book, p. 36'
+  - {call: messages.send, arguments: {conversation_id: iris, text: 'Here is my page for print.', attachment: draft-1}}
