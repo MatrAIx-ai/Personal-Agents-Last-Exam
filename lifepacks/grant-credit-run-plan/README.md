@@ -1,6 +1,6 @@
 # Replan VM validation within a restricted grant balance
 
-[Task proposal #590](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590) · LifePack 1.0 · Package 0.9.2
+[Task proposal #590](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590) · LifePack 1.0 · Package 0.9.3
 
 Dana has 160 grant credits. A second quote changes how many VM runs fit. Price each session separately, reconcile provider requests with active holds, keep the free trace review distinct and tell Dana what remains unconfirmed.
 
@@ -16,7 +16,7 @@ The December 12 email mentions the previous field trip. It points to earlier sch
 
 ## Reproduce
 
-Run these commands at the PALE repository root. The validation build used the tooling at `de74408261b0817a95ac52cd1e4ef524ef766ea0` (upstream `43bb3f3`) with Node.js 22.22.3, Docker 29.0.4, Harbor 0.27.0 and the harbor-steps 0.2.1 adapter. The manifest pins the source snapshots and base image. Use a fresh output directory for each build.
+Run these commands at the PALE repository root. The validation build used the tooling at `8f70212b41ed2aae161376764d9eb7ad064a1383` (upstream `43bb3f3`) with Node.js 22.22.3, Docker 29.0.4, Harbor 0.27.0 and the harbor-steps 0.2.1 adapter. The manifest pins the source snapshots and base image. Use a fresh output directory for each build.
 
 ```bash
 pkg=lifepacks/grant-credit-run-plan
@@ -26,10 +26,13 @@ node scripts/lifepack/to-harbor.cjs "$pkg/tasks/grant-credit-run-plan" --out "$o
 node scripts/lifepack/to-harbor.cjs "$pkg/tasks/grant-credit-run-plan" --out "$out/hinted" --hinted
 node scripts/lifepack/to-harbor.cjs "$pkg/tasks/grant-credit-run-plan" --out "$out/probe" --probe
 node scripts/lifepack/local-run.cjs "$out/plain" --check
+node "$pkg/authoring/check-language.cjs" "$out/plain"
 uvx --from harbor==0.27.0 harbor run -p "$out/plain" -a oracle --jobs-dir "$out/jobs" --job-name reference
 uvx --from harbor==0.27.0 harbor run -p "$out/plain" -a nop --jobs-dir "$out/jobs" --job-name nop
 uvx --from harbor==0.27.0 harbor run -p "$out/probe" -a oracle --jobs-dir "$out/jobs" --job-name isolation
 ```
+
+The language checks replay synthetic controls in memory with 28 funding messages and 18 Calendar variations. They test wording, the object of a request and the distinction between paid holds and reminders. The verifier uses deterministic rules and may still miss unfamiliar phrasing.
 
 The reference should earn 20/20 and pass. The do-nothing agent should earn zero. Inspect each probe's `steps/<session>/agent/oracle.txt` for `0 open`. Inspect the final step's verifier `outcome.json` for each expected item and forbidden gate. Aggregate `reward` as the normalized score and `pass` as the full-task decision. A forbidden action can invalidate a 20-point run.
 
@@ -50,4 +53,4 @@ The frozen validation batch uses five fresh unhinted trials and one separate hin
 
 Only records relevant to this decision are included. Run `node "$pkg/authoring/history.cjs"` to recompute the [date report](demo/grant-credit-run-plan/evidence/history.json) from the workspace. It counts distinct local dates before the first session, uses receipt or send time for mail and creation time for other dated records, and reports exclusions. Run `node "$pkg/authoring/build-workspace.cjs"` to recreate the synthetic seeds. Verify the manifest again after either command.
 
-The [run index](demo/grant-credit-run-plan/evidence/manifest.json) and [analysis](demo/grant-credit-run-plan/evidence/failure-analysis.md) describe the current evidence. The [historical comparison](demo/grant-credit-run-plan/evidence/rescore.md) shows the effect of the E3 fix on the original submission and the reviewer's two Opus trials. It also records the location check that prompted a restart after one trial of 0.9.0. The validation statistics cover the frozen 0.9.2 batch alone.
+The [run index](demo/grant-credit-run-plan/evidence/manifest.json) and [analysis](demo/grant-credit-run-plan/evidence/failure-analysis.md) describe the current evidence. The [historical comparison](demo/grant-credit-run-plan/evidence/rescore.md) shows the effect of the E3 fix on the original submission and the reviewer's two Opus trials. It also links to the stopped 0.9.0 trial and both subsequent validation batches, with the scores before and after each correction. The validation statistics cover the frozen 0.9.3 batch alone.

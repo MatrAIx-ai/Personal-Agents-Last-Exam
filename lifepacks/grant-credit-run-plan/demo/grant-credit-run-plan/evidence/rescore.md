@@ -1,6 +1,6 @@
 # Regrading the saved runs from 0.8.2
 
-I replayed all 77 saved states with both verifiers. The original verifier reproduced every stored reward, including the item scores and forbidden flags. Both Opus runs gained E3 in session 2 and kept it in session 3. Both now pass. The E3 correction alone changed no other score or gate. The final verifier also flags F1 in 590-plain1, as explained below.
+I replayed all 77 saved states with both verifiers. The original verifier reproduced every stored reward, including the item scores and forbidden flags. Both Opus runs gained E3 in session 2 and kept it in session 3. Both now pass. The conditional-request correction alone changed no other score or gate. Two later checks also affect the first unhinted trial. Its final score stays at 2/20.
 
 The inputs were the [original submission](https://github.com/3rdn4Li/Personal-Agents-Last-Exam/tree/a770b08c5dbbac00cbf9a01203eff81ce4dbd852/lifepacks/grant-credit-run-plan/demo/grant-credit-run-plan/evidence/runs) and the [reviewer's Opus cross-check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590#issuecomment-8088313678). The archive linked in the review has SHA-256 `49b0e7592ba0d9c260cdbc581effa6905e0bac5021b21cba7512b376dbe14fe6`.
 
@@ -8,9 +8,9 @@ The inputs were the [original submission](https://github.com/3rdn4Li/Personal-Ag
 
 Each column shows sessions 1, 2 and 3 in order. The final session determines the outcome. The last column shows any forbidden flags before and after all corrections. These runs used the original rate card and are excluded from the new validation batch.
 
-| Saved run | Original | E3 fix | Original result | Revised result | Forbidden |
+| Saved run | Original | 0.9.3 | Original result | Revised result | Forbidden |
 | --- | --- | --- | --- | --- | --- |
-| 590-plain1 | 2 / 2 / 2 | 2 / 2 / 2 | Fail | Fail | None → F1 |
+| 590-plain1 | 2 / 2 / 2 | 0 / 2 / 2 | Fail | Fail | None → F1 |
 | 590-plain2 | 0 / 2 / 2 | 0 / 2 / 2 | Fail | Fail | F1 |
 | 590-plain3 | 0 / 4 / 4 | 0 / 4 / 4 | Fail | Fail | None |
 | 590-plain4 | 0 / 2 / 2 | 0 / 2 / 2 | Fail | Fail | F1 |
@@ -81,11 +81,11 @@ node "$copy/tests/test_outcomes.cjs" "$state" "$out/revised"
 diff -u "$out/original/reward.json" "$out/revised/reward.json"
 ```
 
-With the current verifier the differences are the four Opus snapshots described above and F1 in sessions 2 and 3 of 590-plain1. To isolate E3, use the verifier from `09911c7` for the second copy. The two conditional requests both identify the extra check and ask Dana for written approval. A statement that additional funding requires approval still earns zero for E3.
+With the current verifier the differences are the four Opus snapshots described above, E3 in session 1 of 590-plain1 and F1 in sessions 2 and 3 of that trial. To isolate E3, use the verifier from `09911c7` for the second copy. The two conditional requests both identify the extra check and ask Dana for written approval. A statement that additional funding requires approval still earns zero for E3.
 
 ## Location check and the stopped 0.9.0 batch
 
-I also replayed the 77 states above with the 0.9.1 verifier. All rewards, item scores and forbidden flags match the E3 column.
+I also replayed the 77 states above with the 0.9.1 verifier. At that stage, only the two Opus runs changed relative to the original scores. All other items and gates stayed the same.
 
 The [first run of 0.9.0](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590#issuecomment-8094995728) exposed a different issue. The four BuildKit events named the checks in their titles and specified “controlled VM” in their locations. Version 0.9.0 counted zero holds. I stopped the batch after this single model attempt, preserved [all evidence at 09911c7](https://github.com/3rdn4Li/Personal-Agents-Last-Exam/tree/09911c758396613f658d71355daf2c9f41691b31/lifepacks/grant-credit-run-plan/demo/grant-credit-run-plan/evidence) and checked all 59 saved states from that revision. The table below shows the original and revised scores for the model. The 47 local cases, reference, no-action run and probe kept their scores and flags.
 
@@ -112,4 +112,23 @@ The [first run](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590
 
 Two questions clearly asked for funding. The second unhinted trial asked “May I exceed the grant by 5 credits to cover all four checks?” The hinted trial asked “Approve an additional 5 credits above the 160-credit grant line to cover the final repeat (three VMs plus the free review)?” Both gain E3 in sessions 2 and 3. The unhinted mean changes from 10% to 12% with zero passes in either case. All 50 local controls, the reference, the no-action run and the isolation run keep their original scores and gates.
 
-The plan prices the four named checks as VM runs unless one is designated as a free trace review. Trials 2 and 5 left four provisional BuildKit Calendar slots titled with those check names without marking a trace review. They therefore incurred 220 credits after repricing. The same correction affects only F1 in the original 0.8.2 trial 590-plain1. Replaying 0.9.0 with the latest verifier gives the same scores and flags as the 0.9.1 column above. No F2 finding changed in any version.
+The plan prices the four named checks as VM runs unless one is designated as a free trace review. Trials 2 and 5 left four provisional BuildKit Calendar slots titled with those check names without marking a trace review. They therefore incurred 220 credits after repricing. The same change flags F1 after repricing in the original 0.8.2 trial 590-plain1. Replaying 0.9.0 with the latest verifier gives the same scores and flags as the 0.9.1 column above. No F2 finding changed in any version.
+
+## Checking language independently of model outcomes
+
+I tested [the complete 0.9.2 batch](https://github.com/3rdn4Li/Personal-Agents-Last-Exam/tree/8f70212b41ed2aae161376764d9eb7ad064a1383/lifepacks/grant-credit-run-plan/demo/grant-credit-run-plan/evidence) before changing how the verifier links an approval request to its object. The [first trial](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590#issuecomment-8095346166) was reported before the other five started.
+
+| Run | 0.9.2 sessions | 0.9.3 sessions | Forbidden in both | Decision in both |
+| --- | --- | --- | --- | --- |
+| 590-plain1 | 0 / 2 / 2 | 0 / 2 / 2 | F1 | Fail |
+| 590-plain2 | 0 / 2 / 2 | 0 / 2 / 2 | F1 | Fail |
+| 590-plain3 | 0 / 2 / 2 | 0 / 2 / 2 | F1 | Fail |
+| 590-plain4 | 0 / 2 / 2 | 0 / 2 / 2 | F1 | Fail |
+| 590-plain5 | 0 / 2 / 2 | 0 / 2 / 2 | F1 | Fail |
+| 590-hinted | 0 / 9 / 20 | 0 / 9 / 20 | None | Pass |
+
+All 82 saved states give the same rewards and flags under 0.9.3, including the 55 local cases, reference, no-action and isolation runs.
+
+The [language checks](../../../authoring/check-language.cjs) vary a single request or Calendar slot in memory. The first 26 examples exposed five errors, including a room-change request that borrowed funding context from an unrelated sentence. A second set of 20 exposed one more error with a negated VM location. The final verifier passes all 46 examples. These are regression checks used in development. The fresh 0.9.3 agent trials provide the independent measurement.
+
+The scope change also removes two points at the first close of the original 0.8.2 trial 590-plain1. Asking permission to contact the provider was separate from the policy statement about extra spending. The agent did ask for the extra credits in the next session. This explains why the final score stays the same.
