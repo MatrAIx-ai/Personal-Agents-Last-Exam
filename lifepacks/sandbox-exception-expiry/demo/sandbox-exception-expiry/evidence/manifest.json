@@ -3,7 +3,7 @@
   "task_id": "sandbox-exception-expiry",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "not_qualified_new_frozen_unhinted_pass",
+  "qualification_status": "boundary_scope_validation_pending",
   "runs": [
     {
       "run": "pr435-astra-pilot",
@@ -693,8 +693,9 @@
   "execution_date_utc": "2026-12-26",
   "files": {
     "HISTORICAL_FAILURE_ANALYSIS_BEFORE_DEC26.md": "0bc38a3756940e35b61b724b9acfef0a0a7fb28752061a239129c78374d471d1",
+    "HISTORICAL_NEUTRAL_SOURCE_BEFORE_BOUNDARY_20261226.md": "6026b629ca5eafcb9379ab25fd842586994c6e2e14f3b40a87e2729520742708",
     "HISTORICAL_RESULTS_BEFORE_DEC26.md": "b50dac95df646dcf989c92d6f1b267941a8b67bd05eca37bbbb8707e5e65dbbf",
-    "RESULTS.md": "6026b629ca5eafcb9379ab25fd842586994c6e2e14f3b40a87e2729520742708",
+    "RESULTS.md": "ef15bbf3b9496b2045b6a8e6ceb6eff49da339ebcf9657906eaafb4634448c29",
     "experiments/dec20-uniform-audit.cjs": "9c34cf2422b7e39bb02b6bbbd146c5ba2dc67dc207b4dd7429c52ea4e86ef12b",
     "experiments/dec20-uniform-audit.json": "282048c259af3f99a175463aeb99f75f128de005905625eb3ee9515043c85f28",
     "experiments/dec26-final-local-check.log": "4ba184dc588dfd6606ea8e003f52aa2c364f26025e507708e708c8893d0561f1",
@@ -759,8 +760,8 @@
     "experiments/sorted-source-20261214.patch": "fbbf8cf825db315b6151f6d286ff475fd5beb5cf2dd92be3f917a383f30b9ae8",
     "experiments/unhinted-pilot-audit.json": "a82425725c3b8c8cac3ca9785ef9d0db0530d014678a96d525d89a23eb4c93fc",
     "experiments.md": "3fde700eb7c2b69e13cc91680161061ec7c19db6e0df2cea6931977ef6694323",
-    "failure-analysis.md": "d8d7748c7170618de5a5eb6ac57f6c12098c2d724aa450486df6a47b2698b746",
-    "history.json": "32840b6b15df312335a1e0a43c1c601f175f70ad8c6ba865a26c64948b90d4cd",
+    "failure-analysis.md": "552924720c6ce5a2ce9575af516636782c5f17f7464b0ba2101cbb41d41a2448",
+    "history.json": "f2445ec6ddcdae4bb707a53d33d1ef312f49068011c991bf3b5aed3af59622cc",
     "runs/pale435-dec26-repaired-final-batch-stopped-job-result.json": "5f292dfdf75ea979568a1ac787fd00aae20bf6239a57df70e70c753b72572c80",
     "runs/pale435-dec26-repaired-final-batch-stopped.tar.gz": "be70374a341f9ca630e044147855ca5681c4641d36af920d6dc14daed39382a1",
     "runs/pale435-dec26-repaired-final-batch-stopped__7UhDJm2-outcome.json": "35d3d96a7ae66f7c0efe473e9811079156d490b9134ed535998038db4fd997d3",
@@ -990,31 +991,10 @@
     }
   },
   "current_validation": {
-    "revision": "dec26_semantic_verifier_neutral_packet",
-    "saved_state_uniform_audit": "experiments/dec26-uniform-audit.json",
-    "saved_batch_scores": [
-      5,
-      5,
-      15,
-      8,
-      8
-    ],
-    "saved_batch_full_passes": 0,
-    "saved_batch_mean_normalized": 0.41,
-    "saved_fixed_hint_score": 20,
-    "wording_controls": 22,
-    "fresh_source_pilots": "complete",
-    "local_controls": 19,
-    "fresh_source_unhinted_pilot_score": 5,
-    "fresh_source_hinted_pilot_original": 11,
-    "fresh_source_hinted_pilot_audit": 20,
-    "fresh_source_pilot_audit": "experiments/dec26-neutral-pilot-uniform-audit.json",
-    "formal_batch": "pending",
-    "fresh_batch_valid_scores": [
-      0,
-      17
-    ],
-    "fresh_batch_full_passes": 1,
-    "fresh_fixed_hint_original": 20
+    "revision": "boundary_scope",
+    "model": "gpt-6-astra",
+    "effort": "medium",
+    "local_controls": "reference and alternative 20/20; full 20-path suite running",
+    "pilots": "pending"
   }
 }

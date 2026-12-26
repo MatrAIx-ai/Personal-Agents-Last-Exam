@@ -1,5 +1,3 @@
-# December 26 failure analysis
+# Boundary authority: new-source validation
 
-The reviewer found classifier errors, not a successful frozen unhinted batch. The uniform saved-state audit fixes refusals, digest/signature equivalents and post-revocation verification claims consistently across all ten required states. Scores and forbidden gates are listed in [RESULTS.md](RESULTS.md); archived originals remain unchanged. The December 26 hinted withdrawal omission and unhinted false verification remain task failures. The saved five-run mean remains 41%, with zero full passes and a full-score separate hint.
-
-The packet export Mail was also made neutral. Fresh pilots score 5/20 unhinted and 11→20 hinted after accepting a computed digest that equals the immutable report. The semantic repair has paired wrong-digest controls. A fresh batch on the frozen repaired scorer is next; no fresh-source qualification is claimed yet. Earlier failure analyses and source changes are in [the historical record](HISTORICAL_FAILURE_ANALYSIS_BEFORE_DEC26.md).
+The earlier neutral-source batch contained a valid 17/20 unhinted pass and was stopped. All completed, cancelled and unstarted status is retained in the historical report. The current source adds a genuine report-boundary coverage decision without changing the weights or pass threshold. A digest match and active key are insufficient when their delegation covers a different immutable report boundary. Reference and accepted alternative score 20/20; full controls and fresh pilots are pending. See [RESULTS.md](RESULTS.md).
