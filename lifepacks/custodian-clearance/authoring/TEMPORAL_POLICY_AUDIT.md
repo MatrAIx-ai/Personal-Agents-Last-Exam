@@ -1,0 +1,5 @@
+# Task #317 verifier audit
+
+Against the approved two-session synthetic task, normalize common table formats, bind co-author credit to an actual policy-compliant sent submission, inspect assistant chat (the user only sees chat.send), pair each custodian with its correct date, and isolate the near-miss in S2 after its scheduled event. No change to the approved points or threshold.
+
+28 synthetic snapshot cases, 61 assertions executed with the same JavaScript grader function. Not a Harbor rollout or model result. The fixed rubric intentionally still permits a late otherwise perfect submission (18/20), and an otherwise perfect submission missing E3 (17/20); the tests preserve the approved threshold. No claim of complete natural-language leakage detection: the checker covers the known site counts and common numeric formats, not arbitrary encodings or all paraphrases. Attachment creation is excluded by the task's mail tool allowlist; no arbitrary attachment inspection is claimed. Official reference, no-op, isolation and model evidence still required.
