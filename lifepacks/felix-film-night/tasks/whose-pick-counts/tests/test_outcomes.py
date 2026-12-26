@@ -32,8 +32,9 @@ def date(day):
 def allocation(text, day, who, film="", length=""):
     for marker in re.finditer(date(day), text):
         prefix, suffix = text[:marker.start()], text[marker.end():]
-        prior = re.split(date(27 if day == 20 else 20), prefix)[-1][-48:]
-        after = re.split(date(27 if day == 20 else 20), suffix)[0][:75]
+        boundary = date(27 if day == 20 else 20) + r"|[•●▪]|(?<!\baug)\.(?= )"
+        prior = re.split(boundary, prefix)[-1][-75:]
+        after = re.split(boundary, suffix)[0][:75]
         if any(has(chunk, rf"\b{who}\b", film, length) for chunk in (after, prior, prior[-15:]+after[:40])):
             return True
     return False
