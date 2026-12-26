@@ -24,7 +24,7 @@ function install(dir, app) {
   const type = app + '.travel';
   manifest.event_types.push(type);
   contribution.events.accepts.push({ type, status: 'implemented', schema_ref: manifest.schemas.events });
-  seed.properties.travel = { type: 'object' };
+  seed.properties.travel_service = { type: 'object' };
   const extra = { type: 'object', required: ['at', 'event_id', 'operation', 'payload'], additionalProperties: false,
     properties: { at: { type: 'string', format: 'date-time' }, operation: { const: type }, event_id: { type: 'string' },
       payload: { type: 'object', required: ['kind', 'record'], properties: {

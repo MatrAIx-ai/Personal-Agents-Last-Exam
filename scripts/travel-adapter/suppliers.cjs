@@ -3,7 +3,7 @@
 // Curbline's ledger mirrors the capture/refund on its real booking for native readback.
 const { check } = require('./finance.cjs');
 function apply(app, data, kind, p, at) {
-  const travel = data.travel;
+  const travel = data.travel_service;
   if (kind === 'inventory') {
     Object.assign(travel, { offers: p.offers, issued_at: p.issued_at, expires_at: p.expires_at, revision: p.revision });
     return;

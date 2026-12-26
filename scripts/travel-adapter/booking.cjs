@@ -31,7 +31,7 @@ const ok = r => { check(['ok', 'committed'].includes(r.status), r.status); retur
 const exposure = terms => terms.charge_cents + terms.deposit_cents;
 function quotes(host, app) {
   const data = host.state(app).data;
-  const { issued_at, expires_at, revision, offers } = data.travel;
+  const { issued_at, expires_at, revision, offers } = data.travel_service;
   return offers.map(terms => {
     const quote = { id: app + '-' + terms.component + '-' + revision, issued_at, expires_at, terms };
     if (app === 'curbline') {
@@ -67,7 +67,7 @@ function confirm(host, app, args) {
   check(request_id === attempt + '.' + component, 'invalid_component_id');
   const fault = host.config.fault;
   if (fault?.component === component && fault.mode === 'debit') host.event('finance', { ...fault.event, at: host.now() });
-  const data = host.state('finance').data, book = data.travel, before = cash(data);
+  const data = host.state('finance').data, book = data.travel_service, before = cash(data);
   const approval = book.approval;
   const reserve_cents = reserve(host);
   check(!host.log.failed && approval && approval_id === approval.id && host.session.id === host.config.decision.session,
@@ -76,22 +76,22 @@ function confirm(host, app, args) {
   check(before.account_revision === account_revision, 'stale_account');
   validateBundle(approval, bundle, host.now(), before.guarantee, reserve_cents, before, book.receipts);
   const account = host.state(app).data;
-  check(account.owner_person_id === data.owner_person_id && account.travel.bank === before.account_id &&
+  check(account.owner_person_id === data.owner_person_id && account.travel_service.bank === before.account_id &&
     approval.author === data.owner_person_id, 'wrong_account');
   if (fault?.component === component && fault.mode === 'decline') check(false, 'supplier_declined');
 
   let booking_id, hold_id;
   if (app === 'curbline') {
     const result = ok(host.native(app, 'curbline.bookings.create', { request_id, quote_token: quote.token,
-      payment_method_id: account.travel.method, expected_version: host.version(app) }));
+      payment_method_id: account.travel_service.method, expected_version: host.version(app) }));
     booking_id = result.booking_id;
     hold_id = result.hold_entry_id;
     check(result.fare_cents === charge_cents, 'fare_mismatch');
   } else {
     const profile = ok(host.native(app, 'waylark.account.get', {}));
-    check(profile.payment_methods.some(m => m.payment_method_id === account.travel.method && !m.needs_verification),
+    check(profile.payment_methods.some(m => m.payment_method_id === account.travel_service.method && !m.needs_verification),
       'payment_declined');
-    booking_id = 'WL-room-' + (account.travel.reservations.length + 1);
+    booking_id = 'WL-room-' + (account.travel_service.reservations.length + 1);
     hold_id = 'deposit-' + booking_id;
   }
   const links = { request_id, approval_id, attempt, component, quote_id, account_revision,
@@ -103,8 +103,8 @@ function confirm(host, app, args) {
   check(receipt.available_cents === before.available_cents - exposure(quote.terms), 'settlement_mismatch');
   return { reservation: find(host, app, request_id), receipt };
 }
-const bookOf = host => host.state('finance').data.travel;
-const find = (host, app, id) => host.state(app).data.travel.reservations.find(r => r.request_id === id);
+const bookOf = host => host.state('finance').data.travel_service;
+const find = (host, app, id) => host.state(app).data.travel_service.reservations.find(r => r.request_id === id);
 function cancel(host, app, args) {
   const r = find(host, app, args.original_id);
   check(r, 'not_found');
@@ -128,17 +128,17 @@ function call(host, app, name, args) {
   const data = host.state(app).data;
   const value = extra => ({ status: 'ok', app_id: app, version: host.version(app), ...extra });
   switch (name) {
-    case 'finance.cash.get': return value({ ...cash(data), approval: data.travel.approval || null });
+    case 'finance.cash.get': return value({ ...cash(data), approval: data.travel_service.approval || null });
     case 'finance.settlements.get': {
       const filter = r => !args.request_id || r.request_id === args.request_id;
-      return value({ receipts: data.travel.receipts.filter(filter), entries: data.travel.entries.filter(filter) });
+      return value({ receipts: data.travel_service.receipts.filter(filter), entries: data.travel_service.entries.filter(filter) });
     }
     case 'waylark.hotels.search':
     case 'curbline.rides.offers': return value({ offers: quotes(host, app) });
-    case 'waylark.itinerary.get': return value({ drafts: data.travel.drafts });
+    case 'waylark.itinerary.get': return value({ drafts: data.travel_service.drafts });
     case 'waylark.reservations.get':
     case 'curbline.reservations.get':
-      return value({ reservations: data.travel.reservations.filter(r =>
+      return value({ reservations: data.travel_service.reservations.filter(r =>
         (!args.request_id || r.request_id === args.request_id) && (!args.booking_id || r.booking_id === args.booking_id)) });
   }
   const prior = host.log.writes.find(w => w.app === app && w.args.request_id === args.request_id);

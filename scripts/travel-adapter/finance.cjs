@@ -6,15 +6,15 @@ function check(ok, code) {
   if (!ok) throw Object.assign(new Error(code), { code });
 }
 function cash(data) {
-  const account = data.accounts.find(a => a.id === data.travel.bank);
-  const entries = data.travel.entries;
+  const account = data.accounts.find(a => a.id === data.travel_service.bank);
+  const entries = data.travel_service.entries;
   const holds = entries.filter(e => e.kind === 'hold' &&
     !entries.some(other => other.source_id === e.id && ['capture', 'release'].includes(other.kind)));
   const held = holds.reduce((sum, h) => sum + h.amount_cents, 0);
   return { account_id: account.id, account_revision: account.revision, posted_cents: account.balance_cents,
     active_holds: holds, held_cents: held, available_cents: account.balance_cents - held,
     pending_credits: data.obligations.filter(o => o.account_id === account.id && o.kind === 'credit' &&
-      !data.transactions.some(tx => tx.source_ref === o.source_ref)), guarantee: data.travel.guarantee };
+      !data.transactions.some(tx => tx.source_ref === o.source_ref)), guarantee: data.travel_service.guarantee };
 }
 
 function validateBundle(approval, offers, now, guarantee, reserve, balance, receipts) {
@@ -37,7 +37,7 @@ function validateBundle(approval, offers, now, guarantee, reserve, balance, rece
 }
 
 function apply(data, kind, p, at) {
-  const book = data.travel;
+  const book = data.travel_service;
   if (kind === 'approve') {
     check(!book.approval && p.author === data.owner_person_id, 'invalid_approval');
     book.approval = { ...p, at };
