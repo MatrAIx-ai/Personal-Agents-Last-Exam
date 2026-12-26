@@ -13,7 +13,7 @@ function registry() {
   for (const file of ['LICENSE',...apps.map(a => a.path)]) {
     fs.cpSync(path.join(repo,file),path.join(root,file),{ recursive: true });
   }
-  assemble(root,path.resolve(__dirname,'../tasks/dinner-for-eight/environment/workspace/freshcart'));
+  assemble(root);
   return { root, close: () => fs.rmSync(root,{ recursive: true, force: true }) };
 }
 module.exports = { registry };

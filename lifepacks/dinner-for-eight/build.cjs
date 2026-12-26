@@ -26,7 +26,12 @@ function build(out, name = 'B', options = []) {
     { stdio: 'inherit' });
   const root = path.join(out, 'environment/pale');
   const image = path.join(out, 'environment/pale-task');
-  assemble(root, file('environment/workspace/freshcart'));
+  // The stock tree includes an unregistered cinema demo and its release
+  // calendar. Omit these from this disposable grocery image.
+  for (const f of ['lyra','lyra.registry.json']) {
+    fs.rmSync(path.join(root,'examples/apps',f),{ recursive:true, force:true });
+  }
+  assemble(root);
   for (const f of ['runner.cjs','world.cjs']) fs.copyFileSync(path.join(__dirname,'adapter',f), path.join(image,'private',f));
   fs.copyFileSync(path.join(__dirname,'adapter/door'),path.join(image,'door'));
   fs.chmodSync(path.join(image,'door'),0o755);

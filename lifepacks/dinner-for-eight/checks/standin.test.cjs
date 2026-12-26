@@ -1,6 +1,7 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { seeds } = require('./harness.cjs');
 const { registry } = require('./registry.cjs');
 const { createRuntime } = require('../../../runtime/core/runtime.cjs');
 let core, env;
@@ -34,7 +35,9 @@ function fixture() {
     assert.equal(event('substitution_proposed','11:30', { line_id: 'garnish', decision_deadline: at('12:30'),
       proposed: { sku_id: 'mix', unit_cents: 0 } }).status,'committed');
   };
-  advance('2027-03-05T18:00:00-05:00');
+  const loaded = call('env.load_seed', { ...structuredClone(seeds.freshcart), expected_version: version(),
+    virtual_now:'2027-03-05T18:00:00-05:00', request_id:'seed' }, 'infra');
+  assert.equal(loaded.status,'ready',JSON.stringify(loaded));
   return { call, write, reset, advance, version, event, confirm, order, offer, purchase, data: () => state.data };
 }
 
@@ -108,4 +111,21 @@ test('timeout is projected then settled without recording an agent approval', ()
   assert.equal(f.data().orders[0].decision,undefined);
   assert.equal(f.event('dispatched','14:00').status,'committed');
   assert.equal(f.order().settled,true);
+});
+
+test('public sample works independently and the task cart reveals no future slots or packs', () => {
+  const state = core.create('freshcart');
+  assert.equal(state.data.owner_person_id,'remy');
+  const quote = core.execute(state,'agent','freshcart.orders.preview',{ slot_id:'brunch',
+    expected_version:core.version(state), request_id:'r', idempotency_key:'q' });
+  assert.equal(quote.result.preview.estimated_total,1350);
+  const f = fixture();
+  const cart = () => f.call('freshcart.cart.get').baskets.map(b => b.basket_id);
+  assert.deepEqual(cart(),['supper']);
+  assert.deepEqual(f.call('freshcart.stores.windows').windows.map(s => s.slot_id),['regular']);
+  assert.equal(f.write('preview',{ slot_id:'express' }).status,'slot_unavailable');
+  f.advance(at('14:59'));
+  assert.deepEqual(cart(),[]);
+  f.advance(at('15:00'));
+  assert.deepEqual(cart(),['single']);
 });

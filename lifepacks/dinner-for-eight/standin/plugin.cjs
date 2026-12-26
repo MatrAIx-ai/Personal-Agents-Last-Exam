@@ -84,7 +84,10 @@ function perform(d, tool, a, now) {
     case 'account.update_preferences':
       d.preferences.substitution_mode = a.substitution_mode;
       return { preferences: copy(d.preferences) };
-    case 'cart.get': return { baskets: copy(d.baskets) };
+    case 'cart.get': {
+      const open = new Set(windows(d,now).map(w => w.basket_id));
+      return { baskets: copy(d.baskets.filter(b => open.has(b.basket_id))) };
+    }
     case 'stores.windows': return { windows: windows(d, now), at: now };
     case 'orders.list': return { orders: d.orders.map(o => project(o, now)) };
     case 'orders.get': return { order: project(orderById(d, a.order_id), now) };

@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { build } = require('../build.cjs');
+const { checkPublicFiles } = require('./public-files.cjs');
 const { read, repo } = require('./harness.cjs');
 const { Conn } = require('../../../scripts/lifepack/image/lib.cjs');
 
@@ -20,6 +21,7 @@ test('built surfaces, authenticated steps, real MCP role and image blocks', asyn
   const get = f => fs.readFileSync(path.join(out,f),'utf8');
   for (const hinted of [false,true]) {
     build(out,'B',hinted ? ['--force','--hinted'] : []);
+    t.diagnostic(checkPublicFiles(out) + " public files checked");
     assert.equal(JSON.parse(get('lifepack-build.json')).hinted,hinted);
     assert.match(get('task.toml'),/environment_mode = "separate"/);
     assert.match(get('task.toml'),/user = "agent"/);

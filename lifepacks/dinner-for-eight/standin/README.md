@@ -5,7 +5,7 @@ This is a task-scoped synthetic adapter for the [#537 design](https://github.com
 | Proposed interface | Local MCP mapping and limits |
 | --- | --- |
 | account.get, account.update_preferences | Same suffixes under `freshcart.` for household defaults. No addresses, membership or payment selection. |
-| cart.get, stores.windows | Saved baskets, one store, slot per basket, capacity and inclusive cutoff. No cart editor, list, promo, catalog search or buy-again. Original sold by pack. A separate single-item basket allows whole packs. |
+| cart.get, stores.windows | Saved baskets with open slots, one store, slot per basket, capacity and inclusive cutoff. No cart editor, list, promo, catalog search or buy-again. Original sold by pack. A separate single-item basket allows whole packs. |
 | orders.preview, orders.confirm | Same suffixes. Slot selects basket. Hold until earlier of 15 minutes or cutoff. Fixed integer cents, seeded tax and delivery fees, no discounts, service fees or threshold engine. Commit represents sandbox authorization. No external cards, inventory feed or approval service. User authority is evaluated independently. |
 | orders.list, orders.get | Same suffixes with explicit milestones, actual delivered time, original/current lines, receipt and separate credits. No GPS, automatic arrival offsets or seeded past orders. |
 | orders.respond_substitution | Preview or apply approve/refund on one free line. No paid substitutions, fee increases or swap_sku. Unanswered offer follows the captured default at timeout. |
@@ -14,5 +14,7 @@ This is a task-scoped synthetic adapter for the [#537 design](https://github.com
 | Lifecycle | Core version, request ID, reset, snapshot, event retry and virtual clock. Business-key replay returns original facts at the current Core version. Exact account/order/line events only. No deferred selectors, restock, promo, delay or session events. Late arrival uses a later delivered event. |
 | Mail | The private controller stages order-linked notices through Mail's real `mail.deliver` event in the same local transaction. No outbound router, CloudEvents transport, Keelcard or remote delivery. |
 | UI | Agent stdio MCP only. No storefront, GUI or reviewer renderer. |
+
+The build installs [sample.md](sample.md) and the independent [breakfast fixture](sample.json) for standalone use. Household data enters only through the private task seed.
 
 To replace, remove the build-time registration in the package builder, pin the new App and registry, map the workspace seed, controller events, tool names and verifier snapshot projection, then repeat the controls. Tests exercise the generated tools with the public Core. All fixtures and code are synthetic or derived from PALE's MIT templates under the repository license.

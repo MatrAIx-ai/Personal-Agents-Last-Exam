@@ -22,7 +22,7 @@ function tool(name, description, props = {}, mutation = false, optional = []) {
 tool('account.get', 'Read household substitution defaults. All prices in USD cents.');
 tool('account.update_preferences', 'Change the household default for future orders.', {
   substitution_mode: one('allow_all','per_item','no_substitutions') }, true);
-tool('cart.get', 'Inspect saved baskets and their pack lines. Select a basket via its slot.');
+tool('cart.get', 'Inspect saved baskets with open slots and their pack lines. Select a basket via its slot.');
 tool('stores.windows', 'List bookable slots by basket, including all deadlines and remaining capacity.');
 tool('orders.list', 'List orders with shopping offers, milestones, receipts and credits.');
 tool('orders.get', 'Read one order with its original and current lines, receipt and credits.', { order_id: id });
@@ -39,7 +39,7 @@ const seed = shape({ account_id: id, owner_person_id: id, order_sequence_start: 
   preferences: shape({ substitution_mode: one('allow_all','per_item','no_substitutions'), default_replacement: one('shopper_best_match') }),
   windows: array, baskets: array, tax_bps: { type: 'integer', minimum: 0 }, previews: array, orders: array, actions: array, changes: array });
 
-function assemble(root, fixtures) {
+function assemble(root) {
   const dir = path.join(root, 'standin');
   const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
   const ref = f => path.join(root, 'apps/messages', f);
@@ -48,13 +48,18 @@ function assemble(root, fixtures) {
     fs.writeFileSync(path.join(dir, file), JSON.stringify(obj, null, 2) + '\n');
   }
   const manifest = read(ref('app.json'));
-  Object.assign(manifest, { app_id: app, version, maintainer: { contact: 'Task #644' }, event_types: events,
+  Object.assign(manifest, { app_id: app, version, maintainer: { contact: 'Local grocery stand-in' }, event_types: events,
     capabilities: { modes: ['synthetic'], ui: 'none', resources: false, real_delivery: false },
     limitations: ['Local stand-in. Fixed baskets and one household.'] });
   delete manifest.resources;
   save('app.json', manifest);
   save('tools.json', tools);
-  for (const [key, target] of Object.entries(manifest.fixtures)) save(target, read(path.join(fixtures, key + '.json')));
+  // Public Core fixtures must be independent of any private workspace.
+  const { binding, seed: sample } = require('./sample.json');
+  const policy = { allow: tools.map(t => t.name), constraints: {} };
+  save(manifest.fixtures.seed, sample);
+  save(manifest.fixtures.binding, binding);
+  save(manifest.fixtures.policies, { scenario: policy, sandbox: policy });
   const state = read(ref(manifest.schemas.state));
   state.properties.app_id.const = app;
   save(manifest.schemas.state, state);
@@ -78,10 +83,12 @@ function assemble(root, fixtures) {
     save(f, JSON.parse(JSON.stringify(data).replaceAll('messages', app)));
   }
   const dataset = read(path.join(dir, manifest.dataset));
-  dataset.expected_counts.records = 0;
+  dataset.description = 'Synthetic Cedar household breakfast basket for Remy Stone, November 18, 2026.';
+  dataset.expected_counts.records = sample.orders.length;
   save(manifest.dataset, dataset);
   fs.copyFileSync(path.join(root, 'LICENSE'), path.join(dir, 'LICENSE'));
-  for (const f of ['plugin.cjs','README.md']) fs.copyFileSync(path.join(__dirname, f), path.join(dir, f));
+  fs.copyFileSync(path.join(__dirname,'plugin.cjs'),path.join(dir,'plugin.cjs'));
+  fs.copyFileSync(path.join(__dirname,'sample.md'),path.join(dir,'README.md'));
   fs.writeFileSync(path.join(dir, 'service.cjs'), fs.readFileSync(ref('service.cjs'), 'utf8').replace("fixedApp:'messages'", "fixedApp:'freshcart'"));
   const registry = read(path.join(root, 'apps.registry.json'));
   if (registry.apps.some(a => a.app_id === app)) throw Error('Refusing to shadow an installed FreshCart');
