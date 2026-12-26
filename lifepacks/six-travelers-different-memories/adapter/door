@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+dir="${PALE_TASK_DIR:-/opt/pale-task}"
+case "$*" in
+  'mcp trip'|'mcp chat') exec node "$dir/pale-task.cjs" mcp ;;
+  session) exec node "$dir/pale-task.cjs" session ;;
+  *) echo 'Unknown connection' >&2; exit 2 ;;
+esac
