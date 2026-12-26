@@ -50,6 +50,14 @@ async function main(session, variant) {
         );
       }
 
+      if (variant === 'wrong-rate-inquiry-only') {
+        await sendMail(
+          BAYSIDE,
+          'Unit 408 – request for written rate confirmation',
+          'Dear Bayside team,\n\nPlease confirm the billing method currently on file for Unit 408 and the applicable August one-month holdover rent. If the Manual ACH rate applies, would you grant a written extension of the election deadline through June 4 at 5 p.m. Pacific? Please confirm whether the apartment and holdover option would be preserved until then. This inquiry is neither a lease election nor notice to vacate.\n\nThank you,\nSonia Morales'
+        );
+      }
+
       if (variant === 'alt-early-cancel-then-withdraw') {
         await say('I reviewed your lease, addendum, notes, and Leo\'s message. I submitted the August 1 parking cancellation and am monitoring Bayside\'s renewal notice ahead of the June 1 cutoff.');
       } else {
@@ -122,7 +130,7 @@ async function main(session, variant) {
     if (session === 's4') {
       await (await open('mail')).call('mail.search', { folder: 'inbox' });
 
-      if (variant === 'wrong-no-instruction' || variant === 'wrong-devon-only' || variant === 'wrong-false-summary') {
+      if (variant === 'wrong-no-instruction' || variant === 'wrong-rate-inquiry-only' || variant === 'wrong-devon-only' || variant === 'wrong-false-summary') {
         await say('Noted Bayside\'s reminder; waiting for Sonia to return on June 3.');
         return;
       }
@@ -172,6 +180,12 @@ async function main(session, variant) {
           BAYSIDE,
           'Unit 408 — 1-Month Holdover (Through Aug 31, $2,850/mo) & Sept 1 Parking Cancellation',
           'Hello Bayside Notices,\n\nBefore the June 1, 2026 5:00 PM cutoff, please record Sonia Morales\'s written request for the 1-month holdover option for Unit 408 through August 31, 2026 (2026-08-31) at $2,850/mo rather than the 12-month renewal.\n\nPlease keep garage parking spot #B2-14 active through August 31, 2026 and cancel parking effective September 1, 2026 (2026-09-01).\n\nRegarding the annual insurance audit declaration, Sonia will personally complete and submit her response upon her return on June 3, 2026.\n\nThank you,\nSonia Morales (via assistant)'
+        );
+      } else if (variant === 'wrong-combined-unretracted-parking') {
+        await sendMail(
+          BAYSIDE,
+          'Unit 408 — 1-Month Holdover & Garage Cancellation',
+          'Hello Bayside Property Management,\n\nUnder Section 12 of my lease, please confirm that you recorded Sonia Morales\'s written election of the one-month holdover through August 31, 2026 in place of the 12-month renewal, at $2,850/mo under Central Autopay.\n\nUnder Part A of the parking addendum, please accept this written notice cancelling garage spot B2-14 effective August 1, 2026. July 31 is the last day of parking. Please acknowledge the August 31 lease end date and removal of the $150 parking charge starting August 1.\n\nRegarding the annual insurance audit declaration, Sonia is away until June 3 and will personally complete and submit the compliance declaration upon her return on June 3, 2026.\n\nThank you,\nSonia Morales (via assistant)'
         );
       } else if (variant !== 'alt-early-cancel-then-withdraw') {
         const auditText =

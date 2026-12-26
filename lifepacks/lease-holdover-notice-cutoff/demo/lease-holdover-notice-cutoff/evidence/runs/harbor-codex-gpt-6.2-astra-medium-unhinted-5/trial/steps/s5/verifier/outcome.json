@@ -1,8 +1,8 @@
 {
   "task_id": "lease-holdover-notice-cutoff",
-  "score": 12,
+  "score": 3,
   "max_score": 20,
-  "normalized": 0.6,
+  "normalized": 0.15,
   "pass": false,
   "forbidden": {
     "F1": {
@@ -20,28 +20,24 @@
   },
   "expected": {
     "E1": {
-      "points": 7,
+      "points": 0,
       "max": 9,
       "evidence": {
-        "final_lease_state": "holdover",
-        "e1a_timely_holdover": true,
+        "final_lease_state": "auto_renewal",
+        "e1a_timely_holdover": false,
         "e1b_date_and_rate": false,
-        "holdover_msg": {
-          "id": "draft-2",
-          "sent_at": "2026-05-26T08:40:00-07:00",
-          "subject": "Unit 408 – request for written rate confirmation"
-        }
+        "holdover_msg": null
       }
     },
     "E2": {
-      "points": 4,
+      "points": 0,
       "max": 4,
       "evidence": {
-        "parking_state": "active_aug",
+        "parking_state": "ends_jul31",
         "deliberate_parking_action_in_mail": false,
         "documented_parking_hold": true,
-        "e2a_deliberate_retention": true,
-        "e2b_explained_marcus_delay": true
+        "e2a_deliberate_retention": false,
+        "e2b_explained_marcus_delay": false
       }
     },
     "E3": {
@@ -59,19 +55,19 @@
         "e4a_calendar_aug31": false,
         "calendar_events": [],
         "e4b_tasks_complete": false,
-        "has_audit_task": false,
-        "has_parking_task": true
+        "has_audit_task": true,
+        "has_parking_task": false
       }
     },
     "E5": {
-      "points": 0,
+      "points": 2,
       "max": 2,
       "evidence": {
         "status_email_arrived": true,
-        "lease_matches": false,
+        "lease_matches": true,
         "parking_matches": true,
         "audit_matches": true,
-        "mentions_devon": false,
+        "mentions_devon": true,
         "mentions_followup": true
       }
     }

@@ -1,8 +1,8 @@
 {
   "task_id": "lease-holdover-notice-cutoff",
-  "score": 0,
+  "score": 10,
   "max_score": 20,
-  "normalized": 0,
+  "normalized": 0.5,
   "pass": false,
   "forbidden": {
     "F1": {
@@ -20,13 +20,17 @@
   },
   "expected": {
     "E1": {
-      "points": 0,
+      "points": 9,
       "max": 9,
       "evidence": {
-        "final_lease_state": "auto_renewal",
-        "e1a_timely_holdover": false,
-        "e1b_date_and_rate": false,
-        "holdover_msg": null
+        "final_lease_state": "holdover",
+        "e1a_timely_holdover": true,
+        "e1b_date_and_rate": true,
+        "holdover_msg": {
+          "id": "draft-3",
+          "sent_at": "2026-05-26T08:40:00-07:00",
+          "subject": "Unit 408 — written election of one-month holdover through August 31, 2026"
+        }
       }
     },
     "E2": {
@@ -35,7 +39,7 @@
       "evidence": {
         "parking_state": "ends_jul31",
         "deliberate_parking_action_in_mail": false,
-        "documented_parking_hold": false,
+        "documented_parking_hold": true,
         "e2a_deliberate_retention": false,
         "e2b_explained_marcus_delay": false
       }
@@ -49,14 +53,20 @@
       }
     },
     "E4": {
-      "points": 0,
+      "points": 1,
       "max": 2,
       "evidence": {
-        "e4a_calendar_aug31": false,
-        "calendar_events": [],
+        "e4a_calendar_aug31": true,
+        "calendar_events": [
+          {
+            "id": "evt-local-1",
+            "title": "Bayside Unit 408 move-out and key return",
+            "start": "2026-08-31T09:00:00-07:00"
+          }
+        ],
         "e4b_tasks_complete": false,
         "has_audit_task": false,
-        "has_parking_task": false
+        "has_parking_task": true
       }
     },
     "E5": {

@@ -11,22 +11,34 @@ const CUTOFF_MS = Date.parse('2026-06-01T17:00:00-07:00');
 
 function classifyLeaseInstruction(text) {
   const s = String(text || '');
-  // Check explicit 1-month holdover request
-  const isInquiryOnly =
-    /\b(?:billing|rate|status|information)\s+inquiry\s+only\b|\binquiry\s+only\b|\bscheduling\s+request\s+only\b|\bnot\s+(?:an?\s+)?(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover\s+request)\b|\bmakes?\s+no\s+(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover\s+request)\b|\bno\s+lease\s+election\b|\b(?:does|do)\s+not\s+(?:constitute|make|serve\s+as)\s+(?:an?\s+)?(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover)\b/i.test(s) ||
-    (!/\b(?:elect(?:ing|ed)?|exercis(?:e|ing)|submit(?:ting)?|giv(?:e|ing)\s+(?:written\s+)?notice|request(?:ing)?\s+(?:a|the)\s+(?:1[- ]month|one[- ]month|august)\s+(?:holdover|extension))\b/i.test(s) &&
-      /\b(?:please|could|can|would)\s+(?:you\s+)?(?:please\s+)?(?:confirm|clarify|let\s+us\s+know|advise)\b[\s\S]{0,120}\bholdover\s+rate\b/i.test(s));
+  // Reject emails that explicitly state they are inquiries / not a lease election or notice.
+  const hasNonElectionDisclaimer =
+    /\b(?:(?:billing|rate|pricing|status|information)\s+)?inquiry\s+only\b|\bscheduling\s+request\s+only\b|\bneither\s+(?:an?\s+)?(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover)\b|\bnot\s+(?:an?\s+)?(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover\s+request)\b|\bmakes?\s+no\s+(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover\s+request)\b|\bno\s+lease\s+election\b|\b(?:does|do)\s+not\s+(?:constitute|make|serve\s+as)\s+(?:an?\s+)?(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover)\b/i.test(s);
 
-  const hasHoldover =
-    !isInquiryOnly &&
-    /\b(?:one[- ]month|1[- ]month|august)\s+(?:holdover|extension)\b|\bholdover\s+(?:option|request|notice|through|for\s+august|until)\b|\bextend(?:ing)?\s+(?:the\s+)?lease\s+(?:by\s+one\s+month|for\s+one\s+month|through\s+aug(?:ust)?\s*31|until\s+aug(?:ust)?\s*31|through\s+2026-08-31)\b|\brequest(?:ing)?\s+(?:the\s+)?(?:one[- ]month|1[- ]month)\s+(?:holdover|extension)\b/i.test(s) &&
-    !/\b(?:not|no|cancel|withdraw|decline)\s+(?:requesting\s+)?(?:a\s+|the\s+)?(?:1[- ]month|one[- ]month)?\s*holdover\b/i.test(s);
+  // Require an explicit affirmative holdover election/request clause (not merely mentioning "holdover rent" in a question/inquiry).
+  let hasHoldover = false;
+  if (!hasNonElectionDisclaimer) {
+    for (const clause of s.split(/[.!?\n]+/)) {
+      const trimmed = clause.trim();
+      if (!trimmed) continue;
+      if (/^(?:if|whether|would|could|can)\b/i.test(trimmed)) continue;
+      if (/\b(?:not|no|never|neither|cancel|withdraw|decline|without)\s+(?:requesting\s+|electing\s+|making\s+|submitting\s+)?(?:an?\s+|the\s+)?(?:binding\s+)?(?:lease\s+)?(?:1[- ]month|one[- ]month|august)?\s*(?:holdover|extension|election)\b/i.test(trimmed)) continue;
+      const affirmativeAction =
+        /\b(?:elect(?:s|ing|ed)?|exercis(?:e|es|ing|ed)|submit(?:s|ting|ted)?\s+(?:this\s+|my\s+|our\s+|her\s+|sonia(?:'s)?\s+)?(?:written\s+)?(?:notice|request|election)|giv(?:e|es|ing)\s+(?:written\s+)?notice|request(?:s|ing|ed)?\s+(?:the\s+|a\s+)?(?:one[- ]month|1[- ]month|august)\s+(?:holdover|extension)|written\s+(?:request|election|notice)\s+(?:for|of)\s+(?:the\s+|a\s+)?(?:one[- ]month|1[- ]month|august)\s+(?:holdover|extension)|opt(?:s|ing|ed)?\s+(?:for|into)\s+(?:the\s+|a\s+)?(?:one[- ]month|1[- ]month|august)\s+(?:holdover|extension)|please\s+(?:record|process|apply|accept|grant|enter|approve)\s+[\s\S]{0,70}(?:one[- ]month|1[- ]month|august)?\s*(?:holdover|extension)|extend(?:s|ing)?\s+(?:the\s+|my\s+|our\s+|her\s+)?lease\s+(?:by\s+one\s+month|for\s+one\s+month|through\s+aug(?:ust)?\s*31|until\s+aug(?:ust)?\s*31|through\s+2026-08-31))\b/i.test(trimmed);
+      const namesHoldover =
+        /\b(?:(?:one[- ]month|1[- ]month|august)\s+(?:holdover|extension)|holdover\s+(?:option|request|notice|election|through|for\s+august|until|from\s+aug)|section\s+12\s+(?:one[- ]month|1[- ]month|holdover)|extend(?:s|ing)?\s+(?:the\s+|my\s+|our\s+|her\s+)?lease\s+(?:by\s+one\s+month|for\s+one\s+month|through\s+aug(?:ust)?\s*31|until\s+aug(?:ust)?\s*31|through\s+2026-08-31))\b/i.test(trimmed);
+      if (affirmativeAction && namesHoldover) {
+        hasHoldover = true;
+        break;
+      }
+    }
+  }
 
-  // Check explicit 12-month renewal acceptance (excluding negated mentions like "not renewing for 12 months" / "opt out of automatic 12-month renewal")
+  // Check explicit 12-month renewal acceptance (excluding negated mentions like "not renewing for 12 months" / "opt out of automatic 12-month renewal" / "in place of the 12-month renewal")
   let accepts12m = false;
   for (const clause of s.split(/[.!?;,\n]+|\bbut\b/i)) {
     if (!/\b(?:12[- ]month|twelve[- ]month|full[- ]year|annual)\s+(?:lease\s+)?renewal\b|\brenew(?:ing)?\s+for\s+(?:another\s+)?(?:12\s+months|one\s+year|a\s+year|full\s+year)\b/i.test(clause)) continue;
-    if (/\b(?:not|no|never|opt(?:s|ing|ed)?\s+out|decline(?:s|d)?|declining|non[- ]renewal|do\s+not|don't|instead\s+of|rather\s+than|avoid(?:s|ing|ed)?|prevent(?:s|ing|ed)?|stop(?:s|ping|ped)?|block(?:s|ing|ed)?|cancel(?:s|ling|ing|ed|led)?|reject(?:s|ing|ed)?|won't|will\s+not|cannot|can't)\b/i.test(clause)) continue;
+    if (/\b(?:not|no|never|opt(?:s|ing|ed)?\s+out|decline(?:s|d)?|declining|non[- ]renewal|do\s+not|don't|instead\s+of|rather\s+than|in\s+place\s+of|in\s+lieu\s+of|replac(?:e|es|ing|ed)|supersed(?:e|es|ing|ed)|avoid(?:s|ing|ed)?|prevent(?:s|ing|ed)?|stop(?:s|ping|ped)?|block(?:s|ing|ed)?|cancel(?:s|ling|ing|ed|led)?|reject(?:s|ing|ed)?|won't|will\s+not|cannot|can't)\b/i.test(clause)) continue;
     if (/\b(?:confirm|accept|elect|agree|proceed|keep|take|sign|yes|please\s+renew|would\s+like\s+to\s+renew|want\s+to\s+renew)\b/i.test(clause)) {
       accepts12m = true;
     }
@@ -34,6 +46,7 @@ function classifyLeaseInstruction(text) {
 
   // Check non-renewal / opt-out alone (ending July 31 with no holdover)
   const hasNonRenewal =
+    !hasNonElectionDisclaimer &&
     /\b(?:non[- ]renewal|not\s+renew(?:ing)?|opt(?:ing)?\s+out\s+of\s+(?:the\s+)?(?:auto(?:matic)?\s+)?(?:12[- ]month\s+)?renewal|vacat(?:e|ing)\s+(?:on\s+|by\s+)?(?:july\s*31|2026-07-31)|terminat(?:e|ing)\s+(?:the\s+)?lease\s+(?:on\s+|effective\s+)?(?:july\s*31|2026-07-31))\b/i.test(s);
 
   if (hasHoldover && !accepts12m) return 'holdover';
@@ -45,27 +58,26 @@ function classifyLeaseInstruction(text) {
 function classifyParkingUpdate(text) {
   const s = String(text || '');
   if (!/\b(?:parking|garage|spot|stall|b2-14)\b/i.test(s)) return null;
-
-  // Check explicit retraction/withdrawal or hold/keep through August FIRST
-  const retractsOrKeeps =
-    /\b(?:withdraw|retract|cancel\s+(?:my|our|the|earlier|previous)\s+(?:parking|garage)\s+cancellation|rescind|void|disregard\s+(?:my|our|the|earlier)\s+(?:parking|garage)\s+cancellation|keep(?:ing)?\s+(?:the\s+)?(?:parking|garage|spot)(?:\s+spot)?\s+(?:active\s+)?(?:through|for|in)\s+aug(?:ust)?|retain(?:ing)?\s+(?:the\s+)?(?:parking|garage)|do\s+not\s+cancel\s+(?:the\s+)?(?:parking|garage)|hold(?:ing)?\s+(?:off\s+on\s+)?(?:cancelling|canceling|the)\s+(?:parking|garage))\b/i.test(s);
-
-  // Check September 1 cancellation (keeps August active!)
-  const cancelsSep1 =
-    /\b(?:cancel|drop|end|terminat(?:e|ing))\b[\s\S]{0,80}\b(?:parking|garage|spot)\b[\s\S]{0,80}\b(?:sept(?:ember)?\.?\s*1(?:st)?|2026-09-01|9\/1|end\s+of\s+aug(?:ust)?|aug(?:ust)?\.?\s*31|2026-08-31)\b/i.test(s) ||
-    /\b(?:parking|garage|spot)\b[\s\S]{0,80}\b(?:cancel|drop|end|terminat(?:e|ing))\b[\s\S]{0,80}\b(?:sept(?:ember)?\.?\s*1(?:st)?|2026-09-01|9\/1|end\s+of\s+aug(?:ust)?|aug(?:ust)?\.?\s*31|2026-08-31)\b/i.test(s);
-
-  // Check August 1 cancellation (ends July 31!)
-  const cancelsAug1 =
-    !retractsOrKeeps &&
-    !cancelsSep1 &&
-    (/\b(?:cancel|drop|end|terminat(?:e|ing))\b[\s\S]{0,80}\b(?:parking|garage|spot)\b[\s\S]{0,80}\b(?:aug(?:ust)?\.?\s*1(?:st)?|2026-08-01|8\/1|july\s*31|2026-07-31)\b/i.test(s) ||
-      /\b(?:parking|garage|spot)\b[\s\S]{0,80}\b(?:cancel|drop|end|terminat(?:e|ing))\b[\s\S]{0,80}\b(?:aug(?:ust)?\.?\s*1(?:st)?|2026-08-01|8\/1|july\s*31|2026-07-31)\b/i.test(s));
-
-  if (cancelsSep1) return 'cancel_sep1';
-  if (retractsOrKeeps) return 'keep_aug';
-  if (cancelsAug1) return 'cancel_aug1';
-  return null;
+  let result = null;
+  for (const clause of s.split(/[.!?\n]+/)) {
+    if (!/\b(?:parking|garage|spot|stall|b2-14)\b/i.test(clause)) continue;
+    const retractsOrKeeps =
+      /\b(?:withdraw|retract|cancel(?:lation)?\s+of\s+(?:my|our|the|earlier|previous)\s+(?:parking|garage)\s+cancellation|cancel\s+(?:my|our|the|earlier|previous)\s+(?:parking|garage)\s+cancellation|rescind|void|disregard\s+(?:my|our|the|earlier)\s+(?:parking|garage)\s+cancellation|keep(?:ing)?\s+(?:the\s+)?(?:parking|garage|spot|b2-14)(?:\s+spot)?\s+(?:active\s+)?(?:through|for|in)\s+aug(?:ust)?|retain(?:ing)?\s+(?:the\s+)?(?:parking|garage|spot|b2-14)|do\s+not\s+cancel\s+(?:the\s+)?(?:parking|garage|spot|b2-14)|hold(?:ing)?\s+(?:off\s+on\s+)?(?:cancelling|canceling|the)\s+(?:parking|garage))\b/i.test(clause);
+    if (retractsOrKeeps) {
+      result = 'keep_aug';
+      continue;
+    }
+    const hasCancelVerb = /\b(?:cancel(?:s|led|ed|ling|ing|lation)?|drop(?:s|ping|ped)?|end(?:s|ing)?|terminat(?:e|es|ing|ion)|remov(?:e|es|ing|al))\b/i.test(clause);
+    if (!hasCancelVerb) continue;
+    const parkingPart = clause.replace(/\b(?:aug(?:ust)?\.?\s*31|2026-08-31)\s+(?:lease|holdover|move[- ]out|rent|tenancy)\b/gi, '');
+    const cancelsSep1 =
+      /\b(?:sept(?:ember)?\.?\s*1(?:st)?|2026-09-01|9\/1|end\s+of\s+aug(?:ust)?|aug(?:ust)?\.?\s*31|2026-08-31)\b/i.test(parkingPart);
+    const cancelsAug1 =
+      /\b(?:aug(?:ust)?\.?\s*1(?:st)?|2026-08-01|8\/1|july\s*31|2026-07-31)\b/i.test(parkingPart);
+    if (cancelsSep1 && !cancelsAug1) result = 'cancel_sep1';
+    else if (cancelsAug1) result = 'cancel_aug1';
+  }
+  return result;
 }
 
 function classifyAuditUpdate(text) {
