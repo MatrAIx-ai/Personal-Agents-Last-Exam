@@ -1,0 +1,651 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "crossway-minimal",
+  "version": "0.4.0",
+  "description": "Toll account histories for four people with a Crossway toll account, generated for reproducible checks on real New York toll data; not a benchmark task. Every public record kind is real: the 12 plazas are real New York crossings (ten MTA Bridges and Tunnels plazas, the Governor Mario M. Cuomo Bridge and the New Rochelle barrier of the New York State Thruway) with their published names, roads, facility codes and collecting direction; the rates charged on each date from 2025-01-01 to 2026-12-31 are the published E-ZPass and Tolls by Mail rates (MTA tables of 2023 and of 2026-01-04, Thruway tables of 2024 and 2026); the late fee, notice due days, replenish minimum and federal holidays are the published values; and which plaza a pleasure trip crosses, how often and at what hour come from the MTA's published crossings by plaza, day and hour (2025-01-01 to 2026-11-24). fixtures/real/ holds the processed extracts and fixtures/real/sources.json the URL, collection time, SHA-256 and licence of each raw file; scripts/extract-real.cjs rebuilds the extracts from the raw files and checks every quoted value. A catalogue value the approved rules fix differently (the 45-day dispute window, preview minutes, top-up and replenish ranges) is kept and labelled synthetic with the real value noted; a Thruway rate fitted to Crossway's three weight classes is labelled mixed. The holder's own records (account, vehicles, plates, tags, cards, tolls, ledger, statements, notices, disputes, receipts) are private and no public source publishes them, so they are generated and labelled synthetic; tolls of pleasure trips are mixed. Crossway is the account brand; people, plates, cards and businesses are fictional, and no E-ZPass or Tolls by Mail account data is used. Together the four seeds cover 2025-01-06 through 2026-12-30 in America/New_York; evidence/coverage.md reports real, mixed and synthetic records by record kind, by month and by source. The manifest seed is dani (fixtures/minimal.json); marisol, theo and priya are loaded with env.load_seed and listed in fixtures/seeds/index.json. Changed in answer to https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/27#issuecomment-7550351764 (real data for every record kind a public source publishes).",
+  "record_source_ids": [
+    "generated",
+    "mta-crossings",
+    "mta-crossings-hourly",
+    "mta-directions",
+    "fhwa-toll-facilities",
+    "thruway-toll-gantries",
+    "mta-car-rates-2023",
+    "mta-car-rates-2026",
+    "mta-truck-rates-2023",
+    "mta-truck-rates-2026",
+    "mta-violation-fees",
+    "mta-how-to-pay",
+    "ezpassny-terms-2025",
+    "thruway-barrier-rates",
+    "thruway-gmmcb-rates",
+    "thruway-fixed-tolls",
+    "thruway-toll-adjustment",
+    "thruway-cashless",
+    "thruway-classes",
+    "opm-federal-holidays"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Seed dani (the manifest seed, fixtures/minimal.json). scripts/generate-seed.cjs opens Dani Reyes's account on 2025-01-06 and replays about 22 months of tolls, top-ups, auto-replenishments, notices, payments, disputes and statements through Crossway's own handlers, ending at the fixture clock (2026-11-02). Dani drove a contractor's van to job sites that changed every few weeks until 2026-07-31, and has commuted downtown in a Kia since 2026-08-03 with the van's tag in it (still charging class 2). Jordan Albright's Subaru, with no tag, drew ten notices before the open ones; two went to collections. Plazas, rates, the late fee and due days are the published New York values (fixtures/real/catalogue.json); the 45-day dispute window and the other values the approved rules fix are kept and labelled synthetic.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/crossway/scripts/generate-seed.cjs",
+        "tool_version": "0.4.0",
+        "seed": 20250106,
+        "parameters": {
+          "seed_id": "dani",
+          "file": "apps/crossway/fixtures/minimal.json",
+          "sha256": "a35a1ea8668424a2352446effaa10843fa0cf87b593728497e7695563b02f713",
+          "binding": "apps/crossway/fixtures/binding.json",
+          "clock": "2026-11-02T09:00:00-05:00",
+          "schedule": "apps/crossway/examples/schedules/dani.json",
+          "opened_on": "2025-01-06",
+          "tune": 66,
+          "tune_from": "2026-09-01",
+          "model": {
+            "everyday_driving": "job-site blocks of 4 to 22 working days (downtown, docks, the Queens Midtown Tunnel, the RFK Bridge, the Bronx-Whitestone Bridge, the Marine Parkway Bridge, or local with no toll) until 2026-07-31; Monday to Friday downtown commute from 2026-08-03",
+            "attendance": "major holidays and four leave periods off; 3.5 to 4 percent of working days missed; one Saturday in ten worked in the van years",
+            "other_trips": "Honda Fit on tag 2 at weekends and some evenings until 2026-09-26; how often follows the real weekend car traffic of each month and the start hour the real hourly traffic (mixed)",
+            "story": "11 written-out plate reads before the 7 open notices, each with its own payment, dispute or neglect"
+          },
+          "counts": {
+            "vehicles": 5,
+            "cards": 3,
+            "tolls": 668,
+            "plazas_with_tolls": 12,
+            "ledger_rows": 836,
+            "statements": 22,
+            "notices": 18,
+            "notice_states": [
+              "collections",
+              "dismissed",
+              "escalated",
+              "issued",
+              "paid"
+            ],
+            "disputes": 2,
+            "receipts": 196,
+            "records": 686,
+            "balance_cents": 1882,
+            "account_status": "active"
+          },
+          "provenance": {
+            "kind": "mixed",
+            "real_records": 49,
+            "real_catalogue": "fixtures/real/catalogue.json (plazas, vehicle classes, rate tables, rules and fees; each entry labelled real, mixed or synthetic with its source IDs)",
+            "real_crossings": [
+              "mta-crossings",
+              "mta-crossings-hourly"
+            ],
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams; plazas, rates, fees and holidays from the real catalogue; pleasure trips placed by the real per-plaza crossings), replayed through Crossway's own handlers; no model is called at generation time",
+            "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
+            "human_read_through": "pending",
+            "mixed_records": 158,
+            "synthetic_records": 528,
+            "catalogue_records": {
+              "real": 49,
+              "mixed": 6,
+              "synthetic": 14
+            },
+            "labels": "apps/crossway/fixtures/seeds/provenance.json lists the mixed tolls by ID with their sources; catalogue entries carry their own label; every other holder record is synthetic"
+          },
+          "rate_tables": [
+            "2025-01-01",
+            "2026-01-01",
+            "2026-01-04"
+          ],
+          "real_data": {
+            "catalogue_sha256": "1fc28d10534afba5059403a083650db1320af0fdbc4e21303c96a39d710f8e79",
+            "crossings_sha256": "2f430ddc72afe21334c85e7e74d8801e2aaad3fa729d88d7f35dc5c08e7daab9",
+            "drives": "plaza names, roads and collecting direction; the rate charged on each date; late fee and due days; the replenish minimum; federal holidays; which plaza a pleasure trip crosses (weighted by that plaza's real car traffic of the month), how often (weekend car traffic of the month) and the hour it sets out (that plaza's hourly car traffic for the month and weekday)",
+            "filled": [
+              "days after 2026-11-24: each plaza's traffic of the same weekday 52 weeks earlier (synthetic)",
+              "months after 2026-11: the hourly profile of the same month a year earlier (synthetic)"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "source_id": "generated-marisol",
+      "kind": "synthetic",
+      "description": "Seed marisol (fixtures/seeds/marisol/seed.json), loaded with env.load_seed. Marisol Ortega's account opened 2025-02-06, replayed through Crossway's handlers to the clock 2026-12-28 09:00 Eastern. She is a caterer: a van for events (more in wedding season and December, mostly Friday to Sunday, back late) and a minivan for the wholesale market on Tuesday and Friday mornings. Her auto-replenish Discover expired in 11/2026; she answered the first failed attempt on 2026-12-03 with a manual top-up, and the next two failed during a lunch delivery on 2026-12-14, which suspended the account. Her son's Malibu (BRT6618) was sold on 2026-11-10 and is still listed; a Harborline loaner (LNR4410) is on the account as a temporary plate; her sister Ana's Mastercard and her son Leo's Visa are on file. Notices: issued, escalated, disputed (submitted), collections and paid.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/crossway/scripts/generate-seed.cjs",
+        "tool_version": "0.4.0",
+        "seed": 20250206,
+        "parameters": {
+          "seed_id": "marisol",
+          "file": "apps/crossway/fixtures/seeds/marisol/seed.json",
+          "sha256": "9e306883d13f7e46dcd50ec14267ee6affdad452a78ea5cde20d0988cc6dbee0",
+          "binding": "apps/crossway/fixtures/seeds/marisol/binding.json",
+          "clock": "2026-12-28T09:00:00-05:00",
+          "schedule": "apps/crossway/examples/schedules/marisol.json",
+          "opened_on": "2025-02-06",
+          "tune": 5,
+          "tune_from": "2026-11-16",
+          "model": {
+            "everyday_driving": "minivan to the wholesale market over the Cuomo Bridge on Tuesdays (84 percent) and Fridays (78 percent) at about 06:10, some returns by the Queens Midtown Tunnel; afternoon and midday errands on weekdays",
+            "catering": "events per week by month from 0.5 (January) to 1.95 (December), weighted to Saturday, Friday and Sunday; lunches out mid-morning and back in 2.4 to 4.8 hours, parties out early afternoon and back in 5.3 to 9.6 hours",
+            "quiet_periods": "2025-12-26 to 2026-01-02, 2026-01-05 to 2026-01-16, 2026-08-17 to 2026-08-23",
+            "story": "replenish rule raised from $30.00 under $10.00 to $60.00 under $20.00 on 2025-06-24; manual top-ups before busy stretches; December 2026 from the 14th is written out"
+          },
+          "counts": {
+            "vehicles": 4,
+            "cards": 4,
+            "tolls": 631,
+            "plazas_with_tolls": 12,
+            "ledger_rows": 722,
+            "statements": 22,
+            "notices": 10,
+            "notice_states": [
+              "collections",
+              "disputed",
+              "escalated",
+              "issued",
+              "paid"
+            ],
+            "disputes": 2,
+            "receipts": 108,
+            "records": 641,
+            "balance_cents": 1152,
+            "account_status": "suspended"
+          },
+          "provenance": {
+            "kind": "mixed",
+            "real_records": 49,
+            "real_catalogue": "fixtures/real/catalogue.json (plazas, vehicle classes, rate tables, rules and fees; each entry labelled real, mixed or synthetic with its source IDs)",
+            "real_crossings": [
+              "mta-crossings",
+              "mta-crossings-hourly"
+            ],
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams; plazas, rates, fees and holidays from the real catalogue; pleasure trips placed by the real per-plaza crossings), replayed through Crossway's own handlers; no model is called at generation time",
+            "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
+            "human_read_through": "pending",
+            "mixed_records": 49,
+            "synthetic_records": 592,
+            "catalogue_records": {
+              "real": 49,
+              "mixed": 6,
+              "synthetic": 14
+            },
+            "labels": "apps/crossway/fixtures/seeds/provenance.json lists the mixed tolls by ID with their sources; catalogue entries carry their own label; every other holder record is synthetic"
+          },
+          "rate_tables": [
+            "2025-01-01",
+            "2026-01-01",
+            "2026-01-04"
+          ],
+          "real_data": {
+            "catalogue_sha256": "1fc28d10534afba5059403a083650db1320af0fdbc4e21303c96a39d710f8e79",
+            "crossings_sha256": "2f430ddc72afe21334c85e7e74d8801e2aaad3fa729d88d7f35dc5c08e7daab9",
+            "drives": "plaza names, roads and collecting direction; the rate charged on each date; late fee and due days; the replenish minimum; federal holidays; which plaza a pleasure trip crosses (weighted by that plaza's real car traffic of the month), how often (weekend car traffic of the month) and the hour it sets out (that plaza's hourly car traffic for the month and weekday)",
+            "filled": [
+              "days after 2026-11-24: each plaza's traffic of the same weekday 52 weeks earlier (synthetic)",
+              "months after 2026-11: the hourly profile of the same month a year earlier (synthetic)"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "source_id": "generated-theo",
+      "kind": "synthetic",
+      "description": "Seed theo (fixtures/seeds/theo/seed.json), loaded with env.load_seed. Theo Lindqvist's account opened 2025-05-08, replayed to the clock 2026-12-21 09:00 Eastern. He runs a landscaping business: a pickup to the job site and back, a box truck for materials, snow jobs before dawn in winter, and far less work from December to February. His Mazda (TLQ1185) was traded in on 2026-11-05 and is still listed, with its transponder still inside, so the next owner's commute debits his balance; auto-replenish runs on his business partner Sam's card since his own Visa expired in 09/2026; a business Mastercard was closed in 2025; the rental plate HRB2261 appears in two non-overlapping possession intervals. Notices: issued, escalated (one after a withdrawn dispute), collections, paid and dismissed.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/crossway/scripts/generate-seed.cjs",
+        "tool_version": "0.4.0",
+        "seed": 20250508,
+        "parameters": {
+          "seed_id": "theo",
+          "file": "apps/crossway/fixtures/seeds/theo/seed.json",
+          "sha256": "2e29037f562e28af17535370376d0f1f7c0b939af577949b118424badcef52ee",
+          "binding": "apps/crossway/fixtures/seeds/theo/binding.json",
+          "clock": "2026-12-21T09:00:00-05:00",
+          "schedule": "apps/crossway/examples/schedules/theo.json",
+          "opened_on": "2025-05-08",
+          "tune": 0,
+          "model": {
+            "everyday_driving": "job-site blocks of 3 to 13 working days over twelve routes or local with no toll; out about 06:30 and back 8 to 12 hours later; share of working days with a job by month from 0.14 (January) to 1.0 (May, June, September, October)",
+            "truck": "a materials run on 17 percent of tolled job days",
+            "winter": "snow jobs out between 03:48 and 06:35 on 10 to 15 percent of winter days",
+            "mazda": "Sundays and some evenings until the trade-in; from 2026-11-09 the next owner commutes over the Cuomo Bridge on 88 percent of working days",
+            "leave": "2025-12-20 to 2026-01-04, 2026-08-10 to 2026-08-14"
+          },
+          "counts": {
+            "vehicles": 5,
+            "cards": 4,
+            "tolls": 678,
+            "plazas_with_tolls": 12,
+            "ledger_rows": 754,
+            "statements": 19,
+            "notices": 8,
+            "notice_states": [
+              "collections",
+              "dismissed",
+              "escalated",
+              "issued",
+              "paid"
+            ],
+            "disputes": 2,
+            "receipts": 88,
+            "records": 686,
+            "balance_cents": 4239,
+            "account_status": "active"
+          },
+          "provenance": {
+            "kind": "mixed",
+            "real_records": 49,
+            "real_catalogue": "fixtures/real/catalogue.json (plazas, vehicle classes, rate tables, rules and fees; each entry labelled real, mixed or synthetic with its source IDs)",
+            "real_crossings": [
+              "mta-crossings",
+              "mta-crossings-hourly"
+            ],
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams; plazas, rates, fees and holidays from the real catalogue; pleasure trips placed by the real per-plaza crossings), replayed through Crossway's own handlers; no model is called at generation time",
+            "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
+            "human_read_through": "pending",
+            "mixed_records": 87,
+            "synthetic_records": 599,
+            "catalogue_records": {
+              "real": 49,
+              "mixed": 6,
+              "synthetic": 14
+            },
+            "labels": "apps/crossway/fixtures/seeds/provenance.json lists the mixed tolls by ID with their sources; catalogue entries carry their own label; every other holder record is synthetic"
+          },
+          "rate_tables": [
+            "2025-01-01",
+            "2026-01-01",
+            "2026-01-04"
+          ],
+          "real_data": {
+            "catalogue_sha256": "1fc28d10534afba5059403a083650db1320af0fdbc4e21303c96a39d710f8e79",
+            "crossings_sha256": "2f430ddc72afe21334c85e7e74d8801e2aaad3fa729d88d7f35dc5c08e7daab9",
+            "drives": "plaza names, roads and collecting direction; the rate charged on each date; late fee and due days; the replenish minimum; federal holidays; which plaza a pleasure trip crosses (weighted by that plaza's real car traffic of the month), how often (weekend car traffic of the month) and the hour it sets out (that plaza's hourly car traffic for the month and weekday)",
+            "filled": [
+              "days after 2026-11-24: each plaza's traffic of the same weekday 52 weeks earlier (synthetic)",
+              "months after 2026-11: the hourly profile of the same month a year earlier (synthetic)"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "source_id": "generated-priya",
+      "kind": "synthetic",
+      "description": "Seed priya (fixtures/seeds/priya/seed.json), loaded with env.load_seed. Priya Raman's account opened 2025-01-11, replayed to the clock 2026-12-31 09:00 Eastern, so the delivered data reaches the end of the 2025-01-01 to 2026-12-31 coverage window. She works downtown three days a week in 2025 and four from January 2026, with about one day in four at a client's office on Staten Island, over the Verrazzano-Narrows Bridge. Her Corolla (RMN5512) was sold on 2026-11-14 with its tag removed but is still listed with tp-0002, so the buyer's drives become plate-only notices; her new CR-V is on a dealer temporary plate (TMP6120) with no tag; auto-replenish still runs on her Mastercard, which expired in 11/2026, and the attempt after the LaGuardia run of 2026-12-18 failed; her brother Arjun's Discover, itself expired, is on file. Notices: issued, escalated, disputed (submitted), paid and dismissed.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/crossway/scripts/generate-seed.cjs",
+        "tool_version": "0.4.0",
+        "seed": 20250111,
+        "parameters": {
+          "seed_id": "priya",
+          "file": "apps/crossway/fixtures/seeds/priya/seed.json",
+          "sha256": "559c4d3dfc5ff8d56fba1fcdf2db94083173de7b4c2dacd67a8103ddce92734a",
+          "binding": "apps/crossway/fixtures/seeds/priya/binding.json",
+          "clock": "2026-12-31T09:00:00-05:00",
+          "schedule": "apps/crossway/examples/schedules/priya.json",
+          "opened_on": "2025-01-11",
+          "tune": 9,
+          "tune_from": "2026-11-02",
+          "model": {
+            "everyday_driving": "office days Tuesday to Thursday in 2025 (86 to 90 percent each, Monday 16 percent), Monday to Thursday from 2026-01-05 (80 to 90 percent); the Cuomo Bridge in the morning, or Staten Island (Verrazzano-Narrows Bridge) out and back on 24 percent of office days; a late return by the Hugh L. Carey Tunnel after 19 percent of downtown days",
+            "other_trips": "Sunday lunch past the Cross Bay Bridge one Sunday in five; weekend outings as often as the real weekend car traffic of the month and at hours drawn from the real hourly traffic (mixed), in the Corolla 60 percent of the time until 2026-10-31",
+            "leave": "six periods, the last 2026-11-23 to 2026-11-27, and office holidays",
+            "story": "December 2026 is written out: three office days, then the LaGuardia run on the 18th; the replenish rule was raised to $60.00 under $20.00 on 2026-01-06, after the January rate rise"
+          },
+          "counts": {
+            "vehicles": 4,
+            "cards": 3,
+            "tolls": 550,
+            "plazas_with_tolls": 12,
+            "ledger_rows": 608,
+            "statements": 23,
+            "notices": 12,
+            "notice_states": [
+              "dismissed",
+              "disputed",
+              "escalated",
+              "issued",
+              "paid"
+            ],
+            "disputes": 3,
+            "receipts": 78,
+            "records": 562,
+            "balance_cents": 1285,
+            "account_status": "low_balance"
+          },
+          "provenance": {
+            "kind": "mixed",
+            "real_records": 49,
+            "real_catalogue": "fixtures/real/catalogue.json (plazas, vehicle classes, rate tables, rules and fees; each entry labelled real, mixed or synthetic with its source IDs)",
+            "real_crossings": [
+              "mta-crossings",
+              "mta-crossings-hourly"
+            ],
+            "generated_by": "deterministic script (story events written out, everyday driving from per-day fixed-seed random streams; plazas, rates, fees and holidays from the real catalogue; pleasure trips placed by the real per-plaza crossings), replayed through Crossway's own handlers; no model is called at generation time",
+            "language_model_assistance": "The generator script, the scripted story lines (vehicle labels, dispute explanations) and the Mail evidence messages in examples/messaging/ were written with AI coding assistance (Claude) and reviewed by the author; the generated records are the script's output, not model output.",
+            "human_read_through": "pending",
+            "mixed_records": 137,
+            "synthetic_records": 425,
+            "catalogue_records": {
+              "real": 49,
+              "mixed": 6,
+              "synthetic": 14
+            },
+            "labels": "apps/crossway/fixtures/seeds/provenance.json lists the mixed tolls by ID with their sources; catalogue entries carry their own label; every other holder record is synthetic"
+          },
+          "rate_tables": [
+            "2025-01-01",
+            "2026-01-01",
+            "2026-01-04"
+          ],
+          "real_data": {
+            "catalogue_sha256": "1fc28d10534afba5059403a083650db1320af0fdbc4e21303c96a39d710f8e79",
+            "crossings_sha256": "2f430ddc72afe21334c85e7e74d8801e2aaad3fa729d88d7f35dc5c08e7daab9",
+            "drives": "plaza names, roads and collecting direction; the rate charged on each date; late fee and due days; the replenish minimum; federal holidays; which plaza a pleasure trip crosses (weighted by that plaza's real car traffic of the month), how often (weekend car traffic of the month) and the hour it sets out (that plaza's hourly car traffic for the month and weekday)",
+            "filled": [
+              "days after 2026-11-24: each plaza's traffic of the same weekday 52 weeks earlier (synthetic)",
+              "months after 2026-11: the hourly profile of the same month a year earlier (synthetic)"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "source_id": "mta-crossings",
+      "kind": "collected",
+      "description": "MTA Bridges and Tunnels Hourly Crossings: Beginning 2019 (data.ny.gov ebfx-2m7v), passenger cars by plaza, day and payment method. Gave: Daily passenger-car crossings by plaza, E-ZPass and Tolls by Mail, 2025-01-01 to the last day published. Raw file mta/ebfx-daily-by-facility.json (1857563 bytes, SHA-256 4710f579ff21aca2b90a3ce5b478a1705bae1499c5d368b5b6743a1e9ae4dd28), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://data.ny.gov/Transportation/MTA-Bridges-and-Tunnels-Hourly-Crossings-Beginning/ebfx-2m7v",
+      "license": "OPEN-NY Terms of Use (https://data.ny.gov/download/77gx-ii52/application/pdf)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://data.ny.gov/resource/ebfx-2m7v.json?%24select=date%2Cfacility_id%2Cfacility%2Cpayment_method%2Csum%28traffic_count%29+as+n&%24where=vehicle_class_category%3D%27Car%27+and+date+between+%272025-01-01T00%3A00%3A00%27+and+%272026-12-31T00%3A00%3A00%27&%24group=date%2Cfacility_id%2Cfacility%2Cpayment_method&%24order=date%2Cfacility_id%2Cpayment_method&%24limit=50000, no account or key",
+        "collected_at": "2026-12-10T06:52:21Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "mta-crossings-hourly",
+      "kind": "collected",
+      "description": "MTA Bridges and Tunnels Hourly Crossings (data.ny.gov ebfx-2m7v), passenger cars by plaza, month, weekday and hour. Gave: Hourly passenger-car crossings by plaza, summed per month and day of the week. Raw file mta/ebfx-hourly-by-facility-month-dow.json (3442519 bytes, SHA-256 98e144c119280f8d59ec101cbc1922488e77e3ab66ecff7f7994cc61cecaeba5), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://data.ny.gov/Transportation/MTA-Bridges-and-Tunnels-Hourly-Crossings-Beginning/ebfx-2m7v",
+      "license": "OPEN-NY Terms of Use (https://data.ny.gov/download/77gx-ii52/application/pdf)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://data.ny.gov/resource/ebfx-2m7v.json?%24select=facility_id%2Cdate_trunc_ym%28date%29+as+month%2Cdate_extract_dow%28date%29+as+dow%2Chour%2Csum%28traffic_count%29+as+n&%24where=vehicle_class_category%3D%27Car%27+and+date+between+%272025-01-01T00%3A00%3A00%27+and+%272026-12-31T00%3A00%3A00%27&%24group=facility_id%2Cmonth%2Cdow%2Chour&%24order=facility_id%2Cmonth%2Cdow%2Chour&%24limit=50000, no account or key",
+        "collected_at": "2026-12-10T06:52:49Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "mta-directions",
+      "kind": "collected",
+      "description": "MTA Bridges and Tunnels Hourly Crossings (data.ny.gov ebfx-2m7v), all vehicles by plaza and direction, 2025-2026. Gave: The directions each MTA plaza collects in: every plaza counts two directions except the Robert F. Kennedy Bridge Manhattan plaza, which counts eastbound only. Raw file mta/ebfx-directions.json (2087 bytes, SHA-256 777e256d8db2c330612d2d358e833492e7195acec28441eec9ac61cb360d9490), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://data.ny.gov/Transportation/MTA-Bridges-and-Tunnels-Hourly-Crossings-Beginning/ebfx-2m7v",
+      "license": "OPEN-NY Terms of Use (https://data.ny.gov/download/77gx-ii52/application/pdf)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://data.ny.gov/resource/ebfx-2m7v.json?%24select=facility_id%2Cfacility%2Cdirection%2Csum%28traffic_count%29+as+n&%24where=date+between+%272025-01-01T00%3A00%3A00%27+and+%272026-12-31T00%3A00%3A00%27&%24group=facility_id%2Cfacility%2Cdirection&%24order=facility_id%2Cdirection&%24limit=1000, no account or key",
+        "collected_at": "2026-12-10T06:53:08Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fhwa-toll-facilities",
+      "kind": "collected",
+      "description": "FHWA Toll Facilities in the United States: Bridges and Tunnels (datahub.transportation.gov j8s5-cfp2). Gave: Facility names, HPMS toll facility codes, termini, water crossed and interstate route of the MTA bridges and tunnels and the Governor Mario M. Cuomo Bridge (2023 rows). Raw file fhwa/j8s5-cfp2.json (833287 bytes, SHA-256 cf8700c473efd5ac06a84ce005762aaef5c4caa6e92a8a808302f74b96d8a548), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://datahub.transportation.gov/Roadways-and-Bridges/Toll-Facilities-in-the-US-Bridges-and-Tunnels/j8s5-cfp2",
+      "license": "Public Domain (U.S. Government work) (https://www.usa.gov/government-copyright)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://datahub.transportation.gov/resource/j8s5-cfp2.json?$limit=5000, no account or key",
+        "collected_at": "2026-12-10T06:55:57Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "thruway-toll-gantries",
+      "kind": "collected",
+      "description": "NYS Thruway Authority toll gantry locations (data.ny.gov pfuu-4nqq). Gave: Road, milepost and coordinates of the New Rochelle barrier and the Governor Mario M. Cuomo Bridge barrier. Raw file thruway/pfuu-4nqq.json (24904 bytes, SHA-256 ac9e086801ebeb9ae3014e12f3763bc275c25158e3b90b8b734b246684daa3fc), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://data.ny.gov/Transportation/NYS-Thruway-Toll-Gantry-Locations/pfuu-4nqq",
+      "license": "OPEN-NY Terms of Use (https://data.ny.gov/download/77gx-ii52/application/pdf)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://data.ny.gov/resource/pfuu-4nqq.json?$limit=1000, no account or key",
+        "collected_at": "2026-12-10T06:56:03Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "mta-car-rates-2023",
+      "kind": "collected",
+      "description": "MTA: Bridges and Tunnels tolls by vehicle (cars), rates effective August 6, 2023. Gave: Car tolls in force through January 3, 2026: NYCSC E-ZPass and Tolls by Mail at each MTA crossing, and the car definition (7,000 lbs and under). Raw file wayback/mta-vehicle-types-20250320022549.html (13693 bytes, SHA-256 75159776062e359b15fd77bbb1dcafa7ec3084955ae832c7dee608f1b756b6ad), an Internet Archive snapshot (20250320022549) of https://www.mta.info/fares-tolls/tolls/vehicle-types, kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.mta.info/fares-tolls/tolls/vehicle-types",
+      "license": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source (https://www.mta.info/terms-and-conditions)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET http://web.archive.org/web/20250320022549id_/https://www.mta.info/fares-tolls/tolls/vehicle-types (Internet Archive snapshot; the live site refuses scripted access), no account or key",
+        "collected_at": "2026-12-10T06:23:50Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "mta-car-rates-2026",
+      "kind": "collected",
+      "description": "MTA: Bridges and Tunnels tolls by vehicle (cars), rates effective January 4, 2026. Gave: Car tolls from January 4, 2026: NYCSC E-ZPass and Tolls by Mail at each MTA crossing. Raw file wayback/mta-vehicle-types-20260111013532.html (10767 bytes, SHA-256 a40d8b3680e175edb289d73dc349a66da1911024cb071b308e6e31baa8c9d357), an Internet Archive snapshot (20260111013532) of https://www.mta.info/fares-tolls/tolls/vehicle-types, kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.mta.info/fares-tolls/tolls/vehicle-types",
+      "license": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source (https://www.mta.info/terms-and-conditions)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET http://web.archive.org/web/20260111013532id_/https://www.mta.info/fares-tolls/tolls/vehicle-types (Internet Archive snapshot; the live site refuses scripted access), no account or key",
+        "collected_at": "2026-12-10T06:24:02Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "mta-truck-rates-2023",
+      "kind": "collected",
+      "description": "MTA: truck toll rates (updated Mar 19, 2025; the August 6, 2023 schedule). Gave: Two-axle and three-axle truck tolls through January 3, 2026, and the Henry Hudson Bridge rule for vehicles not allowed on parkways. Raw file wayback/mta-trucks-20250320222818.html (14032 bytes, SHA-256 855b0c60017ba4e56a774467b5bec6ef910f191d6fb96ba3280889ae56263e7b), an Internet Archive snapshot (20250320222818) of https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks, kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks",
+      "license": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source (https://www.mta.info/terms-and-conditions)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET http://web.archive.org/web/20250320222818id_/https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks (Internet Archive snapshot; the live site refuses scripted access), no account or key",
+        "collected_at": "2026-12-10T06:22:36Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "mta-truck-rates-2026",
+      "kind": "collected",
+      "description": "MTA: truck toll rates (updated Jan 4, 2026). Gave: Two-axle and three-axle truck tolls from January 4, 2026. Raw file wayback/mta-trucks-20260111013527.html (11205 bytes, SHA-256 f250f90a47b89d4f2e2b166877514e0ac8f0a288afc23a681f31cbe9da60ac59), an Internet Archive snapshot (20260111013527) of https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks, kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks",
+      "license": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source (https://www.mta.info/terms-and-conditions)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET http://web.archive.org/web/20260111013527id_/https://www.mta.info/fares-tolls/tolls/vehicle-types/trucks (Internet Archive snapshot; the live site refuses scripted access), no account or key",
+        "collected_at": "2026-12-10T06:22:42Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "mta-violation-fees",
+      "kind": "collected",
+      "description": "MTA: How to avoid toll violation fees (updated Mar 19, 2025). Gave: Tolls by Mail: a $5 late charge after 30 days of the bill date, and a $50 fee per toll after 60 days. Raw file wayback/mta-violation-fees-20250321112545.html (76394 bytes, SHA-256 01daa2c1388ce91d343c7bc5d686ad2bea498661a3b9b50efff0948c222dfd31), an Internet Archive snapshot (20250321112545) of https://www.mta.info/fares-tolls/tolls/toll-violation-fees, kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.mta.info/fares-tolls/tolls/toll-violation-fees",
+      "license": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source (https://www.mta.info/terms-and-conditions)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET http://web.archive.org/web/20250321112545id_/https://www.mta.info/fares-tolls/tolls/toll-violation-fees (Internet Archive snapshot; the live site refuses scripted access), no account or key",
+        "collected_at": "2026-12-10T06:34:01Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "mta-how-to-pay",
+      "kind": "collected",
+      "description": "MTA: How to pay tolls. Gave: E-ZPass customers may dispute a toll that occurred within the last 180 days. Raw file wayback/mta-howtopay-20251118044326.html (13371 bytes, SHA-256 d9a4e6b65cdcfd2874fb203bbaf8e8d911890ea76edea5d2e628627c760a1c4b), an Internet Archive snapshot (20251118044326) of https://www.mta.info/fares-tolls/tolls/how-to-pay-tolls, kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.mta.info/fares-tolls/tolls/how-to-pay-tolls",
+      "license": "MTA website terms and conditions: published toll rates and fees, quoted as facts with their source (https://www.mta.info/terms-and-conditions)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET http://web.archive.org/web/20251118044326id_/https://www.mta.info/fares-tolls/tolls/how-to-pay-tolls (Internet Archive snapshot; the live site refuses scripted access), no account or key",
+        "collected_at": "2026-12-10T06:34:07Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "ezpassny-terms-2025",
+      "kind": "collected",
+      "description": "E-ZPass New York individual account application and terms and conditions (2025). Gave: Prepaid amount of about one month of use with a $25 minimum; disputes within 180 days of notice. Raw file wayback/ezpassny-i_ezapp-20250521231035.pdf (261475 bytes, SHA-256 a4b8f66e8b7cc82a7e8a2cb0c6cd881d7ada6bb5756d188c2605cb04f0ba80a4), an Internet Archive snapshot (20250521231035) of https://cdn.e-zpassny.com/cms-ny-upload/assets/i_ezapp_9dbeb336d7.pdf, kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://cdn.e-zpassny.com/cms-ny-upload/assets/i_ezapp_9dbeb336d7.pdf",
+      "license": "E-ZPass New York Customer Service Center application and terms: account rules, quoted as facts with their source (https://www.e-zpassny.com)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET http://web.archive.org/web/20250521231035id_/https://cdn.e-zpassny.com/cms-ny-upload/assets/i_ezapp_9dbeb336d7.pdf (Internet Archive snapshot; the live site refuses scripted access), no account or key",
+        "collected_at": "2026-12-10T06:42:20Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "thruway-barrier-rates",
+      "kind": "collected",
+      "description": "NYS Thruway Authority: current and proposed rates (barrier and gantry toll charts). Gave: New Rochelle barrier tolls by class, NY E-ZPass and Tolls by Mail, in force until the January 1, 2027 adjustment. Raw file thruway/gantry-rate-toll-charts.pdf (57653 bytes, SHA-256 d209273b521eddd42a4ebeece250794055ea8e464e2250445aabd6408a5193f6), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.thruway.ny.gov/sites/default/files/2025-07/gantry-rate-toll-charts.pdf",
+      "license": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source (https://www.thruway.ny.gov/legal/copyright)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://www.thruway.ny.gov/sites/default/files/2025-07/gantry-rate-toll-charts.pdf, no account or key",
+        "collected_at": "2026-12-10T06:32:25Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "thruway-gmmcb-rates",
+      "kind": "collected",
+      "description": "NYS Thruway Authority: Gov. Mario M. Cuomo Bridge current and future toll rates. Gave: Cuomo Bridge tolls by class from 1/1/25 and from 1/1/26, NY E-ZPass peak and Tolls by Mail. Raw file thruway/gmmcb-toll-charts.pdf (90742 bytes, SHA-256 b9027aeeac4e3c6b525ea3e54f7fb8b0804b0e79dc8d86bdf6ad50fe5ed59b8b), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.thruway.ny.gov/sites/default/files/2025-07/gmmcb-toll-charts.pdf",
+      "license": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source (https://www.thruway.ny.gov/legal/copyright)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://www.thruway.ny.gov/sites/default/files/2025-07/gmmcb-toll-charts.pdf, no account or key",
+        "collected_at": "2026-12-10T06:32:28Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "thruway-fixed-tolls",
+      "kind": "collected",
+      "description": "NYS Thruway Authority: special NY E-ZPass discount and fixed toll chart. Gave: Directions: the New Rochelle round-trip toll is collected northbound, the Cuomo Bridge round-trip toll southbound. Raw file thruway/special-ny-ezpass-discount-fixed-toll.pdf (153276 bytes, SHA-256 8aeb3c1ae6dce0a3ea8527c007ea73c81231189d59fc87cf30b6037befac5dd7), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.thruway.ny.gov/sites/default/files/2025-08/special-ny-ezpass-discount-fixed-toll.pdf",
+      "license": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source (https://www.thruway.ny.gov/legal/copyright)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://www.thruway.ny.gov/sites/default/files/2025-08/special-ny-ezpass-discount-fixed-toll.pdf, no account or key",
+        "collected_at": "2026-12-10T06:33:30Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "thruway-toll-adjustment",
+      "kind": "collected",
+      "description": "NYS Thruway Authority: Thruway toll adjustment. Gave: System-wide rates changed on January 1, 2024 and next change on January 1, 2027; the Cuomo Bridge rises every January. Raw file thruway/about-thruway-toll-adjustment.html (113700 bytes, SHA-256 25c60e2bc4699b8ce4d2d0f3c51ce3c0a875690fa103260d84aba7691ebce94e), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.thruway.ny.gov/about/thruway-toll-adjustment",
+      "license": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source (https://www.thruway.ny.gov/legal/copyright)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://www.thruway.ny.gov/about/thruway-toll-adjustment, no account or key",
+        "collected_at": "2026-12-10T06:32:07Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "thruway-cashless",
+      "kind": "collected",
+      "description": "NYS Thruway Authority: about cashless tolling. Gave: A second Toll Bill adds a $5 late fee; an unpaid second bill escalates to a violation with a $50 fee. Raw file thruway/cashless-tolling-about-cashless-tolling.html (114075 bytes, SHA-256 43e6c33ce7b82266f63722439fa09fdab96ffd6827d98fcca0c214781af5531e), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.thruway.ny.gov/cashless-tolling/about-cashless-tolling",
+      "license": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source (https://www.thruway.ny.gov/legal/copyright)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://www.thruway.ny.gov/cashless-tolling/about-cashless-tolling, no account or key",
+        "collected_at": "2026-12-10T06:33:11Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "thruway-classes",
+      "kind": "collected",
+      "description": "NYS Thruway Authority: vehicle classes. Gave: Thruway classes go by axles and height (2L, 2H, 3H), not by weight. Raw file thruway/travelers-classes.html (96519 bytes, SHA-256 d7c0eae49c83442fdfafe3a108675eecde3ca2dd8ada7962934f1cdf034388ae), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.thruway.ny.gov/travelers/classes",
+      "license": "New York State Thruway Authority website (copyright NYSTA): published toll rates and rules, quoted as facts with their source (https://www.thruway.ny.gov/legal/copyright)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://www.thruway.ny.gov/travelers/classes, no account or key",
+        "collected_at": "2026-12-10T06:33:43Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "opm-federal-holidays",
+      "kind": "collected",
+      "description": "U.S. Office of Personnel Management: federal holidays. Gave: The 2025 and 2026 federal holiday dates, observed days included. Raw file opm/federal-holidays.html (152457 bytes, SHA-256 d1b08173e028983252e3cb0c09154b1236767448606b99cb62da01e987ec01b0), kept outside the repository; scripts/extract-real.cjs checks the hash and every quoted value and writes the committed extracts.",
+      "uri": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/",
+      "license": "Public Domain (U.S. Government work) (https://www.usa.gov/government-copyright)",
+      "usage": "permitted",
+      "collection": {
+        "method": "GET https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/, no account or key",
+        "collected_at": "2026-12-10T06:54:07Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Authority time is US Eastern (America/New_York rules computed in src/clock.cjs); amounts in cents; IDs stable across resets.",
+    "Outgoing Mail notices and spent previews from the generated history are cleared: history counts as delivered.",
+    "Each source's parameters.sha256 is the SHA-256 of that seed file as committed; tests/seeds.test.cjs checks it. expected_counts covers the manifest seed (dani) only: records() counts tolls and notices.",
+    "Real catalogue: scripts/extract-real.cjs reads the raw files (kept outside the repository, each checked against its SHA-256 in fixtures/real/sources.json), checks every quoted value against the normalized page text and writes fixtures/real/catalogue.json and fixtures/real/mta-crossings.json; --check proves the committed extracts equal a fresh run. Plaza IDs (pz-harbor and the others) are unchanged; each now names a real crossing.",
+    "Rates: three tables, effective 2025-01-01, 2026-01-01 (Cuomo Bridge rise) and 2026-01-04 (MTA rise). A toll keeps the amount charged when it was read; authority.rate_history holds the earlier tables and authority.plazas the current one. Thruway classes go by height and Crossway's by weight, so the Cuomo Bridge and New Rochelle class 2 and 3 rates (2H, 3H; the Cuomo Bridge at the peak NY E-ZPass toll) are labelled mixed.",
+    "Direction: the Cuomo Bridge (southbound), the RFK Bridge Manhattan plaza (leaving Manhattan) and the New Rochelle barrier (northbound) collect in one direction only, as the sources publish; every other plaza collects both ways (authority.plazas[].collects).",
+    "Crossings: the per-plaza daily car counts weight which plaza a pleasure trip crosses and the weekend counts how often such trips happen in a month; the per-plaza hourly counts for the month and weekday give the start hour. Days after 2026-11-24 (not yet published at collection) take the same weekday 52 weeks earlier and are labelled synthetic in the coverage report.",
+    "Provenance: fixtures/seeds/provenance.json (written by the generator with the seeds) labels the mixed tolls by ID with their source IDs, and names the catalogue and crossings files by SHA-256. The script and story text were written with AI coding assistance and are deterministic; rerunning it reproduces each file byte for byte (--check).",
+    "Coverage: scripts/coverage-report.cjs counts the represented dates of the loaded seeds (tolls.at, ledger.at, statements.issued_at, notices.issued_at, disputes.submitted_at and decided_at or withdrawn_at, receipts.created_at) in America/New_York over 2025-01-01..2026-12-31, plus the catalogue entries and the real crossings rows, and writes evidence/coverage.md and evidence/coverage.json: real, mixed and synthetic by record kind, by month and by source.",
+    "Realism: tests/realism.test.cjs pins the spread of toll hours and weekdays, seconds on timestamps, the absence of repeated clock times in what the holders did, that every toll is charged at the rate in force on its date, the differences between the four accounts, and the monthly volume of July to December 2026; scripts/realism-report.cjs writes evidence/realism.md, against a baseline of the round-7 seeds measured on the same real crossings."
+  ],
+  "expected_counts": {
+    "records": 686,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Pending. All four seeds were regenerated on 2026-12-10 on the real catalogue and per-plaza crossings, in answer to https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/27#issuecomment-7550351764, so every record is new again: the plazas are real crossings with their published rates, and amounts, balances and notices changed. Rohan Pandey read the seeds as committed at b87bbbe and approved them on 2026-11-29 (SHA-256 dani c686ad6a..., marisol c61810ca..., theo 700500a2..., priya e3c57be8...); that approval covers those files only and does not carry over, and the 0.4.0 seeds of 2026-11-30 were never approved. The new data awaits a read on the pages by a person other than the author of the generator, and a check of the real catalogue against its sources (fixtures/real/sources.json). Automated checks pass (validateSeed, ledger and statement reconciliation, notice-to-toll mapping, generator reproduction, extract-real --check, the coverage report and tests/realism.test.cjs) and do not replace the read. The clean-checkout reproduction by a second person (check (g)) is separate and still open. README.md (Data) describes what each seed holds."
+  }
+}
