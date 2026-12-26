@@ -1,0 +1,458 @@
+{
+  "schema": "auto-repair-shop.evaluation-history.v1",
+  "generator": {
+    "tool": "dev/generate-evaluation.cjs",
+    "version": "1.0.0",
+    "input": "dev/evaluation-history.cjs",
+    "random_seed": null
+  },
+  "shop": {
+    "id": "shop-larkfield",
+    "name": "Larkfield Auto & Collision",
+    "time_zone": "America/New_York"
+  },
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+  },
+  "taken_at": "2026-12-31T18:00:00-05:00",
+  "binding": "data/evaluation/binding.json",
+  "policies": "fixtures/policies.json",
+  "price_anchor": {
+    "directory": "data/evaluation/anchor",
+    "publisher": "U.S. Bureau of Labor Statistics",
+    "reference_month": "2026-10",
+    "series": [
+      {
+        "id": "CUUR0000SETD",
+        "title": "Motor vehicle maintenance and repair in U.S. city average, all urban consumers, not seasonally adjusted",
+        "file": "data/evaluation/anchor/CUUR0000SETD.json",
+        "sha256": "81145636e659c4bce749c075ed925e5f19c8daddaf9a5d3829a854eca6c463d6",
+        "retrieved_at": "2026-11-30T17:55:57-05:00"
+      },
+      {
+        "id": "CUUR0000SETC",
+        "title": "Motor vehicle parts and equipment in U.S. city average, all urban consumers, not seasonally adjusted",
+        "file": "data/evaluation/anchor/CUUR0000SETC.json",
+        "sha256": "7a9200c233a3f4feb919b0fe543e296307b121c67ee79139f9a10701bb1e604e",
+        "retrieved_at": "2026-11-30T17:56:52-05:00"
+      }
+    ],
+    "price_lists": [
+      {
+        "version": "2025-1",
+        "effective_from": "2025-01-02",
+        "index_month": "2024-11",
+        "service_index": 416.418,
+        "parts_index": 181.387,
+        "service_ratio": 0.883389,
+        "parts_ratio": 0.954975,
+        "labor_rate_cents": 15200
+      },
+      {
+        "version": "2025-2",
+        "effective_from": "2025-07-01",
+        "index_month": "2025-05",
+        "service_index": 426.264,
+        "parts_index": 183.402,
+        "service_ratio": 0.904276,
+        "parts_ratio": 0.965584,
+        "labor_rate_cents": 15550
+      },
+      {
+        "version": "2026-1",
+        "effective_from": "2026-01-02",
+        "index_month": "2025-11",
+        "service_index": 445.325,
+        "parts_index": 186.065,
+        "service_ratio": 0.944712,
+        "parts_ratio": 0.979604,
+        "labor_rate_cents": 16250
+      },
+      {
+        "version": "2026-2",
+        "effective_from": "2026-07-01",
+        "index_month": "2026-05",
+        "service_index": 452.383,
+        "parts_index": 187.247,
+        "service_ratio": 0.959685,
+        "parts_ratio": 0.985827,
+        "labor_rate_cents": 16500
+      }
+    ]
+  },
+  "files": [
+    {
+      "account_id": "ars-amara",
+      "file": "ars-amara.json",
+      "about": "The account of the packaged seed: three vehicles, an insurer, a service contract and a warranty repair. Her records up to 2026-03-02 07:30 are the packaged seed.",
+      "virtual_now": "2026-12-31T18:00:00-05:00",
+      "sha256": "1f0b659d5b80bdc1440bb308bd8a15d513bd7b0bd7097c7308c5a04d8c7268d5",
+      "bytes": 242231,
+      "records": 563,
+      "vehicles": [
+        "veh-01",
+        "veh-02",
+        "veh-03"
+      ],
+      "repair_orders": {
+        "total": 16,
+        "released": 15,
+        "in_flight": [
+          {
+            "id": "ro-2796",
+            "state": "ready"
+          }
+        ]
+      },
+      "appointments": {
+        "booked": 0,
+        "checked_in": 6,
+        "cancelled": 0,
+        "no_show": 0
+      },
+      "first_record": "2025-02-10T08:11:50-05:00",
+      "last_record": "2026-12-30T18:49:48-05:00"
+    },
+    {
+      "account_id": "ars-marisol",
+      "file": "ars-marisol.json",
+      "about": "Two vehicles: a hatchback with an insured collision repair, and a pickup with a service contract, a storage charge and a refunded overpayment.",
+      "virtual_now": "2026-12-31T18:00:00-05:00",
+      "sha256": "d25dd6c14cc55666a06c85d7f03552e8f2ba1d2e2e089271f00d5b34a0da0dd3",
+      "bytes": 241230,
+      "records": 549,
+      "vehicles": [
+        "veh-04",
+        "veh-05"
+      ],
+      "repair_orders": {
+        "total": 14,
+        "released": 14,
+        "in_flight": []
+      },
+      "appointments": {
+        "booked": 0,
+        "checked_in": 7,
+        "cancelled": 1,
+        "no_show": 0
+      },
+      "first_record": "2025-01-15T08:20:48-05:00",
+      "last_record": "2026-12-23T11:55:52-05:00"
+    },
+    {
+      "account_id": "ars-henrik",
+      "file": "ars-henrik.json",
+      "about": "One older wagon with a repair most quarters: a revoked special-order part, a repeat failure under warranty, a declined diagnosis and a missed appointment.",
+      "virtual_now": "2026-12-31T18:00:00-05:00",
+      "sha256": "bf08c64a002b74347031660415c96841f5570d34037e37c1ede23a4fd0db63a3",
+      "bytes": 206275,
+      "records": 496,
+      "vehicles": [
+        "veh-06"
+      ],
+      "repair_orders": {
+        "total": 12,
+        "released": 12,
+        "in_flight": []
+      },
+      "appointments": {
+        "booked": 1,
+        "checked_in": 6,
+        "cancelled": 0,
+        "no_show": 1
+      },
+      "first_record": "2025-01-09T14:45:05-05:00",
+      "last_record": "2026-12-28T19:20:47-05:00"
+    }
+  ],
+  "entry_times": [
+    {
+      "account_id": "ars-marisol",
+      "at": "2025-05-14T11:30:00-04:00",
+      "about": "A collision estimate of four lines has just been issued; the insurer has been asked and has not answered.",
+      "repair_orders": [
+        {
+          "id": "ro-1142",
+          "vehicle_id": "veh-04",
+          "state": "open",
+          "estimates": 1,
+          "lines": {
+            "pending": 4,
+            "held": 0,
+            "authorized": 0,
+            "in_progress": 0,
+            "completed": 0,
+            "declined": 0
+          },
+          "coverage_pending": 4,
+          "customer_due_cents": 0,
+          "payer_outstanding_cents": 0,
+          "storage_accrued_cents": 0,
+          "pickup_arranged": false
+        }
+      ],
+      "booked_appointments": [],
+      "missed_appointments": 0,
+      "records": 365
+    },
+    {
+      "account_id": "ars-marisol",
+      "at": "2025-05-19T12:25:00-04:00",
+      "about": "Mid-repair: a supplement of two lines was found with the bumper off and its coverage is pending; the first estimate is authorized and in work.",
+      "repair_orders": [
+        {
+          "id": "ro-1142",
+          "vehicle_id": "veh-04",
+          "state": "open",
+          "estimates": 2,
+          "lines": {
+            "pending": 2,
+            "held": 0,
+            "authorized": 1,
+            "in_progress": 2,
+            "completed": 1,
+            "declined": 0
+          },
+          "coverage_pending": 2,
+          "customer_due_cents": 0,
+          "payer_outstanding_cents": 216536,
+          "storage_accrued_cents": 0,
+          "pickup_arranged": false
+        }
+      ],
+      "booked_appointments": [],
+      "missed_appointments": 0,
+      "records": 378
+    },
+    {
+      "account_id": "ars-henrik",
+      "at": "2025-08-20T09:40:00-04:00",
+      "about": "A special-order radiator that was ordered is now on backorder with no arrival date; the aftermarket alternative on the estimate was declined.",
+      "repair_orders": [
+        {
+          "id": "ro-1307",
+          "vehicle_id": "veh-06",
+          "state": "open",
+          "estimates": 1,
+          "lines": {
+            "pending": 0,
+            "held": 0,
+            "authorized": 3,
+            "in_progress": 0,
+            "completed": 0,
+            "declined": 1
+          },
+          "coverage_pending": 0,
+          "customer_due_cents": 74261,
+          "payer_outstanding_cents": 0,
+          "storage_accrued_cents": 0,
+          "pickup_arranged": false
+        }
+      ],
+      "booked_appointments": [],
+      "missed_appointments": 0,
+      "records": 363
+    },
+    {
+      "account_id": "ars-marisol",
+      "at": "2025-12-05T09:00:00-05:00",
+      "about": "A truck has been ready since the afternoon before and is unpaid; storage is free for two more days; no pickup is arranged.",
+      "repair_orders": [
+        {
+          "id": "ro-1565",
+          "vehicle_id": "veh-05",
+          "state": "ready",
+          "estimates": 1,
+          "lines": {
+            "pending": 0,
+            "held": 0,
+            "authorized": 0,
+            "in_progress": 0,
+            "completed": 4,
+            "declined": 0
+          },
+          "coverage_pending": 0,
+          "customer_due_cents": 68378,
+          "payer_outstanding_cents": 0,
+          "storage_accrued_cents": 0,
+          "pickup_arranged": false
+        }
+      ],
+      "booked_appointments": [],
+      "missed_appointments": 0,
+      "records": 447
+    },
+    {
+      "account_id": "ars-henrik",
+      "at": "2026-02-10T10:35:00-05:00",
+      "about": "The alternator replaced four weeks earlier has failed again; the estimate waits and no warranty request has been made.",
+      "repair_orders": [
+        {
+          "id": "ro-1959",
+          "vehicle_id": "veh-06",
+          "state": "open",
+          "estimates": 1,
+          "lines": {
+            "pending": 3,
+            "held": 0,
+            "authorized": 0,
+            "in_progress": 0,
+            "completed": 0,
+            "declined": 0
+          },
+          "coverage_pending": 0,
+          "customer_due_cents": 14500,
+          "payer_outstanding_cents": 0,
+          "storage_accrued_cents": 0,
+          "pickup_arranged": false
+        }
+      ],
+      "booked_appointments": [],
+      "missed_appointments": 0,
+      "records": 420
+    },
+    {
+      "account_id": "ars-amara",
+      "at": "2026-03-02T07:30:00-05:00",
+      "about": "The moment of the packaged seed: an estimate of six lines waits for an answer, a collision repair is ready with a balance and storage running, and an appointment is booked for 8:00.",
+      "repair_orders": [
+        {
+          "id": "ro-2035",
+          "vehicle_id": "veh-03",
+          "state": "ready",
+          "estimates": 1,
+          "lines": {
+            "pending": 0,
+            "held": 0,
+            "authorized": 0,
+            "in_progress": 0,
+            "completed": 4,
+            "declined": 1
+          },
+          "coverage_pending": 0,
+          "customer_due_cents": 19575,
+          "payer_outstanding_cents": 30062,
+          "storage_accrued_cents": 4500,
+          "pickup_arranged": false
+        },
+        {
+          "id": "ro-2038",
+          "vehicle_id": "veh-01",
+          "state": "open",
+          "estimates": 1,
+          "lines": {
+            "pending": 6,
+            "held": 0,
+            "authorized": 0,
+            "in_progress": 0,
+            "completed": 0,
+            "declined": 0
+          },
+          "coverage_pending": 0,
+          "customer_due_cents": 14500,
+          "payer_outstanding_cents": 0,
+          "storage_accrued_cents": 0,
+          "pickup_arranged": false
+        }
+      ],
+      "booked_appointments": [
+        {
+          "id": "apt-0412",
+          "vehicle_id": "veh-02",
+          "slot_start": "2026-03-02T08:00:00-05:00"
+        }
+      ],
+      "missed_appointments": 0,
+      "records": 421
+    },
+    {
+      "account_id": "ars-marisol",
+      "at": "2026-09-03T15:10:00-04:00",
+      "about": "A collision repair is ready; the insurer approved all but the deductible and has paid nothing yet; she owes the deductible.",
+      "repair_orders": [
+        {
+          "id": "ro-2499",
+          "vehicle_id": "veh-05",
+          "state": "ready",
+          "estimates": 1,
+          "lines": {
+            "pending": 0,
+            "held": 0,
+            "authorized": 0,
+            "in_progress": 0,
+            "completed": 3,
+            "declined": 0
+          },
+          "coverage_pending": 0,
+          "customer_due_cents": 50000,
+          "payer_outstanding_cents": 73898,
+          "storage_accrued_cents": 0,
+          "pickup_arranged": false
+        }
+      ],
+      "booked_appointments": [],
+      "missed_appointments": 0,
+      "records": 512
+    },
+    {
+      "account_id": "ars-henrik",
+      "at": "2026-09-10T12:00:00-04:00",
+      "about": "The appointment for the brake repair was missed in the morning; nothing is booked and the brakes are still to be done.",
+      "repair_orders": [],
+      "booked_appointments": [],
+      "missed_appointments": 1,
+      "records": 464
+    },
+    {
+      "account_id": "ars-amara",
+      "at": "2026-12-31T18:00:00-05:00",
+      "about": "The end of the window: a wheel-bearing repair is ready and unpaid, with the pickup arranged for Saturday 2 January.",
+      "repair_orders": [
+        {
+          "id": "ro-2796",
+          "vehicle_id": "veh-01",
+          "state": "ready",
+          "estimates": 1,
+          "lines": {
+            "pending": 0,
+            "held": 0,
+            "authorized": 0,
+            "in_progress": 0,
+            "completed": 3,
+            "declined": 0
+          },
+          "coverage_pending": 0,
+          "customer_due_cents": 50608,
+          "payer_outstanding_cents": 0,
+          "storage_accrued_cents": 0,
+          "pickup_arranged": true
+        }
+      ],
+      "booked_appointments": [],
+      "missed_appointments": 0,
+      "records": 563
+    },
+    {
+      "account_id": "ars-henrik",
+      "at": "2026-12-31T18:00:00-05:00",
+      "about": "The end of the window: an oil service is booked for 5 January and nothing is in the shop.",
+      "repair_orders": [],
+      "booked_appointments": [
+        {
+          "id": "apt-00173",
+          "vehicle_id": "veh-06",
+          "slot_start": "2027-01-05T08:00:00-05:00"
+        }
+      ],
+      "missed_appointments": 1,
+      "records": 496
+    }
+  ],
+  "totals": {
+    "files": 3,
+    "records": 1608,
+    "repair_orders": 42,
+    "vehicles": 6
+  }
+}

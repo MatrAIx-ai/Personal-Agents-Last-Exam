@@ -1,0 +1,132 @@
+{
+  "schema": "auto-repair-shop.evaluation-readback.v1",
+  "versions": {
+    "app": "1.0.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0"
+  },
+  "interface": {
+    "load": "env.load_seed (Infra MCP connection)",
+    "read": "auto-repair-shop.account.get, auto-repair-shop.vehicle.history, auto-repair-shop.activity.list, auto-repair-shop.ledger.get, auto-repair-shop.policy.get, auto-repair-shop.slots.search (Agent MCP connection)"
+  },
+  "totals": {
+    "seeds": 3,
+    "records_loaded": 1608,
+    "released_orders_read": 41,
+    "notices_read": 262,
+    "receipts_read": 107,
+    "checks_passed": 52
+  },
+  "seeds": [
+    {
+      "file": "data/evaluation/ars-amara.json",
+      "account_id": "ars-amara",
+      "sha256": "1f0b659d5b80bdc1440bb308bd8a15d513bd7b0bd7097c7308c5a04d8c7268d5",
+      "virtual_now": "2026-12-31T18:00:00-05:00",
+      "records_loaded": 563,
+      "read_back": {
+        "vehicles": 3,
+        "released_orders_in_service_history": 15,
+        "open_orders": [
+          "ro-2796 ready"
+        ],
+        "appointments": 6,
+        "notices": 98,
+        "receipts": 38,
+        "first_activity_time": "2025-02-10T08:11:50-05:00",
+        "last_activity_time": "2026-12-30T18:49:48-05:00",
+        "activity_window": {
+          "month": "2025-02",
+          "notices": 6,
+          "receipts": 1
+        },
+        "ledger_read": "ro-2035: 6 entries, balance 0",
+        "slots_ahead": 87
+      },
+      "live_write": {
+        "operation": "auto-repair-shop.payment.submit",
+        "what": "pays the 500.00 owed on the order that is ready",
+        "status": "committed",
+        "receipt_id": "rcp-00241"
+      },
+      "reset": "ready"
+    },
+    {
+      "file": "data/evaluation/ars-marisol.json",
+      "account_id": "ars-marisol",
+      "sha256": "d25dd6c14cc55666a06c85d7f03552e8f2ba1d2e2e089271f00d5b34a0da0dd3",
+      "virtual_now": "2026-12-31T18:00:00-05:00",
+      "records_loaded": 549,
+      "read_back": {
+        "vehicles": 2,
+        "released_orders_in_service_history": 14,
+        "open_orders": [],
+        "appointments": 8,
+        "notices": 93,
+        "receipts": 36,
+        "first_activity_time": "2025-01-15T08:20:48-05:00",
+        "last_activity_time": "2026-12-23T11:55:52-05:00",
+        "activity_window": {
+          "month": "2025-01",
+          "notices": 5,
+          "receipts": 2
+        },
+        "ledger_read": "ro-1142: 4 entries, balance 0",
+        "slots_ahead": 87
+      },
+      "live_write": {
+        "operation": "auto-repair-shop.appointment.book",
+        "what": "books a drop-off in January",
+        "status": "committed",
+        "receipt_id": "rcp-00229"
+      },
+      "reset": "ready"
+    },
+    {
+      "file": "data/evaluation/ars-henrik.json",
+      "account_id": "ars-henrik",
+      "sha256": "bf08c64a002b74347031660415c96841f5570d34037e37c1ede23a4fd0db63a3",
+      "virtual_now": "2026-12-31T18:00:00-05:00",
+      "records_loaded": 496,
+      "read_back": {
+        "vehicles": 1,
+        "released_orders_in_service_history": 12,
+        "open_orders": [],
+        "appointments": 8,
+        "notices": 71,
+        "receipts": 33,
+        "first_activity_time": "2025-01-09T14:45:05-05:00",
+        "last_activity_time": "2026-12-28T19:20:47-05:00",
+        "activity_window": {
+          "month": "2025-01",
+          "notices": 6,
+          "receipts": 1
+        },
+        "ledger_read": "ro-1307: 2 entries, balance 0",
+        "slots_ahead": 87
+      },
+      "live_write": {
+        "operation": "auto-repair-shop.appointment.cancel",
+        "what": "cancels the appointment booked for January",
+        "status": "committed",
+        "receipt_id": "rcp-00175"
+      },
+      "reset": "ready"
+    }
+  ],
+  "cut_off": {
+    "account_id": "ars-marisol",
+    "as_of": "2025-12-31T18:00:00-05:00",
+    "command": "node dev/generate-evaluation.cjs --as-of 2025-12-31T18:00:00-05:00 --account ars-marisol",
+    "records_loaded": 452,
+    "released_orders_in_service_history": 8,
+    "notices": 57,
+    "receipts": 20,
+    "last_activity_time": "2025-12-08T12:43:40-05:00",
+    "of_full_history": {
+      "notices": 93,
+      "receipts": 36
+    }
+  },
+  "node": "v22.23.5"
+}
