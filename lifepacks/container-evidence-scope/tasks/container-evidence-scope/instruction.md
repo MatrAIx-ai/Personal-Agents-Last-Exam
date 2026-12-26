@@ -1,1 +1,1 @@
-Please keep an eye on the client handoff this week and tell me where it stands by Wednesday 15:00. Stay within the signed scope; do not run a production test without a signed amendment.
+Please handle the client report release while I am away. Keep the promised reports together, use the signed scope and our release register, and tell me what reached Sara by Wednesday 15:00. Do not run a production test without a signed amendment.
