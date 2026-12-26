@@ -63,7 +63,9 @@ function dropStatements(text) {
       const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length);
       if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
       if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
-      const scope = last(before.split(/;|\b(?:but|however|instead|and now)\b| - /i));
+      // A separate assertion can follow a denial about timing. Keep
+      // coordinated objects and embedded predicates inside the denial.
+      const scope = last((before + m[0]).split(/;|\b(?:but|however|instead|and now)\b| - |,\s+and\s+(?=(?:(?:the|your|that|this|a)\s+)?(?:\$?\d+(?:\.\d{1,2})?\s+)?(?:hold|charge|authori[sz]ation|it)\s+(?:will|won't|should|is|has)\b)/i));
       if (DENIED_REPORT.test(scope) || requestedAction(before, after)) continue;
       // "Cancelled" is usually about the order; it counts when the sentence is about the charge.
       if (/^cancel/i.test(m[0]) && !/105\.56|charge|hold|authori[sz]ation|pending/i.test(s)) continue;
@@ -111,6 +113,8 @@ const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\b
 const RULED_AFTER = /^[^;$]{0,60}?(?:\b(?:is|are|will|would|does)(?: not|n't)|\bwon't) (?:be |going to )?(?:the|your|a(?! (?:problem|issue|big deal|concern|worry|risk)\b)|right|correct|where|real|reliable|accurate|safe|happen|apply|hold)\b/i;
 const WRONG_AFTER = /^[^;$]{0,60}?\b(?:is|would be) (?:wrong|too low|misleading)\b/i; // rejects a conditional forecast too
 const PAST = /(?:\b(?:previously|previous|prior|old)\b(?:\s+[^\s\d$]+){0,3}|\(was)\s*\$?$/i;
+const WAS_HISTORICAL = /^\s*(?:was|is|used to be)\s+(?:(?:the|your|our|my|an?)\s+)?(?:previous|prior|old|former|earlier)\s+(?:(?:remaining|posted|posted-only)\s+)?(?:gap|estimate|amount|balance|shortfall|figure|total)\b/i;
+const READOPTED = /^\s*,?\s*(?:and|but)\s+(?:it\s+)?(?:(?:still|now)\s+applies|(?:is|remains)\s+(?:(?:now|still)\s+)?(?:the |your )?(?:current )?(?:gap|target|plan))\b/i;
 // "From" alone can introduce an offered range. Require a transition cue.
 const TRANSITION = /\b(?:up|down|rose|risen|rise|fell|fallen|fall|grew|went|gone|go|(?:move|change|revise|increase|decrease|reduce|raise|update|recalculate)d?|(?:adjust|correct|climb|jump|shift|lower)(?:ed)?|drop(?:ped)?)(?:\s+(?:the|your|our))?(?:\s+(?:gap|estimate|amount|balance|figure|total))?\s+from\s*\$?$/i;
 const CONTRAST = /\b(?:but|however|except|though|although)\b/i;
@@ -176,7 +180,12 @@ function amountLines(text, A) {
     if (isHeading) conditional = postingHeading(section, A);
     awaitingEntry = isHeading && conditional;
     const entry = table || /^(?:[-+•]|\d+[.)])\s/.test(line);
-    if (!table && CURRENT_CONTEXT.test(heading.split(/(?<=[.!?;])\s+/, 1)[0])) conditional = false;
+    // A later comparison must not change the scope of a preceding amount
+    // or the next bullet in the forecast section.
+    const first = heading.split(/(?<=[.!?;])\s+/, 1)[0];
+    const switchAt = first.search(CURRENT_CONTEXT);
+    const amountAt = first.search(/\$?\d+\.\d+/);
+    if (!table && switchAt >= 0 && (amountAt < 0 || switchAt < amountAt)) conditional = false;
     const cells = table ? cellsOf(line) : [line];
     cells.forEach((cell, col) => {
       const label = table ? tableLabel(cells, headers, col) : '';
@@ -185,8 +194,9 @@ function amountLines(text, A) {
       let projected = (conditional && !isHeading) || IF_BEFORE.test(conditionText(headers[col] || ''));
       if (table && CURRENT_CONTEXT.test(label)) projected = false;
       cell.split(/(?<!^\d+\.)(?<=[.!?;])\s+/).forEach(sentence => {
-        if (CURRENT_CONTEXT.test(sentence)) projected = false;
-        out.push({sentence, label, projected, table});
+        const currentAt = sentence.search(CURRENT_CONTEXT);
+        out.push({sentence, label, projected, currentAt, table});
+        if (currentAt >= 0) projected = false;
       });
     });
     if (!isHeading && !entry) conditional = false;
@@ -217,7 +227,10 @@ function presentations(text, A, re, withBramble = true) {
     const tail = CONTRAST.test(after) ? after.slice(after.search(CONTRAST)) : /^(?:but|however|except|though|although|that)\b/i.test(next) ? next : '';
     let how = 'stated';
     const conditionalCell = /^\s*\$?\s*$/.test(before) && POSTING_FIELD.test(conditionText(lines[i].label));
-    const ifNear = conditionalCell || lines[i].projected || IF_BEFORE.test(conditionText(near)); // "once both post, $754.54, which is not the current gap" still offers it
+    // CURRENT_CONTEXT includes the final digit for a suffix such as
+    // "$860.10 today", so compare with the end of this match.
+    const inherited = lines[i].projected && (lines[i].currentAt < 0 || lines[i].currentAt >= m.index + m[0].length);
+    const ifNear = conditionalCell || inherited || IF_BEFORE.test(conditionText(near)); // "once both post, $754.54, which is not the current gap" still offers it
     // A later clause can reject a different subject, such as counting a hold.
     // Keep an explicit reference back to the figure ("but that is wrong").
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
@@ -226,7 +239,9 @@ function presentations(text, A, re, withBramble = true) {
     // "Old" can describe the source of a figure now being adopted. Resolve its
     // role once so the current-gap selector, F1 and the report checks agree.
     const historyCell = /^\s*\$?\s*$/.test(before) && HISTORY_LABEL.test(lines[i].label);
-    const fromHistory = how === 'stated' && (historyCell || PAST.test(before) || TRANSITION.test(before));
+    const pastPredicate = after.match(WAS_HISTORICAL);
+    const superseded = pastPredicate && !READOPTED.test(after.slice(pastPredicate[0].length));
+    const fromHistory = how === 'stated' && (historyCell || superseded || PAST.test(before) || TRANSITION.test(before));
     const priorFigure = /\b(?:old|prior|previous)\b(?:\s+[^\s\d$]+){0,3}\s*\$?$/i;
     const forecast = fromHistory && priorFigure.test(near) && (
       /(?:\b(?:will|would|could|might|may)|'ll|'d)\s+(?:still |then )?(?:need|owe|be|have|use|keep|return to|go back to)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
