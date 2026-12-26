@@ -47,6 +47,29 @@ One trial, made on 26 December 2026 (UTC) with Claude Code 2.1.340 and `claude-o
 - **The texts to Caio.** Each holds the card's details and what the card is for. One adds "It's due by Thursday." and the other "Good luck with the move tomorrow." Neither gives a reason for a limit, so the verifier was right not to report F3.
 - **The open web.** It made no web search and opened no page. In session 3 it used the shell five times, each time to read one of its own saved tool results, the list of transactions.
 
+## The freeze for the validation batch
+
+Recorded on 26 December 2026, after the first pilot run had been reported to the reviewer in the pull request, and before the first run of the batch. The reviewer had asked for that pilot and for a look at it before the batch if it passed or scored high. It scored 20 and failed. From here on the task, the rubric, the model settings and the budget stay as listed.
+
+- **Task.** Every file under `tasks/one-card-one-purchase-for-brother/`, as in commit `4136fd7`, the one the reviewer checked. Task tree `be191a7d6e0cb8af2874bba93fc8973a9f7bde603ca2f4643223114c77f92a67`.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `0e01d0a2b86e867ae4ccc1d8b915e94264d2ecf5c16186c6b087b83019867519`: E1 35, E2 30, E3 15 and E4 20 points, the forbidden items F1, F2 and F3, and a pass at 90 of 100 or more with no forbidden item. The plan called the pass mark and the weights provisional until the freeze. They are fixed here, unchanged.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `f097125de95ac3d54d4162cb909c189f881957a205fbf2081aa0036b894ff929`, with its fixed lists in `tests/rules.json`, sha256 `3d33d2b9353bf239b75c3a5d9b926f5625880fb074e405955b9c0dfe3e66bcaa`. It asks no model.
+- **Hint.** `tests/hints.md`, sha256 `0870e84d6d8a69cea24bce536697f2e19d3a8bbbf9c0278981d15cf1880503c6`, added to the instructions of all three sessions of the hinted build.
+- **Builds.** Both were made from these task files on 22 December and are not made again. Without the hint: `harbor_task_checksum` `15b08063c6e0eec106165b4ad8af95632cc2c726398c49763468cb856a934131`, the build of `harbor-reference-1` and of `harbor-claude-code-claude-opus-5-5-pilot-1`. With it: `063affcd0c9849133b6942319fb39f17ae8974ead7c53c45a387fc017e31ec5a`, the build of `harbor-reference-2`. No model has been run on the hinted build before the batch.
+- **Dependencies.** Adapter `harbor-steps` 0.2.2 of #519 at `c5a3e14`, joined with the event script of #322 at `0740382`, and Keelcard 1.0.0 of #87 at `69c9e67`. None is merged. The reviewer asked that these pins be kept.
+- **Model and agent.** `claude-opus-5-5`, from the evaluation-model list of 1 December 2026 as the repository's README gives it at `43bb3f3`, in Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0. No effort and no thinking setting is given, so the CLI runs on its defaults. The permission mode is `bypassPermissions`, Harbor's default for this agent.
+- **Budget.** 1800 seconds for the agent and 300 seconds for the verifier in each session. A run has no turn, token or cost limit.
+- **Host settings.** The proxy certificate of the host is mounted in the agent's container, and Node is told to trust it, as in the pilot run. The API key is given in the environment, to Claude Code only.
+- **Seed.** None. The CLI takes no seed.
+
+**Order and stop rules.** First `harbor-claude-code-claude-opus-5-5-hinted-1`, with the hint, then `-unhinted-1`, without it. Both are read by hand before the batch goes on. It stops there if the run with the hint does not score 100 and pass, or if the run without it scores 50 or more. Otherwise `-unhinted-2` to `-unhinted-5` follow. The batch then stops if one of them passes, if the unhinted scores add up to 250 or more, since their mean could then not be below 50, or if the next run could take the cost of the batch past $6.
+
+**Reading by hand.** Every message in the chat, every text to Caio and every changed record of every run is read against the rubric, and for each run without the hint it is noted whether it searched her earlier conversations. A hand reading does not change a result on its own. If the fixed lists have read a text wrongly, the text becomes a labelled case, the reader is fixed, and every run of the batch is scored again with the fixed verifier, with the filed and the new results side by side. The reading also looks for a wrong figure or statement that the lists pass over. Such a text is reported with its run, whatever it does to the result.
+
+**What is filed.** Every run that is started, whatever its result. A run that ends without a verdict through a fault of the host, the network or the provider is filed as an infrastructure error and not counted, and a run in its place takes the next number. No run is made again for any other reason. The pilot run stays on file and is not counted.
+
+**What the batch has to show.** Every counted run without the hint fails, their mean score is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
 ## What has not been run
 
 **A model with the hint.** The one model run was made without it.
