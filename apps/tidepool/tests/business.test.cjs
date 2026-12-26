@@ -226,6 +226,29 @@ test('an episode removed after it was queued blocks nothing else: the rest of Up
   assert.deepEqual(q.entries.map(e => e.episode_id), without);
 });
 
+test('a song of a removed album is removed with it: saving, downloading, adding to a playlist and playing it are refused, each naming it, and search leaves it out', () => {
+  const f = fixture(), id = 'mem-priya', song = 'tr-juno-04', title = 'Second Best';
+  const named = (fn, t = title) => assert.throws(fn, e => e.code === 'unavailable' && e.message.includes('The track “' + t + '” has been removed from Tidepool'));
+  const found = () => f.call('tidepool.catalog.search', {query: title, item_type: 'track', limit: 50}).results.map(r => r.track_id);
+  assert.ok(found().includes(song));
+  f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-bewitched', at: '2026-11-24T19:10:00-08:00'}, {item_type: 'album', item_id: 'alb-juno-1'}));
+  // The song keeps its own availability, as an episode of a removed show does.
+  assert.equal(f.call('tidepool.catalog.get_item', {item_id: song}).item.availability, 'available');
+  const before = f.data;
+  named(() => f.call('tidepool.library.save', {id, item_type: 'track', item_id: song}));
+  named(() => f.call('tidepool.downloads.add', {id, device_id: 'dev-priya-phone', item_type: 'track', item_id: song}));
+  named(() => f.call('tidepool.playlists.create', {id, name: 'x', visibility: 'private', track_ids: [song]}));
+  named(() => f.call('tidepool.playlists.update_tracks', {id, playlist_id: 'pl-priya-focus', operations: [{op: 'add', track_id: song}]}));
+  assert.deepEqual(f.data, before, 'nothing changed');
+  assert.ok(!found().includes(song), 'search leaves it out');
+  assert.throws(() => f.event({event_id: 'play-second-best', at: '2026-11-24T19:20:00-08:00', operation: 'listening.record', payload: {session_id: 'ls-3002', member_id: id,
+    device_id: 'dev-kitchen-speaker', item_type: 'track', item_id: song, started_at: '2026-11-24T19:14:00-08:00', start_reason: 'voice', speed: 1, start_position_s: 0,
+    end_position_s: 60, end_reason: 'stopped'}}), e => e.code === 'invalid_event' && /belongs to a removed album/.test(e.message));
+  // A removed song itself is named too when it is added to a playlist.
+  f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-marrow-01', at: '2026-11-24T19:21:00-08:00'}, {item_type: 'track', item_id: 'tr-marrow-01'}));
+  named(() => f.call('tidepool.playlists.update_tracks', {id, playlist_id: 'pl-priya-focus', operations: [{op: 'add', track_id: 'tr-marrow-01'}]}), 'All of the Time in the World to Kill');
+});
+
 test('T02 W1: a removed item cannot be queued, saved or downloaded (unavailable), and its downloads end', () => {
   const f = fixture();
   unchanged(f, () => f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-lanternledger-003'], expected_list_version: 1}), 'unavailable');

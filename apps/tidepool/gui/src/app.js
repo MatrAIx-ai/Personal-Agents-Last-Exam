@@ -1037,7 +1037,9 @@ async function write(tool, args, {done, then, box, context} = {}) {
 // later one the version the previous write returned. The first refusal stops the rest and is shown; after a refusal
 // that means the page is behind (REREAD) the page is read again, keeping the message. Request IDs are kept until
 // the whole run finishes, so a retry after a lost response replays the writes already made without applying them twice.
-async function writeAll(steps, {done, box} = {}) {
+// A refusal the caller skips (skip(error) is true: Download all's episode removed from Tidepool) commits nothing, so the
+// run goes on with the same version; done(made, skipped) gets the steps written and the steps skipped.
+async function writeAll(steps, {done, box, skip} = {}) {
   if (busy) return notSent(box);
   if (!steps.length) return null;
   const key = focusKey(document.activeElement);
@@ -1046,26 +1048,28 @@ async function writeAll(steps, {done, box} = {}) {
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
   say('Saving…');
   if (box) { box.textContent = ''; delete box.dataset.code; }
-  let version = pageVersion, made = 0;
+  let version = pageVersion, made = 0, at = 0;
   const signatures = [];
   try {
-    for (const s of steps) {
-      const full = {...s.args, expected_version: version}, signature = s.tool + JSON.stringify(full);
+    for (; at < steps.length; at++) {
+      const s = steps[at], full = {...s.args, expected_version: version}, signature = s.tool + JSON.stringify(full);
       if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
       signatures.push(signature);
-      const result = await call(s.tool, {...full, request_id: pending.get(signature)});
-      version = result.version; made++;
-      s.result = result;
+      try {
+        const result = await call(s.tool, {...full, request_id: pending.get(signature)});
+        version = result.version; made++;
+        s.result = result;
+      } catch (error) { if (!skip?.(error)) throw error; s.skipped = error; }
     }
     for (const x of signatures) pending.delete(x);
-    saved(done(steps), await refresh({keepStatus: true}));
+    saved(done(steps.filter(s => s.result), steps.filter(s => s.skipped)), await refresh({keepStatus: true}));
     return steps;
   } catch (error) {
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
     else if (SESSION_ENDED.includes(error.code)) { for (const x of signatures) pending.delete(x); sessionEnded(error); }
     else {
       for (const x of signatures) pending.delete(x);
-      const e = explain(error, steps[made]?.context);
+      const e = explain(error, steps[at]?.context);
       const shown = Object.assign(Error((made ? made + ' of ' + steps.length + ' done; then: ' : '') + e.message), {code: e.code, detail: e.detail});
       if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
     }
@@ -1501,13 +1505,16 @@ async function showAlbum(r) {
     ...mine.map(d => downloadBadge(d, devs.devices)),
     can(T.download) ? button('↓ Download', {class: 'pill', 'data-action': 'download-album', ...POPUP}, () => chooseDevice(devs.devices, {title: 'Download “' + a.title + '”', sub: plural(a.track_count, 'song') + ' · ' + size(a.bytes), bytes: a.bytes,
       run: d => write(T.download, {id: me.member_id, device_id: d.device_id, item_type: 'album', item_id: id}, {done: res => 'Downloading “' + a.title + '” to ' + d.name + ': queued until ' + when(res.completes_at, {date: false}) + '.', context: {device: d, bytes: a.bytes}})})) : null),
-  readOnlyNote(), trackTable(a.tracks.map((t, i) => ({...t, position: i + 1})), {album: false}));
+  // A removed album's songs are removed with it: each row is marked as a removed song's is.
+  readOnlyNote(), trackTable(a.tracks.map((t, i) => ({...t, position: i + 1, availability: a.availability === 'removed' ? 'removed' : t.availability})), {album: false}));
 }
 async function showArtist(r) {
   const {item: a} = await own(call(T.item, {item_id: r.args[0]}));
   // Popular, as on Spotify's artist page: the artist's songs most played by this member (catalog order breaks ties), five
   // at most, in the artist's own read (popular_tracks): no read per album.
-  const popular = a.popular_tracks || [];
+  // A song of a removed album (the artist's albums, in the same read, say which) is marked as a removed song is.
+  const gone = new Set(a.albums.filter(x => x.availability === 'removed').map(x => x.album_id));
+  const popular = (a.popular_tracks || []).map(t => gone.has(t.album_id) ? {...t, availability: 'removed'} : t);
   // Spotify's artist page puts the artist's photograph behind the name; the artist's portrait, enlarged and blurred (it
   // is a 256 px file), sits behind the header here, as the show page's artwork does.
   const wash = photo('artist', a.artist_id);
@@ -1656,7 +1663,8 @@ async function showShow(r) {
     f ? el('span', {class: 'muted', 'data-followed-at': f.followed_at}, 'Following since ' + when(f.followed_at, {time: false}) + ' · ' + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')) : null),
   readOnlyNote(),
   el('section', {class: 'section'}, sectionHead('Episodes', el('span', {class: 'muted'}, all || eps.total <= eps.episodes.length ? plural(eps.total, 'episode') + ', newest first' : 'Newest ' + eps.episodes.length + ' of ' + eps.total)),
-    eps.episodes.length ? el('div', {class: 'ep-list'}, ...eps.episodes.map(e => episodeRow(e, ctx, id))) : empty('No episodes yet', 'New episodes appear here when they are published.'),
+    // A removed show's episodes are removed with it: each row is marked as a removed episode's is.
+    eps.episodes.length ? el('div', {class: 'ep-list'}, ...eps.episodes.map(e => episodeRow(s.availability === 'removed' ? {...e, availability: 'removed'} : e, ctx, id))) : empty('No episodes yet', 'New episodes appear here when they are published.'),
     !all && eps.total > eps.episodes.length ? el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'all-episodes', onclick: () => { ui.shows[id] = 'all'; refresh(); }}, 'See all ' + plural(eps.total, 'episode'))) : null,
     all ? showMore('show/' + id, eps.episodes.length, eps.total, 'episodes') : null),
   settings,
@@ -1738,19 +1746,27 @@ async function showUpnext(r) {
       el('span', {class: 'q-when'}, (e.published_at ? when(e.published_at, {time: false, year: false}) + '  ' : '') + (e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s))),
       el('div', {class: 'acts'},
         el('button', {type: 'button', class: 'q-btn', 'data-row-menu': '', ...POPUP, 'aria-label': 'More for ' + e.title, onclick: () => openMenu(e.title, e.show_title, menuItems)}, '⋯'),
-        writable() && can(T.download) && !dl.length ? button('↓', {class: 'q-btn', 'data-action': 'download', ...POPUP, 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
+        writable() && can(T.download) && !dl.length && e.availability !== 'removed' ? button('↓', {class: 'q-btn', 'data-action': 'download', ...POPUP, 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
         writable() && can(T.setUpnext) ? button('≡', {class: 'q-btn handle', 'data-action': 'drag', 'aria-label': 'Reorder “' + e.title + '”: drag, or use the up and down arrow keys',
           onkeydown: ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); moveTo(e, i, i + (ev.key === 'ArrowUp' ? -1 : 1)); } }}, () => {}) : null));
     return row;
   });
-  // An episode removed from Tidepool can't be downloaded: Download all leaves it out, names it, and downloads the rest.
+  // An episode removed from Tidepool can't be downloaded: Download all leaves it out, downloads the rest and names the ones
+  // left out, in queue order. One marked removed in the queue is not sent; one Tidepool refuses as removed (its show was
+  // removed: the queue's availability is the episode's own) is skipped, and the run goes on.
   const notOn = device => q.entries.filter(e => !(e.downloads || []).some(d => d.device_id === device.device_id && d.status !== 'removed'));
   const missing = device => notOn(device).filter(e => e.availability !== 'removed');
-  const leftOut = device => { const x = notOn(device).filter(e => e.availability === 'removed').map(e => '“' + e.title + '”');
+  const removedRefusal = e => e.code === 'unavailable' && /has been removed from Tidepool\.$/.test(e.detail || '');
+  const leftOut = ids => { const x = q.entries.filter(e => ids.has(e.episode_id)).map(e => '“' + e.title + '”');
     return x.length ? ' ' + listText(x) + (x.length === 1 ? ' was' : ' were') + ' left out: removed from Tidepool.' : ''; };
   const downloadAll = () => chooseDevice(devs.devices, {title: 'Download Up Next', sub: 'Episodes not yet on the device you choose are downloaded, in queue order.',
-    run: d => !missing(d).length ? say('Everything in Up Next ' + (leftOut(d) ? 'that can be downloaded ' : '') + 'is already on ' + d.name + '.' + leftOut(d)) : writeAll(missing(d).map(e => ({tool: T.download, args: {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id}, context: {device: d}})),
-      {done: steps => (steps.length ? 'Downloading ' + plural(steps.length, 'episode') + ' to ' + d.name + ': ' + size(steps.reduce((n, s) => n + s.result.bytes, 0)) + ' reserved, ' + size(steps.at(-1).result.free_bytes_after) + ' free.' : 'Everything is already on ' + d.name + '.') + leftOut(d)})});
+    run: d => {
+      const marked = new Set(notOn(d).filter(e => e.availability === 'removed').map(e => e.episode_id));
+      if (!missing(d).length) return say('Everything in Up Next ' + (marked.size ? 'that can be downloaded ' : '') + 'is already on ' + d.name + '.' + leftOut(marked));
+      return writeAll(missing(d).map(e => ({tool: T.download, args: {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id}, context: {device: d}})), {skip: removedRefusal,
+        done: (made, skipped) => (made.length ? 'Downloading ' + plural(made.length, 'episode') + ' to ' + d.name + ': ' + size(made.reduce((n, s) => n + s.result.bytes, 0)) + ' reserved, ' + size(made.at(-1).result.free_bytes_after) + ' free.'
+          : 'Nothing was downloaded to ' + d.name + '.') + leftOut(new Set([...marked, ...skipped.map(s => s.args.item_id)]))});
+    }});
   const clearAll = async () => {
     if (await confirmDialog({title: 'Clear Up Next?', text: 'All ' + plural(ids.length, 'episode') + ' leave the queue. Progress and downloads stay.', ok: 'Clear'})) queueWith(q, [], 'Up Next cleared.');
     else say('Up Next was kept.');

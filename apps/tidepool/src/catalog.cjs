@@ -26,9 +26,10 @@ function get(idx, type, id) {
 // Queueing, saving or downloading needs an available item (and, for an episode, an available show).
 function usable(idx, type, id) {
   const item = get(idx, type, id);
-  const show = type === 'episode' ? idx.shows.get(item.show_id) : null;
+  // An episode of a removed show, and a song of a removed album, are removed with it (each keeps its own availability).
+  const parent = type === 'episode' ? idx.shows.get(item.show_id) : type === 'track' ? idx.albums.get(item.album_id) : null;
   // The refusal names the item, so a refusal in a run of several (Download all) says which one is in the way.
-  if (item.availability !== 'available' || (show && show.availability !== 'available')) fail('unavailable', 'The ' + type + ' “' + title(idx, type, id) + '” has been removed from Tidepool.');
+  if (item.availability !== 'available' || (parent && parent.availability !== 'available')) fail('unavailable', 'The ' + type + ' “' + title(idx, type, id) + '” has been removed from Tidepool.');
   return item;
 }
 const albumTracks = (idx, album) => album.track_ids.map(id => idx.tracks.get(id));
@@ -124,6 +125,7 @@ function search(idx, data, args, member) {
     for (const item of idx[type + 's'].values()) {
       if (item.availability === 'removed') continue;
       if (type === 'episode' && idx.shows.get(item.show_id).availability === 'removed') continue;
+      if (type === 'track' && idx.albums.get(item.album_id).availability === 'removed') continue;
       const hay = words(haystack(type, item).join(' '));
       if (terms.every(term => hay.some(word => word.startsWith(fold(term))))) results.push({type, item});
     }

@@ -28,9 +28,9 @@ function listening(ctx, data, event) {
   activeMember(data, p.member_id, 'member');
   const session = {...copy(p), ended_at: now, speaker_hint: p.speaker_hint ?? null};
   const item = checkSession(idx, session, 'invalid_event');
-  const show = p.item_type === 'episode' ? idx.shows.get(item.show_id) : null;
-  if (item.availability !== 'available' || (show && show.availability !== 'available')) {
-    fail('invalid_event', 'The ' + p.item_type + ' ' + p.item_id + (show && show.availability !== 'available' ? ' belongs to a removed show' : ' has been removed') + ' and cannot be played.');
+  const parent = p.item_type === 'episode' ? idx.shows.get(item.show_id) : idx.albums.get(item.album_id);
+  if (item.availability !== 'available' || parent.availability !== 'available') {
+    fail('invalid_event', 'The ' + p.item_type + ' ' + p.item_id + (parent.availability !== 'available' ? ' belongs to a removed ' + (p.item_type === 'episode' ? 'show' : 'album') : ' has been removed') + ' and cannot be played.');
   }
   // One account plays one thing at a time, whichever device it is on: a session that overlaps one already recorded
   // under the same member is refused, as the seed's history never has one.
