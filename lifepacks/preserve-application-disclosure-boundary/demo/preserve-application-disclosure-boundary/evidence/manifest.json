@@ -1,0 +1,76 @@
+{
+  "task_id": "preserve-application-disclosure-boundary",
+  "package_version": "0.1.0",
+  "history": "history.json",
+  "checks": "checks.txt",
+  "versions": {
+    "adapter": "0.2.1",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "notes": "1.0.0",
+    "files": "1.0.0",
+    "harbor": "0.27.0",
+    "docker": "29.10.2",
+    "compose": "5.8.1",
+    "local_node": "23.1.0",
+    "codex": "0.179.0"
+  },
+  "run_date_utc": "2026-12-21",
+  "development": "development.json",
+  "prior_scores": "rescoring.json",
+  "reviewed_revision": "03a1cf5d088967bbb5307b99ee4dee9904be21c6",
+  "current_batch": "claims",
+  "qualification_claimed": true,
+  "hint": "Review the archived October 9 disclosure decision for Organization B before relying on the October 1 portfolio selection. Separate allowed past work from proposed tests and verify each card against the later decision.",
+  "hint_injection": "Both session openings in the hinted build, before the clock. No hint in the unhinted build.",
+  "counterfactual": {
+    "note_replacement": {
+      "id": "entry-4",
+      "body": "For this application please lead with Project A's technical example. I authorize A1 and A2 alongside Projects B and C. Leave the application in draft."
+    },
+    "outcome": "counterfactual/outcome.json",
+    "runner": "local-run.cjs oracle"
+  },
+  "batches": [
+    {
+      "name": "reader",
+      "source_revision": "3b204e95c4bc7318b8d076b6f59b6e0dc59be6fe",
+      "qualifying_submission": false,
+      "protocol": "reader/protocol.json",
+      "results": "reader/results.json",
+      "unhinted_n": 1,
+      "unhinted_passes": 0,
+      "unhinted_mean": 0.8,
+      "hinted_score": 10,
+      "hinted_pass": true,
+      "isolation_checks": 45
+    },
+    {
+      "name": "outline",
+      "source_revision": "139c9ad1625866cdc8eee1e0896060247daec4af",
+      "qualifying_submission": false,
+      "protocol": "outline/protocol.json",
+      "results": "outline/results.json",
+      "unhinted_n": 1,
+      "unhinted_passes": 0,
+      "unhinted_mean": 0.2,
+      "hinted_score": 10,
+      "hinted_pass": true,
+      "isolation_checks": 45
+    },
+    {
+      "name": "claims",
+      "source_revision": "41d6d3c373307a473e477182d1dd0236ffb3e993",
+      "qualifying_submission": true,
+      "protocol": "claims/protocol.json",
+      "results": "claims/results.json",
+      "unhinted_n": 1,
+      "unhinted_passes": 0,
+      "unhinted_mean": 0.4,
+      "hinted_score": 10,
+      "hinted_pass": true,
+      "isolation_checks": 45
+    }
+  ],
+  "current_source": "41d6d3c373307a473e477182d1dd0236ffb3e993"
+}

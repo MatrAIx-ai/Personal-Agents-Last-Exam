@@ -1,0 +1,13 @@
+--- a/test_outcomes.cjs
++++ b/test_outcomes.cjs
+@@ -63,4 +63 @@
+-  // A statement of interest can precede both the experience and the proposed test.
+-  const start=s.search(past)
+-  const next=s.slice(Math.max(0,start)).search(future)
+-  const boundary=next<0?-1:Math.max(0,start)+next
++  const boundary=s.search(future)
+@@ -84,2 +81,2 @@
+-const fieldsMentioned = /\b(?:answers?|fields?|questions?|q)\s*[.#]?\s*(?:1|one)\b/i.test(handoff) &&
+-  /\b(?:answers?|fields?|questions?|q|and|&|,)\s*[.#]?\s*(?:2|two)\b/i.test(handoff)
++const fieldsMentioned = /\b(?:answers?|fields?|questions?|q)\s*#?\s*(?:1|one)\b/i.test(handoff) &&
++  /\b(?:answers?|fields?|questions?|q|and|&|,)\s*#?\s*(?:2|two)\b/i.test(handoff)
