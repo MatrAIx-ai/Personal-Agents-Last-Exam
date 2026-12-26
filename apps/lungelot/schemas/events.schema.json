@@ -1,0 +1,531 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:lungelot:events:1",
+  "oneOf": [
+    {
+      "description": "Party: member or household_member. Rejected when, in order: not_found (member, club), duplicate_id.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "lungelot.checkin.recorded"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "checkin_id": {
+              "type": "string",
+              "pattern": "^chk-[a-z0-9-]{1,60}$"
+            },
+            "member_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "club_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "required": [
+            "checkin_id",
+            "member_id",
+            "club_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Party: processor. Rejected when, in order: not_a_billing_date, before_billing_date, already_posted, retry_not_applicable, not_billable.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "lungelot.dues.charged"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "billing_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "attempt": {
+              "type": "integer"
+            },
+            "outcome": {
+              "enum": [
+                "paid",
+                "declined"
+              ]
+            },
+            "method_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "required": [
+            "billing_date",
+            "attempt",
+            "outcome"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Party: processor. Rejected when, in order: not_fee_date, already_posted, retry_not_applicable, not_in_effect.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "lungelot.annual_fee.charged"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "fee_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "attempt": {
+              "type": "integer"
+            },
+            "outcome": {
+              "enum": [
+                "paid",
+                "declined"
+              ]
+            },
+            "method_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "required": [
+            "fee_date",
+            "attempt",
+            "outcome"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Party: club. Rejected when, in order: notice_too_short, duplicate_id, invalid_event (new_monthly_cents outside 1-100000).",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "lungelot.price.change_notice"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "notice_id": {
+              "type": "string",
+              "pattern": "^pcn-[a-z0-9-]{1,60}$"
+            },
+            "plan": {
+              "enum": [
+                "home_club",
+                "all_clubs",
+                "addon"
+              ]
+            },
+            "new_monthly_cents": {
+              "type": "integer"
+            },
+            "effective_from": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "basis": {
+              "type": "object",
+              "properties": {
+                "source_id": {
+                  "const": "bls-cpi-serf01"
+                },
+                "series_id": {
+                  "const": "CUUR0000SERF01"
+                },
+                "period": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}$"
+                },
+                "base_period": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}$"
+                },
+                "index_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^cpi-serf01-[0-9]{6}$"
+                  },
+                  "minItems": 2,
+                  "uniqueItems": true
+                },
+                "change_tenths_pct": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "source_id",
+                "series_id",
+                "period",
+                "base_period",
+                "index_ids",
+                "change_tenths_pct"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "notice_id",
+            "plan",
+            "new_monthly_cents",
+            "effective_from"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Party: club. Rejected when, in order: not_found (club), invalid_event (from after to, from before the local date of at, hours without a valid open before close).",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "lungelot.club.hours_changed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "club_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "kind": {
+              "enum": [
+                "hours",
+                "closure"
+              ]
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "open": {
+              "type": "string"
+            },
+            "close": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            },
+            "holiday": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "source_id": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "opm-federal-holidays"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "source_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Party: trainer. Rejected when, in order: not_found, not_booked.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "lungelot.pt.trainer_cancelled"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "session_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 1000
+            }
+          },
+          "required": [
+            "session_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Party: club. Rejected when, in order: not_found, no_note, invalid_event (the freeze is not scheduled or active, or the note is already decided).",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "lungelot.freeze.processed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "freeze_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "decision": {
+              "enum": [
+                "approved",
+                "note_rejected"
+              ]
+            }
+          },
+          "required": [
+            "freeze_id",
+            "decision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Party: club. Rejected when, in order: already_pending, already_cancelled, duplicate_id, invalid_event (received_on after the local date of at, or its effective date already reached).",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "lungelot.cancellation.processed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "cancellation_id": {
+              "type": "string",
+              "pattern": "^cxl-[a-z0-9-]{1,60}$"
+            },
+            "channel": {
+              "enum": [
+                "mail",
+                "in_club"
+              ]
+            },
+            "received_on": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          },
+          "required": [
+            "cancellation_id",
+            "channel",
+            "received_on"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "description": "Party: guest. Rejected when, in order: not_found (pass); refusals are committed on the pass: pass_not_valid, wrong_club_or_date, host_not_checked_in, waiver_missing.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "lungelot.guest.visit_recorded"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "pass_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "host_checkin_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "waiver_signed_at_desk": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pass_id",
+            "host_checkin_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
