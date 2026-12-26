@@ -2907,7 +2907,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const said = await text(pageQ, '#status');
       check('A removed album\'s songs are marked Unavailable on its page (' + album.length + ') and in its artist\'s Popular (' + popular.length + ')', album.length === 16 && album.every(Boolean) && popular.length === 5 && popular.every(Boolean));
       check('Adding a song of a removed album to a playlist is refused, the playlist is unchanged, and the refusal names the song', (await playlist(qv, 'pl-priya-focus')).tracks.length === focus
-        && said.includes('The track “The Steps” has been removed from Tidepool.'));
+        && said.includes('The track “The Steps” belongs to the album “Women in Music, Pt. III”, which was removed from Tidepool.'));
       return said;
     });
     await step(pageQ, 'Open Downloads; cancel one of the downloads just started (still queued), then remove a finished one, confirming each; open "Removed downloads".', 'Every removed download says when and why: the one cancelled that it was cancelled, the one removed that it was removed by you or your assistant, the older ones that they were deleted automatically after they were played.', async () => {

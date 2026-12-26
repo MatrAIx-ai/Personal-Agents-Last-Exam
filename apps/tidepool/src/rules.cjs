@@ -15,7 +15,9 @@ function applyTrackOps(idx, p, ops, authorId, now, mode) {
       const track = idx.tracks.get(op.track_id);
       if (!track) fail(code('not_found'), 'No track ' + op.track_id + ' in Tidepool.');
       // Named, as catalog.usable names an item; a song of a removed album is removed with it.
-      if (track.availability !== 'available' || idx.albums.get(track.album_id).availability !== 'available') fail(code('unavailable'), 'The track “' + track.title + '” has been removed from Tidepool.');
+      const album = idx.albums.get(track.album_id);
+      if (track.availability !== 'available') fail(code('unavailable'), 'The track “' + track.title + '” has been removed from Tidepool.');
+      if (album.availability !== 'available') fail(code('unavailable'), 'The track “' + track.title + '” belongs to the album “' + album.title + '”, which was removed from Tidepool.');
       if (at >= 0) fail(code('invalid_arguments'), 'Track ' + op.track_id + ' is already in the playlist.');
       const position = op.position === undefined ? p.tracks.length : Math.min(op.position - 1, p.tracks.length);
       p.tracks.splice(position, 0, {track_id: op.track_id, added_by: authorId, added_at: now});

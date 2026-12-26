@@ -29,7 +29,10 @@ function usable(idx, type, id) {
   // An episode of a removed show, and a song of a removed album, are removed with it (each keeps its own availability).
   const parent = type === 'episode' ? idx.shows.get(item.show_id) : type === 'track' ? idx.albums.get(item.album_id) : null;
   // The refusal names the item, so a refusal in a run of several (Download all) says which one is in the way.
-  if (item.availability !== 'available' || (parent && parent.availability !== 'available')) fail('unavailable', 'The ' + type + ' “' + title(idx, type, id) + '” has been removed from Tidepool.');
+  if (item.availability !== 'available') fail('unavailable', 'The ' + type + ' “' + title(idx, type, id) + '” has been removed from Tidepool.');
+  if (parent && parent.availability !== 'available') {
+    fail('unavailable', 'The ' + type + ' “' + title(idx, type, id) + '” belongs to the ' + (type === 'episode' ? 'show' : 'album') + ' “' + parent.title + '”, which was removed from Tidepool.');
+  }
   return item;
 }
 const albumTracks = (idx, album) => album.track_ids.map(id => idx.tracks.get(id));

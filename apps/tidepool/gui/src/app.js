@@ -1760,7 +1760,7 @@ async function showUpnext(r) {
   // refuses as removed (removed since the page read the queue) is skipped, and the run goes on.
   const notOn = device => q.entries.filter(e => !(e.downloads || []).some(d => d.device_id === device.device_id && d.status !== 'removed'));
   const missing = device => notOn(device).filter(e => !removedEntry(e));
-  const removedRefusal = e => e.code === 'unavailable' && /has been removed from Tidepool\.$/.test(e.detail || '');
+  const removedRefusal = e => e.code === 'unavailable' && /removed from Tidepool\.$/.test(e.detail || '');
   const leftOut = ids => { const x = q.entries.filter(e => ids.has(e.episode_id)).map(e => '“' + e.title + '”');
     return x.length ? ' ' + listText(x) + (x.length === 1 ? ' was' : ' were') + ' left out: removed from Tidepool.' : ''; };
   const downloadAll = () => chooseDevice(devs.devices, {title: 'Download Up Next', sub: 'Episodes not yet on the device you choose are downloaded, in queue order.',

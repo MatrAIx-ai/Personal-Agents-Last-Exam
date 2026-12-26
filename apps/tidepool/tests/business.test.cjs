@@ -228,7 +228,7 @@ test('an episode removed after it was queued blocks nothing else: the rest of Up
 
 test('a song of a removed album is removed with it: saving, downloading, adding to a playlist and playing it are refused, each naming it, and search leaves it out', () => {
   const f = fixture(), id = 'mem-priya', song = 'tr-juno-04', title = 'Second Best';
-  const named = (fn, t = title) => assert.throws(fn, e => e.code === 'unavailable' && e.message.includes('The track “' + t + '” has been removed from Tidepool'));
+  const named = (fn, said = 'The track “' + title + '” belongs to the album “Bewitched”, which was removed from Tidepool.') => assert.throws(fn, e => e.code === 'unavailable' && e.message === said);
   const found = () => f.call('tidepool.catalog.search', {query: title, item_type: 'track', limit: 50}).results.map(r => r.track_id);
   assert.ok(found().includes(song));
   f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-bewitched', at: '2026-11-24T19:10:00-08:00'}, {item_type: 'album', item_id: 'alb-juno-1'}));
@@ -246,7 +246,7 @@ test('a song of a removed album is removed with it: saving, downloading, adding 
     end_position_s: 60, end_reason: 'stopped'}}), e => e.code === 'invalid_event' && /belongs to a removed album/.test(e.message));
   // A removed song itself is named too when it is added to a playlist.
   f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-marrow-01', at: '2026-11-24T19:21:00-08:00'}, {item_type: 'track', item_id: 'tr-marrow-01'}));
-  named(() => f.call('tidepool.playlists.update_tracks', {id, playlist_id: 'pl-priya-focus', operations: [{op: 'add', track_id: 'tr-marrow-01'}]}), 'All of the Time in the World to Kill');
+  named(() => f.call('tidepool.playlists.update_tracks', {id, playlist_id: 'pl-priya-focus', operations: [{op: 'add', track_id: 'tr-marrow-01'}]}), 'The track “All of the Time in the World to Kill” has been removed from Tidepool.');
 });
 
 test('an episode of a removed show keeps its own availability and reports its show\'s as show_availability, in Up Next and in every episode view', () => {
@@ -259,6 +259,10 @@ test('an episode of a removed show keeps its own availability and reports its sh
   for (const x of Object.values(kettle())) assert.deepEqual([x.availability, x.show_availability], ['available', 'available']);
   f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-kettle', at: '2026-11-24T19:13:00-08:00'}, {item_type: 'show', item_id: 'show-kettletheory'}));
   for (const [where, x] of Object.entries(kettle())) assert.deepEqual([x.availability, x.show_availability], ['available', 'removed'], where);
+  // Adding one is refused: it belongs to a show that was removed, and the refusal says so, naming both.
+  const q = f.call('tidepool.upnext.get', {id});
+  assert.throws(() => f.call('tidepool.upnext.set', {id, episode_ids: [...q.entries.map(e => e.episode_id), 'ep-kettletheory-031'], expected_list_version: q.list_version}),
+    e => e.code === 'unavailable' && e.message === 'The episode “Why onions brown” belongs to the show “Kettle Theory”, which was removed from Tidepool.');
   // Another show's episode in the same queue, and a search result of another show, still read available.
   assert.equal(f.call('tidepool.upnext.get', {id}).entries.find(e => e.show_id !== 'show-kettletheory').show_availability, 'available');
   const hit = f.call('tidepool.catalog.search', {query: 'Houston', item_type: 'episode', limit: 1}).results[0];
@@ -282,7 +286,8 @@ test('T02 W1: a removed item cannot be queued, saved or downloaded (unavailable)
   unchanged(f, () => f.event(event('catalog-remove-staticsignal-071', {event_id: 'ghost', at: '2026-11-24T19:12:00-08:00'}, {item_id: 'ep-missing'})), 'invalid_event');
   unchanged(f, () => f.event(event('catalog-remove-staticsignal-071', {event_id: 'album-flag', at: '2026-11-24T19:12:00-08:00'}, {item_type: 'album', item_id: 'alb-juno-1', availability: undefined, explicit: true})), 'invalid_event');
   // Removing a show: its episodes cannot be queued or played, though they keep their own availability. (Episode 52, queued
-  // before the removal, may stay in Up Next: see the next test; episode 31 is not in the queue.)
+  // before the removal, may stay in Up Next, as the test "an episode removed after it was queued blocks nothing else"
+  // above shows; episode 31 is not in the queue.)
   f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-kettle', at: '2026-11-24T19:13:00-08:00'}, {item_type: 'show', item_id: 'show-kettletheory'}));
   unchanged(f, () => f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-kettletheory-031'], expected_list_version: 1}), 'unavailable');
   unchanged(f, () => f.event({event_id: 'kettle-after-removal', at: '2026-11-24T19:20:00-08:00', operation: 'listening.record', payload: {session_id: 'ls-3001',
