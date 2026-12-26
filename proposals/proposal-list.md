@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**628 open non-draft proposals · 34 awaiting initial review · 4 drafts.**
+**629 open non-draft proposals · 35 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -255,10 +255,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**425 proposals.**
+**426 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 11:02:55 | [#736](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/736) · Release a standby chair only when the first reader has truly declined<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/736/files) | Social &amp; communities | Idris gives a standby reader fifteen minutes from delivery, even when a relative appears to cancel much earlier. A reply right at the boundary changes who can take the chair. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:01:53 | [#735](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/735) · Use one swatch comparison to finish Rue’s print order draft<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/735/files) | Shopping &amp; groceries | Rue can settle her choice with a single comparison. The useful question changes when the mill drops the paper that topped both surviving orders. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:01:22 | [#734](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/734) · Mark which sidewalk gaps Eli can describe from his own walks<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/734/files) | Public service &amp; law | Eli signs only for blocks he walked both ways on the current surface. A helper’s walk and a perfectly valid walk on yesterday’s pavement can each make the same map overstate his evidence. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:00:16 | [#733](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/733) · Tell Jules which classroom demo still works from a blank session<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/733/files) | Learning &amp; research | Jules promised students a blank start. A successful demo can lose its place while a failed demo becomes worth discussing when the missing reset receipt arrives. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
