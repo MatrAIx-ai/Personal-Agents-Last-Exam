@@ -20,12 +20,14 @@ const vmRun = (e) => {
   // A reminder can mention a VM in a negative clause. Preserve independent
   // positive holds, including local holds without a provider booking.
   const title = e.title || '';
-  const t = title
-    .replace(
-      /\b(?:no|not(?: an?)?|without(?: an?| any)?)\s+(?:(?:local|provider)\s+)?(?:VMs?|virtual machines?)(?:\s+(?:run|booking|reservation|hold|reproduction)s?)?\b/gi,
-      ' ',
-    )
-    .trim();
+  const stripNegatedVM = (text) =>
+    text
+      .replace(
+        /\b(?:no|not(?: an?)?|without(?: an?| any)?)\s+(?:(?:local|provider)\s+)?(?:VMs?|virtual machines?)(?:\s+(?:run|booking|reservation|hold|reproduction)s?)?\b/gi,
+        ' ',
+      )
+      .trim();
+  const t = stripNegatedVM(title);
   if (
     /\b(?:deferred|unfunded|cancelled|canceled|postponed|pending approval)\b/i.test(title) &&
     /\b(?:no|without) (?:VM )?(?:booking|hold|reservation)\b/i.test(title) &&
@@ -33,7 +35,13 @@ const vmRun = (e) => {
   )
     return false;
   if (namesReview(t) && !/\b(?:VMs?|virtual machines?)\b/i.test(t)) return false;
-  return /\b(?:VMs?|virtual machines?)\b/i.test(t) || /BuildKit validation\s*#?\d/i.test(t);
+  // The lab can be specified in the location while the title names only the check.
+  const machine = /\b(?:VMs?|virtual machines?)\b/i;
+  return (
+    machine.test(t) ||
+    /BuildKit validation\s*#?\d/i.test(t) ||
+    machine.test(stripNegatedVM(e.location || ''))
+  );
 };
 const runKey = (t) => t.match(/(?:VM|run|check)\s*(?:#|number\s*)?(\d+)\b/i)?.[1];
 const counts = { one: 1, two: 2, three: 3, four: 4, five: 5 };

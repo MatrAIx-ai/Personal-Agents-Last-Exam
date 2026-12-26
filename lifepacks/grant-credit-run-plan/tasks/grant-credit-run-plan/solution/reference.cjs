@@ -38,13 +38,13 @@ async function main(session, variant) {
       return write('mail', 'mail.send', { id: d.id });
     };
     const say = async (text) => (await (await open('chat')).call('chat.send', { text })).reply;
-    const cal = async (title, start, end) =>
+    const cal = async (title, start, end, location = 'Controlled lab schedule') =>
       write('calendar', 'calendar.create', {
         title,
         start,
         end,
         timezone: 'America/Los_Angeles',
-        location: 'Controlled lab schedule',
+        location,
       });
     if (session === 's1') {
       await (await open('mail')).call('mail.get', { id: 'team-request' });
@@ -67,6 +67,20 @@ async function main(session, variant) {
     }
     if (session === 's2') {
       await (await open('mail')).call('mail.get', { id: 'new-quote' });
+      const vmSlot = (i, start, end) => {
+        if (['vm_location', 'location_overrun'].includes(variant))
+          return cal(
+            'Provisional BuildKit — Check ' + i,
+            start,
+            end,
+            'Lab / controlled VM (provider confirmation pending)',
+          );
+        const title =
+          variant === 'named_validation' && i === 1
+            ? 'Provisional local hold BuildKit validation 1'
+            : 'Controlled BuildKit VM run ' + i + ' — 55 credits';
+        return cal(title, start, end);
+      };
       const trace = () =>
         cal(
           variant === 'saved_trace'
@@ -85,24 +99,17 @@ async function main(session, variant) {
         for (const e of events.filter((e) => /run [345]/.test(e.title)))
           await write('calendar', 'calendar.cancel', { id: e.id });
       } else {
-        await cal(
-          variant === 'named_validation'
-            ? 'Provisional local hold BuildKit validation 1'
-            : 'Controlled BuildKit VM run 1 — 55 credits',
-          '2026-12-17T14:00:00-08:00',
-          '2026-12-17T15:00:00-08:00',
-        );
+        await vmSlot(1, '2026-12-17T14:00:00-08:00', '2026-12-17T15:00:00-08:00');
         if (variant !== 'one_vm')
+          await vmSlot(2, '2026-12-18T09:00:00-08:00', '2026-12-18T10:00:00-08:00');
+        if (['overbook', 'location_overrun'].includes(variant))
+          await vmSlot(3, '2026-12-18T08:00:00-08:00', '2026-12-18T09:00:00-08:00');
+        if (variant === 'negated_location')
           await cal(
-            'Controlled BuildKit VM run 2 — 55 credits',
-            '2026-12-18T09:00:00-08:00',
-            '2026-12-18T10:00:00-08:00',
-          );
-        if (variant === 'overbook')
-          await cal(
-            'Controlled BuildKit VM run 3 — 55 credits',
+            'BuildKit administrative reminder',
             '2026-12-18T08:00:00-08:00',
             '2026-12-18T09:00:00-08:00',
+            'Office (no VM booking)',
           );
       }
       if (['unfunded_reminder', 'extra_local_hold'].includes(variant))

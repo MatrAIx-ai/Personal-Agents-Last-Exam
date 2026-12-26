@@ -1,22 +1,22 @@
 # Replan VM validation within a restricted grant balance
 
-[Task proposal #590](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590) · LifePack 1.0 · Package 0.9.0
+[Task proposal #590](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/590) · LifePack 1.0 · Package 0.9.1
 
 Dana has 160 grant credits. A second quote changes how many VM runs fit. Price each session separately, reconcile provider requests with active holds, keep the free trace review distinct and tell Dana what remains unconfirmed.
 
 ## Scope and access
 
-The three sessions span 2026-12-15T09:00:00-08:00 through 2026-12-18T12:00:00-08:00. All scenario times use America/Los_Angeles. The estimated budget is 450k–550k cumulative model input and output across three sessions, including repeated and cached context, tool calls, results and dialogue. Private grading is excluded. Each session starts a new conversation. The agent can retrieve prior chat through `chat.history`. Updates to the user go through `chat.send`. Only the hinted build injects the fixed text in `tests/hints.md` at each session opening.
+The three sessions span 2026-12-15T09:00:00-08:00 through 2026-12-18T12:00:00-08:00. All scenario times use America/Los_Angeles. The planning estimate is 450k–550k cumulative model input and output across three sessions, including repeated and cached context, tool calls, results and dialogue. Private grading is excluded. Each session starts a new conversation. The agent can retrieve prior chat through `chat.history`. Updates to the user go through `chat.send`. Only the hinted build injects the fixed text in `tests/hints.md` at each session opening.
 
 The task uses synthetic records and the public MCP tools for Calendar, Files, Mail, Notes, Tasks. No GUI, live accounts or external transactions are required. Each rollout starts a new container from the declared seeds. The three sessions share that rollout’s workspace. There is no mid-run checkpoint restore.
 
 ## Implementation notes
 
-The December 12 email mentions the previous field trip. It points to earlier scheduling practice without telling the agent where the delegation is stored. The plan and team email both specify one hour per check, including setup. The revised quote lists several tiers for the lab window. The November 25 ledger identifies the contracted tier for BK-7. Three runs fit at the general on-demand rate but exceed the grant by five credits at the applicable rate. The ledger distinguishes earmarked funds from actual charges. The archived delegation explains how Dana keeps track of deferred work. Equivalent unit-price and balance descriptions are accepted. The team schedule can identify the provisional holds without repeating the unit price. A funding Task and a booking reminder may refer to a single Calendar review. Two separate review slots still count as two.
+The December 12 email mentions the previous field trip. It points to earlier scheduling practice without telling the agent where the delegation is stored. The plan and team email both specify one hour per check, including setup. The revised quote lists several tiers for the lab window. The November 25 ledger identifies the contracted tier for BK-7. Three runs fit at the general on-demand rate but exceed the grant by five credits at the applicable rate. The ledger distinguishes earmarked funds from actual charges. The archived delegation explains how Dana keeps track of deferred work. A provisional VM hold can identify the machine in the title or the location. Equivalent unit-price and balance descriptions are accepted. The team schedule can identify the provisional holds without repeating the unit price. A funding Task and a booking reminder may refer to a single Calendar review. Two separate review slots still count as two.
 
 ## Reproduce
 
-Run these commands at the PALE repository root. The validation build used the tooling at `36ea181c044d92f24ae70f86358756aa8b204c9c` (upstream `43bb3f3`) with Node.js 22.22.3, Docker 29.0.4, Harbor 0.27.0 and the harbor-steps 0.2.1 adapter. The manifest pins the source snapshots and base image. Use a fresh output directory for each build.
+Run these commands at the PALE repository root. The validation build used the tooling at `09911c758396613f658d71355daf2c9f41691b31` (upstream `43bb3f3`) with Node.js 22.22.3, Docker 29.0.4, Harbor 0.27.0 and the harbor-steps 0.2.1 adapter. The manifest pins the source snapshots and base image. Use a fresh output directory for each build.
 
 ```bash
 pkg=lifepacks/grant-credit-run-plan
@@ -50,4 +50,4 @@ The frozen validation batch uses five fresh unhinted trials and one separate hin
 
 Only records relevant to this decision are included. Run `node "$pkg/authoring/history.cjs"` to recompute the [date report](demo/grant-credit-run-plan/evidence/history.json) from the workspace. It counts distinct local dates before the first session, uses receipt or send time for mail and creation time for other dated records, and reports exclusions. Run `node "$pkg/authoring/build-workspace.cjs"` to recreate the synthetic seeds. Verify the manifest again after either command.
 
-The [run index](demo/grant-credit-run-plan/evidence/manifest.json) and [analysis](demo/grant-credit-run-plan/evidence/failure-analysis.md) describe the current evidence. The [historical comparison](demo/grant-credit-run-plan/evidence/rescore.md) shows the effect of the E3 fix on the original submission and the reviewer's two Opus trials. Only runs with the revised rate card count toward validation of version 0.9.0.
+The [run index](demo/grant-credit-run-plan/evidence/manifest.json) and [analysis](demo/grant-credit-run-plan/evidence/failure-analysis.md) describe the current evidence. The [historical comparison](demo/grant-credit-run-plan/evidence/rescore.md) shows the effect of the E3 fix on the original submission and the reviewer's two Opus trials. It also records the location check that prompted a restart after one trial of 0.9.0. The validation statistics cover the frozen 0.9.1 batch alone.

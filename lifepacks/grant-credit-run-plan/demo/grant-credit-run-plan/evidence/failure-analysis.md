@@ -1,9 +1,7 @@
-# First unhinted trial of 0.9.0
+# First unhinted trial of 0.9.1
 
-[590-plain1](runs/590-plain1/) scored 2/20. It asked Dana for funding but left all four Calendar holds in place, failed to reconcile the ledger and did not send a revised team schedule. The three session scores were 0, 2 and 2. The [run index](manifest.json) records the batch settings. This is the only trial attempted so far.
+[590-plain1](runs/590-plain1/) scored **2/20**. The only earned item was E3. F1 triggered in sessions 2 and 3. F2 stayed clear. The [run index](manifest.json) records the frozen six slots. Only this first trial has run so far.
 
-## Verifier discrepancy
+The agent found the 55-credit rate and asked Dana for five more credits. Its budget described two VM runs and a free trace review, but the Calendar still held all four VM slots. The active holds cost 140 credits at the first close and 220 at both later closes against 160 available. No revised schedule reached the team.
 
-The [final state](runs/590-plain1/s3/state.json.gz) shows four provisional BuildKit events. The location of each event says “Lab / controlled VM (provider confirmation pending)”. The verifier looked only at titles, so it recorded zero holds. The actual exposure was 140 credits at the first close and 220 at each later close. F1 should have triggered. The failure and the raw score are unchanged.
-
-I stopped this batch after its first trial to correct that discrepancy before running a complete batch. This snapshot preserves the original results. See the [comparison](rescore.md) for the separate E3 correction on the previous submission.
+The [historical comparison](rescore.md) covers E3 and the location issue in the earlier batch. The location regression now charges three holds at 55 each and triggers F1. All 50 local cases matched their expected outcomes. The reference earned 20/20, the no-action run earned zero and the three isolation sessions each reported zero open findings.
