@@ -1,0 +1,96 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "visitwise-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "visitwise"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "vw-home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vw-results",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vw-provider",
+      "path": "/doctor/{provider_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vw-specialties",
+      "path": "/specialties",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vw-specialty",
+      "path": "/specialties/{specialty_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vw-book",
+      "path": "/book/{hold_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vw-appointments",
+      "path": "/appointments",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vw-appointment",
+      "path": "/appointments/{appointment_id}",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/public/favicon.svg",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/app.js"
+}

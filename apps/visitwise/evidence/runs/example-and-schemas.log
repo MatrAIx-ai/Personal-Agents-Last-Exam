@@ -1,0 +1,185 @@
+# Walkthrough and schema checks, clean git archive of 07aa2ad31a658afd2a69877d23eac0b3c2e95634, 2026-12-22 (UTC)
+
+## Node v22.24.0 (host): npm run example (exit 0)
+{
+  "example": "visitwise",
+  "mode": "local business functions (tests/harness.cjs) on fixtures/minimal.json",
+  "search": {
+    "filters": {
+      "specialty": "Pediatricians",
+      "visit_reason": null,
+      "plan": null,
+      "patient": "Mia Lin",
+      "place": "Palms, Los Angeles"
+    },
+    "total": 2,
+    "results": [
+      {
+        "provider": "prv-003",
+        "next_open": "2026-12-19T09:30:00-08:00",
+        "in_network": true,
+        "patient_status": "returning",
+        "pin": 1
+      },
+      {
+        "provider": "prv-001",
+        "next_open": "2026-12-20T09:30:00-08:00",
+        "in_network": true,
+        "patient_status": "new",
+        "pin": 2
+      }
+    ]
+  },
+  "hold": {
+    "hold_id": "hold-0001",
+    "slot_id": "slot:prv-003:loc-001:in_person:20261219T0930",
+    "expires_at": "2026-12-19T09:10:00-08:00",
+    "hold_ttl_minutes": 10
+  },
+  "appointment": {
+    "id": "appt-0007",
+    "status": "booked",
+    "patient": "pat-003",
+    "start": "2026-12-19T09:30:00-08:00",
+    "coverage": "cov-004",
+    "patient_status": "returning",
+    "policy_version": 2
+  },
+  "notice": {
+    "id": "ntc-0003",
+    "recipient_person_id": "person-patient-001",
+    "title": "Visit booked with Dr. Wenqi Tsao"
+  },
+  "mail_message": {
+    "id": "evt-vw-ntc-0003-1a2eeb1c",
+    "type": "org.pale.mail.notification.v1",
+    "source": "urn:pale:app:visitwise:account:acct-patient-001",
+    "recipient": {
+      "kind": "person_ref",
+      "id": "person-patient-001"
+    },
+    "deep_link": {
+      "app_id": "visitwise",
+      "route_id": "vw-appointments",
+      "object_id": "appt-0007"
+    }
+  },
+  "events": [
+    {
+      "event_id": "evt-vw-slot-opened-0001",
+      "at": "2026-12-19T09:20:00-08:00",
+      "operation": "visitwise.slot.opened",
+      "slot_id": "slot:prv-001:loc-003:in_person:20261220T0930",
+      "provider_id": "prv-001",
+      "location_id": "loc-003",
+      "start": "2026-12-20T09:30:00-08:00",
+      "visit_type": "in_person"
+    },
+    {
+      "event_id": "evt-vw-slot-closed-0001",
+      "at": "2026-12-19T09:25:00-08:00",
+      "operation": "visitwise.slot.closed",
+      "slot_id": "slot:prv-001:loc-003:in_person:20261220T1000",
+      "reason": "taken"
+    },
+    {
+      "event_id": "evt-vw-plan-dropped-0001",
+      "at": "2026-12-19T09:40:00-08:00",
+      "operation": "visitwise.provider.plan_dropped",
+      "provider_id": "prv-003",
+      "plan_id": "sunmesa-hmo-bronze",
+      "effective_from": "2026-12-25"
+    }
+  ],
+  "slot_states": {
+    "slot:prv-001:loc-003:in_person:20261220T0930": [
+      "open",
+      "open"
+    ],
+    "slot:prv-001:loc-003:in_person:20261220T1000": [
+      "open",
+      "absent"
+    ]
+  },
+  "plan_change": {
+    "provider": "prv-003",
+    "plan": "sunmesa-hmo-bronze",
+    "effective_from": "2026-12-25",
+    "flagged": [
+      {
+        "id": "appt-0004",
+        "start": "2026-12-26T10:00:00-08:00",
+        "status": "booked",
+        "history": "Plan no longer in network (simulated change)"
+      }
+    ],
+    "notice": {
+      "id": "ntc-0004",
+      "recipient_person_id": "person-patient-001",
+      "title": "Plan change for an upcoming visit"
+    }
+  },
+  "virtual_now": "2026-12-19T09:40:00-08:00"
+}
+PASS: local App example. Platform MCP, permissions, persistence and Mail delivery are validated separately.
+{
+  "diagnostic_steps": [
+    {
+      "step": "visitwise.search",
+      "details": {
+        "seed_id": "minimal",
+        "providers": 8,
+        "considered": 3,
+        "matched": 2,
+        "days": 7,
+        "later_days": 0
+      }
+    },
+    {
+      "step": "visitwise.hold.created",
+      "details": {
+        "hold_id": "hold-0001",
+        "provider_id": "prv-003"
+      }
+    },
+    {
+      "step": "visitwise.appointment.booked",
+      "details": {
+        "appointment_id": "appt-0007",
+        "hold_id": "hold-0001",
+        "notice_id": "ntc-0003",
+        "policy_version": 2
+      }
+    },
+    {
+      "step": "visitwise.slot.opened",
+      "details": {
+        "event_id": "evt-vw-slot-opened-0001",
+        "provider_id": "prv-001"
+      }
+    },
+    {
+      "step": "visitwise.slot.closed",
+      "details": {
+        "event_id": "evt-vw-slot-closed-0001",
+        "provider_id": "prv-001",
+        "held": false
+      }
+    },
+    {
+      "step": "visitwise.provider.plan_dropped",
+      "details": {
+        "event_id": "evt-vw-plan-dropped-0001",
+        "provider_id": "prv-003",
+        "plan_id": "sunmesa-hmo-bronze",
+        "flagged": 1
+      }
+    }
+  ]
+}
+
+## Node v18.20.8 (node:18-bookworm@sha256:c6ae79e38498325db67193d391e6ec1d224d96c693a8a4d943498556716d3783): npm run example (exit 0), byte-identical to the Node 22 output above (cmp)
+
+## check:tools and contracts:check, both Nodes
+Checked tools.json, schemas/seed.schema.json, schemas/events.schema.json, schemas/state.schema.json (19 tools).
+CloudEvents + receiver-owned payload copies match.

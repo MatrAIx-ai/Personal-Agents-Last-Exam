@@ -1,0 +1,159 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "visitwise-minimal",
+  "version": "2.0.0",
+  "description": "Visitwise package dataset. Its records are the smoke fixture fixtures/minimal.json (63 hand-authored records, source fixture-authored), which Core loads with this file. Revised scope (PR #470 review of 2026-12-21, under the rule merged in #633): the catalog becomes thousands of providers across Los Angeles County, split across seeds each under the 2 MiB env.load_seed cap, with public business facts (clinician and practice names, street addresses, map points, practice phones) and what Zocdoc publishes about each provider (photograph, rating and sub-ratings, review count, accepted plans and languages, and each review's rating, date and reviewer) kept exactly as displayed; open times and the household's records are synthetic. Two departures from the review are not agreed yet: office hours and closures are synthetic, because the saved Zocdoc pages show none, and review text and the About text are rewritten with the same meaning (text_policy rewritten, env-real-data rule 10). How the Zocdoc-published fields may be collected waits for the reviewer's answer; until then the seeds are a development build from the five pages saved on 2026-12-18. The evaluation seeds are seeds/seed-1.json (la-county, 606 records: 5 carriers, 1 plans, 15 practices, 18 locations, 25 providers, 38 templates, 360 exceptions, 50 reviews, 4 patients, 29 appointments, 1 fees, 60 notices; 365,095 bytes), built by tools/build-seeds.cjs from the Zocdoc pages saved in the author's own browser session and the CMS Doctors and Clinicians file; each loads with this file re-scoped to it (tools/coverage.cjs). Labels per record: apps/visitwise/evidence/data/labels.json; the data report is apps/visitwise/evidence/data/record-kinds.md and real-data-report.md.",
+  "record_source_ids": [
+    "fixture-authored"
+  ],
+  "sources": [
+    {
+      "source_id": "zocdoc-pages",
+      "kind": "collected",
+      "description": "Zocdoc pages (www.zocdoc.com) saved as MHTML in the author's own browser session, not signed in: 5 pages (home page, profile, search, specialties, directory), saved 2026-12-18 (file SHA-256 in each seeds/seed-<n>.provenance.json), read by tools/zocdoc-parse.cjs. Kept as displayed: clinician and practice names, street addresses, map points, practice phones, specialties, languages, gender, the carriers and plans a page lists, ratings and review counts, each review's rating, date and reviewer label, highlights, education, certifications, affiliations, visit reasons and the provider photograph. Rewritten with the same meaning: review text and the About text (source visitwise-rewrites). Not published by Zocdoc, so generated: office hours, closures and the open times inside them (their fill rate calibrated to the open-slot counts the pages show). Zocdoc does not endorse Visitwise.",
+      "uri": "https://www.zocdoc.com/",
+      "license": "Zocdoc Terms of Use. Facts are kept as published and expression is rewritten (env-real-data rule 10); provider photographs remain their owners' (pictures in evidence/data/real-data.json). Which collection method PALE accepts for these fields was asked on https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470 and awaits the reviewer's answer.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Pages saved as MHTML (\"Webpage, Single File\") in the author's own browser session, not signed in; nothing fetched by a script",
+        "collected_at": "2026-12-18T09:52:29Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-ndf-2026-12-04",
+      "kind": "collected",
+      "description": "CMS Doctors and Clinicians National Downloadable File, release 2026-12-04 (Provider Data Catalog dataset mj5m-pzi6), 908,990,004 bytes, SHA-256 5069ba74f0926e08f838a363a8503db9e9c3ad6466d70484ea01285364914015. Each Zocdoc provider is joined to its Los Angeles County row by NPI, or by name and office ZIP (tools/seed-catalog.cjs). Used: the NPI where the profile shows none, gender where the page shows none (checked where both do), the group's name, PAC ID and size band for a practice the pages do not name, and the group's phone where the page shows none. CMS does not endorse Visitwise.",
+      "uri": "https://data.cms.gov/provider-data/dataset/mj5m-pzi6",
+      "license": "Public domain (U.S. Government work); CMS credited as the source; no endorsement implied",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official CSV download (URL from the Provider Data Catalog metastore API), parsed by tools/build-cms.cjs and indexed by tools/cms-index.cjs",
+        "collected_at": "2026-12-18T09:40:34Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cms-ndf-archives",
+      "kind": "collected",
+      "description": "Eight archived quarterly releases of the same file (2025-01-16, 2025-04-17, 2025-07-30, 2025-10-23, 2026-01-28, 2026-04-09, 2026-07-09, 2026-10-15; SHA-256 in data/PROVENANCE.md). Used only for the release in which each joined clinician first appears in Los Angeles County, which dates the provider's listed_since; nothing else is taken from them.",
+      "uri": "https://data.cms.gov/provider-data/api/1/archive/aggregate/theme/doctors-clinicians/relative",
+      "license": "Public domain (U.S. Government work); CMS credited as the source; no endorsement implied",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official archive zips (dataset-archives/theme/doctors-clinicians/doctors-clinicians_<date>.zip), read by tools/build-cms.cjs",
+        "collected_at": "2026-12-18T09:43:31Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "census-tiger-gazetteer-2026",
+      "kind": "collected",
+      "description": "U.S. Census Bureau TIGER/Line Shapefiles 2026 (ZCTA, county), 2026 Gazetteer files and the 2020 ZCTA relationship files (URLs and SHA-256 in data/PROVENANCE.md). Used for the Los Angeles County ZIP list, ZIP centroids and city names (data/zcta.json), the regions that split the seeds (data/regions.json), and, in a development seed only, the ZIP centroid of an office whose page shows no map point.",
+      "uri": "https://www2.census.gov/geo/tiger/TIGER2026/",
+      "license": "Public domain (U.S. Government work); TIGER/Line terms, Technical Documentation chapter 1",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official downloads, read by tools/build-geo.cjs",
+        "collected_at": "2026-12-18T09:43:05Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "seed-generator",
+      "kind": "synthetic",
+      "description": "tools/build-seeds.cjs with tools/seed-synthetic.cjs: deterministic (seeded PRNG). Generates office hours by specialty and their closures, each provider's fill rate (calibrated to the open-slot counts per day a saved page shows, where it shows at least three days), practices' cancellation policies (a no-show fee the provider's About text states is kept) and intake questions, the household's visits with their history, fees and notices, and the scheduled practice-side events (seeds/seed-<n>.events.json).",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic seeded generator",
+        "tool": "apps/visitwise/tools/build-seeds.cjs",
+        "tool_version": "2.0.0",
+        "seed": "visitwise-v2",
+        "parameters": {
+          "seeds": [
+            "seeds/seed-1.json"
+          ],
+          "regions": [
+            "la-county"
+          ],
+          "virtual_now": "2026-12-19T09:00:00-08:00",
+          "clock_reason": "The day after the latest capture was saved, so every published review and profile state lies before the run.",
+          "clock_file": "apps/visitwise/data/clock.json",
+          "max_bytes": 1992294,
+          "dev": true
+        }
+      }
+    },
+    {
+      "source_id": "visitwise-authored",
+      "kind": "synthetic",
+      "description": "Hand-authored banks, in our own words: tools/seed-text.cjs (intake questions, notice templates), the household's visit intents (tools/seed-synthetic.cjs), tools/v1-package-data.json (the v1 visit reasons, kept for specialties whose saved profiles list none) and tools/specialty-map.cjs (the CMS specialties and search words matched to each of Zocdoc's 72 specialties).",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "apps/visitwise/tools/seed-text.cjs, tools/seed-synthetic.cjs (INTENTS), tools/v1-package-data.json and tools/specialty-map.cjs",
+        "tool_version": "2.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "visitwise-rewrites",
+      "kind": "synthetic",
+      "description": "Review text and About text rewritten by the author with the same meaning and new words (text_policy rewritten): the rewrite stage of tools/seed-catalog.cjs reads them from the raw folder (visitwise-work/rewrites.json), each keyed to its source text's SHA-256, so a changed page text goes back on the queue. tools/leak-check.cjs checks that no 8-word prose run of a saved text is left in the package.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "apps/visitwise/tools/seed-catalog.cjs (rewrite stage)",
+        "tool_version": "2.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "fixture-authored",
+      "kind": "synthetic",
+      "description": "Hand-authored smoke fixture fixtures/minimal.json: fictional providers, practices, plans and one household. No real person.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "fixture authoring (apps/visitwise/fixtures/minimal.json)",
+        "tool_version": "2.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "tools/zocdoc-parse.cjs: the saved pages to parsed records (listings, profiles, specialties, photos) in the raw folder.",
+    "tools/seed-catalog.cjs: one record per provider (a video-only twin merged by NPI or name and specialty); providers without a Los Angeles County office left out; joined to the CMS file by NPI or by name and office ZIP; practices from the profile, else the CMS group, else the office named on the card, else the clinician; locations with the page's map point and phone; carriers and plans as listed (plans marked partial where the page lists only some); review and About text through the rewrite stage.",
+    "tools/build-seeds.cjs: one seed per region (data/regions.json, by the first Los Angeles County office), each under 1.9 MiB; in the final seeds only providers with a saved profile; photos to 140 px WebP in gui/public/photos/; hours, closures, fill rates, policies, intake questions, the household and its records generated (seed-generator); virtual_now the day after the latest page was saved, so every published review and profile state lies before the run.",
+    "tools/leak-check.cjs: the household is not real people and its contacts are reserved (555-0100..0199, example domains); no 8-word prose run of a saved text; no session value of the saved pages."
+  ],
+  "expected_counts": {
+    "records": 63,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "allow",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

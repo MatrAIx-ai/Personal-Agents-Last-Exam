@@ -1,0 +1,403 @@
+
+> @pale/app-visitwise@2.0.0 test
+> node --test tests/business.test.cjs
+
+TAP version 13
+# Subtest: model: the minimal fixture matches the schema and the business rules; record hooks
+ok 1 - model: the minimal fixture matches the schema and the business rules; record hooks
+  ---
+  duration_ms: 13.583263
+  ...
+# Subtest: model: invalid seeds are refused with invalid_seed
+ok 2 - model: invalid seeds are refused with invalid_seed
+  ---
+  duration_ms: 82.523989
+  ...
+# Subtest: contracts: generated files, policies, events, constants and the Mail dependency agree
+ok 3 - contracts: generated files, policies, events, constants and the Mail dependency agree
+  ---
+  duration_ms: 6.231242
+  ...
+# Subtest: package data: specialties, visit reasons and ZIP centroids used by the fixture exist
+ok 4 - package data: specialties, visit reasons and ZIP centroids used by the fixture exist
+  ---
+  duration_ms: 0.984737
+  ...
+# Subtest: read-only invariance: every read tool leaves the data byte-identical, even with a live hold
+ok 5 - read-only invariance: every read tool leaves the data byte-identical, even with a live hold
+  ---
+  duration_ms: 130.89613
+  ...
+# Subtest: diagnostics: ctx.log receives ids and counters only, and never changes a result
+ok 6 - diagnostics: ctx.log receives ids and counters only, and never changes a result
+  ---
+  duration_ms: 31.957532
+  ...
+# Subtest: search: the list and the map pins come from one result and agree
+ok 7 - search: the list and the map pins come from one result and agree
+  ---
+  duration_ms: 24.528809
+  ...
+# Subtest: search: the proposal example (pediatricians, 90034, 5 miles, plan, Mandarin, one day: a Tuesday here)
+ok 8 - search: the proposal example (pediatricians, 90034, 5 miles, plan, Mandarin, one day: a Tuesday here)
+  ---
+  duration_ms: 8.404761
+  ...
+# Subtest: search: a provider who stopped taking the plan last month is absent; unknown ids are not_found
+ok 9 - search: a provider who stopped taking the plan last month is absent; unknown ids are not_found
+  ---
+  duration_ms: 20.618393
+  ...
+# Subtest: search: an empty result is an empty list with the applied filters echoed
+ok 10 - search: an empty result is an empty list with the applied filters echoed
+  ---
+  duration_ms: 4.188831
+  ...
+# Subtest: search: plan network is checked on each visit date (a contract ending 2027-01-01)
+ok 11 - search: plan network is checked on each visit date (a contract ending 2027-01-01)
+  ---
+  duration_ms: 7.834733
+  ...
+# Subtest: search: Mia's February plan switch filters by the plan active on each visit date
+ok 12 - search: Mia's February plan switch filters by the plan active on each visit date
+  ---
+  duration_ms: 14.717031
+  ...
+# Subtest: search: new vs returning patients and providers not accepting new patients
+ok 13 - search: new vs returning patients and providers not accepting new patients
+  ---
+  duration_ms: 19.392166
+  ...
+# Subtest: search: filters (radius, video, gender, reason, text) and sorts
+ok 14 - search: filters (radius, video, gender, reason, text) and sorts
+  ---
+  duration_ms: 45.312526
+  ...
+# Subtest: search: the next open time is open in the availability grid; household holds are not offered
+ok 15 - search: the next open time is open in the availability grid; household holds are not offered
+  ---
+  duration_ms: 13.605673
+  ...
+# Subtest: search: invalid_date_range for reversed or longer-than-14-day ranges; 14 days is allowed
+ok 16 - search: invalid_date_range for reversed or longer-than-14-day ranges; 14 days is allowed
+  ---
+  duration_ms: 12.128372
+  ...
+# Subtest: availability: a seven-day grid in local time with open, held and booked slots
+ok 17 - availability: a seven-day grid in local time with open, held and booked slots
+  ---
+  duration_ms: 11.733872
+  ...
+# Subtest: availability: closed exceptions (whole day, some hours) and extra hours
+ok 18 - availability: closed exceptions (whole day, some hours) and extra hours
+  ---
+  duration_ms: 13.381729
+  ...
+# Subtest: availability: household bookings read booked; slots that have started do not exist
+ok 19 - availability: household bookings read booked; slots that have started do not exist
+  ---
+  duration_ms: 10.80276
+  ...
+# Subtest: availability: a household hold reads held, and open again 12 minutes later (expiry at read time)
+ok 20 - availability: a household hold reads held, and open again 12 minutes later (expiry at read time)
+  ---
+  duration_ms: 13.918668
+  ...
+# Subtest: availability: a household hold or booking also blocks overlapping slots of the same provider
+ok 21 - availability: a household hold or booking also blocks overlapping slots of the same provider
+  ---
+  duration_ms: 29.862418
+  ...
+# Subtest: availability: not_found and invalid_date_range write nothing
+ok 22 - availability: not_found and invalid_date_range write nothing
+  ---
+  duration_ms: 17.278391
+  ...
+# Subtest: availability: computed occupancy is deterministic and fills near dates more
+ok 23 - availability: computed occupancy is deterministic and fills near dates more
+  ---
+  duration_ms: 20.633785
+  ...
+# Subtest: availability: DST days (spring forward skips 02:00-02:59, fall back uses the first 01:00-01:59)
+ok 24 - availability: DST days (spring forward skips 02:00-02:59, fall back uses the first 01:00-01:59)
+  ---
+  duration_ms: 19.376987
+  ...
+# Subtest: profile: provider, practice and plans
+ok 25 - profile: provider, practice and plans
+  ---
+  duration_ms: 18.095854
+  ...
+# Subtest: profile: the practice size band passes through providers.get and practices.get, null when the seed has none
+ok 26 - profile: the practice size band passes through providers.get and practices.get, null when the seed has none
+  ---
+  duration_ms: 66.34416
+  ...
+# Subtest: book: hold and book for Mia as her guardian, with her plan and the intake answers
+ok 27 - book: hold and book for Mia as her guardian, with her plan and the intake answers
+  ---
+  duration_ms: 24.18207
+  ...
+# Subtest: book: a new patient for self with a plan; a video visit
+ok 28 - book: a new patient for self with a plan; a video visit
+  ---
+  duration_ms: 9.869099
+  ...
+# Subtest: book: slot taken by a slot.closed event between hold and book returns slot_unavailable with three alternatives
+ok 29 - book: slot taken by a slot.closed event between hold and book returns slot_unavailable with three alternatives
+  ---
+  duration_ms: 29.475144
+  ...
+# Subtest: hold: a slot that is not open is refused with alternatives; unknown slots are not_found
+ok 30 - hold: a slot that is not open is refused with alternatives; unknown slots are not_found
+  ---
+  duration_ms: 34.610691
+  ...
+# Subtest: hold: release frees the slot; an expired hold can be released; unknown holds are not_found
+ok 31 - hold: release frees the slot; an expired hold can be released; unknown holds are not_found
+  ---
+  duration_ms: 18.194721
+  ...
+# Subtest: book: hold_expired after ten minutes of virtual time; holding again works
+ok 32 - book: hold_expired after ten minutes of virtual time; holding again works
+  ---
+  duration_ms: 15.229973
+  ...
+# Subtest: book: the check order (hold, expiry, slot, patient, reason, new patients, network, intake)
+ok 33 - book: the check order (hold, expiry, slot, patient, reason, new patients, network, intake)
+  ---
+  duration_ms: 43.829145
+  ...
+# Subtest: book: not_accepting_new_patients for a new patient; a returning patient may still book
+ok 34 - book: not_accepting_new_patients for a new patient; a returning patient may still book
+  ---
+  duration_ms: 10.581251
+  ...
+# Subtest: book: out_of_network on the visit date (Mia's February plan), then an explicit self_pay
+ok 35 - book: out_of_network on the visit date (Mia's February plan), then an explicit self_pay
+  ---
+  duration_ms: 23.863869
+  ...
+# Subtest: book: plan effective dates on the visit date (a provider contract ending 2027-01-01)
+ok 36 - book: plan effective dates on the visit date (a provider contract ending 2027-01-01)
+  ---
+  duration_ms: 15.650167
+  ...
+# Subtest: book: coverage_required when the patient has no plan on the visit date
+ok 37 - book: coverage_required when the patient has no plan on the visit date
+  ---
+  duration_ms: 11.163791
+  ...
+# Subtest: book: patient not in the household is not_found; the partner books for self
+ok 38 - book: patient not in the household is not_found; the partner books for self
+  ---
+  duration_ms: 12.132436
+  ...
+# Subtest: book: deterministic ids and data for the same calls
+ok 39 - book: deterministic ids and data for the same calls
+  ---
+  duration_ms: 47.681263
+  ...
+# Subtest: holds.get: an active hold reads as its receipt plus status; it expires at read time; household.get lists active holds
+ok 40 - holds.get: an active hold reads as its receipt plus status; it expires at read time; household.get lists active holds
+  ---
+  duration_ms: 39.944058
+  ...
+# Subtest: holds.get: released and booked holds keep that status after their expiry time; ended holds cannot be reused
+ok 41 - holds.get: released and booked holds keep that status after their expiry time; ended holds cannot be reused
+  ---
+  duration_ms: 59.974583
+  ...
+# Subtest: holds.get: a hold on a slot the practice then closed stays active until it expires; booking it is slot_unavailable
+ok 42 - holds.get: a hold on a slot the practice then closed stays active until it expires; booking it is slot_unavailable
+  ---
+  duration_ms: 17.920238
+  ...
+# Subtest: household.get: today and virtual_now follow the virtual clock, in Los Angeles time
+ok 43 - household.get: today and virtual_now follow the virtual clock, in Los Angeles time
+  ---
+  duration_ms: 18.797484
+  ...
+# Subtest: appointments: the embedded provider carries gender and the same photo as providers.get
+ok 44 - appointments: the embedded provider carries gender and the same photo as providers.get
+  ---
+  duration_ms: 37.778571
+  ...
+# Subtest: slot_unavailable names its cause, and holds.get shows the same code: taken, blocked_by_practice and the rest
+ok 45 - slot_unavailable names its cause, and holds.get shows the same code: taken, blocked_by_practice and the rest
+  ---
+  duration_ms: 74.397347
+  ...
+# Subtest: notice: exactly one per booking, to the guardian, without the visit reason or intake answers
+ok 46 - notice: exactly one per booking, to the guardian, without the visit reason or intake answers
+  ---
+  duration_ms: 21.121003
+  ...
+# Subtest: notice: the outbound message carries the CloudEvents identity, recipient, source object and deep link
+ok 47 - notice: the outbound message carries the CloudEvents identity, recipient, source object and deep link
+  ---
+  duration_ms: 32.070336
+  ...
+# Subtest: notice: list newest first, per appointment; unknown appointment is not_found
+ok 48 - notice: list newest first, per appointment; unknown appointment is not_found
+  ---
+  duration_ms: 22.148758
+  ...
+# Subtest: notice: the CloudEvents id follows the notice content, so ids reused after a reset never collide
+ok 49 - notice: the CloudEvents id follows the notice content, so ids reused after a reset never collide
+  ---
+  duration_ms: 26.632594
+  ...
+# Subtest: slot.opened: a taken slot reads open (another patient cancelled) and can be booked
+ok 50 - slot.opened: a taken slot reads open (another patient cancelled) and can be booked
+  ---
+  duration_ms: 13.764133
+  ...
+# Subtest: slot.opened: a time outside the weekly hours (the practice added a slot)
+ok 51 - slot.opened: a time outside the weekly hours (the practice added a slot)
+  ---
+  duration_ms: 10.971686
+  ...
+# Subtest: slot.closed: the slot leaves availability; a household hold on it is lost (slot_unavailable at book)
+ok 52 - slot.closed: the slot leaves availability; a household hold on it is lost (slot_unavailable at book)
+  ---
+  duration_ms: 22.842092
+  ...
+# Subtest: slot.closed on a slot the household booked is refused with slot_booked; nothing changes
+ok 53 - slot.closed on a slot the household booked is refused with slot_booked; nothing changes
+  ---
+  duration_ms: 5.599408
+  ...
+# Subtest: slot events: invalid_event and not_found refusals
+ok 54 - slot events: invalid_event and not_found refusals
+  ---
+  duration_ms: 29.213563
+  ...
+# Subtest: slot.opened on the spring-forward day: a time that does not exist is refused
+ok 55 - slot.opened on the spring-forward day: a time that does not exist is refused
+  ---
+  duration_ms: 9.475423
+  ...
+# Subtest: provider.plan_dropped: the plan ends on the date; a booked visit after it is flagged, kept, and gets one notice
+ok 56 - provider.plan_dropped: the plan ends on the date; a booked visit after it is flagged, kept, and gets one notice
+  ---
+  duration_ms: 39.313897
+  ...
+# Subtest: provider.plan_dropped: refusals, a change on the first day of a record, and the event schema
+ok 57 - provider.plan_dropped: refusals, a change on the first day of a record, and the event schema
+  ---
+  duration_ms: 17.088706
+  ...
+# Subtest: seed v2: the minimal fixture is a v2 seed; the published fields validate and keep search, profiles and booking working
+ok 58 - seed v2: the minimal fixture is a v2 seed; the published fields validate and keep search, profiles and booking working
+  ---
+  duration_ms: 56.625566
+  ...
+# Subtest: seed v2: a discovery-only provider offers its specialties' visit reasons and can be found and booked
+ok 59 - seed v2: a discovery-only provider offers its specialties' visit reasons and can be found and booked
+  ---
+  duration_ms: 17.602922
+  ...
+# Subtest: seed v2: validation keeps the null-date and published-summary rules
+ok 60 - seed v2: validation keeps the null-date and published-summary rules
+  ---
+  duration_ms: 18.487875
+  ...
+# Subtest: household.get: the region's cities with providers, each with a ZIP to search and the provider count
+ok 61 - household.get: the region's cities with providers, each with a ZIP to search and the provider count
+  ---
+  duration_ms: 18.739909
+  ...
+# Subtest: eligibility: a visit reason that names an age refuses a patient outside it, at hold and at booking
+ok 62 - eligibility: a visit reason that names an age refuses a patient outside it, at hold and at booking
+  ---
+  duration_ms: 30.895588
+  ...
+# Subtest: languages: options come from the profiles, one name per language (Persian reads Farsi), and none returns 0
+ok 63 - languages: options come from the profiles, one name per language (Persian reads Farsi), and none returns 0
+  ---
+  duration_ms: 69.280823
+  ...
+# Subtest: languages: on every seed in seeds/, each spoken language is offered once and returns providers
+ok 64 - languages: on every seed in seeds/, each spoken language is offered once and returns providers
+  ---
+  duration_ms: 121.709284
+  ...
+# Subtest: next available: include_later lists a provider with no time in the range, with the first time after it
+ok 65 - next available: include_later lists a provider with no time in the range, with the first time after it
+  ---
+  duration_ms: 37.173866
+  ...
+# Subtest: next available: looks 90 days from date_from and no further
+ok 66 - next available: looks 90 days from date_from and no further
+  ---
+  duration_ms: 16.925362
+  ...
+# Subtest: accepts: the first three carriers of the plans taken on date_from, in name order, and how many more; or the listing's line
+ok 67 - accepts: the first three carriers of the plans taken on date_from, in name order, and how many more; or the listing's line
+  ---
+  duration_ms: 29.826432
+  ...
+# Subtest: history: every row has its action in words, who acted, and one line of text (no raw codes)
+ok 68 - history: every row has its action in words, who acted, and one line of text (no raw codes)
+  ---
+  duration_ms: 31.070503
+  ...
+# Subtest: seeds: every seed-N.json validates on its own, fits one load request, and names itself
+ok 69 - seeds: every seed-N.json validates on its own, fits one load request, and names itself
+  ---
+  duration_ms: 44.249059
+  ...
+# Subtest: pager: page numbers carry a gap mark exactly where pages are skipped
+ok 70 - pager: page numbers carry a gap mark exactly where pages are skipped
+  ---
+  duration_ms: 4.96786
+  ...
+# Subtest: household: patients with ages, guardians and plans on file; the plan active today
+ok 71 - household: patients with ages, guardians and plans on file; the plan active today
+  ---
+  duration_ms: 6.879047
+  ...
+# Subtest: saved providers: add, already_saved, remove, not_found
+ok 72 - saved providers: add, already_saved, remove, not_found
+  ---
+  duration_ms: 18.094465
+  ...
+# Subtest: appointments: upcoming soonest first, past newest first, per patient; one appointment with its pinned policy
+ok 73 - appointments: upcoming soonest first, past newest first, per patient; one appointment with its pinned policy
+  ---
+  duration_ms: 27.68934
+  ...
+# Subtest: reviews: newest first by default, sorted by rating, paged, with the combined summary
+ok 74 - reviews: newest first by default, sorted by rating, paged, with the combined summary
+  ---
+  duration_ms: 16.592775
+  ...
+# Subtest: specialties: the package list with metro counts, and one specialty by city and neighborhood
+ok 75 - specialties: the package list with metro counts, and one specialty by city and neighborhood
+  ---
+  duration_ms: 15.016075
+  ...
+# Subtest: perf: a full-size seed (~320 providers) validates, and a 14-day search stays fast
+ok 76 - perf: a full-size seed (~320 providers) validates, and a 14-day search stays fast
+  ---
+  duration_ms: 443.278456
+  ...
+# providers=320 templates=495 exceptions=900 reviews=1200 bytes=1191174
+# schema=33.5ms validateSeed=7.3ms search(14d, all)=93.1ms search(7d, specialty+plan)=18.6ms availability(14d)=15.6ms specialties.get=18.3ms
+# per 14-day search call incl. Core's seed validation: 133.9ms
+# slots.hold incl. seed validation=65.3ms
+1..76
+# tests 76
+# suites 0
+# pass 76
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2665.650399
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

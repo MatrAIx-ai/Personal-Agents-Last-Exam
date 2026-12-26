@@ -1,0 +1,82 @@
+$ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui
+
+Visitwise wording audit: GUI strings against the visible text of the reference archives
+
+archives (5): home.mhtml 3,586 words, provider.mhtml 4,229 words, results.mhtml 2,435 words, specialties.mhtml 573 words, specialty-city.mhtml 9,467 words
+GUI: 22 files, 4443 strings, 417 of them with 4 or more words
+
+rule 1, a shared run of 4 or more words: 0 failing
+
+rule 2, a distinctive reference name or phrase (47 names): 0 failing
+  let through in its allowed text (ALLOWED_NAMES): "Zocdoc" in 1 string(s)
+  let through in its allowed text (ALLOWED_NAMES): "Next available" in 1 string(s)
+  names found in the archives: 47 of 47
+
+result: clean
+
+exit status 0
+
+
+$ python3 apps/visitwise/evidence/layout/rendered-text.py <access URL> rendered.txt <220 pages of the v2 dev seed>
+  The v2 dev seed is seeds/seed-1.json (schema visitwise.seed.v2, sha256
+  70373e9e5a55d1562a49c899ad345064ba2d24d96eb5d840bca14372dec6992a, 365,095 bytes), on a fresh Host loaded with
+  apps/visitwise/gui/serve.cjs (which loads it through the Infra MCP), at the commit under test, on 2026-12-22. The
+  pages: /, /specialties, /search (near home), /search?type=video, /search?sort=rating, and page 2 of the search near
+  home within 25 miles; /specialties/<id> and /search?specialty=<id> for each of the 72 specialties; /doctor/<id> for
+  each of the 25 providers; /appointments with its past and saved tabs; every one of the household's 29 visits,
+  /appointments/<id>; a time held for the audit by clicks on a profile (/book/hold-0001); 5 unknown-id pages
+  (/doctor/prv-does-not-exist, /book/hold-does-not-exist, /appointments/appt-does-not-exist,
+  /specialties/no-such-specialty, /no-such-page); and 7 refused links: an unknown plan, specialty, visit reason and
+  patient on /search, a ZIP outside the county (10001), a 33-day date range (2026-12-19 to 2027-01-21), and an
+  unknown plan on /specialties/pediatricians. Menus and the plan picker are opened on each page, and aria-label,
+  title and placeholder text is included. 2,848 distinct lines.
+
+$ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui rendered.txt apps/visitwise/seeds/seed-1.json
+
+Visitwise wording audit: GUI strings against the visible text of the reference archives
+
+archives (5): home.mhtml 3,586 words, provider.mhtml 4,229 words, results.mhtml 2,435 words, specialties.mhtml 573 words, specialty-city.mhtml 9,467 words
+GUI: 23 files, 7291 strings, 1960 of them with 4 or more words
+
+rule 1, a shared run of 4 or more words: 0 failing
+  address tails (a place name, CA and a ZIP code) set aside as geography: 129 in 129 rendered line(s)
+  public facts of the seed (rule 6, by field) cut out: 3358 in 2076 rendered line(s), from 758 distinct values
+    carriers.name: 57
+    locations.city: 236
+    locations.name: 2
+    locations.phone: 1
+    locations.street: 149
+    locations.suite: 118
+    plans.name: 17
+    plans.type: 4
+    practices.name: 128
+    practices.phone: 6
+    providers.awards: 1
+    providers.board_certifications: 1
+    providers.credential: 12
+    providers.credentials: 3
+    providers.display_name: 190
+    providers.education: 6
+    providers.first_name: 109
+    providers.highlights: 12
+    providers.hospital_affiliations: 1
+    providers.last_name: 111
+    providers.specialty_label: 22
+    reviews.author_label: 6
+    reviews.date_label: 1245
+    specialties.aliases: 69
+    specialties.label: 65
+    specialties.plural: 471
+    visit-reasons.label: 316
+
+rule 2, a distinctive reference name or phrase (47 names): 0 failing
+  let through in its allowed text (ALLOWED_NAMES): "Zocdoc" in 3 string(s)
+  let through in its allowed text (ALLOWED_NAMES): "Next available" in 1 string(s)
+  let through inside a public fact of the seed (rule 6): "Excellent wait time" in 1 rendered line(s)
+  let through inside a public fact of the seed (rule 6): "Highly recommended" in 1 rendered line(s)
+  let through inside a public fact of the seed (rule 6): "Patients often return" in 1 rendered line(s)
+  names found in the archives: 47 of 47
+
+result: clean
+
+exit status 0

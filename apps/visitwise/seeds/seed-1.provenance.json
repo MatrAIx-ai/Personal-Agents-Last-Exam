@@ -1,0 +1,1458 @@
+{
+  "schema": "visitwise.provenance.v2",
+  "seed": "seed-1",
+  "generator": "tools/build-seeds.cjs",
+  "prng_seed": "visitwise-v2",
+  "dev": true,
+  "clock": {
+    "virtual_now": "2026-12-19T09:00:00-08:00",
+    "reason": "The day after the latest capture was saved, so every published review and profile state lies before the run.",
+    "file": "data/clock.json"
+  },
+  "region": {
+    "id": "la-county",
+    "name": "Los Angeles County (dev seed)",
+    "home_zip": "90034",
+    "rule": "dev seed: every seeded provider"
+  },
+  "inputs": {
+    "zocdoc_pages": [
+      {
+        "file": "zocdoc/home.mhtml",
+        "kind": "other",
+        "sha256": "215b853723e99eebc67f25fdd4c4346b71b6c25c43866ab909dcaad40567c8f8",
+        "saved_at": "2026-12-18T09:24:15Z"
+      },
+      {
+        "file": "zocdoc/provider.mhtml",
+        "kind": "profile",
+        "sha256": "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b",
+        "saved_at": "2026-12-18T09:52:29Z"
+      },
+      {
+        "file": "zocdoc/results.mhtml",
+        "kind": "search",
+        "sha256": "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d",
+        "saved_at": "2026-12-18T09:25:35Z"
+      },
+      {
+        "file": "zocdoc/specialties.mhtml",
+        "kind": "specialties",
+        "sha256": "deb62a73a43c3007d86e03ad988f0501b19b34f3c04bc839f1cca8e247eff417",
+        "saved_at": "2026-12-18T09:24:37Z"
+      },
+      {
+        "file": "zocdoc/specialty-city.mhtml",
+        "kind": "directory",
+        "sha256": "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "saved_at": "2026-12-18T09:25:05Z"
+      }
+    ],
+    "cms": "cms-ndf-2026-12-04"
+  },
+  "joins": {
+    "no-match": 9,
+    "name+zip": 14,
+    "not-a-clinician": 1,
+    "npi-not-in-cms": 1
+  },
+  "merged": [
+    {
+      "slug": "sreedhar-chava-md-862477",
+      "into": "sreedhar-chava-md-780936",
+      "by": "name+specialty"
+    }
+  ],
+  "excluded": [
+    {
+      "slug": "diana-lyn-llorico-np-966199",
+      "reason": "video-only listing without an office address"
+    },
+    {
+      "slug": "garegin-melkonyan-np-dnp-fnp-c-625903",
+      "reason": "video-only listing without an office address"
+    },
+    {
+      "slug": "victor-velasco-andrade-md-807565",
+      "reason": "video-only listing without an office address"
+    },
+    {
+      "slug": "angela-huusfeldt-aprn-rn-np-705152",
+      "reason": "no office in Los Angeles County",
+      "zip": "92807"
+    },
+    {
+      "slug": "howard-pyo-do-422802",
+      "reason": "no office in Los Angeles County",
+      "zip": "92831"
+    },
+    {
+      "slug": "james-kim-md-338987",
+      "reason": "no office in Los Angeles County",
+      "zip": "92705"
+    },
+    {
+      "slug": "jeffrey-messinger-md-338982",
+      "reason": "no office in Los Angeles County",
+      "zip": "92705"
+    },
+    {
+      "slug": "jon-kramer-md-338989",
+      "reason": "no office in Los Angeles County",
+      "zip": "92886"
+    },
+    {
+      "slug": "larissa-isterabadi-md-338985",
+      "reason": "no office in Los Angeles County",
+      "zip": "92886"
+    },
+    {
+      "slug": "marc-bennett-md-338993",
+      "reason": "no office in Los Angeles County",
+      "zip": "92869"
+    },
+    {
+      "slug": "marisse-herrera-do-493610",
+      "reason": "no office in Los Angeles County",
+      "zip": "92835"
+    },
+    {
+      "slug": "robert-frankel-md-338995",
+      "reason": "no office in Los Angeles County",
+      "zip": "92869"
+    },
+    {
+      "slug": "simon-kim-do-801350",
+      "reason": "no office in Los Angeles County",
+      "zip": "92831"
+    },
+    {
+      "slug": "sinda-althoen-md-339017",
+      "reason": "no office in Los Angeles County",
+      "zip": "92705"
+    }
+  ],
+  "gender_checks": {
+    "agree": 0,
+    "differ": [],
+    "cms_only": 14,
+    "page_only": 1,
+    "none": 10
+  },
+  "left_out": {
+    "discovery_only": 0,
+    "no_coordinates": 0
+  },
+  "household": {
+    "house_plan": "aetna-ppo",
+    "partner_plan": "aetna-ppo",
+    "roles": {
+      "pedA": "prv-z12637",
+      "pcpHui": "prv-z601676",
+      "pcpHaoran": "prv-z601695"
+    },
+    "roles_missing": [
+      "dentist",
+      "obgynHui",
+      "ptHaoran",
+      "therapistHui",
+      "allergist",
+      "optometrist",
+      "dermHui",
+      "entLeo",
+      "orthoHaoran",
+      "gastroHaoran"
+    ],
+    "intents_dropped": [
+      "dentist",
+      "obgynHui",
+      "ptHaoran",
+      "therapistHui",
+      "allergist",
+      "optometrist",
+      "dermHui",
+      "entLeo",
+      "orthoHaoran",
+      "gastroHaoran"
+    ],
+    "intents_shift_days": 0,
+    "first_upcoming": "2026-12-21"
+  },
+  "events_missing": [],
+  "plan_dropped": {
+    "provider_id": "prv-z12637",
+    "plan_id": "aetna-ppo",
+    "effective_from": "2026-12-27",
+    "appointment_id": "appt-0029"
+  },
+  "policy_from_about": [
+    {
+      "practice_id": "prac-coral-clinics",
+      "provider_id": "prv-z12637",
+      "no_show_fee_cents": 10000
+    }
+  ],
+  "reviews": {
+    "on_pages": 50,
+    "stored": 50,
+    "without_a_published_day": 16,
+    "without_rewrite": 0
+  },
+  "practices": {
+    "prac-alice-abrahamian-md-faap": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-alice-musher-pa-c": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-care-now-medical-group-pc-los-angeles": {
+      "name_basis": "facility",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-comprehensive-community-health-centers-inc": {
+      "name_basis": "cms",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-coral-clinics": {
+      "name_basis": "zocdoc",
+      "zocdoc_practice_id": "5148",
+      "sources": [
+        "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b"
+      ]
+    },
+    "prac-daniel-maghen-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-elevate-health-group-a-medical-corporation": {
+      "name_basis": "cms",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-erlyn-soriano-np": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-family-care-specialists-medical-corporation": {
+      "name_basis": "cms",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-kofi-adade-boafo-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-natalie-marino-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-reut-pagi-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-sahar-raheel-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-sreedhar-chava-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-yousef-mehrabi-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    }
+  },
+  "locations": {
+    "loc-ajmiiejpgg": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-bhagifhdgi": {
+      "coord_source": "zocdoc",
+      "phone_source": "zocdoc",
+      "in_la_county": true,
+      "sources": [
+        "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b"
+      ]
+    },
+    "loc-dghbcpbckp": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-dhgpadmjlb": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-eeijmknlmi": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-fnpbbfjggd": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-fpnoagmbom": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-ghdkiabpml": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-gmmmdpdpdc": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-hkfcbmidim": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-icmiaklhfn": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-jahniimpnc": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-jmklfpijdm": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-kfboolmagb": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-olmoadcmjg": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-pbljipicmc": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-pengkokilc": {
+      "coord_source": "zocdoc",
+      "phone_source": "zocdoc",
+      "in_la_county": true,
+      "sources": [
+        "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b"
+      ]
+    },
+    "loc-pfpmdhcmmp": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    }
+  },
+  "providers": {
+    "prv-z12637": {
+      "sources": [
+        "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b",
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "npi-not-in-cms"
+      },
+      "discovery_only": false,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna",
+          "medicare",
+          "unitedhealthcare"
+        ],
+        "more_count_shown": 200,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.95,
+        "calibrated": true,
+        "days": 22
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "profile",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Parisa-Khorsandi-MD-12637-zoom.jpg",
+        "sha256": "daed0772ce8481b63d85d21e8d7f329ff6b76382e4d7bf2fe8e15ce1259d917d"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z142001": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 6,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.76,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Alice-Abrahamian-MD-FAAP-142001-circle_medium__v1__.png",
+        "sha256": "bf296fce1926da529650be61f354fd3d81aa99f3e79e3af8d7b10229fe6c5296"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z340286": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 9,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.46,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Reut-Pagi-MD-340286-circle_medium__v1__.png",
+        "sha256": "82f5287e38c8f72f1f14afbceb2fc5adce295d6c3ccdead8edd82337d1d6a49d"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z462768": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 36,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.68,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Natalie-Marino-MD-462768-circle_medium__v1__.png",
+        "sha256": "4d38b42334847607cbd492fbf252adc340fe6cc4d07c1b420621b4e13a24112c"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z492234": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1992200315",
+        "pri_spec": "INTERNAL MEDICINE",
+        "method": "name+zip",
+        "cross_check": "internists"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 4,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.71,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Hayk-Papukhyan-MD-492234-circle_medium__v1__.png",
+        "sha256": "0c3d7b9aee8e148694afaf97ff39a78a7c8fdfc69cc046626e768979ea1870d6"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601668": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1558515742",
+        "pri_spec": "PHYSICIAN ASSISTANT",
+        "method": "name+zip",
+        "cross_check": "physician-assistants"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.75,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Justin-Uchida-PA-601668-circle_medium__v1__.png",
+        "sha256": "cf24bf997b0936cc526efede95440457a14a3c9dce34ccb464d2616396774fac"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601671": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1487215372",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.65,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Jessica-G-Haugen-DO-601671-circle_medium__v1__.png",
+        "sha256": "9d6dd10d658c6d5d3f9ed1ccb8d4b86b450fa3e5c3137059ebd41d091b8a2ff4"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601672": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1851344949",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.78,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Daniel-C-Maldonado-MD-601672-circle_medium__v1__.png",
+        "sha256": "8168baa927a6c0e9c37d85913644043e960649fd0077d43c9f3e94e476a92e0e"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601676": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "npi": "1770106478",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.95,
+        "calibrated": true,
+        "days": 10
+      },
+      "bio": null,
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Daniel-J-Lee-DO-601676-circle_medium__v1__.png",
+        "sha256": "268b2768c5d9cf377eaf41a5c7c194f218eb6b61c961789019e5ed7a97317694"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601686": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1205888922",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.54,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Maria-Cynthia-S-Lopez-MD-601686-circle_medium__v1__.png",
+        "sha256": "f4a03a9b8b31524d0ae03f04c433aaa57290ffb8cd24ee171f040b0242786b4c"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601687": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1699302455",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.6,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": null,
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Manuel-A-Cruz-MD-601687-circle_medium__v1__.png",
+        "sha256": "6c53ef6dfc63781094418378c3c858aa2b22398bd3dc23ff5e69e47672e1ac51"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601693": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1619287869",
+        "pri_spec": "PHYSICIAN ASSISTANT",
+        "method": "name+zip",
+        "cross_check": "physician-assistants"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "bluecross-blueshield",
+          "unitedhealthcare"
+        ],
+        "more_count_shown": 19,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.95,
+        "calibrated": true,
+        "days": 4
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Patricia-E-Chamul-PA-PA-C-601693-circle_medium__v1__.png",
+        "sha256": "67e088e2ee7d26c290d2ad667c3b17a5d7f5215ff72417b69db034f8646c29c5"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601695": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "npi": "1427374321",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.73,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Nisha-J-Agrawal-MD-601695-circle_medium__v1__.png",
+        "sha256": "f3a06e08fc107daef66c5a24fe8e81f490ec82aedf2ab32ead75d19bf62943c4"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601708": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "npi": "1942730791",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.57,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Yeri-Park-MD-601708-circle_medium__v1__.png",
+        "sha256": "dc5a01a366a0f4fa8b0a76007aeed61360b0806d895690847b2c2145951fcb8a"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z740118": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 2,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.85,
+        "calibrated": true,
+        "days": 13
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Daniel-Maghen-MD-740118-circle_medium__v1__.png",
+        "sha256": "703e23a35d2aab7dc587344e00bed3009ea8cca5a761c3563693ca187b06b127"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z760786": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "bluecross-blueshield",
+          "cigna",
+          "medicare"
+        ],
+        "more_count_shown": 33,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.65,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Yousef-Mehrabi-MD-760786-circle_medium__v1__.png",
+        "sha256": "fa45747ae70f4f5dc1d8c595ae1be433b92dde413a0299fdfadd61e679c22687"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z780936": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "npi": "1255515383",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 6,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.43,
+        "calibrated": true,
+        "days": 13
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Sreedhar-Chava-MD-780936-circle_medium__v2__.png",
+        "sha256": "1dccf597b363e82815ba02fda2de9eb4ec0387b7ce1d835af2004225b61ed35b"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z787585": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "not-a-clinician"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [],
+        "more_count_shown": null,
+        "carrier_line_in_seed": false
+      },
+      "fill_rate": {
+        "fill": 0.61,
+        "calibrated": true,
+        "days": 6
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Care-Now-Medical-Group-PC-Los-Angeles-787585-circle_medium__v1__.png",
+        "sha256": "4988ee0e3e67b1c408419832bd629862279b48ed91f0e2f21d01492b0d40958a"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z803516": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1891801833",
+        "pri_spec": "PHYSICIAN ASSISTANT",
+        "method": "name+zip",
+        "cross_check": "physician-assistants"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 11,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.64,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Luis-Castro-PA-803516-circle_medium__v1__.png",
+        "sha256": "569ac8531f4a79f1e3a60a573c957faae890bfe0025a757cabf46e9b52ac54e4"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z803524": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1174419097",
+        "pri_spec": "NURSE PRACTITIONER",
+        "method": "name+zip",
+        "cross_check": "nurse-practitioners"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 11,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.76,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Anna-Ohanyan-NP-803524-circle_medium__v1__.png",
+        "sha256": "0c9bf8b89f220cc8b05fbf242eb7c6b924ada3fb0a06c749cf32c14b86749457"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z820137": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 11,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.76,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Kofi-Adade-Boafo-MD-820137-circle_medium__v1__.png",
+        "sha256": "4a0c0453f8e918a3a5a9e90e080d70c0fcda1d488d89c00d1c3b7a430523c110"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z823413": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 9,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.95,
+        "calibrated": true,
+        "days": 14
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Alice-Musher-PA-C-823413-circle_medium__v2__.png",
+        "sha256": "78b04b52fc62de312dc4cc242fac13a962e3669e87b289caeae84dbb64c56880"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z829825": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 4,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.51,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Sahar-Raheel-MD-829825-circle_medium__v1__.png",
+        "sha256": "532283be8f1c460afdd4fd2b873512c44d1fc431171024d878ae9fd8c4b40b42"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z841674": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "bluecross-blueshield",
+          "cigna",
+          "medicare"
+        ],
+        "more_count_shown": 33,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.59,
+        "calibrated": true,
+        "days": 4
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Erlyn-Soriano-NP-841674-circle_medium__v1__.png",
+        "sha256": "d1e3e69aca1405af29ea9f9bfb2fcc12f99a9a33591f657656d146e2c61c040f"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z860566": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1104511880",
+        "pri_spec": "INTERNAL MEDICINE",
+        "method": "name+zip",
+        "cross_check": "internists"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 3,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.43,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Zohrab-Keshishian-MD-860566-circle_medium__v2__.png",
+        "sha256": "a0cbfd52f7c87913e4e4c8031196115e604c98cba712c386a23e596bc329c9d7"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    }
+  },
+  "rewrite_check": {
+    "max_shared_run": 4,
+    "checked": {
+      "bio": 23,
+      "text": 50
+    },
+    "longest_shared_run": {
+      "bio": 4,
+      "text": 3
+    }
+  },
+  "base_map": {
+    "module": "gui/src/geo/la-county.js",
+    "offices": 18,
+    "on_land": 18
+  },
+  "bytes": 365095
+}

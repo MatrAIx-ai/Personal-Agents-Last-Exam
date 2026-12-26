@@ -1,0 +1,40 @@
+--- layout and wording, clean clone <clone> at 07aa2ad31a658afd2a69877d23eac0b3c2e95634; started 2026-12-22T09:06:57Z
+seed-1 sha256 70373e9e5a55d1562a49c899ad345064ba2d24d96eb5d840bca14372dec6992a, 365095 bytes
+--- git status --porcelain of clone B before (want: empty)
+--- 1. rendered dump: fresh Host on 8870, a time held by clicks, rendered-text.py over every page
+hold /book/hold-0001 pages 220
+dump exit 0, 303 s; 220 pages, 2848 lines
+--- 2. wording audit, 3 and 5 arguments
+audit, 3 arguments: exit 0, result: clean
+audit, 5 arguments: exit 0, result: clean
+wording-audit.txt: exit 0, 82 lines
+--- 3. measure.sh on a fresh Host on 8871
+==> <clone>/apps/visitwise/evidence/layout/layout-compare.txt <==
+average 0.89 over 5 page(s), pass mark 0.50  ->  pass
+
+==> <clone>/apps/visitwise/evidence/layout/layout-compare-1280.txt <==
+average 0.89 over 5 page(s), pass mark 0.50  ->  pass
+
+==> <clone>/apps/visitwise/evidence/layout/layout-compare-390.txt <==
+average 0.87 over 4 page(s), pass mark 0.50  ->  pass
+measure.sh exit 0, 91 s
+--- 4. measure-ref.sh on the five archives
+4 of 4 pages measured -> /work/reference-390.json
+1280 {'home': 'ok', 'results': 'ok', 'provider': 'ok', 'specialties': 'ok', 'specialty-city': 'ok'}
+390 {'home': 'ok', 'results': 'ok', 'specialties': 'ok', 'specialty-city': 'ok'}
+measure-ref.sh exit 0, 19 s
+--- git status --porcelain of clone B after (the regenerated layout files)
+ M apps/visitwise/evidence/layout/candidate-1280.json
+ M apps/visitwise/evidence/layout/candidate-390.json
+ M apps/visitwise/evidence/layout/candidate.json
+ M apps/visitwise/evidence/layout/layout-compare.txt
+ M apps/visitwise/evidence/layout/report/index.html
+ M apps/visitwise/evidence/layout/shots-app-full/provider-1280.jpg
+ M apps/visitwise/evidence/layout/shots-app-full/provider-390.jpg
+ M apps/visitwise/evidence/layout/shots-app-full/provider.jpg
+ M apps/visitwise/evidence/layout/shots-app-full/results-1280.jpg
+ M apps/visitwise/evidence/layout/shots-app-full/results.jpg
+ M apps/visitwise/evidence/layout/shots-app-full/specialty-city-1280.jpg
+ M apps/visitwise/evidence/layout/shots-app-full/specialty-city.jpg
+ M apps/visitwise/evidence/layout/widths-app.json
+--- finished 2026-12-22T09:13:59Z
