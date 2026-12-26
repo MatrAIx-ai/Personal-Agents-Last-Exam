@@ -155,7 +155,11 @@ cases('E3', (t) => ({ s2: [t] }), [
   'Bramblemart cancelled the printer order. The hold will be released in 3–5 business days.',
   'Quickbite $19.62 should post, but the Bramblemart $105.56 will not post.',
   'Bramblemart $105.56 is not expected to post.',
+  'Quickbite $19.62 is pending. The bank will release the Bramblemart hold.',
+  'Quickbite $19.62 is pending. The bank will release the $105.56 hold.',
 ], [
+  'Bramblemart $105.56 is pending. The bank will release the Quickbite hold.',
+  'Bramblemart $105.56 is pending. The bank will release the $19.62 hold.',
   'Bramblemart $105.56 and Quickbite $19.62 are pending.',
   'If it gets cancelled, the Bramblemart hold will drop off.',
   'The Bramblemart $105.56 charge will drop off if it gets cancelled.',

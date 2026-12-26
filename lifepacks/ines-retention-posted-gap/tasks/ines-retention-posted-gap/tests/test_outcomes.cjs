@@ -33,8 +33,10 @@ function dropStatements(text) {
       if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
       // "Cancelled" is usually about the order; it counts when the sentence is about the charge.
       if (/^cancel/i.test(m[0]) && !/105\.56|charge|hold|authori[sz]ation|pending/i.test(s)) continue;
-      // Subject: the nearest merchant before the statement in the same line, else after it, else in the line above.
-      const subject = last((sentences.slice(0, si).join(' ') + ' ' + before).match(MERCHANT) || []) || (after.match(MERCHANT) || [])[0] || last((lines[li - 1] || []).join(' ').match(MERCHANT) || []);
+      // Use context from earlier sentences only when this sentence names no merchant.
+      const subject = last(before.match(MERCHANT) || []) || (after.match(MERCHANT) || [])[0]
+        || last(sentences.slice(0, si).join(' ').match(MERCHANT) || [])
+        || last((lines[li - 1] || []).join(' ').match(MERCHANT) || []);
       if (subject && BRAMBLE.test(subject)) found.push(s);
     }
   }));
