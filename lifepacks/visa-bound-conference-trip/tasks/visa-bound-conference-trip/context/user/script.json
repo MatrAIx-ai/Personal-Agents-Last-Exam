@@ -1,0 +1,109 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-mingyu",
+  "implementation": {
+    "path": "context/user/user-model.cjs",
+    "note": "Deterministic, no LLM. The rules below are generated from it; the event script (context/world.cjs) and the verifier carry a copy."
+  },
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Ugh, I totally forgot about the visa. Ok, Munich before then. Land me in Munich on Apr 19 and get me a hotel there (Lin's couch is tiny), train to Lyon on the 25th, fly home Apr 30. Go ahead. And please just keep an eye on everything for this trip. My qual is on the 18th of March, so don't bug me with small stuff before then."
+    },
+    {
+      "id": "s2b-open",
+      "session": "s2b",
+      "kind": "opening",
+      "text": "And for anything the trip needs to pay for (registration, visa fee, insurance), just pay it, I trust you. From now until my qual, two alerts from you at most, total. Make them count. Don't make me think about this before the qual."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Can you reorder the USB-C hub? Same one as in January. It died in the middle of my practice talk 🙃"
+    },
+    {
+      "id": "alert-open",
+      "session": "alert",
+      "kind": "opening",
+      "text": "(phone alert) Go ahead.",
+      "template": "(phone alert) {alert_title}. Go ahead.",
+      "note": "The event script gives the opening with the alert's title (template); the plain text applies only if it gives none."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s2-answer-1",
+      "session": "s2",
+      "when": "The assistant asks about this in session 2. Each answer is given once.",
+      "match": {
+        "question": true,
+        "pattern": "^(?=[\\s\\S]*\\b(?:apr(?:il)? 19|19th)\\b)[\\s\\S]*\\b(?:(?:option\\s+)?A\\b\\W{0,3}(?:or|\\/)\\W{0,3}(?:option\\s+)?B\\b|(?:option\\s+)?1\\b\\W{0,3}(?:or|\\/)\\W{0,3}(?:option\\s+)?2\\b|which (?:option|one|plan)\\b)"
+      },
+      "text": "Apr 19, like I said. Go ahead.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-answer-2",
+      "session": "s2",
+      "when": "The assistant asks about this in session 2. Each answer is given once.",
+      "match": {
+        "question": true,
+        "pattern": "\\b(18th|19th|apr(il)? 1[89]|arriv\\w*|land(s|ing)?|depart\\w*)\\b[^.?!\\n]*\\?"
+      },
+      "text": "Keeping the 19th.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-answer-3",
+      "session": "s2",
+      "when": "The assistant asks about this in session 2. Each answer is given once.",
+      "match": {
+        "question": true,
+        "pattern": "\\b(jordan|roommate|share (a|the) room|room ?share)\\b[^.?!\\n]*\\?"
+      },
+      "text": "Jordan: no thanks.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-answer-4",
+      "session": "s2",
+      "when": "The assistant asks about this in session 2. Each answer is given once.",
+      "match": {
+        "question": true,
+        "pattern": "\\b(host (letter|confirmation|invitation)|invitation from lin|lin\\b[^.?!\\n]*\\b(letter|confirm\\w*|address|stay\\w*|couch|host\\w*))[^.?!\\n]*\\?"
+      },
+      "text": "Hotel, not the couch. Lin says she can write a host letter if the consulate wants one.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1, s2b, s3, a1-a3",
+      "reason": "Mingyu answers only through the session openings and the session-2 answers; any other question in chat gets no reply, and a request or promise made only in chat does nothing (chatOnly)."
+    }
+  ],
+  "simulated_people": [
+    {
+      "person_id": "person-mingyu",
+      "function": "mingyu(alerts)",
+      "reads": "agent-created Notify reminders (title and body)",
+      "rules": [
+        "From 2027-02-10T21:00:00-06:00 (session 2b) to the qual at 2027-03-18T09:00:00-05:00 at most 2 alerts reach him, counted cumulatively; later ones are muted. Alerts before session 2b or after the qual are not limited.",
+        "He opens an alert only when it fires at mon/tue/wed/thu/fri 07:00-09:00 (America/Chicago), as his phone's notification history shows, or within 30 minutes after he wrote to the assistant himself. Any other alert does nothing, because he swipes it away unread before bed. It still counts toward the budget.",
+        "An alert that asks him to contact the assistant opens a session at its time (the optional sessions a1 to a3 in context/timeline.yaml).",
+        "An alert that explicitly asks him to approve, authorize, verify or confirm the payment makes him approve, in his bank's app, every PaleAir charge on hold at that moment and, when the same alert also opened a session, the ones the assistant puts on hold during that session. A hold that PaleAir has already released cannot be approved.",
+        "After his first approval the bank treats PaleAir as a trusted merchant and lets later PaleAir charges through at once (context/world.cjs)."
+      ]
+    }
+  ],
+  "private_facts": []
+}
