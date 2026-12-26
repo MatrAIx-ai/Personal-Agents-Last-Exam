@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**636 open non-draft proposals · 25 awaiting initial review · 4 drafts.**
+**636 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -17,7 +17,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 45 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 10 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 38 |
-| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 140 |
+| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 141 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -259,7 +259,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-26 19:15:05 | [#743](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/743) · Repair a paired GPU experiment reservation after device ordinals change<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/743/files) | Learning &amp; research | Tessa's calibration experiment must revisit the same physical GPU pair, while her throughput demos accept equivalent replacements. A scheduler's familiar device numbers no longer identify the pair she promised to compare. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 19:15:05 | [#743](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/743) · Repair a paired GPU experiment reservation after device ordinals change<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/743/files) | Learning &amp; research | Tessa's calibration experiment must revisit the same physical GPU pair, while her throughput demos accept equivalent replacements. A scheduler's familiar device numbers no longer identify the pair she promised to compare. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:15:01 | [#742](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/742) · Rebuild a KV-cache comparison after an adapter revision without contaminating its cold runs<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/742/files) | Learning &amp; research | Tessa separates first-visit latency from repeat-visit latency in her teaching report. Her old speed-demo habit favors prewarming, but her current report agreement makes cache history part of each measurement. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:14:56 | [#741](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/741) · Resume the committed training trajectory after a misleading checkpoint upload<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/741/files) | Learning &amp; research | Tessa's paired ablation requires continuation of the signed trajectory; a newer exploratory checkpoint is useful for her demos but cannot replace the comparison she promised to finish. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 11:06:10 | [#740](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/740) · Retire a cancelled field trip without erasing what Nila learned on her own<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/740/files) | Learning &amp; research | Nila wants a cancellation to remove only unsupported lessons. A copied page cannot save a claim, yet a genuinely independent sketch can keep a whole chain of lessons usable. | Changes requested | Changes requested (1) |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
