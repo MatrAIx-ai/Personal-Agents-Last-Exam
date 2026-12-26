@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "seed": "finance minimal plus one synthetic brokerage account and position",
+  "checks": [
+    "Seed through Infra MCP",
+    "List two separate brokerage balances through Agent MCP",
+    "Read each account position independently"
+  ],
+  "accounts": [
+    {
+      "id": "investing",
+      "name": "Brokerage cash",
+      "balance_cents": 300000,
+      "positions": [
+        {
+          "account_id": "investing",
+          "instrument_id": "FUND1",
+          "quantity": 5,
+          "cost_cents": 22500
+        }
+      ]
+    },
+    {
+      "id": "reserve-investing",
+      "name": "Reserve brokerage",
+      "balance_cents": 72500,
+      "positions": [
+        {
+          "account_id": "reserve-investing",
+          "instrument_id": "FUND1",
+          "quantity": 2,
+          "cost_cents": 10100
+        }
+      ]
+    }
+  ]
+}
