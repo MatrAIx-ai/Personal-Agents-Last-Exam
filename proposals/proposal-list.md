@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**608 open non-draft proposals · 32 awaiting initial review · 4 drafts.**
+**609 open non-draft proposals · 32 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -16,7 +16,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 24 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 45 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 4 |
-| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 27 |
+| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 28 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 144 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
@@ -255,11 +255,12 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**405 proposals.**
+**406 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-26 10:37:32 | [#715](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/715) · Pack the four corner slices after the bakery changes the cut<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/715/files) | Food &amp; dining | Faye’s rotation follows the crust that went home, even when two neighbors exchanged bags after pickup. A late thank-you changes two assignments without changing the bakery order. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 10:38:28 | [#716](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/716) · Catch Noor up on the local ballot count without replaying what she heard<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/716/files) | News &amp; information | Noor counts only words heard with sound on. Her player can finish a corrected count, yet a second of muted audio puts the correction back ahead of an entirely new story. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
+| 2026-12-26 10:37:32 | [#715](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/715) · Pack the four corner slices after the bakery changes the cut<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/715/files) | Food &amp; dining | Faye’s rotation follows the crust that went home, even when two neighbors exchanged bags after pickup. A late thank-you changes two assignments without changing the bakery order. | Design review | Review requested<br>@Yeechin-is-here |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:35:57 | [#714](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/714) · Keep a translator bug visible through Ren’s classroom display<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/714/files) | Learning &amp; research | Ren once lost her class halfway through a demonstration. Her opening slide has to show a repeatable numerical error on the actual screen, even if a shorter translation still fails offscreen. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:32:57 | [#713](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/713) · Keep Pip’s scent round blind when the reserve steward takes the lead<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/713/files) | Games &amp; play | Ellis counts a round as spoiled if the handler can deduce the target from empty boxes. A reserve who never saw an answer key can still spoil the staged round when she takes the lead. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 10:32:54 | [#712](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/712) · Tell the next weaver where to restart after a borrowed counter comes back<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/712/files) | Social &amp; communities | Oona keeps her sister’s repair stripe in the cloth but outside the repeat. Her counter and the cloth can both be right while neither number tells Dev where to start. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
