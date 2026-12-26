@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**646 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
+**647 open non-draft proposals · 25 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -255,10 +255,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**443 proposals.**
+**444 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-26 20:48:11 | [#754](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/754) · Schedule edge inference around the docent’s quiet narration window<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/754/files) | Work &amp; business | Anika's docent accepts slower preprocessing but needs a quiet narration segment. A faster all-at-once GPU run finishes early while masking the very narration the kiosk was installed to support. | Design review | Awaiting review |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:29:14 | [#753](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/753) · Stage an offline model update without destroying the kiosk’s working rollback slot<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/753/files) | Work &amp; business | Anika promised the docent a recoverable kiosk during a network outage. A convenient in-place patch consumes the only working rollback, while a streamed full image can preserve it within the disk limit. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:29:00 | [#752](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/752) · Choose an edge quantization build using the curator’s protected name list<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/752/files) | Work &amp; business | Anika promised the curator reliable pronunciation labels for ten local names. The smallest model wins on average accuracy but fails those names, so the exhibit's history changes which quantization is acceptable. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 19:28:44 | [#751](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/751) · Collect a GPU profile within the colleague’s permitted shared-counter window<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/751/files) | Work &amp; business | Eli promised a colleague not to attach device-wide profiling during her timed class. A process-scoped trace is permitted earlier, but it cannot answer the occupancy question he agreed to investigate. | Design review | Review requested<br>@TianyuCodings |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
