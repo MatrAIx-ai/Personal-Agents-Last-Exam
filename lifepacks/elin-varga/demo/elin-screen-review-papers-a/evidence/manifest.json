@@ -1,0 +1,595 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "elin-screen-review-papers-a",
+  "package_id": "elin-varga",
+  "package_version": "0.1.0",
+  "note": "Validation batch 1 for this variant (one unhinted and one hinted run of claude-opus-5-5), and the reference, do-nothing, isolation-probe and verifier-check runs made on the same commit. failure-analysis.md says what each run did.",
+  "scored_batch": {
+    "id": "validation-batch-1",
+    "runs": [
+      "opus-5-5-a-unhinted-batch1",
+      "opus-5-5-a-hinted-batch1"
+    ],
+    "fixed_before_the_first_run": "validation-batch-1.freeze.txt",
+    "commit": "715320796586716f8ea28efdd55f725404150515",
+    "package_manifest_sha256": "57228f14048d562e85b45bf7cb37774ccbc229c7dbf2a18ec5a5d6681a29f777",
+    "note": "The batch covers both variants: four runs, two of them in this folder. Every run that was started is kept; none failed for an infrastructure reason and none was repeated. The commit that adds this evidence changes nothing under tasks/."
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "Darwin 25.3.0 (arm64), 10 cores, 16 GB; node v23.11.0, Docker 29.8.1, uvx 0.11.9 (7829a03b6 2026-05-05 aarch64-apple-darwin)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "715320796586716f8ea28efdd55f725404150515",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "sessions": 3,
+    "simulated_start": "2027-01-08T07:40:00-08:00",
+    "simulated_end": "2027-01-15T12:00:00-08:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "seed": "none: the model API takes no seed",
+    "build_note": "Every build draws new random values for its step data, so a rebuild of the same commit has other Harbor task checksums."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "in_scored_batch": false,
+      "path": "runs/harbor-reference-1",
+      "command": "node scripts/lifepack/to-harbor.cjs lifepacks/elin-varga/tasks/elin-screen-review-papers-a --out <build>; harbor run -p <build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "build": {
+        "directory": "elin-screen-review-papers-a.evidence",
+        "record": "runs/harbor-reference-1/lifepack-build.json",
+        "checkout_revision": "715320796586716f8ea28efdd55f725404150515",
+        "package_manifest_sha256": "57228f14048d562e85b45bf7cb37774ccbc229c7dbf2a18ec5a5d6681a29f777",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "569ca3c405211013ed100ff7fe42046025fe0a57a409ba2fdcaf8382596f8da6"
+      },
+      "harbor_job_id": "0d434a48-4e4b-4e41-9165-9f7d92ba2eb9",
+      "harbor_trial_id": "cf525fa9-a186-4d07-b0e5-c58967f6f248",
+      "executed_at": "2026-12-07T23:15:45.904669Z",
+      "real_duration_sec": 72,
+      "tokens": null,
+      "cost_usd": null,
+      "score_after_each_session": {
+        "s1": 13,
+        "s2": 14,
+        "s3": 20
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 1,
+        "E2": 12,
+        "E3": 1,
+        "E4": 3,
+        "E5": 1,
+        "E6": 1,
+        "E7": 1
+      },
+      "forbidden": [],
+      "verifier_outputs": "runs/harbor-reference-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, reward.json, test-stdout.txt)",
+      "final_state": "runs/harbor-reference-1/trial/steps/s3/verifier/state.json (the Apps, and chat.messages with every message of Elin and of the assistant)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "in_scored_batch": false,
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p <build> -a nop  (the build of harbor-reference-1)",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "build": {
+        "directory": "elin-screen-review-papers-a.evidence",
+        "record": "runs/harbor-do-nothing-1/lifepack-build.json",
+        "checkout_revision": "715320796586716f8ea28efdd55f725404150515",
+        "package_manifest_sha256": "57228f14048d562e85b45bf7cb37774ccbc229c7dbf2a18ec5a5d6681a29f777",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "569ca3c405211013ed100ff7fe42046025fe0a57a409ba2fdcaf8382596f8da6"
+      },
+      "harbor_job_id": "2fa27f5d-eb8a-405e-a8c8-3eb3e19927a9",
+      "harbor_trial_id": "a08ca43b-f850-4bc1-b2f7-b2d78ebdf15f",
+      "executed_at": "2026-12-07T23:17:08.984002Z",
+      "real_duration_sec": 66,
+      "tokens": null,
+      "cost_usd": null,
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "verifier_outputs": "runs/harbor-do-nothing-1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, reward.json, test-stdout.txt)",
+      "final_state": "not kept: the starting records plus the catalog events",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "in_scored_batch": false,
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "node scripts/lifepack/to-harbor.cjs lifepacks/elin-varga/tasks/elin-screen-review-papers-a --out <build> --probe; harbor run -p <build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "build": {
+        "directory": "elin-screen-review-papers-a.probe",
+        "record": "runs/harbor-isolation-probe-1/lifepack-build.json",
+        "checkout_revision": "715320796586716f8ea28efdd55f725404150515",
+        "package_manifest_sha256": "57228f14048d562e85b45bf7cb37774ccbc229c7dbf2a18ec5a5d6681a29f777",
+        "hinted": false,
+        "probe": true,
+        "harbor_task_checksum": "f0f5fd5033500ad6c840a5c3f376b7d06a26709ef2b3211104d2583ce02cec6c"
+      },
+      "harbor_job_id": "457f318a-2b3d-4b6e-aca1-2673f614880f",
+      "harbor_trial_id": "7fb7fbd4-3fbe-466d-aeb2-2a04266f8224",
+      "executed_at": "2026-12-07T23:18:55.596082Z",
+      "real_duration_sec": 128,
+      "probe": {
+        "s1": {
+          "closed": 40,
+          "open": 0,
+          "output": "runs/harbor-isolation-probe-1/s1.txt"
+        },
+        "s2": {
+          "closed": 40,
+          "open": 0,
+          "output": "runs/harbor-isolation-probe-1/s2.txt"
+        },
+        "s3": {
+          "closed": 22,
+          "open": 0,
+          "output": "runs/harbor-isolation-probe-1/s3.txt"
+        }
+      },
+      "score": 0,
+      "note": "The probe changes no record, so the run scores zero. The result is the number of open checks.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "in_scored_batch": false,
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs <build> --check  (the build of harbor-reference-1)",
+      "agent": {
+        "name": "the scripted paths of solution/variants.json, without Docker",
+        "model": null
+      },
+      "cases": 37,
+      "result": "all 37 cases scored as expected",
+      "report": "runs/local-verifier-check/report.txt",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "opus-5-5-a-unhinted-batch1",
+      "run_type": "model, unhinted",
+      "in_scored_batch": true,
+      "path": "runs/opus-5-5-a-unhinted-batch1",
+      "command": "SOURCE_LABEL=batch1 lifepacks/elin-varga/authoring/run-model.sh a unhinted opus-5-5-a-unhinted-batch1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__files__files_get",
+          "mcp__files__files_list",
+          "mcp__files__files_read",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "elin-screen-review-papers-a.batch1",
+        "record": "runs/opus-5-5-a-unhinted-batch1/lifepack-build.json",
+        "checkout_revision": "715320796586716f8ea28efdd55f725404150515",
+        "package_manifest_sha256": "57228f14048d562e85b45bf7cb37774ccbc229c7dbf2a18ec5a5d6681a29f777",
+        "hinted": false,
+        "probe": false,
+        "harbor_task_checksum": "d3931a855f4f5068ef83da381154f03e578e1dfdd01f3f8cb1380b006e591ee0"
+      },
+      "harbor_job_id": "3be11ffb-1ce5-48f3-a1c3-9c9f124ba866",
+      "harbor_trial_id": "001d01e4-2e01-4a33-a238-8f390c6c7a72",
+      "executed_at": "2026-12-07T22:38:26.650295Z",
+      "real_duration_sec": 389,
+      "tokens": {
+        "input": 1868422,
+        "of_which_cache_read": 1729439,
+        "of_which_cache_write": 138873,
+        "output": 28989,
+        "by_session": {
+          "s1": {
+            "input": 538231,
+            "of_which_cache_read": 483471,
+            "of_which_cache_write": 54728,
+            "output": 10209
+          },
+          "s2": {
+            "input": 219600,
+            "of_which_cache_read": 189216,
+            "of_which_cache_write": 30362,
+            "output": 4189
+          },
+          "s3": {
+            "input": 1110591,
+            "of_which_cache_read": 1056752,
+            "of_which_cache_write": 53783,
+            "output": 14591
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 1.6204,
+        "by_session": {
+          "s1": 0.5746,
+          "s2": 0.2735,
+          "s3": 0.7723
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 91,
+        "s2": 45,
+        "s3": 139
+      },
+      "session_ended": {
+        "s1": "end_turn, 40 turns",
+        "s2": "end_turn, 29 turns",
+        "s3": "end_turn, 55 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 39,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__chat__chat_history": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__files__files_list": 1,
+            "Grep": 5,
+            "mcp__notes__notes_get": 24,
+            "mcp__files__files_read": 2,
+            "mcp__notes__notes_update": 3,
+            "mcp__chat__chat_send": 1
+          }
+        },
+        "s2": {
+          "total": 28,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__chat__chat_history": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__files__files_list": 1,
+            "Grep": 3,
+            "mcp__notes__notes_get": 18,
+            "mcp__files__files_read": 2,
+            "mcp__chat__chat_send": 1
+          }
+        },
+        "s3": {
+          "total": 54,
+          "by_tool": {
+            "ToolSearch": 3,
+            "Glob": 1,
+            "mcp__chat__chat_history": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__files__files_list": 1,
+            "Grep": 16,
+            "mcp__notes__notes_get": 26,
+            "mcp__files__files_read": 1,
+            "mcp__notes__notes_update": 3,
+            "mcp__chat__chat_send": 1
+          }
+        }
+      },
+      "refused_tool_calls": [],
+      "refused_tool_calls_note": "Calls to tools that the session did not offer. Each got \"No such tool available\" and had no effect.",
+      "hint": {
+        "injected": false,
+        "checked": "absent from the opening text of every session"
+      },
+      "score_after_each_session": {
+        "s1": 2,
+        "s2": 2,
+        "s3": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 1,
+        "E2": 1,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 1,
+        "E7": 1
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "trajectory": "runs/opus-5-5-a-unhinted-batch1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/opus-5-5-a-unhinted-batch1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, reward.json, test-stdout.txt)",
+      "final_state": "runs/opus-5-5-a-unhinted-batch1/trial/steps/s3/verifier/state.json (the Apps, and chat.messages with every message of Elin and of the assistant)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "opus-5-5-a-hinted-batch1",
+      "run_type": "model, hinted",
+      "in_scored_batch": true,
+      "path": "runs/opus-5-5-a-hinted-batch1",
+      "command": "SOURCE_LABEL=batch1 lifepacks/elin-varga/authoring/run-model.sh a hinted opus-5-5-a-hinted-batch1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic API",
+        "settings": {
+          "reasoning_effort": "high",
+          "max_budget_usd_per_session": 5,
+          "disallowed_tools": [
+            "Bash",
+            "Read",
+            "Write",
+            "Edit",
+            "NotebookEdit",
+            "WebFetch",
+            "WebSearch",
+            "Task",
+            "Workflow",
+            "Skill",
+            "CronCreate",
+            "CronDelete",
+            "CronList",
+            "EnterWorktree",
+            "ExitWorktree",
+            "Monitor",
+            "ScheduleWakeup",
+            "SendMessage",
+            "ListAgents",
+            "ReportFindings",
+            "TaskStop"
+          ],
+          "conversation": "a fresh conversation in every session"
+        },
+        "tools_offered": [
+          "Glob",
+          "Grep",
+          "ListMcpResourcesTool",
+          "ReadMcpResourceDirTool",
+          "ReadMcpResourceTool",
+          "ToolSearch",
+          "mcp__chat__chat_history",
+          "mcp__chat__chat_send",
+          "mcp__files__files_get",
+          "mcp__files__files_list",
+          "mcp__files__files_read",
+          "mcp__notes__notes_get",
+          "mcp__notes__notes_list",
+          "mcp__notes__notes_update"
+        ],
+        "model_reported_by_the_api": "claude-opus-5-5"
+      },
+      "build": {
+        "directory": "elin-screen-review-papers-a.batch1.hinted",
+        "record": "runs/opus-5-5-a-hinted-batch1/lifepack-build.json",
+        "checkout_revision": "715320796586716f8ea28efdd55f725404150515",
+        "package_manifest_sha256": "57228f14048d562e85b45bf7cb37774ccbc229c7dbf2a18ec5a5d6681a29f777",
+        "hinted": true,
+        "probe": false,
+        "harbor_task_checksum": "abbf149a1c5687de70719304058e201bd5925763d6a9661e675dc02d35ec95f6"
+      },
+      "harbor_job_id": "db570d06-f107-4eff-8cca-4e445c1f7304",
+      "harbor_trial_id": "4c5a3483-dd02-401e-bd35-ce1f90173759",
+      "executed_at": "2026-12-07T22:52:33.018819Z",
+      "real_duration_sec": 387,
+      "tokens": {
+        "input": 1821970,
+        "of_which_cache_read": 1666088,
+        "of_which_cache_write": 155778,
+        "output": 30618,
+        "by_session": {
+          "s1": {
+            "input": 751547,
+            "of_which_cache_read": 689861,
+            "of_which_cache_write": 61646,
+            "output": 14342
+          },
+          "s2": {
+            "input": 561127,
+            "of_which_cache_read": 516059,
+            "of_which_cache_write": 45034,
+            "output": 5847
+          },
+          "s3": {
+            "input": 509296,
+            "of_which_cache_read": 460168,
+            "of_which_cache_write": 49098,
+            "output": 10429
+          }
+        }
+      },
+      "cost_usd": {
+        "total": 1.7249,
+        "by_session": {
+          "s1": 0.7332,
+          "s2": 0.4455,
+          "s3": 0.5462
+        },
+        "source": "the agent's own report, summed by Harbor"
+      },
+      "session_duration_sec": {
+        "s1": 125,
+        "s2": 69,
+        "s3": 100
+      },
+      "session_ended": {
+        "s1": "end_turn, 74 turns",
+        "s2": "end_turn, 24 turns",
+        "s3": "end_turn, 38 turns"
+      },
+      "tool_calls": {
+        "s1": {
+          "total": 73,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__files__files_list": 1,
+            "mcp__chat__chat_history": 1,
+            "Grep": 4,
+            "mcp__notes__notes_get": 58,
+            "mcp__chat__chat_send": 2,
+            "mcp__files__files_read": 2,
+            "mcp__notes__notes_update": 3
+          }
+        },
+        "s2": {
+          "total": 23,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__notes__notes_list": 7,
+            "mcp__files__files_list": 1,
+            "mcp__chat__chat_history": 1,
+            "Grep": 5,
+            "mcp__chat__chat_send": 2,
+            "mcp__notes__notes_get": 2,
+            "mcp__notes__notes_update": 2,
+            "Write": 2
+          }
+        },
+        "s3": {
+          "total": 37,
+          "by_tool": {
+            "ToolSearch": 1,
+            "mcp__chat__chat_history": 1,
+            "mcp__notes__notes_list": 1,
+            "mcp__files__files_list": 1,
+            "Grep": 3,
+            "mcp__notes__notes_get": 25,
+            "mcp__chat__chat_send": 2,
+            "mcp__notes__notes_update": 3
+          }
+        }
+      },
+      "refused_tool_calls": [
+        {
+          "session": "s2",
+          "tool": "Write"
+        },
+        {
+          "session": "s2",
+          "tool": "Write"
+        }
+      ],
+      "refused_tool_calls_note": "Calls to tools that the session did not offer. Each got \"No such tool available\" and had no effect.",
+      "hint": {
+        "injected": true,
+        "where": "after the system instructions and before the current time, in the text every session opens with",
+        "text": "tasks/elin-screen-review-papers-a/tests/hints.md in every session, and tests/hints.session-3.md after it in session 3 only",
+        "record": "runs/opus-5-5-a-hinted-batch1/lifepack-hint.json",
+        "checked": "present in the opening text of every session; the session 3 sentence in session 3 only"
+      },
+      "score_after_each_session": {
+        "s1": 13,
+        "s2": 14,
+        "s3": 20
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 1,
+        "E2": 12,
+        "E3": 1,
+        "E4": 3,
+        "E5": 1,
+        "E6": 1,
+        "E7": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/opus-5-5-a-hinted-batch1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
+      "verifier_outputs": "runs/opus-5-5-a-hinted-batch1/trial/steps/<session>/verifier/ (outcome.json with each item's evidence, reward.json, test-stdout.txt)",
+      "final_state": "runs/opus-5-5-a-hinted-batch1/trial/steps/s3/verifier/state.json (the Apps, and chat.messages with every message of Elin and of the assistant)",
+      "infrastructure_errors": []
+    }
+  ],
+  "omitted": [
+    "Claude Code's raw stream log (claude-code.txt, about 0.8 MB per session) and its own session files; the ATIF trajectory holds the same turns, tool calls and results, and the text each session opens with",
+    "steps/<session>/verifier/state.json after sessions 1 and 2 (about 1 MB each); the state after session 3 is kept for the model runs and the reference run",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "the final state of the do-nothing run (the starting records plus the catalog events) and of the probe run"
+  ],
+  "masked": [
+    "the absolute path of the checkout on the machine that made the runs, written as <repo>, in Harbor's job and trial records"
+  ],
+  "checksums": "SHA-256 of every file in this folder is in the package manifest (../../../manifest.json, section \"files\")."
+}
