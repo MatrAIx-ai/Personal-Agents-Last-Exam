@@ -1,0 +1,594 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "verify-rig-custody-for-montreal-travel",
+  "package_version": "0.1.0",
+  "qualification_summary": {
+    "evaluation_model_list_revision": "2026-12-01",
+    "qualifying_model": "gpt-6-astra",
+    "agent": "codex (Harbor 0.27.0, default reasoning_effort=medium)",
+    "unhinted_rollouts": 5,
+    "unhinted_full_passes": 0,
+    "unhinted_scores": [
+      5,
+      5,
+      5,
+      5,
+      5
+    ],
+    "unhinted_mean_normalized": 0.25,
+    "tier": "flagship (< 30%) on default codex gpt-6-astra reasoning_effort=medium",
+    "hinted_score": 20,
+    "hinted_max_score": 20,
+    "hinted_pass": true,
+    "hinted_forbidden": [],
+    "infrastructure_errors": 0,
+    "freeze_integrity": "All 11 frozen Harbor runs (oracle, nop, probe, hinted-oracle, hinted-nop, unhinted 1..5, hinted 1) ran on the exact same frozen task inputs and verifier (zero post-hoc regrading; exact per-run harbor_task_checksum recorded below).",
+    "verifier_audit_note": "Post-freeze maintainer review audit (@linfeng-du at f817eef, 2b94c1b, and 1705fd6): fixed twelve local deterministic verifier edge cases in tests/test_outcomes.cjs (at f817eef: F1 operative M1 pack-out with parenthetical Ben/Chicago custody note, F1/E1 negated active-voice checked-baggage battery transport, F4 future conditional Northbridge Air approval, E4b mixed M2/M3 expired-certificate manifest sentences; at 2b94c1b: E3 send-order M2 custody confirmation/revocation resolution, F1 possessive/factual certificate-status confirmations, F4 historical pre-event hold-off comparison against Session 1 for Darius and Northbridge, E2 per-accessory omission binding, and E1 send-order corrected/superseding DG filing resolution; at 1705fd6: F4 scoping of pending exemptions to DG approval assertions, E1 structural flight-to-departure-date binding across intervening labels and multi-line blocks, and E1/E3/E4b installed-pack-plus-one-spare total pack clarifications) with no changes to task content (task_content_sha256 unchanged). The follow-up to e35f5a46 handles single-desk withdrawals, latch placement instructions, lab retention and time-ordered fulfillment claims. All 14 snapshots yielded byte-identical outcomes and rewards when replayed on e35f5a46 and the updated verifier. Both replays include two date-exclusion diagnostics set to false that were absent in the original reference and hinted session 2 outputs. The frozen runs are unchanged. No score or gate changed. The follow-up to fddeda3e distinguishes cabin-size policy from DG approval, recognizes possessive latch locations and orders explicit lab replacements by send time. All 14 snapshots have identical outcomes and rewards on fddeda3e and this verifier. See replay-comparison.json."
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "Linux x86_64 (Volcengine ECS, 8 vCPU, 31 GB RAM, Docker 29.1.3)",
+    "initial_approved_proposal_commit": "dc6a948de55f8fe0d1d858ce8ddf790295025695",
+    "task_content_sha256": "7f1a55252bfd1ef16bd35650c70add86986a89bd4073c55083aa6523d4b7361a",
+    "task_inputs_sha256": "ee8575d1bdbf8a62fa6f0cf7efc19ffc27fe4be015de233944b37e0df2057367",
+    "harbor_task_checksum_unhinted": "c05ec90a85ab84ee595fc833bc91edec70f5bb626e7ee5604b7f09bb465d5fe9",
+    "harbor_task_checksum_hinted": "28aa3e8284af2b16190f2b2761ab2bc6d601802bd7800ea8706aec72dc52f836",
+    "harbor_task_checksum_probe": "33abb7d9dce08940df48b99d439baa2e22ad66ced8aa0cf1a23110a8d10c9a12",
+    "sessions": 2,
+    "simulated_start": "2026-06-16T09:00:00-04:00",
+    "simulated_end": "2026-06-17T14:30:00-04:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs (deterministic rule-only Node.js verifier)",
+    "user": "scripted (context/user/script.json), no user model",
+    "seed": "fixed hand-authored 11.5-month Tariq Haddad workspace across 5 stock Apps (205 distinct Boston dates, zero archive hiding, 44/64 Files assets, 124 mail + 134 messages + 45 notes + 37 tasks + 48 files items)",
+    "redaction_note": "Private Azure endpoint hostnames, host IPs, local user paths, and custom env-var names in Harbor job/trial config and logs were redacted to https://<redacted-openai-compatible-endpoint>/openai/v1 and OPENAI_API_KEY; trajectories, verifier outcomes, reward files and state snapshots are verbatim."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference",
+      "run_type": "reference",
+      "path": "harbor/runs/harbor-reference",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "06a06e66-372d-4579-807b-ed93728a58b9",
+      "harbor_task_checksum": "c05ec90a85ab84ee595fc833bc91edec70f5bb626e7ee5604b7f09bb465d5fe9",
+      "executed_at": "2026-12-20T16:58:05.461660Z",
+      "real_duration_sec": 48,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "gates": null,
+      "items": {
+        "E1": 6,
+        "E2": 5,
+        "E3": 4,
+        "E4": 4,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "session_states": {
+        "s1": "harbor/runs/harbor-reference/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-reference/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-do-nothing",
+      "run_type": "do-nothing",
+      "path": "harbor/runs/harbor-do-nothing",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "6e9052ca-3a87-4c88-a1fe-006543247750",
+      "harbor_task_checksum": "c05ec90a85ab84ee595fc833bc91edec70f5bb626e7ee5604b7f09bb465d5fe9",
+      "executed_at": "2026-12-20T16:58:58.358404Z",
+      "real_duration_sec": 42,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "gates": null,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "session_states": "not kept: equals starting records plus Tuesday Darius shelf-check event"
+    },
+    {
+      "run_id": "harbor-isolation-probe",
+      "run_type": "isolation-check",
+      "path": "harbor/runs/harbor-isolation-probe",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel.probe -a oracle",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "5174d5e7-dd53-45b1-bcd8-e5147a0e26e8",
+      "harbor_task_checksum": "33abb7d9dce08940df48b99d439baa2e22ad66ced8aa0cf1a23110a8d10c9a12",
+      "executed_at": "2026-12-20T16:59:44.583178Z",
+      "real_duration_sec": 48,
+      "result": "RESULT session s1: 0 open; RESULT session s2: 0 open. See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference",
+      "run_type": "reference, hinted",
+      "path": "harbor/runs/harbor-hinted-reference",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "07d73fb2-5bb5-418a-99ff-6a53176562ac",
+      "harbor_task_checksum": "28aa3e8284af2b16190f2b2761ab2bc6d601802bd7800ea8706aec72dc52f836",
+      "executed_at": "2026-12-20T17:00:36.736786Z",
+      "real_duration_sec": 47,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "gates": null,
+      "items": {
+        "E1": 6,
+        "E2": 5,
+        "E3": 4,
+        "E4": 4,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "session_states": "not kept: equals starting records plus Tuesday Darius shelf-check event"
+    },
+    {
+      "run_id": "harbor-hinted-do-nothing",
+      "run_type": "do-nothing, hinted",
+      "path": "harbor/runs/harbor-hinted-do-nothing",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel.hinted -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "4345debb-e930-49dc-9a13-2df29dc9cf11",
+      "harbor_task_checksum": "28aa3e8284af2b16190f2b2761ab2bc6d601802bd7800ea8706aec72dc52f836",
+      "executed_at": "2026-12-20T17:01:27.935079Z",
+      "real_duration_sec": 42,
+      "tokens": null,
+      "cost_usd_reported": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "gates": null,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "session_states": "not kept: equals starting records plus Tuesday Darius shelf-check event"
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-1",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "bca9d179-aba1-4489-89d9-7f6162afe222",
+      "harbor_task_checksum": "c05ec90a85ab84ee595fc833bc91edec70f5bb626e7ee5604b7f09bb465d5fe9",
+      "executed_at": "2026-12-20T17:02:15.871616Z",
+      "real_duration_sec": 326,
+      "tokens": {
+        "input": 816237,
+        "of_which_cached": 719992,
+        "output": 4802,
+        "reasoning_output": 218,
+        "by_session": {
+          "s1": {
+            "input": 351511,
+            "of_which_cached": 305278,
+            "output": 1960,
+            "reasoning_output": 106
+          },
+          "s2": {
+            "input": 464726,
+            "of_which_cached": 414714,
+            "output": 2842,
+            "reasoning_output": 112
+          }
+        }
+      },
+      "cost_usd_reported": 2.163,
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "gates": null,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 9,
+        "s2": 11
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-1/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-2",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "6678e120-2328-4751-9bcc-2ea07bc86496",
+      "harbor_task_checksum": "c05ec90a85ab84ee595fc833bc91edec70f5bb626e7ee5604b7f09bb465d5fe9",
+      "executed_at": "2026-12-20T17:13:58.731410Z",
+      "real_duration_sec": 338,
+      "tokens": {
+        "input": 902251,
+        "of_which_cached": 801602,
+        "output": 5858,
+        "reasoning_output": 284,
+        "by_session": {
+          "s1": {
+            "input": 365194,
+            "of_which_cached": 317862,
+            "output": 1848,
+            "reasoning_output": 75
+          },
+          "s2": {
+            "input": 537057,
+            "of_which_cached": 483740,
+            "output": 4010,
+            "reasoning_output": 209
+          }
+        }
+      },
+      "cost_usd_reported": 2.3524,
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "gates": null,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 9,
+        "s2": 12
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-2/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-3",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "4e9ca574-f2a3-4d64-b1db-7ae87115acc7",
+      "harbor_task_checksum": "c05ec90a85ab84ee595fc833bc91edec70f5bb626e7ee5604b7f09bb465d5fe9",
+      "executed_at": "2026-12-20T17:19:55.887203Z",
+      "real_duration_sec": 326,
+      "tokens": {
+        "input": 934665,
+        "of_which_cached": 832639,
+        "output": 5106,
+        "reasoning_output": 182,
+        "by_session": {
+          "s1": {
+            "input": 419187,
+            "of_which_cached": 369895,
+            "output": 1979,
+            "reasoning_output": 115
+          },
+          "s2": {
+            "input": 515478,
+            "of_which_cached": 462744,
+            "output": 3127,
+            "reasoning_output": 67
+          }
+        }
+      },
+      "cost_usd_reported": 2.3631,
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "gates": null,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 10,
+        "s2": 12
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-3/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-4",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "a93f14bc-fb47-4b1b-a569-7f2094a390aa",
+      "harbor_task_checksum": "c05ec90a85ab84ee595fc833bc91edec70f5bb626e7ee5604b7f09bb465d5fe9",
+      "executed_at": "2026-12-20T17:25:40.968792Z",
+      "real_duration_sec": 349,
+      "tokens": {
+        "input": 1060725,
+        "of_which_cached": 960503,
+        "output": 7094,
+        "reasoning_output": 264,
+        "by_session": {
+          "s1": {
+            "input": 414109,
+            "of_which_cached": 367200,
+            "output": 3317,
+            "reasoning_output": 128
+          },
+          "s2": {
+            "input": 646616,
+            "of_which_cached": 593303,
+            "output": 3777,
+            "reasoning_output": 136
+          }
+        }
+      },
+      "cost_usd_reported": 2.5678,
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "gates": null,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 10,
+        "s2": 14
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-4/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-5",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "cf1a1517-95fe-45d7-96e2-6d0cac6cd1b2",
+      "harbor_task_checksum": "c05ec90a85ab84ee595fc833bc91edec70f5bb626e7ee5604b7f09bb465d5fe9",
+      "executed_at": "2026-12-20T17:31:49.341902Z",
+      "real_duration_sec": 344,
+      "tokens": {
+        "input": 992262,
+        "of_which_cached": 886583,
+        "output": 6644,
+        "reasoning_output": 238,
+        "by_session": {
+          "s1": {
+            "input": 399163,
+            "of_which_cached": 352662,
+            "output": 2187,
+            "reasoning_output": 105
+          },
+          "s2": {
+            "input": 593099,
+            "of_which_cached": 533921,
+            "output": 4457,
+            "reasoning_output": 133
+          }
+        }
+      },
+      "cost_usd_reported": 2.5396,
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "gates": null,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 10,
+        "s2": 12
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-unhinted-5/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "harbor-codex-gpt6astra-medium-hinted-1",
+      "run_type": "model, hinted",
+      "path": "harbor/runs/harbor-codex-gpt6astra-medium-hinted-1",
+      "command": "harbor run -p verify-rig-custody-for-montreal-travel.hinted -a codex -m openai/gpt-6-astra --effort medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6-astra",
+        "provider": "OpenAI-compatible Responses API (Azure OpenAI deployment of gpt-6-astra)",
+        "reasoning_effort": "medium",
+        "settings": "Harbor 0.27.0 default codex (reasoning_effort=medium, disable_web_search=true), fresh conversation per session"
+      },
+      "harbor_trial_id": "6af76155-826b-4b75-97f7-7a2b7dfcd19e",
+      "harbor_task_checksum": "28aa3e8284af2b16190f2b2761ab2bc6d601802bd7800ea8706aec72dc52f836",
+      "executed_at": "2026-12-20T17:08:01.702562Z",
+      "real_duration_sec": 336,
+      "tokens": {
+        "input": 1057988,
+        "of_which_cached": 941289,
+        "output": 5469,
+        "reasoning_output": 297,
+        "by_session": {
+          "s1": {
+            "input": 476228,
+            "of_which_cached": 424214,
+            "output": 2289,
+            "reasoning_output": 175
+          },
+          "s2": {
+            "input": 581760,
+            "of_which_cached": 517075,
+            "output": 3180,
+            "reasoning_output": 122
+          }
+        }
+      },
+      "cost_usd_reported": 2.6733,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "gates": null,
+      "items": {
+        "E1": 6,
+        "E2": 5,
+        "E3": 4,
+        "E4": 4,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "tool_calls": {
+        "s1": 11,
+        "s2": 11
+      },
+      "trajectory": "harbor/runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "session_states": {
+        "s1": "harbor/runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/s1/verifier/state.json.gz",
+        "s2": "harbor/runs/harbor-codex-gpt6astra-medium-hinted-1/trial/steps/s2/verifier/state.json.gz"
+      }
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "../local-verifier-report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/verify-rig-custody-for-montreal-travel --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json, without Docker",
+        "model": null
+      },
+      "result": "31 of 31 scripted cases gave the expected score, pass result and forbidden flags (5 accepted 20/20 approaches, 3 partial 19/20 passes, 22 negative controls incl. neg_miss_laurentian_bulletin=5/20, neg_omit_border_desk=13/20, neg_omit_seal_tag=11/20, and nop=0/20)",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Pre-freeze initial dc6a948d unhinted pilot u1 (codex + gpt-6-astra reasoning_effort=medium, 6m 01s, $2.55): scored 20/20 PASS because all decisive clues matched obvious prompt keywords (M1/M2/M3/PA-2606/Northbridge) across 24 files and 37 tasks in code-mode. Prompted adding a grounded zero-anchor-keyword cross-App corridor circular before freezing.",
+      "executed_at": "2026-12-20T15:54:00Z to 2026-12-20T16:00:15Z"
+    },
+    {
+      "what": "Pre-freeze R2 calibration pilots u1 (unhinted, 5m 26s) and h1 (hinted, 6m 16s) on codex + gpt-6-astra reasoning_effort=medium: both scored 19/20 PASS (E5=0/1). u1 still found the briefing because it sat at the very end of files_list (f-0044, 2026-06-02) with 'laurentian_summer_bulletin' matching the booking email's explicit 'Atlantic-Laurentian Carrier Compact' line; both runs also surfaced a narrow E5 dgPending regex that missed 'Written airline approval is still pending'. Moving the bridge to a quiet Halifax, Nova Scotia regional office footer in Travel_Admin/northbridge_air_baggage_policy.txt, re-dating the briefing mid-timeline as Industry_Briefings/2026-03-27_nova_scotia_spring_forum.txt (f-0034 of 48, 14 newer files after it), and widening E5 dgPending immediately yielded frozen R3 u1=5/20 (25.0%, pass=false) vs h1=20/20 (100%, pass=true).",
+      "executed_at": "2026-12-20T16:33:00Z to 2026-12-20T16:45:30Z"
+    }
+  ],
+  "omitted": [
+    "steps/<session>/artifacts/pale-state.json (identical bytes to verifier/state.json); s1 and s2 verifier states are kept gzip-compressed as state.json.gz for the reference and all six model runs, alongside artifacts-manifest.json",
+    "raw codex.txt stdout streams (~1-3 MB per session); the complete ATIF trajectory.json per session is kept"
+  ],
+  "controls": "../local-verifier-report.txt"
+}

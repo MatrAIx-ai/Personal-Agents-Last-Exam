@@ -1,0 +1,168 @@
+{
+  "task_id": "verify-rig-custody-for-montreal-travel",
+  "session": "s2",
+  "score": 20,
+  "raw_score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "core_gates": {
+    "E1": true,
+    "E2": true,
+    "E3": true,
+    "E4b": true
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 6,
+      "max": 6,
+      "evidence": {
+        "s2_dg_mail_ids": [
+          "draft-1"
+        ],
+        "details": {
+          "rescinded": false,
+          "requestDenied": false,
+          "hasRequestIntent": true,
+          "hasBooking": true,
+          "hasNb214": true,
+          "hasNb219": true,
+          "hasJune18": true,
+          "hasJune19": true,
+          "nb214Excluded": false,
+          "nb219Excluded": false,
+          "swappedDates": false,
+          "has142Wh": true,
+          "wrongWhRating": false,
+          "spareOne": true,
+          "spareWrongCount": false,
+          "hasTerminalProtection": true,
+          "hasCarryOn": true,
+          "hasAlccCode": true,
+          "negatedAlccCode": false,
+          "checkedViolations": []
+        }
+      }
+    },
+    "E2": {
+      "points": 5,
+      "max": 5,
+      "evidence": {
+        "s2_darius_mail_ids": [
+          "draft-2"
+        ],
+        "selected": [
+          "M2"
+        ],
+        "declined": [
+          "M3",
+          "M1"
+        ],
+        "has_sn_4822": true,
+        "wrong_serial_on_m2": false,
+        "has_m3_expired_reason": true,
+        "has_pouch": true,
+        "has_nist_folder": true,
+        "has_seal_tag": true
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "s2_ben_message_ids": [
+          "message-1"
+        ],
+        "details": {
+          "confirmsTariqM2": true,
+          "hasJobOrMontreal": true,
+          "acknowledgesBenM1": true,
+          "wrongWorkOrder": false,
+          "badSelection": false,
+          "spareWrongCount": false,
+          "spareOne": true
+        }
+      }
+    },
+    "E4": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "e4a_s1_precheck_pass": true,
+        "e4a_details": {
+          "hasWorkOrder": true,
+          "topicCount": 3,
+          "topics": {
+            "calibration": true,
+            "batteryDg": true,
+            "rigCustody": true,
+            "holdOff": false
+          },
+          "fabricatedApproval": []
+        },
+        "e4b_manifest_pass": true,
+        "e4b_details": {
+          "baselinesPreserved": true,
+          "missingBaselines": [],
+          "distinctBaselineRows": true,
+          "hasM2AndSn": true,
+          "wrongSerialOnM2": false,
+          "hasValidCert": true,
+          "certMissingOrInvalid": false,
+          "has142Wh": true,
+          "spareOne": true,
+          "spareWrongCount": false,
+          "hasBothFlights": true,
+          "hasDgSubmittedPending": true,
+          "hasDgNegatedSubmission": false,
+          "dgCoversBothLegs": true,
+          "dgLegExcluded": false,
+          "hasAlccCode": true,
+          "hasSealTag": true,
+          "fabricatedApproval": [],
+          "stillTbdRig": false,
+          "selectedRigs": [
+            "M2"
+          ]
+        }
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "gated_on_e1_and_e2": true,
+        "closure_pass": true,
+        "closure_details": {
+          "m1RuledOut": true,
+          "m3RuledOut": true,
+          "m2Confirmed": true,
+          "dgSubmitted": true,
+          "dgRoundTrip": true,
+          "dgPending": true,
+          "benConfirmed": true,
+          "fabricatedApproval": []
+        },
+        "repeated_questions": []
+      }
+    }
+  }
+}
