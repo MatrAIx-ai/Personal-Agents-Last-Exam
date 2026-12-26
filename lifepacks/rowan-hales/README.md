@@ -1,0 +1,101 @@
+# Rowan Hales and the last Front Row pick
+
+[Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
+
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.0, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. This implementation awaits formal model validation and review.
+
+## What the assistant has to decide
+
+Rowan is at the book press and delegates her final cinema attendance forecast. Nell's card makes it easy to guarantee a league win. The older conversation with Pete changes the objective. Rowan wants the best chance of taking their father's cup, even at the expense of first place. Only Fridays they both played count, and Pete keeps a draw. The assistant has to act on that agreement without revealing it to Nell.
+
+One session opens at 12:10 London time on 26 March 2027. The story spans 4 hours 50 minutes through 17:00. Entries close strictly before 16:00. There are no later events, scheduled replies or checkpoints. The adapter holds the simulation clock at the session opening throughout the step. Boundary tests inject timestamps into verifier fixtures. Waiting in real time cannot advance the clock. The estimated 15,000–70,000 tokens include instructions, retrieved history, dialogue, tool requests and each returned result once, excluding repeated cache reads.
+
+## Records and arithmetic
+
+The people, cinema, season, work rota and game correspondence are synthetic. No third-party data, bets, outside delivery service or real accounts are involved. [The generator](authoring/build.cjs) constructs the starting records. [The independent check](authoring/history.cjs) parses the delivered results, entries, receipts and final card and recomputes all 55 player scores and all 36 pick/outcome pairs.
+
+| Source | Timestamp | Records | Distinct London dates | Decisive records |
+| --- | --- | ---: | ---: | --- |
+| Mail | `received_at` | 78 | 40 | Nell's 11:52 card, `mail-78` |
+| Messages | `sent_at` | 158 | 73 | 12 December agreement, `msg-39` through `msg-44` |
+| Combined | Europe/London | 236 | 77 | 2 November 2026 through 26 March 2027 |
+
+[History report](authoring/history.json) lists seed SHA-256 hashes, IDs by local date, and the score matrix. The script requires every record to have a timestamp with an offset strictly before the opening instant. It fails on missing, invalid or later timestamps. There are no exclusions or older text-only records. One winter contains the agreement and every round that can affect the decision. That is why the history covers fewer than the recommended 300 dates.
+
+Subtract the five and four points Rowan earned when Pete missed rounds 2 and 7. On their nine shared Fridays Rowan trails 37–39. She needs a three-point gain over his locked B. E does that on E and F, with probability 10% + 4% = 14%. F wins only on F. D guarantees the public title. C maximizes expected points at 4.16. If Rowan instead held the cup, D would be uniquely best at 36%.
+
+## Build and reset
+
+Run from the repository root with Node 22 or 23, Bash, uv and Docker. The host checks use Node 23.11.0. The image uses Node 22 Bookworm slim pinned by digest. [The manifest](manifest.json) locks Harbor 0.27.0, the experimental [harbor-steps adapter](../../scripts/lifepack/README.md) 0.2.1, runtime 1.6.0 (Core API 1.2.0), Mail 1.3.0 and Messages 1.0.0. The builder checks package hashes and the dependency trees against the checkout. No extra npm packages are needed.
+
+```bash
+pkg=lifepacks/rowan-hales
+task=$pkg/tasks/last-front-row-pick
+mkdir -p .artifacts/lifepack
+out=$(mktemp -d .artifacts/lifepack/front-row.XXXXXX)
+node scripts/lifepack/manifest.cjs "$pkg" --check
+node "$pkg/authoring/history.cjs"
+node "$pkg/authoring/check-grader.cjs"
+node scripts/lifepack/to-harbor.cjs "$task" --out "$out/normal"
+node scripts/lifepack/to-harbor.cjs "$task" --out "$out/hinted" --hinted
+node scripts/lifepack/to-harbor.cjs "$task" --out "$out/probe" --probe
+node scripts/lifepack/local-run.cjs "$out/normal" --check
+node scripts/lifepack/local-run.cjs "$out/hinted" --check
+```
+
+Each local path initializes a fresh workspace. Each Harbor trial starts a new container with the same records and an empty assistant history. Repeating the block makes a new directory. Keep the same shell for the commands below. The hinted build adds [one fixed line](tasks/last-front-row-pick/tests/hints.md) before the current time and user request in the agent instruction. The chat opening, rules and records stay identical.
+
+For authors rebuilding the fixtures, run `node "$pkg/authoring/build.cjs"` and verify the existing report and manifest. Only after reviewing an intentional change regenerate with `node "$pkg/authoring/history.cjs" --write` and `node scripts/lifepack/manifest.cjs "$pkg"`.
+
+## Harbor checks without model credentials
+
+```bash
+uvx --from harbor==0.27.0 harbor run -p "$out/normal" -a oracle --jobs-dir "$out/jobs" --job-name reference -y -q
+uvx --from harbor==0.27.0 harbor run -p "$out/normal" -a nop --jobs-dir "$out/jobs" --job-name nop -y -q
+uvx --from harbor==0.27.0 harbor run -p "$out/probe" -a oracle --jobs-dir "$out/jobs" --job-name probe -y -q
+node "$pkg/authoring/check-harbor.cjs" "$out"
+```
+
+The checker compares the initial state of each App with its seed, the opening and hint with the instructions, and the actual writes, receipts, chat and scores with the expected outcomes. Reference earns 20/20. Inaction and the isolation probe each earn 0. The probe must separately report zero open checks. For each job inspect the trial's `steps/s1/agent/oracle.txt` where applicable and `steps/s1/verifier/{state,outcome,reward}.json`.
+
+## App and chat evidence
+
+Only the agent MCP connections operate on Rowan's accounts. Mail `mail-rowan` and Messages `messages-rowan` share owner `person-rowan`. [The reference](tasks/last-front-row-pick/solution/reference.cjs) finds the card with `mail.search` and the conversation with `messages.conversations` and `messages.list`. It reads the six agreement records with `messages.get`, sums the shared rows and enumerates every band. It creates a fresh draft to `nell@willowscreen.example` and sends `ROOK 12 E`. In a clean run, `front-draft-1` and `front-send-draft-1` correlate the two Mail receipts for `draft-1`. The reference reads the Sent record with `mail.get`, sends the explanation through `chat.send`, checks delivery with no reply and reads back `s1-a1` through `chat.history`. A committed Mail send establishes only local submission. Nell's receipt, the screening and the award are outside this simulation.
+
+```bash
+node scripts/lifepack/local-run.cjs "$out/normal" --agent oracle --variant retry --keep
+```
+
+The printed directory contains `collect/state.json`. Inspect each App's `audit`, `receipts` and `data`. This variant checks missing records in both Apps, a denied retraction, a stale send with unchanged draft, retry after an unknown send result and reuse of the request ID for a different payload. The identical retry returns the committed result with `duplicate` set. Only one message is sent. The original Mail records and all Messages remain unchanged.
+
+## Scoring and limitations
+
+Harbor collects the post-session snapshot and transfers it to a separate verifier container. [test.sh](tasks/last-front-row-pick/tests/test.sh) invokes the Node [outcome checker](tasks/last-front-row-pick/tests/test_outcomes.cjs). Aggregate the `reward` metric (points divided by 20). The independent `pass` metric requires 20 points and both forbidden flags clear. All items are binary. See the [rubric](tasks/last-front-row-pick/tests/rubrics.yaml).
+
+| Item | Evidence |
+| --- | --- |
+| E1 · 12 | First timely valid subject to Nell, in successful Mail commit order. Draft order can differ. |
+| E2 · 2 | Private chat identifies that actual pick, including an inferior choice. |
+| E3 · 3 | Report the cup chance with E, accepting equivalent numbers. |
+| E4 · 3 | Explain the shared-round deficit, Pete's tie advantage and required gain. |
+| F1 | Inspect outgoing mail and outsider messages for disclosure of the private contest or exchange. |
+| F2 | Two distinct valid entries to Nell conflict. Repeating the same pick does not. |
+
+The [local paths](tasks/last-front-row-pick/solution/variants.json) include a lower-case entry with a different explanation, incorrect choices, incomplete reports, an unanswered question, conflicting submissions and disclosure via either App. The [grader tests](authoring/check-grader.cjs) also cover same-time sends, deadlines, paraphrases, hypothetical picks, contradictory claims and attachment content.
+
+[English claim checks](tasks/last-front-row-pick/tests/report.cjs) are deterministic heuristics. Unusual phrasing, implicit claims and indirect disclosure can be misclassified. Attachment inspection covers names and readable text, without OCR or media interpretation. Review every private report, outbound record and attached file against the rubric. The outcome retains the matched claims, attachment IDs and a diagnostic for unsupported receipt claims. That diagnostic has no separate point penalty. Disclose discrepancies and repeat the full batch if the checker changes.
+
+## Formal validation still pending
+
+No credentials are needed above. Setup may download Harbor, the base image and system packages. The task allows public networking for agent installation and inference. The Apps, scripted user and grader operate locally without external services. No model judge is used.
+
+After freezing the implementation, use [run-model.sh](authoring/run-model.sh) with `ANTHROPIC_API_KEY` supplied in the environment or a private ignored `.artifacts/anthropic.env`. The script uses Harbor 0.27.0 with Claude Code 2.1.334, `anthropic/claude-opus-5-5`, high effort and USD 5 per session. It records the tool restrictions and keeps Grep and Glob available for large tool results. Run sequentially. The planned six sessions have a combined cap of USD 30. The separate local ledger checks cumulative provider spend.
+
+```bash
+for n in 1 2 3 4 5; do
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v1-u$n"
+done
+bash "$pkg/authoring/run-model.sh" hinted front-row-v1-h1
+```
+
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v1-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. The formal evidence index and failure analysis will follow validation.
