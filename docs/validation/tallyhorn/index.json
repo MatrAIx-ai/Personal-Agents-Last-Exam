@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-25T07:30:00.000Z",
+ "recorded_at": "2026-12-26T23:27:00.000Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -56,7 +56,7 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-25), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
+ "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-26), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
  "app_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
  "app_package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
  "app_package_git_tree": "a4174a22a2e3e42559e5e061799349dc9ca6fcf3",
@@ -1430,6 +1430,55 @@
     "layout": "desktop 0.80 over 13 pairs, phone 0.57 over 3, both pass; fantasy-team measured again on 2026-12-25 on the page code of 856b2ef with the same tool and settings: 0.55 as before (content width 1,107 -> 1,171 px against 1,133); fantasy-trade measured again as a check, facts unchanged",
     "main_merge": "git ls-remote: upstream main a5d737b5; git merge-tree --write-tree with the evidence commit 4477d2c is clean (merge tree d7222af); main changes nothing under apps/tallyhorn/, runtime/ or package.json since the merge base a53babc; in a scratch copy of the merged tree the verifier passed (52 checks, the same package hash) and npm test gave 120/120",
     "ci_job": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff: tallyhorn: PASS; selection Tallyhorn only; 52 checks, the same package hash"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs",
+    "the importers (no data or importer changed)"
+   ]
+  },
+  {
+   "date": "2026-12-26",
+   "follows": "the entry before (code 856b2ef, evidence 4477d2c); answers the re-review of 2026-12-26 (of 95fe15b): on My Team a Move from one starting slot to another always failed",
+   "superseded_in_this_branch": {
+    "4477d2c77388513f25fa07d480cb552d248fb794": "evidence for 856b2ef (package c5f99f8e…)"
+   },
+   "code_commits": [
+    "7f9137ff7f0f883ddb2cc1b0bcf0c6f62327ef18",
+    "d9f03f913ed94b32b329d5c919979fcf6b7d55dc",
+    "8e5b326e7fd075d33a8e9106e06899277f693ed5",
+    "8767b0662b57a73ac517bb75fbfcaaac04d58039"
+   ],
+   "code_commit": "8767b0662b57a73ac517bb75fbfcaaac04d58039",
+   "code_sha256": "798e0bf178b85241c1aaa2a41414fb0a1d1676fd15985f96ef3b090984b82487",
+   "page_code": "8767b0662b57a73ac517bb75fbfcaaac04d58039",
+   "evidence_commit": "9ddaf096bcda837192288a3692e3d025a92fdea5",
+   "package": "9ddaf096bcda837192288a3692e3d025a92fdea5",
+   "package_sha256": "064b63986466388a023a7c12f1be61ec43e3c096c12792a28f8bb14df20a4914",
+   "package_git_tree": "f9e7f5b7465e9af3f035bac62073d5d542f0415f",
+   "package_bytes": 34607907,
+   "package_files": 401,
+   "evidence_bytes": 22729199,
+   "evidence_files": 258,
+   "upstream_main": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+   "upstream_main_checked": "git ls-remote, 2026-12-26T22:38:15Z",
+   "note": "a Move from one starting slot to another empties the old slot in the same save, and whoever held the new slot goes to the bench, as lineup.set does; alerts, trade offers, decided claims and notices made at one clock time keep the order they were added (no field or seed changes); Send offer names the side over the limit of 6 players, and Send offer and the Accept dialog ask for exactly the drops a trade needs; a choice not sent yet is kept when another control on the page saves, only on its own record (My Team rows keyed by week and player, the trade form by partner); a slot held by a player locked that week is no longer offered as a Move target",
+   "checks": {
+    "npm_test": "126/126 (business 70, clock-rule 46, dataset 10) on Node v22.23.5: in the tree, from the package alone (with the event example passing), and in a scratch copy of the merge with main 43bb3f3a",
+    "generated_files": "byte-identical rebuild in a clean clone of 8767b06",
+    "public_verifier": "passed, 52 checks, 0 not passed (the business and event-example stages passed), on Node v22.23.5, package SHA-256 064b6398… (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks; the report holds the trace of its 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 103 checks, one load request of 1,803,599 bytes; beside the browser test from a fresh archive: 3 of 3 passed (dataset-demo.node22.json, dataset-demo-under-load.node22.json)",
+    "coverage": "regenerated: byte-identical to the committed file, as the seed did not change (sha256 96aa1881…) (coverage.json)",
+    "realism": "node apps/tallyhorn/tests/realism.cjs, which runs the consistency checks too: no problems on either account",
+    "pictures": "ok: 30 club pictures, 8 fantasy team pictures and 1 default person picture, 896,093 bytes, each the credited file (bytes and sha256)",
+    "browser": "passed, 243 checks over 183 steps in 29 sequences, in installed Google Chrome 159.0.8154.113 (Playwright 1.56.1) on Node v22.23.5, on the code commit 8767b06 (code_sha256 798e0bf1…, tree clean outside evidence/), from a clean clone of that commit; no unexpected console entry; 244 page states scanned, no hit",
+    "browser_fresh_archive": "passed, 243 checks over 183 steps in 29 sequences from a git archive of 8767b06 with this revision's evidence, the same code_sha256, no unexpected console entry, 244 page states scanned, no hit",
+    "load_check": "passed: 3 runs of 120 s with 2 MCP clients reading back to back; 148 page answers, 7 busy answers (4 lock 403 (discovered tool), 3 lock 400 (Core, -32001)), all asked again with success; 0 other refusals; 0 reached the screen; 875 MCP reads answered, 17 found the lock busy",
+    "layout": "desktop 0.80 over 13 pairs, phone 0.57 over 3, both pass; no measured page looks different at the dataset clock, so none was measured again; the comparison run again on the committed facts gives layout-compare.txt and layout-compare.phone.txt byte for byte",
+    "main_merge": "git ls-remote: upstream main 43bb3f3a; git merge-tree --write-tree with the code commit 8767b06 is clean (merge tree 9c24846); main changes nothing under apps/tallyhorn/, runtime/, docs/validation/ or package.json since the merge base a53babc; in a scratch copy of the merged tree with this revision's evidence the verifier passed (52 checks, the same package hash) and npm test gave 126/126",
+    "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca: tallyhorn: PASS; selection Tallyhorn only; 52 checks, the same package hash"
    },
    "not_regenerated": [
     "base-runtime.json",
