@@ -336,9 +336,11 @@ function write(ctx, data, name, args) {
       r.checkProposed(args.field, args.target, args.proposed_value);
       if (!text(args.evidence, 2000)) fail('invalid_arguments', 'An evidence note is required.');
       const sameKey = co => co.title_id === t.title_id && co.field === args.field && r.sameTarget(co.target, args.target);
-      // In words, as a decision notice names it: the page shows this sentence as it is.
+      // In words, as a decision notice names the target, and the field as the page's form does ("parents guide item"): the
+      // page shows this sentence as it is.
       if (view.corrections.some(co => r.isOpen(co) && sameKey(co))) {
-        fail('already_submitted', 'An open ' + r.FIELD_LABEL[args.field] + ' correction for ' + t.name + ' (' + r.targetText(idx, {field: args.field, target: args.target, current_value: current}) + ') already exists.');
+        fail('already_submitted', 'An open ' + (args.field === 'guide_item' ? 'parents guide item' : r.FIELD_LABEL[args.field]) + ' correction for ' + t.name + ' ('
+          + r.targetText(idx, {field: args.field, target: args.target, current_value: current}) + ') already exists.');
       }
       if (r.sameValue(current, args.proposed_value)) fail('no_change', 'The proposed value equals the current value (' + JSON.stringify(current) + ').');
       r.dropLater(data, 'corrections', 'correction_id', 'submitted_at', sameKey, nowMs);

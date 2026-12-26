@@ -1798,8 +1798,10 @@ function valueText(fieldName, v, keysOf) {
   if ((fieldName === 'credit' || fieldName === 'guide_item') && keysOf && typeof v === 'object') v = Object.fromEntries(Object.entries(v).filter(([k]) => k in keysOf));
   if (fieldName === 'runtime') return v + ' min';
   if (fieldName === 'release_date') return day(v);
-  if (fieldName === 'credit') return Object.entries(v).map(([k, x]) => label(k) + ': ' + creditPart(k, x)).join(' · ');
-  if (fieldName === 'guide_item') return [v.text ? '“' + v.text + '”' : null, v.spoiler != null ? (v.spoiler ? 'spoiler' : 'not a spoiler') : null].filter(Boolean).join(' · ');
+  // A stored value may hold only some keys (a seed's correction can store just the ones it proposes): one with none of
+  // them reads as a dash.
+  if (fieldName === 'credit') return Object.entries(v).map(([k, x]) => label(k) + ': ' + creditPart(k, x)).join(' · ') || '—';
+  if (fieldName === 'guide_item') return [v.text ? '“' + v.text + '”' : null, v.spoiler != null ? (v.spoiler ? 'spoiler' : 'not a spoiler') : null].filter(Boolean).join(' · ') || '—';
   return String(v);
 }
 const corrStatus = c => badge({submitted: 'Submitted', needs_info: 'Needs more information', approved: 'Approved', declined: 'Declined', withdrawn: 'Withdrawn'}[c.status] || label(c.status),

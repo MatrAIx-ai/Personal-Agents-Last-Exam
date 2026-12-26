@@ -80,12 +80,17 @@ function noticeText(idx, alert, offer, season) {
 // person and role credited, or the parental guide item. A credit and a guide item read as they did when the correction
 // was sent (its current_value), so an approval that changes them does not rename them.
 const FIELD_LABEL = {runtime: 'runtime', release_date: 'release date', certification: 'certification', credit: 'credit', guide_item: 'parental guide'};
+// The role by the name the page gives it ("Actor").
+const roleName = role => role.charAt(0).toUpperCase() + role.slice(1);
+// A credit as the correction recorded it (current_value), each key it did not store read from the credit: a seed may store
+// only the keys a correction proposes, and a key not proposed is one an approval leaves as it was.
+const recorded = (co, cr) => ({...cr, ...(co.current_value && typeof co.current_value === 'object' ? co.current_value : {})});
 function targetText(idx, co) {
   const t = co.target;
   if (co.field === 'runtime') return (idx.editions.get(t.edition_id)?.edition.label || 'Main') + ' version';
   if (co.field === 'credit') {
-    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id), was = co.current_value || cr;
-    return person ? person.name + (was.character ? ' as ' + was.character : ', ' + was.role) : 'a credit';
+    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id), was = recorded(co, cr);
+    return person ? person.name + (was.character ? ' as ' + was.character : ', ' + roleName(was.role)) : 'a credit';
   }
   if (co.field === 'guide_item') return co.current_value && co.current_value.text ? '“' + co.current_value.text.replace(/\.$/, '') + '”' : 'a guide item';
   return t.region;
@@ -97,8 +102,8 @@ function targetLabel(idx, co) {
   const t = co.target;
   if (co.field === 'runtime') return (idx.editions.get(t.edition_id)?.edition.label || 'Main') + ' version';
   if (co.field === 'credit') {
-    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id), role = co.current_value?.role || cr?.role;
-    return person ? person.name + ' (' + role.charAt(0).toUpperCase() + role.slice(1) + ')' : 'a credit';
+    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id);
+    return person ? person.name + ' (' + roleName(recorded(co, cr).role) + ')' : 'a credit';
   }
   if (co.field === 'guide_item') return co.current_value && co.current_value.text ? '“' + co.current_value.text + '”' : 'a guide item';
   return t.region;

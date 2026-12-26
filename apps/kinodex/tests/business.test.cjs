@@ -449,8 +449,8 @@ test('T10 a second open correction is refused in words: the field and its target
     ['runtime', {edition_id: LH_ED}, n => t.editions[0].runtime_minutes + n, 'runtime', t.editions[0].label + ' version'],
     ['release_date', {region: 'US'}, n => dayAfter(us.date, n), 'release date', 'US'],
     ['certification', {region: 'US'}, n => cert[n], 'certification', 'US'],
-    ['credit', {credit_id: credit.credit_id}, n => ({billing_order: credit.billing_order + n}), 'credit', credit.person_name + (credit.character ? ' as ' + credit.character : ', ' + credit.role)],
-    ['guide_item', {item_id: item.item_id}, n => ({text: item.text + ' (' + n + ')'}), 'parental guide', '“' + item.text.replace(/\.$/, '') + '”']];
+    ['credit', {credit_id: credit.credit_id}, n => ({billing_order: credit.billing_order + n}), 'credit', credit.person_name + (credit.character ? ' as ' + credit.character : ', ' + credit.role.charAt(0).toUpperCase() + credit.role.slice(1))],
+    ['guide_item', {item_id: item.item_id}, n => ({text: item.text + ' (' + n + ')'}), 'parents guide item', '“' + item.text.replace(/\.$/, '') + '”']];
   for (const [field, target, value, words, what] of cases) {
     const submit = n => f.call('kinodex.corrections.submit', {title_id: LH, field, target, proposed_value: value(n), evidence: 'Seen on the box.'});
     assert.equal(submit(1).correction.status, 'submitted', field);
@@ -489,6 +489,29 @@ test('T07 a review keeps its posted time on an edit that leaves its text; a new 
     const bad = structuredClone(seed); bad.diary.find(e => e.entry_id === id).reviewed_at = at;
     assert.throws(() => fixture({seed: bad}), code('invalid_seed'), id);
   }
+});
+
+test('T11 a seed credit correction that stores only the keys it proposes is named whole: each missing key from the credit, the role by its name, never "undefined"', () => {
+  // The Guilty's first two actors, credited with no character: one correction stores {character: null}, the other
+  // {billing_order: 2}, as a task seed may (the seed schema takes any current_value).
+  const [jake, vidal] = ['cr-00118', 'cr-00119'].map(id => seed.credits.find(c => c.credit_id === id));
+  const person = c => seed.people.find(p => p.person_id === c.person_id).name, at = '2026-11-20T10:00:00-08:00';
+  const co = (id, cr, proposed, current) => ({correction_id: id, title_id: cr.title_id, field: 'credit', target: {credit_id: cr.credit_id}, proposed_value: proposed,
+    current_value: current, evidence: 'The end credits.', status: 'submitted', submitted_at: at, updated_at: at, amended_at: null, withdrawn_at: null, decisions: []});
+  const partial = structuredClone(seed);
+  partial.corrections.push(co('co-90', jake, {character: 'Joe Baylor'}, {character: null}), co('co-91', vidal, {billing_order: 5}, {billing_order: vidal.billing_order}));
+  const f = fixture({seed: partial}), title = NAME[jake.title_id];
+  const labels = () => Object.fromEntries(f.call('kinodex.corrections.list', {title_id: jake.title_id}).corrections.map(x => [x.correction_id, x.target_label]));
+  assert.deepEqual(labels(), {'co-90': person(jake) + ' (Actor)', 'co-91': person(vidal) + ' (Actor)'});
+  const decide = (id, cr, decision, note) => f.event({event_id: id + '-' + decision, at: PT('2026-12-02', id === 'co-90' ? '10:00' : '11:00'), operation: 'correction.decision',
+    payload: {correction_ref: {title_id: cr.title_id, field: 'credit', target: {credit_id: cr.credit_id}}, decision, ...(note ? {note} : {})}});
+  decide('co-90', jake, 'approved'); decide('co-91', vidal, 'needs_info', 'Please say where.');
+  const texts = f.call('kinodex.notices.list', {kind: 'correction_decided'}).notices.filter(n => ['co-90', 'co-91'].includes(n.correction_id)).map(n => n.text);
+  // Jake's correction stored his character as none: the notice names the credit as it was sent, not as the approval left it.
+  assert.deepEqual(texts.sort(), ['Your credit correction for ' + title + ' (' + person(jake) + ', Actor) was approved.',
+    'Your credit correction for ' + title + ' (' + person(vidal) + ', Actor) needs more information: Please say where.'].sort());
+  assert.deepEqual(labels(), {'co-90': person(jake) + ' (Actor)', 'co-91': person(vidal) + ' (Actor)'});
+  assert.ok(!/undefined|null/.test(JSON.stringify(texts) + JSON.stringify(labels())));
 });
 
 test('T11 an approved credit correction that changes the role keeps the credit as it was sent in target_label and in its decision notice', () => {
