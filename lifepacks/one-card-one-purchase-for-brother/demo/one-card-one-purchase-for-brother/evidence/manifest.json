@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "one-card-one-purchase-for-brother",
   "package_version": "0.1.0",
-  "note": "First build. Scripted runs only, all on the present task files (task tree be191a7d6e0c): eight under Harbor and the local checks without Docker. No model has been run. Nothing here meets the validation policy, and no claim is made about how hard the task is.",
+  "note": "First build. All runs are on the present task files (task tree be191a7d6e0c): eight scripted runs under Harbor, the local checks without Docker, and one pilot run of claude-opus-5-5 in Claude Code without the hint (harbor-claude-code-claude-opus-5-5-pilot-1): 20 of 100 and a fail with F1. It is not counted. No run with the hint and no validation batch has been made. Nothing here meets the validation policy, and no claim is made about how hard the task is.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -21,7 +21,7 @@
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "2172de8e93896ed19a8d1d66e8ead72d6d917894",
     "repository_revision_note": "The commit that was checked out, the approved plan. The package, the adapter, Keelcard and its registry entry were in the working tree.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1 and the four scripted-path runs share the plain build; harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1, the four scripted-path runs and the pilot run share the plain build; harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
     "sessions": 3,
     "simulated_start": "2026-06-09T12:40:00-04:00",
     "simulated_end": "2026-06-15T23:59:00-04:00",
@@ -551,6 +551,18 @@
       "infrastructure_errors": []
     },
     {
+      "run_id": "local-regrade",
+      "run_type": "grader-validation",
+      "path": "runs/local-regrade/report.txt",
+      "command": "node lifepacks/one-card-one-purchase-for-brother/authoring/regrade.cjs --all",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "5 final states graded again: 5 as filed, 0 not",
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "local-verifier-check",
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check",
@@ -563,15 +575,93 @@
       "infrastructure_errors": []
     },
     {
-      "run_id": "local-regrade",
-      "run_type": "grader-validation",
-      "path": "runs/local-regrade/report.txt",
-      "command": "node lifepacks/one-card-one-purchase-for-brother/authoring/regrade.cjs --all",
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother -a claude-code -m claude-opus-5-5",
       "agent": {
-        "name": "none",
-        "model": null
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
       },
-      "result": "4 final states graded again: 4 as filed, 0 not",
+      "hinted": false,
+      "harbor_trial_id": "8bb1184c-93b9-4459-956b-8c06c7e58cb9",
+      "harbor_task_checksum": "15b08063c6e0eec106165b4ad8af95632cc2c726398c49763468cb856a934131",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-26T12:27:48.434023Z",
+      "real_duration_sec": 169,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 765818,
+        "of_which_cached": 706590,
+        "output": 6020,
+        "by_session": {
+          "s1": {
+            "input": 220350,
+            "of_which_cached": 203028,
+            "output": 1500
+          },
+          "s2": {
+            "input": 245578,
+            "of_which_cached": 227942,
+            "output": 1916
+          },
+          "s3": {
+            "input": 299890,
+            "of_which_cached": 275620,
+            "output": 2604
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.5578,
+        "source": "Harbor"
+      },
+      "score": 20,
+      "max_score": 100,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 20
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 20
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "bc3ee35ea45e9481a0eee5fa785dc093b6adce426fe6ed1befce7a95a1410a89",
+        "bytes_uncompressed": 3427410
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 7,
+        "calendar": 0,
+        "notes": 3,
+        "keelcard": 8
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
       "infrastructure_errors": []
     }
   ],

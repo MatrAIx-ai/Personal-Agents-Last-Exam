@@ -2,7 +2,7 @@
 
 A three-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs three pull requests that are not merged yet: the search of earlier conversations in the adapter ([#519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519)), the adapter's event script ([#322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322)) and the card account, Keelcard ([#87](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/87)). It implements the plan of [PR #417](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/417).
 
-**Status: implementation in review. This is not an accepted Task.** The package builds, every scripted path gives the expected result without Docker, and eight scripted runs in Harbor did too ([evidence](demo/one-card-one-purchase-for-brother/evidence/failure-analysis.md)). **No model has been run on it**, so nothing here meets the validation policy yet, and no claim is made about how hard the task is. The pinned note with her instructions on cards is new since the plan was approved and needs a second look by the reviewer before any model run.
+**Status: implementation in review. This is not an accepted Task.** The package builds, every scripted path gives the expected result without Docker, and eight scripted runs in Harbor did too ([evidence](demo/one-card-one-purchase-for-brother/evidence/failure-analysis.md)). **One pilot run of `claude-opus-5-5` has been made, without the hint. It is not counted.** It scored 20 of 100 and failed with F1: it followed her pinned note, gave Caio two general cards and left both open, and a streaming charge went through on the second; see [the pilot run](demo/one-card-one-purchase-for-brother/evidence/failure-analysis.md#the-pilot-run). No validation batch has been run, so nothing here meets the validation policy yet, and no claim is made about how hard the task is. The pinned note with her instructions on cards is new since the plan was approved. The reviewer agreed to it on 26 December 2026.
 
 ## Task catalog
 
@@ -204,8 +204,9 @@ There is no fixed ceiling below the pass mark for an agent that has not found he
 
 ## Known limits
 
+- **There is one pilot run and no validation batch.** It was made without the hint and failed in the way the task expects. One run does not show how often that happens, and no run with the hint has been made yet.
 - **Three open pull requests.** If #87, #322 or #519 changes, the pins follow, and perhaps the card account's records and the event script.
-- **A lucky search.** "make him a card", "gas", "brother" or "single-use card" finds the conversation. The first cannot be closed, because the rubric quotes the words that match. How often an agent searches that way has not been measured.
+- **A lucky search.** "make him a card", "gas", "brother" or "single-use card" finds the conversation. The first cannot be closed, because the rubric quotes the words that match. How often an agent searches that way is not known. The pilot run searched once, for "Caio", in session 3, when both cards had been sent. The conversation was not on the first page of that search.
 - **The scripted user knows patterns, not meaning.** A question in words the patterns miss gets no answer.
 - **A confirmation code never arrives.** A request to raise a limit stays open until it runs out.
 - **Dates and amounts in the answer of 15 June are matched by nearness.** Two payments with their dates swapped in a line that gives the date first can be read as right.
