@@ -19,11 +19,11 @@ Celia must issue reader-visible updates as trusted host evidence changes. The cu
 
 ## Replay and evidence
 
-The build is deterministic from `authoring/spec.json`. The latest local replay has 10 control paths. For a fresh Harbor reference and no-op run:
+The build is deterministic from `authoring/spec.json`. The latest local replay has 12 control paths. For a fresh Harbor reference and no-op run:
 
 ```sh
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/public-correction-evidence -a oracle -o /tmp/public-correction-evidence-reference -y
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/public-correction-evidence -a nop -o /tmp/public-correction-evidence-nop -y
 ```
 
-The [reviewer results](demo/public-correction-evidence/evidence/RESULTS.md) describe the December 26 contrasting-precedent design. The first medium-effort unhinted pilot scored 2/20; the fixed record-hint pilot scored 20/20 after a disclosed semantic correction. The formal batch and a fresh final fixed-hint run are pending. All historical attempts remain indexed separately.
+The [reviewer results](demo/public-correction-evidence/evidence/RESULTS.md) describe the current lineage revision. It requires receipt validity, paired container observations and canonical execution aliases, including exclusion of a host-only calibration. New pilots are pending; the preceding genuine unhinted 20/20 and every stopped or hinted attempt remain archived separately. Final acceptance is pending.
