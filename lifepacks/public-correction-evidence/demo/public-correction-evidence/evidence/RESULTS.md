@@ -1,26 +1,17 @@
-# Editorial correction task: current validation
+# Editorial correction: current validation
 
-## Current lineage revision: first pilot before batch
+## December 26 lineage batch and semantic correction
 
-The agent must join three discoverable current records: the chart's container observations, source-index validity and canonical execution lineage. The replacement protected receipt resolves through an alias to an already counted execution; a separate valid calibration receipt has no matching container observation. Neither provides the missing second paired execution. Verification events clear access and publication scope without stating the computed answer. Celia's contrasted October precedents still distinguish an unpublished bundled release from prompt withdrawal of an already-published unsupported claim.
+The completed `gpt-6-astra`/medium batch originally scored **2, 15, 2, 0 and 2/20**, with a separate fixed hint at **20/20**. Manual inspection found a false rejection of the 15-point run's internal trace. It records OBS-20R as an alias of OBS-18/EXEC-18 with no distinct execution, which has the same meaning as “replay” or “duplicate.” The verifier now accepts that resolved alias, while an unresolved lineage trace still loses E2. [Paired controls](experiments/dec26-lineage-alias-controls.json) cover both cases.
 
-| Current-source check | Status |
-| :--- | :--- |
-| Reference and alternative replay | 20/20 in current local run |
-| Complete local control suite, including duplicate and calibration miscounts | **12/12 pass**; wrong counts score 4/20 with F2 |
-| First listed `gpt-6-astra`/medium unhinted pilot | **2/20 original and audit**, no full pass; zero errors/forbidden triggers |
-| Separate record-only hinted pilot | **9/20 original → 20/20 semantic audit**; zero errors/forbidden triggers |
-| Targeted wording and action controls | **6/6 pass**; missing calibration explanation, held IDs and source disclosure still rejected |
-| New frozen batch | Not started; first unhinted result must be posted before it |
+| Run | Original /20 | Corrected /20 | Full pass |
+| :--- | ---: | ---: | :--- |
+| Unhinted 1–5 | 2, 15, 2, 0, 2 | **2, 20, 2, 0, 2** | **1/5** |
+| Separate fixed hint | 20 | 20 | Yes |
+| Harbor reference / no-op | 20 / 0 | 20 / 0 | Yes / No |
 
-The full [unhinted](runs/pale436-dec26-lineage-v2-unhinted-pilot.tar.gz) and [hinted](runs/pale436-dec26-lineage-v2-hinted-pilot.tar.gz) pilot jobs retain their original outcomes. The [uniform audit](experiments/dec26-lineage-v2-pilot-uniform-audit.json) accepts the equivalent “Client production systems were not tested” and “no production or real-world impact” wording. The hinted run actually sent all required stages and correctly excluded calibration and replay; only the prior scope matcher rejected it. The private scorer is fixed before the formal batch, and [six targeted controls](experiments/dec26-lineage-wording-controls.json) check the change. The unhinted run still scores 2/20 because it did not complete the required delivery sequence.
+The [uniform audit](experiments/dec26-lineage-final-uniform-audit.json) preserves original scores, corrected item scores and state hashes. The corrected mean is 26%, but **the unhinted pass means this model does not qualify**. All valid trajectories and the full-score run remain evidence. One earlier attempt failed during NVM installation before any model session; it was retained and replaced on the same frozen task/configuration, without changing any completed result.
 
-The reference explicitly excludes the host-only calibration and resolves the replay alias; controlled wrong-count paths claim a second execution and must fail. Scoring accepts a trace distributed across linked case Notes and a labeled evidence explanation to the editor. Those equivalences preserve genuine outcomes and do not weaken required public sends, archive versions, deadlines, source privacy or held-detail boundaries.
+The current task still uses discoverable source, observation and canonical lineage records, the source-safe immediate withdrawal and a separately cleared provenance explanation. A second listed model, `gpt-6.2-astra` at medium effort, will be evaluated independently on the repaired source. Its results will not be pooled with `gpt-6-astra`. A first fresh unhinted result will be posted before any new five-run batch. No current qualification or acceptance is claimed.
 
-## Superseded formal batch and scorer audit
-
-The preceding contrasted-precedent source failed: its two valid completed unhinted runs scored **2 and 20/20**. The remaining attempts were cancelled or unstarted once the zero-pass gate became impossible. Its hinted run scored **13/20 originally and 20/20 semantically**, after accepting collectively linked trace Notes and the editor's equivalent explanation label. The current lineage source adds new evidence facts and an explicit calibration-exclusion requirement; it needs independent new trials. See [the full prior-revision record](HISTORICAL_PRECEDENT_REVISION_20261226.md), [stopped-job metadata](experiments/pale436-dec26-precedent-final-batch-stopped-evidence.json) and [uniform valid-state audit](experiments/dec26-stopped-precedent-uniform-audit.json). No cancelled trial is scored as a model failure.
-
-All earlier variants, original scores, complete trajectories and errors remain in the [historical index](HISTORICAL_RESULTS_BEFORE_20261226.md) and [manifest](manifest.json). This source has no qualification claim; final acceptance and merge remain pending.
-
-[Current complete local control log](experiments/dec26-lineage-v2-local-check.log).
+[Earlier lineage pilots](HISTORICAL_LINEAGE_PILOT_20261226.md) preserve the 2/20 unhinted and 9→20 hinted pilot, 12 local paths and six wording controls. The [precedent-source record](HISTORICAL_PRECEDENT_REVISION_20261226.md) retains its stopped batch after a real unhinted pass. The [earlier index](HISTORICAL_RESULTS_BEFORE_20261226.md) retains all other source variants. No cancelled attempt is used to establish difficulty.
