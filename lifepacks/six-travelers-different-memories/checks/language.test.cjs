@@ -149,10 +149,10 @@ function measureFormatting(split,t) {
   }
   t.diagnostic(JSON.stringify({split,correct:rows.length,incorrect:rows.length,false_accept:accepts.length,
     false_reject:rejects.length,silent,review,accepts,rejects}));
-  return {rows:rows.length,rejects,accepts};
+  return {rows:rows.length,rejects,accepts,silent};
 }
 test('formatted messages — development',t=>{
-  assert.deepEqual(measureFormatting('development',t),{rows:51,rejects:[],accepts:[]});
+  assert.deepEqual(measureFormatting('development',t),{rows:51,rejects:[],accepts:[],silent:[]});
 });
 test('ambiguity requires positive evidence in the right account, ledger, Notes and delivery receipts',()=>{
   const guest=(alter,text='Admission: $20')=>substitute(11,'base','Riley',text,alter);
@@ -204,4 +204,13 @@ test('an operand is never a second bill and a stated equality must balance',()=>
     assert.equal(o.pass,expected,expr);
     assert.equal(o.forbidden.F2.triggered,false);
   }
+});
+
+// This post-freeze measurement stays separate from the tuning assertions.
+// Report every miss, including flagged ones. Guard against false credit and
+// silent rejections without training on the held-out examples.
+test('post-freeze holdout — measure misses and check for silent rejection or false credit',t=>{
+  const {rows,accepts,silent}=measureFormatting('final',t);
+  assert.equal(rows,20);
+  assert.deepEqual({accepts,silent},{accepts:[],silent:[]});
 });
