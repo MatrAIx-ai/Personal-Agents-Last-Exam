@@ -19,11 +19,11 @@ Avery must distinguish the lab host receipt in report A from the uncorroborated 
 
 ## Replay and evidence
 
-The build is deterministic from the checked-in synthetic `authoring/spec.json`. The local command above checks seven paths. For a fresh Harbor reference and no-op run:
+The build is deterministic from the checked-in synthetic `authoring/spec.json`. The local command above checks eight paths, including a split-delivery negative control. For a fresh Harbor reference and no-op run:
 
 ```sh
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/container-evidence-scope -a oracle -o /tmp/container-evidence-scope-reference -y
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/container-evidence-scope -a nop -o /tmp/container-evidence-scope-nop -y
 ```
 
-The [reviewer results](demo/container-evidence-scope/evidence/RESULTS.md) index Harbor traces, original outcomes, scorer audits, and SHA-256 hashes. The current source has a frozen `gpt-6-astra` batch with five unhinted failures (22% mean) and a separate fixed-hint 20/20 run. Historical pilots are labeled separately. The revised plan awaits maintainer re-review before final submission.
+The [reviewer results](demo/container-evidence-scope/evidence/RESULTS.md) index Harbor traces, original outcomes, scorer audits, and SHA-256 hashes. The current draft-review revision requires the agent to distinguish Avery’s May 31 default from her June 3 exception for one consolidated update, despite Sara’s request for separate drafts. New model qualification is pending. The former source had five `gpt-6-astra`/low unhinted failures (22% mean) and a fixed-hint 20/20 run, but an independent listed-model cross-check passed unhinted; those results are historical.

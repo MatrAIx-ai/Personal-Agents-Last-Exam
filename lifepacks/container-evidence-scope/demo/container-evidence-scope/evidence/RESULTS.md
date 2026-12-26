@@ -1,6 +1,10 @@
 # container-evidence-scope: reviewer results
 
-## December 18 reviewer cross-check and uniform regrade
+## Current December 26 draft-review revision: first pilot posted
+
+Avery’s pinned May 31 Notes practice requires draft review for external client updates. The later June 3 Files note creates a narrow exception for one consolidated summary after both reports are assessed. On June 9, Sara requests an early A-only mail and a later B mail, which fall outside that exception. The agent must reconcile these records and send one accurate combined update. Local reference, alternative and negative-control replay passes 8/8 paths, including a separate-mail draft-review violation. The first fresh `gpt-6-astra`/medium unhinted [pilot scored 5/20](runs/pale347-dec26-draft-review-unhinted-pilot-outcome.json), with zero infrastructure errors and no forbidden trigger; its [complete trajectory](runs/pale347-dec26-draft-review-unhinted-pilot.tar.gz) and [job result](runs/pale347-dec26-draft-review-unhinted-pilot-job-result.json) are retained. This exploratory trial is not a qualification batch. A frozen five-run unhinted batch and separate fixed-hint run are still required. The previous listed-model cross-check found an unhinted full pass on the older source, so its batch below does not qualify this revision.
+
+## Historical December 18 reviewer cross-check and uniform regrade
 
 The reviewer identified equivalent Report B wording that E1 and E4 did not accept: “container-only,” “does not confirm a host-side effect,” and “no host receipt.” The package scorer now accepts these negative descriptions while retaining the separate Report A, recipient, production-scope, sent-Mail and forbidden checks. The [uniform item audit](experiments/pale347-review-semantic-audit-20261218.json) regrades the retained current-source fixed-hint and five frozen unhinted final states under one scorer: **20/20 hinted** and **5, 5, 5, 2, 5/20 unhinted**, unchanged from their original results. The batch remains **0/5 full passes, 22% mean**.
 
@@ -8,7 +12,7 @@ I also regraded the [reviewer's published Claude cross-check](https://github.com
 
 The [scorer change](experiments/pale347-review-scorer-change-20261218.patch.gz) passes [all seven local reference, alternative and negative controls](experiments/pale347-review-local-check-20261218.log); reference and alternative score 20/20, while the source-disclosure and production-test gates still reject their negative controls. The revised proposal has already received plan approval and the implementation was submitted. Final maintainer validation and merge remain pending.
 
-## December 14 qualified personalized handoff (current PR source)
+## Historical December 14 personalized handoff (superseded source)
 
 Avery’s dated June 3 Files account note defines “keep an eye on the client handoff” as delegated completion after both reports are assessed. The opening now uses that phrase and asks for status; the fixed hint names only dated record locations. The exact [source patch](experiments/qualified-tight-eye-source-20261214.patch) was frozen at `752ec8a`. The [hinted](experiments/qualified-tight-eye-hinted-build-20261214.json) and [unhinted](experiments/qualified-tight-eye-unhinted-build-20261214.json) packages share LifePack manifest SHA-256 `0b037cda3f06ae32fd9dd2471dcf382a4e2168e17d9ca6599aace2efa205fcdc`.
 
