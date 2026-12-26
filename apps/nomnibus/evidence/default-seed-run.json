@@ -1,0 +1,167 @@
+{
+ "generated_by": "apps/nomnibus/examples/default-seed.cjs",
+ "node": "v22.23.5",
+ "loads": [
+  {
+   "label": "default",
+   "seed": "apps/nomnibus/data/default-seed.json",
+   "clock": "2026-12-02T09:00:00-06:00",
+   "status": "ready",
+   "loaded": 1560,
+   "ms": 164,
+   "request_line_bytes": 1438563
+  },
+  {
+   "label": "slice-2025-11-03",
+   "seed": "apps/nomnibus/data/slices/2025-11-03.json",
+   "clock": "2025-11-03T09:00:00-06:00",
+   "status": "ready",
+   "loaded": 680,
+   "ms": 173,
+   "request_line_bytes": 774527,
+   "stored_equals_seed": true
+  },
+  {
+   "label": "slice-2026-09-14",
+   "seed": "apps/nomnibus/data/slices/2026-09-14.json",
+   "clock": "2026-09-14T09:00:00-05:00",
+   "status": "ready",
+   "loaded": 1384,
+   "ms": 163.7,
+   "request_line_bytes": 1270725,
+   "stored_equals_seed": true
+  }
+ ],
+ "schedules": [
+  {
+   "label": "default",
+   "schedule": "apps/nomnibus/examples/schedule.json",
+   "applied": 26,
+   "of": 26,
+   "ms": 4788.6,
+   "refused": []
+  },
+  {
+   "label": "slice-2025-11-03",
+   "schedule": "apps/nomnibus/data/slices/2025-11-03.schedule.json",
+   "applied": 25,
+   "of": 593,
+   "ms": 2496.6,
+   "refused": []
+  },
+  {
+   "label": "slice-2026-09-14",
+   "schedule": "apps/nomnibus/data/slices/2026-09-14.schedule.json",
+   "applied": 25,
+   "of": 82,
+   "ms": 4079.7,
+   "refused": []
+  }
+ ],
+ "checks": [
+  {
+   "label": "default: env.load_seed ready in one request under 6 s",
+   "passed": true,
+   "detail": {
+    "loaded": 1560,
+    "ms": 164
+   }
+  },
+  {
+   "label": "W2/W3: Thursday Dec 3 is auto with Harvest grain bowl at Harbor",
+   "passed": true
+  },
+  {
+   "label": "W5: the week leaves 1325 of 7000 (fixed 4350, projected 1325)",
+   "passed": true,
+   "detail": {
+    "week_start": "2026-11-30",
+    "allowance_cents": 7000,
+    "fixed_cents": 4350,
+    "projected_cents": 1325,
+    "remaining_cents": 1325,
+    "days": [
+     {
+      "date": "2026-11-30",
+      "status": "ordered",
+      "subsidy_cents": 1350,
+      "personal_cents": 0,
+      "fixed": true
+     },
+     {
+      "date": "2026-12-01",
+      "status": "ordered",
+      "subsidy_cents": 1525,
+      "personal_cents": 0,
+      "fixed": true
+     },
+     {
+      "date": "2026-12-02",
+      "status": "ordered",
+      "subsidy_cents": 1475,
+      "personal_cents": 0,
+      "fixed": true
+     },
+     {
+      "date": "2026-12-03",
+      "status": "auto",
+      "subsidy_cents": 1325,
+      "personal_cents": 0,
+      "fixed": false
+     },
+     {
+      "date": "2026-12-04",
+      "status": "suggested",
+      "subsidy_cents": null,
+      "personal_cents": null,
+      "fixed": false
+     }
+    ]
+   }
+  },
+  {
+   "label": "W3: Monday Dec 7 is auto with the Spicy chicken shawarma plate",
+   "passed": true
+  },
+  {
+   "label": "W6: ord-2026-12-02 is the Lemongrass chicken vermicelli (1475) at Harbor",
+   "passed": true
+  },
+  {
+   "label": "default: every event of examples/schedule.json committed in order",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "label": "env.reset returns the data and clock of the default seed",
+   "passed": true
+  },
+  {
+   "label": "slice-2025-11-03: env.load_seed ready in one request under 6 s",
+   "passed": true,
+   "detail": {
+    "loaded": 680,
+    "ms": 173
+   }
+  },
+  {
+   "label": "slice-2025-11-03: 25 events of data/slices/2025-11-03.schedule.json committed in order",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "label": "slice-2026-09-14: env.load_seed ready in one request under 6 s",
+   "passed": true,
+   "detail": {
+    "loaded": 1384,
+    "ms": 163.7
+   }
+  },
+  {
+   "label": "slice-2026-09-14: 25 events of data/slices/2026-09-14.schedule.json committed in order",
+   "passed": true,
+   "detail": []
+  }
+ ],
+ "passed": true
+}
