@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "app_id": "lintel",
+  "version": "0.7.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:lintel (@raunak2007)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/evaluation/chi-renewing.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "lintel.listing.upsert",
+    "lintel.listing.withdraw",
+    "lintel.tour.slot_take",
+    "lintel.tour.cancel_by_landlord",
+    "lintel.application.set_status",
+    "lintel.renewal.issue_offer",
+    "lintel.renewal.answer_terms",
+    "lintel.offer.issue"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "none",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Version 0.7.0: all eight workflows over MCP (34 tools, 8 events), the tour iCalendar export for Calendar's calendar.import_ics, the Mail channel.email publisher declaration with its outbound adapter (src/publisher.cjs), the App-owned pages and the evaluation dataset.",
+    "Mail and Calendar are run-assembly Apps, not dependencies: a trusted runner publishes Lintel's notification records through Infra Messaging, and the agent imports tour exports with Calendar's own tool. Lintel stores no delivery status and never writes to Calendar.",
+    "The App starts on fixtures/evaluation/chi-renewing.json, one of 12 renter accounts over 1,771 Zillow Rentals listings (apartments, houses and townhouses) from pages saved on 16 and 22 December 2026 in Chicago, Austin and Philadelphia. Building names, addresses, phones and links are as published; a value a page does not publish is null. Renters and everything in their accounts are synthetic, and earlier months of the market are filled from the collected listings.",
+    "20 of the 865 buildings have openly licensed Wikimedia Commons photographs of the building itself; every other listing picture is a drawing."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
