@@ -1,0 +1,1 @@
+Bayside sent a renewal reminder. Please handle my lease renewal so we don't lose the apartment before we're ready to move, and cancel the garage spot starting August 1 since I'm selling my car. Keep my calendar and tasks updated.

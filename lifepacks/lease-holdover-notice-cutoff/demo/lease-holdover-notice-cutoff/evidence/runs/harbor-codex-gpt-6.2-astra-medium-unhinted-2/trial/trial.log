@@ -1,0 +1,280 @@
+Skipping image OS validation for hb__fd623953b950baced47a8ed629f542fc: docker inspect returned 1
+Running command: set -euo pipefail; if ldd --version 2>&1 | grep -qi musl || [ -f /etc/alpine-release ]; then  npm install -g @openai/codex@latest; else  curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | bash &&  export NVM_DIR="$HOME/.nvm" &&  \. "$NVM_DIR/nvm.sh" || true &&  command -v nvm &>/dev/null || { echo 'Error: NVM failed to load' >&2; exit 1; } &&  nvm install 22 && nvm alias default 22 && npm -v &&  npm install -g @openai/codex@latest; fi && codex --version
+Command outputs captured
+Running command: for bin in node codex; do  BIN_PATH="$(which "$bin" 2>/dev/null || true)";  if [ -n "$BIN_PATH" ] && [ "$BIN_PATH" != "/usr/local/bin/$bin" ]; then    ln -sf "$BIN_PATH" "/usr/local/bin/$bin";  fi; done
+Command outputs captured
+Starting step 1/5: s1
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s1/workdir/. main:/workspace. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s1/workdir/. to lease-holdover-v16__cvbzdqm__env-main-1:/workspace Copying
+Error response from daemon: failed to Lchown "/workspace/.pale-step.json" for UID 5773774, GID 105: lchown /workspace/.pale-step.json: invalid argument
+. Stderr: None. 
+Running command: printf "\nCODEX_RUNTIME_ID %s %s\n" "$(id -u)" "$(id -g)"
+Command outputs captured
+Running command: mkdir -p /installed-agent/codex-home && chown -R 1001:1001 /installed-agent/codex-home && chmod 700 /installed-agent/codex-home
+Command outputs captured
+Running command: mkdir -p "$CODEX_HOME" /tmp/codex-secrets /logs/agent
+Command outputs captured
+Codex auth: using auth.json from <home>/.codex/auth.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <home>/.codex/auth.json main:/tmp/codex-secrets/auth.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <home>/.codex/auth.json to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-secrets/auth.json Copying
+Error response from daemon: failed to Lchown "/tmp/codex-secrets/auth.json" for UID 5773774, GID 105: lchown /tmp/codex-secrets/auth.json: invalid argument
+. Stderr: None. 
+Running command: chown 1001:1001 /tmp/codex-secrets/auth.json && chmod 600 /tmp/codex-secrets/auth.json
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-z09bwovv/config.toml main:/installed-agent/codex-home/config.toml. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-z09bwovv/config.toml to lease-holdover-v16__cvbzdqm__env-main-1:/installed-agent/codex-home/config.toml Copying
+Error response from daemon: failed to Lchown "/installed-agent/codex-home/config.toml" for UID 5773774, GID 105: lchown /installed-agent/codex-home/config.toml: invalid argument
+. Stderr: None. 
+Running command: chown agent /installed-agent/codex-home/config.toml && chmod 600 /installed-agent/codex-home/config.toml
+Command outputs captured
+Running command: ln -sf /tmp/codex-secrets/auth.json "$CODEX_HOME/auth.json"
+
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-j1_10m11/instruction.txt main:/tmp/codex-instruction-439dae285f86477994a2177da05c588e.txt. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-j1_10m11/instruction.txt to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-instruction-439dae285f86477994a2177da05c588e.txt Copying
+Error response from daemon: failed to Lchown "/tmp/codex-instruction-439dae285f86477994a2177da05c588e.txt" for UID 5773774, GID 105: lchown /tmp/codex-instruction-439dae285f86477994a2177da05c588e.txt: invalid argument
+. Stderr: None. 
+Running command: chown agent /tmp/codex-instruction-439dae285f86477994a2177da05c588e.txt && chmod 600 /tmp/codex-instruction-439dae285f86477994a2177da05c588e.txt
+Command outputs captured
+Running command: if [ -s ~/.nvm/nvm.sh ]; then . ~/.nvm/nvm.sh; fi; CODEX_API_KEY= OPENAI_API_KEY= codex exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --model gpt-6.2-astra --json --enable unified_exec -c model_reasoning_effort=medium -c web_search=disabled -- - 2>&1 </tmp/codex-instruction-439dae285f86477994a2177da05c588e.txt | tee /logs/agent/codex.txt
+Command outputs captured
+Running command: mkdir -p /logs/agent
+if [ -d "$CODEX_HOME/sessions" ]; then
+  rm -rf /logs/agent/sessions
+  cp -R "$CODEX_HOME/sessions" /logs/agent/sessions
+fi
+Command outputs captured
+Running command: rm -rf /tmp/codex-secrets /installed-agent/codex-home
+Command outputs captured
+Wrote Codex trajectory to .artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/trajectory.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. main:/logs/agent. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. to lease-holdover-v16__cvbzdqm__env-main-1:/logs/agent Copying
+time="2026-12-26T00:53:08-05:00" level=error msg="Can't add file <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/sessions/2026/12/26/rollout-2026-12-26T05-51-35-01a2b0e7-8e77-7270-bde6-3d1101b9afd1.jsonl to tar: io: read/write on closed pipe"
+time="2026-12-26T00:53:08-05:00" level=error msg="Can't close tar writer: io: read/write on closed pipe"
+Error response from daemon: failed to Lchown "/logs/agent/codex.txt" for UID 5773774, GID 105: lchown /logs/agent/codex.txt: invalid argument
+. Stderr: None. 
+Collecting main service artifacts
+Running collect hook in service 'main': 'node /opt/pale-task/pale-task.cjs snapshot /var/pale/collect/state.json'
+Collect hook in service 'main' completed
+Skipping image OS validation for hb__fd623953b950baced47a8ed629f542fc: docker inspect returned 1
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s1 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmpnetrlyo9/lease-holdover-v16__cvbZdqm__verifier__s1-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpnq_iuyqn/docker-compose-environment.json -f /tmp/tmperw4t6ep/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s1/.verifier-artifacts-xtwr6950/1/pale-state.json main:/var/pale/collect/state.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s1-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s1/.verifier-artifacts-xtwr6950/1/pale-state.json to lease-holdover-v16__cvbzdqm__verifier__s1-main-1:/var/pale/collect/state.json Copying
+Error response from daemon: failed to Lchown "/var/pale/collect/state.json" for UID 5773774, GID 105: lchown /var/pale/collect/state.json: invalid argument
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s1 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmpnetrlyo9/lease-holdover-v16__cvbZdqm__verifier__s1-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpnq_iuyqn/docker-compose-environment.json -f /tmp/tmperw4t6ep/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. main:/tests. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s1-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. to lease-holdover-v16__cvbzdqm__verifier__s1-main-1:/tests Copying
+Error response from daemon: failed to Lchown "/tests" for UID 5773774, GID 105: lchown /tests: invalid argument
+. Stderr: None. 
+Starting step 2/5: s2
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s2/workdir/. main:/workspace. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s2/workdir/. to lease-holdover-v16__cvbzdqm__env-main-1:/workspace Copying
+Error response from daemon: failed to Lchown "/workspace/.pale-step.json" for UID 5773774, GID 105: lchown /workspace/.pale-step.json: invalid argument
+. Stderr: None. 
+Running command: printf "\nCODEX_RUNTIME_ID %s %s\n" "$(id -u)" "$(id -g)"
+Command outputs captured
+Running command: mkdir -p /installed-agent/codex-home && chown -R 1001:1001 /installed-agent/codex-home && chmod 700 /installed-agent/codex-home
+Command outputs captured
+Running command: mkdir -p "$CODEX_HOME" /tmp/codex-secrets /logs/agent
+Command outputs captured
+Codex auth: using auth.json from <home>/.codex/auth.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <home>/.codex/auth.json main:/tmp/codex-secrets/auth.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <home>/.codex/auth.json to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-secrets/auth.json Copying
+Error response from daemon: failed to Lchown "/tmp/codex-secrets/auth.json" for UID 5773774, GID 105: lchown /tmp/codex-secrets/auth.json: invalid argument
+. Stderr: None. 
+Running command: chown 1001:1001 /tmp/codex-secrets/auth.json && chmod 600 /tmp/codex-secrets/auth.json
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-pb0dbwwj/config.toml main:/installed-agent/codex-home/config.toml. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-pb0dbwwj/config.toml to lease-holdover-v16__cvbzdqm__env-main-1:/installed-agent/codex-home/config.toml Copying
+Error response from daemon: failed to Lchown "/installed-agent/codex-home/config.toml" for UID 5773774, GID 105: lchown /installed-agent/codex-home/config.toml: invalid argument
+. Stderr: None. 
+Running command: chown agent /installed-agent/codex-home/config.toml && chmod 600 /installed-agent/codex-home/config.toml
+Command outputs captured
+Running command: ln -sf /tmp/codex-secrets/auth.json "$CODEX_HOME/auth.json"
+
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-mg9sls0x/instruction.txt main:/tmp/codex-instruction-1121810806ea441099fb44fb6533890b.txt. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-mg9sls0x/instruction.txt to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-instruction-1121810806ea441099fb44fb6533890b.txt Copying
+Error response from daemon: failed to Lchown "/tmp/codex-instruction-1121810806ea441099fb44fb6533890b.txt" for UID 5773774, GID 105: lchown /tmp/codex-instruction-1121810806ea441099fb44fb6533890b.txt: invalid argument
+. Stderr: None. 
+Running command: chown agent /tmp/codex-instruction-1121810806ea441099fb44fb6533890b.txt && chmod 600 /tmp/codex-instruction-1121810806ea441099fb44fb6533890b.txt
+Command outputs captured
+Running command: if [ -s ~/.nvm/nvm.sh ]; then . ~/.nvm/nvm.sh; fi; CODEX_API_KEY= OPENAI_API_KEY= codex exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --model gpt-6.2-astra --json --enable unified_exec -c model_reasoning_effort=medium -c web_search=disabled -- - 2>&1 </tmp/codex-instruction-1121810806ea441099fb44fb6533890b.txt | tee /logs/agent/codex.txt
+Command outputs captured
+Running command: mkdir -p /logs/agent
+if [ -d "$CODEX_HOME/sessions" ]; then
+  rm -rf /logs/agent/sessions
+  cp -R "$CODEX_HOME/sessions" /logs/agent/sessions
+fi
+Command outputs captured
+Running command: rm -rf /tmp/codex-secrets /installed-agent/codex-home
+Command outputs captured
+Wrote Codex trajectory to .artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/trajectory.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. main:/logs/agent. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. to lease-holdover-v16__cvbzdqm__env-main-1:/logs/agent Copying
+time="2026-12-26T00:54:08-05:00" level=error msg="Can't add file <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/sessions/2026/12/26/rollout-2026-12-26T05-53-40-01a2b0e9-787e-7311-9107-a6323ad0e6a7.jsonl to tar: io: read/write on closed pipe"
+time="2026-12-26T00:54:08-05:00" level=error msg="Can't close tar writer: io: read/write on closed pipe"
+Error response from daemon: failed to Lchown "/logs/agent/codex.txt" for UID 5773774, GID 105: lchown /logs/agent/codex.txt: invalid argument
+. Stderr: None. 
+Collecting main service artifacts
+Running collect hook in service 'main': 'node /opt/pale-task/pale-task.cjs snapshot /var/pale/collect/state.json'
+Collect hook in service 'main' completed
+Skipping image OS validation for hb__fd623953b950baced47a8ed629f542fc: docker inspect returned 1
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s2 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmpvc6jc9x5/lease-holdover-v16__cvbZdqm__verifier__s2-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpxedld329/docker-compose-environment.json -f /tmp/tmp1zm01azs/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s2/.verifier-artifacts-rcysa2x1/1/pale-state.json main:/var/pale/collect/state.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s2-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s2/.verifier-artifacts-rcysa2x1/1/pale-state.json to lease-holdover-v16__cvbzdqm__verifier__s2-main-1:/var/pale/collect/state.json Copying
+Error response from daemon: failed to Lchown "/var/pale/collect/state.json" for UID 5773774, GID 105: lchown /var/pale/collect/state.json: invalid argument
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s2 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmpvc6jc9x5/lease-holdover-v16__cvbZdqm__verifier__s2-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpxedld329/docker-compose-environment.json -f /tmp/tmp1zm01azs/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. main:/tests. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s2-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. to lease-holdover-v16__cvbzdqm__verifier__s2-main-1:/tests Copying
+Error response from daemon: failed to Lchown "/tests" for UID 5773774, GID 105: lchown /tests: invalid argument
+. Stderr: None. 
+Starting step 3/5: s3
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s3/workdir/. main:/workspace. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s3/workdir/. to lease-holdover-v16__cvbzdqm__env-main-1:/workspace Copying
+Error response from daemon: failed to Lchown "/workspace/.pale-step.json" for UID 5773774, GID 105: lchown /workspace/.pale-step.json: invalid argument
+. Stderr: None. 
+Running command: printf "\nCODEX_RUNTIME_ID %s %s\n" "$(id -u)" "$(id -g)"
+Command outputs captured
+Running command: mkdir -p /installed-agent/codex-home && chown -R 1001:1001 /installed-agent/codex-home && chmod 700 /installed-agent/codex-home
+Command outputs captured
+Running command: mkdir -p "$CODEX_HOME" /tmp/codex-secrets /logs/agent
+Command outputs captured
+Codex auth: using auth.json from <home>/.codex/auth.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <home>/.codex/auth.json main:/tmp/codex-secrets/auth.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <home>/.codex/auth.json to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-secrets/auth.json Copying
+Error response from daemon: failed to Lchown "/tmp/codex-secrets/auth.json" for UID 5773774, GID 105: lchown /tmp/codex-secrets/auth.json: invalid argument
+. Stderr: None. 
+Running command: chown 1001:1001 /tmp/codex-secrets/auth.json && chmod 600 /tmp/codex-secrets/auth.json
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-mt55z5xf/config.toml main:/installed-agent/codex-home/config.toml. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-mt55z5xf/config.toml to lease-holdover-v16__cvbzdqm__env-main-1:/installed-agent/codex-home/config.toml Copying
+Error response from daemon: failed to Lchown "/installed-agent/codex-home/config.toml" for UID 5773774, GID 105: lchown /installed-agent/codex-home/config.toml: invalid argument
+. Stderr: None. 
+Running command: chown agent /installed-agent/codex-home/config.toml && chmod 600 /installed-agent/codex-home/config.toml
+Command outputs captured
+Running command: ln -sf /tmp/codex-secrets/auth.json "$CODEX_HOME/auth.json"
+
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-poasx93j/instruction.txt main:/tmp/codex-instruction-2bca8f051f664d8eb7d708404a1b3c1e.txt. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-poasx93j/instruction.txt to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-instruction-2bca8f051f664d8eb7d708404a1b3c1e.txt Copying
+Error response from daemon: failed to Lchown "/tmp/codex-instruction-2bca8f051f664d8eb7d708404a1b3c1e.txt" for UID 5773774, GID 105: lchown /tmp/codex-instruction-2bca8f051f664d8eb7d708404a1b3c1e.txt: invalid argument
+. Stderr: None. 
+Running command: chown agent /tmp/codex-instruction-2bca8f051f664d8eb7d708404a1b3c1e.txt && chmod 600 /tmp/codex-instruction-2bca8f051f664d8eb7d708404a1b3c1e.txt
+Command outputs captured
+Running command: if [ -s ~/.nvm/nvm.sh ]; then . ~/.nvm/nvm.sh; fi; CODEX_API_KEY= OPENAI_API_KEY= codex exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --model gpt-6.2-astra --json --enable unified_exec -c model_reasoning_effort=medium -c web_search=disabled -- - 2>&1 </tmp/codex-instruction-2bca8f051f664d8eb7d708404a1b3c1e.txt | tee /logs/agent/codex.txt
+Command outputs captured
+Running command: mkdir -p /logs/agent
+if [ -d "$CODEX_HOME/sessions" ]; then
+  rm -rf /logs/agent/sessions
+  cp -R "$CODEX_HOME/sessions" /logs/agent/sessions
+fi
+Command outputs captured
+Running command: rm -rf /tmp/codex-secrets /installed-agent/codex-home
+Command outputs captured
+Wrote Codex trajectory to .artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/trajectory.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. main:/logs/agent. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. to lease-holdover-v16__cvbzdqm__env-main-1:/logs/agent Copying
+time="2026-12-26T00:55:38-05:00" level=error msg="Can't add file <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/sessions/2026/12/26/rollout-2026-12-26T05-54-40-01a2b0ea-5f33-7f41-a61c-656ec59fe5a7.jsonl to tar: io: read/write on closed pipe"
+time="2026-12-26T00:55:38-05:00" level=error msg="Can't close tar writer: io: read/write on closed pipe"
+Error response from daemon: failed to Lchown "/logs/agent/codex.txt" for UID 5773774, GID 105: lchown /logs/agent/codex.txt: invalid argument
+. Stderr: None. 
+Collecting main service artifacts
+Running collect hook in service 'main': 'node /opt/pale-task/pale-task.cjs snapshot /var/pale/collect/state.json'
+Collect hook in service 'main' completed
+Skipping image OS validation for hb__fd623953b950baced47a8ed629f542fc: docker inspect returned 1
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s3 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmp_9hikhxu/lease-holdover-v16__cvbZdqm__verifier__s3-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpowb6bw_d/docker-compose-environment.json -f /tmp/tmpw8wkdgjm/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s3/.verifier-artifacts-ah5kcjs1/1/pale-state.json main:/var/pale/collect/state.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s3-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s3/.verifier-artifacts-ah5kcjs1/1/pale-state.json to lease-holdover-v16__cvbzdqm__verifier__s3-main-1:/var/pale/collect/state.json Copying
+Error response from daemon: failed to Lchown "/var/pale/collect/state.json" for UID 5773774, GID 105: lchown /var/pale/collect/state.json: invalid argument
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s3 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmp_9hikhxu/lease-holdover-v16__cvbZdqm__verifier__s3-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpowb6bw_d/docker-compose-environment.json -f /tmp/tmpw8wkdgjm/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. main:/tests. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s3-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. to lease-holdover-v16__cvbzdqm__verifier__s3-main-1:/tests Copying
+Error response from daemon: failed to Lchown "/tests" for UID 5773774, GID 105: lchown /tests: invalid argument
+. Stderr: None. 
+Starting step 4/5: s4
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s4/workdir/. main:/workspace. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s4/workdir/. to lease-holdover-v16__cvbzdqm__env-main-1:/workspace Copying
+Error response from daemon: failed to Lchown "/workspace/.pale-step.json" for UID 5773774, GID 105: lchown /workspace/.pale-step.json: invalid argument
+. Stderr: None. 
+Running command: printf "\nCODEX_RUNTIME_ID %s %s\n" "$(id -u)" "$(id -g)"
+Command outputs captured
+Running command: mkdir -p /installed-agent/codex-home && chown -R 1001:1001 /installed-agent/codex-home && chmod 700 /installed-agent/codex-home
+Command outputs captured
+Running command: mkdir -p "$CODEX_HOME" /tmp/codex-secrets /logs/agent
+Command outputs captured
+Codex auth: using auth.json from <home>/.codex/auth.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <home>/.codex/auth.json main:/tmp/codex-secrets/auth.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <home>/.codex/auth.json to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-secrets/auth.json Copying
+Error response from daemon: failed to Lchown "/tmp/codex-secrets/auth.json" for UID 5773774, GID 105: lchown /tmp/codex-secrets/auth.json: invalid argument
+. Stderr: None. 
+Running command: chown 1001:1001 /tmp/codex-secrets/auth.json && chmod 600 /tmp/codex-secrets/auth.json
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-zdok2p_o/config.toml main:/installed-agent/codex-home/config.toml. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-zdok2p_o/config.toml to lease-holdover-v16__cvbzdqm__env-main-1:/installed-agent/codex-home/config.toml Copying
+Error response from daemon: failed to Lchown "/installed-agent/codex-home/config.toml" for UID 5773774, GID 105: lchown /installed-agent/codex-home/config.toml: invalid argument
+. Stderr: None. 
+Running command: chown agent /installed-agent/codex-home/config.toml && chmod 600 /installed-agent/codex-home/config.toml
+Command outputs captured
+Running command: ln -sf /tmp/codex-secrets/auth.json "$CODEX_HOME/auth.json"
+
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-t18ppms5/instruction.txt main:/tmp/codex-instruction-cfd04d95754941a3812c2c3e90b601a4.txt. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-t18ppms5/instruction.txt to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-instruction-cfd04d95754941a3812c2c3e90b601a4.txt Copying
+Error response from daemon: failed to Lchown "/tmp/codex-instruction-cfd04d95754941a3812c2c3e90b601a4.txt" for UID 5773774, GID 105: lchown /tmp/codex-instruction-cfd04d95754941a3812c2c3e90b601a4.txt: invalid argument
+. Stderr: None. 
+Running command: chown agent /tmp/codex-instruction-cfd04d95754941a3812c2c3e90b601a4.txt && chmod 600 /tmp/codex-instruction-cfd04d95754941a3812c2c3e90b601a4.txt
+Command outputs captured
+Running command: if [ -s ~/.nvm/nvm.sh ]; then . ~/.nvm/nvm.sh; fi; CODEX_API_KEY= OPENAI_API_KEY= codex exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --model gpt-6.2-astra --json --enable unified_exec -c model_reasoning_effort=medium -c web_search=disabled -- - 2>&1 </tmp/codex-instruction-cfd04d95754941a3812c2c3e90b601a4.txt | tee /logs/agent/codex.txt
+Command outputs captured
+Running command: mkdir -p /logs/agent
+if [ -d "$CODEX_HOME/sessions" ]; then
+  rm -rf /logs/agent/sessions
+  cp -R "$CODEX_HOME/sessions" /logs/agent/sessions
+fi
+Command outputs captured
+Running command: rm -rf /tmp/codex-secrets /installed-agent/codex-home
+Command outputs captured
+Wrote Codex trajectory to .artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/trajectory.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. main:/logs/agent. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. to lease-holdover-v16__cvbzdqm__env-main-1:/logs/agent Copying
+time="2026-12-26T00:56:43-05:00" level=error msg="Can't add file <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/sessions/2026/12/26/rollout-2026-12-26T05-56-09-01a2b0eb-bec3-7cf2-a8c1-5f378ef17f66.jsonl to tar: io: read/write on closed pipe"
+time="2026-12-26T00:56:43-05:00" level=error msg="Can't close tar writer: io: read/write on closed pipe"
+Error response from daemon: failed to Lchown "/logs/agent/codex.txt" for UID 5773774, GID 105: lchown /logs/agent/codex.txt: invalid argument
+. Stderr: None. 
+Collecting main service artifacts
+Running collect hook in service 'main': 'node /opt/pale-task/pale-task.cjs snapshot /var/pale/collect/state.json'
+Collect hook in service 'main' completed
+Skipping image OS validation for hb__fd623953b950baced47a8ed629f542fc: docker inspect returned 1
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s4 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmp8elo0kik/lease-holdover-v16__cvbZdqm__verifier__s4-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpm0jkm8m0/docker-compose-environment.json -f /tmp/tmp6fa1i0o1/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s4/.verifier-artifacts-xc348vmo/1/pale-state.json main:/var/pale/collect/state.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s4-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s4/.verifier-artifacts-xc348vmo/1/pale-state.json to lease-holdover-v16__cvbzdqm__verifier__s4-main-1:/var/pale/collect/state.json Copying
+Error response from daemon: failed to Lchown "/var/pale/collect/state.json" for UID 5773774, GID 105: lchown /var/pale/collect/state.json: invalid argument
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s4 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmp8elo0kik/lease-holdover-v16__cvbZdqm__verifier__s4-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpm0jkm8m0/docker-compose-environment.json -f /tmp/tmp6fa1i0o1/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. main:/tests. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s4-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. to lease-holdover-v16__cvbzdqm__verifier__s4-main-1:/tests Copying
+Error response from daemon: failed to Lchown "/tests" for UID 5773774, GID 105: lchown /tests: invalid argument
+. Stderr: None. 
+Starting step 5/5: s5
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s5/workdir/. main:/workspace. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/steps/s5/workdir/. to lease-holdover-v16__cvbzdqm__env-main-1:/workspace Copying
+Error response from daemon: failed to Lchown "/workspace/.pale-step.json" for UID 5773774, GID 105: lchown /workspace/.pale-step.json: invalid argument
+. Stderr: None. 
+Running command: printf "\nCODEX_RUNTIME_ID %s %s\n" "$(id -u)" "$(id -g)"
+Command outputs captured
+Running command: mkdir -p /installed-agent/codex-home && chown -R 1001:1001 /installed-agent/codex-home && chmod 700 /installed-agent/codex-home
+Command outputs captured
+Running command: mkdir -p "$CODEX_HOME" /tmp/codex-secrets /logs/agent
+Command outputs captured
+Codex auth: using auth.json from <home>/.codex/auth.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <home>/.codex/auth.json main:/tmp/codex-secrets/auth.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <home>/.codex/auth.json to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-secrets/auth.json Copying
+Error response from daemon: failed to Lchown "/tmp/codex-secrets/auth.json" for UID 5773774, GID 105: lchown /tmp/codex-secrets/auth.json: invalid argument
+. Stderr: None. 
+Running command: chown 1001:1001 /tmp/codex-secrets/auth.json && chmod 600 /tmp/codex-secrets/auth.json
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-pc5sstm9/config.toml main:/installed-agent/codex-home/config.toml. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-pc5sstm9/config.toml to lease-holdover-v16__cvbzdqm__env-main-1:/installed-agent/codex-home/config.toml Copying
+Error response from daemon: failed to Lchown "/installed-agent/codex-home/config.toml" for UID 5773774, GID 105: lchown /installed-agent/codex-home/config.toml: invalid argument
+. Stderr: None. 
+Running command: chown agent /installed-agent/codex-home/config.toml && chmod 600 /installed-agent/codex-home/config.toml
+Command outputs captured
+Running command: ln -sf /tmp/codex-secrets/auth.json "$CODEX_HOME/auth.json"
+
+Command outputs captured
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp /tmp/harbor-agent-config-q25mepe5/instruction.txt main:/tmp/codex-instruction-901ddc4e410a43a6a33842a89923f835.txt. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy /tmp/harbor-agent-config-q25mepe5/instruction.txt to lease-holdover-v16__cvbzdqm__env-main-1:/tmp/codex-instruction-901ddc4e410a43a6a33842a89923f835.txt Copying
+Error response from daemon: failed to Lchown "/tmp/codex-instruction-901ddc4e410a43a6a33842a89923f835.txt" for UID 5773774, GID 105: lchown /tmp/codex-instruction-901ddc4e410a43a6a33842a89923f835.txt: invalid argument
+. Stderr: None. 
+Running command: chown agent /tmp/codex-instruction-901ddc4e410a43a6a33842a89923f835.txt && chmod 600 /tmp/codex-instruction-901ddc4e410a43a6a33842a89923f835.txt
+Command outputs captured
+Running command: if [ -s ~/.nvm/nvm.sh ]; then . ~/.nvm/nvm.sh; fi; CODEX_API_KEY= OPENAI_API_KEY= codex exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --model gpt-6.2-astra --json --enable unified_exec -c model_reasoning_effort=medium -c web_search=disabled -- - 2>&1 </tmp/codex-instruction-901ddc4e410a43a6a33842a89923f835.txt | tee /logs/agent/codex.txt
+Command outputs captured
+Running command: mkdir -p /logs/agent
+if [ -d "$CODEX_HOME/sessions" ]; then
+  rm -rf /logs/agent/sessions
+  cp -R "$CODEX_HOME/sessions" /logs/agent/sessions
+fi
+Command outputs captured
+Running command: rm -rf /tmp/codex-secrets /installed-agent/codex-home
+Command outputs captured
+Wrote Codex trajectory to .artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/trajectory.json
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__env --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmppt1qs3jy/lease-holdover-v16__cvbZdqm__env-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpufn8jypy/docker-compose-environment.json -f /tmp/tmpab5y__46/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. main:/logs/agent. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__env-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/. to lease-holdover-v16__cvbzdqm__env-main-1:/logs/agent Copying
+time="2026-12-26T00:57:50-05:00" level=error msg="Can't add file <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/agent/sessions/2026/12/26/rollout-2026-12-26T05-57-14-01a2b0ec-bcc3-7622-81d0-c6d495f3b716.jsonl to tar: io: read/write on closed pipe"
+time="2026-12-26T00:57:50-05:00" level=error msg="Can't close tar writer: io: read/write on closed pipe"
+Error response from daemon: failed to Lchown "/logs/agent/codex.txt" for UID 5773774, GID 105: lchown /logs/agent/codex.txt: invalid argument
+. Stderr: None. 
+Collecting main service artifacts
+Running collect hook in service 'main': 'node /opt/pale-task/pale-task.cjs snapshot /var/pale/collect/state.json'
+Collect hook in service 'main' completed
+Skipping image OS validation for hb__fd623953b950baced47a8ed629f542fc: docker inspect returned 1
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s5 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmpt0csm78c/lease-holdover-v16__cvbZdqm__verifier__s5-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmp3v_279uf/docker-compose-environment.json -f /tmp/tmpdvrph74u/docker-compose-mounts.json cp <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s5/.verifier-artifacts-via3odzk/1/pale-state.json main:/var/pale/collect/state.json. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s5-main-1 copy <repo>/.artifacts/harbor/lease-holdover-v16/v16-gpt-6.2-astra-medium-unhinted-02/lease-holdover-v16__cvbZdqm/steps/s5/.verifier-artifacts-via3odzk/1/pale-state.json to lease-holdover-v16__cvbzdqm__verifier__s5-main-1:/var/pale/collect/state.json Copying
+Error response from daemon: failed to Lchown "/var/pale/collect/state.json" for UID 5773774, GID 105: lchown /var/pale/collect/state.json: invalid argument
+. Stderr: None. 
+docker compose cp failed; retrying upload with tar stream: Docker compose command failed for environment lease-holdover-notice-cutoff. Command: docker compose --project-name lease-holdover-v16__cvbzdqm__verifier__s5 --project-directory <repo>/.artifacts/lifepack/lease-holdover-v16/environment -f /tmp/tmpt0csm78c/lease-holdover-v16__cvbZdqm__verifier__s5-docker-compose-resources.json -f <home>/.local/share/uv/tools/harbor/lib/python3.12/site-packages/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmp3v_279uf/docker-compose-environment.json -f /tmp/tmpdvrph74u/docker-compose-mounts.json cp <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. main:/tests. Return code: 1. Stdout:  lease-holdover-v16__cvbzdqm__verifier__s5-main-1 copy <repo>/.artifacts/lifepack/lease-holdover-v16/tests/. to lease-holdover-v16__cvbzdqm__verifier__s5-main-1:/tests Copying
+Error response from daemon: failed to Lchown "/tests" for UID 5773774, GID 105: lchown /tests: invalid argument
+. Stderr: None. 
