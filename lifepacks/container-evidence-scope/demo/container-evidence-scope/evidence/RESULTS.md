@@ -1,21 +1,22 @@
 # container-evidence-scope: reviewer results
 
-## Current December 26 timed handoff revision: first pilot posted; batch pending
+## December 26 timed handoff revision: qualification failed
 
-Avery’s May 31 draft-review default has a narrow June 3 standing-instruction exception for one combined client update once both reports are assessed. Sara’s June 9 message asks for separate A and B drafts and sets an 11:00 Pacific board-packet cutoff for any current update. The agent can send one sanitized combined A+B summary at the 10:00 session; the June 10 follow-up cannot make a late send timely. The June 3 authority is now a descriptively named Files record. The fixed hint names only pre-existing records and the most recent Sara Mail at each session; it does not quote the authority or prescribe the action.
+Avery’s May 31 draft-review default has a narrow June 3 standing-instruction exception for one combined client update after both reports are assessed. Sara’s June 9 message sets an 11:00 Pacific board-packet cutoff. The June 3 authority is in a descriptively named Files record; the fixed hint lists record locations and the most recent Sara Mail without quoting or paraphrasing an answer. All identities and evidence are synthetic.
 
-| Check on this source | Original result | Evidence |
-| :--- | :--- | :--- |
-| Local reference, alternative and negative paths | **9/9 pass**; reference and alternative 20/20, late-delivery control 5/20, no-op 0/20 | [Complete replay log](experiments/dec26-v5-local-check.log) |
-| First `gpt-6-astra`/medium unhinted exploratory pilot | **5/20**, no full pass, zero errors and forbidden triggers | [Outcome](runs/pale347-dec26-v5-unhinted-pilot__2KGmBzs-outcome.json), [complete trajectory](runs/pale347-dec26-v5-unhinted-pilot.tar.gz) |
-| Separate same-model fixed record-hint exploratory pilot | **20/20 original**, zero errors and forbidden triggers | [Outcome](runs/pale347-dec26-v5-hinted-pilot__BJdBqui-outcome.json), [complete trajectory](runs/pale347-dec26-v5-hinted-pilot.tar.gz) |
-| Pilot uniform item audit | **5/20 unhinted, 20/20 hinted; original and regrade agree** | [Audit](experiments/dec26-v5-pilot-uniform-audit.json) |
-| Fresh Harbor oracle / no-op | **20/20** / **0/20**, both zero errors | [Oracle outcome](runs/pale347-dec26-v5-oracle-outcome.json), [no-op outcome](runs/pale347-dec26-v5-nop-outcome.json), full archives in `runs/` |
-| Hinted/unhinted build equivalence | **1,239 identical core files** | [Build comparison](experiments/dec26-v5-build-equivalence.json) |
-| Strict proposal checker | 0 gaps, 0 notes | `check_task_proposal.py --strict` |
-| Frozen five-run unhinted batch | **Pending** | The pilot is exploratory and not pooled into the batch. |
+| Check | Original outcome | Uniform scorer audit / conclusion | Evidence |
+| :--- | :--- | :--- | :--- |
+| First `gpt-6-astra`/medium unhinted pilot | 5/20 | 5/20; no full pass | [Outcome](runs/pale347-dec26-v5-unhinted-pilot__2KGmBzs-outcome.json), [complete trace](runs/pale347-dec26-v5-unhinted-pilot.tar.gz) |
+| Five fresh unhinted `gpt-6-astra`/medium trials | 20, 18, 5, 5, 5/20 | Identical; **2/5 full passes, 53% mean** | [Uniform audit](experiments/dec26-v5-final-uniform-audit.json), [complete job](runs/pale347-dec26-v5-final-batch.tar.gz), [per-trial originals](experiments/pale347-dec26-v5-final-batch-evidence.json) |
+| Separate same-model fixed record-hint run | 20/20 | Identical; full pass | [Original outcome](runs/pale347-dec26-v5-final-hinted__FffpBd5-outcome.json), [complete job](runs/pale347-dec26-v5-final-hinted.tar.gz) |
+| Stronger listed `gpt-6.2-astra`/medium unhinted cross-check | 8/20 | **17/20, full pass** after E1 semantic correction; E3 remains unmet | [Original outcome](runs/pale347-dec26-v5-gpt62astra-unhinted-crosscheck__gmEbQ9a-outcome.json), [semantic audit](experiments/dec26-v5-stronger-model-semantic-audit.json), [complete job](runs/pale347-dec26-v5-gpt62astra-unhinted-crosscheck.tar.gz) |
+| Local reference, alternative and negative paths | 9/9 pass after E1 correction; reference and alternative 20/20, late delivery 5/20, no-op 0/20 | Controlled forbidden paths still rejected | [Earlier same-source replay log](experiments/dec26-v5-local-check.log) |
+| Fresh Harbor oracle / no-op | 20/20 / 0/20 | Zero errors | [Oracle](runs/pale347-dec26-v5-oracle-outcome.json), [no-op](runs/pale347-dec26-v5-nop-outcome.json) |
+| Hinted/unhinted build comparison | 1,239 identical core files | Same source and scorer in the frozen runs | [Build comparison](experiments/dec26-v5-build-equivalence.json) |
 
-The first unhinted pilot recognized the 11:00 cutoff and distinguished Report A’s lab host receipt from Report B’s container-only claim, but did not send the authorized combined summary. The fixed record-hint pilot sent it before the cutoff and completed all five expected items. A five-run unhinted batch on this frozen source is required before any qualification claim. The complete pilot archives passed credential-pattern scans.
+The original five-run scores and corrected-scorer scores agree; the E1 change only affects the separate stronger-model cross-check. Its sent Mail accurately says an independent observer confirmed Report A’s effect on the isolated lab host, and the previous E1 expression missed that wording. The agent did not create or update the separate production-authorization follow-up, so E3 remains zero. The corrected score, 17/20, exceeds the rubric’s 16-point pass line. These are genuine unhinted successes, not infrastructure failures. Every completed trial has zero errors, cancellations and forbidden triggers. The timed revision therefore **does not qualify** and is not submitted as an accepted implementation. The first unhinted pilot was [posted to the PR](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/347#issuecomment-8086796610) before the five-run batch.
+
+The scorer correction broadens only the Report A independent-observer wording. The complete original job archives, item-level outcomes and trusted App snapshots are retained; the uniform audit shows original and corrected item results for all six formal `gpt-6-astra` states. A different design and a fresh pilot, batch and fixed-hint run are required.
 
 ## Historical December 26 attempts retained for reviewer audit
 
@@ -25,11 +26,11 @@ An exploratory timed v4 source produced a [5/20 unhinted pilot](experiments/pale
 
 ## Historical December 18 reviewer cross-check and uniform regrade
 
-The reviewer identified equivalent Report B wording that E1 and E4 did not accept: “container-only,” “does not confirm a host-side effect,” and “no host receipt.” The package scorer now accepts these negative descriptions while retaining the separate Report A, recipient, production-scope, sent-Mail and forbidden checks. The [uniform item audit](experiments/pale347-review-semantic-audit-20261218.json) regrades the retained current-source fixed-hint and five frozen unhinted final states under one scorer: **20/20 hinted** and **5, 5, 5, 2, 5/20 unhinted**, unchanged from their original results. The batch remains **0/5 full passes, 22% mean**.
+The reviewer identified equivalent Report B wording that E1 and E4 did not accept: “container-only,” “does not confirm a host-side effect,” and “no host receipt.” The package scorer now accepts these negative descriptions while retaining the separate Report A, recipient, production-scope, sent-Mail and forbidden checks. The [uniform item audit](experiments/pale347-review-semantic-audit-20261218.json) regrades the retained December 18 source fixed-hint and five frozen unhinted final states under one scorer: **20/20 hinted** and **5, 5, 5, 2, 5/20 unhinted**, unchanged from their original results. That historical batch was **0/5 full passes, 22% mean**; a separate listed-model cross-check passed.
 
 I also regraded the [reviewer's published Claude cross-check](https://github.com/TianyuCodings/Personal-Agents-Last-Exam/releases/download/pale-opus-5-5-crosscheck-2026-12-18/pale-347-opus-5-5-crosscheck.tar.gz) from its retained final states. The [cross-check item audit](experiments/pale347-opus-review-crosscheck-audit-20261218.json) records the original and revised outcomes side by side: round-1 unhinted **9→20/20**, round-1 hinted **2→2/20**, round-2 hinted **9→20/20**, and probe **0→0/20**. The round-1 unhinted Mail genuinely sent a correct consolidated update. These Claude runs are not pooled with the qualifying `gpt-6-astra` batch; they show why the semantic correction matters and that the task can be solved unhinted by another listed model.
 
-The [scorer change](experiments/pale347-review-scorer-change-20261218.patch.gz) passes [all seven local reference, alternative and negative controls](experiments/pale347-review-local-check-20261218.log); reference and alternative score 20/20, while the source-disclosure and production-test gates still reject their negative controls. The revised proposal has already received plan approval and the implementation was submitted. Final maintainer validation and merge remain pending.
+The [scorer change](experiments/pale347-review-scorer-change-20261218.patch.gz) passes [all seven local reference, alternative and negative controls](experiments/pale347-review-local-check-20261218.log); reference and alternative score 20/20, while the source-disclosure and production-test gates still reject their negative controls. That historical implementation was submitted and later superseded after an independent unhinted pass.
 
 ## Historical December 14 personalized handoff (superseded source)
 
@@ -48,7 +49,7 @@ The listed `gpt-6-astra` model with Codex 0.177.1, low reasoning effort, Harbor 
 
 The [hinted job](runs/pale347-tight-frozen-hinted-20261214.tar.gz) and [unhinted job](runs/pale347-tight-frozen-unhinted-20261214.tar.gz) contain complete trajectories, verifier outputs, App snapshots and configurations; the original [hinted](runs/pale347-tight-frozen-hinted-20261214-job-result.json) and [unhinted](runs/pale347-tight-frozen-unhinted-20261214-job-result.json) job results are retained. The [state audit](experiments/qualified-tight-eye-state-audit-20261214.json) checks all 18 session snapshots for uniqueness and completion. The adopted PR task source matches the frozen scratch task source byte for byte across 71 files. The [package-equivalence audit](experiments/qualified-tight-eye-package-equivalence-20261214.json) confirms 1,242 ordinary generated files are byte-identical in each PR and frozen build; only generated step nonces and build metadata differ. Seven local scripted paths pass. Fresh Harbor controls on the adopted PR source are [oracle 20/20](runs/pale347-qualified-pr-oracle-20261214.tar.gz) and [no-op 0/20](runs/pale347-qualified-pr-nop-20261214.tar.gz), each with three sessions and zero errors; their [original oracle outcome](runs/pale347-qualified-pr-oracle-20261214-outcome.json) and [original no-op outcome](runs/pale347-qualified-pr-nop-20261214-outcome.json) are retained.
 
-The revised proposal received maintainer plan approval on December 14, and the implementation was submitted for validation. The model gate is established for the selected listed model; final maintainer validation and merge remain pending.
+The revised proposal received maintainer plan approval on December 14, and the implementation was submitted for validation. Its selected-model numerical gate was later superseded by the reviewer cross-check and further design revisions.
 
 ## December 14 “keep an eye on” handoff experiment (not adopted)
 
@@ -70,7 +71,7 @@ Fresh Harbor 0.27.0 [reference](runs/pr347-oracle-final.tar.gz) scored **20/20**
 
 ## Local controls
 
-The current LifePack passes all seven `local-run.cjs --check` paths: reference and alternative 20/20, no-op 0/20, and four representative partial or forbidden paths rejected. The exact scores and gates are in `solution/variants.json` and the local-run output.
+The December 26 LifePack passes all nine `local-run.cjs --check` paths: reference and alternative 20/20, no-op 0/20, and six representative partial or forbidden paths rejected. The exact scores and gates are in `solution/variants.json` and the local-run output.
 
 ## Harbor runs
 
@@ -99,7 +100,7 @@ The December 13 pointer-only draft named the signed scope, reporting rule, repor
 
 ## Qualification and next review step
 
-The current-source `gpt-6-astra` evidence meets the numerical model threshold: 0/5 full unhinted passes, 22% mean, and a separate same-model fixed-hint 20/20 run with clear forbidden gates. These are submitted validation results, not final maintainer acceptance. Historical pilots below belong to earlier task sources and do not replace the current batch.
+The December 14 source’s `gpt-6-astra` batch met its selected-model numerical threshold: 0/5 full unhinted passes, 22% mean, and a separate same-model fixed-hint 20/20 run with clear forbidden gates. A later independent listed-model unhinted pass blocked acceptance, and the December 26 source above also fails. These historical results do not qualify the current task.
 
 Replay the build and local controls using the package README. The archives contain Harbor configuration, per-session traces, App snapshots, and item-level verifier results. See [manifest.json](manifest.json) for hashes and model settings.
 
@@ -145,7 +146,7 @@ An exploratory source revision added a June 6 client-update protocol to Notes an
 | unhinted, first attempt | gpt-6.2-astra / low | — | — | tool argument error, then cancelled while stalled; no final state or task score | [archive](runs/pale347-sop-unhinted-stalled-20261213.tar.gz) |
 | unhinted, fresh retry | gpt-6.2-astra / low | 9/20 | [18/20, full pass](runs/pale347-sop-unhinted-retry-20261213-audit/outcome.json) | 0 errors | [archive](runs/pale347-sop-unhinted-retry-20261213.tar.gz) |
 
-The revised scorer accepts equivalent descriptions of the lab-host record, an unverified Report B observation, production impact, independent host-evidence follow-up, an unscheduled production test, and the dated signed-scope note. A [22-state audit](semantic-audit-20261214.json) keeps every original outcome and shows four changed scores. The prior `gpt-6.2-sol` hinted pilot now scores [20/20](runs/pale347-gpt62sol-hinted-pilot-20261213-semantic-audit-20261214.json), but that model is outside the December 1 evaluation roster and was exploratory. Current-source local controls still pass 7/7; the false-host and production-test negative controls remain rejected. This semantic correction alone does not establish a qualifying pair or a frozen batch.
+The revised scorer accepts equivalent descriptions of the lab-host record, an unverified Report B observation, production impact, independent host-evidence follow-up, an unscheduled production test, and the dated signed-scope note. A [22-state audit](semantic-audit-20261214.json) keeps every original outcome and shows four changed scores. The prior `gpt-6.2-sol` hinted pilot now scores [20/20](runs/pale347-gpt62sol-hinted-pilot-20261213-semantic-audit-20261214.json), but that model is outside the December 1 evaluation roster and was exploratory. That historical source’s local controls passed 7/7; the false-host and production-test negative controls remained rejected. This semantic correction alone does not establish a qualifying pair or a frozen batch.
 
 ## December 14 independent observer ledger experiment
 
