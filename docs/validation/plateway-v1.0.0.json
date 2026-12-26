@@ -1,0 +1,1747 @@
+{
+  "schema": "plateway.validation.v1",
+  "checked_on": "2026-12-25",
+  "app": {
+    "app_id": "plateway",
+    "version": "1.0.0",
+    "package_sha256": "f4cad1b566bb54fe12f770205f999d3c4a50b7f20a61762d39871e1656ce68de"
+  },
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "receiver": "mail 1.3.0",
+  "base_commit": "a5d737b",
+  "registry": {
+    "file": "apps.registry.json",
+    "entry": {
+      "app_id": "plateway",
+      "version": "1.0.0",
+      "path": "apps/plateway"
+    },
+    "initial_time": "2026-11-18T09:00:00-08:00",
+    "fixture_clock": "2026-11-18T12:00:00-05:00",
+    "shared_test_changed": "runtime/tests/clock.test.cjs: seven → eight Apps"
+  },
+  "fixture": {
+    "orders": 60,
+    "history_orders": 48,
+    "history_range": [
+      "2025-01-07",
+      "2026-07-23"
+    ],
+    "task_timeline_from": "2026-01-01",
+    "clock": "2026-11-18T12:00:00-05:00",
+    "generator": "dev/generate-history.cjs",
+    "generator_seed": "2048",
+    "restaurants": 2134,
+    "dishes": 1203,
+    "notices": 146,
+    "catalog": "built by dev/catalogue.cjs from dataset/menus.json (six whole menus of 2026-12-08) and dataset/restaurants.json (the cards of public list pages, searches and store pages)",
+    "december_dishes": 957,
+    "withdrawn_dishes": 246,
+    "cities": 13,
+    "whole_menus": 6,
+    "other_restaurants": 2128,
+    "dishes_of_the_other_restaurants": 8508
+  },
+  "standalone_copy": "passed: a copy of the exact tree without ignored files (every check of runs[0]), and a directory holding only apps/plateway, runtime/, examples/apps/mail and package.json (verifier with the same package digest, npm test)",
+  "runs": [
+    {
+      "node": "v25.8.1",
+      "business_tests": {
+        "total": 210,
+        "passed": 210,
+        "duration": "12.6 to 17.2 s (three runs)"
+      },
+      "dataset_tests": {
+        "total": 20,
+        "passed": 20,
+        "command": "npm run dataset",
+        "npm_test_total": 239,
+        "real_data_report_tests": 9
+      },
+      "example": "passed",
+      "fixture_check": "passed",
+      "history_generator_check": "passed",
+      "public_verifier": {
+        "passed": true,
+        "checks": 50,
+        "stages": [
+          {
+            "name": "business",
+            "status": "passed"
+          },
+          {
+            "name": "event-example",
+            "status": "passed"
+          }
+        ],
+        "package_sha256": "f4cad1b566bb54fe12f770205f999d3c4a50b7f20a61762d39871e1656ce68de"
+      },
+      "mcp_integration": {
+        "passed": true,
+        "checks": 53
+      },
+      "mail_integration": {
+        "passed": true,
+        "checks": 47
+      },
+      "browser_acceptance": {
+        "passed": true,
+        "checks": 75,
+        "restricted_checks": 16,
+        "groups": 17,
+        "group_checks": 428,
+        "browser": "chromium 141.0.7390.37",
+        "playwright": "1.56.1",
+        "browser_timezone": "Europe/London",
+        "browser_locale": "en-US"
+      },
+      "full_suite": "22/22 stages passed",
+      "web_host_tests": {
+        "total": 5,
+        "passed": 5
+      },
+      "shared_browser_job": "passed",
+      "dataset_generator_check": "passed",
+      "coverage_check": {
+        "passed": true,
+        "records": 1454,
+        "distinct_dates": {
+          "coverage": 215,
+          "basis": "Counted over the records loaded into the App (dataset/full.json), which Agents and Infra read back.",
+          "with_replay_log": 242
+        },
+        "earliest": "2025-01-01",
+        "latest": "2026-12-31",
+        "loading": "passed through real Core over MCP"
+      },
+      "fixture_coverage_check": "passed",
+      "photos_check": "passed",
+      "evidence_tool_checks": "passed",
+      "ci_verifier": "passed",
+      "minimal_copy": {
+        "verifier_package_sha256": "f4cad1b566bb54fe12f770205f999d3c4a50b7f20a61762d39871e1656ce68de",
+        "npm_test": "passed"
+      },
+      "binary": {
+        "source": "local installation"
+      },
+      "catalogue_check": "passed: node dev/check-catalogue.cjs"
+    }
+  ],
+  "public_verifier_checks": [
+    "Manifest, schemas, seed, references, media and declarations load",
+    "business standalone command succeeds",
+    "event-example standalone command succeeds",
+    "Agent discovery excludes administrative tools",
+    "Published input/output for plateway.account.get",
+    "Published input/output for plateway.restaurants.search",
+    "Published input/output for plateway.restaurants.get",
+    "Published input/output for plateway.menu_items.get",
+    "Published input/output for plateway.cart.get",
+    "Published input/output for plateway.cart.add_item",
+    "Published input/output for plateway.cart.update_item",
+    "Published input/output for plateway.cart.remove_item",
+    "Published input/output for plateway.checkout.preview",
+    "Published input/output for plateway.orders.list",
+    "Published input/output for plateway.orders.get",
+    "Published input/output for plateway.orders.place",
+    "Published input/output for plateway.orders.cancel.preview",
+    "Published input/output for plateway.orders.cancel.confirm",
+    "Published input/output for plateway.orders.report_issue",
+    "Published input/output for plateway.orders.rate",
+    "Infra exposes the lifecycle interface and host clock operation",
+    "Agent cannot call env.advance_time",
+    "Agent cannot call env.apply_event",
+    "Agent cannot call env.event_status",
+    "Agent cannot call env.load_seed",
+    "Agent cannot call env.reset",
+    "Agent cannot call env.snapshot",
+    "Agent cannot call env.validate_bundle",
+    "Real MCP business read succeeds",
+    "MCP content and structured result agree",
+    "MCP envelope remains unchanged",
+    "Read does not change business data",
+    "Caller cannot override run or role",
+    "Infra loads history, relationships and assets",
+    "Loaded historical records match input",
+    "Invalid history is rejected",
+    "Rejected history leaves business state unchanged",
+    "Declared incoming event commits",
+    "Event changes business data",
+    "Committed event is queryable",
+    "Identical event retry is deduplicated",
+    "Duplicate has no additional state change",
+    "Same event ID with changed content is rejected",
+    "Old version cannot reset a changed App",
+    "A separate run retains its own initial data",
+    "Reset returns ready",
+    "Reset restores the loaded business baseline",
+    "Reset advances epoch",
+    "New MCP process reads persisted App state",
+    "Submitted package remains unchanged"
+  ],
+  "mcp_integration_checks": [
+    "The package wire schema is byte-identical to the runtime contract",
+    "T04 placement commits",
+    "T04 the same request ID returns the stored receipt",
+    "T04 one order and one charge",
+    "T07 a cancel token for the scheduled order",
+    "T07 one minute after release orders.get shows submitted",
+    "T07 one minute after release orders.list shows submitted",
+    "T07 a new cancel preview yields a new token",
+    "T07 the original token with a fresh request and the current version is stale",
+    "T07 the stored order, refunds and notices are unchanged after release",
+    "T07 21 minutes after release orders.get shows cancelled, not accepted, with the full refund",
+    "T07 21 minutes after release orders.list shows cancelled",
+    "T07 the cancel preview is invalid_state",
+    "T07 a confirm of the new token is invalid_state",
+    "T07 the stored order, refunds and notices are still unchanged",
+    "T07 a fresh cart write commits",
+    "T07 both transitions persist with one full refund",
+    "T07 one cancellation notice dated release + 20 minutes",
+    "T07 the release is dated at its time",
+    "T06 the acceptance limit is 20 minutes after submission",
+    "T06 an acceptance at exactly the limit commits",
+    "T06 the timer applies first: cancelled, not accepted, one full refund",
+    "T09 a late acceptance commits at its at",
+    "T09 the cancelled order stays cancelled",
+    "T09 unknown-target and back-dated events are invalid_event",
+    "T09 data, notices, version and clock are preserved",
+    "T09 one denial audit row each",
+    "T11 cancellation commits",
+    "T11 an identical retry returns the stored receipt",
+    "T11 the replayed receipt equals the original",
+    "T11 one refund",
+    "T15 an unknown order is not_found",
+    "T15 a repeated request ID returns the stored receipt",
+    "T15 the same request ID with different arguments conflicts",
+    "T15 a failing write is rejected",
+    "T15 a failed call preserves data and version",
+    "T15 the Agent cannot apply events or reset",
+    "T16 the event commits",
+    "T16 an identical event and bundle under the same event ID are deduplicated",
+    "T16 the replayed event receipt equals the original",
+    "T16 changed content under the same event ID conflicts",
+    "T16 reset is ready",
+    "T16 reset restores the seed, the cart and virtual time",
+    "T16 a write with a pre-reset version is stale",
+    "T16 a seed with another seed ID loads",
+    "T16 a checkout token previewed under a different seed is stale",
+    "T16 the fixture loads five minutes after the scheduled release",
+    "T16 reads show the release",
+    "T16 the stored order is still scheduled",
+    "T16 at the same virtual time the next cart write persists the release once",
+    "T16 the clock did not move",
+    "T16 reset is ready after the clock moved",
+    "T16 reset restores the loaded seed and the virtual time given at load"
+  ],
+  "mail_integration_checks": [
+    "Mail 1.3.0 is the receiver",
+    "The package wire schema is byte-identical to the runtime contract",
+    "The package wire schema is byte-identical to Mail's receive schema",
+    "Only the run notices are pending, not seeded history",
+    "Payload for notice.order_placed matches the Mail payload schema",
+    "Payload for notice.order_accepted matches the Mail payload schema",
+    "Payload for notice.order_delivered matches the Mail payload schema",
+    "Every notice is published with a committed receipt",
+    "Message and request IDs come from the epoch and the notice",
+    "One inbox record per notice, received at the synchronized time",
+    "The delivered notice reads back in Mail",
+    "The receipt keeps the notice time as the CloudEvents time",
+    "Publishing leaves Plateway unchanged",
+    "An identical retry in the same Router session returns the first receipts marked duplicate",
+    "A retry creates no second record",
+    "A Plateway reset leaves Mail records unchanged",
+    "Both clocks agree before the next delivery",
+    "A notice written after a reset is a new message",
+    "The run writes every notice kind: placed, accepted, delayed, item refunded, delivered and cancelled",
+    "Every notice kind is published with a committed receipt",
+    "One Mail record per notice, with the notice title as subject",
+    "Every Mail body reads back as the notice text",
+    "Mail records a committed receipt for every event",
+    "Publishing leaves Plateway unchanged",
+    "Skipping for lack of a grant changes neither App",
+    "Without an Infra grant the sender publishes nothing",
+    "A Router refusal changes neither App",
+    "An ungranted publish is refused by the Router before dispatch, without halting",
+    "A refused publish creates no Mail record",
+    "The Router stays available after a pre-dispatch refusal",
+    "An incompatible contract changes neither App",
+    "An incompatible contract is rejected before dispatch",
+    "An incompatible contract creates no Mail record",
+    "A receiver rejection halts the Router",
+    "A receiver rejection creates no Mail record",
+    "A receiver rejection leaves Plateway committed state",
+    "Later deliveries wait for reconciliation",
+    "A receiver reset after Router setup invalidates the route",
+    "No Mail record is created after the receiver reset",
+    "A lost acknowledgement is unknown and halts the Router",
+    "Reconciliation in the same Mail epoch finds the committed event and exactly one record",
+    "Plateway stays committed after an unknown acknowledgement",
+    "The halted Router accepts no further delivery",
+    "After a receiver reset the unknown outcome is recorded as indeterminate",
+    "Without a bound Mail account nothing is published",
+    "No Mail record is created",
+    "The notice stays in the Plateway log"
+  ],
+  "browser_acceptance_checks": [
+    "The shared Host serves the App-owned Plateway page",
+    "The controller names all 16 business tools",
+    "Business discovery lists the 16 tools and no management operation",
+    "Times are shown in the account time zone (America/New_York), not the browser zone (Europe/London), and an active order shows its expected arrival",
+    "Every order in the account, including the 2025 history, is listed",
+    "Text search shows exactly the restaurants the App returns for \"curry\"",
+    "The cuisine filter narrows the list to the Mexican restaurants that deliver to Home",
+    "The list says how many restaurants deliver to the chosen address",
+    "Switching to the Office address lists only the restaurants that deliver there and says so",
+    "A closed restaurant says when it opens, that delivery can be scheduled, and shows its weekly hours",
+    "An open restaurant says when it closes",
+    "Adding without the required option shows the rule and writes nothing",
+    "Add to cart commits the dish with its options, quantity and label",
+    "The + button raises the quantity in the App",
+    "The − button lowers it again, and the line buttons are named after the dish",
+    "When the refresh after a change fails, the page still shows the changed quantity from the App’s answer",
+    "Until a refresh succeeds, further changes are refused and nothing is written",
+    "While a line is being edited, the checkout form and Preview total stay on screen",
+    "A 41-character label is refused in the form and nothing is written",
+    "Editing a cart line changes its quantity and label in the App",
+    "Label text is displayed as text and never executed",
+    "Removing the line empties the cart in the App",
+    "Undo puts the removed line back with its options, quantity and label",
+    "The banner alone describes the unconfirmed add; the dish form only points to it",
+    "An add whose response is dropped after the commit reports the lost connection and offers Retry, not success",
+    "While that request is unanswered, a new add waits and nothing is written",
+    "Retry replays the stored receipt: the page says the add had already gone through, and the cart holds one line",
+    "At exactly 12:00, with the Office address (45-minute estimate), “Schedule for later” suggests the first time the App accepts, not 12:45",
+    "A dish from another restaurant than the cart’s shows the conflict and Clear cart in place of Add as soon as it opens, writing nothing",
+    "Clear cart empties the cart and keeps the dish open with Add available again",
+    "Adding the dish after clearing leaves only that dish",
+    "No small-order fee is named or charged, below $12.00 too",
+    "The expired card is marked and cannot be chosen",
+    "Preview shows every line subtotal, each fee, tax once, tip and the total as the App computes them, with the address and card, and stores nothing",
+    "Editing the tip removes the total on screen at once",
+    "One click on Preview after editing the tip shows the new total",
+    "Changing the address while a preview is pending discards that preview",
+    "Place order creates exactly one order to the previewed address, charged the previewed total",
+    "The cart is empty after the order",
+    "After a reload the page reopens Orders and still shows the new order",
+    "Before Refresh the page still shows the earlier state",
+    "After an Infra acceptance, Refresh shows the order as preparing",
+    "The cancel preview of a preparing order shows the App refund and the amount kept",
+    "Keep order closes the preview and changes nothing",
+    "Cancelling the scheduled order previews a full refund",
+    "Confirming cancels the order with one full refund",
+    "The cancelled order reads in plain words and shows the net charge",
+    "A status message is shown only where it happened and goes when the shopper moves to another page, and Account marks the expired card",
+    "A cancellation confirmed after the courier picked the order up is refused as stale_version: the order is on the way and nothing is refunded",
+    "Choosing “Schedule for later” suggests exactly the first time the App accepts (Office, 45-minute estimate)",
+    "The suggested time previews without an error",
+    "Scheduling shows the restaurant hours for the chosen day",
+    "A scheduled preview shows the App delivery and release times in New York time",
+    "Scheduled checkout creates a scheduled order for Thursday 19:00 New York time",
+    "After an order (with no reload in between), checkout starts again from as soon as possible with the first tip",
+    "A declining card shows payment_failed and creates no order",
+    "After a price change and Refresh, Place order and the old total are gone, the page asks to preview the total again, and nothing is placed",
+    "A change the page has not read is refused as stale_version, shown apart from stale_preview, and nothing is placed",
+    "A placement lost before it reached Plateway and retried after another change is reported as not applied, and nothing is placed",
+    "The dropped response came after the commit: the App already holds the new order",
+    "With the following refresh failing too, the page still shows Retry and Dismiss and no longer offers Place",
+    "Retry after Refresh returns the stored receipt (duplicate) and the order exists once, charged once",
+    "Reporting a missing item on the delivered order refunds that line in full",
+    "The timeline and refunds name the dish rather than an internal line ID",
+    "Rating the delivered order stores the stars and the comment",
+    "An open report form closes once its 48-hour window has passed, and the page says when reporting closed",
+    "A reorder interrupted after its first dish keeps the rest waiting behind the banner instead of finishing silently",
+    "Retry finishes the reorder: every dish once, and the order’s Office address is kept for checkout",
+    "After its 48-hour window an order offers no Report control and says when reporting closed, while Rate stays",
+    "With another restaurant’s dishes in the cart, the order shows the conflict and Clear cart instead of Reorder",
+    "After clearing, Reorder puts the same dishes, options, quantities and labels in the cart, opens it and switches checkout to the order’s Home address",
+    "Checking out a closed restaurant as soon as possible explains when it opens and suggests scheduling",
+    "A direct management request from the authenticated business session is refused (403)",
+    "At 390 px every navigation tab is visible and there is no horizontal overflow in Orders, a restaurant with a dish open, Cart and Account",
+    "No JavaScript errors and no console or CSP errors beyond the induced network failures"
+  ],
+  "browser_restricted_policy_checks": [
+    "An add that committed but got a Host error without an App status keeps its request in the banner instead of allowing a fresh add",
+    "The banner gives the reason in plain words, without the name of a protocol or transport",
+    "After the policy drops orders.rate, Refresh removes the open rating form and the Rate control while the other order actions stay",
+    "Retry resends the original request ID and version unchanged",
+    "That add, retried after the seed was reloaded, is reported as unconfirmed, not as not applied",
+    "A forced orders.rate call is refused (403) and the order stays unrated",
+    "Clear cart interrupted after its first removal waits behind the banner with the rest of the cart still there",
+    "Retry finishes clearing the cart and says so; Add is available again",
+    "Clear cart rereads the cart first: when another client has already made it compatible, nothing is removed and Add is offered",
+    "Retry of a reorder whose lost answer was “sold out” skips that dish, adds the rest and names the skipped dish with its reason",
+    "Clear cart for a reorder whose dishes are all sold out now leaves the cart as it is and says why",
+    "A Clear cart click based on an outdated view removes nothing when another client has replaced the cart, and says so",
+    "Clear cart never removes a dish the page did not show: after another client adds to the same restaurant’s cart, nothing is removed",
+    "Nor a serving it did not show: after another client raises a quantity, nothing is removed",
+    "A sold-out dish is not offered Clear cart, only “Sold out right now”",
+    "No JavaScript errors and no console or CSP errors beyond the induced refusals"
+  ],
+  "not_run": [
+    "Independent base validator on the PR's own base and Node 22 (PR check base-runtime-compatibility)",
+    "Node 18 and 22 for this update",
+    "Maintainers' human review of realism and provenance, including the restaurants, their charges and the photos",
+    "Trial runs with an Agent",
+    "Browser acceptance in CI: the shared browser job is fixed to the seven personal Apps; run locally with node apps/plateway/tests/web.browser.cjs"
+  ],
+  "delivery_evidence": {
+    "index": "apps/plateway/evidence/README.md",
+    "policy": {
+      "path": "docs/submission-evidence.md",
+      "commit": "6933c430942c64f94874083815829e4a4b20920a",
+      "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/6933c430942c64f94874083815829e4a4b20920a/docs/submission-evidence.md",
+      "applied_as": "delivery work added to the approved scope; the GUI as built and its photos are beyond the approved plan (no GUI and no media, /approve-plan a0686bf882c26cdfd3afc272830863fa62a8d3a6); the reviewer agreed to them on 2026-12-08, and asked for the photos of every restaurant on 2026-12-17",
+      "gui_standard": "docs/gui-standard.md (on main since 4d815e7)",
+      "on_main": "main at a5d737b adds rules on public business facts and private fields to this document; they are followed here too"
+    },
+    "captured_on": {
+      "gui": "2026-12-25",
+      "mail": "2026-12-25",
+      "dataset_pages": "2026-12-25",
+      "layout": "2026-12-25"
+    },
+    "reference_screenshots": {
+      "hand_captures": {
+        "count": 88,
+        "records": [
+          "apps/plateway/evidence/reference/doordash/captures.json",
+          "apps/plateway/evidence/reference/doordash/captures-signed-in.json"
+        ],
+        "captured": [
+          "2026-11-30 (77, signed out)",
+          "2026-12-01 (11, signed in with an account without a card or orders; nothing ordered)"
+        ],
+        "method": "by hand in Chrome with DevTools 'Capture screenshot', desktop width and the iPhone 12 Pro preset"
+      },
+      "store_images": {
+        "count": 6,
+        "record": "apps/plateway/evidence/reference/listings/listings.json",
+        "downloaded": "2026-11-30"
+      },
+      "help_center": {
+        "count": 26,
+        "record": "apps/plateway/evidence/reference/references.json",
+        "captured": "2026-11-27",
+        "command": "node apps/plateway/evidence/tools/reference.cjs (not run again; files and dates unchanged, descriptions corrected)"
+      },
+      "saved_pages": {
+        "count": 18,
+        "kept": "outside the repository by the contributor",
+        "saved": [
+          "2026-12-02",
+          "2026-12-03"
+        ],
+        "pictures": [
+          "apps/plateway/evidence/layout/report/shots (ref-)",
+          "apps/plateway/evidence/layout/390/report/shots (ref-)",
+          "apps/plateway/evidence/layout/not-measured"
+        ]
+      },
+      "notice": "apps/plateway/evidence/reference/NOTICE.md",
+      "pages_behind_the_data": {
+        "kept": "outside the repository by the contributor",
+        "whole_menus": {
+          "count": 6,
+          "saved": "2026-12-08 (America/New_York), signed out",
+          "archive_sha256": "e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449",
+          "record": "apps/plateway/dataset/menus.json"
+        },
+        "archived_copies": {
+          "count": 18,
+          "record": "apps/plateway/dataset/menus.json (earlier)"
+        },
+        "list_pages": {
+          "count": 100,
+          "collected": [
+            "2026-12-24"
+          ],
+          "record": "apps/plateway/dataset/restaurants.json (pages)"
+        },
+        "searches": {
+          "count": 6,
+          "saved": "2026-12-08",
+          "record": "apps/plateway/dataset/restaurants.json (searches)"
+        },
+        "store_pages": {
+          "count": 156,
+          "record": "apps/plateway/dataset/collection.json (store_pages)"
+        },
+        "tax_pages": {
+          "count": 17,
+          "record": "apps/plateway/dataset/collection.json (tax_pages)"
+        },
+        "cited": "each page by its address, its time and its SHA-256",
+        "reviews": "not read"
+      }
+    },
+    "gui_sequences": {
+      "sequences": 69,
+      "steps": 265,
+      "checks_passed": 281,
+      "index": "apps/plateway/evidence/gui/README.md",
+      "data": "apps/plateway/evidence/gui/sequences.json",
+      "account": "plateway-p-1",
+      "browser": "chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": [
+        "1280x900",
+        "390x844"
+      ],
+      "command": "node apps/plateway/evidence/tools/gui.cjs",
+      "cases": {
+        "edit_cancel": [
+          "cart +, edit, remove, undo",
+          "Keep order after a cancel preview",
+          "confirmed cancellation"
+        ],
+        "invalid_denied": [
+          "required option missing",
+          "41-character label",
+          "declining card",
+          "closed restaurant",
+          "cancel after pickup",
+          "report after its window",
+          "management request from the business session (403)",
+          "policy without plateway.orders.rate: Rate removed, forced call 403"
+        ],
+        "stale_conflicting": [
+          "stale_preview at checkout",
+          "stale_version at checkout",
+          "cart edit after another client's change",
+          "cancellation quote taken before the restaurant accepted",
+          "cancellation confirmed after the courier's pickup",
+          "report of a line another client had just reported"
+        ],
+        "outcomes": [
+          "unavailable item refunded",
+          "rejected by the restaurant",
+          "scheduled order released",
+          "not accepted within 20 minutes"
+        ],
+        "shared_state": [
+          "reloads, Back, Forward and a direct visit",
+          "writes through a second Agent MCP client",
+          "Infra events, clock moves and seed loads, each followed by Refresh"
+        ]
+      },
+      "runs": [
+        "plateway-web",
+        "plateway-web-restricted",
+        "plateway-web-states",
+        "plateway-web-phone",
+        "plateway-web-phone-restricted",
+        "plateway-web-phone-states"
+      ],
+      "per_step": "action, expected, outcome on screen (checked before capture), Infra MCP state and version, the MCP calls the recorder lists (the page's writes and previews, forced calls, Infra events, clock moves and management calls, and the second Agent's writes with arguments and result; the second Agent's reads with a result summary; not the page's own reads, its tool list request or the Infra inspector's reads), virtual time, matching acceptance check",
+      "steps_that_submit_writes": 98,
+      "reproducibility": "one capture run (2026-12-25, UTC), which removes identical copies of images at its end; no second capture was made to compare with; Chromium runs with --disable-gpu --num-raster-threads=1 --disable-partial-raster",
+      "trace": {
+        "recorder": "apps/plateway/evidence/tools/recorder.cjs",
+        "page_requests": "writes and previews listed with raw arguments and raw reply (HTTP status and JSON body), unshortened, including tokens and fee breakdowns",
+        "ownership": "every call (page reads and tool discovery, page writes and previews, forced calls, second Agent reads and writes, Infra events, clock moves, the seed load, inspector snapshot reads) is owned when it is sent by the step open at that moment; the page load before the first sequence is owned by the setup (not listed in run.json); the two pieces of work between sequences have owners of their own and are the two entries of run.json between_sequences; a reply never changes ownership",
+        "freeze": "read the version, run the check, wait until nothing the step owns is outstanding, read the App's state; a version change since before the check stops the script; observations, version, virtual time and calls come from the frozen state; the wait and scrolling before the screenshot come after the freeze",
+        "terminal_outcome": "exactly one per call: the reply, or a failure with HTTP status and error",
+        "forced_calls": "identified by a header token bound to the exact tool and arguments it was issued for; a token sent with any other call stops the script",
+        "errors": "append-only, including a failed close of the second Agent client: a stop that a caller catches is still reported by later checks and by the teardown check; the client handle is kept until its process has exited, so the close can be retried",
+        "stops_on": [
+          "a call sent with no owner, including after the last sequence until the browser closes",
+          "a version change between a step's check and its freeze",
+          "a call sent after its step was frozen",
+          "a reply outstanding after 10 s",
+          "a failed call or a second terminal outcome",
+          "a forced-call token sent with another call",
+          "a submitting step without a write or forced call"
+        ],
+        "probes": {
+          "script": "apps/plateway/evidence/tools/probes.cjs, run by gui.cjs before capturing; results in run.json recorder_probes",
+          "cases": [
+            "outside-step page read",
+            "outside-step second-Agent call",
+            "refusal caught after the last sequence",
+            "forced call concurrent with a preview (held at a barrier until both distinct calls arrive; a barrier timeout fails the probe; overlap asserted)",
+            "forced token moved to another call",
+            "state change between the check and the freeze",
+            "write during the step's preparation",
+            "write after the screenshot",
+            "duplicate terminal event",
+            "failure after headers",
+            "request during sealing",
+            "call after the last sequence (cart seeded in the probe; status ok and exact reply)",
+            "second Agent close that fails once (reported after being caught; closed on retry)",
+            "cleanup whose first step fails (every later step runs; all failures reported)",
+            "barrier waits for both distinct calls (two previews do not open it)",
+            "late reply",
+            "second-Agent call after the screenshot",
+            "assertion failure inside a probe (HTTP server, route, second Agent process and page verified closed)",
+            "assertion failure while the second Agent close fails once (cleanup failure carried in the error; process exited)",
+            "assertion failure while the second Agent close keeps failing (three attempts, then killed; cleanup failure carried in the error)"
+          ],
+          "rule": "each must make the recorder stop with its exact expected message",
+          "cleanup": "every cleanup step, in each probe and for the suite's browser, Host and state folder, is attempted even when an earlier one fails; all failures are collected and reported, appended to the probe's own error when it has one; the second Agent client is closed up to three times until its process has exited, then killed"
+        },
+        "not_listed": [
+          "page reads, tool discovery and inspector reads (owned and waited for)"
+        ],
+        "left_out": [
+          "received_at and processed_at (host wall clock) in Infra event receipts, replaced by a note so repeated captures are identical",
+          "second Agent read replies, summarized to the fields the step checks"
+        ]
+      },
+      "images": 833,
+      "image_files": 432,
+      "recorder_probes": 70
+    },
+    "mail_demonstration": {
+      "index": "apps/plateway/evidence/mail/README.md",
+      "data": "apps/plateway/evidence/mail/demo.json",
+      "gui_steps": {
+        "1280x900": 7,
+        "390x844": 7
+      },
+      "integration_checks": 47,
+      "receiver": "mail 1.3.0",
+      "command": "node apps/plateway/evidence/tools/mail.cjs",
+      "integration_flag": "tests/mail.integration.cjs --evidence FILE",
+      "stages": {
+        "local_commit": "reported",
+        "receiver_commit": "reported",
+        "business_confirmation": "not claimed"
+      },
+      "cases": [
+        "every notice kind",
+        "delivered",
+        "duplicate retry",
+        "after a Plateway reset",
+        "missing recipient",
+        "no grant (both Apps compared)",
+        "Router refusal (both Apps compared)",
+        "incompatible contract (both Apps compared)",
+        "receiver rejection",
+        "receiver reset",
+        "unknown outcome",
+        "unknown outcome after a receiver reset"
+      ],
+      "notice_kinds": [
+        "notice.order_placed",
+        "notice.order_accepted",
+        "notice.order_delayed",
+        "notice.order_delivered",
+        "notice.order_cancelled",
+        "notice.item_refunded"
+      ]
+    },
+    "app_load_digest": {
+      "sha256": "e573b305ee34ebeea5009567b327bbf56086c24d1f87b336f5823bb83c7bb5bc",
+      "files": 1273,
+      "includes": [
+        "app.json",
+        "contribution",
+        "fixtures",
+        "gui",
+        "infra",
+        "plugin.cjs",
+        "schemas",
+        "service.cjs",
+        "src",
+        "tools.json"
+      ],
+      "excludes": [
+        "README.md",
+        "LICENSE",
+        "package.json",
+        "dataset",
+        "dev",
+        "evidence",
+        "examples",
+        "tests"
+      ],
+      "algorithm": "SHA-256 over each file's package-relative path, a NUL byte and its bytes, in path order (the verifier's digestTree applied to the included files)",
+      "command": "node apps/plateway/evidence/tools/digest.cjs",
+      "note": "The verifier digest of the whole package (app.package_sha256) cannot be recorded inside the package; the commit is named in the submission comment."
+    },
+    "host": {
+      "runtime_version": "1.6.0",
+      "runtime_tree_sha256": "7b2cb05fd841e0b8ab12206757f5f47e61e51a98d285ee0f79662bfb41b90ab9",
+      "files": {
+        "runtime/web/server.cjs": "84b66b80965c6611e09f491ca831a8505e14597d9f2d44c76ddec5423716fab2",
+        "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
+        "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
+        "runtime/messaging/src/router.cjs": "e6c71ec82569c56849163601ddb706e0039cd55f6fc9643d4f8aed34e41e0242",
+        "apps.registry.json": "fa87fb65e3ce19be1256796a579e5df0bd5cf2db8438551d965daea2b4f93cc2"
+      }
+    },
+    "browser": {
+      "locale": "en-US",
+      "timezone": "Europe/London (account America/New_York)",
+      "macos_date_field": "on macOS Chromium draws the native date field in the operating system regional format whatever the locale; values are checked in ISO form"
+    },
+    "layout": {
+      "readme": "apps/plateway/evidence/layout/README.md",
+      "tool": "apps/plateway/evidence/tools/layout.cjs",
+      "skill": "skills/env/skills/gui-layout-compare",
+      "facts_version": 9,
+      "pairs": [
+        "home",
+        "search",
+        "search-none",
+        "store",
+        "store-closed",
+        "dish",
+        "cart-empty",
+        "cart"
+      ],
+      "scores": {
+        "1280x900": {
+          "cart": 0.78,
+          "cart-empty": 0.87,
+          "dish": 0.84,
+          "home": 0.66,
+          "search": 0.68,
+          "search-none": 0.68,
+          "store": 0.8,
+          "store-closed": 0.87
+        },
+        "390x844": {
+          "cart": 0.93,
+          "cart-empty": 0.91,
+          "dish": 0.94,
+          "home": 0.85,
+          "search": 0.77,
+          "search-none": 0.78,
+          "store": 0.87,
+          "store-closed": 0.66
+        }
+      },
+      "average": {
+        "1280x900": 0.77,
+        "390x844": 0.84
+      },
+      "pass_mark": 0.5,
+      "ceiling": 0.97,
+      "result": "pass at both widths; every pair scored",
+      "not_applicable": {
+        "checkout": "a signed-in page of a real account, a private record; alternative: hand captures K1-K3, agreed by the reviewer on 2026-12-08",
+        "orders": "a signed-in page of a real account, a private record; alternative: hand capture O2, agreed by the reviewer on 2026-12-08",
+        "order tracking, cancellation, reports, ratings": "a placed order is needed",
+        "account": "opens only when signed in; the signed-in page of a real account was not captured"
+      },
+      "pixel_ratio": "each saved page drawn at the ratio it was saved at: 2 for the desktop pages, 1 for dd-cart-desktop.mhtml, 3 for the phone pages; Plateway at 1; pictures at the window size in CSS pixels",
+      "measured": {
+        "reference": "2026-12-25",
+        "plateway": "2026-12-25",
+        "note": "both sides measured again; the facts recorded before for eight of the sixteen reference pages had been read from saves of December 5, while the pictures and the table of saved files showed those of December 2 and 3, and all now come from the latter; against the same reference facts, the pages of the previous report score 0.65 and 0.84"
+      },
+      "previous_average": {
+        "1280x900": 0.67,
+        "390x844": 0.83
+      }
+    },
+    "comparison_tables": {
+      "states": 102,
+      "widths": [
+        "1280 px",
+        "390 px"
+      ],
+      "with_reference_screen": 35,
+      "without_reference_screen": {
+        "agreed_on_2026_12_17": 61,
+        "new_in_this_version": 6
+      },
+      "without_plateway_image": 4
+    },
+    "dataset_pages": {
+      "index": "apps/plateway/evidence/dataset-pages/README.md",
+      "as_of": "2026-11-24T12:30:00-05:00",
+      "seed_id": "plateway-delivery-asof-20261124T173000.000Z-f537b393543f",
+      "orders": 183,
+      "pages": 12
+    }
+  },
+  "delivery_dataset": {
+    "dataset_id": "plateway-delivery-2025-2026",
+    "directory": "apps/plateway/dataset",
+    "report": "apps/plateway/dataset/COVERAGE.md",
+    "report_data": "apps/plateway/dataset/COVERAGE.json",
+    "window": {
+      "from": "2025-01-01",
+      "to": "2026-12-31",
+      "time_zone": "America/New_York"
+    },
+    "design": "base seed (dataset/base.json, 2025-01-01T00:00:00-05:00: account and catalog with the prices in force at that instant, no orders) plus dated replay (dataset/replay.json, 4160 steps: 890 account-holder tool calls, 3270 Infra events) through the App handlers; dataset/full.json is the end state",
+    "as_of": "dataset/as-of.cjs --at <instant> replays only the steps before the instant through the handlers and commits the timers due before it (timers_committed); each selection has its own seed ID (instant to the millisecond and a content hash); its bundle cites only the delivery-dataset source; later Infra events on selected objects are returned for staging, and orders still open are listed with their withheld account-holder steps",
+    "fixture_relation": "fixtures/minimal.json and the dataset share the account and the catalog (equal at the fixture clock, tests/t26-dataset.test.cjs) with independent order histories",
+    "records": 1454,
+    "by_kind": {
+      "orders": 195,
+      "order_lines": 532,
+      "refunds": 25,
+      "ratings": 82,
+      "line_reports": 9,
+      "notices": 611
+    },
+    "replay_steps": 4160,
+    "earliest": "2025-01-01",
+    "latest": "2026-12-31",
+    "months_with_orders": 24,
+    "orders_per_month": {
+      "min": 4,
+      "max": 12
+    },
+    "provenance": {
+      "real": 0,
+      "synthetic": 1454,
+      "mixed": 0,
+      "records_at_or_after_reference_clock": 94,
+      "label": "generated, never observed"
+    },
+    "gaps": [
+      {
+        "kind": "real_data_anchor",
+        "period": "2025-05-14, 2025-07-11, 2025-10-17, 2025-10-18, 2025-10-19, 2025-10-19, 2025-10-20, 2025-10-24, 2025-10-28, 2025-11-01, 2025-12-20, 2025-12-24, 2026-02-07, 2026-02-22, 2026-02-22, 2026-03-06, 2026-04-25, 2026-06-01, 2026-12-08",
+        "status": "catalog observed where a page was retrieved; account records synthetic",
+        "reason": "The whole menus, prices, dish sets, hours and ratings of six restaurants follow the store pages observed on 2026-12-08 and 18 archived copies of four of them: r-1 (2025-05-14), r-6 (2025-07-11), r-4 (2025-10-17), r-2 (2025-10-18), r-2 (2025-10-19), r-6 (2025-10-19), r-2 (2025-10-20), r-4 (2025-10-24), r-4 (2025-10-28), r-4 (2025-11-01), r-6 (2025-12-20), r-2 (2025-12-24), r-2 (2026-02-07), r-1 (2026-02-22), r-2 (2026-02-22), r-2 (2026-03-06), r-6 (2026-04-25), r-4 (2026-06-01). For the other 2 restaurants the Internet Archive index was searched for their store pages in both URL forms on 2026-12-09 and again on 2026-12-12 and held no capture inside the window, so no earlier copy exists to read. Before 2026-12-08 their values are carried back and count as assumed, not observed, in the real-share table. The 2,128 listed restaurants were each read from one card or page, saved from 2026-01-05 to 2026-12-22, and hold those values in the whole window. No order, account or person data was collected, so every dated record stays synthetic."
+      },
+      {
+        "kind": "mail_history",
+        "status": "stated gap",
+        "reason": "The 611 notices are in the App's own notice log only; the dataset holds no Mail history for them. Mail is optional, and the Mail sender treats notices present in a loaded seed as history."
+      },
+      {
+        "kind": "seasonal_dishes",
+        "status": "stated gap",
+        "reason": "r-3 and r-5 have only their page of 2026-12-08, and the months before it are carried back from that page. So the seasonal dishes of r-5, such as its holiday boxes, Christmas croissants and pumpkin cheesecake, are on the menu in every month of the window."
+      },
+      {
+        "kind": "whole_menus",
+        "status": "stated gap",
+        "reason": "The card of a listed restaurant, or the top of its own page, names its popular dishes, and the App has the first four of them, with no sections, descriptions or choices, and with hours only for the 141 whose own page was saved. Whole menus are left out because one request to load a seed is capped at 2 MiB: on 43 store pages a whole menu has 117 dishes on average and takes 14 KB in the App's form, so 2,128 of them would take about 30 MB. The store page of such a restaurant says so."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-02-14",
+        "to": "2025-02-21",
+        "days": 8,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-03-21",
+        "to": "2025-03-28",
+        "days": 8,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-05-27",
+        "to": "2025-06-06",
+        "days": 11,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-07-12",
+        "to": "2025-07-21",
+        "days": 10,
+        "reason": "The account holder is away from 2025-07-12 to 2025-07-20, so the generator plans no orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-07-23",
+        "to": "2025-07-29",
+        "days": 7,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-08-19",
+        "to": "2025-08-30",
+        "days": 12,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-09-14",
+        "to": "2025-09-20",
+        "days": 7,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-09-27",
+        "to": "2025-10-03",
+        "days": 7,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2025-12-14",
+        "to": "2025-12-20",
+        "days": 7,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-04-11",
+        "to": "2026-04-17",
+        "days": 7,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-04-19",
+        "to": "2026-04-26",
+        "days": 8,
+        "reason": "The account holder is away from 2026-04-20 to 2026-04-23, so the generator plans no orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-06-13",
+        "to": "2026-06-20",
+        "days": 8,
+        "reason": "No order is planned in these days; ordinary variation between orders."
+      },
+      {
+        "kind": "days_without_records",
+        "from": "2026-08-08",
+        "to": "2026-08-21",
+        "days": 14,
+        "reason": "The account holder is away from 2026-08-08 to 2026-08-16, so the generator plans no orders."
+      }
+    ],
+    "loading": {
+      "instants": [
+        "2026-01-01T00:00:00-05:00",
+        "2026-08-23T18:43:00.001-04:00",
+        "2026-11-18T12:00:00-05:00",
+        "2026-12-15T00:00:00-05:00",
+        "2027-01-01T00:00:00-05:00"
+      ],
+      "seed_ids": [
+        "plateway-delivery-asof-20260101T050000.000Z-8671eeb749c0",
+        "plateway-delivery-asof-20260823T224300.001Z-802b0c06cb01",
+        "plateway-delivery-asof-20261118T170000.000Z-4ea31e41c3bf",
+        "plateway-delivery-asof-20261215T050000.000Z-541ae7b2aa57",
+        "plateway-delivery-asof-20270101T050000.000Z-c04ace8ba578"
+      ],
+      "orders_read_back": [
+        94,
+        155,
+        181,
+        189,
+        195
+      ],
+      "monthly_read_back_matches": true,
+      "open_orders_match_core": true,
+      "timers_committed": [
+        0,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "commands": [
+      "node dataset/generate.cjs --check",
+      "node dataset/coverage.cjs --check --runtime ../../runtime",
+      "node dataset/as-of.cjs --at 2026-11-18T12:00:00-05:00 --summary"
+    ],
+    "distinct_dates": {
+      "coverage": 215,
+      "basis": "Counted over the records loaded into the App (dataset/full.json), which Agents and Infra read back.",
+      "with_replay_log": 242,
+      "note": "The global count over both sources adds 27 days on which the replay log holds only 2314 menu or restaurant events and 5 cart edits; those days have no App record."
+    },
+    "sha256": {
+      "dataset/base.json": "7a69a649f15dd84106a8862982b6cfb0692005f0b6cee83c0079e6bc454ec327",
+      "dataset/replay.json": "554da9458755e97beb5c4d54cf981ab133e3a02ca011caeb23cd0813c30d7b1e",
+      "dataset/full.json": "3b00946493784aa23df62dcce866a3a112fe588a656b2c8990faa2791be7b594",
+      "dataset/menus.json": "39e5eca5082e85abb61d7bfafe4041cb51527b02db8ff46264b3e2c7d9bc98cc",
+      "dataset/COVERAGE.json": "c1a8533a8caa6842e347f9e47b4b4820d2baf65d4f8399e6541ea29837118aec",
+      "dataset/COVERAGE.md": "51c2808d50ba026f3d3328d6709629a84a11cc23af5d6f1e5dbe0e47a19eec2c",
+      "contribution/dataset.json": "8700880a96a7c70b5724e569f14aefab0aed96182ec4f09f3b2c2bf2822e0517"
+    },
+    "tests": "tests/t26-dataset.test.cjs and tests/t28-fixture-coverage.test.cjs: 20 tests, run by npm run dataset and by npm test after the 210 business tests (239 in total with the 9 of tests/t31-real-data.test.cjs, the real-data report); kept out of tests/business.test.cjs",
+    "catalog": {
+      "observed_menus": "apps/plateway/dataset/menus.json",
+      "listed_restaurants": "apps/plateway/dataset/restaurants.json",
+      "collection": "apps/plateway/dataset/collection.json",
+      "charges": "apps/plateway/dataset/CHARGES.md",
+      "represented_date": "2026-12-08",
+      "restaurants": 2134,
+      "cities": 13,
+      "whole_menus": 6,
+      "archive_sha256": "e7bb5b65be90b6fec39d1e63664432fb739ceeb1a9442bc910b86fbb83a59449",
+      "chosen": {
+        "list_pages": 100,
+        "cards": 4714,
+        "stores": 3832,
+        "restaurants_from": {
+          "list_pages": 2036,
+          "searches": 69,
+          "store_pages": 23
+        },
+        "first_copy": "2026-01-06T00:39:12Z",
+        "last_copy": "2026-12-22T17:37:43Z",
+        "fewest_restaurants_for_a_filter_value": 5,
+        "filter_values": 103
+      },
+      "real": "names, addresses, cuisines, price levels, ratings, dish names, prices, choices, the facts of the descriptions, order hours where a saved page has them, the service-fee percentage and the sales-tax rate of each city",
+      "synthetic": "IDs, delivery zones, the split of the printed minutes, the minutes of the 23 restaurants known from their own page alone, allergen notes, one sold-out mark; the account holder, orders, reports, ratings by the account holder and notices",
+      "fees": {
+        "delivery": "The delivery fee is $0: every saved page and card of these restaurants prints “$0 delivery fee” to a visitor who is not signed in (the store pages and the search results add “first order”), so the App charges none. Other stores do show a fee: cards of searches near another address read from $0.49 to $4.99, and the saved checkout of another store, signed in, shows $0.49.",
+        "service": "The App charges the rate the governing observation publishes: 15% of the subtotal up to 2026-09-19 and 17% from that day (src/pricing.cjs, SERVICE_PERCENT and SERVICE_PERCENT_FROM; the later rate belongs to the city of the delivery address and stands in its zone as service_fee_percent, and a zone without one stays at 15%). 17 of the 18 archived copies print a rate, and all of them 15% (r-6's of 2025-12-20 prints no rate); the 2026-12-08 pages publish 17%. Pages of other New York stores bring the two closer: the newest one with 15% is of 2026-09-13 (Chelsea Square Restaurant) and the oldest one with 17% of 2026-09-26 (Chirping Chicken), so the rate changes once, on the day the change-date rule puts between these two, at 06:00. Every order of the window is charged the rate the App holds on its own day. The share tables count the rate store by store, and not as real or filled where the store's governing page shows the other rate. In the other cities the pages from October 2026 on print 15%, or, for Philadelphia and Denver, no page was found and 15% is taken; see \"Charges and tax by city\". The approved plan fixes a simulated 12% (proposals/environment/plateway-delivery.md, line 20); the change is recorded under \"Changed work\".",
+        "small_order": "The pages say that a small-order fee may apply but print no amount or threshold, and the saved checkout of a $5.29 cart charges none, so the App charges none.",
+        "maximum": "The smallest service fee is $2.55, the amount of the saved checkout of a $5.29 cart. The pages say a flat maximum may apply on larger subtotals and publish no amount, so no maximum is modelled: the App charges the published rate of the subtotal however large the order."
+      },
+      "report": "apps/plateway/dataset/COVERAGE.md (Catalog, Listed restaurants)",
+      "dishes": 1203,
+      "december_dishes": 957,
+      "withdrawn_dishes": 246,
+      "earlier_observations": [
+        {
+          "restaurant_id": "r-1",
+          "source_id": "src-r1-2025-05-14",
+          "name": "Little Mint: Thai Kitchen",
+          "represented_date": "2025-05-14",
+          "retrieved_on": "2026-12-12",
+          "sha256": "439cbe1e51620977adac125202c796df454a5a87cf437f05ef4d1a25b84a2fbb",
+          "dishes": 88,
+          "december_dishes_listed": 38,
+          "december_dishes_same_price": 9,
+          "december_dishes_other_price": 29,
+          "december_dishes_not_listed": 20,
+          "dishes_not_on_the_december_menu": 50,
+          "next_observation": "2026-02-22",
+          "change_date": "2025-10-03",
+          "dishes_withdrawn_at_the_change_date": 35,
+          "dishes_added_at_the_change_date": 41,
+          "december_dishes_other_description": 20
+        },
+        {
+          "restaurant_id": "r-6",
+          "source_id": "src-r6-2025-07-11",
+          "name": "Dhaba Indian Cuisine",
+          "represented_date": "2025-07-11",
+          "retrieved_on": "2026-12-09",
+          "sha256": "9c6251f993b7a7518b8c911f25c404e79c4818662167850a9e2204b3b2518e01",
+          "dishes": 285,
+          "december_dishes_listed": 255,
+          "december_dishes_same_price": 0,
+          "december_dishes_other_price": 255,
+          "december_dishes_not_listed": 71,
+          "dishes_not_on_the_december_menu": 30,
+          "next_observation": "2025-10-19",
+          "change_date": "2025-08-30",
+          "dishes_withdrawn_at_the_change_date": 24,
+          "dishes_added_at_the_change_date": 17,
+          "december_dishes_other_description": 145
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2025-10-17",
+          "name": "Maya Taqueria",
+          "represented_date": "2025-10-17",
+          "retrieved_on": "2026-12-09",
+          "sha256": "4843b770a43be6603e34a205d2982e5a4744b523c3dcf8a4177983a8c844ea6b",
+          "dishes": 80,
+          "december_dishes_listed": 67,
+          "december_dishes_same_price": 35,
+          "december_dishes_other_price": 32,
+          "december_dishes_not_listed": 18,
+          "dishes_not_on_the_december_menu": 13,
+          "next_observation": "2025-10-24",
+          "change_date": "2025-10-20",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 0,
+          "december_dishes_other_description": 7
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2025-10-18",
+          "name": "Dim Sum Palace",
+          "represented_date": "2025-10-18",
+          "retrieved_on": "2026-12-12",
+          "sha256": "3e65383e1cc585420cab282c1e266a0c7504ad749237be4eca4cab54ec3ca50e",
+          "dishes": 244,
+          "december_dishes_listed": 229,
+          "december_dishes_same_price": 47,
+          "december_dishes_other_price": 182,
+          "december_dishes_not_listed": 13,
+          "dishes_not_on_the_december_menu": 15,
+          "next_observation": "2025-10-19",
+          "change_date": "2025-10-19",
+          "dishes_withdrawn_at_the_change_date": 1,
+          "dishes_added_at_the_change_date": 1,
+          "december_dishes_other_description": 200
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2025-10-19",
+          "name": "Dim Sum Palace",
+          "represented_date": "2025-10-19",
+          "retrieved_on": "2026-12-12",
+          "sha256": "32c0dc9ed895bb6a83e2cecae7a9498e18625af6c5eb6d4a595430ad2d720d1b",
+          "dishes": 244,
+          "december_dishes_listed": 229,
+          "december_dishes_same_price": 47,
+          "december_dishes_other_price": 182,
+          "december_dishes_not_listed": 13,
+          "dishes_not_on_the_december_menu": 15,
+          "next_observation": "2025-10-20",
+          "change_date": "2025-10-20",
+          "dishes_withdrawn_at_the_change_date": 1,
+          "dishes_added_at_the_change_date": 0,
+          "december_dishes_other_description": 200
+        },
+        {
+          "restaurant_id": "r-6",
+          "source_id": "src-r6-2025-10-19",
+          "name": "Dhaba Indian Cuisine",
+          "represented_date": "2025-10-19",
+          "retrieved_on": "2026-12-12",
+          "sha256": "cc0b9c81d35a8cea44f24652a9a0f06bbf54625aed143a64be15e2d39f66ead9",
+          "dishes": 278,
+          "december_dishes_listed": 254,
+          "december_dishes_same_price": 0,
+          "december_dishes_other_price": 254,
+          "december_dishes_not_listed": 72,
+          "dishes_not_on_the_december_menu": 24,
+          "next_observation": "2025-12-20",
+          "change_date": "2025-11-19",
+          "dishes_withdrawn_at_the_change_date": 20,
+          "dishes_added_at_the_change_date": 46,
+          "december_dishes_other_description": 107
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2025-10-20",
+          "name": "Dim Sum Palace",
+          "represented_date": "2025-10-20",
+          "retrieved_on": "2026-12-12",
+          "sha256": "d56c341ae0064d54069a2c74b8aa27b3e8459f7f3ae61161fc94a9023b69fc81",
+          "dishes": 243,
+          "december_dishes_listed": 228,
+          "december_dishes_same_price": 47,
+          "december_dishes_other_price": 181,
+          "december_dishes_not_listed": 14,
+          "dishes_not_on_the_december_menu": 15,
+          "next_observation": "2025-12-24",
+          "change_date": "2025-11-21",
+          "dishes_withdrawn_at_the_change_date": 2,
+          "dishes_added_at_the_change_date": 30,
+          "december_dishes_other_description": 199
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2025-10-24",
+          "name": "Maya Taqueria",
+          "represented_date": "2025-10-24",
+          "retrieved_on": "2026-12-12",
+          "sha256": "b31f9e1fe8ed5105191843bfb76d6b8fcf8673e68d369cc2aff2c7eb1f87d4f4",
+          "dishes": 80,
+          "december_dishes_listed": 67,
+          "december_dishes_same_price": 35,
+          "december_dishes_other_price": 32,
+          "december_dishes_not_listed": 18,
+          "dishes_not_on_the_december_menu": 13,
+          "next_observation": "2025-10-28",
+          "change_date": "2025-10-26",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 0,
+          "december_dishes_other_description": 7
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2025-10-28",
+          "name": "Maya Taqueria",
+          "represented_date": "2025-10-28",
+          "retrieved_on": "2026-12-12",
+          "sha256": "2acb80a5e5a477735584fb47d14168568054ce5b9210fbe100cb911e1b48eb2d",
+          "dishes": 80,
+          "december_dishes_listed": 67,
+          "december_dishes_same_price": 35,
+          "december_dishes_other_price": 32,
+          "december_dishes_not_listed": 18,
+          "dishes_not_on_the_december_menu": 13,
+          "next_observation": "2025-11-01",
+          "change_date": "2025-10-30",
+          "dishes_withdrawn_at_the_change_date": 9,
+          "dishes_added_at_the_change_date": 9,
+          "december_dishes_other_description": 7
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2025-11-01",
+          "name": "Maya Taqueria",
+          "represented_date": "2025-11-01",
+          "retrieved_on": "2026-12-12",
+          "sha256": "dd2cd303be718b01b25d4f3fb32421c3fd206d741c03fce26cfaf79f0b07869a",
+          "dishes": 80,
+          "december_dishes_listed": 70,
+          "december_dishes_same_price": 38,
+          "december_dishes_other_price": 32,
+          "december_dishes_not_listed": 15,
+          "dishes_not_on_the_december_menu": 10,
+          "next_observation": "2026-06-01",
+          "change_date": "2026-02-15",
+          "dishes_withdrawn_at_the_change_date": 8,
+          "dishes_added_at_the_change_date": 4,
+          "december_dishes_other_description": 7
+        },
+        {
+          "restaurant_id": "r-6",
+          "source_id": "src-r6-2025-12-20",
+          "name": "Dhaba Indian Cuisine",
+          "represented_date": "2025-12-20",
+          "retrieved_on": "2026-12-12",
+          "sha256": "5cf66bb5d5a463c09a011358ba5c93bdc84af909d01fcee839a26c3691af1eae",
+          "dishes": 304,
+          "december_dishes_listed": 273,
+          "december_dishes_same_price": 1,
+          "december_dishes_other_price": 272,
+          "december_dishes_not_listed": 53,
+          "dishes_not_on_the_december_menu": 31,
+          "next_observation": "2026-04-25",
+          "change_date": "2026-02-21",
+          "dishes_withdrawn_at_the_change_date": 34,
+          "dishes_added_at_the_change_date": 15,
+          "december_dishes_other_description": 114
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2025-12-24",
+          "name": "Dim Sum Palace",
+          "represented_date": "2025-12-24",
+          "retrieved_on": "2026-12-12",
+          "sha256": "85313548a0457e0573b18e8d59982fa81ad11c2163036c3dcedb13c355397729",
+          "dishes": 271,
+          "december_dishes_listed": 235,
+          "december_dishes_same_price": 51,
+          "december_dishes_other_price": 184,
+          "december_dishes_not_listed": 7,
+          "dishes_not_on_the_december_menu": 36,
+          "next_observation": "2026-02-07",
+          "change_date": "2026-01-15",
+          "dishes_withdrawn_at_the_change_date": 28,
+          "dishes_added_at_the_change_date": 5,
+          "december_dishes_other_description": 220
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2026-02-07",
+          "name": "Dim Sum Palace",
+          "represented_date": "2026-02-07",
+          "retrieved_on": "2026-12-12",
+          "sha256": "41620f3b3ed969ffbfaf21dc4e013b7ef642af6df2e9e5e805b2d329ba129903",
+          "dishes": 248,
+          "december_dishes_listed": 238,
+          "december_dishes_same_price": 50,
+          "december_dishes_other_price": 188,
+          "december_dishes_not_listed": 4,
+          "dishes_not_on_the_december_menu": 10,
+          "next_observation": "2026-02-22",
+          "change_date": "2026-02-14",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 0,
+          "december_dishes_other_description": 224
+        },
+        {
+          "restaurant_id": "r-1",
+          "source_id": "src-r1-2026-02-22",
+          "name": "Little Mint: Thai Kitchen",
+          "represented_date": "2026-02-22",
+          "retrieved_on": "2026-12-12",
+          "sha256": "af91315680e1d44a778aed203836b3a215252978b01112b1d2c3cd689c36976a",
+          "dishes": 94,
+          "december_dishes_listed": 48,
+          "december_dishes_same_price": 39,
+          "december_dishes_other_price": 9,
+          "december_dishes_not_listed": 10,
+          "dishes_not_on_the_december_menu": 46,
+          "next_observation": "2026-12-08",
+          "change_date": "2026-07-16",
+          "dishes_withdrawn_at_the_change_date": 46,
+          "dishes_added_at_the_change_date": 10,
+          "december_dishes_other_description": 6
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2026-02-22",
+          "name": "Dim Sum Palace",
+          "represented_date": "2026-02-22",
+          "retrieved_on": "2026-12-09",
+          "sha256": "9ad55e87e0613e1bdddc340b10af1066d8873600acd27773e2e3c6cfa91f3737",
+          "dishes": 248,
+          "december_dishes_listed": 238,
+          "december_dishes_same_price": 50,
+          "december_dishes_other_price": 188,
+          "december_dishes_not_listed": 4,
+          "dishes_not_on_the_december_menu": 10,
+          "next_observation": "2026-03-06",
+          "change_date": "2026-02-28",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 32,
+          "december_dishes_other_description": 224
+        },
+        {
+          "restaurant_id": "r-2",
+          "source_id": "src-r2-2026-03-06",
+          "name": "Dim Sum Palace",
+          "represented_date": "2026-03-06",
+          "retrieved_on": "2026-12-12",
+          "sha256": "f96a14502afc0037c310c267c3aab9f5497c716179054e2952edc584aed9067c",
+          "dishes": 280,
+          "december_dishes_listed": 238,
+          "december_dishes_same_price": 50,
+          "december_dishes_other_price": 188,
+          "december_dishes_not_listed": 4,
+          "dishes_not_on_the_december_menu": 42,
+          "next_observation": "2026-12-08",
+          "change_date": "2026-07-22",
+          "dishes_withdrawn_at_the_change_date": 42,
+          "dishes_added_at_the_change_date": 4,
+          "december_dishes_other_description": 224
+        },
+        {
+          "restaurant_id": "r-6",
+          "source_id": "src-r6-2026-04-25",
+          "name": "Dhaba Indian Cuisine",
+          "represented_date": "2026-04-25",
+          "retrieved_on": "2026-12-09",
+          "sha256": "7ec097a9cf0eebff610a6e4b8ee6cd4f7fe844716f4952bdbbec91195f63fbb1",
+          "dishes": 285,
+          "december_dishes_listed": 285,
+          "december_dishes_same_price": 284,
+          "december_dishes_other_price": 1,
+          "december_dishes_not_listed": 41,
+          "dishes_not_on_the_december_menu": 0,
+          "next_observation": "2026-12-08",
+          "change_date": "2026-08-16",
+          "dishes_withdrawn_at_the_change_date": 0,
+          "dishes_added_at_the_change_date": 41,
+          "december_dishes_other_description": 119
+        },
+        {
+          "restaurant_id": "r-4",
+          "source_id": "src-r4-2026-06-01",
+          "name": "Maya Taqueria",
+          "represented_date": "2026-06-01",
+          "retrieved_on": "2026-12-09",
+          "sha256": "d5eef7fcb81b30af3ad14846ccf3a57ec942ee2f81e693169dfe4a44420a4971",
+          "dishes": 76,
+          "december_dishes_listed": 70,
+          "december_dishes_same_price": 69,
+          "december_dishes_other_price": 1,
+          "december_dishes_not_listed": 15,
+          "dishes_not_on_the_december_menu": 6,
+          "next_observation": "2026-12-08",
+          "change_date": "2026-09-04",
+          "dishes_withdrawn_at_the_change_date": 6,
+          "dishes_added_at_the_change_date": 15,
+          "december_dishes_other_description": 6
+        }
+      ],
+      "change_date_rule": "A value that two consecutive observations of a restaurant show differently is taken to change on the day halfway between the two observation dates (the earlier of the two middle days when the gap is an odd number of days), and never on or before the earlier observation's own date, so for observations on adjacent days on the later day, at 06:00 New York time; before a restaurant's first observation its first observed values are carried back.",
+      "match": "A row of an archived copy and a dish of the 2026-12-08 page are the same dish when the matching pairs them, one to one: every row and every December dish is used at most once. The first pass pairs a December dish, in the page's own order, with the first unused row of the same section and the same name; the second pairs each dish still unpaired with the first unused row of the same name in any section. Names are compared as the pages print them, without regard to capitals, the kind of quotation mark and extra white space. A near rename, where the two names differ by a word or by one mark of punctuation, is left unpaired. A row no December dish is paired with is a dish the archived copy lists and the December page does not; a December dish no row is paired with is a dish that copy does not list.",
+      "price_changes": {
+        "total": 1070,
+        "observed": 1065,
+        "derived": 5,
+        "between_distant_observations": {
+          "changes": 7,
+          "dates": [
+            "2025-09-30",
+            "2026-02-24",
+            "2026-06-14"
+          ],
+          "note": "A dish that one copy lists and the next does not is dated by the two observations that do list it, so its change falls on neither copy's own date."
+        }
+      },
+      "menu_over_time": {
+        "steps": 526,
+        "synthetic_sold_out_steps": 8
+      },
+      "other_changes": {
+        "descriptions": 751,
+        "sections": 296,
+        "names": 3,
+        "hours": 5,
+        "store_ratings": 17
+      },
+      "prices_not_shown": {
+        "dishes": 4,
+        "free": 2,
+        "refused": 2
+      },
+      "prices_derived": {
+        "dishes": 17,
+        "on_the_december_pages": 6,
+        "in_earlier_copies_only": 11,
+        "dish_months": 203
+      },
+      "prices_seen_only_with_pickup_chosen": {
+        "prices": 39,
+        "dish_months": 183
+      },
+      "prices_with_a_plus": {
+        "dishes": 11,
+        "of_listed_restaurants": 3
+      },
+      "delivery_fee_record": {
+        "sessions": 2,
+        "session_date": "2026-12-08",
+        "signed_in": false,
+        "cards": 1154,
+        "stores_with_a_fee_on_a_card": 330,
+        "first_order_offer": {
+          "text": "$0 delivery fee, first order",
+          "stores": 243
+        },
+        "zero_fee": {
+          "text": "$0 delivery fee",
+          "stores": 135
+        },
+        "both_texts": 48,
+        "other_fees_on_a_card": 0,
+        "row_title": "Under $1 delivery fee",
+        "store_pages": {
+          "r-1": "first_order_offer",
+          "r-2": "first_order_offer",
+          "r-3": "first_order_offer",
+          "r-4": "first_order_offer",
+          "r-5": "first_order_offer",
+          "r-6": "first_order_offer"
+        },
+        "search_list_cards": {
+          "r-1": "first_order_offer",
+          "r-2": "first_order_offer",
+          "r-3": "first_order_offer",
+          "r-4": "first_order_offer",
+          "r-5": "first_order_offer",
+          "r-6": "first_order_offer"
+        },
+        "home_feed_cards": {
+          "r-5": "zero_fee",
+          "r-6": "zero_fee"
+        },
+        "cards_by_page": {
+          "list_pages": {
+            "cards": 4714,
+            "zero_fee": 4714
+          },
+          "searches": {
+            "cards": 350,
+            "first_order_offer": 339,
+            "zero_fee": 11
+          },
+          "searches_of_the_restaurants_in_the_app": {
+            "cards": 133,
+            "restaurants": 92,
+            "first_order_offer": 133
+          },
+          "home_pages": {
+            "cards": 804,
+            "zero_fee": 804
+          }
+        },
+        "other_stores": {
+          "cards_near_another_address": {
+            "from_cents": 49,
+            "to_cents": 499
+          },
+          "saved_checkout_signed_in_cents": 49
+        }
+      }
+    },
+    "changed_work": {
+      "baseline": "proposals/environment/plateway-delivery.md lines 20, 72, 96 and 97",
+      "change": "real restaurants, menus and charges from public pages instead of about 36 hand-written dishes and simulated rates; no small-order fee; the text of a notice without internal IDs and 24-hour times",
+      "agreed": "review of 2026-12-08, and the pull request comment of 2026-12-24 for the restaurants and the charges",
+      "recorded_in": [
+        "apps/plateway/README.md (Revised scope)",
+        "apps/plateway/contribution/dataset.json",
+        "apps/plateway/dataset/COVERAGE.md",
+        "apps/plateway/evidence/README.md",
+        "docs/validation/plateway-v1.0.0.md"
+      ]
+    },
+    "real_share": {
+      "report": "apps/plateway/dataset/COVERAGE.md (Real share by record kind and month)",
+      "instant": "the 15th of each month at 12:00 America/New_York",
+      "rule": "Each catalog value is observed, inferred, assumed, derived or synthetic. The table gives the observed and the inferred together as \"observed or inferred\"; only the observed ones are real in the sense of the first table. **Observed**: the value equals the value shown by the observation governing that instant, and that observation's own date falls in the month, so a page or copy of that month shows it; for a description that means its facts, because its text is rewritten. **Inferred**: it equals the governing observation, whose date falls in another month, so no source shows the value in this month and it is carried by the change-date rule (A value that two consecutive observations of a restaurant show differently is taken to change on the day halfway between the two observation dates (the earlier of the two middle days when the gap is an odd number of days), and never on or before the earlier observation's own date, so for observations on adjacent days on the later day, at 06:00 New York time; before a restaurant's first observation its first observed values are carried back.) An inferred value is an inference, not an observation of its month: the day a value moved is never published, and a value between two agreeing observations is taken as unchanged. **Assumed**: the instant is before that restaurant's first observation and the value equals its first observed value, carried back; the month of that first observation counts as assumed as well when the 15th falls before the capture. **Derived**: the page or copy shows no single price for the dish, only a two-for offer, and the App holds the single price that offer implies (see \"Unit prices derived from a two-for offer\"), or only a page with Pickup chosen shows the price (see \"Prices seen only with Pickup chosen\"). A derived price is counted apart in every month the observation that shows it governs or is carried back to, in neither the observed nor the inferred part. **Synthetic**: everything else, including a price of a dish the governing observation lists without one (see \"Prices the page did not show\"), a value the governing observation shows differently (\"differs, not counted\"), a dish it does not list, the sold-out marks and the delivery fee. Orders, order lines, refunds, ratings, line reports and notices are synthetic in every month: no source publishes them for this account.",
+      "catalog_values_observed_percent": {
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 8.6,
+        "2025-06": 0,
+        "2025-07": 25.6,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 22.3,
+        "2025-11": 7.1,
+        "2025-12": 41.1,
+        "2026-01": 0,
+        "2026-02": 25.8,
+        "2026-03": 17.5,
+        "2026-04": 22.4,
+        "2026-05": 0,
+        "2026-06": 6.8,
+        "2026-07": 0,
+        "2026-08": 0,
+        "2026-09": 0,
+        "2026-10": 0,
+        "2026-11": 0,
+        "2026-12": 83.2
+      },
+      "catalog_values_assumed_percent": {
+        "2025-01": 83.2,
+        "2025-02": 83.2,
+        "2025-03": 83.2,
+        "2025-04": 83.2,
+        "2025-05": 74.5,
+        "2025-06": 74.5,
+        "2025-07": 48.9,
+        "2025-08": 48.9,
+        "2025-09": 48.9,
+        "2025-10": 48.8,
+        "2025-11": 20.3,
+        "2025-12": 20.3,
+        "2026-01": 20.3,
+        "2026-02": 20.3,
+        "2026-03": 20.3,
+        "2026-04": 20.3,
+        "2026-05": 20.3,
+        "2026-06": 20.3,
+        "2026-07": 20.3,
+        "2026-08": 20.3,
+        "2026-09": 20.3,
+        "2026-10": 20.3,
+        "2026-11": 20.3,
+        "2026-12": 0
+      },
+      "window": {
+        "observed": 13013,
+        "inferred": 36150,
+        "assumed": 46977,
+        "derived": 386,
+        "observed_or_inferred": 49163,
+        "counted": 119824,
+        "observed_percent": 10.9,
+        "inferred_percent": 30.2,
+        "observed_or_inferred_percent": 41
+      },
+      "dated_records_real": 0,
+      "catalog_values_observed_or_inferred_percent": {
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 8.6,
+        "2025-06": 8.6,
+        "2025-07": 34.3,
+        "2025-08": 34.3,
+        "2025-09": 30.9,
+        "2025-10": 31.2,
+        "2025-11": 59.5,
+        "2025-12": 57.1,
+        "2026-01": 56.3,
+        "2026-02": 56,
+        "2026-03": 55.7,
+        "2026-04": 55.7,
+        "2026-05": 55.7,
+        "2026-06": 55.7,
+        "2026-07": 55.7,
+        "2026-08": 57.1,
+        "2026-09": 62.8,
+        "2026-10": 62.9,
+        "2026-11": 62.9,
+        "2026-12": 83.2
+      }
+    }
+  },
+  "declarations": {
+    "capabilities_ui": "account holder web page (pale.web) and reviewer renderer",
+    "gui_json": {
+      "status": "implemented",
+      "entrypoint": {
+        "kind": "local_web",
+        "location": "#example"
+      },
+      "audience": [
+        "reviewer"
+      ],
+      "pale_web_audience": [
+        "agent",
+        "user"
+      ],
+      "audience_note": "The GUI schema allows only agent and reviewer as the top-level audience, and Core's contribution loader refuses anything but reviewer (Reference GUI is reviewer-only), so the page's agent and user audience is declared in the pale.web extension."
+    },
+    "renderer": "gui/src/view.js"
+  },
+  "fixture_coverage": {
+    "review_item": "review of November 29, item 2 (coverage report)",
+    "report": "apps/plateway/dataset/FIXTURE_COVERAGE.md",
+    "report_data": "apps/plateway/dataset/FIXTURE_COVERAGE.json",
+    "command": "node dataset/fixture-coverage.cjs --check",
+    "test": "tests/t28-fixture-coverage.test.cjs",
+    "fixture": "fixtures/minimal.json",
+    "fixture_sha256": "a0ce0b77c3b00ff7c32b779baba21e76b4f5f7615aee379c2de9d198f7865bfa",
+    "time_zone": "America/New_York",
+    "date_field": "placed_at",
+    "orders": 60,
+    "distinct_dates": 60,
+    "by_source": {
+      "generated": 48,
+      "authored": 12
+    },
+    "months_with_orders": 23,
+    "window_months": 24,
+    "gaps": [
+      {
+        "month": "2026-12",
+        "reason": "The month starts after the fixture clock 2026-11-18T12:00:00-05:00, and every order in the fixture was placed before that instant (the latest, o-11, at 2026-11-18T11:42:00-05:00)."
+      }
+    ],
+    "separate_from": "the delivery dataset report dataset/COVERAGE.md"
+  },
+  "browser_check_groups": [
+    {
+      "id": "browse",
+      "checks": 26
+    },
+    {
+      "id": "cart",
+      "checks": 32
+    },
+    {
+      "id": "checkout",
+      "checks": 31
+    },
+    {
+      "id": "controls",
+      "checks": 14
+    },
+    {
+      "id": "frame",
+      "checks": 29
+    },
+    {
+      "id": "home",
+      "checks": 12
+    },
+    {
+      "id": "layout",
+      "checks": 14
+    },
+    {
+      "id": "load",
+      "checks": 16
+    },
+    {
+      "id": "look",
+      "checks": 16
+    },
+    {
+      "id": "orders",
+      "checks": 20
+    },
+    {
+      "id": "photos",
+      "checks": 86
+    },
+    {
+      "id": "places",
+      "checks": 16
+    },
+    {
+      "id": "reorder",
+      "checks": 27
+    },
+    {
+      "id": "routes",
+      "checks": 26
+    },
+    {
+      "id": "store",
+      "checks": 14
+    },
+    {
+      "id": "tracking",
+      "checks": 14
+    },
+    {
+      "id": "window",
+      "checks": 35
+    }
+  ],
+  "no_map": {
+    "reason": "The approved proposal excludes courier tracking and maps (proposals/environment/plateway-delivery.md, line 131), and the App holds no coordinates for restaurants, addresses or couriers.",
+    "instead": "a four-step stage bar and the arrival time on the order page and on Home"
+  },
+  "dataset_in_gui": {
+    "command": "node apps/plateway/dev/load-dataset.cjs <run> [--at INSTANT] [--state-dir DIR] [--registry FILE]",
+    "does": "builds the as-of selection of the delivery dataset with dataset/as-of.cjs and loads its data, clock and provenance bundle into a running Host's run with Infra env.load_seed; Refresh then shows it",
+    "default_at": "2026-11-18T12:00:00-05:00"
+  },
+  "evidence_tools": {
+    "commands": [
+      "node apps/plateway/evidence/tools/gui.cjs",
+      "node apps/plateway/evidence/tools/failures.cjs --check",
+      "node apps/plateway/evidence/tools/mail.cjs",
+      "node apps/plateway/evidence/tools/dataset-pages.cjs",
+      "node apps/plateway/evidence/tools/layout.cjs (see evidence/layout/README.md)",
+      "node apps/plateway/evidence/tools/digest.cjs",
+      "node --test apps/plateway/evidence/tools/links.test.cjs apps/plateway/evidence/tools/layout.test.cjs apps/plateway/evidence/tools/digest.test.cjs apps/plateway/evidence/tools/bars.test.cjs apps/plateway/evidence/tools/figures.test.cjs",
+      "node apps/plateway/evidence/tools/figures.cjs"
+    ],
+    "widths": [
+      "1280x900",
+      "390x844"
+    ],
+    "injected_failures": [
+      "failNextDiscovery:GET /api/tools#1",
+      "dropAfterCommit:plateway.cart.add_item#1",
+      "dropBeforeSend:plateway.orders.place#1",
+      "dropAfterCommit:plateway.orders.place#1",
+      "failNextDiscovery:GET /api/tools#2",
+      "dropAfterCommit:plateway.cart.add_item#2",
+      "answerAfterCommit:plateway.cart.add_item#1",
+      "dropAfterCommit:plateway.cart.remove_item#1",
+      "dropAfterCommit:plateway.cart.add_item#3"
+    ],
+    "failure_index": "apps/plateway/evidence/gui/failures.json"
+  },
+  "ci_verifier": {
+    "command": "node runtime/ci/verify-submissions.cjs <copy> <output>",
+    "selection_full": true,
+    "apps": {
+      "calendar": true,
+      "contacts": true,
+      "files": true,
+      "lyra": true,
+      "mail": true,
+      "messages": true,
+      "notes": true,
+      "plateway": true,
+      "tasks": true
+    },
+    "plateway_package_sha256": "f4cad1b566bb54fe12f770205f999d3c4a50b7f20a61762d39871e1656ce68de"
+  },
+  "catalogue_check": {
+    "command": "node dev/check-catalogue.cjs (from apps/plateway)",
+    "checks": [
+      "menus",
+      "restaurants",
+      "photos",
+      "marks",
+      "allergens",
+      "sources"
+    ],
+    "test": "tests/t29-catalogue.test.cjs"
+  }
+}

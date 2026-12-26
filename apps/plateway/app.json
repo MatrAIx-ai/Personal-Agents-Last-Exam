@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "app_id": "plateway",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:plateway"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "restaurant.status_changed",
+    "menu_item.availability_changed",
+    "menu_item.price_changed",
+    "menu_item.listing_changed",
+    "menu_item.description_changed",
+    "menu_item.section_changed",
+    "menu_item.renamed",
+    "restaurant.hours_changed",
+    "restaurant.rating_changed",
+    "order.accepted",
+    "order.rejected",
+    "order.picked_up",
+    "order.delayed",
+    "order.delivered",
+    "order.item_unavailable"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "account holder web page (pale.web) and reviewer renderer",
+    "real_delivery": false
+  },
+  "limitations": [
+    "The restaurants, menus, choices, prices, order hours and ratings are the ones DoorDash's public pages print, on the dates of those pages (dataset/menus.json, dataset/restaurants.json, dataset/COVERAGE.md), with every description rewritten. Six restaurants in New York have their whole menu; every other one has up to four dishes from its DoorDash card or page, and only 141 of them have listed hours. The service fee is 15% of the dishes everywhere before 2026-09-19, and from then on 17% in New York and Brooklyn and 15% in the other cities. The pages of each city print these percentages, with two exceptions: the day is the App's, halfway between the newest page with 15% and the oldest with 17%, and no current page of Philadelphia and Denver was found. The tax is each city's published rate, and there is no small-order fee: DoorDash's pages say that one may apply but print no amount or threshold, and the saved checkout of a $5.29 cart charges none. The delivery fee is $0: every saved page and card of these restaurants prints “$0 delivery fee” to a visitor who is not signed in (the store pages and the search results add “first order”), so the App charges none. Other stores do show a fee: cards of searches near another address read from $0.49 to $4.99, and the saved checkout of another store, signed in, shows $0.49. Delivery zones, preparation times, allergen notes, sold-out marks, pauses, couriers, payments, accounts, orders and people are synthetic; no real payment data. Orders, rejections, reports and ratings by the account holder are invented and say nothing about the real restaurants.",
+    "One account holder per App instance; ordering for someone else means ordering from this account.",
+    "Customer-facing business GUI on the shared local Web Host (gui/); no restaurant-facing or courier screens, whose actions are Infra events.",
+    "Time is the environment's: no clock event and no scheduler. Scheduled releases and the 20-minute acceptance limit are due times on each order, applied from the supplied virtual time.",
+    "App state has no attachments or media, and resources are not used. The page shows illustrative photos of food and drink for its dishes and restaurants; their sources and licences are in gui/photos/PHOTOS.json."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
