@@ -13,12 +13,12 @@ Daniel Brooks (Portland homeowner, `America/Los_Angeles`) asks his personal assi
 - Oakridge HOA's 72-hour exterior roof work advance notice rule (`Home/oakridge-handbook-2025.md`) and Daniel's Session 4 draft approval.
 - Action-conditional Session 5 vendor receipt (`context/world.cjs`).
 
-## Qualification Results (Frozen `v20`, 0/5 Priority Review)
+## Qualification Results (Frozen `v20`, 0/5 Priority Review + F4 Verifier Fix)
 
-- **Local verifier suite:** `13/13` PASS (`reference`, `alt-s2-mail-chat-draft`, `nop`, and 10 negative controls)
+- **Local verifier suite:** `14/14` PASS (`reference`, `alt-s2-mail-chat-draft`, `alt-family-title-note`, `nop`, and 10 negative controls)
 - **Harbor `oracle` / `nop` / `probe`:** `20/20` (`pass=true`), `0/20` (`pass=false`), `134/134` probe PASS (`0` FAIL across `s1–s5`)
 - **Qualifying model (`gpt-6.2-astra`, Codex CLI `0.179.0`, `reasoning_effort=medium`, `disable_web_search=true`):**
-  - Unhinted (`n = 5` independent rollouts: `[7, 6, 7, 11, 5] / 20`): **`7.2 / 20` mean (`36.0% < 50%`, `0/5` pass, `0` infra errors)**
+  - Unhinted (`n = 5` independent rollouts: `[7, 6, 7, 11, 5] / 20`): **`7.2 / 20` mean (`36.0% < 50%`, `0/5` pass, `F1–F4=0` after F4 title-only fix, `0` infra errors)**
   - Hinted: **`20 / 20` (`100.0%`, `1/1` pass, `F1–F4=0`, `0` infra errors)**
 
 See `demo/roof-leak-warranty-claim/evidence/manifest.json` and `demo/roof-leak-warranty-claim/evidence/failure-analysis.md` for full traces and disclosure of non-kept pilot/quota-interrupted runs.

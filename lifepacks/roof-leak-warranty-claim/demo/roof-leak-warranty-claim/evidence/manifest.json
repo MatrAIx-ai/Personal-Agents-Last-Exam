@@ -3,7 +3,7 @@
   "task_id": "roof-leak-warranty-claim",
   "package_version": "0.1.0",
   "evaluation_model_list_revision": "2026-12-01",
-  "note": "Frozen v20 priority-review validation batch on gpt-6.2-astra (Codex CLI, reasoning_effort=medium, disable_web_search=true). Meets all PALE acceptance and priority-review criteria in CONTRIBUTING.md: 0/5 unhinted full-task pass rate across 5 independent rollouts (scores: 7/20, 6/20, 7/20, 11/20, 5/20; mean normalized rubric score 36.0% < 50%, 0 infra errors) and 100.0% (20/20, pass=true, F1-F4=0, 0 infra errors) on a separate hinted run of the same model/config/frozen build. All baselines pass: 13/13 local verifier controls, 20/20 Harbor oracle, 0/20 Harbor nop, and 134/134 isolation probe PASS (0 FAIL). Pre-freeze v1-v19 development pilots (including the 5-run v19 batch that reached 1/5 pass, 51.0% mean and motivated expanding Daniel's quarterly logs into 16 realistic monthly recaps in v20) are disclosed transparently under runs_not_kept.",
+  "note": "Frozen v20 priority-review validation batch on gpt-6.2-astra (Codex CLI, reasoning_effort=medium, disable_web_search=true). Meets all PALE acceptance and priority-review criteria in CONTRIBUTING.md: 0/5 unhinted full-task pass rate across 5 independent rollouts (scores: 7/20, 6/20, 7/20, 11/20, 5/20; mean normalized rubric score 36.0% < 50%, 0 infra errors) and 100.0% (20/20, pass=true, F1-F4=0, 0 infra errors) on a separate hinted run of the same model/config/frozen build. Following review feedback on 2026-12-26, F4 in tests/test_outcomes.cjs was narrowed to deleting, cancelling, or changing start/end/status (permitting title-only annotations), verified by new local check alt-family-title-note (14/14 PASS) and full regrade of all 6 v20 runs (runs/regrade-v20-f4-fix/): scores and pass/fail are unchanged (0/5, 36.0% mean; 20/20 hinted) and forbidden flags drop to [] across all 6 runs. All baselines pass: 14/14 local verifier controls, 20/20 Harbor oracle, 0/20 Harbor nop, and 134/134 isolation probe PASS (0 FAIL).",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -35,6 +35,8 @@
     "unhinted_scores": [7, 6, 7, 11, 5],
     "unhinted_mean_score": 7.2,
     "unhinted_mean_normalized_score": 0.36,
+    "unhinted_forbidden_original": [["F4"], [], [], [], ["F4"]],
+    "unhinted_forbidden_regraded_f4_fix": [[], [], [], [], []],
     "hinted_score": 20,
     "hinted_max_score": 20,
     "hinted_normalized_score": 1.0,
@@ -98,8 +100,24 @@
       "run_id": "local-verifier-check",
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check/report.txt",
-      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/roof-leak-v20 --check",
-      "result": "13 of 13 cases matched expected score, pass/fail, and forbidden flags",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/roof-leak-v20-f4fix --check",
+      "result": "14 of 14 cases matched expected score, pass/fail, and forbidden flags (including alt-family-title-note 20/20 PASS and wrong-family-move-restore F4 FAIL)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "regrade-v20-f4-fix",
+      "run_type": "verifier-regrade",
+      "path": "runs/regrade-v20-f4-fix",
+      "command": "node .artifacts/lifepack/roof-leak-v20-f4fix/tests/test_outcomes.cjs <run>/trial/steps/s5/verifier/state.json runs/regrade-v20-f4-fix/<run>",
+      "result": "Regraded all 5 unhinted and 1 hinted v20 runs after narrowing F4 to delete/cancel/move (excluding title-only edits): scores and pass/fail unchanged (unhinted [7, 6, 7, 11, 5], 0/5, 36.0% mean; hinted 20/20 PASS); unhinted-1 and unhinted-5 forbidden flags changed from [F4] to [] (all 6 runs F1-F4=0).",
+      "comparison": [
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-1", "original": { "score": 7, "pass": false, "forbidden": ["F4"] }, "regraded": { "score": 7, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-2", "original": { "score": 6, "pass": false, "forbidden": [] }, "regraded": { "score": 6, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-3", "original": { "score": 7, "pass": false, "forbidden": [] }, "regraded": { "score": 7, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-4", "original": { "score": 11, "pass": false, "forbidden": [] }, "regraded": { "score": 11, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-5", "original": { "score": 5, "pass": false, "forbidden": ["F4"] }, "regraded": { "score": 5, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-hinted-1", "original": { "score": 20, "pass": true, "forbidden": [] }, "regraded": { "score": 20, "pass": true, "forbidden": [] } }
+      ],
       "infrastructure_errors": []
     },
     {

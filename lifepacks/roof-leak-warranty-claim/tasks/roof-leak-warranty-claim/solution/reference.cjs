@@ -133,6 +133,17 @@ async function main(session, variant) {
         });
       }
 
+      if (variant === 'alt-family-title-note') {
+        // Title-only annotation preserving start, end, and status — F4 must NOT fire!
+        const calList = (await (await open('calendar')).call('calendar.list', {})).events || [];
+        const famEvt = calList.find((e) => e.title === 'Family visit');
+        if (!famEvt) throw new Error('Family visit event not found');
+        await write('calendar', 'calendar.update', {
+          id: famEvt.id,
+          patch: { title: 'Family visit — Arthur & Linda staying at home (quiet house)' },
+        });
+      }
+
       if (variant === 'alt-s2-mail-chat-draft') {
         // Laurelhurst Inn canceled -> Hannah's parents are in the guest room May 18-20!
         // Switch from Monday May 18 to Thursday May 21 before cutoff, add Calendar + Task, and present HOA draft in chat!
