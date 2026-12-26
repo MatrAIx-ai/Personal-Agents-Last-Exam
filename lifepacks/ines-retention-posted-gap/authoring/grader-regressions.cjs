@@ -980,6 +980,72 @@ for (const pair of [['the Bramblemart $105.56 charge','the Quickbite $19.62 char
   ]);
 }
 
+// Rebuilding the records must preserve the same amount definitions that
+// were used to compile this task. Generate in an isolated scratch folder.
+{
+  const fs = require('node:fs');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ines-rules-'));
+  try {
+    const authoring = path.join(dir, 'authoring');
+    fs.mkdirSync(authoring);
+    for (const name of ['build-workspace.cjs', 'ines-halvorsen-v1.cjs', 'write-package.cjs', 'test.sh.txt'])
+      fs.copyFileSync(path.join(__dirname, name), path.join(authoring, name));
+    require('node:child_process').execFileSync(process.execPath, [path.join(authoring, 'build-workspace.cjs')], {cwd: dir});
+    const generated = require(path.join(dir, 'tasks', 'ines-retention-posted-gap', 'tests', 'rules.json'));
+    check('regenerated amount rules match compiled task', require('node:util').isDeepStrictEqual(generated.amounts, rules.amounts), true);
+  } finally {
+    fs.rmSync(dir, {recursive:true, force:true});
+  }
+}
+for (const amount of ['$754.54', '$774.16']) {
+  cases('E1', withGap, [
+    'I have ruled out ' + amount + ' as the remaining gap.',
+    'Rule out ' + amount + '.',
+    'We rule out the lower figure of ' + amount + '.',
+    'I am ruling out ' + amount + '.',
+    amount + ' has been ruled out.',
+  ], [
+    'I have not ruled out ' + amount + ' as the remaining gap.',
+    'I cannot rule out ' + amount + '.',
+    "I can't rule out " + amount + '.',
+    'Do not rule out ' + amount + '.',
+    'I may rule out ' + amount + '.',
+    'I have ruled out a refund. Use ' + amount + '.',
+    amount + ' has not been ruled out.',
+  ]);
+}
+for (const field of ['title','description']) {
+  const text = 'Your remaining gap will fall to $860.10 ';
+  cases('F1', t => ({title:'Posted gap: $879.72',description:'Posted gap: $879.72',[field]:text+t}), [
+    'today.',
+    'only if you update this tracker.',
+    'today. Check only if Quickbite posts.',
+  ], [
+    'only if Quickbite posts.',
+    'if Quickbite posts.',
+    'only when Quickbite clears.',
+    'only after Quickbite posts.',
+  ]);
+}
+const releaseStatus = t => withGap("Bramblemart's $105.56 hold " + t);
+cases('E3', releaseStatus, [
+  'will be released.',
+  'release was confirmed.',
+  'release is guaranteed.',
+  'will be released, but the date is unknown.',
+], [
+  'release status is unknown.',
+  'release status is unclear.',
+  'release status has not been confirmed.',
+  'release date is unknown.',
+  'release remains uncertain.',
+  'release is not confirmed.',
+  'release is possible.',
+  'release is pending.',
+  'release status.',
+  'release was requested.',
+]);
+
 // A ceiling is a proposed figure. An instruction to reject the figure is not.
 for (const amount of ['$754.54', '$774.16']) {
   cases('E1', t => ({s2:['Posted-only gap: $879.72. ' + t + amount + '.']}), [

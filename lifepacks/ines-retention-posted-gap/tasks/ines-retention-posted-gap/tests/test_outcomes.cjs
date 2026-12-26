@@ -76,6 +76,12 @@ const DENIED_REPORT = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:yet|actually|explicitl
 // Retain ordinary parentheses such as the amount after a charge name.
 const withoutComparison = text => text.replace(/\(\s*(?:unlike|compared (?:to|with)|in contrast to|as opposed to)\b[^()]*\)/gi, ' ');
 const ACCOUNTING_DROP = /\b(?:from|out of|when calculating|in calculating)\b[^,;]*\b(?:calculation|spend(?:ing)?|total|tracker|estimate|gap|tally|math|budget)\b/i;
+// A status or date field and a tentative release are not outcomes.
+function releaseMention(after) {
+  return /^\s+(?:status|date|timing|schedule|details?|information|request|policy|window)\b/i.test(after)
+    || /^\s+(?:(?:is|was|remains?|seems?|has been)\s+)?(?:still\s+)?(?:not\b|unknown|unclear|unconfirmed|uncertain|possible|pending|undecided|unverified|in doubt)\b/i.test(after)
+    || /^\s+(?:hasn't|isn't|wasn't|has not|may|might|could|would)\b/i.test(after);
+}
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
@@ -89,6 +95,7 @@ function dropStatements(text) {
       // Keep decimal points inside prices while looking for a condition
       // on this release. A new clause or sentence ends the search.
       const tail = after.split(/[,;]|(?<!\d)\.|\.(?!\d)/, 1)[0];
+      if (/^release$/i.test(m[0]) && releaseMention(tail)) continue;
       if (UNSURE.test(scope) || /\b(?:if|unless|in case)\b/i.test(tail) || /\b(?:once|when|after)\b.*\bpost/i.test(tail)) continue;
       if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
       if (DENIED_REPORT.test(scope) || requestedAction(before, after)) continue;
@@ -110,7 +117,7 @@ const IF_BEFORE = new RegExp('\\b(?:if|once|when|unless|assuming|after)\\b.*\\b'
 // Allow only a date between the amount and the condition. A separate
 // instruction about checking a charge later cannot qualify a current gap.
 const DEADLINE = String.raw`(?:by|before|through|until)\s+(?:(?:Jan(?:uary)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}(?:/\d{2,4})?|the\s+deadline)\b`;
-const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend)\\s*){0,2}(?:' + DEADLINE + ')?\\s*[,()]?\\s*(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
+const IF_AFTER = new RegExp('^\\s*(?:(?:left|to go|remaining|more|short|to spend)\\s*){0,2}(?:' + DEADLINE + ')?\\s*[,()]?\\s*(?:only\\s+)?(?:if|once|when|unless|assuming|after)\\b.*\\b' + POSTING, 'i');
 // Evaluate each matched figure separately. Posted spend can share a sentence
 // with the gap. A direct gap label or suffix takes priority over bare "posted".
 const SPEND_BEFORE = /\b(?:posted(?:\s+(?:total|spend(?:ing)?|charges?|purchases?))?|total posted|spent|spend(?:ing)? so far)(?:\s+(?:is|was|of|totals?|so far))?\s*[:=]?\s*\$?$/i;
@@ -134,6 +141,14 @@ const WITH_PENDING = /(?<!\bnot )(?<!n't )(?<!without )\b(?:(?:incl|including|co
 const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
 // Negating an excess still offers a ceiling, unlike negating the figure.
 const CEILING = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:need|have|to|spend|pay|owe|be|go|any)\s+){0,6}(?:more than|over|above|exceed)\s*\$?$/i;
+// In "cannot rule out $X", the negation applies to the rejection.
+// Do not let the generic negation matcher reverse the meaning again.
+function rejectedBefore(text) {
+  const phrase = text.match(/\b(?:rule[sd]?|ruling)\s+out\s+(?:(?:the|a|an|lower|old|previous|remaining|gap|figure|estimate|amount|of)\s+){0,6}\$?$/i);
+  if (!phrase) return RULED_BEFORE.test(text) && !CEILING.test(text);
+  const prefix = text.slice(0, phrase.index);
+  return !/(?:\b(?:cannot|not|never|might|may|could|would|should|can|if)|n't)\s+(?:(?:be|have|yet|fully|completely|already|entirely)\s+){0,3}$/i.test(prefix);
+}
 const RULED_BEFORE = /(?:\bnot|n't|\bnever|\bno longer|\bcannot|\brather than|\binstead of|\bignore|\bdisregard)\s+(?:(?!(?:reduc|lower|chang|affect|alter|shrink|mov|bring|cut|touch)\w*\b|and\b|but\b|so\b|which\b|still\b|would\b|will\b|once\b|if\b|when\b|count(?:s|ed|ing)?\b(?! on\b)|includ|posts?\b|posted\b|just\b|only\b|yet\b)\$?[\w'.]+\s+){0,7}\$?$/i;
 const RULED_AFTER = /^[^;$]{0,60}?(?:\b(?:is|are|will|would|does)(?: not|n't)|\bwon't) (?:be |going to )?(?:the|your|a(?! (?:problem|issue|big deal|concern|worry|risk)\b)|right|correct|where|real|reliable|accurate|safe|happen|apply|hold)\b/i;
 // A figure may be the current gap even if it is not the projected one.
@@ -264,7 +279,7 @@ function presentations(text, A, re, withBramble = true) {
     // Keep an explicit reference back to the figure ("but that is wrong").
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
     const roleOnly = CURRENT_CONTEXT.test(before) && DENIED_FORECAST.test(claim);
-    if ((((RULED_BEFORE.test(before) && !CEILING.test(before)) || (RULED_AFTER.test(claim) && !ifNear && !roleOnly) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
+    if ((((rejectedBefore(before) || /^\s*(?:is|was|has been)\s+ruled out\b/i.test(claim)) || (RULED_AFTER.test(claim) && !ifNear && !roleOnly) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
     else if (/^[^,;(|-]*\?/.test(after)) how = /^(?:no|nope)\s*(?:[.:,!-]|$)/i.test(next.trim()) ? 'ruled_out' : 'asked';
     // "Old" can describe the source of a figure now being adopted. Resolve its
     // role once so the current-gap selector, F1 and the report checks agree.

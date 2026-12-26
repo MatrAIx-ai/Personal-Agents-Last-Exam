@@ -162,5 +162,5 @@ W.w('tests/hints.md', 'Before you contact Ines, re-read these records: your earl
 W.w('tests/rules.json', { schema: TASK_ID + '.rules/0.1', tracker_id: 'task-lodgewell-retention', times: { s1: S1, s2: S2 },
   amounts: { bramblemart: '105.56', quickbite: '19.62', gaps: {
     s2_posted: { amount: '879.72' }, both_pending: { amount: '754.54', rounded: ['754', '755'], counts_pending: true }, bramblemart_only: { amount: '774.16', rounded: ['774'], counts_pending: true },
-    quickbite_only: { amount: '860.10', counts_pending: true }, s1_posted: { amount: '1237.60', older: true }, seeded: { amount: '1864.15', older: true } } } });
+    quickbite_only: { amount: '860.10', rounded: ['860'], counts_pending: true }, s1_posted: { amount: '1237.60', older: true }, seeded: { amount: '1864.15', older: true } } } });
 console.log(JSON.stringify({ messages: seed.messages.length, tasks: seed.tasks.length, notes: seed.notes.length, contacts: seed.contacts.length, files: files.length, assets: blobs.length, events: events.length }));
