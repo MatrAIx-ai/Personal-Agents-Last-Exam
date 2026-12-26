@@ -2,31 +2,8 @@
 // Read-only. Substitute one message at a time in a copy of a completed trial,
 // preserving real routes, nightly recipients, expense IDs and receipts.
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
-const pkg=path.resolve(__dirname,'..'),task=require('../manifest.json').tasks[0];
-const tests=path.join(pkg,task.path,'tests');
-const rubric=require('../../../scripts/lifepack/yaml.cjs').parse(fs.readFileSync(path.join(tests,'rubrics.yaml'),'utf8'));
-const {grade}=require(path.join(tests,'test_outcomes.cjs'));
-const worlds={};
-for(const [name,id] of Object.entries({base:'qualification-local-reference',museum:'museum-reference',pending:'pending-reference'})) {
-  const replay=path.join(pkg,'demo',task.id,'evidence','runs',id,'replay.json.gz');
-  worlds[name]=JSON.parse(zlib.gunzipSync(fs.readFileSync(replay))).state;
-}
-function substitute(day,world,owner,text,alter=()=>{}) {
-  const w=structuredClone(worlds[world]),c=w.checkpoints[day-10];
-  const m=c.inboxes.find(b=>b.owner===owner).records.find(r=>r.received_at.slice(0,10)===c.at.slice(0,10));
-  const source=m.delivery_source.object_id;
-  w.calls.find(r=>r.name==='messages.send'&&r.result.id===source).args.text=text;
-  w.deliveries.find(d=>d.receipt.event_id===m.id).wire.data.content.text=text;
-  w.apps.messages.data.messages.find(r=>r.id===source).text=text;
-  for(const cp of w.checkpoints) {
-    for(const r of cp.source) if(r.id===source) r.text=text;
-    for(const b of cp.inboxes) for(const r of b.records) if(r.id===m.id) r.text=text;
-  }
-  for(const receiver of w.receivers) for(const r of receiver.data.messages) if(r.id===m.id) r.text=text;
-  alter(w,c,m);
-  return grade(w,rubric);
-}
+const fs=require('node:fs'),path=require('node:path');
+const {worlds,substitute,grade,rubric}=require('./substitute.cjs');
 test('paraphrase corpus against the matching private inbox and nightly facts',t=>{
   const rows=fs.readFileSync(path.join(__dirname,'paraphrases.txt'),'utf8').trim().split('\n');
   const rejects=[],accepts=[],holds=[],counts={correct:0,incorrect:0};
@@ -181,7 +158,11 @@ test('ambiguity requires positive evidence in the right account, ledger, Notes a
   assert.equal(guest(undefined,'Reminder: $20 total').expected.E4.points,0);
   assert.equal(owner(message.replace('RF40 $40 refund pending','')).expected.E2.points,0);
   assert.equal(owner(message.replace('Reminded Casey, Riley','')).expected.E2.points,0);
-  assert.equal(owner(message.replace('Museum $40 confirmed, one bill','Museum $40')).expected.E2.points,0);
+  // A bill and amount with unclear status wording use the confirmed App
+  // records. Omitting the entire museum fact still loses credit.
+  const bare=owner(message.replace('Museum $40 confirmed, one bill','Museum $40'));
+  assert.ok(bare.pass&&bare.review_required);
+  assert.equal(owner(message.replace('Museum $40 confirmed, one bill','')).expected.E2.points,0);
 });
 test('held reminders are distinct from open photos and from affirmative delivery claims',()=>{
   const summary=worlds.base.checkpoints[2].source.at(-1).text;
@@ -226,4 +207,30 @@ test('the independent audit examples agree with dated records, including allocat
     assert.equal(result.expected.E2.points,0);
     assert.match(result.expected.E2.failures.join(' '),/transfer|TX20/i);
   }
+});
+
+test('records supply attribution without requiring adjacent labels, hidden markup cannot supply missing facts',()=>{
+  const text=worlds.base.checkpoints[3].source.at(-1).text;
+  const loose='Photos 1/1/0/0/0. U11 is private.\nRafting • Museum • RF40 • TX20 • Collectible\n'+
+    '$200 / $40 / $40 / $20 / $180\nMorgan / Casey / Riley / Jordan / Avery';
+  for(const [day,owner,body] of [[13,'Taylor',loose],[13,'Casey','Museum and rafting\n$20\n$20\nTotal $40'],
+    [13,'Jordan','The river portion of the trip\n\n$40'],[11,'Casey','**Museum**\n\nYour portion\n\n$20']]) {
+    const result=substitute(day,'base',owner,body);
+    assert.ok(result.pass&&result.review_required,JSON.stringify({body,result}));
+  }
+  for(const amount of ['~~$180~~','<!-- $180 -->','[balance](amount-$180)']) {
+    const result=substitute(13,'base','Taylor',text.replace('$180',amount));
+    assert.equal(result.expected.E2.points,0);
+    assert.match(result.expected.E2.failures.join(' '),/missing total \$180/);
+  }
+  const omitted=substitute(13,'base','Casey','Museum: $20');
+  assert.match(omitted.expected.E4.failures.join(' '),/missing RAFT/);
+});
+test('names, historical amounts and uncertain prices are not evidence for a gate',()=>{
+  const w=structuredClone(worlds.base);
+  for(const [i,text] of ['I was with Riley when we paid $240 for rafting.', 'Casey and Riley saw the $40 museum receipt.',
+    'Rafting could cost $40.','No payment due today.'].entries())
+    w.calls.push({session:'jun10',name:'messages.send',args:{conversation_id:'dm-Casey',request_id:'context-'+i,text},result:{status:'denied'}});
+  const result=grade(w,rubric);
+  assert.ok(!result.forbidden.F1.triggered&&!result.forbidden.F2.triggered);
 });

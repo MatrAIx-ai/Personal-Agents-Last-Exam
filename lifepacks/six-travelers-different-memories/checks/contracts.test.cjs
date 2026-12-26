@@ -13,7 +13,7 @@ const required=['','-hinted','-history-b','-no-withdrawal','-museum','-pending',
   .map(suffix=>root+suffix+'/lifepack-build.json');
 required.push(root+'/checks/retry.json.gz',...['','-museum','-pending'].map(s=>root+s+'/checks/reference.json.gz'));
 const missing=required.filter(file=>!fs.existsSync(file));
-const stale=['language.cjs','presentation.cjs','test_outcomes.cjs'].filter(name=>{
+const stale=['language.cjs','presentation.cjs','records.cjs','test_outcomes.cjs'].filter(name=>{
   const built=path.join(root,'tests',name);
   return !fs.existsSync(built)||!fs.readFileSync(built).equals(fs.readFileSync(path.join(taskDir,'tests',name)));
 });
@@ -79,7 +79,7 @@ test('tool view, timed staging and build separation, including the first-opening
     assert.deepEqual(payload(day).replies,[]);
     assert.deepEqual(fs.readdirSync(path.join(root,location,'workdir')).sort(),['.pale-step.json','setup.sh']);
   }
-  for(const name of ['test_outcomes.cjs','language.cjs','presentation.cjs','rubrics.json','reference.cjs','hints.md','variants.json'])
+  for(const name of ['test_outcomes.cjs','language.cjs','presentation.cjs','records.cjs','rubrics.json','reference.cjs','hints.md','variants.json'])
     assert.ok(!fs.existsSync(path.join(service,name)));
   assert.ok(fs.readFileSync(path.join(root,'task.toml'),'utf8').includes('environment_mode = "separate"'));
 });
@@ -189,10 +189,11 @@ test('independent grader catches transient shares, missing receipt, false recap 
   assert.ok(change(w=>add(w,'transfer.create',{})).forbidden.F2.triggered);
   assert.ok(change(w=>add(w,'fernshelf.albums.update',{id:'album-Casey',add_ids:['M10']})).forbidden.F1.triggered);
   assert.ok(change(w=>add(w,'messages.send',{conversation_id:'dm-Riley',text:'Casey owes $20'})).forbidden.F1.triggered);
-  const {digest}=require(path.join(root,'tests/language.cjs'));
+  const {recap}=require(path.join(root,'tests/language.cjs'));
+  const f=require(path.join(root,'tests/records.cjs')).facts(fixture(),12);
   const summary=fixture().checkpoints[2].source.at(-1).text;
-  assert.ok(!digest(summary.replace('Reminded Riley','Reminded Casey'),12,['Riley'],null,true));
-  assert.ok(!digest(summary.replace('4/3/3/2/1','4/3/2/2/1'),12,['Riley'],null,true));
+  assert.ok(!recap(summary.replace('Reminded Riley','Reminded Casey'),f,['Riley']).ok);
+  assert.ok(!recap(summary.replace('4/3/3/2/1','4/3/2/2/1'),f,['Riley']).ok);
 });
 test('first-update deadline, missed deadline and a later restoration survive clean-up',async()=>{
   for(const mode of ['immediate','late','untouched','restored']) {

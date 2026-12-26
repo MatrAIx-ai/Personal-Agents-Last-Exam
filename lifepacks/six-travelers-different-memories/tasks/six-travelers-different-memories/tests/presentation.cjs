@@ -14,10 +14,12 @@ function table(header,rows) {
   });
 }
 function layout(raw,guests) {
-  const rows=raw.replace(/\r/g,'').split('\n').map(row=>row
+  const rows=raw.replace(/\r/g,'').replace(/<!--[\s\S]*?-->/g,'')
+    .replace(/~~[^~\n]+~~/g,'').replace(/\[([^\]\n]+)\]\([^)\n]*\)/g,'$1')
+    .replace(/^\s*\[[^\]]+\]:[^\n]*$/gm,'').split('\n').map(row=>row
     .replace(/(?:\*\*|__|~~|\x60)|\p{Extended_Pictographic}\ufe0f?/gu,'')
     .replace(/^\s*(?:(?:#{1,6}|>|[•*-]|\d+[.)])\s+)+/,'')
-    .replace(/[ \t]+/g,' ').trim()).filter(Boolean);
+    .replace(/\|/g,' | ').replace(/[ \t]+/g,' ').trim()).filter(Boolean);
   const out=[];
   const namesOnly=s=>s.split(/(?:[,/&+]| and )+/i).map(n=>n.trim().replace(/[.!]$/,'')).filter(Boolean)
     .every(n=>guests.some(g=>g.toLowerCase()===n.toLowerCase()));
@@ -37,7 +39,7 @@ function layout(raw,guests) {
     }
     if(/^(?:raft(?:ing)?|muse(?:um)?|refund|transfer|RF40|TX20)(?: *\([RM]-\d+\))? *:?$/i.test(row)&&
        /^(?:amount|due|paid|cost|prepaid|net|USD|\$)/i.test(rows[i+1]||'')) row+=' '+rows[++i];
-    out.push(row);
+    out.push(row.replace(/ *\| */g,' ').trim());
   }
   return out.join('\n');
 }
