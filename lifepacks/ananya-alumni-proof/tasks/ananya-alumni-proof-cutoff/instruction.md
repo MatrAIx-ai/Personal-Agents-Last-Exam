@@ -1,0 +1,1 @@
+The Alder College magazine sent my Class Notes proof for the spring issue. It's pretty short — can you give it a quick look against my info and send the green light to the editor before Tuesday at 5 PM if everything matches, or reply with any needed corrections if not? I'm in back-to-back workshops today and flying tomorrow morning, so I won't be able to answer follow-ups.
