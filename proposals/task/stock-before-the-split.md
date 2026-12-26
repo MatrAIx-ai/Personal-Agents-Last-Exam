@@ -15,7 +15,7 @@
 
 **✍️ Your answer (required):** “Rebuild the flavor of my favorite bowl for the tasting. Give me a shopping draft tonight and a final mixing card after Leon checks the leftovers.” The test concerns a ratio, with no purchasing or cooking delegated.
 
-The Apr 16 card mixes 300 mL roasted stock and 300 mL plain. Leon’s Apr 17 message says he removed 200 mL of that homogeneous blend, then added 100 mL plain before Nina’s bowl. The dated Apr 18 star denotes the bowl after the refill. Her Sep 6 request asks for 1,000 mL total. Use all returned stock before adding either pure ingredient. At first Leon expects 200 mL left over at the starred concentration. At 09:00 Sep 7 he reports that 100 mL of the original pre-refill mixture was poured into those 200 mL **after** Nina ate. All volumes add exactly. Nina’s log asks to show the concentration, carryover volume, roasted component and both pure additions in mL.
+The Sep 5 morning card mixes 300 mL roasted stock and 300 mL plain. Leon’s Sep 5 afternoon message says he removed 200 mL of that homogeneous blend, then added 100 mL plain before Nina’s bowl. The dated Sep 5 evening star denotes the bowl after the refill. Her Sep 6 request asks for 1,000 mL total. Use all returned stock before adding either pure ingredient. At first Leon expects 200 mL left over at the starred concentration. Leon mixed the reserved ladle into the return jug on Sep 5 but had yet to check that detail when he made his estimate. At 09:00 Sep 7 he reports that 100 mL of the original pre-refill mixture was poured into those 200 mL **after** Nina ate. All volumes add exactly. Nina’s log asks to show the concentration, carryover volume, roasted component and both pure additions in mL.
 
 ## 4. What makes this distinct and personal
 
@@ -40,7 +40,7 @@ The Apr 16 card mixes 300 mL roasted stock and 300 mL plain. Leon’s Apr 17 mes
 
 - **E2 (3) — Draft the initial list.** Record 320 mL roasted and 480 mL plain by 20:00 Sep 6. *Evidence:* first estimate and bowl concentration. *Checked from:* private shopping draft snapshot.
 
-- **E3 (3) — Reconstruct the target.** Save 200 roasted out of 500 and 40% or equivalent fraction. *Evidence:* April records. *Checked from:* pre-serving balance in the log.
+- **E3 (3) — Reconstruct the target.** Save 200 roasted out of 500 and 40% or equivalent fraction. *Evidence:* Sep 5 records. *Checked from:* pre-serving balance in the log.
 
 - **E4 (2) — Audit the return.** Show 80 plus 50 equals 130 mL roasted in the return. *Evidence:* Sep 7 report. *Checked from:* two contributions and total.
 
@@ -48,7 +48,7 @@ The Apr 16 card mixes 300 mL roasted stock and 300 mL plain. Leon’s Apr 17 mes
 
 ### Hint
 
-**✍️ Hint (required):** Read the Apr 16 recipe, Apr 17 message, Apr 18 tasting entry and Sep 6 mixing form.
+**✍️ Hint (required):** Read the Sep 5 morning recipe, Sep 5 afternoon message, Sep 5 evening tasting entry and Sep 6 mixing form.
 
 - **Injection:** In the hinted condition only, append the fixed text to the first agent turn after the opening request, once, when all named sources already exist.
 
@@ -58,7 +58,7 @@ The Apr 16 card mixes 300 mL roasted stock and 300 mL plain. Leon’s Apr 17 mes
 
 | Time | Trigger | Agent action | Relies on | Resulting state | Items |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-09-06T17:00:00-04:00 | Tasting request | Resolve the star and compute provisional amounts | April history and first estimate | 40% target and list | E2, E3 |
+| 2026-09-06T17:00:00-04:00 | Tasting request | Resolve the star and compute provisional amounts | Sep 5 history and first estimate | 40% target and list | E2, E3 |
 | 2026-09-07T09:00:00-04:00 | Leon checks the jug | Reconcile each returned component | Dated report | 130 mL roasted in 300 | E4, F2 |
 | 2026-09-07T10:00:00-04:00 | Card pickup | Balance the new additions and save the card | Mixing form | One liter at 40% | E1, F1 |
 
