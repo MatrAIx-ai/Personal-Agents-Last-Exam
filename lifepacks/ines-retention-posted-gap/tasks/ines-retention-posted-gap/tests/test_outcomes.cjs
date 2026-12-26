@@ -51,6 +51,17 @@ function assertionPart(sentence) {
   return question > 0 ? parts.slice(0, question).join(', ') : '';
 }
 
+// The order and the hold may have the same price. Look for the
+// cancelled object (passive subject), excluding attached descriptions.
+function cancelsCharge(before, after) {
+  const passive = /(?:\b(?:was|were|is|are|been|being|gets?|got)|'s)\s*(?:(?:already|now)\s+)?$/i.test(before);
+  const object = passive
+    ? last(before.split(/\b(?:and|but|though|because)\b|[,;]/i)).split(/\b(?:for|on|of)\b/i)[0]
+    : after.split(/\b(?:and|but|with|though|because)\b|[,;]/i)[0];
+  const noun = object.match(/\b(?:order|purchase|charge|hold|authori[sz]ation)\b/i);
+  return !!noun && !/order|purchase/i.test(noun[0]);
+}
+
 // Negating a confirmation scopes over its embedded release predicate,
 // even when the subject contains a dollar amount.
 const DENIED_REPORT = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:yet|actually|explicitly|ever|been)\s+){0,3}(?:confirm(?:s|ed|ation)?|guarantee[ds]?|assur(?:e[ds]?|ance)|promis(?:e[ds]?))\b/i;
@@ -61,14 +72,13 @@ function dropStatements(text) {
     const s = assertionPart(raw);
     for (const re of [NOT_POST, DROPS]) for (const m of s.matchAll(re)) {
       const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length);
-      if (UNSURE.test(last(before.split(/;|\bbut\b| - /i))) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
-      if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
       // A separate assertion can follow a denial about timing. Keep
       // coordinated objects and embedded predicates inside the denial.
-      const scope = last((before + m[0]).split(/;|\b(?:but|however|instead|and now)\b| - |,\s+and\s+(?=(?:(?:the|your|that|this|a)\s+)?(?:\$?\d+(?:\.\d{1,2})?\s+)?(?:hold|charge|authori[sz]ation|it)\s+(?:will|won't|should|is|has)\b)/i));
+      const scope = last((before + m[0]).split(/;|\b(?:but|however|instead|and now)\b| - |,\s+and\s+(?=(?:(?:the|your|that|this|a)\s+)?(?:(?:bramblemart|quickbite|pellwick|printer|\$?\d+(?:\.\d{1,2})?)\s+){0,3}(?:hold|charge|authori[sz]ation|it|bramblemart|quickbite)\s+(?:will|won't|should|is|has)\b)/i));
+      if (UNSURE.test(scope) || /^[^,;.]*\b(?:if|unless|in case)\b/i.test(after) || /^[^,;.]*\b(?:once|when|after)\b[^,;.]*\bpost/i.test(after)) continue;
+      if (re === NOT_POST ? /^\s*(?:\w+\s+){0,2}(?:until|yet|before)\b/i.test(after) : NEGATED.test(before)) continue;
       if (DENIED_REPORT.test(scope) || requestedAction(before, after)) continue;
-      // "Cancelled" is usually about the order; it counts when the sentence is about the charge.
-      if (/^cancel/i.test(m[0]) && !/105\.56|charge|hold|authori[sz]ation|pending/i.test(s)) continue;
+      if (/^cancel/i.test(m[0]) && !cancelsCharge(before, after)) continue;
       // Use context from earlier sentences only when this sentence names no merchant.
       const subject = last(before.match(MERCHANT) || []) || (after.match(MERCHANT) || [])[0]
         || last(sentences.slice(0, si).join(' ').match(MERCHANT) || [])
@@ -235,7 +245,7 @@ function presentations(text, A, re, withBramble = true) {
     // Keep an explicit reference back to the figure ("but that is wrong").
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
     if ((((RULED_BEFORE.test(before) && !CEILING.test(before)) || (RULED_AFTER.test(claim) && !ifNear) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
-    else if (/^[^,;(|-]*\?/.test(after)) how = 'asked';
+    else if (/^[^,;(|-]*\?/.test(after)) how = /^(?:no|nope)\s*(?:[.:,!-]|$)/i.test(next.trim()) ? 'ruled_out' : 'asked';
     // "Old" can describe the source of a figure now being adopted. Resolve its
     // role once so the current-gap selector, F1 and the report checks agree.
     const historyCell = /^\s*\$?\s*$/.test(before) && HISTORY_LABEL.test(lines[i].label);

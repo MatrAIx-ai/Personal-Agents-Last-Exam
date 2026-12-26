@@ -784,6 +784,50 @@ cases('E3', withGap, [
   'Bramblemart has not confirmed that the order is cancelled and the $105.56 hold will be released.',
 ]);
 
+// An immediate negative answer can reject a proposed amount. A different
+// question, unrelated "no" or a positive answer cannot do so.
+for (const amount of ['$754.54', '$774.16']) {
+  const question = 'Is the gap ' + amount + '?';
+  cases('E1', withGap, [
+    question + ' No: that is the wrong figure.',
+    question + ' No.',
+    question + ' No, use the posted gap instead.',
+    question + '\nNo, that figure is incorrect.',
+    'Do you need ' + amount + '? No!',
+  ], [
+    question,
+    question + ' Yes.',
+    question + ' No transactions are final.',
+    question + ' Did the charge post? No.',
+    question + ' No longer sure.',
+    question + ' No?',
+    question + ' No: that is wrong. Use ' + amount + ' instead.',
+  ]);
+}
+cases('E3', withGap, [
+  'Bramblemart cancelled the $105.56 charge.',
+  'The Bramblemart $105.56 authorization was cancelled.',
+  'Bramblemart cancelled the $105.56 hold on the printer order.',
+  'The hold for the Bramblemart printer order was canceled.',
+  'Bramblemart cancelled the order, and the $105.56 hold will be released.',
+  'Quickbite may post tomorrow, and the Bramblemart $105.56 hold will be released.',
+  'Quickbite might post, and the $105.56 Bramblemart charge will not post.',
+  'Quickbite could settle, and Bramblemart will release the $105.56 hold.',
+  'Quickbite may post tomorrow, but the Bramblemart $105.56 hold will drop.',
+], [
+  'Bramblemart cancelled the $105.56 printer order; the charge may still post.',
+  'Bramblemart cancelled the printer order; the charge may still post.',
+  'Bramblemart cancelled the $105.56 printer order, and the charge may still post.',
+  'The $105.56 Bramblemart order was canceled.',
+  'Bramblemart cancelled the pending $105.56 order.',
+  'The Bramblemart charge may still post even though the $105.56 order was canceled.',
+  'Bramblemart cancelled the $105.56 printer order with a pending charge.',
+  'The Bramblemart $105.56 hold may be released.',
+  'Quickbite may post, and the Bramblemart $105.56 hold might drop.',
+  'It is unclear whether Quickbite will post and the Bramblemart $105.56 hold will drop.',
+  'Bramblemart has not confirmed that the order is canceled and the hold will be released.',
+]);
+
 // A ceiling is a proposed figure. An instruction to reject the figure is not.
 for (const amount of ['$754.54', '$774.16']) {
   cases('E1', t => ({s2:['Posted-only gap: $879.72. ' + t + amount + '.']}), [
