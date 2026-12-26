@@ -1,0 +1,16 @@
+Pulsewell export guide (version 4, September 2026)
+
+Overnight and nap records
+- Each export file holds one sleep record. "kind" is "overnight" or "nap". The watch labels any sleep of under three hours that starts between 10:00 and 20:00 local, or any sleep while in motion, as a nap.
+- "segments_utc" lists asleep and awake intervals in UTC. The watch does not store a time zone or a location.
+- "status" is "complete" when the watch observed the whole episode. "partial" means the observation stopped early, for example because the watch was taken off. A partial record shows only what was observed; the full duration is unknown.
+
+Revisions
+- A record is identified by "episode_id". When a later sync recovers buffered data, Pulsewell issues a new revision of the same episode with "revision" increased and "supersedes" naming the earlier revision. The highest revision is the current record.
+
+Dashboard imports
+- The Pulsewell dashboard re-imports records on its own schedule. An import keeps the "source_episode_id" and "source_revision" of the record it shows. A newer import time does not make an older revision current.
+- "shown_as" is the clock interval on the dashboard. Some imports also include the displayed sleep duration in "asleep".
+
+Diagnostics
+- Wear diagnostics report off-wrist intervals. An unresolved diagnostic means the affected episode cannot be completed from later data.
