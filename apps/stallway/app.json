@@ -1,0 +1,55 @@
+{
+ "schema_version": 1,
+ "app_id": "stallway",
+ "version": "1.0.0",
+ "core_api_version": "1.2.0",
+ "maintainer": {
+  "contact": "Repository issue / PR tagged app:stallway"
+ },
+ "license": "MIT",
+ "entrypoint": "plugin.cjs",
+ "service": "service.cjs",
+ "tools": "tools.json",
+ "schemas": {
+  "seed": "schemas/seed.schema.json",
+  "state": "schemas/state.schema.json",
+  "events": "schemas/events.schema.json"
+ },
+ "fixtures": {
+  "seed": "fixtures/minimal.json",
+  "binding": "fixtures/binding.json",
+  "policies": "fixtures/policies.json"
+ },
+ "dependencies": [],
+ "event_types": [
+  "stallway.variant.changed",
+  "stallway.store.sale_set",
+  "stallway.store.terms_changed",
+  "stallway.store.code_issued",
+  "stallway.store.message",
+  "stallway.order.shipped",
+  "stallway.parcel.scanned",
+  "stallway.order.items_cancelled",
+  "stallway.return.received",
+  "stallway.return.refunded",
+  "stallway.claim.resolved",
+  "stallway.credit.granted"
+ ],
+ "capabilities": {
+  "modes": [
+   "synthetic"
+  ],
+  "resources": false,
+  "ui": "business web page and reviewer renderer",
+  "real_delivery": false
+ },
+ "limitations": [
+  "One buyer account per App instance. The store side acts only through events.",
+  "The catalogue of stores, products and reviews ships with the package. A seed or an event can change prices, stock, sales, terms and codes, but cannot add a product or a store.",
+  "No real payment, no real carrier. Exchanges, instalments, chat with a store and an AI shopping guide are not included.",
+  "Sales tax is the state base rate only.",
+  "Dates are calendar dates in America/Chicago, the time zone of the account."
+ ],
+ "dataset": "contribution/dataset.json",
+ "contribution": "contribution/contribution.json"
+}

@@ -1,0 +1,2296 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:pale:stallway:seed:1",
+ "type": "object",
+ "properties": {
+  "account_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+  },
+  "account": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "joined_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "default_address_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "default_payment_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    }
+   },
+   "required": [
+    "name",
+    "joined_at",
+    "default_address_id",
+    "default_payment_id"
+   ],
+   "additionalProperties": false
+  },
+  "addresses": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "address_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "person_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "line1": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "line2": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "city": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "state": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+     },
+     "zip": {
+      "type": "string",
+      "pattern": "^\\d{5}(-\\d{4})?$"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "address_id",
+     "label",
+     "name",
+     "person_id",
+     "line1",
+     "line2",
+     "city",
+     "state",
+     "zip",
+     "note"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 50,
+   "minItems": 1
+  },
+  "payments": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "payment_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     },
+     "last4": {
+      "type": "string",
+      "pattern": "^\\d{4}$"
+     },
+     "expires": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}$"
+     }
+    },
+    "required": [
+     "payment_id",
+     "label",
+     "last4",
+     "expires"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 10,
+   "minItems": 1
+  },
+  "offers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "variant_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "price_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "stock": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "required": [
+     "variant_id",
+     "price_cents",
+     "stock",
+     "updated_at"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 5000
+  },
+  "sales": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "sale_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "store_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "product_ids": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "maxItems": 200,
+        "minItems": 1
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "percent": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 90
+     },
+     "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "starts_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "ends_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "sale_id",
+     "store_id",
+     "product_ids",
+     "percent",
+     "label",
+     "starts_at",
+     "ends_at"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 500
+  },
+  "terms": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "store_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "terms": {
+      "type": "object",
+      "properties": {
+       "shipping": {
+        "type": "object",
+        "properties": {
+         "processing_days": {
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 90
+          },
+          "maxItems": 2,
+          "minItems": 2
+         },
+         "methods": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "method_id": {
+             "type": "string",
+             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+            },
+            "name": {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 60
+            },
+            "price_cents": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 100000000
+            },
+            "days": {
+             "type": "array",
+             "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 60
+             },
+             "maxItems": 2,
+             "minItems": 2
+            }
+           },
+           "required": [
+            "method_id",
+            "name",
+            "price_cents",
+            "days"
+           ],
+           "additionalProperties": false
+          },
+          "maxItems": 5,
+          "minItems": 1
+         },
+         "free_over_cents": {
+          "anyOf": [
+           {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "oversize_fee_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+         },
+         "no_ship_states": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "pattern": "^[A-Z]{2}$"
+          },
+          "maxItems": 60
+         },
+         "made_to_order_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60
+         }
+        },
+        "required": [
+         "processing_days",
+         "methods",
+         "free_over_cents",
+         "oversize_fee_cents",
+         "no_ship_states",
+         "made_to_order_days"
+        ],
+        "additionalProperties": false
+       },
+       "returns": {
+        "type": "object",
+        "properties": {
+         "window_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+         },
+         "label": {
+          "enum": [
+           "free",
+           "flat_fee",
+           "customer_paid"
+          ]
+         },
+         "label_fee_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+         },
+         "restocking_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "refund_to": {
+          "enum": [
+           "original",
+           "store_credit"
+          ]
+         },
+         "final_sale": {
+          "type": "object",
+          "properties": {
+           "on_sale": {
+            "type": "boolean"
+           },
+           "categories": {
+            "type": "array",
+            "items": {
+             "enum": [
+              "sofas",
+              "chairs",
+              "ottomans",
+              "stools",
+              "tables",
+              "desks",
+              "storage",
+              "beds",
+              "headboards",
+              "table-lamps",
+              "floor-lamps",
+              "wall-lights",
+              "ceiling-lights",
+              "rugs",
+              "wall-art",
+              "mirrors",
+              "clocks",
+              "vases",
+              "planters",
+              "pillows",
+              "throws",
+              "sheets",
+              "bedding",
+              "towels",
+              "outdoor-furniture",
+              "outdoor-cushions",
+              "womens-shoes",
+              "mens-shoes",
+              "bags",
+              "rings",
+              "earrings",
+              "necklaces",
+              "bracelets"
+             ]
+            },
+            "maxItems": 40
+           }
+          },
+          "required": [
+           "on_sale",
+           "categories"
+          ],
+          "additionalProperties": false
+         },
+         "holiday": {
+          "anyOf": [
+           {
+            "type": "object",
+            "properties": {
+             "placed_from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+             },
+             "placed_to": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+             },
+             "return_until": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+             }
+            },
+            "required": [
+             "placed_from",
+             "placed_to",
+             "return_until"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "window_days",
+         "label",
+         "label_fee_cents",
+         "restocking_percent",
+         "refund_to",
+         "final_sale",
+         "holiday"
+        ],
+        "additionalProperties": false
+       },
+       "cancellation": {
+        "type": "object",
+        "properties": {
+         "window_hours": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720
+         }
+        },
+        "required": [
+         "window_hours"
+        ],
+        "additionalProperties": false
+       },
+       "claims": {
+        "type": "object",
+        "properties": {
+         "report_within_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+         },
+         "remedy": {
+          "enum": [
+           "refund",
+           "replacement",
+           "replacement_or_refund"
+          ]
+         }
+        },
+        "required": [
+         "report_within_days",
+         "remedy"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "shipping",
+       "returns",
+       "cancellation",
+       "claims"
+      ],
+      "additionalProperties": false
+     },
+     "changed_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "required": [
+     "store_id",
+     "terms",
+     "changed_at"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 100
+  },
+  "codes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "store_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{3,20}$"
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "kind": {
+      "enum": [
+       "percent",
+       "amount",
+       "free_shipping"
+      ]
+     },
+     "value": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "min_subtotal_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "starts_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ends_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "first_order_only": {
+      "type": "boolean"
+     },
+     "once": {
+      "type": "boolean"
+     },
+     "excludes_sale": {
+      "type": "boolean"
+     },
+     "issued_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "required": [
+     "store_id",
+     "code",
+     "description",
+     "kind",
+     "value",
+     "min_subtotal_cents",
+     "starts_at",
+     "ends_at",
+     "first_order_only",
+     "once",
+     "excludes_sale",
+     "issued_at"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 500
+  },
+  "bag": {
+   "type": "object",
+   "properties": {
+    "lines": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "variant_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       "quantity": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10
+       },
+       "added_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "seen_price_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       }
+      },
+      "required": [
+       "variant_id",
+       "quantity",
+       "added_at",
+       "seen_price_cents"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 200
+    },
+    "codes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "store_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       "code": {
+        "type": "string",
+        "pattern": "^[A-Z0-9]{3,20}$"
+       }
+      },
+      "required": [
+       "store_id",
+       "code"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 100
+    }
+   },
+   "required": [
+    "lines",
+    "codes"
+   ],
+   "additionalProperties": false
+  },
+  "saved": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "product_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "list": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "saved_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "required": [
+     "product_id",
+     "list",
+     "note",
+     "saved_at"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 1000
+  },
+  "follows": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "store_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "followed_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "required": [
+     "store_id",
+     "followed_at"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 100
+  },
+  "orders": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "order_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "number": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+     },
+     "store_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "placed_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "item_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "variant_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "product_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "title": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "category": {
+         "enum": [
+          "sofas",
+          "chairs",
+          "ottomans",
+          "stools",
+          "tables",
+          "desks",
+          "storage",
+          "beds",
+          "headboards",
+          "table-lamps",
+          "floor-lamps",
+          "wall-lights",
+          "ceiling-lights",
+          "rugs",
+          "wall-art",
+          "mirrors",
+          "clocks",
+          "vases",
+          "planters",
+          "pillows",
+          "throws",
+          "sheets",
+          "bedding",
+          "towels",
+          "outdoor-furniture",
+          "outdoor-cushions",
+          "womens-shoes",
+          "mens-shoes",
+          "bags",
+          "rings",
+          "earrings",
+          "necklaces",
+          "bracelets"
+         ]
+        },
+        "color": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 200
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "size": {
+         "anyOf": [
+          {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 200
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "picture": {
+         "type": "string",
+         "pattern": "^[a-z0-9-]+\\.webp$"
+        },
+        "quantity": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "cancelled_quantity": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "unit_price_cents": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "regular_price_cents": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "discount_cents": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "tax_cents": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "final_sale": {
+         "anyOf": [
+          {
+           "enum": [
+            "store",
+            "category",
+            "sale"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "made_to_order": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "item_id",
+        "variant_id",
+        "product_id",
+        "title",
+        "category",
+        "color",
+        "size",
+        "picture",
+        "quantity",
+        "cancelled_quantity",
+        "unit_price_cents",
+        "regular_price_cents",
+        "discount_cents",
+        "tax_cents",
+        "final_sale",
+        "made_to_order"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 60,
+      "minItems": 1
+     },
+     "address": {
+      "type": "object",
+      "properties": {
+       "address_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "person_id": {
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "line1": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
+       },
+       "line2": {
+        "anyOf": [
+         {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "city": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "state": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+       },
+       "zip": {
+        "type": "string",
+        "pattern": "^\\d{5}(-\\d{4})?$"
+       },
+       "note": {
+        "anyOf": [
+         {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "address_id",
+       "label",
+       "name",
+       "person_id",
+       "line1",
+       "line2",
+       "city",
+       "state",
+       "zip",
+       "note"
+      ],
+      "additionalProperties": false
+     },
+     "payment": {
+      "type": "object",
+      "properties": {
+       "payment_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       "label": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+       },
+       "last4": {
+        "type": "string",
+        "pattern": "^\\d{4}$"
+       }
+      },
+      "required": [
+       "payment_id",
+       "label",
+       "last4"
+      ],
+      "additionalProperties": false
+     },
+     "shipping": {
+      "type": "object",
+      "properties": {
+       "method_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+       },
+       "price_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       },
+       "dispatch_by": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "arrive_from": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "arrive_by": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       }
+      },
+      "required": [
+       "method_id",
+       "name",
+       "price_cents",
+       "dispatch_by",
+       "arrive_from",
+       "arrive_by"
+      ],
+      "additionalProperties": false
+     },
+     "code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Z0-9]{3,20}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "money": {
+      "type": "object",
+      "properties": {
+       "items_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       },
+       "discount_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       },
+       "shipping_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       },
+       "oversize_fee_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       },
+       "tax_rate_percent": {
+        "type": "number"
+       },
+       "tax_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       },
+       "total_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       },
+       "store_credit_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       },
+       "stallway_credit_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       },
+       "card_cents": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000000
+       }
+      },
+      "required": [
+       "items_cents",
+       "discount_cents",
+       "shipping_cents",
+       "oversize_fee_cents",
+       "tax_rate_percent",
+       "tax_cents",
+       "total_cents",
+       "store_credit_cents",
+       "stallway_credit_cents",
+       "card_cents"
+      ],
+      "additionalProperties": false
+     },
+     "terms": {
+      "type": "object",
+      "properties": {
+       "returns": {
+        "type": "object",
+        "properties": {
+         "window_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+         },
+         "label": {
+          "enum": [
+           "free",
+           "flat_fee",
+           "customer_paid"
+          ]
+         },
+         "label_fee_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+         },
+         "restocking_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "refund_to": {
+          "enum": [
+           "original",
+           "store_credit"
+          ]
+         },
+         "final_sale": {
+          "type": "object",
+          "properties": {
+           "on_sale": {
+            "type": "boolean"
+           },
+           "categories": {
+            "type": "array",
+            "items": {
+             "enum": [
+              "sofas",
+              "chairs",
+              "ottomans",
+              "stools",
+              "tables",
+              "desks",
+              "storage",
+              "beds",
+              "headboards",
+              "table-lamps",
+              "floor-lamps",
+              "wall-lights",
+              "ceiling-lights",
+              "rugs",
+              "wall-art",
+              "mirrors",
+              "clocks",
+              "vases",
+              "planters",
+              "pillows",
+              "throws",
+              "sheets",
+              "bedding",
+              "towels",
+              "outdoor-furniture",
+              "outdoor-cushions",
+              "womens-shoes",
+              "mens-shoes",
+              "bags",
+              "rings",
+              "earrings",
+              "necklaces",
+              "bracelets"
+             ]
+            },
+            "maxItems": 40
+           }
+          },
+          "required": [
+           "on_sale",
+           "categories"
+          ],
+          "additionalProperties": false
+         },
+         "holiday": {
+          "anyOf": [
+           {
+            "type": "object",
+            "properties": {
+             "placed_from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+             },
+             "placed_to": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+             },
+             "return_until": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+             }
+            },
+            "required": [
+             "placed_from",
+             "placed_to",
+             "return_until"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "window_days",
+         "label",
+         "label_fee_cents",
+         "restocking_percent",
+         "refund_to",
+         "final_sale",
+         "holiday"
+        ],
+        "additionalProperties": false
+       },
+       "cancellation": {
+        "type": "object",
+        "properties": {
+         "window_hours": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 720
+         }
+        },
+        "required": [
+         "window_hours"
+        ],
+        "additionalProperties": false
+       },
+       "claims": {
+        "type": "object",
+        "properties": {
+         "report_within_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+         },
+         "remedy": {
+          "enum": [
+           "refund",
+           "replacement",
+           "replacement_or_refund"
+          ]
+         }
+        },
+        "required": [
+         "report_within_days",
+         "remedy"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "returns",
+       "cancellation",
+       "claims"
+      ],
+      "additionalProperties": false
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gift_message": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "cancelled": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "at": {
+          "type": "string",
+          "format": "date-time"
+         },
+         "by": {
+          "enum": [
+           "buyer",
+           "store"
+          ]
+         },
+         "reason": {
+          "anyOf": [
+           {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "at",
+         "by",
+         "reason"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "parcels": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "parcel_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "carrier": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 60
+        },
+        "tracking_number": {
+         "type": "string",
+         "minLength": 6,
+         "maxLength": 40
+        },
+        "shipped_at": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "eta_date": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "item_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+           },
+           "quantity": {
+            "type": "integer",
+            "minimum": 1
+           }
+          },
+          "required": [
+           "item_id",
+           "quantity"
+          ],
+          "additionalProperties": false
+         },
+         "maxItems": 60,
+         "minItems": 1
+        },
+        "replacement_for": {
+         "anyOf": [
+          {
+           "type": "string",
+           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "scans": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "at": {
+            "type": "string",
+            "format": "date-time"
+           },
+           "status": {
+            "enum": [
+             "in_transit",
+             "delayed",
+             "out_for_delivery",
+             "delivery_attempted",
+             "available_for_pickup",
+             "delivered",
+             "returned_to_sender",
+             "lost",
+             "damaged"
+            ]
+           },
+           "place": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+           },
+           "note": {
+            "anyOf": [
+             {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "at",
+           "status",
+           "place",
+           "note"
+          ],
+          "additionalProperties": false
+         },
+         "maxItems": 60,
+         "minItems": 1
+        }
+       },
+       "required": [
+        "parcel_id",
+        "carrier",
+        "tracking_number",
+        "shipped_at",
+        "eta_date",
+        "items",
+        "replacement_for",
+        "scans"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 40
+     }
+    },
+    "required": [
+     "order_id",
+     "number",
+     "store_id",
+     "placed_at",
+     "items",
+     "address",
+     "payment",
+     "shipping",
+     "code",
+     "money",
+     "terms",
+     "note",
+     "gift_message",
+     "cancelled",
+     "parcels"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 2000
+  },
+  "returns": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "return_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "order_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "requested_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "label": {
+      "enum": [
+       "free",
+       "flat_fee",
+       "customer_paid"
+      ]
+     },
+     "label_fee_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "restocking_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "refund_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "refund_to": {
+      "enum": [
+       "original",
+       "store_credit"
+      ]
+     },
+     "send_by": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "received_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "refund_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "cancelled_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "store_note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "item_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "quantity": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "reason": {
+         "enum": [
+          "does_not_fit",
+          "not_as_described",
+          "changed_mind",
+          "arrived_late",
+          "better_price",
+          "other"
+         ]
+        }
+       },
+       "required": [
+        "item_id",
+        "quantity",
+        "reason"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 60,
+      "minItems": 1
+     },
+     "status": {
+      "enum": [
+       "requested",
+       "received",
+       "refunded",
+       "cancelled"
+      ]
+     }
+    },
+    "required": [
+     "return_id",
+     "order_id",
+     "requested_at",
+     "note",
+     "label",
+     "label_fee_cents",
+     "restocking_cents",
+     "refund_cents",
+     "refund_to",
+     "send_by",
+     "received_at",
+     "refund_id",
+     "cancelled_at",
+     "store_note",
+     "items",
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 1000
+  },
+  "claims": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "claim_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "order_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "parcel_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "kind": {
+      "enum": [
+       "not_received",
+       "damaged",
+       "wrong_item",
+       "missing_item"
+      ]
+     },
+     "wants": {
+      "enum": [
+       "refund",
+       "replacement"
+      ]
+     },
+     "detail": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+     },
+     "opened_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "status": {
+      "enum": [
+       "open",
+       "refunded",
+       "replaced",
+       "denied"
+      ]
+     },
+     "resolved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "refund_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "replacement_parcel_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "store_note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "item_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "quantity": {
+         "type": "integer",
+         "minimum": 1
+        }
+       },
+       "required": [
+        "item_id",
+        "quantity"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 60,
+      "minItems": 1
+     }
+    },
+    "required": [
+     "claim_id",
+     "order_id",
+     "parcel_id",
+     "kind",
+     "wants",
+     "detail",
+     "opened_at",
+     "status",
+     "resolved_at",
+     "refund_id",
+     "replacement_parcel_id",
+     "store_note",
+     "items"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 1000
+  },
+  "refunds": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "refund_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "order_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "reason": {
+      "enum": [
+       "cancelled",
+       "store_cancelled",
+       "return",
+       "claim"
+      ]
+     },
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "item_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "quantity": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "items_cents": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "tax_cents": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        }
+       },
+       "required": [
+        "item_id",
+        "quantity",
+        "items_cents",
+        "tax_cents"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 60
+     },
+     "shipping_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "fees_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "total_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "to_card_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "to_store_credit_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "to_stallway_credit_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000000
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "refund_id",
+     "order_id",
+     "at",
+     "reason",
+     "items",
+     "shipping_cents",
+     "fees_cents",
+     "total_cents",
+     "to_card_cents",
+     "to_store_credit_cents",
+     "to_stallway_credit_cents",
+     "note"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 2000
+  },
+  "credits": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "entry_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "wallet": {
+      "description": "\"stallway\" for credit that works at every store, or the store_id whose credit it is.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "amount_cents": {
+      "type": "integer",
+      "minimum": -100000000,
+      "maximum": 100000000
+     },
+     "reason": {
+      "enum": [
+       "earned",
+       "spent",
+       "refund",
+       "reversed",
+       "gift"
+      ]
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "entry_id",
+     "wallet",
+     "at",
+     "amount_cents",
+     "reason",
+     "order_id"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 5000
+  },
+  "notices": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "notice_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "kind": {
+      "enum": [
+       "order_placed",
+       "order_cancelled",
+       "shipped",
+       "parcel_update",
+       "delivered",
+       "return_started",
+       "return_update",
+       "refund",
+       "problem_reported",
+       "problem_update",
+       "price_drop",
+       "back_in_stock",
+       "sale",
+       "code",
+       "credit",
+       "terms_changed",
+       "message"
+      ]
+     },
+     "store_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "parcel_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "product_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+     }
+    },
+    "required": [
+     "notice_id",
+     "at",
+     "kind",
+     "store_id",
+     "order_id",
+     "parcel_id",
+     "product_id",
+     "text"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 10000
+  },
+  "activity": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "actor": {
+      "enum": [
+       "buyer",
+       "event"
+      ]
+     },
+     "action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+     },
+     "object_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "request_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "event_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "seq",
+     "at",
+     "actor",
+     "action",
+     "object_id",
+     "request_id",
+     "event_id"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 40000
+  },
+  "counters": {
+   "type": "object",
+   "properties": {
+    "order": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "parcel": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "return": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "claim": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "refund": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "credit": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "notice": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "address": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "order",
+    "parcel",
+    "return",
+    "claim",
+    "refund",
+    "credit",
+    "notice",
+    "address"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "account_id",
+  "account",
+  "addresses",
+  "payments",
+  "offers",
+  "sales",
+  "terms",
+  "codes",
+  "bag",
+  "saved",
+  "follows",
+  "orders",
+  "returns",
+  "claims",
+  "refunds",
+  "credits",
+  "notices",
+  "activity",
+  "counters"
+ ],
+ "additionalProperties": false
+}

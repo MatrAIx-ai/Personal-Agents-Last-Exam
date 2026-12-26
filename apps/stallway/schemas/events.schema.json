@@ -1,0 +1,1075 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:pale:stallway:events:1",
+ "oneOf": [
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.variant.changed"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "variant_id": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+      },
+      "price_cents": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 100000000
+      },
+      "stock": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "required": [
+      "variant_id"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.store.sale_set"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "sale_id": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+      },
+      "store_id": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+      },
+      "product_ids": {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+         },
+         "maxItems": 200,
+         "minItems": 1
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "percent": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 90
+      },
+      "label": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      "starts_at": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "ends_at": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "sale_id",
+      "store_id",
+      "product_ids",
+      "percent",
+      "label",
+      "starts_at",
+      "ends_at"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.store.terms_changed"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "store_id": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+      },
+      "shipping": {
+       "type": "object",
+       "properties": {
+        "processing_days": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 90
+         },
+         "maxItems": 2,
+         "minItems": 2
+        },
+        "methods": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "method_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+           },
+           "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+           },
+           "price_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+           },
+           "days": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 60
+            },
+            "maxItems": 2,
+            "minItems": 2
+           }
+          },
+          "required": [
+           "method_id",
+           "name",
+           "price_cents",
+           "days"
+          ],
+          "additionalProperties": false
+         },
+         "maxItems": 5,
+         "minItems": 1
+        },
+        "free_over_cents": {
+         "anyOf": [
+          {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 100000000
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "oversize_fee_cents": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "no_ship_states": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+         },
+         "maxItems": 60
+        },
+        "made_to_order_days": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 60
+        }
+       },
+       "required": [
+        "processing_days",
+        "methods",
+        "free_over_cents",
+        "oversize_fee_cents",
+        "no_ship_states",
+        "made_to_order_days"
+       ],
+       "additionalProperties": false
+      },
+      "returns": {
+       "type": "object",
+       "properties": {
+        "window_days": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 365
+        },
+        "label": {
+         "enum": [
+          "free",
+          "flat_fee",
+          "customer_paid"
+         ]
+        },
+        "label_fee_cents": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "restocking_percent": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100
+        },
+        "refund_to": {
+         "enum": [
+          "original",
+          "store_credit"
+         ]
+        },
+        "final_sale": {
+         "type": "object",
+         "properties": {
+          "on_sale": {
+           "type": "boolean"
+          },
+          "categories": {
+           "type": "array",
+           "items": {
+            "enum": [
+             "sofas",
+             "chairs",
+             "ottomans",
+             "stools",
+             "tables",
+             "desks",
+             "storage",
+             "beds",
+             "headboards",
+             "table-lamps",
+             "floor-lamps",
+             "wall-lights",
+             "ceiling-lights",
+             "rugs",
+             "wall-art",
+             "mirrors",
+             "clocks",
+             "vases",
+             "planters",
+             "pillows",
+             "throws",
+             "sheets",
+             "bedding",
+             "towels",
+             "outdoor-furniture",
+             "outdoor-cushions",
+             "womens-shoes",
+             "mens-shoes",
+             "bags",
+             "rings",
+             "earrings",
+             "necklaces",
+             "bracelets"
+            ]
+           },
+           "maxItems": 40
+          }
+         },
+         "required": [
+          "on_sale",
+          "categories"
+         ],
+         "additionalProperties": false
+        },
+        "holiday": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "placed_from": {
+             "type": "string",
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "placed_to": {
+             "type": "string",
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "return_until": {
+             "type": "string",
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+           },
+           "required": [
+            "placed_from",
+            "placed_to",
+            "return_until"
+           ],
+           "additionalProperties": false
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "window_days",
+        "label",
+        "label_fee_cents",
+        "restocking_percent",
+        "refund_to",
+        "final_sale",
+        "holiday"
+       ],
+       "additionalProperties": false
+      },
+      "cancellation": {
+       "type": "object",
+       "properties": {
+        "window_hours": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 720
+        }
+       },
+       "required": [
+        "window_hours"
+       ],
+       "additionalProperties": false
+      },
+      "claims": {
+       "type": "object",
+       "properties": {
+        "report_within_days": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 120
+        },
+        "remedy": {
+         "enum": [
+          "refund",
+          "replacement",
+          "replacement_or_refund"
+         ]
+        }
+       },
+       "required": [
+        "report_within_days",
+        "remedy"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "store_id"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.store.code_issued"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "store_id": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+      },
+      "code": {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string",
+         "pattern": "^[A-Z0-9]{3,20}$"
+        },
+        "description": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "kind": {
+         "enum": [
+          "percent",
+          "amount",
+          "free_shipping"
+         ]
+        },
+        "value": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "min_subtotal_cents": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100000000
+        },
+        "starts_at": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "date-time"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "ends_at": {
+         "anyOf": [
+          {
+           "type": "string",
+           "format": "date-time"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "first_order_only": {
+         "type": "boolean"
+        },
+        "once": {
+         "type": "boolean"
+        },
+        "excludes_sale": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "code",
+        "description",
+        "kind",
+        "value",
+        "min_subtotal_cents",
+        "starts_at",
+        "ends_at",
+        "first_order_only",
+        "once",
+        "excludes_sale"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "store_id",
+      "code"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.store.message"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "store_id": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+      },
+      "order": {
+       "type": "object",
+       "properties": {
+        "order_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "store_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "text": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 1000
+      }
+     },
+     "required": [
+      "store_id",
+      "text"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.order.shipped"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "order": {
+       "type": "object",
+       "properties": {
+        "order_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "store_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "lines": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "line": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+         },
+         "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+         }
+        },
+        "required": [
+         "line"
+        ],
+        "additionalProperties": false
+       },
+       "maxItems": 60,
+       "minItems": 1
+      },
+      "carrier": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60
+      },
+      "tracking_number": {
+       "type": "string",
+       "minLength": 6,
+       "maxLength": 40
+      },
+      "eta_date": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+     },
+     "required": [
+      "order",
+      "carrier",
+      "tracking_number"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.parcel.scanned"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "parcel": {
+       "type": "object",
+       "properties": {
+        "parcel_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "store_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "status": {
+       "enum": [
+        "in_transit",
+        "delayed",
+        "out_for_delivery",
+        "delivery_attempted",
+        "available_for_pickup",
+        "delivered",
+        "returned_to_sender",
+        "lost",
+        "damaged"
+       ]
+      },
+      "place": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      },
+      "note": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      },
+      "eta_date": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+     },
+     "required": [
+      "parcel",
+      "status",
+      "place"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.order.items_cancelled"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "order": {
+       "type": "object",
+       "properties": {
+        "order_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "store_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "lines": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "line": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+         },
+         "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+         }
+        },
+        "required": [
+         "line"
+        ],
+        "additionalProperties": false
+       },
+       "maxItems": 60,
+       "minItems": 1
+      },
+      "reason": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      }
+     },
+     "required": [
+      "order",
+      "reason"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.return.received"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "return": {
+       "type": "object",
+       "properties": {
+        "return_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "store_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "return"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.return.refunded"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "return": {
+       "type": "object",
+       "properties": {
+        "return_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "store_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "deduction_cents": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 100000000
+      },
+      "note": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 500
+      }
+     },
+     "required": [
+      "return"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.claim.resolved"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "claim": {
+       "type": "object",
+       "properties": {
+        "claim_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        },
+        "store_id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "outcome": {
+       "enum": [
+        "refund",
+        "replacement",
+        "denied"
+       ]
+      },
+      "note": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 500
+      },
+      "parcel": {
+       "type": "object",
+       "properties": {
+        "carrier": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 60
+        },
+        "tracking_number": {
+         "type": "string",
+         "minLength": 6,
+         "maxLength": 40
+        },
+        "eta_date": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+       },
+       "required": [
+        "carrier",
+        "tracking_number"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "claim",
+      "outcome"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  },
+  {
+   "type": "object",
+   "properties": {
+    "event_id": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+    },
+    "at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "operation": {
+     "const": "stallway.credit.granted"
+    },
+    "payload": {
+     "type": "object",
+     "properties": {
+      "wallet": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+      },
+      "amount_cents": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000000
+      },
+      "note": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      }
+     },
+     "required": [
+      "wallet",
+      "amount_cents"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+   ],
+   "additionalProperties": false
+  }
+ ]
+}

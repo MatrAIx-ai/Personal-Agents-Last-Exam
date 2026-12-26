@@ -1,0 +1,91 @@
+import {el as node} from '/shared/client.js';
+// What every page shares: talking to the App, formatting, icons and small building blocks. Every value is put on the page as
+// text. Nothing is kept in the browser: each page is read from the App again.
+export const el = (tag, attributes, ...children) => node(tag, attributes || {}, ...children.flat(6).filter(x => x !== false && x !== null && x !== undefined && x !== ''));
+const APP = 'stallway';
+export const session = {csrf: '', tools: new Set(), version: null, bagCount: 0};
+export async function request(url, method = 'GET', value) {
+  const r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': session.csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})}), out = await r.json();
+  if (!r.ok) throw Error(out.error || 'The page could not reach the App.'); return out;
+}
+const SAY = {stale_version: 'Something changed since this page was read. It has been read again; please check and repeat.', permission_denied: 'This account is not allowed to do that here.'};
+async function call(name, args) {
+  const r = await request('/api/call', 'POST', {name: APP + '.' + name, arguments: args}); if (r.version) session.version = r.version;
+  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(SAY[r.status] || r.message || 'The App refused the request.'), {code: r.status}); return r;
+}
+export const read = (name, args = {}) => call(name, args);
+export const can = name => session.tools.has(APP + '.' + name);
+// A write carries the version the page was read with. The same form sent twice keeps its request ID, so a lost answer never orders twice.
+const pending = new Map();
+export async function write(name, args) {
+  const key = name + JSON.stringify(args); if (!pending.has(key)) pending.set(key, 'web-' + crypto.randomUUID());
+  try { const out = await call(name, {...args, expected_version: session.seen, request_id: pending.get(key)}); pending.delete(key); session.seen = out.version; return out; }
+  catch (error) { if (error.code) pending.delete(key); throw error; }
+}
+
+export const money = cents => (cents < 0 ? '−' : '') + '$' + (Math.abs(cents) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+export const price = cents => cents % 100 ? money(cents) : '$' + (cents / 100).toLocaleString('en-US');
+// Every time is shown in the account's zone, wherever the page is opened.
+const ZONE = 'America/Chicago', dateF = (options, timeZone = ZONE) => new Intl.DateTimeFormat('en-US', {timeZone, ...options});
+const F = {day: dateF({weekday: 'short', month: 'short', day: 'numeric'}), year: dateF({month: 'short', day: 'numeric', year: 'numeric'}), time: dateF({month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}), full: dateF({month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}), dDay: dateF({weekday: 'short', month: 'short', day: 'numeric'}, 'UTC'), dYear: dateF({month: 'short', day: 'numeric', year: 'numeric'}, 'UTC')};
+export const when = {day: iso => F.day.format(new Date(iso)), year: iso => F.year.format(new Date(iso)), time: iso => F.time.format(new Date(iso)), full: iso => F.full.format(new Date(iso)) + ' CT', date: d => F.dDay.format(new Date(d + 'T00:00:00Z')), dateYear: d => F.dYear.format(new Date(d + 'T00:00:00Z')), last: iso => F.day.format(new Date(Date.parse(iso) - 1000))};
+const iso = dateF({year: 'numeric', month: '2-digit', day: '2-digit'});
+export const dayOf = at => { const p = Object.fromEntries(iso.formatToParts(new Date(at)).map(x => [x.type, x.value])); return p.year + '-' + p.month + '-' + p.day; };
+export const addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+export const count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+export const options = x => [x.color, x.size && 'Size ' + x.size].filter(Boolean).join(' · ');
+
+export const go = path => { if (location.hash === '#/' + path) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/' + path; };
+export const link = (path, attributes, ...children) => el('a', {href: '#/' + path, ...attributes}, ...children);
+export const path = (base, query) => { const q = Object.entries(query).filter(([, v]) => v !== '' && v !== null && v !== undefined && v !== false).map(([k, v]) => k + '=' + encodeURIComponent(v)); return base + (q.length ? '?' + q.join('&') : ''); };
+export const pic = (file, alt = '', attributes = {}) => el('img', {src: '/pics/' + file, alt, loading: 'lazy', decoding: 'async', ...attributes});
+
+const NS = 'http://www.w3.org/2000/svg', ICONS = {
+  search: 'M10.5 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 20 20', home: 'M4 11 12 4l8 7v8.500a.5.5 0 0 1-.5.5H15v-6H9v6H4.500a.5.5 0 0 1-.5-.5z', bag: 'M6 8h12l1 12H5zM9 8V7a3 3 0 0 1 6 0v1', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', heart: 'M12 20s-7.500-4.700-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.300-7.500 10-7.500 10z', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', bell: 'M6 16.500V11a6 6 0 1 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4', check: 'M5 12.500l4.500 4.500L19 7.500', truck: 'M3 6h11v10H3zM14 10h4l3 3v3h-7zM7 18.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM17.500 18.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z', back: 'M14.500 5l-7 7 7 7', back2: 'M4 10h10a5 5 0 0 1 0 10H9M4 10l4-4M4 10l4 4', star: 'M12 4l2.500 5.200 5.600.7-4.100 3.900 1 5.600-5-2.700-5 2.700 1-5.600L3.900 9.900l5.600-.7z', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', tag: 'M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01', alert: 'M12 4l9 16H3zM12 10v4.500M12 17.300h.01', pin: 'M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', filter: 'M4 7h16M7 12h10M10 17h4', close: 'M6 6l12 12M18 6L6 18', chat: 'M4 5h16v11H10l-4 4v-4H4z', store: 'M4 9l1.500-5h13L20 9v1.500a2.600 2.600 0 0 1-5.300 0 2.600 2.600 0 0 1-5.300 0 2.600 2.600 0 0 1-5.300 0zM5.500 13.500V20h13v-6.500'};
+export function icon(name, filled = false) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'icon' + (filled ? ' filled' : '')); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICONS[name]); s.append(p); return s; }
+export const stars = (rating, n) => rating === null ? el('span', {class: 'stars none'}, 'No reviews yet') : el('span', {class: 'stars', 'aria-label': rating + ' out of 5' + (n !== undefined ? ', ' + count(n, 'review') : '')}, icon('star', true), String(rating.toFixed(1)), n !== undefined && el('span', {class: 'soft'}, '(' + n + ')'));
+
+// ---- messages ----
+let toastTimer; export function toast(text, action) { document.querySelector('.toast')?.remove(); const t = el('div', {class: 'toast', role: 'status'}, el('span', {}, text), action); document.body.append(t); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 6000); }
+export function alertBox(text, action) { return el('div', {class: 'alert', role: 'alert'}, icon('alert'), el('div', {}, text), action); }
+// A button that runs a write: it cannot be pressed twice, and a refusal is shown in words next to it.
+export function act(label, run, attributes = {}) {
+  const b = el('button', {type: 'button', class: 'button', ...attributes}, label);
+  b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; const host = b.closest('[data-errors]') || b.parentElement; host.querySelector(':scope > .alert.live')?.remove(); try { await run(); } catch (e) { const box = alertBox(e.message); box.classList.add('live'); host.append(box); box.scrollIntoView({block: 'nearest'}); } finally { b.disabled = false; } }); return b;
+}
+export const refresh = () => dispatchEvent(new HashChangeEvent('hashchange'));
+export function dialog(title, body, run, label = 'Save', danger = false) {
+  const d = el('dialog', {'aria-label': title}), form = el('form', {'data-errors': true}), submit = el('button', {type: 'submit', class: 'button primary' + (danger ? ' danger' : '')}, label), close = () => { d.close(); d.remove(); };
+  form.append(el('div', {class: 'dialog-head'}, el('h2', {}, title), el('button', {type: 'button', class: 'round', 'aria-label': 'Close', onclick: close}, icon('close'))), body, el('div', {class: 'dialog-foot'}, el('button', {type: 'button', class: 'button', onclick: close}, 'Cancel'), submit));
+  form.addEventListener('submit', async e => { e.preventDefault(); submit.disabled = true; form.querySelector('.alert.live')?.remove(); try { await run(new FormData(form)); close(); } catch (error) { const box = alertBox(error.message); box.classList.add('live'); form.insertBefore(box, form.lastChild); } finally { submit.disabled = false; } });
+  d.append(form); d.addEventListener('cancel', () => d.remove()); document.body.append(d); d.showModal(); return d;
+}
+export const field = (label, input, hint) => el('label', {class: 'field'}, el('span', {}, label), input, hint && el('small', {}, hint));
+export const empty = (title, text, ...actions) => el('div', {class: 'empty'}, el('h2', {}, title), el('p', {}, text), el('div', {class: 'actions'}, actions));
+export const head = (title, ...rest) => el('div', {class: 'page-head'}, el('h1', {}, title), ...rest);
+export const crumb = (to, label) => link(to, {class: 'crumb'}, icon('back'), label);
+export const more = (shown, total, load) => shown < total && el('div', {class: 'more'}, el('p', {class: 'soft'}, shown + ' of ' + total), act('Show more', load));
+
+// ---- products ----
+export async function toggleSave(p) { const saved = !p.saved; await write('saved.set', {id: p.product_id, saved}); toast(saved ? 'Saved' : 'Removed from saved', saved ? link('saved', {}, 'See saved') : null); return saved; }
+export function productCard(p, note) {
+  const heart = el('button', {type: 'button', class: 'heart' + (p.saved ? ' on' : ''), 'aria-pressed': String(p.saved), 'aria-label': (p.saved ? 'Remove from saved: ' : 'Save: ') + p.title}, icon('heart', p.saved));
+  if (can('saved.set')) heart.addEventListener('click', async e => { e.preventDefault(); heart.disabled = true; try { p.saved = await toggleSave(p); heart.classList.toggle('on', p.saved); heart.setAttribute('aria-pressed', String(p.saved)); heart.setAttribute('aria-label', (p.saved ? 'Remove from saved: ' : 'Save: ') + p.title); heart.replaceChildren(icon('heart', p.saved)); } catch (error) { toast(error.message); if (error.code === 'stale_version') refresh(); } finally { heart.disabled = false; } }); else heart.hidden = true;
+  const range = p.price_from_cents !== p.price_to_cents;
+  return el('article', {class: 'product', 'data-product-id': p.product_id}, link('product/' + p.product_id, {class: 'product-link'}, el('div', {class: 'tile'}, pic(p.picture, ''), p.sale_percent && el('span', {class: 'badge sale'}, p.sale_percent + '% off'), !p.in_stock && el('span', {class: 'badge out'}, 'Sold out')),
+    el('p', {class: 'by'}, p.store_name), el('h3', {}, p.title), el('p', {class: 'price'}, el('strong', {class: p.sale_percent ? 'cut' : ''}, (range ? 'From ' : '') + price(p.price_from_cents)), p.sale_percent && el('s', {}, price(p.regular_from_cents)), stars(p.rating, p.review_count)), note && el('p', {class: 'card-note'}, note)), heart);
+}
+export const grid = (rows, note) => el('div', {class: 'grid'}, rows.map(p => productCard(p, note && note(p))));
+export const shelf = (title, rows, more) => rows.length ? el('section', {class: 'shelf'}, el('div', {class: 'shelf-head'}, el('h2', {}, title), more), el('div', {class: 'row'}, rows)) : null;
+export const STATUS = {in_transit: 'On its way', delayed: 'Delayed', out_for_delivery: 'Out for delivery', delivery_attempted: 'Delivery attempted', available_for_pickup: 'Ready to pick up', delivered: 'Delivered', returned_to_sender: 'Going back to the store', lost: 'Lost by the carrier', damaged: 'Damaged on the way'};
+export const ORDER = {preparing: 'Preparing', partly_shipped: 'Partly shipped', shipped: 'On its way', partly_delivered: 'Partly delivered', delivered: 'Delivered', refunded: 'Refunded', cancelled: 'Cancelled'};
+export function parcelLine(p) { if (p.status === 'delivered') return 'Delivered ' + when.day(p.delivered_at); if (p.problem) return STATUS[p.status]; if (p.late) return 'Late: expected ' + when.date(p.eta_date); if (p.status === 'out_for_delivery') return 'Arriving today'; if (p.status === 'delivery_attempted') return STATUS[p.status]; return STATUS[p.status] + ', expected ' + when.date(p.eta_date); }
+export const tone = p => p.status === 'delivered' ? 'good' : p.problem || p.late || p.status === 'delayed' || p.status === 'delivery_attempted' ? 'warn' : 'move';
+export function track(p) { const step = {in_transit: 2, delayed: 2, out_for_delivery: 3, delivery_attempted: 3, available_for_pickup: 3, delivered: 4}[p.status] || 2, names = ['Shipped', 'In transit', 'Out for delivery', 'Delivered']; return el('div', {class: 'track ' + tone(p), role: 'img', 'aria-label': STATUS[p.status]}, names.map((n, i) => el('span', {class: i < step ? 'on' : '', title: n}))); }
+export function parcelCard(p) { return link('parcel/' + p.parcel_id, {class: 'parcel-card', 'data-parcel-id': p.parcel_id}, el('div', {class: 'stack'}, p.items.slice(0, 2).map(i => pic(i.picture, ''))), el('div', {}, el('p', {class: 'parcel-line ' + tone(p)}, parcelLine(p)), el('h3', {}, p.items[0].title + (p.items.length > 1 ? ' + ' + (p.items.length - 1) + ' more' : '')), el('p', {class: 'soft'}, p.store_name + ' · for ' + p.recipient.split(' ')[0]), track(p))); }
+export const TERMS = {label: r => r.label === 'free' ? 'free return label' : r.label === 'flat_fee' ? money(r.label_fee_cents) + ' taken off for the label' : 'you pay the carrier', returns: r => r.window_days === 0 ? 'No returns' : r.window_days + ' days, ' + TERMS.label(r)};
+export function returnWords(r, categories = {}) {
+  if (r.window_days === 0) return ['This store does not take returns. Problems with an item can still be reported.'];
+  return [r.window_days + ' days from delivery: ' + TERMS.label(r) + '.', r.restocking_percent ? r.restocking_percent + '% restocking fee.' : null, r.refund_to === 'store_credit' ? 'Refunds are store credit, not money.' : 'Refunds go back to how you paid.', r.final_sale.on_sale ? 'Items bought on sale are final.' : null, r.final_sale.categories.length ? r.final_sale.categories.map(c => categories[c] || c.replace(/-/g, ' ')).join(' and ').replace(/^./, x => x.toUpperCase()) + ' cannot come back.' : null,
+    r.holiday ? 'Orders from ' + when.date(r.holiday.placed_from) + ' to ' + when.date(r.holiday.placed_to) + ' can come back until ' + when.dateYear(r.holiday.return_until) + '.' : null].filter(Boolean);
+}

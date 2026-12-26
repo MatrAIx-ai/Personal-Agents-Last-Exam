@@ -1,0 +1,113 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "stallway-minimal",
+  "version": "1.0.0",
+  "description": "One household's shopping account at 24 invented stores that sell 695 products. The products, with their pictures, materials, colors, sizes and measurements, come from the Amazon Berkeley Objects dataset (CC BY 4.0). The stores, their terms, prices, stock, sales and codes, the 1,451 reviews, the people and the whole order history are synthetic. The history was made by replaying a fixed, seeded sequence through the App's own tools and events from 2 January 2025 to the clock. The catalog is part of the package (data/catalog) and the seed carries the account; this seed, with the scheduled events in fixtures/schedules/late-2026.json, is the delivered Environment evaluation dataset, not a reduced smoke fixture. COVERAGE.md reports the records by kind and by month. No price, review, order or store is presented as an observed fact. It is not a benchmark task.",
+  "record_source_ids": [
+    "abo-listings",
+    "abo-images",
+    "editorial",
+    "generated-catalog",
+    "replayed"
+  ],
+  "sources": [
+    {
+      "source_id": "abo-listings",
+      "kind": "collected",
+      "description": "Name, brand, color, size, material, bullet points, dimensions and weight from the public listing files, for the listings behind 695 products. The rows used are kept in data/sources/abo/products.json with their item IDs. Credit for the data, including all images and 3D models: Amazon.com. Credit for building the dataset, archive and benchmark sets: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik.",
+      "uri": "https://amazon-berkeley-objects.s3.amazonaws.com/index.html",
+      "license": "CC-BY-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the public listing archive; 147,702 rows read, 24,671 with a US English name and a picture, 695 products picked by rule and by looking at contact sheets of the pictures",
+        "collected_at": "2026-12-26T07:45:13Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "abo-images",
+      "kind": "collected",
+      "description": "1,846 product pictures, trimmed, reduced to at most 520 pixels and saved as WebP in gui/public/pics/. data/sources/abo/pictures.json records the image ID, source path and SHA-256 of the original and of the delivered file. Same credit as the listings.",
+      "uri": "https://amazon-berkeley-objects.s3.amazonaws.com/index.html",
+      "license": "CC-BY-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the 1,846 original pictures by path from the public image index",
+        "collected_at": "2026-12-26T07:50:02Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "editorial",
+      "kind": "synthetic",
+      "description": "Written one by one with an AI assistant, in data/editorial: the 24 stores with their terms, title and color corrections, the household, and what each order, message, sale and code of the history is.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Claude, an AI assistant",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "generated-catalog",
+      "kind": "synthetic",
+      "description": "Prices, stock and reviews of the 2,863 variants. The source has none of them. Prices are drawn from a range per kind of product and store; review sentences were written with an AI assistant per kind of product and are joined by a seeded generator.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "scripts/build-catalog.cjs",
+        "tool_version": "1.0.0",
+        "seed": "text labels, listed in scripts/build-catalog.cjs",
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "replayed",
+      "kind": "synthetic",
+      "description": "The account: orders, parcels and scans, returns, problem reports, refunds, credit, saved items and notices. Made by replaying the App's own handlers, so that every total, date and state follows its rules.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "scripts/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": "text labels, listed in scripts/build-fixtures.cjs",
+        "parameters": {
+          "history_from": "2025-01-02",
+          "clock": "2026-11-24T09:00:00-06:00",
+          "local_time_zone": "America/Chicago"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Listings that differ only in color or size are joined into one product; brand names are taken out of titles and descriptions; bullet points about warranties, sellers and free returns are dropped.",
+    "Each product is given to one of 24 invented stores. Its source item IDs are kept in data/sources/abo/products.json and are not shown on the page.",
+    "IDs created by the replay are renamed to history IDs and the run counters reset to zero.",
+    "Records dated after the clock are not in the seed: they are delivered as the 67 events of fixtures/schedules/late-2026.json and exist once each event is applied."
+  ],
+  "expected_counts": {
+    "records": 287,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of the household's realism, of the invented prices and of product descriptions shortened from the source."
+  }
+}

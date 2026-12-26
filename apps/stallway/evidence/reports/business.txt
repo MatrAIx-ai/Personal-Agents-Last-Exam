@@ -1,0 +1,179 @@
+TAP version 13
+# Subtest: the bag is priced per store: shipping, free threshold, tax and total to the cent
+ok 1 - the bag is priced per store: shipping, free threshold, tax and total to the cent
+  ---
+  duration_ms: 142.140542
+  ...
+# Subtest: tax follows the state the parcel goes to; shipping is never taxed
+ok 2 - tax follows the state the parcel goes to; shipping is never taxed
+  ---
+  duration_ms: 320.538291
+  ...
+# Subtest: only the cheapest shipping method becomes free
+ok 3 - only the cheapest shipping method becomes free
+  ---
+  duration_ms: 105.51275
+  ...
+# Subtest: a discount can push the bag back under the free-shipping threshold
+ok 4 - a discount can push the bag back under the free-shipping threshold
+  ---
+  duration_ms: 370.150875
+  ...
+# Subtest: codes: amount, minimum, first order, one use, expiry, wrong store, removal
+ok 5 - codes: amount, minimum, first order, one use, expiry, wrong store, removal
+  ---
+  duration_ms: 805.481167
+  ...
+# Subtest: a one-use code is gone after an order, and back after the buyer cancels it
+ok 6 - a one-use code is gone after an order, and back after the buyer cancels it
+  ---
+  duration_ms: 910.036625
+  ...
+# Subtest: a code that leaves out sale items discounts only the others; a sale ends at its midnight
+ok 7 - a code that leaves out sale items discounts only the others; a sale ends at its midnight
+  ---
+  duration_ms: 903.344916
+  ...
+# Subtest: large items add their fee, and it does not go away with free shipping
+ok 8 - large items add their fee, and it does not go away with free shipping
+  ---
+  duration_ms: 172.549791
+  ...
+# Subtest: a store that does not ship to a state cannot be ordered from there
+ok 9 - a store that does not ship to a state cannot be ordered from there
+  ---
+  duration_ms: 434.610375
+  ...
+# Subtest: placing an order takes stock, empties that store from the bag, keeps the terms and says until when it can be cancelled
+ok 10 - placing an order takes stock, empties that store from the bag, keeps the terms and says until when it can be cancelled
+  ---
+  duration_ms: 891.007959
+  ...
+# Subtest: an order is only placed as it was previewed
+ok 11 - an order is only placed as it was previewed
+  ---
+  duration_ms: 950.196166
+  ...
+# Subtest: sold out, too few left and an expired card stop the order
+ok 12 - sold out, too few left and an expired card stop the order
+  ---
+  duration_ms: 877.201
+  ...
+# Subtest: credit pays first and a refund goes to the card before it goes back to credit
+ok 13 - credit pays first and a refund goes to the card before it goes back to credit
+  ---
+  duration_ms: 721.155917
+  ...
+# Subtest: cancelling: within the window and before shipping only, and the stock comes back
+ok 14 - cancelling: within the window and before shipping only, and the stock comes back
+  ---
+  duration_ms: 1191.382166
+  ...
+# Subtest: an order in two parcels goes through partly shipped and partly delivered; the 1% is earned at the end
+ok 15 - an order in two parcels goes through partly shipped and partly delivered; the 1% is earned at the end
+  ---
+  duration_ms: 1115.317875
+  ...
+# Subtest: a store can cancel part of an order: that part is refunded with its tax, shipping is not
+ok 16 - a store can cancel part of an order: that part is refunded with its tax, shipping is not
+  ---
+  duration_ms: 655.345417
+  ...
+# Subtest: return windows are counted from delivery in calendar days, extended by the holiday rule of the order
+ok 17 - return windows are counted from delivery in calendar days, extended by the holiday rule of the order
+  ---
+  duration_ms: 908.519542
+  ...
+# Subtest: a return: refund to store credit, sent by a date, received, refunded, and part of the 1% taken back
+ok 18 - a return: refund to store credit, sent by a date, received, refunded, and part of the 1% taken back
+  ---
+  duration_ms: 1042.203083
+  ...
+# Subtest: restocking fee, label fee and a store deduction come off the refund
+ok 19 - restocking fee, label fee and a store deduction come off the refund
+  ---
+  duration_ms: 975.641667
+  ...
+# Subtest: final sale: by kind of item, by sale price, and stores that take nothing back
+ok 20 - final sale: by kind of item, by sale price, and stores that take nothing back
+  ---
+  duration_ms: 962.231917
+  ...
+# Subtest: a return that is not sent in time expires; a cancelled one frees the units
+ok 21 - a return that is not sent in time expires; a cancelled one frees the units
+  ---
+  duration_ms: 156.525125
+  ...
+# Subtest: late and lost parcels: when they can be reported, once, and what a store may offer
+ok 22 - late and lost parcels: when they can be reported, once, and what a store may offer
+  ---
+  duration_ms: 487.976666
+  ...
+# Subtest: a replacement is a parcel of its own; a refused report leaves the units returnable
+ok 23 - a replacement is a parcel of its own; a refused report leaves the units returnable
+  ---
+  duration_ms: 375.892208
+  ...
+# Subtest: problem reports: deadline, remedy, blank words, wrong shape
+ok 24 - problem reports: deadline, remedy, blank words, wrong shape
+  ---
+  duration_ms: 615.289167
+  ...
+# Subtest: bag: change the option, merge the same option, ten at most, remove
+ok 25 - bag: change the option, merge the same option, ten at most, remove
+  ---
+  duration_ms: 664.73925
+  ...
+# Subtest: saved items, follows, notes and addresses
+ok 26 - saved items, follows, notes and addresses
+  ---
+  duration_ms: 1410.2355
+  ...
+# Subtest: search: words, filters, sorting and paging agree with the catalog
+ok 27 - search: words, filters, sorting and paging agree with the catalog
+  ---
+  duration_ms: 783.170958
+  ...
+# Subtest: orders and notices can be found by person, store, state, words and day
+ok 28 - orders and notices can be found by person, store, state, words and day
+  ---
+  duration_ms: 337.278375
+  ...
+# Subtest: events: price drops and restocks are told for saved items, not for others; contradictions are refused
+ok 29 - events: price drops and restocks are told for saved items, not for others; contradictions are refused
+  ---
+  duration_ms: 620.388833
+  ...
+# Subtest: the scheduled events of late 2026 all apply, in order, and can be read back
+ok 30 - the scheduled events of late 2026 all apply, in order, and can be read back
+  ---
+  duration_ms: 7137.825042
+  ...
+# Subtest: money adds up in every order of the history
+ok 31 - money adds up in every order of the history
+  ---
+  duration_ms: 75.540709
+  ...
+# Subtest: ordering through the tools agrees with an independent sum for every store
+ok 32 - ordering through the tools agrees with an independent sum for every store
+  ---
+  duration_ms: 3722.092125
+  ...
+# Subtest: the catalog holds together
+ok 33 - the catalog holds together
+  ---
+  duration_ms: 18.117917
+  ...
+# Subtest: taxes, holidays and delivery times agree with the public facts of 2026
+ok 34 - taxes, holidays and delivery times agree with the public facts of 2026
+  ---
+  duration_ms: 1.742458
+  ...
+1..34
+# tests 34
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31205.056958
