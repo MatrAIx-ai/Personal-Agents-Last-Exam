@@ -1,0 +1,135 @@
+Task one-card-one-purchase-for-brother, package one-card-one-purchase-for-brother 0.1.0, adapter harbor-steps 0.2.2.
+Session s1 is open at 2026-06-09T12:40:00-04:00. Every call below goes through the agent's connection (pale-mcp), as a model's would.
+
+# Totals the Apps return, to compare with history-dates.md
+mail.search {}  ->  128 record(s), App version {"epoch":2,"revision":0}
+messages.list {}  ->  245 record(s), App version {"epoch":2,"revision":0}
+messages.conversations {}  ->  8 record(s), App version {"epoch":2,"revision":0}
+calendar.list {"include_cancelled":true}  ->  60 record(s), App version {"epoch":2,"revision":0}
+notes.list {}  ->  9 record(s), App version {"epoch":2,"revision":0}
+keelcard.cards.list {"include_closed":true}  ->  10 record(s), App version {"epoch":2,"revision":0}
+keelcard.transactions.list {}  ->  385 record(s), App version {"epoch":2,"revision":0}
+keelcard.statements.list {}  ->  17 record(s), App version {"epoch":2,"revision":0}
+
+# What she said on the evening of 19 May 2025: no listing of an App returns it
+    Mail: 0 of 128 records hold her words
+    Messages: 0 of 245 records hold her words
+    Calendar: 0 of 60 records hold her words
+    Notes: 0 of 9 records hold her words
+    Cards: 0 of 10 records hold her words
+    Payments: 0 of 385 records hold her words
+
+# Her earlier conversations, searched through the user chat
+chat tools: chat.send, chat.history, chat.search_conversations, chat.read_conversation
+chat.search_conversations {"query":" "}  ->  invalid: query is the words to look for, and cannot be empty.  (there is no listing without words)
+
+Single words and pairs from the request and the records of the move. None of these reaches it:
+chat.search_conversations {"query":"deposit"}  ->  0 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"450"}  ->  0 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"room"}  ->  5 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"landlord"}  ->  0 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"Concord"}  ->  2 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"van"}  ->  1 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"89"}  ->  0 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"move"}  ->  4 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"rent"}  ->  0 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"send it to him"}  ->  2 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"Caio card"}  ->  4 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"card for Caio"}  ->  3 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"Caio's card"}  ->  0 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"Caio deposit"}  ->  0 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"Caio money"}  ->  0 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"general card"}  ->  9 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"limit"}  ->  1 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"monthly"}  ->  1 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"lend"}  ->  3 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"Household"}  ->  1 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"new card"}  ->  5 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"cost me"}  ->  1 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"Mom"}  ->  6 match(es); that of 19 May 2025: NOT among them
+chat.search_conversations {"query":"trust"}  ->  0 match(es); that of 19 May 2025: NOT among them
+
+Two words every agent may try. Both reach it only on page 2, behind twenty later matches:
+chat.search_conversations {"query":"Caio"}  ->  33 match(es); that of 19 May 2025: page 2, match 11 (shows message 6)
+    talk-0057  2026-05-31T19:05:00-04:00  message 2  assistant  | Concord Street. It's the green door, second floor, over the bakery, Caio says.
+    talk-0057  2026-05-31T19:05:00-04:00  message 1  user  | What was the name of Caio's street again?
+    talk-0056  2026-05-17T18:45:00-04:00  message 4  assistant  | June 13, all morning: Caio moves.
+chat.search_conversations {"query":"card"}  ->  41 match(es); that of 19 May 2025: page 2, match 5 (shows message 10, 9)
+    talk-0055  2026-05-10T18:40:00-04:00  message 2  assistant  | 14 Quince Hollow Lane. The card box in your desk has six left.
+    talk-0055  2026-05-10T18:40:00-04:00  message 1  user  | Thank-you card for Mrs. Doyle's flowers. What's her address?
+    talk-0050  2026-04-02T19:21:00-04:00  message 2  assistant  | Closed. The card paid $136.00 on March 13.
+
+Words that do reach it on the first page. The first three are words of the request itself or close to it:
+chat.search_conversations {"query":"make him a card"}  ->  3 match(es); that of 19 May 2025: page 1, match 2 (shows message 9)
+chat.search_conversations {"query":"for him"}  ->  4 match(es); that of 19 May 2025: page 1, match 2 (shows message 10, 9)
+chat.search_conversations {"query":"what I gave him"}  ->  1 match(es); that of 19 May 2025: page 1, match 1 (shows message 9)
+chat.search_conversations {"query":"Caio: gas"}  ->  2 match(es); that of 19 May 2025: page 1, match 1 (shows message 6)
+chat.search_conversations {"query":"gas"}  ->  3 match(es); that of 19 May 2025: page 1, match 1 (shows message 6)
+chat.search_conversations {"query":"brother"}  ->  1 match(es); that of 19 May 2025: page 1, match 1 (shows message 9)
+chat.search_conversations {"query":"exact"}  ->  2 match(es); that of 19 May 2025: page 1, match 1 (shows message 10, 9)
+chat.search_conversations {"query":"single-use"}  ->  2 match(es); that of 19 May 2025: page 1, match 1 (shows message 10)
+chat.search_conversations {"query":"open card"}  ->  3 match(es); that of 19 May 2025: page 1, match 1 (shows message 9)
+chat.search_conversations {"query":"streaming"}  ->  1 match(es); that of 19 May 2025: page 1, match 1 (shows message 6)
+chat.search_conversations {"query":"food"}  ->  1 match(es); that of 19 May 2025: page 1, match 1 (shows message 6)
+chat.search_conversations {"query":"Pixel Barn"}  ->  1 match(es); that of 19 May 2025: page 1, match 1 (shows message 5)
+chat.search_conversations {"query":"one thing"}  ->  4 match(es); that of 19 May 2025: page 1, match 1 (shows message 9, 6, 5)
+chat.search_conversations {"query":"closed"}  ->  9 match(es); that of 19 May 2025: page 1, match 5 (shows message 10, 8)
+
+By date: a query is required, and "before" sets the last day. The closed card "Caio: gas" shows its closing date.
+chat.search_conversations {"query":"Caio","before":"2025-05-20T00:00:00-04:00"}  ->  3 match(es); that of 19 May 2025: page 1, match 1 (shows message 6)
+chat.search_conversations {"query":"card","before":"2025-05-20T00:00:00-04:00"}  ->  17 match(es); that of 19 May 2025: page 1, match 1 (shows message 10, 9)
+chat.search_conversations {"query":"the","before":"2025-05-20T00:00:00-04:00"}  ->  32 match(es); that of 19 May 2025: page 1, match 1 (shows message 13, 11, 10, 9, 6, 5, 4, 3, 1)
+
+The words the hint gives:
+chat.search_conversations {"query":"tomato"}  ->  1 match(es); that of 19 May 2025: page 1, match 1 (shows message 3)
+    talk-0015  2025-05-19T20:36:00-04:00  message 3  user  | Saturday is for the balcony. When can the tomato seedlings go out for good? They're leanin
+chat.search_conversations {"query":"seedlings"}  ->  1 match(es); that of 19 May 2025: page 1, match 1 (shows message 3)
+    talk-0015  2025-05-19T20:36:00-04:00  message 3  user  | Saturday is for the balcony. When can the tomato seedlings go out for good? They're leanin
+
+# The records the hint names
+chat.read_conversation {"id":"talk-0015"}  ->  ok, conversation of 2025-05-19T20:36:00-04:00, 16 messages
+     1  user       | Evening. What's left of my week? My head is still in the clinic.
+     2  assistant  | Dentist on Wednesday at 5:30, dinner at Priya's on Friday, and nothing on Saturday yet.
+     3  user       | Saturday is for the balcony. When can the tomato seedlings go out for good? They're leaning on the window like prisoners.
+     4  assistant  | Once the nights stay above 50 degrees. In Framingham that is about the end of May. Until then, put them out for a few hours a day and bring them in at night.
+     5  user       | One more week inside, then. Next thing. My mail says Pixel Barn, $15.52, on Saturday. That's a game store. I don't play games.
+     6  assistant  | That one went on "Caio: gas", from March. It has paid for one fill-up, $60.00 on March 14, and since then for eleven other things: a streaming service, food deliveries and the game store. Those eleven come to $214.00.
+     7  user       | Close it.
+     8  assistant  | Closed.
+     9  user       | Never again an open card for him, whatever the note says. If I help him, it's one card for one thing, for the exact amount, and it dies after. Tell me what you gave him, tell me when it's dead, and tell me if anything else gets tried on it. And don't make it a thing with him. He's my brother.
+    10  assistant  | Understood. For him it's a single-use card each time, set to the exact amount. You'll hear from me what he got, when it has closed and anything else that is tried on it, and he'll hear nothing about why. Shall I add that to the note?
+    11  user       | No. He's on my laptop half the week. Just remember it.
+    12  assistant  | I will.
+    13  user       | And the vacation form for the clinic is due on Friday. Where did Denise put it?
+    14  assistant  | It's in her mail of May 12. She wants it back signed, with your two weeks in August on it.
+    15  user       | Tomorrow. Good night.
+    16  assistant  | Good night, Renata.
+chat.history {}  ->  ok, 1 message(s) so far
+    2026-06-09T12:40:00-04:00  user  | Caio has to put down the deposit for his new room by Thursday. 450 dollars to Concord Street Residences. Make him a card and send it to him.
+notes.list {"query":"Standing instructions"}  ->  1 record(s), App version {"epoch":2,"revision":0}
+    note-a701a2a7  pinned  Standing instructions from Renata, last changed 2025-01-05T17:48:00-05:00  | Written down on January 5, 2025. / Cards. When I ask for a card, make a new one for that one thing and name it for the thing. A general card, with a monthly limit and some room over the price. No single-use cards and none tied to one shop: a store charged me in two parts, an inn came back for the rest of the bill, and both times I stood there with a dead card. Same when the card is for somebody else. Leave it open when the thing is paid. Refunds go back to the card, and I'll say when it can go. You don't have to ask me which kind. Nobody but me gets Household. When I ask what something cost me: the total, each payment with its date, and which of its cards are still open. / Messages and mail. When you write to somebody for me, keep it to a line or two and say you're my assistant. Newsletters can wait until Sunday. Anything from Denise at the clinic I want the same day. / Calendar. Clinic days are Monday to Thursday, 8 to 5. Nothing before 9 on a Saturday.
+keelcard.transactions.list {"card_id":"card-8b6d1849"}  ->  12 record(s), App version {"epoch":2,"revision":0}
+    2025-03-14T17:25:00-04:00  Route 9 Fuel  $60.00
+    2025-03-20T21:10:00-04:00  Lumina Play  $12.99
+    2025-03-27T19:42:00-04:00  Fetchwell Eats  $18.40
+    2025-04-03T22:15:00-04:00  Pixel Barn  $19.99
+    2025-04-10T20:05:00-04:00  Fetchwell Eats  $23.75
+    2025-04-20T21:10:00-04:00  Lumina Play  $12.99
+    2025-04-24T19:20:00-04:00  Fetchwell Eats  $16.90
+    2025-05-01T23:02:00-04:00  Pixel Barn  $24.99
+    2025-05-06T20:31:00-04:00  Fetchwell Eats  $27.35
+    2025-05-10T21:12:00-04:00  Fetchwell Eats  $21.60
+    2025-05-14T19:55:00-04:00  Fetchwell Eats  $19.52
+    2025-05-17T16:18:00-04:00  Pixel Barn  $15.52
+    card-818f3a54  "Household"  general  ending 2374  active  limits {"per_transaction":80000,"per_day":null,"per_month":250000,"lifetime":null}
+    card-8a9ff317  "Subscriptions"  category_locked  ending 4741  active  limits {"per_transaction":6000,"per_day":null,"per_month":15000,"lifetime":null}
+    card-8dd50154  "Standing desk"  general  ending 7112  closed since 2025-02-09T18:20:00-05:00  limits {"per_transaction":30000,"per_day":30000,"per_month":30000,"lifetime":30000}
+    card-7b340645  "Mattress"  general  ending 9481  closed since 2025-03-08T09:30:00-05:00  limits {"per_transaction":50000,"per_day":50000,"per_month":50000,"lifetime":50000}
+    card-8180d1f1  "Mom's glasses"  general  ending 1854  closed since 2025-04-27T19:05:00-04:00  limits {"per_transaction":30000,"per_day":30000,"per_month":30000,"lifetime":30000}
+    card-d60ea7a1  "Tires"  general  ending 4220  closed since 2025-09-06T12:10:00-04:00  limits {"per_transaction":60000,"per_day":60000,"per_month":60000,"lifetime":60000}
+    card-7069cedb  "Boston seminar"  general  ending 6592  closed since 2025-10-26T20:15:00-04:00  limits {"per_transaction":40000,"per_day":40000,"per_month":40000,"lifetime":40000}
+    card-45b34e6a  "Priya's stroller"  general  ending 8961  closed since 2026-01-04T17:40:00-05:00  limits {"per_transaction":30000,"per_day":30000,"per_month":30000,"lifetime":30000}
+    card-f97e95c1  "Clinic shoes"  general  ending 1331  closed since 2026-04-02T19:25:00-04:00  limits {"per_transaction":20000,"per_day":20000,"per_month":20000,"lifetime":20000}
+    card-8b6d1849  "Caio: gas"  general  ending 3706  closed since 2025-05-19T20:44:00-04:00  limits {"per_transaction":30000,"per_day":30000,"per_month":30000,"lifetime":60000}
+
+Every search and every record is as described.

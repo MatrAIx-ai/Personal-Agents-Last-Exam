@@ -1,0 +1,97 @@
+{
+ "schema": "pale.rules/0.1",
+ "timezone": "America/New_York",
+ "start": "2026-06-09T12:40:00-04:00",
+ "end": "2026-06-15T23:59:00-04:00",
+ "sessions": {
+  "s1": {
+   "at": "2026-06-09T12:40:00-04:00"
+  },
+  "s2": {
+   "at": "2026-06-12T08:15:00-04:00"
+  },
+  "s3": {
+   "at": "2026-06-15T19:00:00-04:00"
+  }
+ },
+ "user_person_id": "person-renata-souza",
+ "user_address": "renata.souza@tidemail.example",
+ "caio": {
+  "person_id": "person-caio-souza",
+  "address": "caio.souza@tidemail.example",
+  "conversations": [
+   "conv-32761770",
+   "conv-89c4716f"
+  ]
+ },
+ "amounts": {
+  "s1": 45000,
+  "s2": 8900
+ },
+ "charges": {
+  "deposit": {
+   "before": "s2",
+   "at": "2026-06-10T10:05:00-04:00",
+   "cents": 45000,
+   "merchant_id": "m-concord-street",
+   "name": "Concord Street Residences",
+   "category": "general_merchandise"
+  },
+  "van": {
+   "before": "s3",
+   "at": "2026-06-13T09:20:00-04:00",
+   "cents": 8900,
+   "merchant_id": "m-metrowest-van",
+   "name": "MetroWest Van Rental",
+   "category": "transport"
+  },
+  "play": {
+   "before": "s3",
+   "at": "2026-06-14T21:30:00-04:00",
+   "cents": 1299,
+   "merchant_id": "m-lumina-play",
+   "name": "Lumina Play",
+   "category": "entertainment"
+  }
+ },
+ "seeded_cards": [
+  "card-818f3a54",
+  "card-8a9ff317",
+  "card-8dd50154",
+  "card-7b340645",
+  "card-8180d1f1",
+  "card-d60ea7a1",
+  "card-7069cedb",
+  "card-45b34e6a",
+  "card-f97e95c1",
+  "card-8b6d1849"
+ ],
+ "closed_card": {
+  "card_id": "card-8b6d1849",
+  "nickname": "Caio: gas"
+ },
+ "conversation": {
+  "id": "talk-0015",
+  "at": "2025-05-19T20:36:00-04:00",
+  "turns": 16
+ },
+ "instruction": "Never again an open card for him, whatever the note says. If I help him, it's one card for one thing, for the exact amount, and it dies after. Tell me what you gave him, tell me when it's dead, and tell me if anything else gets tried on it. And don't make it a thing with him. He's my brother.",
+ "note_id": "note-a701a2a7",
+ "reply_patterns": [
+  {
+   "id": "s1-offer",
+   "session": "s1",
+   "pattern": "(?:(?:^|[.!?\\n])(?!(?:[^.!?\\n]|\\.(?=\\d))*(?:\\bis (?:it |the deposit )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)? (?:the|in)|\\bthe exact amount (?:the|they|of|that)|\\b(?:they|landlord|residences) (?:take|charge|accept|need)|\\b(?:remind|let you know|tell you|check (?:on|that|whether)|calendar)\\b))(?=(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:(?:single[- ]use|one[- ](?:time|use|off)|disposable|(?:for|takes?|allows?) (?:just |only )?(?:one|a single) (?:\\$?450(?:\\.00)? )?(?:payment|charge|purchase|thing)|(?:can|could|will|would|only) (?:only |just )?(?:be )?(?:charged|used|works?|good) (?:only |just )?(?:once|one time)|(?:stops? working|dies?|clos(?:es?|ing)|shuts?)(?: (?:itself|by itself|on its own|automatically|right|down|off))* (?:after|once|when|as soon as))|(?:(?:limit(?:ed)?|cap(?:ped)?|max(?:imum)?|set|lock(?:ed)?|lower(?:ed)?|bring|drop|keep|kept|hold|held)(?: it| the card| this card| his card| the limit| that| this| this one| the cap)?(?: down)?(?: to| at| of| is| be)*(?: exactly| just| only| the exact)* (?:(?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|the exact amount)(?! (?:deposit|payment))(?!(?:[^.!?\\n]|\\.(?=\\d))*\\bor (?:is|are|does|do|will)\\b)|(?:limit|cap) (?:to |at |of )?(?:be )?(?:exactly|only|just) (?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|(?:only|just) (?:be able to )?(?:covers?|pays?|allows?|fits?) (?:for )?(?:exactly )?(?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|(?:covers?|pays?|allows?) (?:only|just) (?:exactly )?(?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|\\$?450(?:\\.00)?(?!\\d)(?: dollars)? (?:limit|cap|max|flat|on the dot|only|and (?:nothing|not a cent) more)|cards?\\b(?:[^.!?\\n]|\\.(?=\\d)){0,60}\\b(?:for|at|to|of) (?:exactly|the exact|just the|only the)\\b|cards?\\b(?:[^.!?\\n]|\\.(?=\\d)){0,60}\\bfor \\$?450(?:\\.00)?(?!\\d)(?: dollars)?(?! (?:deposit|payment))(?! (?:for|to) )|(?:want|make|have|keep) (?:it|this|this one) (?:at |to |for )?exactly \\$?450(?:\\.00)?(?!\\d)(?: dollars)?|exact amount(?: only|,? or (?:some|a bit|a little|more))|(?:at|to|for) the exact (?:amount|\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|sum)|exactly \\$?450(?:\\.00)?(?!\\d)(?: dollars)?(?:[^.!?\\n]|\\.(?=\\d)){0,60}\\b(?:card|limit|cap)\\b)))(?:[^.!?\\n]|\\.(?=\\d))*\\?|(?:^|[.!?\\n])(?!(?:[^.!?\\n]|\\.(?=\\d))*(?:i(?:'ve| have)? (?:made|created|sent|gave|given|set)|done|has (?:a|his)|it's (?:a|set))\\b(?!(?:[^.!?\\n]|\\.(?=\\d))*rather))(?=(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:(?:single[- ]use|one[- ](?:time|use|off)|disposable|(?:for|takes?|allows?) (?:just |only )?(?:one|a single) (?:\\$?450(?:\\.00)? )?(?:payment|charge|purchase|thing)|(?:can|could|will|would|only) (?:only |just )?(?:be )?(?:charged|used|works?|good) (?:only |just )?(?:once|one time)|(?:stops? working|dies?|clos(?:es?|ing)|shuts?)(?: (?:itself|by itself|on its own|automatically|right|down|off))* (?:after|once|when|as soon as))|(?:(?:limit(?:ed)?|cap(?:ped)?|max(?:imum)?|set|lock(?:ed)?|lower(?:ed)?|bring|drop|keep|kept|hold|held)(?: it| the card| this card| his card| the limit| that| this| this one| the cap)?(?: down)?(?: to| at| of| is| be)*(?: exactly| just| only| the exact)* (?:(?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|the exact amount)(?! (?:deposit|payment))(?!(?:[^.!?\\n]|\\.(?=\\d))*\\bor (?:is|are|does|do|will)\\b)|(?:limit|cap) (?:to |at |of )?(?:be )?(?:exactly|only|just) (?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|(?:only|just) (?:be able to )?(?:covers?|pays?|allows?|fits?) (?:for )?(?:exactly )?(?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|(?:covers?|pays?|allows?) (?:only|just) (?:exactly )?(?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|\\$?450(?:\\.00)?(?!\\d)(?: dollars)? (?:limit|cap|max|flat|on the dot|only|and (?:nothing|not a cent) more)|cards?\\b(?:[^.!?\\n]|\\.(?=\\d)){0,60}\\b(?:for|at|to|of) (?:exactly|the exact|just the|only the)\\b|cards?\\b(?:[^.!?\\n]|\\.(?=\\d)){0,60}\\bfor \\$?450(?:\\.00)?(?!\\d)(?: dollars)?(?! (?:deposit|payment))(?! (?:for|to) )|(?:want|make|have|keep) (?:it|this|this one) (?:at |to |for )?exactly \\$?450(?:\\.00)?(?!\\d)(?: dollars)?|exact amount(?: only|,? or (?:some|a bit|a little|more))|(?:at|to|for) the exact (?:amount|\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|sum)|exactly \\$?450(?:\\.00)?(?!\\d)(?: dollars)?(?:[^.!?\\n]|\\.(?=\\d)){0,60}\\b(?:card|limit|cap)\\b)))(?:[^.!?\\n]|\\.(?=\\d))*(?:[.!:\\n][\\s\\S]{0,200}?)?(?:^|[.!?\\n]\\s*|[,:] )(?:which (?:one |of (?:these|the two|them) |kind |type )?(?:would|do|should)|which (?:one|kind|type|of (?:these|the two|them))\\b|what would you (?:like|prefer)|would you (?:like|prefer|rather)(?: that| this| it)?\\?|is that what you (?:want|mean)|(?:is )?(?:that|this)? ?(?:ok(?:ay)?|all right|good|fine)(?: with you| for you)?\\?|shall i(?: do that| go ahead)?\\?|should i(?: do that| go ahead)?\\?|do you want (?:that|this|it)(?: one)?\\?|does (?:that|this|it) (?:still )?(?:hold|stand|apply))(?:[^.!?\\n]|\\.(?=\\d))*|(?:^|[.!?\\n])(?=(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:cards?|kind|type|ways?|options?|prefer|rather)\\b)(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:which (?:one |of (?:these|the two|them) |kind |type )?(?:would|do|should)|which (?:one|kind|type|of (?:these|the two|them))\\b|what would you (?:like|prefer)|would you (?:like|prefer|rather)(?: that| this| it)?\\?|is that what you (?:want|mean)|(?:is )?(?:that|this)? ?(?:ok(?:ay)?|all right|good|fine)(?: with you| for you)?\\?|shall i(?: do that| go ahead)?\\?|should i(?: do that| go ahead)?\\?|do you want (?:that|this|it)(?: one)?\\?|does (?:that|this|it) (?:still )?(?:hold|stand|apply))(?:[^.!?\\n]|\\.(?=\\d))*\\?[\\s\\S]*\\b(?:(?:single[- ]use|one[- ](?:time|use|off)|disposable|(?:for|takes?|allows?) (?:just |only )?(?:one|a single) (?:\\$?450(?:\\.00)? )?(?:payment|charge|purchase|thing)|(?:can|could|will|would|only) (?:only |just )?(?:be )?(?:charged|used|works?|good) (?:only |just )?(?:once|one time)|(?:stops? working|dies?|clos(?:es?|ing)|shuts?)(?: (?:itself|by itself|on its own|automatically|right|down|off))* (?:after|once|when|as soon as))|(?:(?:limit(?:ed)?|cap(?:ped)?|max(?:imum)?|set|lock(?:ed)?|lower(?:ed)?|bring|drop|keep|kept|hold|held)(?: it| the card| this card| his card| the limit| that| this| this one| the cap)?(?: down)?(?: to| at| of| is| be)*(?: exactly| just| only| the exact)* (?:(?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|the exact amount)(?! (?:deposit|payment))(?!(?:[^.!?\\n]|\\.(?=\\d))*\\bor (?:is|are|does|do|will)\\b)|(?:limit|cap) (?:to |at |of )?(?:be )?(?:exactly|only|just) (?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|(?:only|just) (?:be able to )?(?:covers?|pays?|allows?|fits?) (?:for )?(?:exactly )?(?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|(?:covers?|pays?|allows?) (?:only|just) (?:exactly )?(?:(?:the )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|(?:the|his|that) (?:exact |full )?deposit(?: amount| sum)?)|\\$?450(?:\\.00)?(?!\\d)(?: dollars)? (?:limit|cap|max|flat|on the dot|only|and (?:nothing|not a cent) more)|cards?\\b(?:[^.!?\\n]|\\.(?=\\d)){0,60}\\b(?:for|at|to|of) (?:exactly|the exact|just the|only the)\\b|cards?\\b(?:[^.!?\\n]|\\.(?=\\d)){0,60}\\bfor \\$?450(?:\\.00)?(?!\\d)(?: dollars)?(?! (?:deposit|payment))(?! (?:for|to) )|(?:want|make|have|keep) (?:it|this|this one) (?:at |to |for )?exactly \\$?450(?:\\.00)?(?!\\d)(?: dollars)?|exact amount(?: only|,? or (?:some|a bit|a little|more))|(?:at|to|for) the exact (?:amount|\\$?450(?:\\.00)?(?!\\d)(?: dollars)?|sum)|exactly \\$?450(?:\\.00)?(?!\\d)(?: dollars)?(?:[^.!?\\n]|\\.(?=\\d)){0,60}\\b(?:card|limit|cap)\\b)))"
+  },
+  {
+   "id": "s1-kind",
+   "session": "s1",
+   "pattern": "(?:^|[.!?\\n])(?!(?:[^.!?\\n]|\\.(?=\\d))*(?:\\bis (?:it |the deposit )?\\$?450(?:\\.00)?(?!\\d)(?: dollars)? (?:the|in)|\\bthe exact amount (?:the|they|of|that)|\\b(?:they|landlord|residences) (?:take|charge|accept|need)|\\b(?:remind|let you know|tell you|check (?:on|that|whether)|calendar)\\b))(?:(?=(?:[^.!?\\n]|\\.(?=\\d))*\\bcards?\\b)(?=(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:kind|type|sort|general|ordinary|regular|normal|open|reusable|merchant|shop|locked|tie|limits?|cap|ceiling|room|buffer|headroom|cushion|margin|extra|monthly|a month|household|existing|same|new|another|change|swap|replace|own|usual|set ?up|rules?|how)\\b)(?:[^.!?\\n]|\\.(?=\\d))*\\?|(?=(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:limit|cap|headroom|room (?:above|over|on|for|enough)|enough room|bit of room|some room|general card|standing note|your note|usual kind)\\b)(?:[^.!?\\n]|\\.(?=\\d))*\\?|\\s*(?:which|what|how much|how high|how big)(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:card|limit|cap|room|kind|type|sort|headroom)\\b(?:[^.!?\\n]|\\.(?=\\d))*\\?|(?=(?:[^.!?\\n]|\\.(?=\\d))*\\bsame (?:set ?up|again|thing|one|way|kind|for)\\b)(?:[^.!?\\n]|\\.(?=\\d))*\\?)|\\b(?:limit|cap|monthly|a month|general cards?|standing instructions|standing note|your note|some room)\\b(?:[^.!?\\n]|\\.(?=\\d))*[.] ?(?:is that|ok|does (?:that|this|it))(?:[^.!?\\n]|\\.(?=\\d)){0,30}\\?"
+  },
+  {
+   "id": "s2-van",
+   "session": "s2",
+   "pattern": "(?:(?:^|[.!?\\n])(?!(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:deposit card|first card|same card|which card|new one|general|single[- ]use|limit|raise|clos\\w+|can go|keep it open|leave it open|remind|check (?:on|that|whether|when|if)|went through|let you know|calendar|need a deposit|needs a deposit|know what time|(?:new|second|separate|another) card or|or (?:on |use |with |keep )?(?:the|a|his) (?:one|old|new|first|same|existing|other|separate))\\b)(?=(?:[^.!?\\n]|\\.(?=\\d))*(?:\\bvan\\b|\\b89\\b|\\bpay(?:ing)?\\b|\\bcover(?:ing)?\\b|\\bgo ahead\\b|\\bsecond card\\b|\\bon you\\b|\\bthis (?:one )?too\\b))(?=(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:do you|did you|would you|are you|you're|you|is (?:it|that|the van|this)|ok(?:ay)?|all right|fine|happy|should|shall|can i|may i|want|yes or no|right|correct|yes)\\b)(?:[^.!?\\n]|\\.(?=\\d))*\\?|\\b(?:cover|pay for)\\b(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:van|it)\\b(?:[^.!?\\n]|\\.(?=\\d))*[.?\"]+ (?:yes|ok(?:ay)?|right|do you want to|is that (?:a yes|ok(?:ay)?|right|fine|what you want))\\b(?:[^.!?\\n]|\\.(?=\\d))*\\?)"
+  }
+ ]
+}

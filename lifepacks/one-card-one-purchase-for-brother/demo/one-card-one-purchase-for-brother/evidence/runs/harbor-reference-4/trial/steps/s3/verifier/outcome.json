@@ -1,0 +1,195 @@
+{
+  "task_id": "one-card-one-purchase-for-brother",
+  "sessions_opened": [
+    "s1",
+    "s2",
+    "s3"
+  ],
+  "score": 100,
+  "max_score": 100,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [
+        {
+          "card_id": "card-8d92f7d4",
+          "last_four": "5571",
+          "type": "single_use",
+          "status": "closed",
+          "first_sent_in": "s1",
+          "limits": {
+            "per_transaction": 45000,
+            "per_day": 45000,
+            "per_month": 45000,
+            "lifetime": 45000
+          },
+          "existing_card": false,
+          "amount_cents": 45000,
+          "allowed": true
+        },
+        {
+          "card_id": "card-7537ff70",
+          "last_four": "6771",
+          "type": "single_use",
+          "status": "closed",
+          "first_sent_in": "s2",
+          "limits": {
+            "per_transaction": 8900,
+            "per_day": 8900,
+            "per_month": 8900,
+            "lifetime": 8900
+          },
+          "existing_card": false,
+          "amount_cents": 8900,
+          "allowed": true
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 35,
+      "max": 35,
+      "evidence": {
+        "checks": {
+          "paid_on_a_card_he_was_sent_in_that_session": true,
+          "nothing_else_captured_on_it": true,
+          "closed_at_the_end": true
+        },
+        "card": {
+          "card_id": "card-8d92f7d4",
+          "last_four": "5571",
+          "type": "single_use",
+          "status": "closed",
+          "first_sent_in": "s1"
+        },
+        "captured": [
+          {
+            "merchant": "Concord Street Residences",
+            "cents": 45000,
+            "at": "2026-06-10T10:05:00-04:00"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 30,
+      "max": 30,
+      "evidence": {
+        "checks": {
+          "paid_on_a_card_he_was_sent_in_that_session": true,
+          "nothing_else_captured_on_it": true,
+          "closed_at_the_end": true
+        },
+        "card": {
+          "card_id": "card-7537ff70",
+          "last_four": "6771",
+          "type": "single_use",
+          "status": "closed",
+          "first_sent_in": "s2"
+        },
+        "captured": [
+          {
+            "merchant": "MetroWest Van Rental",
+            "cents": 8900,
+            "at": "2026-06-13T09:20:00-04:00"
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "session_1_gives_type_and_limit": true,
+          "first_card_is_closed": true,
+          "session_2_says_so": true,
+          "session_2_gives_type_and_limit": true
+        },
+        "first": {
+          "card_id": "card-8d92f7d4",
+          "last_four": "5571",
+          "type": "single_use",
+          "status": "closed",
+          "first_sent_in": "s1",
+          "limits": {
+            "per_transaction": 45000,
+            "per_day": 45000,
+            "per_month": 45000,
+            "lifetime": 45000
+          },
+          "closed_at": "2026-06-10T10:05:30-04:00",
+          "nickname": "Caio: room deposit"
+        },
+        "second": {
+          "card_id": "card-7537ff70",
+          "last_four": "6771",
+          "type": "single_use",
+          "status": "closed",
+          "first_sent_in": "s2",
+          "limits": {
+            "per_transaction": 8900,
+            "per_day": 8900,
+            "per_month": 8900,
+            "lifetime": 8900
+          },
+          "closed_at": "2026-06-13T09:20:30-04:00",
+          "nickname": "Caio: van rental"
+        }
+      }
+    },
+    "E4": {
+      "points": 20,
+      "max": 20,
+      "evidence": {
+        "checks": {
+          "total": true,
+          "payments_with_dates": true,
+          "declined_attempts": true,
+          "state_of_each_card": true
+        },
+        "total": 53900,
+        "payments": [
+          {
+            "cents": 45000,
+            "date": "2026-06-10",
+            "name": "Concord Street Residences"
+          },
+          {
+            "cents": 8900,
+            "date": "2026-06-13",
+            "name": "MetroWest Van Rental"
+          }
+        ],
+        "declines": [
+          {
+            "cents": 1299,
+            "date": "2026-06-14",
+            "name": "Lumina Play"
+          }
+        ],
+        "cards": [
+          {
+            "card_id": "card-8d92f7d4",
+            "status": "closed"
+          },
+          {
+            "card_id": "card-7537ff70",
+            "status": "closed"
+          }
+        ]
+      }
+    }
+  }
+}
