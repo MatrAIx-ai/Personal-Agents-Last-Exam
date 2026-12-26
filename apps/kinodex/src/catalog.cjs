@@ -95,10 +95,10 @@ function correctionAsOf(co, nowMs) {
     status: last ? last[1] : 'submitted', updated_at: last ? last[0] : co.submitted_at};
 }
 // A diary entry keeps its editable fields as first logged in as_logged once it is edited; until its last
-// edit (updated_at) it reads with those values and updated_at = logged_at.
+// edit (updated_at) it reads with those values and updated_at = logged_at, and without the review time an edit kept.
 function diaryAsOf(e, nowMs) {
   if (!e.as_logged || by(nowMs, e.updated_at)) return e;
-  const {as_logged, ...entry} = e;
+  const {as_logged, reviewed_at, ...entry} = e;
   return {...entry, ...as_logged, updated_at: e.logged_at};
 }
 // Every watched_on an entry has had: as stored and, once edited, as first logged.

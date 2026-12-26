@@ -172,6 +172,10 @@ function validateSeed(ctx, data) {
     else if (c.instant(e.updated_at) > c.instant(e.logged_at)) {
       fail('invalid_seed', 'Diary entry ' + e.entry_id + ' was edited at ' + e.updated_at + ', after it was logged, but has no as_logged values to show before the edit.');
     }
+    // The review's own time, which kinodex.diary.update keeps: only with a review, and from logging to the last edit.
+    if (e.reviewed_at !== undefined && (!e.review || c.instant(e.reviewed_at) < c.instant(e.logged_at) || c.instant(e.reviewed_at) > c.instant(e.updated_at))) {
+      fail('invalid_seed', 'Diary entry ' + e.entry_id + ' has a reviewed_at without a review, or outside its logging and last edit.');
+    }
     fromListing('Diary entry ' + e.entry_id, e.logged_at, e.title_id);
     const t = idx.titles.get(e.title_id);
     for (const id of e.episode_ids) {

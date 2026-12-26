@@ -154,8 +154,9 @@ function titlesExist(idx, ids) {for (const id of ids) c.title(idx, id);}
 // A new watchlist or list order from the Agent, followed by the stored titles it could not see because
 // they are not listed yet at the clock (catalog.visible). They are kept, not silently dropped.
 const keepUnlisted = (idx, stored, ids) => [...ids, ...stored.filter(id => !idx.titles.has(id) && !ids.includes(id))];
-// When a diary review was posted: at logging, or at the edit that wrote or changed it.
-const reviewedAt = e => (e.as_logged && JSON.stringify(e.as_logged.review) !== JSON.stringify(e.review) ? e.updated_at : e.logged_at);
+// When a diary review was posted: the time an edit kept (reviewed_at); otherwise, as for seed entries, at logging, or at
+// the edit that wrote or changed it.
+const reviewedAt = e => e.reviewed_at ?? (e.as_logged && JSON.stringify(e.as_logged.review) !== JSON.stringify(e.review) ? e.updated_at : e.logged_at);
 function diaryEntry(ctx, data, idx, entry) {
   checkDiaryEntry(idx, data, ctx.binding, entry, WRITE_CODES);
   const day = c.today(ctx.virtual_now, data.account.time_zone);
@@ -228,11 +229,17 @@ function write(ctx, data, name, args) {
       const next = {...copy(seen), ...copy(args.patch)}, changed = Object.keys(args.patch).filter(k => JSON.stringify(args.patch[k]) !== JSON.stringify(seen[k]));
       if (!changed.length) fail('no_change', 'The patch matches the entry as it is.');
       diaryEntry(ctx, data, idx, next);
+      // The review's text and time before this edit (seen can be the stored entry itself, which the edit changes).
+      const before = copy(seen), wasText = seen.review?.text, wasReviewed = seen.review ? reviewedAt(seen) : null;
       // An entry that the seed edits after the clock loses that later edit (see rules.adopt). The first edit
       // keeps the entry's values as first logged, so an earlier clock still reads it as logged.
-      const before = copy(seen), entry = r.adopt(data, 'diary', 'entry_id', seen, nowMs);
+      const entry = r.adopt(data, 'diary', 'entry_id', seen, nowMs);
       if (!entry.as_logged) entry.as_logged = Object.fromEntries(r.DIARY_EDITABLE.map(k => [k, copy(entry[k])]));
       Object.assign(entry, copy(args.patch)); entry.updated_at = now;
+      // The review's own time: a new or changed text is posted now; an edit that leaves the text (the rating, the spoiler
+      // mark, who can see it) keeps the time it had, so the review does not move on any page.
+      if (!entry.review) delete entry.reviewed_at;
+      else entry.reviewed_at = entry.review.text !== wasText ? now : wasReviewed;
       r.record(ctx, data, {action: name, ...req, object_type: 'diary_entry', object_id: entry.entry_id, replaced: before});
       log(ctx, name, {entry_id: entry.entry_id, changed_fields: changed});
       return {data, result: {id: entry.entry_id, changed_fields: changed, entry: c.diaryView(idx, entry)}};

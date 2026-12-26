@@ -985,13 +985,15 @@ function focusKey(node) {
 }
 const refocus = key => { const n = key && root.querySelector(key); if (n && !n.disabled) { n.focus({preventScroll: true}); return document.activeElement === n; } return false; };
 // What a person had open or typed on the page, kept when the same address is drawn anew: open panels (<details>), and the
-// values of form fields when the page draws itself anew (the background check, or the re-read after a stale refusal).
-// A redraw the person asked for (Refresh, Clear, Apply) shows what was read, not what was typed before. The fields of an
-// edit form (form[data-edit-record]: a form filled from a stored record that saves changes to it) are never put back: a
-// redraw shows the record as it now is, so old values never stand under a newer record and version (2026-12-20).
-function keepView({fields: keepFields = false} = {}) {
+// values of form fields when the page draws itself anew (the background check, the re-read after a stale refusal, or a
+// write made elsewhere on the page, such as "+ Add to watchlist" beside a half-filled alert form). A redraw the person
+// asked for (Refresh, Clear, Apply) shows what was read, not what was typed before, and so does the form whose write it
+// follows (`skip`), which starts afresh. The fields of an edit form (form[data-edit-record]: a form filled from a stored
+// record that saves changes to it) are never put back: a redraw shows the record as it now is, so old values never stand
+// under a newer record and version (2026-12-20).
+function keepView({fields: keepFields = false, skip = null} = {}) {
   const open = [...page.querySelectorAll('details[open]')].map(d => d.dataset.panel || d.querySelector(':scope > summary')?.textContent);
-  const fields = keepFields ? [...page.querySelectorAll('input[name], select[name], textarea[name]')].filter(n => !n.closest('form[data-edit-record]'))
+  const fields = keepFields ? [...page.querySelectorAll('input[name], select[name], textarea[name]')].filter(n => !n.closest('form[data-edit-record]') && !skip?.contains(n))
     .map(n => ({key: focusKey(n), type: n.type, value: n.value, checked: n.checked})) : [];
   return () => {
     for (const d of page.querySelectorAll('details')) if (open.includes(d.dataset.panel || d.querySelector(':scope > summary')?.textContent)) d.open = true;
@@ -1103,7 +1105,8 @@ async function write(tool, args, {done, then, box, version, stale, exists} = {})
   try {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
     pending.delete(signature);
-    if (then) await then(result); else await refresh({keepStatus: true});
+    // Drawn anew in place, the page keeps what was typed in its other forms; the form that made the write starts afresh.
+    if (then) await then(result); else await refresh({keepStatus: true, keepFields: true, skip: box?.closest('form') || null});
     if (!sessionExpired) {
       const said = typeof done === 'function' ? done(result) : done || 'Saved.';
       // The write is done even when the page it moves to could not load: both are said.
@@ -2528,12 +2531,12 @@ const notFoundPage = error => [el('h2', {class: 'title-l'}, 'Not found'),
 // the status line), 'replaced' (the busy, error or access page took its place) or 'superseded' (a newer render took over).
 // keepStatus: the caller says what happened once the page is drawn (a write confirms, a refusal explains); a page change's
 // "Loading…" is never left on the line, with or without it.
-async function refresh({keepStatus = false, quiet = false, full = false, local = false, keepFields = false} = {}) {
+async function refresh({keepStatus = false, quiet = false, full = false, local = false, keepFields = false, skip = null} = {}) {
   const mine = ++ticket, r = route(), same = root.dataset.rendered === location.hash && !['access', 'busy', 'error'].includes(root.dataset.view);
   const writesAtStart = writes, draws = !quiet && !local;
   let outcome = 'drawn';
   r.ticket = mine; r.version = null; r.missed = []; rendering = r;
-  const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same && !local ? keepView({fields: quiet || keepFields}) : null;
+  const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same && !local ? keepView({fields: quiet || keepFields, skip}) : null;
   pendingFocus = null;
   if (!quiet && !local) {
     // A page change: a loading panel in place of the old page, and "Loading…" (also after a write, which then confirms).

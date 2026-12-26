@@ -3215,24 +3215,56 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('A certification the US does not use is refused with the ones it takes ("' + cert + '")', /^That certification is not used in US\. Enter one of G, PG, PG-13, R, NC-17, /.test(cert) && !/missing or not valid/.test(cert));
       return '"' + again + '"; "' + cert + '"';
     });
-    // The reviewer's entry: Dana's de-0012, a film with a review never edited (any such entry if the data changes).
+    // A write elsewhere on a page keeps what was typed in its other forms; the form that made a write starts afresh. The
+    // reviewer's example: a film not on the watchlist whose rentals in the US all cost more than $2.50.
+    const nowAt = Date.parse(report.dataset_clock), listedBy = id => Date.parse(SEED.guides.find(x => x.title_id === id).versions[0].published_at) <= nowAt;
+    const rentsUS = id => SEED.offers.filter(o => o.title_id === id && o.region === 'US' && o.type === 'rent' && Date.parse(o.available_from) <= nowAt && (!o.available_until || Date.parse(o.available_until) > nowAt));
+    const KEEP = SEED.titles.find(t => t.kind === 'film' && listedBy(t.title_id) && !SEED.watchlist.title_ids.includes(t.title_id) && rentsUS(t.title_id).length
+      && rentsUS(t.title_id).every(o => o.price > 2.5) && !SEED.alerts.some(x => x.title_id === t.title_id && x.kind === 'price_below'));
+    await step(pk, 'On ' + KEEP.name + ', under Set an alert choose "When the price drops below", Rent, and type 2.50; click "+ Add to watchlist". Then click "Set alert".',
+      'After "+ Add to watchlist" the alert form still says "When the price drops below", Rent and 2.50; after "Set alert" the alert is saved and its form starts afresh.', async () => {
+      await route(pk, '#/title/' + KEEP.title_id);
+      await pk.selectOption('[data-alert-form] select[name=kind]', 'price_below'); await pk.selectOption('[data-alert-form] select[name=offer_type]', 'rent');
+      await pk.fill('[data-alert-form] input[name=threshold]', '2.50');
+      await click(pk, '[data-action=watchlist]'); await statusIs(pk, 'Added to your watchlist');
+      const form = () => pk.evaluate(() => { const f = document.querySelector('[data-alert-form]'); const th = f.querySelector('input[name=threshold]');
+        return {kind: f.querySelector('select[name=kind]').value, type: f.querySelector('select[name=offer_type]').value, price: th.value, shown: !th.closest('[hidden]')}; });
+      const kept = await form();
+      const onList = (await k.agent.call('kinodex.watchlist.get')).items.some(x => x.title_id === KEEP.title_id);
+      await click(pk, '[data-action=create-alert]'); await statusIs(pk, 'Alert set');
+      const fresh = await form(), made = (await k.agent.call('kinodex.alerts.list', {title_id: KEEP.title_id})).alerts.find(x => x.kind === 'price_below' && x.status === 'active');
+      check('An alert form half filled ("When the price drops below", Rent, 2.50) keeps its choices when "+ Add to watchlist" saves on the same page (' + JSON.stringify(kept) + ')',
+        onList && same(kept, {kind: 'price_below', type: 'rent', price: '2.50', shown: true}));
+      check('The form that made a write starts afresh: after "Set alert" the price alert is saved and the form is back to "When it is on my services" (' + JSON.stringify(fresh) + ')',
+        !!made && made.threshold === 2.5 && made.offer_type === 'rent' && fresh.kind === 'available_on_my_services' && fresh.price === '' && !fresh.shown);
+      return 'After "+ Add to watchlist": ' + JSON.stringify(kept) + '; after "Set alert": ' + JSON.stringify(fresh) + ', ' + (await status(pk));
+    });
+    // The reviewer's entry, Dana's de-0012 (a film with a review never edited), and de-0007, whose review the seed's own
+    // later edit wrote (any such entries if the data changes): a rating-only edit keeps each review's posted time.
     const REVIEWED = SEED.diary.find(e => e.entry_id === 'de-0012' && e.review && !e.as_logged) || SEED.diary.find(e => e.review && !e.as_logged && !e.episode_ids.length);
-    const newRating = REVIEWED.rating === 4 ? 3.5 : 4;
-    await step(pk, 'Open Dana\'s ' + REVIEWED.watched_on + ' entry for ' + nameOf(REVIEWED.title_id) + ', click "Edit", change only the rating to ' + newRating + ' stars and Save; then open the title page.',
-      'The entry page, the title page and reviews.list give the review the same posted date, the one it was first posted on.', async () => {
-      await route(pk, '#/entry/' + REVIEWED.entry_id + '/edit');
-      await pk.selectOption('select[name=rating]', String(newRating));
-      await click(pk, '[data-action=save-entry]'); await statusIs(pk, 'Diary entry saved');
+    const REWRITTEN = SEED.diary.find(e => e.entry_id === 'de-0007' && e.review && e.as_logged && !same(e.as_logged.review, e.review))
+      || SEED.diary.find(e => e.review && e.as_logged && !same(e.as_logged.review, e.review) && Date.parse(e.updated_at) <= nowAt);
+    const postedOf = e => (e.as_logged && !same(e.as_logged.review, e.review) ? e.updated_at : e.logged_at);
+    await step(pk, 'Open Dana\'s ' + REVIEWED.watched_on + ' entry for ' + nameOf(REVIEWED.title_id) + ' and her ' + REWRITTEN.watched_on + ' entry for ' + nameOf(REWRITTEN.title_id) + ' (its review written by a later edit); for each click "Edit", change only the rating and Save; then open its title page.',
+      'For each, the entry page, the title page and reviews.list give the review the same posted date as before the edit.', async () => {
       // The time after "posted": the last time in the review's line (the first is the day it was watched).
       const at = sel => pk.evaluate(s => { const t = [...document.querySelectorAll(s)].pop(); return t ? [t.getAttribute('datetime'), t.textContent] : null; }, sel);
-      const onEntry = await at('[data-review-id="' + REVIEWED.entry_id + '"] .review-by time');
-      await route(pk, '#/title/' + REVIEWED.title_id);
-      const onTitle = await at('[data-review-id="' + REVIEWED.entry_id + '"] .review-by time');
-      const listed = (await k.agent.call('kinodex.reviews.list', {source: 'mine', title_id: REVIEWED.title_id, limit: 200})).reviews.find(r => r.review_id === REVIEWED.entry_id);
-      const e = (await k.agent.call('kinodex.diary.list', {limit: 500})).entries.find(x => x.entry_id === REVIEWED.entry_id);
-      check('After a rating-only edit the review keeps one posted date on the entry page, the title page and in reviews.list (' + (onEntry && onEntry[1]) + ')',
-        e.rating === newRating && e.updated_at !== e.logged_at && listed.posted_at === REVIEWED.logged_at && same(onEntry, onTitle) && onEntry[0] === listed.posted_at);
-      return 'Entry page "posted ' + onEntry[1] + '"; title page "' + onTitle[1] + '"; reviews.list ' + listed.posted_at + '; entry edited ' + e.updated_at;
+      const seen = [];
+      for (const d of [REVIEWED, REWRITTEN]) {
+        const newRating = d.rating === 4 ? 3.5 : 4;
+        await route(pk, '#/entry/' + d.entry_id + '/edit');
+        await pk.selectOption('select[name=rating]', String(newRating));
+        await click(pk, '[data-action=save-entry]'); await statusIs(pk, 'Diary entry saved');
+        const onEntry = await at('[data-review-id="' + d.entry_id + '"] .review-by time');
+        await route(pk, '#/title/' + d.title_id);
+        const onTitle = await at('[data-review-id="' + d.entry_id + '"] .review-by time');
+        const listed = (await k.agent.call('kinodex.reviews.list', {source: 'mine', title_id: d.title_id, limit: 200})).reviews.find(r => r.review_id === d.entry_id);
+        const e = (await k.agent.call('kinodex.diary.list', {limit: 500})).entries.find(x => x.entry_id === d.entry_id);
+        check('After a rating-only edit of ' + d.entry_id + ' the review keeps the posted date it had, on the entry page, the title page and in reviews.list (' + (onEntry && onEntry[1]) + ')',
+          e.rating === newRating && e.updated_at !== e.logged_at && listed.posted_at === postedOf(d) && same(onEntry, onTitle) && onEntry[0] === listed.posted_at);
+        seen.push(d.entry_id + ': entry page "posted ' + onEntry[1] + '", title page "' + onTitle[1] + '", reviews.list ' + listed.posted_at + ', entry edited ' + e.updated_at);
+      }
+      return seen.join('; ');
     });
     // The alerts that had fired on a US offer by the clock: after a move to the UK each still names the US.
     const clockAt = Date.parse(report.dataset_clock);

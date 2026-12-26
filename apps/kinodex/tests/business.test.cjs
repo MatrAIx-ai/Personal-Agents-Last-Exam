@@ -459,6 +459,38 @@ test('T10 a second open correction is refused in words: the field and its target
   }
 });
 
+test('T07 a review keeps its posted time on an edit that leaves its text; a new text is posted at its edit; a seed review time must fit its entry', () => {
+  const f = fixture();
+  const posted = id => f.call('kinodex.reviews.list', {source: 'mine', limit: 200}).reviews.find(r => r.review_id === id)?.posted_at;
+  const stored = id => f.data.diary.find(e => e.entry_id === id);
+  // de-0007: its review was written by an edit in the seed, so it reads as posted at that edit; a new rating, then a
+  // spoiler mark, keep that time.
+  const d7 = seed.diary.find(e => e.entry_id === 'de-0007'), d12 = seed.diary.find(e => e.entry_id === 'de-0012');
+  assert.equal(posted('de-0007'), d7.updated_at);
+  f.call('kinodex.diary.update', {id: 'de-0007', patch: {rating: d7.rating === 4 ? 3.5 : 4}});
+  assert.deepEqual([posted('de-0007'), stored('de-0007').reviewed_at], [d7.updated_at, d7.updated_at]);
+  f.call('kinodex.diary.update', {id: 'de-0007', patch: {review: {...d7.review, contains_spoilers: !d7.review.contains_spoilers}}});
+  assert.equal(posted('de-0007'), d7.updated_at);
+  // de-0012: never edited, so posted at logging; a new rating keeps it.
+  f.call('kinodex.diary.update', {id: 'de-0012', patch: {rating: d12.rating === 4 ? 3.5 : 4}});
+  assert.equal(posted('de-0012'), d12.logged_at);
+  // A new text is posted at its edit, and a later new rating keeps that time; removing the review removes its time.
+  f.advance(PT('2026-12-02', '09:00'));
+  f.call('kinodex.diary.update', {id: 'de-0007', patch: {review: {...d7.review, text: d7.review.text + ' Seen again.'}}});
+  const edit = f.ctx.virtual_now;
+  assert.equal(posted('de-0007'), edit);
+  f.advance(PT('2026-12-03', '09:00'));
+  f.call('kinodex.diary.update', {id: 'de-0007', patch: {rating: 5}});
+  assert.equal(posted('de-0007'), edit);
+  f.call('kinodex.diary.update', {id: 'de-0007', patch: {review: null}});
+  assert.deepEqual([stored('de-0007').reviewed_at, posted('de-0007')], [undefined, undefined]);
+  // A seed may carry the time only with a review, from logging to the last edit.
+  for (const [id, at] of [['de-0012', '2020-01-01T00:00:00Z'], ['de-0007', '2099-01-01T00:00:00Z']]) {
+    const bad = structuredClone(seed); bad.diary.find(e => e.entry_id === id).reviewed_at = at;
+    assert.throws(() => fixture({seed: bad}), code('invalid_seed'), id);
+  }
+});
+
 test('T11 an approved credit correction that changes the role keeps the credit as it was sent in target_label and in its decision notice', () => {
   const f = fixture();
   const credit = f.call('kinodex.credits.list', {title_id: LH}).credits.find(c => c.role === 'actor' && c.character);

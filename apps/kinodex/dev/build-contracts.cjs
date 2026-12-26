@@ -71,8 +71,10 @@ const DIARY_EDITABLE = {edition_id: nullable(SID), watched_on: DATE, rewatch: BO
   review: nullable(REVIEW)};
 // as_logged: the editable fields as first logged, kept once an entry is edited, so a clock before the edit
 // reads the entry as first logged (catalog.diaryAsOf). Optional: an entry never edited has none.
+// reviewed_at: when the review's text was posted, kept by kinodex.diary.update so that an edit leaving the text (a new
+// rating) does not move it. Optional: without it the time is derived (operations.reviewedAt).
 const DIARY_FIELDS = {entry_id: SID, title_id: SID, episode_ids: arr(SID, 50, {uniqueItems: true}), ...DIARY_EDITABLE, logged_at: TIME, updated_at: TIME};
-const DIARY = obj({...DIARY_FIELDS, as_logged: obj(DIARY_EDITABLE)}, Object.keys(DIARY_FIELDS));
+const DIARY = obj({...DIARY_FIELDS, as_logged: obj(DIARY_EDITABLE), reviewed_at: TIME}, Object.keys(DIARY_FIELDS));
 const LIST = obj({list_id: SID, name: text(120), description: text(1000, 0), visibility: VISIBILITY, version: INT(1),
   title_ids: arr(SID, 500, {uniqueItems: true}), created_at: TIME, updated_at: TIME});
 const OFFER_SNAPSHOT = obj({offer_id: SID, service_id: SID, region: REGION, type: OFFER_TYPE, price: nullable(NUM),
