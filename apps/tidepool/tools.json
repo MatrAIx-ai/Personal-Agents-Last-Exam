@@ -5128,7 +5128,7 @@
   },
   {
     "name": "tidepool.upnext.set",
-    "description": "Replace a member's whole Up Next queue with episode_ids in order (an empty list clears it). expected_list_version must equal the list_version from upnext.get; otherwise the App returns list_version_mismatch (separate from Core's expected_version check). Returns the new list_version. Removed episodes return unavailable. id must be the signed-in member; another member returns forbidden.",
+    "description": "Replace a member's whole Up Next queue with episode_ids in order (an empty list clears it). expected_list_version must equal the list_version from upnext.get; otherwise the App returns list_version_mismatch (separate from Core's expected_version check). Returns the new list_version. An episode being added that has been removed from Tidepool returns unavailable; one already in the queue and removed since may stay, move or be taken out. id must be the signed-in member; another member returns forbidden.",
     "read_only": false,
     "scope": "tidepool.upnext.set",
     "resource_target": "member named by id in the bound family account",

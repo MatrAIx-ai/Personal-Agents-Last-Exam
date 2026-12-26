@@ -27,7 +27,8 @@ function get(idx, type, id) {
 function usable(idx, type, id) {
   const item = get(idx, type, id);
   const show = type === 'episode' ? idx.shows.get(item.show_id) : null;
-  if (item.availability !== 'available' || (show && show.availability !== 'available')) fail('unavailable', 'This ' + type + ' has been removed from Tidepool.');
+  // The refusal names the item, so a refusal in a run of several (Download all) says which one is in the way.
+  if (item.availability !== 'available' || (show && show.availability !== 'available')) fail('unavailable', 'The ' + type + ' “' + title(idx, type, id) + '” has been removed from Tidepool.');
   return item;
 }
 const albumTracks = (idx, album) => album.track_ids.map(id => idx.tracks.get(id));
@@ -61,7 +62,8 @@ function artistView(data, a) {
 }
 const episodesOf = (data, showId) => data.episodes.filter(e => e.show_id === showId);
 function showView(data, s, memberId) {
-  const latest = episodesOf(data, s.show_id).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
+  // Newest first, a tie broken by the higher number, as shows.get_episodes orders them.
+  const latest = episodesOf(data, s.show_id).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at) || (b.number ?? 0) - (a.number ?? 0))[0];
   return {item_type: 'show', show_id: s.show_id, title: s.title, publisher: s.publisher, explicit: s.explicit, availability: s.availability,
     episode_count: episodesOf(data, s.show_id).length, latest_episode_id: latest ? latest.episode_id : null,
     following: data.follows.some(f => f.member_id === memberId && f.show_id === s.show_id)};

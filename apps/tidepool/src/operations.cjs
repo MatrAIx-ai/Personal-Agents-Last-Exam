@@ -112,7 +112,7 @@ function read(ctx, data, name, args, now) {
       if (args.episode_ids) episodes = args.episode_ids.map(id => c.get(idx, 'episode', id));
       else if (args.show_id) {
         c.get(idx, 'show', args.show_id);
-        episodes = c.episodesOf(data, args.show_id).sort((x, y) => instant(y.published_at) - instant(x.published_at));
+        episodes = c.episodesOf(data, args.show_id).sort((x, y) => instant(y.published_at) - instant(x.published_at) || (y.number ?? 0) - (x.number ?? 0));
       } else {
         episodes = newestFirst(data.progress.filter(p => p.member_id === me.member_id), 'updated_at').map(p => idx.episodes.get(p.episode_id));
       }
@@ -272,7 +272,9 @@ function write(ctx, data, name, args, now) {
       if (args.expected_list_version !== current.list_version) {
         fail('list_version_mismatch', 'Up Next is at list version ' + current.list_version + '; read it again with upnext.get before replacing it.');
       }
-      for (const id of args.episode_ids) c.usable(idx, 'episode', id);
+      // Only an episode being added must be available: one already in Up Next and since removed from Tidepool stays where
+      // it is, and the rest of the queue can still be moved, removed or cleared around it.
+      for (const id of args.episode_ids) if (!current.episode_ids.includes(id)) c.usable(idx, 'episode', id);
       const replaced = [...current.episode_ids];
       let u = data.upnext.find(x => x.member_id === me.member_id);
       if (!u) {u = {member_id: me.member_id, list_version: 1}; data.upnext.push(u);}

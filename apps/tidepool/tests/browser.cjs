@@ -9,7 +9,7 @@
 // then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
 // Usage, from the repository root: node apps/tidepool/tests/browser.cjs [--out DIR] [--channel chrome] [--port N]
 // --channel chrome runs installed Google Chrome instead of Playwright's bundled Chromium; the report names the one that ran.
-// --port N binds the run's ten Hosts to ports N to N+9 (default 8880).
+// --port N binds the run's eleven Hosts to ports N to N+10 (default 8880).
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -2826,6 +2826,211 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // ================= M: small screen (run A) =================
+    // ================= Run Q: Priya at the dataset clock (a removed episode left in Up Next, a notice type, removed downloads, unsaved form choices, 390 px text) =================
+    sequence('kept-choices', 'A removed episode left in Up Next, a notice type beyond the first 100, why a download was removed, unsaved form choices kept when another control redraws the page, and amounts and titles at 390 px', REF.upnext);
+    const qv = await host('browser-tidepool-kept');
+    const pageQ = await open(qv);
+    const HPR = 'ep-staticsignal-071', HPR_TITLE = 'HPR4615: Clicking through an audit';
+    const shownQueue = () => ids(pageQ, '[data-queue] [data-episode-id]', 'data-episode-id');
+    await step(pageQ, 'Open "HPR4615: Clicking through an audit" and click "Play Next"; Infra removes the episode from Tidepool (catalog-remove-staticsignal-071); open Up Next.', 'Up Next leads with the episode, marked Removed, then the rest of the queue.', async () => {
+      await route(pageQ, '#/episode/' + HPR);
+      await click(pageQ, '[data-action=play-next]');
+      await qv.apply(event('events/catalog-remove-staticsignal-071.json'));
+      await nav(pageQ, 'upnext');
+      const q = await queue(qv);
+      check('A queued episode removed from Tidepool stays first in Up Next, marked Removed, in the order upnext.get returns', q[0] === HPR && same(await shownQueue(), q)
+        && (await pageQ.locator('[data-queue] [data-episode-id="' + HPR + '"] .tag.removed').count()) === 1);
+      return q.length + ' episodes; the first is marked "' + await text(pageQ, '[data-queue] [data-episode-id="' + HPR + '"] .tag.removed') + '"';
+    });
+    await step(pageQ, 'In Up Next, remove the third episode with "Remove from Up Next" in its ⋯ menu; then move the last episode to the top.', 'Both changes are made around the removed episode, which stays in the queue; the page and Tidepool\'s queue agree.', async () => {
+      const before = await queue(qv), out = before[2], last = before.at(-1);
+      await menu(pageQ, '[data-queue] [data-episode-id="' + out + '"] [data-row-menu]', 'unqueue');
+      const removedSaid = await text(pageQ, '#status'), mid = await queue(qv);
+      await menu(pageQ, '[data-queue] [data-episode-id="' + last + '"] [data-row-menu]', 'top');
+      const movedSaid = await text(pageQ, '#status'), after = await queue(qv);
+      check('With a removed episode in Up Next, another episode is removed and another moved to the top; the removed one stays, and the page shows Tidepool\'s queue',
+        same(mid, before.filter(x => x !== out)) && same(after, [last, ...mid.filter(x => x !== last)]) && after.includes(HPR) && same(await shownQueue(), after)
+        && /^Removed “/.test(removedSaid) && /^Moved “.+” to #1\.$/.test(movedSaid));
+      return '"' + removedSaid + '"; "' + movedSaid + '"';
+    });
+    await step(pageQ, 'Click "↓ Download all…" and choose Priya\'s phone.', 'Every other episode not yet on the phone is downloaded; the status line says how many and names the removed episode as left out.', async () => {
+      const entries = (await qv.agent.call('tidepool.upnext.get', {id: PRIYA})).entries;
+      const want = entries.filter(e => e.availability !== 'removed' && !(e.downloads || []).some(d => d.device_id === PHONE_ID && d.status !== 'removed')).map(e => e.episode_id);
+      await downloadTo(pageQ, '[data-action=download-all]');
+      const said = await text(pageQ, '#status'), on = (await downloads(qv)).filter(d => d.device_id === PHONE_ID).map(d => d.item_id);
+      check('Download all with a removed episode in Up Next downloads the ' + want.length + ' other episodes not yet on the phone and names the removed one as left out',
+        want.length > 1 && want.every(x => on.includes(x)) && !on.includes(HPR) && said.startsWith('Downloading ' + want.length + ' episodes to ') && said.endsWith('“' + HPR_TITLE + '” was left out: removed from Tidepool.'));
+      return said;
+    });
+    await step(pageQ, 'Open "Designing the Roadmap to Mars" (removed from Tidepool) and click "Play Last".', 'Tidepool refuses it, and the status line names the episode.', async () => {
+      const before = await queue(qv);
+      await route(pageQ, '#/episode/ep-lanternledger-003');
+      await pageQ.click('[data-action=play-last]'); await refused(pageQ, 'unavailable');
+      const said = await text(pageQ, '#status');
+      check('Queueing a removed episode is refused, Up Next is unchanged, and the refusal names the episode', same(await queue(qv), before) && said.includes('“Designing the Roadmap to Mars” has been removed from Tidepool.'));
+      return said;
+    });
+    await step(pageQ, 'Open Downloads; cancel one of the downloads just started (still queued), then remove a finished one, confirming each; open "Removed downloads".', 'Every removed download says when and why: the one cancelled that it was cancelled, the one removed that it was removed by you or your assistant, the older ones that they were deleted automatically after they were played.', async () => {
+      await nav(pageQ, 'downloads');
+      const queued = (await downloads(qv)).find(d => d.status === 'queued' && d.device_id === PHONE_ID), done = (await downloads(qv)).find(d => d.status === 'downloaded' && d.device_id === PHONE_ID);
+      for (const d of [queued, done]) {
+        await pageQ.click('[data-download-id="' + d.download_id + '"] [data-action=remove-download]'); await pageQ.waitForSelector('dialog[open] [data-action=dialog-ok]');
+        await confirmOk(pageQ);
+      }
+      await pageQ.click('details[data-removed-downloads] summary');
+      const rows = await pageQ.locator('details[data-removed-downloads] [data-download-id]').evaluateAll(xs => xs.map(x => ({id: x.dataset.downloadId, reason: x.querySelector('[data-removed-reason]')?.dataset.removedReason,
+        text: x.querySelector('[data-removed-reason]')?.textContent || '', meta: x.querySelector('small')?.textContent || ''})));
+      const gone = (await qv.agent.call('tidepool.downloads.list', {id: PRIYA, include_removed: true})).downloads.filter(d => d.status === 'removed');
+      const words = {cancelled: 'cancelled before it finished downloading', auto_delete: 'deleted automatically after it was played', removed_by_agent: 'removed by you or your assistant',
+        item_removed: 'removed from Tidepool by the publisher', member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
+      const cancelled = rows.find(x => x.id === queued.download_id);
+      check('Each removed download shows the reason downloads.list gives in status_reasons, in words (' + rows.length + ' rows; the cancelled one: "' + (cancelled?.text || '') + '")',
+        rows.length === gone.length && gone.every(d => rows.some(x => x.id === d.download_id && x.reason === d.status_reasons[0] && x.text.endsWith(': ' + words[d.status_reasons[0]])))
+        && cancelled?.reason === 'cancelled' && rows.find(x => x.id === done.download_id)?.reason === 'removed_by_agent' && rows.some(x => x.reason === 'auto_delete'));
+      check('A removed download no longer says when it "deletes"', rows.every(x => !/ · deletes /.test(x.meta)));
+      return rows.length + ' removed downloads; "' + cancelled.text + '"; "' + rows.find(x => x.id === done.download_id).text + '"; "' + rows.find(x => x.reason === 'auto_delete').text + '"';
+    });
+    await step(pageQ, 'Open Notifications, then the Billing tab.', 'The declined payment is listed at once, although it is not among the newest 100 notices.', async () => {
+      await route(pageQ, '#/notifications');
+      const all = [];
+      for (let offset = 0, total = 1; offset < total; offset += 200) { const p = await qv.agent.call('tidepool.notifications.list', {id: PRIYA, limit: 200, offset}); total = p.total; all.push(...p.notifications); }
+      const billing = all.filter(n => n.kind === 'payment_declined'), firstAt = all.findIndex(n => n.kind === 'payment_declined');
+      check('All lists the newest 100 notices, none of them a billing notice', (await pageQ.locator('[data-section=notices] [data-notice-id]').count()) === 100 && !(await pageQ.locator('[data-section=notices] [data-kind=payment_declined]').count()));
+      await click(pageQ, '[data-notice-filter=billing]');
+      const shown = await ids(pageQ, '[data-section=notices] [data-notice-id]', 'data-notice-id');
+      check('The Billing tab lists every billing notice (' + billing.length + ', the newest at place ' + (firstAt + 1) + ' of ' + all.length + ') at once, with no "Show more"',
+        firstAt >= 100 && billing.length > 0 && same(shown, billing.map(n => n.notice_id)) && !(await pageQ.locator('[data-section=notices] [data-action=show-more]').count()) && !(await pageQ.locator('[data-empty=notifications]').count()));
+      return shown.length + ' billing notice: "' + await text(pageQ, '[data-section=notices] [data-kind=payment_declined] p') + '"';
+    });
+    await step(pageQ, 'Open Home.', '"New episodes from your shows" lists the five newest new-episode notices.', async () => {
+      await nav(pageQ, 'home');
+      const all = (await qv.agent.call('tidepool.notifications.list', {id: PRIYA, limit: 200})).notifications.filter(n => n.kind === 'episode_published').slice(0, 5).map(n => n.notice_id);
+      const shown = await ids(pageQ, '[data-section=new-episodes] [data-notice-id]', 'data-notice-id');
+      check('Home\'s new episodes are the five newest new-episode notices notifications.list returns', all.length === 5 && same(shown, all));
+      return shown.length + ' new episodes, the first "' + await text(pageQ, '[data-section=new-episodes] [data-notice-id] p') + '"';
+    });
+    await step(pageQ, 'On the Family plan page, choose a person under "Invite someone" and tick "Filter explicit content for them"; without sending, switch Sam\'s explicit-content filter on, then off again.', 'Both filter changes are saved; the chosen person and the tick stay in the invite form, with no message lost.', async () => {
+      await nav(pageQ, 'family');
+      const who = '[data-form=invite] select[name=person]', tick = '[data-form=invite] input[name=explicit_filter]';
+      const person = (await pageQ.locator(who + ' option').evaluateAll(os => os.map(o => o.value))).find(Boolean);
+      await pageQ.selectOption(who, person); await pageQ.check(tick);
+      const kept = async () => ({who: await pageQ.inputValue(who), tick: await pageQ.isChecked(tick)});
+      const sam = async () => (await family(qv)).members.find(m => m.member_id === 'mem-sam').explicit_filter;
+      await click(pageQ, '[data-action=filter][data-member=mem-sam]');
+      const on = await sam(), k1 = await kept(), said = await text(pageQ, '#status');
+      await click(pageQ, '[data-action=filter][data-member=mem-sam]');
+      const off = await sam(), k2 = await kept();
+      check('Unsaved invite choices (a person and the explicit-content tick) stay when another member\'s filter is switched on and off', on === true && off === false
+        && k1.who === person && k1.tick && k2.who === person && k2.tick && said === 'Explicit content for Sam: filtered.');
+      await pageQ.selectOption(who, ''); await pageQ.uncheck(tick);
+      return '"' + said + '"; the form still shows ' + (await pageQ.locator(who + ' option[value="' + person + '"]').innerText()) + ' and the tick';
+    });
+    await step(pageQ, 'On Houston We Have a Podcast (followed), choose "Newest 3 episodes" under Automatic downloads without saving; mark an unplayed episode as played from its ⋯ menu; then click Refresh.', 'The episode is marked as played; the unsaved choice stays in the settings form after the write and after Refresh; Tidepool keeps the saved setting.', async () => {
+      await route(pageQ, '#/show/show-fieldnotes');
+      const sel = '[data-follow-settings] select[name=auto_download_count]';
+      await pageQ.selectOption(sel, '3');
+      const ep = await pageQ.locator('.ep[data-state=unplayed]').first().getAttribute('data-episode-id');
+      await menu(pageQ, '[data-episode-menu="' + ep + '"]', 'mark-played');
+      const played = (await progressOf(qv, [ep]))[0].state, afterWrite = await pageQ.inputValue(sel), said = await text(pageQ, '#status');
+      await refreshPage(pageQ);
+      const afterRefresh = await pageQ.inputValue(sel), follow = (await qv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-fieldnotes');
+      check('An unsaved show setting stays after Mark as Played on an episode and after Refresh; Tidepool keeps the saved setting until Save',
+        played === 'played' && afterWrite === '3' && afterRefresh === '3' && follow.auto_download_count === 0 && /played/.test(said));
+      return '"' + said + '"; the form shows ' + afterRefresh + ', Tidepool holds ' + follow.auto_download_count;
+    });
+    await step(pageQ, 'With that choice still unsaved, a separate Agent MCP session sets the show\'s automatic downloads to 2; click Refresh.', 'The form shows the setting saved elsewhere, 2, in place of the unsaved choice, and the status line says it changed elsewhere.', async () => {
+      const sel = '[data-follow-settings] select[name=auto_download_count]';
+      await qv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-fieldnotes', patch: {auto_download_count: 2}});
+      await refreshPage(pageQ);
+      const shown = await pageQ.inputValue(sel), said = await text(pageQ, '#status');
+      check('An unsaved choice whose setting was changed elsewhere gives way to the saved value, and the status line says so', shown === '2' && /^Changed elsewhere: the form below now shows the current values/.test(said));
+      await qv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-fieldnotes', patch: {auto_download_count: 0}});
+      return 'The form shows ' + shown + '; "' + said + '"';
+    });
+    await step(pageQ, 'Open History, choose Type "Songs" without clicking Apply, and click "Show more sessions".', 'More sessions are listed, still of both types (the filter was not applied), and "Songs" stays chosen in the form.', async () => {
+      await nav(pageQ, 'history');
+      const sel = '[aria-label="History filters"] select[name=item_type]';
+      await pageQ.selectOption(sel, 'track');
+      const before = await pageQ.locator('[data-session-id]').count();
+      await click(pageQ, '[data-section=sessions] [data-action=show-more]');
+      const after = await pageQ.locator('[data-session-id]').count(), kinds = await pageQ.locator('[data-session-id] > .tag').allInnerTexts();
+      check('A History type chosen without Apply stays chosen after Show more, and the list is not filtered by it', await pageQ.inputValue(sel) === 'track' && after > before && kinds.includes('Episode') && kinds.includes('Song'));
+      return before + ' then ' + after + ' sessions; the form shows "' + await pageQ.locator(sel + ' option:checked').innerText() + '"';
+    });
+    await step(pageQ, 'On "Family car songs", type "love" under Add songs without searching, then move the first song down from its ⋯ menu; type "moon" in the search box at the top without pressing Enter and click Refresh.', 'The song moves; "love" stays typed under Add songs, and "moon" stays in the search box after Refresh.', async () => {
+      await route(pageQ, '#/playlist/pl-family-car');
+      const before = (await playlist(qv, 'pl-family-car')).tracks.map(t => t.track_id), find = '[data-form=playlist-find] input[name=add-query]';
+      await pageQ.fill(find, 'love');
+      await menu(pageQ, 'table.tracks tbody tr:first-child [data-track-menu]', 'move-down');
+      const moved = (await playlist(qv, 'pl-family-car')).tracks.map(t => t.track_id), typed = await pageQ.inputValue(find);
+      await pageQ.fill('.tp-search input', 'moon');
+      await refreshPage(pageQ);
+      const top = await pageQ.inputValue('.tp-search input');
+      check('Text typed and not yet searched stays when another control redraws the page: under Add songs after a move, and in the top search box after Refresh',
+        same(moved, [before[1], before[0], ...before.slice(2)]) && typed === 'love' && top === 'moon');
+      await qv.write('tidepool.playlists.update_tracks', {id: PRIYA, playlist_id: 'pl-family-car', operations: [{op: 'move', track_id: before[0], position: 1}]});
+      await pageQ.fill('.tp-search input', '');
+      return 'Add songs shows "' + typed + '"; the search box shows "' + top + '"';
+    });
+    await step(pageQ, 'Open "Saturday mornings" > Edit details; without saving, choose Collaborative and tick Sam; click Refresh; then Save.', 'After Refresh the form still shows Collaborative with Sam ticked and open to change; Save makes the playlist collaborative with Sam.', async () => {
+      await route(pageQ, '#/playlist/pl-priya-saturdays/settings');
+      await pageQ.check('[data-form=playlist-settings] input[name=visibility][value=collaborative]');
+      await pageQ.check('[data-form=playlist-settings] input[name=collaborators][value=mem-sam]');
+      await refreshPage(pageQ);
+      const box = '[data-form=playlist-settings] input[name=collaborators][value=mem-sam]';
+      const kept = {collab: await pageQ.isChecked('[data-form=playlist-settings] input[name=visibility][value=collaborative]'), sam: await pageQ.isChecked(box), open: await pageQ.isEnabled(box)};
+      await act(pageQ, () => pageQ.click('[data-action=save-playlist]'));
+      const pl = await playlist(qv, 'pl-priya-saturdays');
+      check('Unsaved playlist settings (Collaborative, Sam ticked) stay after Refresh, with Sam\'s box open, and Save sends them', kept.collab && kept.sam && kept.open && pl.visibility === 'collaborative' && same(pl.collaborators, ['mem-sam']));
+      await qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-priya-saturdays', patch: {visibility: 'private'}});
+      return 'After Refresh: ' + JSON.stringify(kept) + '; saved as ' + pl.visibility + ' with ' + pl.collaborators.length + ' collaborator';
+    });
+    const phoneQ = await open(qv, PHONE);
+    await step(phoneQ, 'At 390×844, open Family plan > Change plan and each plan\'s preview.', 'Every amount of the next bill, the total included, stays on one line; the page fits the screen.', async () => {
+      const seen = [];
+      for (const id of ['individual', 'duo', 'family']) {
+        await route(phoneQ, '#/plan/' + id);
+        seen.push(...await phoneQ.locator('table.lines td:last-child').evaluateAll(tds => tds.map(td => { const r = document.createRange(); r.selectNodeContents(td); return {text: td.innerText.trim(), lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size}; })));
+        check('At 390 px the ' + id + ' preview fits the screen', await phoneQ.evaluate(() => document.documentElement.scrollWidth) <= PHONE.width);
+      }
+      check('At 390 px every amount on the plan previews\' next bills, totals included, stays on one line (' + seen.length + ' amounts)', seen.length >= 6 && seen.every(x => x.lines === 1 && /\d/.test(x.text)));
+      return seen.map(x => x.text).join(', ');
+    });
+    await step(phoneQ, 'At 390×844, search for "moon".', 'Song titles get the width of the row less the picture, the length and the menu: most are shown whole, and each length and menu button is whole too.', async () => {
+      await route(phoneQ, '#/search/moon');
+      const rows = await phoneQ.locator('table.tracks.results tbody tr').evaluateAll(trs => trs.map(tr => {
+        const t = tr.querySelector('.t-title strong'), d = tr.querySelector('.dur-inline'), b = tr.querySelector('.menu-btn'), td = b.closest('td');
+        return {title: t.textContent, width: t.clientWidth, cut: t.scrollWidth > t.clientWidth, durCut: d.scrollWidth > d.clientWidth || d.closest('td').scrollWidth > d.closest('td').clientWidth,
+          // The menu button within its cell's content box (past it, the cell would clip it and draw an ellipsis).
+          menuIn: b.getBoundingClientRect().right <= td.getBoundingClientRect().right - parseFloat(getComputedStyle(td).paddingRight) + 0.5
+            && b.getBoundingClientRect().left >= td.getBoundingClientRect().left + parseFloat(getComputedStyle(td).paddingLeft) - 0.5};
+      }));
+      const cut = rows.filter(x => x.cut);
+      check('At 390 px at most a quarter of the song titles in search results are cut (' + cut.length + ' of ' + rows.length + '), each of those after at least 180 px; no length or menu button is cut',
+        rows.length >= 10 && cut.every(x => x.width >= 180) && cut.length * 4 <= rows.length && rows.every(x => !x.durCut && x.menuIn)
+        && await phoneQ.evaluate(() => document.documentElement.scrollWidth) <= PHONE.width);
+      return rows.length + ' songs, ' + cut.length + ' cut' + (cut.length ? ', each after ' + Math.min(...cut.map(x => x.width)) + ' px or more' : '');
+    });
+    await step(phoneQ, 'At 390×844, open Houston We Have a Podcast, then Downloads, then Family plan.', 'The other followed shows under the show are two to a row, with names that can be read; no size (MB, GB) is split across two lines.', async () => {
+      await route(phoneQ, '#/show/show-fieldnotes');
+      const names = await phoneQ.locator('[data-section=more-shows] .tile strong').evaluateAll(xs => xs.map(x => ({text: x.textContent, width: x.clientWidth, cut: x.scrollWidth > x.clientWidth})));
+      const sizes = [];
+      for (const hash of ['#/downloads', '#/family']) {
+        await route(phoneQ, hash);
+        sizes.push(...await phoneQ.evaluate(() => {
+          const out = [], walk = document.createTreeWalker(document.querySelector('#page'), NodeFilter.SHOW_TEXT);
+          for (let t; (t = walk.nextNode());) for (const m of t.data.matchAll(/\d[\d.]*\s(?:MB|GB)/g)) {
+            const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+            out.push({text: m[0], lines: new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size});
+          }
+          return out;
+        }));
+      }
+      check('At 390 px the shelf of other followed shows gives each name at least 120 px (' + names.map(x => x.width).join(', ') + ')', names.length >= 2 && names.every(x => x.width >= 120));
+      check('At 390 px no size on Downloads or Family plan is split across lines (' + sizes.length + ' sizes)', sizes.length >= 10 && sizes.every(x => x.lines === 1));
+      return names.map(x => x.text + (x.cut ? ' (cut)' : '')).join(', ') + '; ' + sizes.length + ' sizes, each on one line';
+    });
+
     sequence('small-screen', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
     for (const [hash, what] of [['#/playlist/pl-family-car', 'playlist table'], ['#/search/HAIM', 'search results'], ['#/show/show-harborhours', 'show page'],

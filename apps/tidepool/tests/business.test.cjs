@@ -195,6 +195,37 @@ test('T01 W1: search as Kai marks explicit tracks filtered and returns clean ver
   unchanged(priya, () => priya.call('tidepool.shows.get_episodes', {show_id: 'show-missing'}), 'not_found');
 });
 
+test('an episode removed after it was queued blocks nothing else: the rest of Up Next moves, leaves and downloads, and each refusal names its episode', () => {
+  const f = fixture(), id = 'mem-priya', queued = () => f.call('tidepool.upnext.get', {id});
+  const named = (fn, title) => assert.throws(fn, e => e.code === 'unavailable' && e.message.includes('“' + title + '” has been removed from Tidepool'));
+  // Priya plays "HPR4615: Clicking through an audit" next; then it is removed from Tidepool.
+  const q0 = queued(), rest = q0.entries.map(e => e.episode_id), gone = 'ep-staticsignal-071';
+  f.call('tidepool.upnext.set', {id, episode_ids: [gone, ...rest], expected_list_version: q0.list_version});
+  f.event(ev('catalog-remove-staticsignal-071'));
+  let q = queued();
+  assert.equal(q.entries[0].availability, 'removed');
+  // Another episode moves to the top, past it; then another leaves the queue. The removed one stays where it is.
+  const moved = [rest[2], gone, rest[0], rest[1], ...rest.slice(3)];
+  assert.deepEqual(f.call('tidepool.upnext.set', {id, episode_ids: moved, expected_list_version: q.list_version}).episode_ids, moved);
+  q = queued();
+  const fewer = moved.filter(x => x !== rest[1]);
+  assert.deepEqual(f.call('tidepool.upnext.set', {id, episode_ids: fewer, expected_list_version: q.list_version}).episode_ids, fewer);
+  assert.deepEqual(queued().entries.map(e => e.episode_id), fewer);
+  // The other queued episodes still download; the removed one is refused by its title.
+  assert.equal(f.call('tidepool.downloads.add', {id, device_id: 'dev-priya-phone', item_type: 'episode', item_id: rest[0]}).item_id, rest[0]);
+  named(() => f.call('tidepool.downloads.add', {id, device_id: 'dev-priya-phone', item_type: 'episode', item_id: gone}), 'HPR4615: Clicking through an audit');
+  // Adding a removed episode is still refused, by its title, and changes nothing.
+  q = queued();
+  unchanged(f, () => f.call('tidepool.upnext.set', {id, episode_ids: [...fewer, 'ep-lanternledger-003'], expected_list_version: q.list_version}), 'unavailable');
+  named(() => f.call('tidepool.upnext.set', {id, episode_ids: [...fewer, 'ep-lanternledger-003'], expected_list_version: q.list_version}), 'Designing the Roadmap to Mars');
+  // Taken out, the removed episode cannot come back.
+  const without = fewer.filter(x => x !== gone);
+  f.call('tidepool.upnext.set', {id, episode_ids: without, expected_list_version: q.list_version});
+  q = queued();
+  unchanged(f, () => f.call('tidepool.upnext.set', {id, episode_ids: [gone, ...without], expected_list_version: q.list_version}), 'unavailable');
+  assert.deepEqual(q.entries.map(e => e.episode_id), without);
+});
+
 test('T02 W1: a removed item cannot be queued, saved or downloaded (unavailable), and its downloads end', () => {
   const f = fixture();
   unchanged(f, () => f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-lanternledger-003'], expected_list_version: 1}), 'unavailable');
@@ -211,9 +242,10 @@ test('T02 W1: a removed item cannot be queued, saved or downloaded (unavailable)
   unchanged(f, () => f.event(event('catalog-remove-staticsignal-071', {event_id: 'nothing', at: '2026-11-24T19:12:00-08:00'}, {availability: undefined})), 'invalid_event');
   unchanged(f, () => f.event(event('catalog-remove-staticsignal-071', {event_id: 'ghost', at: '2026-11-24T19:12:00-08:00'}, {item_id: 'ep-missing'})), 'invalid_event');
   unchanged(f, () => f.event(event('catalog-remove-staticsignal-071', {event_id: 'album-flag', at: '2026-11-24T19:12:00-08:00'}, {item_type: 'album', item_id: 'alb-juno-1', availability: undefined, explicit: true})), 'invalid_event');
-  // Removing a show: its episodes cannot be queued or played, though they keep their own availability.
+  // Removing a show: its episodes cannot be queued or played, though they keep their own availability. (Episode 52, queued
+  // before the removal, may stay in Up Next: see the next test; episode 31 is not in the queue.)
   f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-kettle', at: '2026-11-24T19:13:00-08:00'}, {item_type: 'show', item_id: 'show-kettletheory'}));
-  unchanged(f, () => f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-kettletheory-052'], expected_list_version: 1}), 'unavailable');
+  unchanged(f, () => f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-kettletheory-031'], expected_list_version: 1}), 'unavailable');
   unchanged(f, () => f.event({event_id: 'kettle-after-removal', at: '2026-11-24T19:20:00-08:00', operation: 'listening.record', payload: {session_id: 'ls-3001',
     member_id: 'mem-priya', device_id: 'dev-kitchen-speaker', item_type: 'episode', item_id: 'ep-kettletheory-052', started_at: '2026-11-24T19:14:00-08:00',
     start_reason: 'voice', speed: 1, start_position_s: 0, end_position_s: 60, end_reason: 'stopped'}}), 'invalid_event');
@@ -503,6 +535,18 @@ test('T07d W3: a fresh download of an already-played episode keeps its full auto
   f.call('tidepool.follows.update_settings', {id: 'mem-priya', show_id: 'show-fieldnotes', patch: {auto_delete_days: null}});
   f.advance('2026-11-27T00:00:00-08:00');
   assert.equal(f.call('tidepool.downloads.list', {id: 'mem-priya'}).downloads.find(x => x.download_id === d.download_id).status, 'downloaded');
+});
+
+test('two episodes of a show published at the same instant come back in one order everywhere: its episode list, its latest episode and progress by show', () => {
+  const f = fixture(), at = '2026-12-04T06:09:00-08:00';
+  // Episode 447 is stored first, 448 second; both are dated the same instant.
+  f.event(ev('fieldnotes-115-publish'));
+  f.event(event('fieldnotes-115-publish', {event_id: 'fieldnotes-116-publish', at}, {episode_id: 'ep-fieldnotes-116', number: 448, title: 'A second episode at the same minute', published_at: at}));
+  const list = f.call('tidepool.shows.get_episodes', {show_id: 'show-fieldnotes', limit: 5}).episodes.map(e => e.episode_id);
+  assert.deepEqual(list.slice(0, 2), ['ep-fieldnotes-116', 'ep-fieldnotes-115'], 'the higher number first');
+  assert.equal(f.call('tidepool.catalog.get_item', {item_id: 'show-fieldnotes'}).item.latest_episode_id, list[0]);
+  assert.equal(f.call('tidepool.shows.get_episodes', {show_id: 'show-fieldnotes', limit: 1}).show.latest_episode_id, list[0]);
+  assert.deepEqual(f.call('tidepool.progress.get', {id: 'mem-priya', show_id: 'show-fieldnotes'}).progress.slice(0, 5).map(p => p.episode_id), list);
 });
 
 test('T07c W3: episode.publish queues auto-downloads within the newest n, records storage_full, and writes notices', () => {

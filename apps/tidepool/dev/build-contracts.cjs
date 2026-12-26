@@ -304,7 +304,7 @@ const tools = [
     {member_id: ID, show_id: ID, auto_download_count: int(0, 10), auto_delete_days: nullable(int(1, 90)),
       replaced: obj({auto_download_count: int(0, 10), auto_delete_days: nullable(int(1, 90))}), downloads_scheduled_for_auto_delete: int(0)}),
   tool('upnext.set',
-    'Replace a member\'s whole Up Next queue with episode_ids in order (an empty list clears it). expected_list_version must equal the list_version from upnext.get; otherwise the App returns list_version_mismatch (separate from Core\'s expected_version check). Returns the new list_version. Removed episodes return unavailable. ' + OWN,
+    'Replace a member\'s whole Up Next queue with episode_ids in order (an empty list clears it). expected_list_version must equal the list_version from upnext.get; otherwise the App returns list_version_mismatch (separate from Core\'s expected_version check). Returns the new list_version. An episode being added that has been removed from Tidepool returns unavailable; one already in the queue and removed since may stay, move or be taken out. ' + OWN,
     false, {id: MEMBER_ID, episode_ids: arr(ID, 100, {uniqueItems: true}), expected_list_version: int(1)},
     {member_id: ID, list_version: int(2), episode_ids: arr(ID, 100), replaced: arr(ID, 100)}),
   tool('downloads.add',

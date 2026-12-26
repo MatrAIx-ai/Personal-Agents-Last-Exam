@@ -26,8 +26,9 @@ const START = {user: 'Started by you', autoplay: 'Autoplay', queue: 'From Up Nex
 const END = {paused: 'paused', completed: 'finished', skipped: 'skipped', interrupted: 'interrupted', stopped: 'stopped'};
 const KIND = {phone: 'Phone', earbuds: 'Earbuds', smart_speaker: 'Smart speaker', car: 'Car', tablet: 'Tablet'};
 const AGE = {adult: 'Adult', teen: 'Teen', child: 'Child'};
-const REMOVED = {auto_delete: 'deleted automatically after it was played', manual: 'removed', item_removed: 'removed from Tidepool by the publisher',
-  member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
+// Why a download was removed (downloads.list gives it in status_reasons).
+const REMOVED = {auto_delete: 'deleted automatically after it was played', removed_by_agent: 'removed by you or your assistant', cancelled: 'cancelled before it finished downloading',
+  item_removed: 'removed from Tidepool by the publisher', member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
 const NEEDS = {offline_check_overdue: 'the device has been offline for more than 30 days', payment_grace_expired: 'a payment is overdue'};
 const root = document.querySelector('#app');
 // A button that opens a menu, a chooser or a confirmation in the dialog.
@@ -48,6 +49,21 @@ async function paged(tool, args, key, size, list) {
   const n = Math.max(1, ui.pages[list] || 1);
   const parts = await Promise.all(Array.from({length: n}, (_, i) => call(tool, {...args, limit: size, offset: i * size})));
   return {...parts[0], [key]: parts.flatMap(p => p[key])};
+}
+// Every record of a list, read at the tool's largest page (for a filter the tool does not have, run over all of them).
+async function everyPage(tool, args, key, size = 200) {
+  const first = await call(tool, {...args, limit: size, offset: 0});
+  const rest = await Promise.all(Array.from({length: Math.max(0, Math.ceil(first.total / size) - 1)}, (_, i) => call(tool, {...args, limit: size, offset: (i + 1) * size})));
+  return {...first, [key]: [first, ...rest].flatMap(p => p[key])};
+}
+// The first n records of a list that pass a test, read a page at a time until they are found or the list ends.
+async function firstMatching(tool, args, key, test, n, size = 50) {
+  const found = [];
+  for (let offset = 0, total = 1; offset < total && found.length < n; offset += size) {
+    const p = await call(tool, {...args, limit: size, offset});
+    total = p.total; found.push(...p[key].filter(test));
+  }
+  return found.slice(0, n);
 }
 const showMore = (list, shown, total, what) => shown < total ? el('div', {class: 'form-actions more'}, el('button', {type: 'button', 'data-action': 'show-more', 'data-list': list,
   onclick: () => { ui.pages[list] = (ui.pages[list] || 1) + 1; refresh(); }}, 'Show more ' + what + ' (' + shown + ' of ' + total + ' shown)')) : null;
@@ -436,6 +452,15 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .tracks .dur{width:52px;padding-left:4px;padding-right:4px}
 .tracks .act{width:40px;padding-left:2px;padding-right:2px}
 .tracks td,.tracks th{padding-left:6px;padding-right:6px}
+.tracks.results td{padding-left:6px;padding-right:6px}
+.tracks.results .act{padding-left:2px;padding-right:2px}
+.tracks.results .cover{width:48px;height:48px}
+.tracks.results .t-row{gap:10px}
+.tracks.results .kind-badge{width:52px}
+.tracks.results .type-badge{display:none}
+.tracks.results .dur-inline{min-width:0;margin-left:0}
+.lines td:last-child{white-space:nowrap;padding-left:12px}
+.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ep{grid-template-columns:minmax(0,1fr)}
 .ep .side{flex-direction:row;align-items:center;justify-content:flex-start}
 .row{grid-template-columns:26px minmax(0,1fr)}
@@ -539,7 +564,8 @@ function total(s) {
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
   return h ? h + ' hr ' + m + ' min' : m + ' min ' + x + ' sec';
 }
-const size = b => b >= 1e9 ? (b / 1e9).toFixed(Number.isInteger(b / 1e9) ? 0 : 2) + ' GB' : (b / 1e6).toFixed(1) + ' MB';
+// A size keeps its number and unit on one line (a no-break space), also where a phone's narrow line wraps.
+const size = b => b >= 1e9 ? (b / 1e9).toFixed(Number.isInteger(b / 1e9) ? 0 : 2) + '\u00a0GB' : (b / 1e6).toFixed(1) + '\u00a0MB';
 const money = cents => '$' + (cents / 100).toFixed(2);
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
@@ -984,7 +1010,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
   if (busy) return notSent(box);
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), key = focusKey(document.activeElement);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; writes++; controls();
+  busy = true; writes++; ownForm = submitting?.dataset.form ?? null; controls();
   // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
   say('Saving…');
@@ -1005,7 +1031,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
       if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
     }
     return null;
-  } finally { busy = false; controls(); refocus(key); }
+  } finally { busy = false; ownForm = null; controls(); refocus(key); }
 }
 // Several writes from one control (a clean-up, "download all"): the first sends the version this page read, each
 // later one the version the previous write returned. The first refusal stops the rest and is shown; after a refusal
@@ -1015,7 +1041,7 @@ async function writeAll(steps, {done, box} = {}) {
   if (busy) return notSent(box);
   if (!steps.length) return null;
   const key = focusKey(document.activeElement);
-  busy = true; writes++; controls();
+  busy = true; writes++; ownForm = submitting?.dataset.form ?? null; controls();
   // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
   say('Saving…');
@@ -1044,7 +1070,7 @@ async function writeAll(steps, {done, box} = {}) {
       if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
     }
     return null;
-  } finally { busy = false; controls(); refocus(key); }
+  } finally { busy = false; ownForm = null; controls(); refocus(key); }
 }
 // Every menu, chooser and confirmation is this one modal dialog: Escape closes it (the browser's own cancel), and the
 // control that opened it is told so (aria-expanded, for a control with aria-haspopup) and gets the focus back when it
@@ -1110,6 +1136,8 @@ const field = (text, control, attrs = {}) => el('label', {class: 'field', ...att
 const select = (name, options, value) => {
   const s = el('select', {name}, ...options.map(([v, t]) => el('option', {value: String(v)}, t)));
   s.value = String(value ?? options[0]?.[0] ?? '');
+  // The option drawn as chosen is the list's default, so a choice not yet saved can be told from it (unsavedChoices).
+  for (const o of s.options) o.defaultSelected = o.selected;
   return s;
 };
 const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
@@ -1242,12 +1270,13 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
 // A session's picture is its show's or album's (history.list gives the context_id), with no read per item.
 const recentCover = s => cover(s.context_id, s.context_title, s.item_type === 'episode' ? 'show' : 'album');
 async function showHome(r) {
-  const [prog, hist, notes] = await Promise.all([call(T.progress, {id: me.member_id}), call(T.history, {id: me.member_id, limit: 40}), call(T.notices, {id: me.member_id, limit: 40})]);
+  // New episodes: the newest five episode notices, however many other notices are newer (notifications.list has no type filter).
+  const [prog, hist, fresh] = await Promise.all([call(T.progress, {id: me.member_id}), call(T.history, {id: me.member_id, limit: 40}),
+    firstMatching(T.notices, {id: me.member_id}, 'notifications', n => n.kind === 'episode_published', 5)]);
   const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 6);
   const shows = showTitles(cont);
   const seen = new Set(), recent = hist.sessions.filter(s => !seen.has(s.item_id) && seen.add(s.item_id)).slice(0, 8);
   // Each recently played item shows its show's or album's cover (history.list's context_id), as on the show and album pages.
-  const fresh = notes.notifications.filter(n => n.kind === 'episode_published').slice(0, 5);
   draw(r, el('h2', {class: 'page-title'}, 'Home'), readOnlyNote(),
     el('section', {class: 'section', 'data-section': 'continue'}, sectionHead('Continue listening', link(['history'], {}, 'Show all')),
       cont.length ? continueCards(cont, shows) : empty('Nothing in progress', 'Episodes you stop part-way through appear here.')),
@@ -1393,7 +1422,7 @@ async function showPlaylist(r) {
   p.tracks.length ? trackTable(p.tracks, {playlist: p, added: true, by})
     : empty('This playlist is empty', editor ? 'Find songs below to add them.' : 'No songs have been added yet.', 'playlist'),
   editor ? el('section', {class: 'section', 'data-section': 'find'}, el('h3', {}, 'Add songs to this playlist'),
-    el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); ui.pages['pl-find/' + id + '/' + ui.plSearch[id]] = 1; refresh(); }}, field('Search', q),
+    el('form', {class: 'filters', 'data-form': 'playlist-find', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); ui.pages['pl-find/' + id + '/' + ui.plSearch[id]] = 1; refresh(); }}, field('Search', q),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'find-songs'}, 'Search'))),
     query && found.length ? el('p', {class: 'muted', 'data-found': String(findRes.total)}, plural(findRes.total, 'song') + ' found for “' + query + '”' + (findRes.total > found.length ? ', ' + found.length + ' shown' : '')) : null,
     findNote, query && findRefused ? el('p', {class: 'inline-error', role: 'alert', 'data-code': tooLong ? 'too_long' : 'find_refused'}, findRefused + ' Nothing was added.') : query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row art', 'data-result': t.track_id},
@@ -1418,10 +1447,11 @@ async function showPlaylistForm(id, r) {
     el('input', {type: 'checkbox', name: 'collaborators', value: m.member_id, checked: p?.collaborators.includes(m.member_id) ? '' : false,
       disabled: (p?.visibility || 'private') === 'collaborative' ? undefined : ''}),
     el('span', {}, el('strong', {}, m.display_name), el('small', {}, AGE[m.age_group] + (m.explicit_filter ? ' · explicit filter on: explicit tracks are kept but skipped for them' : ''))))));
-  // The collaborator boxes are open only while "Collaborative" is chosen (never while the page is busy).
+  // The collaborator boxes are open only while "Collaborative" is chosen (never while the page is busy: an open box is
+  // then held, data-locked, and controls() releases it with the rest of the form).
   const collabOn = () => {
-    const open = visibility.querySelector('input[name=visibility]:checked')?.value === 'collaborative';
-    for (const x of collab.querySelectorAll('input')) x.disabled = !open || busy || reading > 0;
+    const open = visibility.querySelector('input[name=visibility]:checked')?.value === 'collaborative', held = busy || reading > 0;
+    for (const x of collab.querySelectorAll('input')) { x.disabled = !open || held; if (open && held) x.dataset.locked = ''; else delete x.dataset.locked; }
   };
   const form = el('form', {class: 'form', 'data-form': 'playlist-settings', novalidate: '', onsubmit: e => {
     e.preventDefault();
@@ -1713,10 +1743,14 @@ async function showUpnext(r) {
           onkeydown: ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); moveTo(e, i, i + (ev.key === 'ArrowUp' ? -1 : 1)); } }}, () => {}) : null));
     return row;
   });
-  const missing = device => q.entries.filter(e => !(e.downloads || []).some(d => d.device_id === device.device_id && d.status !== 'removed'));
+  // An episode removed from Tidepool can't be downloaded: Download all leaves it out, names it, and downloads the rest.
+  const notOn = device => q.entries.filter(e => !(e.downloads || []).some(d => d.device_id === device.device_id && d.status !== 'removed'));
+  const missing = device => notOn(device).filter(e => e.availability !== 'removed');
+  const leftOut = device => { const x = notOn(device).filter(e => e.availability === 'removed').map(e => '“' + e.title + '”');
+    return x.length ? ' ' + listText(x) + (x.length === 1 ? ' was' : ' were') + ' left out: removed from Tidepool.' : ''; };
   const downloadAll = () => chooseDevice(devs.devices, {title: 'Download Up Next', sub: 'Episodes not yet on the device you choose are downloaded, in queue order.',
-    run: d => !missing(d).length ? say('Everything in Up Next is already on ' + d.name + '.') : writeAll(missing(d).map(e => ({tool: T.download, args: {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id}, context: {device: d}})),
-      {done: steps => steps.length ? 'Downloading ' + plural(steps.length, 'episode') + ' to ' + d.name + ': ' + size(steps.reduce((n, s) => n + s.result.bytes, 0)) + ' reserved, ' + size(steps.at(-1).result.free_bytes_after) + ' free.' : 'Everything is already on ' + d.name + '.'})});
+    run: d => !missing(d).length ? say('Everything in Up Next ' + (leftOut(d) ? 'that can be downloaded ' : '') + 'is already on ' + d.name + '.' + leftOut(d)) : writeAll(missing(d).map(e => ({tool: T.download, args: {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id}, context: {device: d}})),
+      {done: steps => (steps.length ? 'Downloading ' + plural(steps.length, 'episode') + ' to ' + d.name + ': ' + size(steps.reduce((n, s) => n + s.result.bytes, 0)) + ' reserved, ' + size(steps.at(-1).result.free_bytes_after) + ' free.' : 'Everything is already on ' + d.name + '.') + leftOut(d)})});
   const clearAll = async () => {
     if (await confirmDialog({title: 'Clear Up Next?', text: 'All ' + plural(ids.length, 'episode') + ' leave the queue. Progress and downloads stay.', ok: 'Clear'})) queueWith(q, [], 'Up Next cleared.');
     else say('Up Next was kept.');
@@ -1746,8 +1780,8 @@ async function showDownloads(r) {
     d.item_type === 'episode' ? cover(d.show_id, d.context_title, 'show') : cover(d.album_id, d.item_type === 'album' ? d.title : d.context_title, 'album'),
     el('div', {}, el('strong', {}, link(d.item_type === 'episode' ? ['episode', d.item_id] : d.item_type === 'album' ? ['album', d.item_id] : ['track', d.item_id], {}, d.title)),
       el('small', {}, d.context_title + ' · ' + label(d.item_type) + ' · ' + size(d.bytes) + ' · ' + (d.source === 'auto' ? 'automatic download' : 'downloaded by you') + ' ' + when(d.requested_at, {time: false})
-        + (d.played ? ' · played' : '') + (d.auto_delete_at ? ' · deletes ' + when(d.auto_delete_at) : '')),
-      el('div', {class: 'ep-state'}, d.status === 'removed' ? el('span', {class: 'muted'}, 'Removed ' + when(d.removed_at) + (d.removed_reason ? ': ' + (REMOVED[d.removed_reason] || label(d.removed_reason)) : '')) : downloadBadge(d, devs.devices))),
+        + (d.played ? ' · played' : '') + (d.auto_delete_at && d.status !== 'removed' ? ' · deletes ' + when(d.auto_delete_at) : '')),
+      el('div', {class: 'ep-state'}, d.status === 'removed' ? el('span', {class: 'muted', 'data-removed-reason': d.status_reasons[0] || ''}, 'Removed ' + when(d.removed_at) + (d.status_reasons[0] ? ': ' + (REMOVED[d.status_reasons[0]] || label(d.status_reasons[0])) : '')) : downloadBadge(d, devs.devices))),
     d.status !== 'removed' && can(T.removeDownload) ? el('div', {class: 'acts'}, button(d.status === 'queued' ? 'Cancel' : 'Remove', {'data-action': 'remove-download', ...POPUP}, () => removeDownload(d, devs.devices))) : el('span'));
   const deviceCard = d => {
     const here = active.filter(x => x.device_id === d.device_id);
@@ -1803,7 +1837,7 @@ async function showHistory(r) {
   const days = [];
   for (const s of h.sessions) { const k = dayKey(s.started_at); if (days.at(-1)?.key !== k) days.push({key: k, at: s.started_at, list: []}); days.at(-1).list.push(s); }
   const cur = ui.history;   // the filter applied (none after a refusal)
-  const form = el('form', {class: 'filters', 'aria-label': 'History filters', onsubmit: e => { e.preventDefault(); ui.history = Object.fromEntries(new FormData(form)); refresh(); }},
+  const form = el('form', {class: 'filters', 'data-form': 'history-filters', 'aria-label': 'History filters', onsubmit: e => { e.preventDefault(); ui.history = Object.fromEntries(new FormData(form)); refresh(); }},
     field('Device', select('device_id', [['', 'All devices'], ...devs.devices.map(d => [d.device_id, d.name])], cur.device_id)),
     field('Type', select('item_type', [['', 'Episodes and songs'], ['episode', 'Episodes'], ['track', 'Songs']], cur.item_type)),
     field('Page size', select('limit', [[50, '50 at a time'], [100, '100 at a time'], [200, '200 at a time']], cur.limit || 50)),
@@ -1844,10 +1878,14 @@ function noticeRow(n) {
 const NOTICE_FILTERS = [['all', 'All', null], ['episodes', 'New episodes', 'episode_published'], ['playlists', 'Playlists', 'playlist_edited'], ['billing', 'Billing', 'payment_declined']];
 async function showNotifications(r) {
   const kind = NOTICE_FILTERS.find(x => x[0] === r?.args?.[0]) || NOTICE_FILTERS[0];
-  const [{notifications, total}, q, latest] = await Promise.all([paged(T.notices, {id: me.member_id}, 'notifications', 100, 'notices'), call(T.upnext, {id: me.member_id}),
-    side.follows.map(f => f.latest_episodes || [])]);
+  // All: 100 notices at a time. A type tab reads every notice (notifications.list has no type filter), so a notice of
+  // that type beyond the first 100 is found at once, and shows 100 of its own type at a time.
+  const list = kind[2] ? 'notices/' + kind[0] : 'notices';
+  const [{notifications, total}, q, latest] = await Promise.all([kind[2] ? everyPage(T.notices, {id: me.member_id}, 'notifications') : paged(T.notices, {id: me.member_id}, 'notifications', 100, list),
+    call(T.upnext, {id: me.member_id}), side.follows.map(f => f.latest_episodes || [])]);
   const queued = queueIds(q), releases = latest.flat().sort(byTime('published_at')).slice(0, 6);
-  const shown = kind[2] ? notifications.filter(n => n.kind === kind[2]) : notifications;
+  const matching = kind[2] ? notifications.filter(n => n.kind === kind[2]) : notifications;
+  const shown = kind[2] ? matching.slice(0, 100 * Math.max(1, ui.pages[list] || 1)) : matching;
   draw(r, el('h2', {class: 'page-title'}, 'Notifications'),
     el('div', {class: 'chips', 'aria-label': 'Notification types'}, ...NOTICE_FILTERS.map(([k, t]) => link(['notifications', k], {'aria-current': k === kind[0] ? 'page' : false, 'data-notice-filter': k}, t))),
     ['all', 'episodes'].includes(kind[0]) && releases.length ? el('section', {class: 'section', 'data-section': 'new-releases'}, sectionHead('New releases'),
@@ -1858,7 +1896,7 @@ async function showNotifications(r) {
         el('span', {class: 'q-when'}, when(e.published_at, {time: false, year: false})), el('span', {class: 'q-when'}, mins(e.duration_s)), el('span'))))) : null,
     el('section', {class: 'section', 'data-section': 'notices'}, sectionHead(kind[0] === 'all' ? 'All notifications' : kind[1]),
       shown.length ? el('div', {class: 'card'}, ...shown.map(noticeRow)) : empty('Nothing new yet', 'New episodes of the shows you follow, changes others make to your playlists and billing notices appear here.', 'notifications'),
-      showMore('notices', notifications.length, total, 'notifications')));
+      kind[2] ? showMore(list, shown.length, matching.length, 'notifications') : showMore(list, notifications.length, total, 'notifications')));
 }
 
 // ---------- Family plan: the plan, members and their filters, invitations; change plan with a preview ----------
@@ -1937,7 +1975,7 @@ async function showFamily(r) {
     el('div', {class: 'card'}, ...active.map(memberRow)),
     !mgr ? el('p', {class: 'muted section'}, 'Only ' + manager().display_name + ', the plan manager, can invite or remove members, change explicit-content filters or change the plan.') : null),
     fam.invitations.length ? el('section', {class: 'section', 'data-section': 'invitations'}, sectionHead('Invitations'), el('div', {class: 'card'}, ...fam.invitations.map(i => el('div', {class: 'row', 'data-invitation': i.person_id},
-      el('span', {class: 'pos'}, '✉'), el('div', {}, el('strong', {}, i.name || i.display_name || label(String(i.person_id).replace(/^person-/, ''))), el('small', {}, 'Invited ' + when(i.invited_at) + ' · waiting for an answer')), el('span', {class: 'tag'}, label(i.status || 'open')))))) : null,
+      el('span', {class: 'pos'}, '✉'), el('div', {}, el('strong', {}, i.display_name || label(String(i.person_id).replace(/^person-/, ''))), el('small', {}, 'Invited ' + when(i.invited_at) + ' · waiting for an answer')), el('span', {class: 'tag'}, label(i.status || 'open')))))) : null,
     mgr && can(T.invite) ? el('section', {class: 'section', 'data-section': 'invite'}, sectionHead('Invite someone'),
       people.length ? el('form', {class: 'card', 'data-form': 'invite', onsubmit: e => {
         e.preventDefault();
@@ -2132,9 +2170,55 @@ const transient = e => e.code === 'connection_lost' || /^http_5\d\d$/.test(e.cod
 // change made elsewhere meanwhile is refused as stale.
 const formValues = () => new Map([...page.querySelectorAll('form[data-form]')].map(f => [f.dataset.form, JSON.stringify([...new FormData(f)])]));
 const FORM_CHANGED = 'Changed elsewhere: the form below now shows the current values. Check them before you save.';
+// Choices made in a form and not yet saved or applied (a field that differs from what the form was drawn with). When
+// another control draws the same page again (a write such as a filter switch or Mark as Played, Show more, Refresh),
+// they are put back in the form drawn anew, so they are never lost; the form whose own submit sent the write (or
+// applied the filter) is drawn from what Tidepool saved. The 3 s check never redraws a page with such choices (idle()).
+// submitting is the form whose submit is running: set before its own handler runs, cleared after it.
+let submitting = null, ownForm = null;
+page.addEventListener('submit', e => { submitting = e.target; }, true);
+page.addEventListener('submit', () => { submitting = null; });
+const fieldChanged = x => ['checkbox', 'radio'].includes(x.type) ? x.checked !== x.defaultChecked
+  : x.tagName === 'SELECT' ? x.value !== ([...x.options].find(o => o.defaultSelected) || x.options[0])?.value : x.value !== x.defaultValue;
+const drawnValue = x => ['checkbox', 'radio'].includes(x.type) ? x.defaultChecked
+  : x.tagName === 'SELECT' ? ([...x.options].find(o => o.defaultSelected) || x.options[0])?.value : x.defaultValue;
+const formFields = f => [...f.elements].filter(x => x.name && !['submit', 'button', 'hidden'].includes(x.type));
+// What the form was drawn with, field by field (a box by its value), to tell whether its saved values changed meanwhile.
+const drawnForm = f => formFields(f).map(x => x.name + '=' + (['checkbox', 'radio'].includes(x.type) ? x.value + ':' : '') + drawnValue(x)).sort().join('\n');
+function unsavedChoices(skip) {
+  const out = [];
+  for (const f of page.querySelectorAll('form[data-form]')) {
+    if (f.dataset.form === skip) continue;
+    const fields = formFields(f).filter(fieldChanged);
+    if (fields.length) out.push({key: f.dataset.form, drawn: drawnForm(f), fields: fields.map(x => ({name: x.name, value: x.value, checked: x.checked, drawn: drawnValue(x), box: ['checkbox', 'radio'].includes(x.type)}))});
+  }
+  return out;
+}
+// Puts the choices back. When the form is drawn with saved values that changed meanwhile (elsewhere), the status line
+// says so (FORM_CHANGED), and a choice whose own field changed shows the new value instead. Returns how many choices
+// were put back and how many forms changed elsewhere.
+function putBack(choices) {
+  const n = {kept: 0, changed: 0};
+  for (const {key, drawn, fields} of choices) {
+    const f = page.querySelector('form[data-form="' + key + '"]');
+    if (!f) continue;
+    if (drawnForm(f) !== drawn) n.changed++;
+    for (const c of fields) {
+      const x = formFields(f).find(e => e.name === c.name && (!c.box || e.value === c.value));
+      // A choice whose own field changed elsewhere, or that the form no longer offers (the person invited elsewhere
+      // meanwhile, say), is not put back.
+      if (!x || drawnValue(x) !== c.drawn || (x.tagName === 'SELECT' && ![...x.options].some(o => o.value === c.value))) continue;
+      if (c.box) x.checked = c.checked; else x.value = c.value;
+      x.dispatchEvent(new Event('change', {bubbles: true}));
+      n.kept++;
+    }
+  }
+  return n;
+}
 // Returns true when the page was drawn, false when it was not (a later refresh took over, or the read failed).
 async function refresh({keepStatus = false, quiet = false, force = false, own = false} = {}) {
   const mine = ++ticket, r = route(), moving = location.hash !== shownRoute, at = writes;
+  const unsaved = quiet || moving ? [] : unsavedChoices(ownForm ?? submitting?.dataset.form);
   r.live = () => mine === ticket && (!quiet || writes === at);
   // Every step below that can paint (the sidebar, Not found, the view, its error page) first asks whether this read is
   // still live: overtaken, it returns undefined (the newer read decides); a background read dropped for a write started
@@ -2176,7 +2260,8 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     const missing = noPage(r), note = missing ? '' : addressNote(r);
     renderChrome(r);
     root.dataset.view = missing ? 'not-found' : r.view;
-    if (r.view !== 'search' && !quiet) { searchBox.value = ''; searchNote.hidden = true; delete searchNote.dataset.code; }
+    // Leaving Search empties the box; a redraw of the same page (a write, Refresh) keeps what is typed in it.
+    if (r.view !== 'search' && !quiet && moving) { searchBox.value = ''; searchNote.hidden = true; delete searchNote.dataset.code; }
     let found = !missing;
     const formsBefore = quiet ? formValues() : null;
     if (missing) notFoundView(missing);
@@ -2194,12 +2279,15 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
       notFoundView(error.code === 'not_found' ? error.message : 'Tidepool has no such item.');
     }
     if (!r.live()) return dropped();
+    const kept = found ? putBack(unsaved) : {kept: 0, changed: 0};
     pageVersion = f.version; pollStopped = false;
     if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
-    const formChanged = quiet && found && [...formValues()].some(([k, v]) => formsBefore.has(k) && formsBefore.get(k) !== v);
+    // A form drawn again with values changed elsewhere: by the 3 s check, or under an unsaved choice put back (putBack).
+    const formChanged = found && (quiet ? [...formValues()].some(([k, v]) => formsBefore.has(k) && formsBefore.get(k) !== v) : kept.changed > 0);
     // "Up to date." only after the page has read its data; Not found claims nothing. While a write is pending (busy) its
     // "Saving…" stays and its own words, or its refusal, follow once it has finished: never "Up to date." over it.
     if (busy) { /* the write's words come next */ }
+    else if (!quiet && formChanged && !status.dataset.error) { say(FORM_CHANGED); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; }
     else if (!keepStatus) say(found ? 'Up to date.' : '');
     // A re-read that finds the page's own record gone (the 3 s check, Refresh, the read after a write) never leaves
     // "Up to date." or "Something changed elsewhere …" over Not found; a refusal the person needs to read stays.
@@ -2208,6 +2296,8 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     else if (formChanged && !status.dataset.error) { say(FORM_CHANGED); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; }
     else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say('Up to date.');
     rendered(quiet);
+    // Choices put back are still unsaved: the 3 s check keeps waiting, as it did before the redraw.
+    if (kept.kept) dirty = true;
     // The page just drawn has new controls: they follow the page's busy state at once.
     controls();
     if (!quiet) lastUi = structuredClone(ui);
