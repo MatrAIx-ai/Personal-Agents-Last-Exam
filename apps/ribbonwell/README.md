@@ -103,6 +103,13 @@ Implementation review, as handled:
 3. **Reproducing at the head.** The minimum runtime revision is stated under Run it.
 4. **Shops.** Each item's shop is drawn from the shops of its kind (`KIND` and `SHOPS` in the generator); a test named the four pairs the reviewer found. Replaced in the third review: the shop is now the real retailer of the product.
 
+Re-review of 26 December, as handled:
+
+1. **An edit from an older page.** Every form now sends the version the page was read at, not one read when the form opens. A form whose values came from a page read before another change (an event, a change over MCP) is refused with "This changed since the form opened. Nothing was saved. Close the form, refresh and try again.", so it cannot put the older price, quantity or note back. After Refresh the form shows the newer values (`gui/src/app.js`, `buildForm`). This covers the item, claim and occasion forms and every other form.
+2. **Member rows at narrow widths.** Below 900 px the line under a member's name, and the next line, sit in the name's column, not under the avatar, so "7 items on the list · you manage this list" and "Raman family" keep their normal width (`gui/style.css`). This applies on Home and in search results.
+3. **Order of items added at one clock time.** Rows with the same creation time are ordered by the number in their ID (`itm-r2` before `itm-r10`), so `lists.get`, the list page and `claims.list` keep the order in which they were added (`src/operations.cjs`).
+4. **Checks.** Business tests 27 (T21 added: twelve items added at one time keep their order; it fails on the previous code). Browser 89 checks (seven new: an item edit and a claim edit from an older page are refused and the newer values stay; after Refresh the form shows the newer note; member rows on Home and in search results at 390 and 800 px). With the previous page the first new check fails, and with the previous style the first row check fails. `w1-07-members-narrow.png` is new.
+
 Re-review of 25 December, as handled (page only; no tool, rule or record changed):
 
 1. **Exclusions kept on edit.** Edit exchange shows one row per stored exclusion and one empty row to add another (at least three rows, at most the 45 the tools allow), so a fourth and later exclusion is shown and kept.
