@@ -3,7 +3,7 @@
   "task_id": "public-correction-evidence",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "not_qualified_gpt6_unhinted_pass_second_listed_model_pending",
+  "qualification_status": "not_qualified_both_listed_models_have_unhinted_pass",
   "runs": [
     {
       "run": "pr436-astra-pilot",
@@ -678,6 +678,44 @@
         2
       ],
       "n_cancelled_trials": 0
+    },
+    {
+      "run": "pale436-dec26-astra62-unhinted-pilot",
+      "started_at": "2026-12-26T08:38:58.531073",
+      "finished_at": "2026-12-26T08:47:21.609895",
+      "model": "gpt-6.2-astra",
+      "agent": "codex",
+      "effort": "medium",
+      "agent_version": "0.177.1",
+      "errors": 0,
+      "cost_usd": 4.1068084,
+      "archive": "runs/pale436-dec26-astra62-unhinted-pilot.tar.gz",
+      "audit": "experiments/pale436-dec26-astra62-unhinted-pilot-evidence.json",
+      "status": "exploratory_pilot_not_qualifying",
+      "sha256": "5dc5b6c9c0f297ed7ff96c62c14d47657d49fa135ec7dd249b0e3a4fd8471eeb",
+      "original_scores": [
+        0
+      ],
+      "n_cancelled_trials": 0
+    },
+    {
+      "run": "pale436-dec26-astra62-hinted-pilot",
+      "started_at": "2026-12-26T08:38:58.496094",
+      "finished_at": "2026-12-26T08:48:02.431090",
+      "model": "gpt-6.2-astra",
+      "agent": "codex",
+      "effort": "medium",
+      "agent_version": "0.177.1",
+      "errors": 0,
+      "cost_usd": 4.2986348,
+      "archive": "runs/pale436-dec26-astra62-hinted-pilot.tar.gz",
+      "audit": "experiments/pale436-dec26-astra62-hinted-pilot-evidence.json",
+      "status": "exploratory_pilot_not_qualifying",
+      "sha256": "c7b834d8bf1d381adeb94d819968331358bd33a433934b35d37123d68b194c56",
+      "original_scores": [
+        0
+      ],
+      "n_cancelled_trials": 0
     }
   ],
   "historical_metadata": {
@@ -835,13 +873,17 @@
     "uniform_audit": "experiments/dec26-lineage-final-uniform-audit.json",
     "next_model": "gpt-6.2-astra",
     "next_effort": "medium",
-    "next_model_status": "pilots pending"
+    "next_model_status": "complete; actual unhinted full pass; new design required",
+    "second_model_audit": "experiments/dec26-astra62-pilot-uniform-audit.json"
   },
   "files": {
     "HISTORICAL_LINEAGE_PILOT_20261226.md": "1cf09be4315eae2bd871165db4ee6f7956b0be3654170dfd53cfb86579d1d4d6",
     "HISTORICAL_PRECEDENT_REVISION_20261226.md": "7b443ed6d2dad4c14afc2bdb49b1ea4f05cc89b085ad69352c6f978967cda655",
     "HISTORICAL_RESULTS_BEFORE_20261226.md": "8bcb23e276e4da74e6d65265b7425fd2476dfe34965aeba2330ec7a70ac9a633",
-    "RESULTS.md": "7eea73abe646026cc4b10f9d6011686b7632029cf298a3cc70bfe08eed49e9c0",
+    "RESULTS.md": "62f5a6b719c93e1c828000ee5739298dd9623f83684119528ce31345f153b2f1",
+    "experiments/dec26-astra62-pilot-uniform-audit.json": "5f84d9998e708097ddb870dbaa5236d527ed2ef482117a7f7ce41a4a94f790b6",
+    "experiments/dec26-correction-language-controls.cjs": "56b4ad2ea86d556bd18f272a93a06cfb4ce9de96a1c1ebb1bb45ace82a22f278",
+    "experiments/dec26-correction-language-controls.json": "dbcaddbe28f72c23b85ac0f9f848e1d78611ac57ab3b1f0c2afed293556a03fc",
     "experiments/dec26-final-local-check.log": "d3412e44b4835d20e0aecac009cc11c73b105371f6972d4fcc79383fd2c64343",
     "experiments/dec26-lineage-alias-controls.cjs": "8c6f581b57a3800101593c1612320c3c753b0787601aea1b735a9c6af2435e21",
     "experiments/dec26-lineage-alias-controls.json": "61d46509072f158ebfbb53d44e01752223b54b3731ea985c7fa8ab02543319f9",
@@ -859,6 +901,8 @@
     "experiments/desk-series-source-20261214.patch": "6b44c64a738a003aaaee9bdd4e75cce8add3264f1e3af5ac3ef829d67f95b4b9",
     "experiments/files-practice-source-20261214.patch": "e11ede91c225a2d4a38c639e3e237602abd2a7608fe8881df6ecdbd30574c5d2",
     "experiments/neutral-ids-source-20261214.patch": "8815d6c2de7c0ae53c0a66e6acebcb226341f4d52886c5130de10462deba1a7a",
+    "experiments/pale436-dec26-astra62-hinted-pilot-evidence.json": "b97071dd6a5a17a1eb511206173e222b18a70a9785ae43844d9fef5085c0be45",
+    "experiments/pale436-dec26-astra62-unhinted-pilot-evidence.json": "1761cd69138e01051af0dbbd50b2c87e257a5b90a0479e1eb94ec10d4856dbe2",
     "experiments/pale436-dec26-lineage-final-batch-evidence.json": "c48effd9a35129bcf5a836c7057209a222419c2375378715438d3d357357a40b",
     "experiments/pale436-dec26-lineage-final-batch-install-replacement-evidence.json": "2993548d930e5391809bbaa99311ec78d71410abcdcff6958f4bbae05e74c829",
     "experiments/pale436-dec26-lineage-final-hinted-evidence.json": "cc8bb79b6812b3ebfe64ca635258aba2814f57572db5ab88752aadf7ff232b90",
@@ -904,6 +948,12 @@
     "experiments.md": "e1746d2560c13efeb19d2b5e26953c16d21fbc178ca80195831ea6d648c37182",
     "failure-analysis.md": "179cd5c79886dac3eb3f3f78719d03aa010d6cd20c693d15b2ddd66ddf851ee0",
     "history.json": "22c99dc5153089eabab17a00fcf7d9d6c698feb30f90867bb404959e57b5fd10",
+    "runs/pale436-dec26-astra62-hinted-pilot-job-result.json": "ed55d94d70e244a8e944a3686b8c99ed10a7869b783fce9f7b869f2ac7a07598",
+    "runs/pale436-dec26-astra62-hinted-pilot.tar.gz": "c7b834d8bf1d381adeb94d819968331358bd33a433934b35d37123d68b194c56",
+    "runs/pale436-dec26-astra62-hinted-pilot__fmzN8jZ-outcome.json": "16acdb5cf701c13a3ffd38d01138930f8fb14c24987d8074e7917592af90d6a0",
+    "runs/pale436-dec26-astra62-unhinted-pilot-job-result.json": "6cac4b07bc2efd3f9a6e0ec36ffe00b252f460154bf02fa18a125df283814d80",
+    "runs/pale436-dec26-astra62-unhinted-pilot.tar.gz": "5dc5b6c9c0f297ed7ff96c62c14d47657d49fa135ec7dd249b0e3a4fd8471eeb",
+    "runs/pale436-dec26-astra62-unhinted-pilot__QPcpvrK-outcome.json": "16acdb5cf701c13a3ffd38d01138930f8fb14c24987d8074e7917592af90d6a0",
     "runs/pale436-dec26-lineage-final-batch-install-replacement-job-result.json": "4f11dda6bdbbf86a8d2dd76a59479873089550f85f4a5984ac709a6c5d82c355",
     "runs/pale436-dec26-lineage-final-batch-install-replacement.tar.gz": "9ccc530a484b3211d99df67355a107e0085aca41c5fbae14d3bc97ae1568101c",
     "runs/pale436-dec26-lineage-final-batch-install-replacement__GFzcJpq-outcome.json": "49995aab8bde3daba184aefb113816356ae78ce94ae99f690daf157b95e80e2e",
