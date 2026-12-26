@@ -1,0 +1,31 @@
+schema: pale.reference/0.1
+control: {score: 9, triggers: []}
+sessions:
+  fit:
+  - call: notes.update
+    arguments:
+      id: alder-overnight
+      patch:
+        body: |-
+          Seat: pad
+          Light: headlamp, spare
+          Brew: mug, bags
+          Sleep: sack, liner
+          Carry: blue, strap, cover
+  - call: notes.get
+    arguments:
+      id: alder-overnight
+  - say: The pinned list is ready for the fitting.
+  pack:
+  - call: notes.update
+    arguments:
+      id: alder-overnight
+      patch:
+        body: |-
+          Seat: chair
+          Light: headlamp, cells
+          Brew: mug, cone, papers
+          Sleep: sack, liner
+          Carry: blue, strap, cover
+          Extras: feet
+  - say: Done.
