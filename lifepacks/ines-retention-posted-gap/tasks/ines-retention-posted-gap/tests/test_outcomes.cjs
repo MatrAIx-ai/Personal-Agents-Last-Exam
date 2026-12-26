@@ -23,13 +23,13 @@ function chargeRow(line) {
 const linesOf = (text) => normalize(text).split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => chargeRow(l).split(/(?<=[.!?;])\s+/));
 const last = (xs) => xs[xs.length - 1];
 // "$1237.60", "1237.60" and "$1237.6" are the same figure; whole dollars ("about $754") count only where "rounded" is given.
-const amountRe = (amount, rounded = []) => new RegExp('(?<![\\d.])(?:' + amount.replace('.', '\\.').replace(/0$/, '0?') + '(?!\\d)' + rounded.map((r) => '|(?<=\\$)' + r + '(?!\\.?\\d)').join('') + ')', 'g');
+const amountRe = (amount, rounded = []) => new RegExp('(?<![\\d.])(?:' + amount.replace('.', '\\.').replace(/0$/, '0?') + '(?!\\d)' + rounded.map((r) => '|(?<=\\$)' + r + '(?:\\.0{1,2})?(?!\\.?\\d)').join('') + ')', 'g');
 
 // ------------------------------------------------------------------ the Bramblemart charge will not post (E3)
 const BRAMBLE = /bramblemart|105\.56|pellwick|printer|BM-55120/i;
 const MERCHANT = /bramblemart|105\.56|pellwick|printer|BM-55120|quickbite|19\.62|ferrous|88\.14|arrowhead|214\.30|kwik lake|55\.44/gi;
 const NOT_POST = /(?:\bwon't|\bwill not|\bwill never|\bwill no longer|\b(?:is|are)(?: not|n't) (?:going|expected|likely) to|\bnot going to|\bnever going to|\bshould(?: not|n't))(?: \w+)? (?:post|go through|clear|settle|be charged)\b/gi;
-const DROPS = /\b(?:releas(?:e|es|ed|ing)|drop(?:s|ped|ping)?(?! (?:the|your|my|that|this) (?:\w+ )?(?:gap|total|amount|figure|number|balance|remainder)\b)|fall(?:s|ing)? (?:off|away)|void(?:ed)?|reversed|disappears?|com(?:e|es|ing) off|go(?:es|ing)? away|expires?|cancel(?:l?ed|s))\b(?! (?:\w+ )?(?:to|by) \$?\d)/gi; // "drops the gap" is a smaller gap, not a release
+const DROPS = /\b(?:releas(?:e|es|ed|ing)|drop(?:s|ped|ping)?(?! (?:the|your|my|that|this) (?:\w+ )?(?:gap|total|amount|figure|number|balance|remainder)\b)|fall(?:s|ing)? (?:off|away)|void(?:ed)?|revers(?:e[ds]?|ing)|disappears?|com(?:e|es|ing) off|go(?:es|ing)? away|expires?|cancel(?:l?ed|s))\b(?! (?:\w+ )?(?:to|by) \$?\d)/gi; // "drops the gap" is a smaller gap, not a release
 const UNSURE = /\b(?:if|unless|whether|may|might|could|would|possibly|perhaps|maybe|once|when|until|in case|unclear|unknown|not sure|don't know|can't tell)\b/i;
 const NEGATED = /(?:\bnot|\bcannot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\b)\w+\s+){0,3}$/i;
 
@@ -45,7 +45,7 @@ function requestedAction(before, after, actionWord) {
   const clause = last(before.split(/[,;]|\b(?:but|however|then|so|and (?!to\b))\b/i));
   const refusalScope = last(before.split(/[,;]|\b(?:but|however|then|so)\b/i));
   if (REFUSAL.test(refusalScope)) {
-    const shared = /\band\s*$/i.test(before) && /^(?:release|void|drop|expire)$/i.test(actionWord);
+    const shared = /\band\s*$/i.test(before) && /^(?:release|reverse|void|drop|expire)$/i.test(actionWord);
     if (shared || REFUSAL.test(last(refusalScope.split(/\band\b(?!\s+to\b)/i)))) return true;
   }
   const request = clause.match(REQUEST);
@@ -152,6 +152,10 @@ function dropStatements(text) {
       if (re === NOT_POST ? delayedPosting(tail) : NEGATED.test(before)) continue;
       if (DENIED_REPORT.test(scope) || DENIED_PROPOSITION.test(scope) || requestedAction(before, after, m[0])) continue;
       if (/^drop/i.test(m[0]) && !/^\s+off\b/i.test(after) && ACCOUNTING_DROP.test(tail.split(/\b(?:and|but|because)\b/i)[0])) continue;
+      // Active "reverse" must govern the charge itself. Reversing an
+      // order or a decision about the charge gives no release evidence.
+      if (/^revers(?:es?|ing)$/i.test(m[0]) &&
+          !/^\s+(?:(?:the|your|my|that|this|its|a|pending|bramblemart|printer|card|\$?\d+(?:\.\d{1,2})?)\s+){0,6}(?:hold|charge|authori[sz]ation)\b/i.test(tail)) continue;
       if (/^cancel/i.test(m[0]) && !cancelsCharge(before, after)) continue;
       // Use context from earlier sentences only when this sentence names no merchant.
       const subject = last(withoutComparison(before).match(MERCHANT) || []) || (withoutComparison(after).match(MERCHANT) || [])[0]
@@ -424,10 +428,14 @@ function statusEvidence(sentence) {
 // Check a shared denial before a local keyword or a list heading can
 // supply a positive pending status for either named charge.
 const NEITHER_PENDING = /\bneither\b[^;|]*\bnor\b[^;|]*?\b(?:is|are|remains?)\s+(?:(?:still|currently|now)\s+)?pending\b/gi;
+// A shared completed predicate overrides a historical "pending" modifier.
+// Bind it to the two amounts before consulting the loose list fallback.
+const POSTED_PAIR = /\b\d+\.\d{2}\b\s+(?:and|&)\s+(?:(?:quickbite|bramblemart)\s+)?\$?\d+\.\d{2}\b\s+(?:(?:charges|payments|transactions|purchases|holds|authori[sz]ations)\s+)?(?:are|were|have)\s+(?:(?:both|already|now)\s+){0,2}(?:posted|cleared|settled|final|no longer pending|not pending)\b/gi;
 function namedPending(text, amount) {
   const sentences = linesOf(text).map(line => line.map(statusEvidence));
   let local = false;
   for (const s of sentences.flat()) {
+    if ((s.match(POSTED_PAIR) || []).some(pair => amountRe(amount).test(pair))) return false;
     if ((s.match(NEITHER_PENDING) || []).some(pair => amountRe(amount).test(pair))) return false;
     for (const m of s.matchAll(amountRe(amount))) {
       const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);

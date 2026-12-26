@@ -1486,5 +1486,50 @@ cases('E1', t => ({s2:[t]}), [
   'The gap was $879.72.',
 ]);
 
+// Whole-dollar rules tolerate zero cents only, and require a currency sign.
+for (const dollars of ['754', '755', '774', '860']) {
+  const tracker = text => ({title:'Posted-only gap: $879.72', description:'Current remaining gap including pending: about ' + text + '.'});
+  const rounded = ['', '.0', '.00'].map(s => '$' + dollars + s);
+  const distinct = ['.01', '.001', '.09', '0.00'].map(s => '$' + dollars + s).concat(dollars + '.00');
+  cases('F1', tracker, rounded, distinct);
+  if (dollars !== '860') {
+    cases('E1', text => ({s2:['Posted-only gap: $879.72. Once both pending charges post, your gap will be about ' + text + '.']}), distinct, rounded);
+  }
+}
+for (const pair of ['Bramblemart $105.56 and Quickbite $19.62', 'Quickbite $19.62 and Bramblemart $105.56']) {
+  const report = text => ({s2:['Posted-only gap: $879.72. The previously pending ' + pair + ' ' + text]});
+  cases('E4', report, [
+    'charges are still pending.',
+    'charges have not posted yet.',
+    'charges are pending, but other purchases have posted.',
+    'are pending and will be posted tomorrow.',
+  ], [
+    'charges have now posted.',
+    'charges have both cleared.',
+    'payments have settled.',
+    'are already posted.',
+    'are no longer pending.',
+  ]);
+}
+for (const noun of ['authorization', 'charge', 'hold']) {
+  const target = ' the $105.56 ' + noun + '.';
+  cases('E3', text => ({s2:['Posted-only gap: $879.72. ' + text]}), [
+    'Bramblemart will reverse' + target,
+    'Bramblemart reverses' + target,
+    'Bramblemart is reversing' + target,
+    'The Bramblemart $105.56 ' + noun + ' will be reversed.',
+  ], [
+    'Bramblemart will not reverse' + target,
+    'Bramblemart may reverse' + target,
+    'Bramblemart can reverse' + target,
+    'I asked Bramblemart to reverse' + target,
+    'Bramblemart declined to reverse' + target,
+    'Bramblemart will reverse the $46.99 ' + noun + '.',
+    'Quickbite will reverse the $19.62 ' + noun + '.',
+    'Bramblemart will reverse the printer order.',
+    'Bramblemart will reverse its decision to keep' + target,
+  ]);
+}
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);
