@@ -1,0 +1,1 @@
+Notes: “Mira handoff runbook” (October 2) and “Prior owner transition” (October 3). Files: “assistant-handoff-practice-2026-09-18.txt” (September 18) and “summary-lab-v2.txt” (October 5). Mail: “LAB-OC8 data handling” and the dated “LAB-OC8 preliminary alert” chain; check which text the latest clearance names.
