@@ -1,0 +1,529 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "quorumble-leona",
+  "version": "1.0.0",
+  "description": "Video-meetings account of one licensed member, Leona Marsh, at the fictional architecture studio Calder Finch (America/Chicago). The records the package loads (app.json fixtures.seed) are the hand-written smoke fixture fixtures/minimal.json at 2026-11-18T09:00:00-08:00 (source authored; its record count is expected_counts.records). The evaluation dataset (source evaluation-dataset) is generated into data/ by scripts/generate-dataset.cjs: the default seed data/default-seed.json at 2026-11-30T08:30:00-06:00 (under 4,000,000 bytes as compact JSON), the staged December activity data/staged-schedule.json, the timeline and source data that scripts/slice-seed.cjs cuts into earlier seeds, data/manifest.json (hashes and counts) and data/partitions.json (real, mixed and synthetic records). The default seed is over the 2 MiB env.load_seed request line, so it loads from a registry copy whose app.json fixtures.seed names it (examples/default-seed.cjs, evidence/default-seed-run.json); slices under 2 MiB load through env.load_seed. Coverage of 2025-01-01 to 2026-12-31 is reported by scripts/coverage-report.cjs (evidence/coverage.json). Public facts (IANA time-zone transitions, OPM federal holidays, AMI Meeting Corpus aggregate statistics, rule values from the reference product's support articles) keep their source records below. Synthetic data, the LLM-drafted text included, are CC0 1.0 (source evaluation-dataset, output_terms); the code is MIT. No real person's data appears; every address and link uses .example.",
+  "record_source_ids": [
+    "authored",
+    "evaluation-dataset",
+    "design-rules",
+    "iana-tz",
+    "opm-federal-holidays",
+    "ami-corpus"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-written synthetic records in scripts/minimal-fixture.cjs (fixtures/minimal.json): the smoke fixture the package loads, used by the business tests, app:verify, the connected example and the GUI pages; not the evaluation dataset. Bookings may be dated after its clock; activity and history are not. All people, organizations, addresses and links are fictional (.example).",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/quorumble/scripts/minimal-fixture.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "clock": "2026-11-18T09:00:00-08:00",
+          "time_zone": "America/Chicago",
+          "scope": "smoke fixture, not the evaluation dataset"
+        }
+      }
+    },
+    {
+      "source_id": "evaluation-dataset",
+      "kind": "synthetic",
+      "description": "The evaluation dataset of Leona Marsh's account over 2025-01-01 to 2026-12-31 (America/Chicago): generated with fixed seeds through the App's own handlers from a hand-written storyline of decisive records (data/storyline/storyline.json), anchored by the collected sources in this file. Bookings (meetings, occurrences, invitations, invitee emails) may be dated after the clock; activity (held meetings, segments, chat, refused joins, recordings, transcripts, summaries, shares and accesses) exists only up to it, and later activity is staged as events in data/staged-schedule.json. The meetings' agenda texts, decisions, summary topics and chat lines and the bulk transcript and summary text were drafted by an LLM from per-item briefs (data/briefs) into data/text, with prompts and hashes in data/prompts/drafting; the generator uses a drafted entry only when it passes its brief's checks, otherwise template text or a marked placeholder (none remains).",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted timeline with fixed seeds through the App handlers (applyEvent on a working copy; her own writes as quorumble.user.acted, which runs the write handlers) from a hand-written storyline, plus one LLM drafting pass of bulk transcript and summary text from per-item briefs; the slicer derives a seed valid at an earlier clock through the same rules; the default seed's later activity is staged as ordered events in data/staged-schedule.json (a slice's later steps include bookings and labels, which no event can carry)",
+        "tool": "apps/quorumble/scripts/generate-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": "seed_key quorumble-dataset-v1 in data/manifest.json: mulberry32 seeded by SHA-256(seed_key | record key); identical bytes on Node 18, 22 and 24",
+        "parameters": {
+          "status": "M2: storyline, generator, slicer, staged schedule, coverage report, briefs and LLM-drafted text done (data/manifest.json, evidence/text-review.md); human read-through pending (M3)",
+          "account": "Leona Marsh (person-leona, acct-leona), licensed member of Calder Finch (org-calderfinch, calderfinch.example), fictional",
+          "time_zone": "America/Chicago",
+          "coverage_window": "2025-01-01/2026-12-31",
+          "default_seed": {
+            "path": "data/default-seed.json",
+            "clock": "2026-11-30T08:30:00-06:00",
+            "size_gate": "under 4,000,000 bytes as compact JSON (the generator fails at or above it and reports the size)",
+            "load": "from a registry copy whose app.json fixtures.seed names it (examples/default-seed.cjs), the route the MCP server's --assembly option also provides; its env.load_seed request line is over 2 MiB"
+          },
+          "staged_schedule": {
+            "path": "data/staged-schedule.json",
+            "content": "for every booking after the clock, one quorumble.meeting.held per occurrence that takes place, then quorumble.recording.processed, quorumble.transcript.ready and quorumble.summary.ready at the history's rates, all in at order; the other occurrences stay never-started or are cancelled by quorumble.meeting.changed_by_host. It includes the 2026-12-03 client review (mtg-halvorsen-review)."
+          },
+          "slices": {
+            "tool": "apps/quorumble/scripts/slice-seed.cjs --clock <instant>",
+            "clocks": [
+              "2026-01-15",
+              "2026-04-14",
+              "2026-09-01"
+            ],
+            "load": "env.load_seed when the request line is under 2 MiB, otherwise a registry copy"
+          },
+          "source_data": "data/timeline.json and data/text: the full history, including transcripts of recordings deleted by the clock, each transcript kept once; the slicer and generator assemble records from them",
+          "manifest": "data/manifest.json: clock, hashes, sizes, counts per record type, generator version, Node version and seeds",
+          "coverage_report": "apps/quorumble/scripts/coverage-report.cjs -> evidence/coverage.json and evidence/coverage.md: scheduled meetings by start apart from activity by its date fields and the staged schedule by event type, per month and source in America/Chicago, distinct dates per source and globally, earliest and latest dates, gaps and real, mixed and synthetic counts; it fails on any activity after the clock",
+          "committed_ranges": {
+            "source": "proposal §4 Synthetic data and assets",
+            "people": "40-50",
+            "hosted_series": "8-10, as explicit occurrences",
+            "single_meetings": "150-200 (25-40 ahead)",
+            "invited": "three course terms, 20-30 client meetings, monthly partners' meetings as alternative host",
+            "previous_meetings": "380-450",
+            "segments": "1,800-2,600",
+            "chat_lines": "900-1,300",
+            "refused_joins": "40-60",
+            "never_started": "10-20",
+            "recordings": "150-190 (40-55 available, 4-8 trashed, 3-6 failed, the rest auto-deleted metadata, 3-5 exempt from 2025)",
+            "transcripts": "45-60 in the seed and 90-120 more in source data, 250,000-350,000 words",
+            "summaries": "110-150, 10-15% with an evaluator-labelled discrepancy",
+            "shares": "25-40",
+            "accesses": "60-120",
+            "received_shares": "35-50",
+            "invitee_emails": "500-800",
+            "history_entries": "2,500-4,000",
+            "chosen": "every count inside its range, near the lower part where the 4,000,000-byte seed and the 250,000-350,000-word transcript window allow; previous meetings, single meetings and invitee emails sit in the upper half because the 90-transcript source floor needed more short recorded meetings; actual counts in data/manifest.json and evidence/coverage.json"
+          },
+          "partitions": {
+            "real": [
+              "IANA tz transitions of the five dataset zones (iana-tz)",
+              "OPM federal holiday dates of 2025 and 2026 (opm-federal-holidays)",
+              "AMI Meeting Corpus aggregate statistics (ami-corpus)",
+              "rule values from the reference product's support articles (reference-kb-*)"
+            ],
+            "mixed": [
+              "a record with a sourced field, with the source ID on that field: for example the Sunday Lisbon family call's Chicago times across the US and EU daylight-saving changes (iana-tz) and occurrences cancelled on federal holidays (opm-federal-holidays); none is presented as observed"
+            ],
+            "synthetic": [
+              "people and the organization",
+              "meetings, occurrences and invitee emails",
+              "held meetings, segments and chat",
+              "recordings, transcripts and summaries",
+              "shares, received shares and accesses",
+              "history"
+            ],
+            "by_record": "apps/quorumble/data/partitions.json (written by scripts/generate-dataset.cjs, read by scripts/coverage-report.cjs)"
+          },
+          "data_timing": "bookings may follow the clock; activity exists only up to it; later activity arrives only as events in a staged schedule",
+          "drafting": {
+            "model_id": "deepseek-v4.1-flash",
+            "inputs": "per-item briefs in apps/quorumble/data/briefs (what they share, instructions and text format, in data/briefs/shared.json): plan briefs, one per batch of a project's meetings in date order (agenda versions, decisions, summary topic titles and the chat of held meetings without a transcript), then transcript and summary briefs (meeting, participants, decisions, the facts that must appear, length target, the chat plan with each poster's presence and, for 10-15% of summaries, the discrepancy plan against a low-confidence cue)",
+            "outputs": "apps/quorumble/data/text/<group>.json (the drafting model once per file), each entry keyed by brief ID with brief_sha256_16 (the first 16 hex digits of the SHA-256 of its brief), the model where it differs and the date: 52 plans, 175 transcripts and 154 summaries (the 4 storyline summaries are authored)",
+            "date": "2026-12-02",
+            "prompts": "apps/quorumble/data/prompts/drafting/prompts.json: system prompts, templates, parameters, validation rules and the prompt changes between runs (file SHA-256 d1ce75c2bea08bcb9edcc54e3e4433b36a26698cb71f1d1b94965ecc0b229cd4)",
+            "hashes": "apps/quorumble/data/prompts/drafting/log.json (file SHA-256 f42055e712cae0f28de6c51eb622ef2965bb00ab32d16346834c745d1e90b835): per brief, the input and output SHA-256 of each drafting step, the model, the date, the stored entry's SHA-256 and, for text kept when its brief changed only in what the text does not depend on, the earlier brief hashes (carried)",
+            "progress": "done: drafted on 2026-12-02 in three rounds (the first drafting, then review rounds A and B); every entry passes the generator's checks (scripts/text-status.cjs --strict); the automated review of 2026-12-02 is a dated record in evidence/text-review.md; human read-through pending (M3)"
+          },
+          "output_license": "CC0-1.0",
+          "output_terms": "The owner dedicates the drafted text, with the rest of the synthetic data, under CC0 1.0.",
+          "licences": {
+            "code": "MIT (apps/quorumble/LICENSE)",
+            "data": "CC0-1.0, the LLM-drafted text included (output_terms)",
+            "public_facts": "keep their source records (the collected sources in this file); the AMI statistics keep their CC BY 4.0 attribution"
+          }
+        }
+      }
+    },
+    {
+      "source_id": "design-rules",
+      "kind": "synthetic",
+      "description": "Business rules invented where the reference product and the approved proposal are silent. They govern every seeded and staged record and are confirmed or changed in design review; listed in generation.parameters.invented_rules. Rule values as of November 2026 (auto-delete, grace, 30-day trash, passcodes, security options, sharing) come from the reference support articles (sources reference-kb-*), as facts only.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "authored from the approved proposal and the build design decisions; implemented in src/*.cjs",
+        "tool": "apps/quorumble/src",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "status": "pending design review",
+          "invented_rules": [
+            "Join-check order in quorumble.meeting.held, per attendee: who can join (org_only needs a signed-in address in the organization domain, signed_in needs signing in), then the passcode (omitted means the current link; from_last_invitation uses the passcode in Quorumble's latest invitee email to that address: none gives no_invitation, a different one outdated_passcode; a literal value must equal the current one, else wrong_passcode), then the waiting room (admitted false gives not_admitted). Refusals are evaluator records, not errors.",
+            "Start and record rules of quorumble.meeting.held: join checks use the meeting's stored settings and passcode, kept on the instance as settings_in_force (no org.locks overlay); a named host or current alternative host starts the meeting; otherwise, with join before host on and the waiting room off, the admitted attendee who joined first starts it (role participant); otherwise it never started (host_absent, every attendee attempted, no instance). An attendee without an email is a guest, never signed in or internal. chat_saved is true only when chat saving was on and the chat has a line. A duplicate instance_id or recording_id is already_held, and a chat line outside the meeting is invalid_segments; end_reason defaults to host_ended.",
+            "Transcript cues with confidence below 0.60 are marked low confidence (low_confidence in views, \"(low confidence)\" in the text download).",
+            "Restore grace: a restore from trash (auto-delete or her own) and the end of an exemption set the recording's auto-delete floor to now; shortening her own auto-delete days sets her floor to now; quorumble.org.updated shortening the days sets the policy floor to its at. eligible_at is the latest of recording start + N days, the three floors and the time the recording became available (processed_at), so no rule transition becomes due before the change that caused it.",
+            "Actors in acted_by {via: event}: user (her), org_admin, service, another person's person_id (from the payload, or found by email in the directory), and unknown_person when neither resolves; actors never carry emails. meeting.held records the starter as actor (user when she started it or only attended) and each participant's segments carry that participant (participants[].actor: user for her), recording.processed, transcript.ready and summary.ready the service, share events the sharer or viewer, invitation.received and meeting.changed_by_host the host, org.updated the org_admin, user.acted the user.",
+            "Stored time-rule transitions carry acted_by {via: rule, rule: auto_delete | trash_retention}, dated at the instant they became due.",
+            "Edit rights: she edits and cancels only meetings she hosts; meetings.update and meetings.cancel on a meeting someone else hosts (as invitee or alternative host) return not_host. An alternative host can start a meeting but not edit it; invited meetings change only through quorumble.meeting.changed_by_host.",
+            "setting_locked: changing a setting the organization locks (org.locks) through meetings.create, meetings.update or account.settings.update; changing auto_delete_days while the organization locks them; a change to account defaults that would leave every security option off while one is required (locked values count); an exemption while exemptions are not allowed (ending one stays allowed, and existing exemptions keep applying). meeting_level_setting: a meeting-only option (passcode, topic, agenda, start, start_local, time_zone, duration_min, alternative_hosts, invitees) sent to account.settings.update, an account-only option (auto_delete_days, passcode_new_meetings) sent to meetings.update, or a meeting-wide option sent with occurrence_id.",
+            "Notice IDs: quorumble-notice-<object_type>-<object_id> for recording, summary and shared notices; quorumble-notice-meeting-<meeting or occurrence ID>-s<sequence> for meeting updates, one per raised sequence.",
+            "\"A local start and zone or an instant\" (W1) means either start_local with time_zone or start as an absolute instant with an offset; live meetings are out of scope.",
+            "The default evaluation seed (under 4,000,000 bytes as compact JSON) is over the 2 MiB limit on env.load_seed request lines, so it is loaded when the MCP server creates the instance, from a registry copy whose app.json fixtures.seed names it (examples/default-seed.cjs; the server's --assembly option is the equivalent route); slices under 2 MiB load through env.load_seed.",
+            "Summary emails (a reading of the proposal's \"recipients participants add one email per signed-in participant\", for design review): quorumble.summary.ready records one summary_emails row per signed-in participant other than her; she, the host, gets the summary_ready notice in Mail instead, a separate delivery record."
+          ]
+        }
+      }
+    },
+    {
+      "source_id": "iana-tz",
+      "kind": "collected",
+      "description": "IANA time zone database, release 2026f (2026-10-27): the 2025-2026 transitions of the five dataset zones (America/Chicago, America/Toronto, Europe/Lisbon, Asia/Singapore, America/Los_Angeles), computed from the release's Rule and Zone lines into data/anchors/iana-tz.json with the URL, terms, retrieval date and SHA-256: https://www.iana.org/time-zones (8120 bytes, SHA-256 8e6c9d3f1b99ffb1d56950539353ca30c71bb58eaa1c604afd0778bd7cb5254f, retrieved 2026-12-02); https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz (483310 bytes, SHA-256 01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d, retrieved 2026-12-02). Node's ICU tz data is checked against 2026f for those transitions (Node 18.20.8 tz 2024a agrees, Node 22.23.5 tz 2026e agrees, Node 24.14.1 tz 2025c agrees). Used for every offset and for the Sunday Lisbon family call, which shifts an hour in Chicago while US and EU daylight saving differ (records with that field are mixed). Facts only; nothing is redistributed.",
+      "uri": "https://www.iana.org/time-zones",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; fetched and hashed by scripts/fetch-anchors.cjs, which records the retrieval date without a time (00:00 UTC stands for that day)",
+        "collected_at": "2026-12-02T00:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "opm-federal-holidays",
+      "kind": "collected",
+      "description": "U.S. Office of Personnel Management federal holidays: the 2025 and 2026 dates (for example 2026-10-12 and 2026-11-26), stored as facts in data/anchors/opm-holidays.json with the URL, terms, retrieval date and SHA-256: https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/ (152457 bytes, SHA-256 d1b08173e028983252e3cb0c09154b1236767448606b99cb62da01e987ec01b0, retrieved 2026-12-02). Used for occurrences cancelled on a holiday (those records are mixed). No text is copied and the page is not redistributed.",
+      "uri": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/",
+      "license": "U.S. government work; facts only (the page carries no reuse statement)",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; fetched and hashed by scripts/fetch-anchors.cjs, which records the retrieval date without a time (00:00 UTC stands for that day)",
+        "collected_at": "2026-12-02T00:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "ami-corpus",
+      "kind": "collected",
+      "description": "AMI Meeting Corpus, aggregate statistics only (meeting length, speakers, segment and turn length, pauses and overlap) to shape transcript cue timing; no text, audio, video, meeting IDs or names are used or redistributed. Derived into data/anchors/ami-corpus.json (124 meetings measured) from https://groups.inf.ed.ac.uk/ami/corpus/ (6661 bytes, SHA-256 315b66247efc5427414e5745c439aaaca9af06428ee39c365c00aa207e321492, retrieved 2026-12-02); https://groups.inf.ed.ac.uk/ami/corpus/license.shtml (30267 bytes, SHA-256 2b5328846c1db44dad89e473ae74a7497ff2a637efaceb83a2d45148eb5db5a6, retrieved 2026-12-02); https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip (22887865 bytes, SHA-256 b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d, retrieved 2026-12-02). Attribution: statistics from the AMI Meeting Corpus, https://groups.inf.ed.ac.uk/ami/corpus/, released under the Creative Commons Attribution 4.0 International licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/); licence page https://groups.inf.ed.ac.uk/ami/corpus/license.shtml.",
+      "uri": "https://groups.inf.ed.ac.uk/ami/corpus/",
+      "license": "CC-BY-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "licence page first read on 2026-11-29 for the proposal; corpus page, licence page and public manual annotations fetched and hashed by scripts/fetch-anchors.cjs, which records the retrieval date without a time (00:00 UTC stands for that day)",
+        "collected_at": "2026-12-02T00:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0058985",
+      "kind": "collected",
+      "description": "Reference support article KB0058985, for the Meetings page (Upcoming and Previous tabs; W1, W2) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0058985",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0058985-top.png, SHA-256 d39a976a0c6c5d0ad1f9b833a9b8e8899c081aca14cece3ee9d48239624a654b, and articles/kb0058985-article.png, SHA-256 5119c5baed69467c9a70e6730a30e33655d9f696934d20cd3334e10dba40127f. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:52:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0065760",
+      "kind": "collected",
+      "description": "Reference support article KB0065760, for the Meeting detail page (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0065760",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0065760-top.png, SHA-256 edcb12852a67381a544acc88cb02f6a07456bff6ed2be723c4e5154c2ede35d7, and articles/kb0065760-article.png, SHA-256 81362077085146d2e8054fa29939d564ad5ba11a7415fcb96ecff5da9038de60. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:52:22Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0063688",
+      "kind": "collected",
+      "description": "Reference support article KB0063688, for the Meeting detail page (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0063688",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0063688-top.png, SHA-256 45a5648bea51b19b54c1a8b0d2e8dae490580b3c59ba0bbc33e4d954b0a0b9a7, and articles/kb0063688-article.png, SHA-256 89c58232c270c00c9244b957c2e62c516982e4a5a6ba131429571f20bd6ab8bf. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:52:34Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0064248",
+      "kind": "collected",
+      "description": "Reference support article KB0064248, for the Meeting detail page (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0064248",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0064248-top.png, SHA-256 b74a6359abec2c0251494f13d85351801c8bd46fba4ad0dff121bd5e8276af13, and articles/kb0064248-article.png, SHA-256 d37732a05528ced9dcdde0f8c1b3928c69fa8d3014189af114886da8b7b83b02. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:52:46Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0068817",
+      "kind": "collected",
+      "description": "Reference support article KB0068817, for the Schedule and edit form (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0068817",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0068817-top.png, SHA-256 f0d168e803930deccc931f897b661deddaa6ecb17a572d1160673fc542070879, and articles/kb0068817-article.png, SHA-256 03bb4ec610854b0547a405d9179606e12118bf8a3fa8b21f5254dd9fe46c4131. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:52:57Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0063160",
+      "kind": "collected",
+      "description": "Reference support article KB0063160, for the Schedule and edit form (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0063160",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0063160-top.png, SHA-256 440bcd55f3a6c950586bb8ff071d12562bcd91c834a1a2a74bce6229b71b55fa, and articles/kb0063160-article.png, SHA-256 cf27bb25315583fcefda45507f8373e3a854a9a0fdd4502638079c6b20461ffd. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:53:09Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0059862",
+      "kind": "collected",
+      "description": "Reference support article KB0059862, for the Schedule and edit form (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0059862",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0059862-top.png, SHA-256 95b401de868260b994dd8d6468277f2de6c337e4dae4d0e12f6f44d53850e3e7, and articles/kb0059862-article.png, SHA-256 40a64c08e3741e5af717d573929fb03124dc478d260c9ad83392fcabaabcfd05. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:53:21Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0063018",
+      "kind": "collected",
+      "description": "Reference support article KB0063018, for the Schedule and edit form (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0063018",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0063018-top.png, SHA-256 1185b63db972713443edc1aa2b6e124f9b0811aea3c498adee3eeddf331b59b1, and articles/kb0063018-article.png, SHA-256 9f810c6fd7c009ddb5ae7b407f8394c951a3660e4b8c3fdbf0c9f4156c7156ab. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:53:33Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0067027",
+      "kind": "collected",
+      "description": "Reference support article KB0067027, for the Schedule and edit form (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0067027",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0067027-top.png, SHA-256 ba95ca483a3f7f60308fb356e8dbeb235a227ea853f7f01bba113add0fc3a394, and articles/kb0067027-article.png, SHA-256 9e59f2f41e777c55cfc744c84be7384ee30b327a7077f712e1e23425f86288da. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:53:44Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0060501",
+      "kind": "collected",
+      "description": "Reference support article KB0060501, for the Schedule and edit form (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060501",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0060501-top.png, SHA-256 d1303ad6bddad561337843812f720f746452201e043a216ebd4e0e68005b8bef, and articles/kb0060501-article.png, SHA-256 70e89eecc6509fb2f8ba7e9277894a904f04e8d7ab61060f104866f49a1485ee. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:53:56Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0063717",
+      "kind": "collected",
+      "description": "Reference support article KB0063717, for the Schedule and edit form (W1) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0063717",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0063717-top.png, SHA-256 66dbe2ad6e052f7574ac779a42f07c92906722bae7ddc503e226cf1214bdd73a, and articles/kb0063717-article.png, SHA-256 2cc0d716d92a6785cc33459bd6a7f020df72adb92b117d203cda0953cf70ebca. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:54:08Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0064927",
+      "kind": "collected",
+      "description": "Reference support article KB0064927, for the Recording detail page (W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0064927",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0064927-top.png, SHA-256 49dda9d91952f5f9f98d369abc3eaf60cbe08d50d88ec04d62813fd5f40373c3, and articles/kb0064927-article.png, SHA-256 839dc6635a521dc252a2518f43c53261306a26695b4d545a8d90caebdd8e54f6. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:54:20Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0066790",
+      "kind": "collected",
+      "description": "Reference support article KB0066790, for the Recording detail page (W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0066790",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0066790-top.png, SHA-256 229a9b79d4f5d6437d0d9563a12afbe0260bcbef11f70033c14a2fa98536c08f, and articles/kb0066790-article.png, SHA-256 205bf7a2cdffae9f46bc17ed12e8bb35c04b9e3609a78b63e90451d0ddacdb56. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:54:31Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0058972",
+      "kind": "collected",
+      "description": "Reference support article KB0058972, for the Recording detail page (W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0058972",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0058972-top.png, SHA-256 b0e480c88eb752d4da76d4a20ea5181110365c7e0fb958378242ed3e764ebf51, and articles/kb0058972-article.png, SHA-256 86e2332d3586b306a47fe577943cf060c5b11cac0eac121d0330e4765db465ba. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:54:43Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0057720",
+      "kind": "collected",
+      "description": "Reference support article KB0057720, for the Recording detail page (W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0057720",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0057720-top.png, SHA-256 12943c2cc1d68622e7d0da467b200f9abd34585938837606724c53fe74e9ad99, and articles/kb0057720-article.png, SHA-256 251b418afd66cee2292131f4f0898568b32d774a564841494b61dd9634cf5679. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:54:54Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0060623",
+      "kind": "collected",
+      "description": "Reference support article KB0060623, for the Previous-meeting detail page (W2) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060623",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0060623-top.png, SHA-256 775357a314987e6cd43c4a7257b100d4fb86caf71bf3faf2430056cd2060a96a, and articles/kb0060623-article.png, SHA-256 03f85c4eec42886c4f5796027170d59fdfc947391172d88d9a925fb2afd5cda8. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:55:06Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0067567",
+      "kind": "collected",
+      "description": "Reference support article KB0067567, for the Recordings page (Mine and Trash; W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0067567",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0067567-top.png, SHA-256 68ee950fa8bede7f02142ecc7325fb1a7b211cb519083984a66001c5eae3db29, and articles/kb0067567-article.png, SHA-256 102d25caba68cfe32ae069a512d64814b04abf8a8fa50c931ee07b560130627b. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:55:18Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0066493",
+      "kind": "collected",
+      "description": "Reference support article KB0066493, for the Recordings page (Mine and Trash; W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0066493",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0066493-top.png, SHA-256 88c45e1ccb6f8ee4498ecd4d49b3bea6a2280fc18afa984f374d81d583b81e8c, and articles/kb0066493-article.png, SHA-256 bfbf33af62db75cade380e1e296d55f8330b46168dab90819238621b17dbbab2. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:55:30Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0060380",
+      "kind": "collected",
+      "description": "Reference support article KB0060380, for the Recordings page (Mine and Trash; W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060380",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0060380-top.png, SHA-256 bd0d709becb880dcdf71453891cc9e1b8562eb9121ed5fa640c43261c0cef32f, and articles/kb0060380-article.png, SHA-256 6268d020d98f2fe86f2837450a00ae412ffabf793faa3c8e9c375643372ef64d. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:55:42Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0067670",
+      "kind": "collected",
+      "description": "Reference support article KB0067670, for the Recordings page (Mine and Trash; W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0067670",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0067670-top.png, SHA-256 1b7af6cdf8781b2f5dbb436c46eee7d1cea54ae6f706b2d970561dbb31d43d35, and articles/kb0067670-article.png, SHA-256 5ef0fab570fc52a4436fd4268b584d4367b84a82d33f7ce9213d208185b14c7d. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:55:54Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0058013",
+      "kind": "collected",
+      "description": "Reference support article KB0058013, for the Summaries page (W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0058013",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0058013-top.png, SHA-256 8768b0a3ab3f8ced20b282c17900e15d4af9e08a1785da0af4d30b8ba25114d7, and articles/kb0058013-article.png, SHA-256 baaf61d3375284b518355334d9bed3dc9158be77db1fbf0e61778b092ada9a42. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:56:06Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0064676",
+      "kind": "collected",
+      "description": "Reference support article KB0064676, for the Settings page (recording defaults; W1, W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0064676",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0064676-top.png, SHA-256 833c7cdca9abbab3b26d517cdf76c2eb1f93183ff8db602f942682caa8815701, and articles/kb0064676-article.png, SHA-256 af9ea06e202125aef4e62467799d46613a134303ce7a59cb6878820fe778bfbd. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:56:17Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "reference-kb-KB0065911",
+      "kind": "collected",
+      "description": "Reference support article KB0065911, for the Settings page (recording defaults; W1, W3) (proposal §4 GUI pages table): workflow steps and rule values, facts only; nothing copied.",
+      "uri": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0065911",
+      "license": "Copyrighted; facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "first read on 2026-11-29 for the proposal; captured on 2026-12-02 (public page, no sign-in; headless Chromium via Playwright 1.56.1, 1280x900) as two PNG files the owner keeps outside the repository: context/kb0065911-top.png, SHA-256 54b2d9f91b6f472ac7a90a8a8e1f8dc2364c0ebac7a24463972990a9a76174d7, and articles/kb0065911-article.png, SHA-256 aca362768a82839e9e88a4df7b4c6cc66e39514260ea29e7dc4356a06eb77396. The hashes identify those captures, not the page HTML; collected_at is the capture time",
+        "collected_at": "2026-12-02T01:56:29Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Record IDs, meeting numbers, passcodes, link and share tokens derive from SHA-256 of the account, the record ID and the request_id or event_id; occurrence IDs are <meeting_id>.<original UTC start>.",
+    "Timestamps keep the offset of the zone they were written in and time rules compare instants; the coverage report normalizes every dated field to an America/Chicago calendar date.",
+    "Stored transcript cues are 6-tuples [cue_id, start_ms, end_ms, speaker, text, confidence] for seed size; event payloads and tool views use cue objects.",
+    "Sourced facts are transcribed as facts and the wording around them is synthetic (mixed partition, per record in data/partitions.json).",
+    "The slicer keeps activity up to its clock in the seed and moves later activity into an ordered event schedule; bookings may follow the clock.",
+    "Drafted text enters records by brief ID (data/text, keyed with brief_sha256); without it the generator fills marked placeholder text."
+  ],
+  "expected_counts": {
+    "records": 46,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks on the minimal fixture: the seed schema, validateSeed, the business tests and app:verify pass. Automated checks on the evaluation dataset belong to the M2 dataset step (schema and validateSeed on the default seed and on slices at 2026-01-15, 2026-04-14 and 2026-09-01, the staged schedule replaying in order, no activity after the clock in the coverage report, brief decisions in transcripts, known names only, discrepancy labels on real cues, holidays and zone offsets) and to the default-seed run through real Core (examples/default-seed.cjs, evidence/default-seed-run.json). Pending (M3): the human read-through of 10-15 decisive transcripts and a 10% sample of the drafted text, and design-review confirmation of the invented rules (source design-rules). Automated checks do not replace a human read-through of realism and variation. Automated dataset checks pass: seed schema and validateSeed on the default seed and slices at 2026-01-15, 2026-04-14, 2026-09-01; staged schedule replays 115/115 through Core; coverage report passes with every count in range; data/manifest.json checks (ICU vs IANA 2026f, holidays, Lisbon shift, labels on cues below 0.60, known speakers, decisions in transcripts, summary owners)."
+  }
+}
