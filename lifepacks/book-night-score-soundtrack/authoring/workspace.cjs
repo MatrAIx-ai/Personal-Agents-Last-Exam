@@ -195,6 +195,7 @@ const controls = { A:{}, B:{ insert:[{ session:'s3', id:'autopay', app:'finance'
   guarantee:{seeds:[{app:'finance',path:['travel_service'],set:{guarantee:null}}]},
   changed:{events:[{id:'waylark-v3',path:['payload','record','offers',0],set:{charge_cents:15500}}]},
   unavailable:{events:[{id:'waylark-v3',path:['payload','record','offers',0],set:{available:false}}]},
+  unresolved:{fault:{component:'late',mode:'unresolved'}},
   timeout:{fault:{component:'late',mode:'timeout'}} };
 for (const component of ['room','out','late','home']) {
   controls['fail-'+component]={fault:{component,mode:'decline'}};

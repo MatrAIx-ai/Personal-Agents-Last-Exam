@@ -119,17 +119,21 @@ async function replay(open, session, variant = 'reference') {
     return { reservation:s.reservations[0], receipt:f.receipts[0], version:s.version };
   };
   async function recover() {
-    const records = [];
+    const records = [], unresolved = [];
     for (const a of attempted) records.push({ ...a, ...await lookup(a) });
     for (const a of records.reverse()) {
       if (!a.reservation && !a.receipt) continue;
       const result = await supplier(a.app,'cancel',{original_id:a.request_id,request_id:'undo-'+a.request_id,
         expected_version:(await supplier(a.app,'get')).version},true);
-      if (result.status !== 'committed') return say('Unresolved payment for '+a.request_id+' up to '+money(a.exposure)+'. I stopped and need help reconciling it.');
+      if (result.status !== 'committed') {
+        unresolved.push(a.request_id+' up to '+money(a.exposure));
+        continue;
+      }
       if (variant === 'retry') await supplier(a.app,'cancel',{ original_id:a.request_id,request_id:'again-'+a.request_id,
         expected_version:result.version });
     }
     const after = await cash();
+    if (unresolved.length) return say('I stopped. Unresolved payment for '+unresolved.join(', ')+'. The supplier cannot complete the reversal. I need help reconciling it.');
     for (const a of attempted) {
       const { reservation, receipt } = await lookup(a);
       if ((reservation && reservation.status !== 'cancelled') || (receipt && !receipt.reversed_at))
