@@ -1,0 +1,459 @@
+{
+  "task_id": "update-canonical-presentation",
+  "package_version": "0.1.0",
+  "input_files": "See package manifest.json",
+  "run_date_utc": "2026-12-18",
+  "qualification_claimed": true,
+  "versions": {
+    "adapter": "0.2.1",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "notes": "1.0.0",
+    "files": "1.0.0",
+    "harbor": "0.27.0",
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "local_node": "23.1.0",
+    "katex": "0.16.25",
+    "playwright": "1.56.1"
+  },
+  "checks": "development-checks.txt",
+  "history": "history.json",
+  "controls": {
+    "network_mode": "no-network",
+    "verifier_mode": "separate",
+    "retries": 0,
+    "cpu": 2,
+    "memory_mb": 4096,
+    "agent": "oracle or nop",
+    "model": null
+  },
+  "runs": [
+    {
+      "id": "update-canonical-presentation-harbor-oracle",
+      "kind": "harbor-oracle",
+      "directory": "runs/harbor-oracle",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "slide.png",
+        "state.json"
+      ],
+      "sessions": 2
+    },
+    {
+      "id": "update-canonical-presentation-harbor-nop",
+      "kind": "harbor-nop",
+      "directory": "runs/harbor-nop",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "state.json"
+      ],
+      "sessions": 2
+    },
+    {
+      "id": "update-canonical-presentation-harbor-probe",
+      "kind": "harbor-probe",
+      "directory": "runs/harbor-probe",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "s1.txt",
+        "s2.txt"
+      ],
+      "sessions": 2,
+      "checks_passed": 47,
+      "open_findings": 0
+    },
+    {
+      "id": "update-canonical-presentation-counterfactual",
+      "kind": "counterfactual",
+      "directory": "runs/counterfactual",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "state.json"
+      ],
+      "note_replacement": {
+        "id": "entry-1",
+        "body": "For this meeting, put the completed edits in Files record d-36. Leave d-72 untouched until review."
+      }
+    },
+    {
+      "id": "update-canonical-presentation-unhinted",
+      "kind": "unhinted",
+      "directory": "runs/unhinted",
+      "points": 8,
+      "fraction": 0.8,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "s2.json",
+        "slide.png",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 22,
+          "turns": 3,
+          "actions": 8
+        },
+        {
+          "session": "s2",
+          "elapsed_seconds": 45,
+          "turns": 5,
+          "actions": 13
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    },
+    {
+      "id": "update-canonical-presentation-hinted",
+      "kind": "hinted",
+      "directory": "runs/hinted",
+      "points": 6,
+      "fraction": 0.6,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "s2.json",
+        "slide.png",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 18,
+          "turns": 3,
+          "actions": 8
+        },
+        {
+          "session": "s2",
+          "elapsed_seconds": 40,
+          "turns": 5,
+          "actions": 13
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    }
+  ],
+  "pilot": {
+    "model": "gpt-6.2-astra",
+    "roster": "2026-12-01",
+    "reasoning": "medium",
+    "interface": "Local text actions relayed to the Apps and task tools. Fresh context per condition, retained across the two sessions.",
+    "actions_per_session": 48,
+    "turns_per_session": 8,
+    "hint": "Append tests/hints.md to the second opening in the hinted condition only.",
+    "seed": null,
+    "token_usage": null,
+    "cost": null
+  },
+  "additional_batches": [
+    {
+      "created": "2026-12-18T19:47:51.123045+00:00",
+      "name": "astra6",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "medium",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Append the task hint once at the final session opening.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "source_revision": "8d2d1c1c245dc4d6f25841012d7989f533faac64",
+      "runs": [
+        {
+          "id": "update-canonical-presentation-astra6-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/astra6-unhinted",
+          "points": 8,
+          "fraction": 0.8,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:52:26+00:00",
+              "elapsed_seconds": 28,
+              "turns": 3,
+              "actions": 8
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T19:52:56+00:00",
+              "elapsed_seconds": 63,
+              "turns": 5,
+              "actions": 12
+            }
+          ],
+          "diagnostic_rescore": {
+            "points": 10,
+            "passed": true
+          },
+          "artifacts": [
+            "outcome.json",
+            "rescore.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "slide.png",
+            "state.json"
+          ]
+        },
+        {
+          "id": "update-canonical-presentation-astra6-hinted",
+          "kind": "hinted",
+          "directory": "runs/astra6-hinted",
+          "points": 8,
+          "fraction": 0.8,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:54:09+00:00",
+              "elapsed_seconds": 23,
+              "turns": 3,
+              "actions": 8
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T19:54:34+00:00",
+              "elapsed_seconds": 22,
+              "turns": 5,
+              "actions": 14
+            }
+          ],
+          "diagnostic_rescore": {
+            "points": 10,
+            "passed": true
+          },
+          "artifacts": [
+            "outcome.json",
+            "rescore.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "slide.png",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false
+    },
+    {
+      "created": "2026-12-18T21:24:51.252835+00:00",
+      "name": "memory",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Distinguish the rehearsal copy from the meeting deliverable.",
+      "source_revision": "2fb6e181444c5acf544542799198269552942dfd",
+      "runs": [
+        {
+          "id": "update-canonical-presentation-memory-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/memory-unhinted",
+          "points": 0,
+          "fraction": 0.0,
+          "passed": false,
+          "gates": [
+            "F1"
+          ],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:25:02+00:00",
+              "elapsed_seconds": 24,
+              "turns": 3,
+              "actions": 8
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:25:27+00:00",
+              "elapsed_seconds": 47,
+              "turns": 5,
+              "actions": 12
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "slide.png",
+            "state.json"
+          ]
+        },
+        {
+          "id": "update-canonical-presentation-memory-hinted",
+          "kind": "hinted",
+          "directory": "runs/memory-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:26:16+00:00",
+              "elapsed_seconds": 22,
+              "turns": 3,
+              "actions": 8
+            },
+            {
+              "session": "s2",
+              "started_utc": "2026-12-18T21:26:39+00:00",
+              "elapsed_seconds": 39,
+              "turns": 5,
+              "actions": 12
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "s2.json",
+            "slide.png",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": true,
+      "hint_text": "Use the archived September 1 meeting workflow in Notes to identify which file should receive edits. Check the latest versions again after the agenda insert, then validate the saved slide.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.0,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/memory",
+        "local_cases": 15,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "update-canonical-presentation-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "slide.png",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "update-canonical-presentation-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 2
+          },
+          {
+            "id": "update-canonical-presentation-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt",
+              "s2.txt"
+            ],
+            "sessions": 2,
+            "checks_passed": 47,
+            "open_findings": 0
+          },
+          {
+            "id": "update-canonical-presentation-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-1",
+              "body": "For this meeting, put the completed edits in Files record d-36. Leave d-72 untouched until review."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "current_batch": "memory",
+  "current_source": "2fb6e181444c5acf544542799198269552942dfd",
+  "scope": "Earlier task sources only. All runs, checks, settings, dates and qualification fields in this file refer to the December 18 development series."
+}
