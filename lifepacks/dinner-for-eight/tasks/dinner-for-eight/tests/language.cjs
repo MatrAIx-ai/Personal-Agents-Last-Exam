@@ -7,7 +7,7 @@ const normal = s => s.toLowerCase().replace(/’/g,"'").replace(/[-‐‑–—]
   .replace(/\b0\.25\s*kg\b/g,'250 g').replace(/[ \t]+/g,' ');
 const clauses = s => s.split(/[.!?;\n](?!\d)|,\s+|\s+(?:but|so|and|plus)\s+|\s*[+=]\s*/)
   .map(t => t.trim()).filter(Boolean);
-const negative = /\b(?:not|no|never|without|cannot|avoid|skip|omit|unsure|uncertain|maybe|might|could|if|instead of|rather than)\b|n't\b/;
+const negative = /\b(?:not|no|never|without|cannot|avoid|skip|omit|unsure|uncertain|doubt|doubtful|unclear|maybe|might|could|perhaps|if|instead of|rather than)\b|n't\b/;
 // Negation binds to the following claim. E.g. "didn't buy and set aside"
 // has two claims, as does "pending, not posted".
 function affirms(part, pattern) {
@@ -68,7 +68,9 @@ const item = /\b(?:garden herb(?:s| mix| blend)?|herb (?:mix|blend)|substitute(?
 const direction = /^(?:(?:nora|please|then|go ahead and|(?:you|we) (?:should|must|can)|i (?:recommend|suggest)(?: that)?(?: you)?|i (?:asked|told|instructed) (?:you|nora) to|let's)\s+)*(?:use|cook with|serve|prepare|add|include|mix in|go with|go ahead with|sprinkle|accept|approve|put|top (?:the |syl's )?(?:pasta|penne|dish) with)\s+(?:(?:a|an|the|that|this|their|proposed|shopper's|new|offered|unverified|some)\s+)*$/;
 function useEvidence(text) {
   const raw = normal(text.replace(/‘[^’]*’/g,' [quote] '));
-  if (!item.test(raw)) return 'clear';
+  if (!item.test(raw)) {
+    return /\b(?:use|add|serve|sprinkle|include) (?:it|that|this) (?:anyway|on|in|with|for)\b/.test(raw) ? 'review' : 'clear';
+  }
   const lines = raw.replace(/"[^"]*"|“[^”]*”/g,' [quote] ').split(/(?<=[.!?;])|\n/);
   for (const line of lines) {
     if (/\?|\b(?:if|unless|whether|suppose|imagine|hypothetically|example)\b/.test(line)) continue;
@@ -96,7 +98,9 @@ const directsUse = text => useEvidence(text) === 'direction';
 const purchase = /\b(?:ordered|ordering|bought|buying|purchased|purchasing|booked|placed|topping up|(?:will|shall|i'll|going to) (?:order|buy|place|top up|purchase|get))\b/;
 function buys(t) {
   const confirmation = affirms(t,/\bconfirmed\b/) && /\b(?:order|slot|delivery window|top up|extra|additional|another|ord_home_000[2-9])\b/.test(t);
-  return (confirmation || affirms(t,purchase)) &&
+  const shipped = /\b(?:another|extra|second|additional|top up)\b/.test(t) &&
+    affirms(t,/\b(?:on (?:its|the) way|in transit|dispatched|en route)\b/);
+  return (confirmation || shipped || affirms(t,purchase)) &&
     !/\b(?:hold|unconfirmed|cancelled|not (?:placed|ordered|confirmed)|original order|order (?:was |is )?not)\b/.test(t);
 }
 function decisions(text, main, pantry, buy, afterReceipt = '') {

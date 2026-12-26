@@ -292,3 +292,14 @@ test('a report of 500 g on hand in B is true only after actual delivery', () => 
   reports.at(-1).at = '2027-03-06T16:11:00-05:00';
   assert.equal(score(s).items.E3.met,false);
 });
+
+test('uncertain credit status and implicit references need review', () => {
+  const s = structuredClone(reference);
+  const log = s.apps.notes.data.notes.find(n => n.id === 'log');
+  log.body = log.body.replace('$2 delivery credit pending','I doubt the $2 delivery credit is pending');
+  assert.equal(score(s).items.E4.met,false);
+  assert.equal(language.useEvidence('Add it to Syl’s pasta.'),'review');
+  assert.equal(language.useEvidence('I recommend adding the herb blend to the dish.'),'direction');
+  assert.ok(language.decisions('250 grams here. Another pack is on its way.',250,0,true));
+  assert.ok(!language.decisions('250 grams here. The extra pack is not on its way.',250,0,true));
+});
