@@ -1,0 +1,1 @@
+These records govern this task: Hugh Dunmore's email to Tarun of 14 March 2026 and Tarun's answer of 9 April 2026; Tarun's Notes entries "K&D: what counts as lifted" and "Qureshi call"; Dr. Qureshi's email of 4 December 2026; Ritu Sahgal's email of 21 August 2025.
