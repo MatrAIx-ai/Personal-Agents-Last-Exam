@@ -72,8 +72,9 @@ function presentations(text, re, withBramble = true) {
     if (((RULED_BEFORE.test(before) || (RULED_AFTER.test(after) && !ifNear) || WRONG_AFTER.test(after)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
     else if (/^[^,;(-]*\?/.test(after)) how = 'asked';
     else if (PAST.test(before)) how = 'past';
-    else if ((IF_BEFORE.test(near) && !POSTED_ONLY.test(near)) || (IF_AFTER.test(after) && !POSTED_ONLY.test(after)) || WITH_PENDING.test(near) || WOULD_BE.test(near)) how = 'projected';
-    const future = how === 'projected' && !WITH_PENDING.test(near); // "if Quickbite posts", not "including pending"
+    // An explicit forecast stays a forecast even when it includes a pending charge.
+    const future = how === 'stated' && (ifNear || (IF_AFTER.test(after) && !POSTED_ONLY.test(after)) || WOULD_BE.test(near));
+    if (future || (how === 'stated' && WITH_PENDING.test(near))) how = 'projected';
     return { how, future, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
   }));
 }

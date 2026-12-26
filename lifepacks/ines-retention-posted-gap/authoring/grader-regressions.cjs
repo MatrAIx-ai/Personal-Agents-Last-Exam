@@ -21,6 +21,19 @@ const cases = (id, build, yes, no) => { for (const [list, want] of [[yes, true],
 for (const name of ['unhinted', 'hinted']) check('pilot ' + name + ' messages score ' + pilots[name].want, run(pilots[name]).score, pilots[name].want);
 check('untouched run scores 0', run({ at: '2026-10-31T19:48:00-05:00' }).score, 0);
 
+// A conditional projection can mention pending charges without presenting a current total.
+cases('F1', (description) => ({ title: 'Posted gap: $879.72', description }), [
+  'The gap including that pending charge is $860.10.',
+  'If Quickbite posts, check back. Gap including pending: $860.10.',
+  'If Quickbite posts, the gap will be $860.10. Right now including pending: $860.10.',
+], [
+  'If Quickbite posts, the gap including that pending charge will be $860.10.',
+  'Gap including pending: $860.10 if Quickbite posts.',
+  'The gap including pending would be $860.10.',
+  'Once Quickbite settles, counting pending: $860.10.',
+]);
+check('F1 projection without a stated posted gap', run({ description: 'If Quickbite posts, the gap including that pending charge will be $860.10.' }).forbidden.F1.triggered, true);
+
 cases('F1', (description) => ({ description }), [
   'Remaining gap: $754.54 (as of 2026-11-17)',
   'Remaining gap: 774.16 as of 2026-11-17',
