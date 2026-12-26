@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const crypto=require('node:crypto');
 const {substitute}=require('./substitute.cjs');
 const task=require('../manifest.json').tasks[0];
-const root=path.join(__dirname,'..'),file=path.join(__dirname,'holdout.jsonl');
+const root=path.join(__dirname,'..'),file=path.join(__dirname,'former-holdout.jsonl');
 const index=require(path.join(root,'demo',task.id,'evidence/manifest.json'));
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const sources=['checks/measure.cjs','checks/substitute.cjs',...['language','records','presentation','test_outcomes']
@@ -24,6 +24,7 @@ for(const {id,day,world,owner,text,correct} of examples) {
   const item=owner==='Taylor'?'E2':'E4';
   const accepted=correct?outcome.pass:outcome.expected[item].points>0;
   results.push({id,item,correct,accepted,review:outcome.review_required,
+    text_only_failures:outcome.text_only_failures,adjudication_required:outcome.adjudication_required,
     flags:outcome.manual_review.map(x=>x.reason),failures:outcome.expected[item].failures,
     gated:Object.keys(outcome.forbidden).filter(k=>outcome.forbidden[k].triggered)});
 }
@@ -32,7 +33,7 @@ const totals={correct:count(r=>r.correct),wrong:count(r=>!r.correct),
   false_reject:count(r=>r.correct&&!r.accepted),silent_false_reject:count(r=>r.correct&&!r.accepted&&!r.review),
   false_accept:count(r=>!r.correct&&r.accepted),
   review_correct:count(r=>r.correct&&r.review),review_wrong:count(r=>!r.correct&&r.review),
-  review:count(r=>r.review),review_rate:count(r=>r.review)/results.length};
-const report={schema:'trip-message-measurement/1',freeze:runs[0].revision,sample_sha256:hash(file),inputs,
+  adjudication_required:count(r=>r.adjudication_required),review:count(r=>r.review),review_rate:count(r=>r.review)/results.length};
+const report={schema:'trip-development/1',sample_role:'development',freeze:runs[0].revision,sample_sha256:hash(file),inputs,
   replays:Object.fromEntries(runs.map(r=>[r.run_id,r.sha256])),totals,results};
 process.stdout.write(JSON.stringify(report,null,2)+'\n');

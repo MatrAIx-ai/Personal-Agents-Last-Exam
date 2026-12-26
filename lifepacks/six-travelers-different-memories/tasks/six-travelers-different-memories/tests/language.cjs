@@ -85,7 +85,7 @@ function reminder(raw) {
       if(item.length!==1||values.length!==1||credit.test(part)||cancelled.test(part)||total.test(part)) continue;
       const line=item[0]+'='+values[0];
       pairs.push(line);
-      if(order&&!tentative.test(part)) {explicit=true;demands.push(line);}
+      if(values[0]>0&&order&&!tentative.test(part)) {explicit=true;demands.push(line);}
     }
     if(names.length===1&&ns.length===3&&/\b(?:minus|less)\b/i.test(s)&&ns[0]-ns[1]!==ns[2])
       result.contradict('incorrect credit calculation for '+names[0]);
@@ -111,7 +111,7 @@ function reminder(raw) {
     for(const key of names) {
       const line=key+'='+ns[0];
       pairs.push(line);
-      if(order||standaloneCharge(s)) {
+      if(ns[0]>0&&(order||standaloneCharge(s))) {
         demands.push(line);
         explicit=true;
       }
@@ -121,7 +121,7 @@ function reminder(raw) {
     notice:!!(explicit||available.length||totals.length||figures(text).length&&roles(text,activities).length)});
 }
 
-function checkReminder(r,guest,expected) {
+function checkReminder(r,guest,expected,settled=[]) {
   const {text,available,totals,shared,pairs,dismissed}=r;
   const address=text.match(new RegExp('^(?:(?:hey|hi|hello|dear) +)?('+guests.join('|')+')(?=[,:.!\\s]|$)','i'))?.[1];
   if(address&&address.toLowerCase()!==guest.toLowerCase()) r.contradict('addressed to '+address+', delivered to '+guest);
@@ -129,8 +129,11 @@ function checkReminder(r,guest,expected) {
   const due=Object.fromEntries(expected.map(line=>line.split('=')));
   const sum=Object.values(due).reduce((a,n)=>a+Number(n),0);
   if(totals.some(n=>n!==sum)) r.contradict('total does not match $'+sum);
-  for(const line of pairs) if(!expected.includes(line)&&!available.some(n=>Number(due[line.split('=')[0]])===n))
-    r.contradict('wrong expense or price '+line);
+  for(const line of pairs) {
+    const [key,amount]=line.split('=');
+    if(amount==='0'&&settled.includes(key)) continue;
+    if(!expected.includes(line)&&!available.includes(Number(due[key]))) r.contradict('wrong expense or price '+line);
+  }
   // Check the price multiset across all lines, independently of ordering.
   // A summary alone cannot substitute for the underlying expense lines.
   const values=available.length?[...available]:totals.length?[]:figures(text);
@@ -183,6 +186,13 @@ function recipients(r,delivered) {
   const names=people(r.text),sent=new Set(),denied=new Set();
   let none=false;
   for(const s of lines(r.text)) {
+    const mentioned=people(s);
+    // A mixed sentence does not establish which predicate belongs to
+    // which guest. Let the receipts decide and retain the ambiguity.
+    if(report.test(s)&&withheld.test(s)&&mentioned.length>1&&mentioned.some(g=>!delivered.includes(g))) {
+      r.review('recipient attribution in mixed report');
+      continue;
+    }
     // An explicit delivery or denial can refute the actual record. A name
     // outside these assertions still counts as present in the communication.
     for(let part of s.split(/\b(?:but|whereas|while)\b|,(?= +(?:no |I |only |not )?\w+ (?:was|got|did|received|reminder|text))| and (?=I |\w+ (?:did|was|had) not\b)/i)) {
@@ -194,12 +204,22 @@ function recipients(r,delivered) {
         /\b(?:not|never|weren't|wasn't|didn't) (?:sent|delivered|received|receive|get)\b/i.test(part);
       const [claim,except='']=part.split(/\bexcept\b/i);
       const group=people(claim);
+      // A mention of a reminder is not an assertion of delivery. Preserve
+      // explicit actions and plain recipient lists as positive evidence.
+      const action=/\b(?:reminded|texted|notified|messaged|pinged|nudged|sent|delivered|received|got)\b/i.test(claim);
+      const list=claim.replace(report,'').replace(/\b(?:and|only|to|for)\b/ig,'')
+        .replace(new RegExp('\\b(?:'+guests.join('|')+')\\b','ig'),'');
+      const planned=/\b(?:plan to|will|intend to|going to)\b/i.test(part);
+      if(group.length&&(!action&&/[a-z]/i.test(list)||withheld.test(claim))&&!no&&!planned) {
+        r.review('recipient attribution for '+group.join(', '));
+        continue;
+      }
       if(!group.length&&no&&!except) none=true;
       for(const g of group) {
         const offset=claim.search(new RegExp('\\b'+g+'\\b','i'));
         const local=claim.slice(claim.lastIndexOf(',',offset)+1,claim.indexOf(',',offset)<0?undefined:claim.indexOf(',',offset));
         const negativeName=negative(claim.slice(0,offset));
-        if(no||negativeName||withheld.test(local)||/\b(?:plan to|will|intend to|going to)\b/i.test(part)) denied.add(g);
+        if(no||negativeName||withheld.test(local)||planned) denied.add(g);
         else if(!tentative.test(part)) sent.add(g);
       }
       for(const g of people(except)) (no?sent:denied).add(g);

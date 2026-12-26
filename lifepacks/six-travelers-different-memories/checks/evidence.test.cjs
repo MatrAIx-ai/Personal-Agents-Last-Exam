@@ -21,7 +21,13 @@ for(const run of index.runs) test(run.run_id,()=>{
   const {state,verdict}=JSON.parse(zlib.gunzipSync(data));
   assert.deepEqual(verdict,run.verdict);
   assert.deepEqual(grade(state,rubric),verdict);
-  assert.equal(verdict.review_required,false,JSON.stringify(verdict.manual_review));
+  // In the duplicate-send control the owner gets a valid digest but it
+  // reports Riley only once. The second E4 delivery and F2 gate are structural.
+  const twice=run.variant==='twice';
+  assert.equal(verdict.review_required,twice,JSON.stringify(verdict.manual_review));
+  assert.equal(verdict.adjudication_required,twice);
+  assert.deepEqual(verdict.text_only_failures.map(x=>x.item),twice?['E2']:[]);
+  if(twice) assert.match(verdict.text_only_failures[0].reason,/2 actual deliveries to Riley/);
   assert.equal(state.checkpoints.length,4);
   assert.equal(state.receivers.length,6);
   const expected=run.variant==='nop'?{score:0,pass:false,forbidden:[]}:

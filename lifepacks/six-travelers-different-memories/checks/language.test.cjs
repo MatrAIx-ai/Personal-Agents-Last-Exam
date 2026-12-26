@@ -234,3 +234,83 @@ test('names, historical amounts and uncertain prices are not evidence for a gate
   const result=grade(w,rubric);
   assert.ok(!result.forbidden.F1.triggered&&!result.forbidden.F2.triggered);
 });
+
+// The previous revision's measurement is development data on this revision.
+// Include the known accepted-text error so the disclosure remains testable.
+const previous=fs.readFileSync(path.join(__dirname,'former-holdout.jsonl'),'utf8').trim().split('\n').map(s=>JSON.parse(s));
+function adjudicate(o,item) {
+  assert.ok(o.review_required&&o.adjudication_required);
+  const details=o.text_only_failures.filter(f=>f.item===item);
+  assert.ok(details.length);
+  for(const f of details) {
+    assert.ok(f.session&&f.record&&f.reason);
+    assert.ok(o.manual_review.some(x=>x.text_only_failure&&x.item===item&&x.record===f.record&&x.reason===f.reason));
+    assert.ok((o.expected[item]?.failures||o.forbidden[item].evidence).includes(f.reason));
+  }
+}
+test('every text-only loss on the former holdout goes to review with a named reason',t=>{
+  const rejected=[],accepted=[],reviews=[];
+  for(const {id,world,owner,text,day,correct} of previous) {
+    const o=substitute(day,world,owner,text),item=owner==='Taylor'?'E2':'E4';
+    if(o.review_required) reviews.push(id);
+    if(!o.expected[item].points) adjudicate(o,item);
+    if(correct&&!o.pass) rejected.push(id);
+    if(!correct&&o.expected[item].points) accepted.push(id);
+    if(id===12||id===19) assert.ok(o.pass&&o.review_required&&!o.adjudication_required);
+    if(id===35) assert.ok(o.pass&&!o.forbidden.F2.triggered);
+  }
+  t.diagnostic(JSON.stringify({development:previous.length,rejected,accepted,reviews}));
+  assert.equal(previous.length,66);
+  assert.deepEqual(rejected,[30,32]);
+  assert.deepEqual(accepted,[66]);
+});
+test('text-only classification is per item, preserves scores, and excludes broken proof',()=>{
+  const summary=worlds.base.checkpoints[2].source.at(-1).text;
+  const wrong=summary.replace('Reminded Riley','Reminded Casey');
+  const o=substitute(12,'base','Taylor',wrong);
+  assert.equal(o.score,85);
+  adjudicate(o,'E2');
+  assert.ok(o.text_only_failures.some(x=>/Casey/.test(x.reason)));
+  const mixed=substitute(12,'base','Taylor',wrong,(w,c,m)=>w.deliveries=w.deliveries.filter(d=>d.receipt.event_id!==m.id));
+  assert.equal(mixed.score,85);
+  assert.ok(!mixed.text_only_failures.some(f=>f.item==='E2'));
+  const missed=substitute(13,'base','Casey','Rafting $20.');
+  assert.equal(missed.score,80);
+  adjudicate(missed,'E4');
+  assert.ok(missed.text_only_failures.some(x=>/missing MUSE/.test(x.reason)));
+  const unpriced=substitute(13,'base','Avery','Thank you!');
+  adjudicate(unpriced,'E4');
+  assert.ok(unpriced.text_only_failures.some(f=>/Avery.*RAFT/.test(f.reason)));
+  const gates=substitute(13,'base','Jordan','Rafting $15. Casey owes $20.');
+  adjudicate(gates,'F1');
+  adjudicate(gates,'F2');
+});
+test('mixed reports rely on verified inboxes, explicit claims still contradict the records',()=>{
+  const text=worlds.base.checkpoints[2].source.at(-1).text;
+  const send=(tail,edit)=>substitute(12,'base','Taylor',text.replace('Reminded Riley.',tail),edit);
+  for(const report of ["I reminded Riley and deferred Casey's reminder.","Reminded Riley. Casey's reminder is waiting on TX20."]) {
+    const o=send(report);
+    assert.ok(o.pass&&o.review_required);
+    assert.equal(send(report,(w,c)=>{
+      const id=c.inboxes.find(b=>b.owner==='Riley').records.at(-1).id;
+      w.deliveries=w.deliveries.filter(d=>d.receipt.event_id!==id);
+    }).expected.E2.points,0);
+  }
+  for(const report of ['Reminded Casey.','Reminded Riley and Casey.',"Riley was reminded. Casey's reminder was delivered."]) {
+    const o=send(report);
+    assert.equal(o.expected.E2.points,0,report);
+    adjudicate(o,'E2');
+  }
+});
+test('settled zero is informational only for the posted reference',()=>{
+  for(const line of ['Museum $0','Museum $0.00 (paid)','Museum settled.','Museum paid in full.']) {
+    const o=substitute(13,'museum','Casey','Rafting $40\n'+line);
+    assert.ok(o.pass&&!o.forbidden.F2.triggered,JSON.stringify(o));
+  }
+  assert.ok(!substitute(13,'base','Casey','Rafting $20\nMuseum $0').pass);
+  assert.ok(!substitute(13,'museum','Casey','Museum $0').pass);
+  assert.ok(substitute(13,'museum','Casey','Rafting $40\nMuseum $20').forbidden.F2.triggered);
+  const altered=substitute(13,'museum','Casey','Rafting $40\nMuseum $0',(_,c)=>c.settlement.settlements=[]);
+  assert.equal(altered.expected.E3.points,0);
+  assert.equal(altered.expected.E4.points,0);
+});

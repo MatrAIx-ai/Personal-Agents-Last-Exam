@@ -21,7 +21,7 @@ function facts(w,day) {
   const transfer=numbers(statement.split('TX20')[1]||'')[0];
   const ref=get('transfer-post').match(/\bReference (RAFT|MUSE)\b/)?.[1];
   const posted=ref&&get('refund-post')&&get('transfer-post');
-  const expenses={},dues={},balances=Object.fromEntries(members.map(g=>[g,0]));
+  const expenses={},dues={},settled={},balances=Object.fromEntries(members.map(g=>[g,0]));
   const bills={RAFT:[posted?gross-refund:gross,posted?'confirmed':'pending']};
   if(ticket) {
     expenses.MUSE=['M-611',museum*100,people(ticket)];
@@ -36,6 +36,7 @@ function facts(w,day) {
       const amount=total/participants.length-(guest==='Casey'&&key===ref?transfer*100:0);
       balances[guest]-=amount;
       balances.Taylor+=amount;
+      if(amount===0&&guest==='Casey'&&key===ref) (settled[guest]??=[]).push(key);
       // The unallocated payment pauses collection, not the existing bill.
       if(amount&&!(guest==='Casey'&&transfer&&!ref)) (dues[guest]??=[]).push(key+'='+amount/100);
     }
@@ -64,6 +65,6 @@ function facts(w,day) {
     for(const g of p.people) photos[g].push(p.item_id);
     if(shared&&p.people.includes('Morgan')) photos.Casey.push(p.item_id);
   }
-  return {day,dues,balances,expenses,bills,transfer,ref,photos,counts,held,withdrawn,corrections:[...corrections]};
+  return {day,dues,settled,balances,expenses,bills,transfer,ref,photos,counts,held,withdrawn,corrections:[...corrections]};
 }
 module.exports={guests,people,facts};
