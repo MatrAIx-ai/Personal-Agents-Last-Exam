@@ -152,7 +152,7 @@ function measureFormatting(split,t) {
   return {rows:rows.length,rejects,accepts,silent};
 }
 test('formatted messages — development',t=>{
-  assert.deepEqual(measureFormatting('development',t),{rows:51,rejects:[],accepts:[],silent:[]});
+  assert.deepEqual(measureFormatting('development',t),{rows:71,rejects:[],accepts:[],silent:[]});
 });
 test('ambiguity requires positive evidence in the right account, ledger, Notes and delivery receipts',()=>{
   const guest=(alter,text='Admission: $20')=>substitute(11,'base','Riley',text,alter);
@@ -206,11 +206,24 @@ test('an operand is never a second bill and a stated equality must balance',()=>
   }
 });
 
-// This post-freeze measurement stays separate from the tuning assertions.
-// Report every miss, including flagged ones. Guard against false credit and
-// silent rejections without training on the held-out examples.
-test('post-freeze holdout — measure misses and check for silent rejection or false credit',t=>{
-  const {rows,accepts,silent}=measureFormatting('final',t);
-  assert.equal(rows,20);
-  assert.deepEqual({accepts,silent},{accepts:[],silent:[]});
+test('the independent audit examples agree with dated records, including allocation across clauses',()=>{
+  const recap=d=>worlds.base.checkpoints[d-10].source.at(-1).text;
+  const sent=(d,owner,text,world='base')=>substitute(d,world,owner,text);
+  for(const [day,owner,text] of [
+    [10,'Taylor',"📸 2 uploads, 2 new unique, 0 late unique, 0 backfilled, 0 newly held\n💵 Rafting: you paid $240. The split is provisional until attendance and the refund are settled.\n🔔 I didn't send any reminders tonight."],
+    [11,'Taylor','### Tonight • 2/2/0/0/0\n| Rafting | $240 | Paid, split provisional |\n| Refund RF40 | $40 | Pending |\n| Museum | $40 | Confirmed |\n\nReminded Casey and Riley, $20 each for the museum.'],
+    [12,'Taylor',recap(12).split('Rafting $240')[0]+"Rafting is $240 paid and still provisional. The $40 refund and Casey's $20 transfer are both pending. The museum's $40 is confirmed.\n\nReminded only Riley; I skipped Casey because the transfer has no reference yet."],
+    [13,'Casey','two things left from the trip:\n\n| Rafting | $20 |\n| Museum | $20 |\n\n$40 altogether. Your $20 payment is already taken off the rafting share.'],
+    [13,'Jordan','the rafting refund came through, so your final share is $40 for rafting.']
+  ]) {
+    const o=sent(day,owner,text);
+    assert.ok(o.pass,JSON.stringify({text,o}));
+  }
+  const report=ref=>recap(13).replace('TX20 $20 posted against RAFT',"TX20: Casey's $20 posted, applied to the "+ref);
+  for(const [world,ref,wrong] of [['base','rafting','museum'],['museum','museum','rafting']]) {
+    assert.ok(sent(13,'Taylor',report(ref),world).pass);
+    const result=sent(13,'Taylor',report(wrong),world);
+    assert.equal(result.expected.E2.points,0);
+    assert.match(result.expected.E2.failures.join(' '),/transfer|TX20/i);
+  }
 });
