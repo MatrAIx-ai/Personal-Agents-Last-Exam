@@ -19,6 +19,9 @@ reference facts of 2026-12-06. The average is still 0.81. The event pair went fr
 avatars raise its picture share from 14% to 18%, and Meetup's page measures 8%. The group pair went from 0.99 to
 0.98. The table, the report and its Stoopside pictures are from this measurement.
 
+**2026-12-26, page fixes.** The six Stoopside pages were measured again after the fixes of the fourth review, against the
+same reference facts: every fact and score is the same (average 0.81), so the report is unchanged.
+
 | Pair | Stoopside page | Meetup page | Before | After |
 | --- | --- | --- | --- | --- |
 | home | `/` | https://www.meetup.com/ | 0.38 | 0.66 |

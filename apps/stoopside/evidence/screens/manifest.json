@@ -1,8 +1,8 @@
 {
   "about": "Curated screenshots written by node apps/stoopside/tests/web-checks.cjs --evidence, all 1280 px wide except the narrow-viewport one. Each step follows the check named in after_check. full_page steps show the whole page with the navigation; pairs_with names the Meetup reference screenshots (evidence/reference/) a step is compared with.",
-  "app_commit": "bba03f6cebb16cd4b30e7417a6f16308e05630c8",
+  "app_commit": "22537f75b8cee2f17515b17eadf7d1027745fda5",
   "app_tree_dirty": false,
-  "gui_app_js_sha256": "95131bcbeb7cf7a6defaa8ffe74c6f8f6ca47796f9c3c072699f1bfe2765b77d",
+  "gui_app_js_sha256": "2946c537c78c57c57bf048104a303fcdd326dca5671a4f506bce18a50adc3624",
   "host": {
     "file": "runtime/web/server.cjs",
     "last_commit": "0456db585e972581400709a81d501397f8e70858",
@@ -28,7 +28,7 @@
     "seed_sha256": "9ff035cb2828f0a246311f1add065f7ebdcfa40ec0c5032caffc34adcf022511",
     "account": "st-dana (Dana O., member m-001)"
   },
-  "checks": 148,
+  "checks": 172,
   "reference_pairs": [
     {
       "reference": "reference/meetup-find-groups.png",
@@ -98,6 +98,15 @@
         "reference/meetup-find-groups.png"
       ],
       "after_check": "no record ID is printed on the group search page"
+    },
+    {
+      "file": "43-find-text-and-filter.jpg",
+      "step": "Find events with the text \"June\" and the Places filter together: both are applied, both stay visible and both are in the address",
+      "route": "/find?source=EVENTS&places=open&q=June",
+      "width": 1280,
+      "full_page": false,
+      "pairs_with": [],
+      "after_check": "a search keeps the chosen filter and applies both"
     },
     {
       "file": "01a-find-events.jpg",
@@ -403,6 +412,24 @@
       "after_check": "view-as on the sheet page shows the member's slots from the tool, by label"
     },
     {
+      "file": "44-help.jpg",
+      "step": "Help: the rules in a member's words, by topic; no tool name, error code or environment wording",
+      "route": "/help",
+      "width": 1280,
+      "full_page": true,
+      "pairs_with": [],
+      "after_check": "no record ID is printed on the help page"
+    },
+    {
+      "file": "45-reply-to-a-reply.jpg",
+      "step": "A reply to a reply, and a reply to that one: both in the thread, oldest first, each naming whom it answers",
+      "route": "/group/g-block/discussions",
+      "width": 1280,
+      "full_page": false,
+      "pairs_with": [],
+      "after_check": "no record ID is printed on a thread with replies to replies"
+    },
+    {
       "file": "30-waitlist-offer.jpg",
       "step": "Waitlist offer: after an Infra scenario event (a guest dropped out), the event shows the offer, its claim deadline and a Claim your place button",
       "route": "/event/e-0117",
@@ -424,6 +451,15 @@
       "file": "32-waitlist-claim-receipt.jpg",
       "step": "Waitlist claim result: the RSVP is yes for 2 places; receipt kept on the page",
       "route": "/event/e-0117",
+      "width": 1280,
+      "full_page": false,
+      "pairs_with": [],
+      "after_check": "claiming the offer from the page commits yes for 2 places"
+    },
+    {
+      "file": "46-change-end-before-start.jpg",
+      "step": "Event form error: the end is before the start; the sentence names the two fields to check, nothing is written",
+      "route": "/change/new/g-block",
       "width": 1280,
       "full_page": false,
       "pairs_with": [],
@@ -518,6 +554,24 @@
       "full_page": true,
       "pairs_with": [],
       "after_check": "on Hillcrest, the choir's Discussions tab reaches every post"
+    },
+    {
+      "file": "47-cancelled-event.jpg",
+      "step": "Hillcrest: an event the user had said yes to, after its cancellation: \"You had a place\", not \"You're going\"",
+      "route": "/event/e-0302",
+      "width": 1280,
+      "full_page": true,
+      "pairs_with": [],
+      "after_check": "a cancelled event the user had said yes to no longer says they are going, at the top, in Your RSVP or in the bar"
+    },
+    {
+      "file": "48-your-events-cancelled.jpg",
+      "step": "Hillcrest: Your events, Cancelled: the cancelled rehearsal, findable, marked cancelled and with the place the user had",
+      "route": "/your-events/cancelled",
+      "width": 1280,
+      "full_page": true,
+      "pairs_with": [],
+      "after_check": "the Cancelled tab shows the event with the answer it had"
     }
   ]
 }
