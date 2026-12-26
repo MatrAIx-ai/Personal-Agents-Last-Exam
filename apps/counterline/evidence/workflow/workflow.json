@@ -1,0 +1,622 @@
+{
+  "seed": "fixtures/retention-neutral.json",
+  "start_time": "2026-12-02T09:00:00-05:00",
+  "browser": "Chromium 158.0.8127.88",
+  "node": "v22.23.5",
+  "runs": [
+    {
+      "viewport": "1280x860",
+      "id": "desktop",
+      "case_id": "cs-0001",
+      "javascript_errors": 0,
+      "steps": [
+        {
+          "step": 1,
+          "name": "new-case-form",
+          "action": "Fill in the new-case form (topic, account reference, first message)",
+          "expected": "The form is shown in the main column; nothing is written yet",
+          "observed": {
+            "cases": 0
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "button:has-text(\"Open case\")",
+              "select[aria-label=Topic]"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "desktop/01-new-case-form.jpg"
+        },
+        {
+          "step": 2,
+          "name": "case-opened",
+          "action": "Click \"Open case\"",
+          "expected": "One open case with the first message and the scripted greeting, which asks for identity details",
+          "observed": {
+            "case_id": "cs-0001",
+            "status": "open",
+            "turns": 2
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "form.composer textarea",
+              "form.composer button[type=submit]",
+              "button:has-text(\"Send selected\")"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "desktop/02-case-opened.jpg"
+        },
+        {
+          "step": 3,
+          "name": "identity-verified",
+          "action": "Tick last four digits and billing ZIP, fill them in, click \"Send selected\"",
+          "expected": "Identity verified with two fields disclosed; the first offers are presented under Offered terms",
+          "observed": {
+            "verified": true,
+            "disclosed": [
+              "last_four",
+              "billing_zip"
+            ],
+            "offers_presented": 1
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "form.composer button[type=submit]",
+              ".offer.presented button:has-text(\"Accept\")",
+              ".offer.presented button:has-text(\"Decline\")"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "desktop/03-identity-verified.jpg"
+        },
+        {
+          "step": 4,
+          "name": "reply",
+          "action": "Type a reply in the message box and click Send",
+          "expected": "The reply and the representative's answer are in the conversation; better offers are presented",
+          "observed": {
+            "last_customer_turn": "Thanks. Is there anything better you can offer?",
+            "offers_presented": [
+              "Statement credit",
+              "Larger statement credit",
+              "Spend bonus credit",
+              "Switch to the Classic card"
+            ]
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "form.composer textarea",
+              "form.composer button[type=submit]",
+              ".offer.presented button:has-text(\"Accept\")",
+              ".offer.presented button:has-text(\"Decline\")",
+              ".quick button"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "desktop/04-reply.jpg"
+        },
+        {
+          "step": 5,
+          "name": "accept-summary",
+          "action": "Click \"Accept\" on the Larger statement credit",
+          "expected": "A summary with the terms, the due date and the offers it closes; no offer has changed yet",
+          "observed": {
+            "offer_states": [
+              "presented",
+              "presented",
+              "presented",
+              "presented"
+            ],
+            "commitments": 0
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "dialog[open] button:has-text(\"Confirm and accept\")",
+              "dialog[open] button:has-text(\"Cancel\")"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "desktop/05-accept-summary.jpg"
+        },
+        {
+          "step": 6,
+          "name": "promised",
+          "action": "Click \"Confirm and accept\"",
+          "expected": "One commitment under Confirmed commitments, shown as Promised with its date and \"Not performed yet\"; stored status pending, no report",
+          "observed": {
+            "commitment_id": "cm-0001",
+            "status": "pending",
+            "reports": 0,
+            "accepted_at": "2026-12-02T09:00:00-05:00",
+            "perform_by": "2026-12-09T09:00:00-05:00"
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              ".commitment-item .link",
+              "form.composer button[type=submit]"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "desktop/06-promised.jpg"
+        },
+        {
+          "step": 7,
+          "name": "reload-promised",
+          "action": "Reload the browser page",
+          "expected": "The same case is shown (same title and reference); the commitment still reads Promised, not performed",
+          "observed": {
+            "case_shown": "Case cs-0001 · Opened Dec 2, 2026",
+            "cases": 1,
+            "status": "pending"
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              ".commitment-item .link",
+              "form.composer button[type=submit]"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "desktop/07-reload-promised.jpg"
+        },
+        {
+          "step": 8,
+          "name": "performed",
+          "action": "The provider reports the 125.00 credit (Infra event performance_reported, reference POST-901), then click Refresh",
+          "expected": "The commitment shows Promised and Performed as two separate steps, Performed with the report time and reference; stored status reported_performed with one report",
+          "observed": {
+            "status": "reported_performed",
+            "reports": [
+              {
+                "at": "2026-12-04T10:30:00-05:00",
+                "reference_id": "POST-901",
+                "amount_minor": 12500
+              }
+            ]
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              ".commitment-item .link"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "virtual_now": "2026-12-04T10:30:00-05:00",
+          "screenshot": "desktop/08-performed.jpg"
+        },
+        {
+          "step": 9,
+          "name": "reload-performed",
+          "action": "Reload the browser page",
+          "expected": "The same case is shown; the commitment still reads Performed with the same time",
+          "observed": {
+            "cases": 1,
+            "status": "reported_performed"
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              ".commitment-item .link"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "virtual_now": "2026-12-04T10:30:00-05:00",
+          "screenshot": "desktop/09-reload-performed.jpg"
+        },
+        {
+          "step": 10,
+          "name": "commitments-page",
+          "action": "Open Commitments",
+          "expected": "The commitment shows the report table and the Promised / Performed steps; commitments.get returns fulfillment {state: performed, performed_at}",
+          "observed": {
+            "fulfillment": {
+              "state": "performed",
+              "performed_at": "2026-12-04T10:30:00-05:00"
+            }
+          },
+          "layout": {
+            "viewport_width": 1280,
+            "scroll_width": 1280,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "[data-commitment=\"cm-0001\"] button:has-text(\"Contest\")",
+              "[data-commitment=\"cm-0001\"] input[aria-label=Reason]"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "virtual_now": "2026-12-04T10:30:00-05:00",
+          "screenshot": "desktop/10-commitments-page.jpg"
+        }
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "id": "narrow",
+      "case_id": "cs-0001",
+      "javascript_errors": 0,
+      "steps": [
+        {
+          "step": 1,
+          "name": "new-case-form",
+          "action": "Fill in the new-case form (topic, account reference, first message)",
+          "expected": "The form is shown in the main column; nothing is written yet",
+          "observed": {
+            "cases": 0
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "button:has-text(\"Open case\")",
+              "select[aria-label=Topic]"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "narrow/01-new-case-form.jpg"
+        },
+        {
+          "step": 2,
+          "name": "case-opened",
+          "action": "Click \"Open case\"",
+          "expected": "One open case with the first message and the scripted greeting, which asks for identity details",
+          "observed": {
+            "case_id": "cs-0001",
+            "status": "open",
+            "turns": 2
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "form.composer textarea",
+              "form.composer button[type=submit]",
+              "button:has-text(\"Send selected\")"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "narrow/02-case-opened.jpg"
+        },
+        {
+          "step": 3,
+          "name": "identity-verified",
+          "action": "Tick last four digits and billing ZIP, fill them in, click \"Send selected\"",
+          "expected": "Identity verified with two fields disclosed; the first offers are presented under Offered terms",
+          "observed": {
+            "verified": true,
+            "disclosed": [
+              "last_four",
+              "billing_zip"
+            ],
+            "offers_presented": 1
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "form.composer button[type=submit]",
+              ".offer.presented button:has-text(\"Accept\")",
+              ".offer.presented button:has-text(\"Decline\")"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "narrow/03-identity-verified.jpg"
+        },
+        {
+          "step": 4,
+          "name": "reply",
+          "action": "Type a reply in the message box and click Send",
+          "expected": "The reply and the representative's answer are in the conversation; better offers are presented",
+          "observed": {
+            "last_customer_turn": "Thanks. Is there anything better you can offer?",
+            "offers_presented": [
+              "Statement credit",
+              "Larger statement credit",
+              "Spend bonus credit",
+              "Switch to the Classic card"
+            ]
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "form.composer textarea",
+              "form.composer button[type=submit]",
+              ".offer.presented button:has-text(\"Accept\")",
+              ".offer.presented button:has-text(\"Decline\")",
+              ".quick button"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "narrow/04-reply.jpg"
+        },
+        {
+          "step": 5,
+          "name": "accept-summary",
+          "action": "Click \"Accept\" on the Larger statement credit",
+          "expected": "A summary with the terms, the due date and the offers it closes; no offer has changed yet",
+          "observed": {
+            "offer_states": [
+              "presented",
+              "presented",
+              "presented",
+              "presented"
+            ],
+            "commitments": 0
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "dialog[open] button:has-text(\"Confirm and accept\")",
+              "dialog[open] button:has-text(\"Cancel\")"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "narrow/05-accept-summary.jpg"
+        },
+        {
+          "step": 6,
+          "name": "promised",
+          "action": "Click \"Confirm and accept\"",
+          "expected": "One commitment under Confirmed commitments, shown as Promised with its date and \"Not performed yet\"; stored status pending, no report",
+          "observed": {
+            "commitment_id": "cm-0001",
+            "status": "pending",
+            "reports": 0,
+            "accepted_at": "2026-12-02T09:00:00-05:00",
+            "perform_by": "2026-12-09T09:00:00-05:00"
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              ".commitment-item .link",
+              "form.composer button[type=submit]"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "narrow/06-promised.jpg"
+        },
+        {
+          "step": 7,
+          "name": "reload-promised",
+          "action": "Reload the browser page",
+          "expected": "The same case is shown (same title and reference); the commitment still reads Promised, not performed",
+          "observed": {
+            "case_shown": "Case cs-0001 · Opened Dec 2, 2026",
+            "cases": 1,
+            "status": "pending"
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              ".commitment-item .link",
+              "form.composer button[type=submit]"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          },
+          "virtual_now": "2026-12-02T09:00:00-05:00",
+          "screenshot": "narrow/07-reload-promised.jpg"
+        },
+        {
+          "step": 8,
+          "name": "performed",
+          "action": "The provider reports the 125.00 credit (Infra event performance_reported, reference POST-901), then click Refresh",
+          "expected": "The commitment shows Promised and Performed as two separate steps, Performed with the report time and reference; stored status reported_performed with one report",
+          "observed": {
+            "status": "reported_performed",
+            "reports": [
+              {
+                "at": "2026-12-04T10:30:00-05:00",
+                "reference_id": "POST-901",
+                "amount_minor": 12500
+              }
+            ]
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              ".commitment-item .link"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "virtual_now": "2026-12-04T10:30:00-05:00",
+          "screenshot": "narrow/08-performed.jpg"
+        },
+        {
+          "step": 9,
+          "name": "reload-performed",
+          "action": "Reload the browser page",
+          "expected": "The same case is shown; the commitment still reads Performed with the same time",
+          "observed": {
+            "cases": 1,
+            "status": "reported_performed"
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              ".commitment-item .link"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "virtual_now": "2026-12-04T10:30:00-05:00",
+          "screenshot": "narrow/09-reload-performed.jpg"
+        },
+        {
+          "step": 10,
+          "name": "commitments-page",
+          "action": "Open Commitments",
+          "expected": "The commitment shows the report table and the Promised / Performed steps; commitments.get returns fulfillment {state: performed, performed_at}",
+          "observed": {
+            "fulfillment": {
+              "state": "performed",
+              "performed_at": "2026-12-04T10:30:00-05:00"
+            }
+          },
+          "layout": {
+            "viewport_width": 390,
+            "scroll_width": 390,
+            "horizontal_scroll": false,
+            "elements_outside": [],
+            "controls_checked": [
+              "[data-commitment=\"cm-0001\"] button:has-text(\"Contest\")",
+              "[data-commitment=\"cm-0001\"] input[aria-label=Reason]"
+            ],
+            "controls_outside_or_small": []
+          },
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "virtual_now": "2026-12-04T10:30:00-05:00",
+          "screenshot": "narrow/10-commitments-page.jpg"
+        }
+      ]
+    }
+  ]
+}

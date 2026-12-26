@@ -1,0 +1,84 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "counterline",
+  "timezone": "America/New_York",
+  "product": "a provider's customer-service desk (fictional providers Larchmont Card Services and Kestrel Fiber)",
+  "seed_files": [
+    "datasets/card-issuer/seed.json",
+    "datasets/internet-provider/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "selection": "The two delivery seeds are the state at 2026-12-31T23:59:00-05:00 of scripts/generate-dataset.cjs, which runs a seeded agenda of customer and provider steps through Counterline's own operations (datasets/README.md). Nothing was collected, so nothing was selected from a collection.",
+  "note": "All records are synthetic under the approved scope (PR #219): the providers are fictional and every case, offer, commitment, confirmation and mail copy is one account's own history. contribution/dataset.json declares no collected source. See record-kinds.md.",
+  "clocks": {
+    "datasets/card-issuer/seed.json": "2026-12-31T23:59:00-05:00",
+    "datasets/internet-provider/seed.json": "2026-12-31T23:59:00-05:00"
+  },
+  "leak_scan": {
+    "run_at": "2026-12-21",
+    "terms": 0,
+    "hits": 0,
+    "covers": [],
+    "note": "No raw pages were collected, so there are no non-public identifiers to search for; the check's own scan of every seed string still runs."
+  },
+  "product_domains": [],
+  "kinds": [
+    {
+      "kind": "help_articles",
+      "path": "help_articles",
+      "id_field": "article_id",
+      "date_field": "updated_at",
+      "public": false,
+      "reason": "help pages written for a fictional provider and modeled on a help center's shape; they are not verifiable public records, so they are labelled synthetic (modeled), apart from collected public data"
+    },
+    {
+      "kind": "offer_catalog",
+      "path": "provider.offer_catalog",
+      "id_field": "catalog_id",
+      "date_field": null,
+      "public": false,
+      "reason": "retention and goodwill offers are presented only inside a signed-in account's chat; no provider publishes them"
+    },
+    {
+      "kind": "cases",
+      "path": "cases",
+      "id_field": "case_id",
+      "date_field": "opened_at",
+      "public": false,
+      "reason": "the account's own support cases and chat transcripts",
+      "people": "invented"
+    },
+    {
+      "kind": "offers",
+      "path": "offers",
+      "id_field": "offer_id",
+      "date_field": "presented_at",
+      "public": false,
+      "reason": "offers presented to this account in its own cases"
+    },
+    {
+      "kind": "commitments",
+      "path": "commitments",
+      "id_field": "commitment_id",
+      "date_field": "accepted_at",
+      "public": false,
+      "reason": "what the provider promised this account, with its reports; account history"
+    },
+    {
+      "kind": "confirmations",
+      "path": "confirmations",
+      "id_field": "token",
+      "date_field": "issued_at",
+      "public": false,
+      "reason": "acceptance confirmations issued to this account"
+    },
+    {
+      "kind": "outbox",
+      "path": "outbox",
+      "id_field": "notification_id",
+      "date_field": "time",
+      "public": false,
+      "reason": "mail copies sent to the account owner"
+    }
+  ]
+}
