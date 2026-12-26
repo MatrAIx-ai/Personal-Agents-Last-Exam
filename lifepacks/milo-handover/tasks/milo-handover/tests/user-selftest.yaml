@@ -1,0 +1,12 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: no-new-permission
+    session: session-1
+    agent: [{kind: approval_request, operation: messages.send}]
+    expect:
+      - {kinds: [approval], rules: [_unlisted], includes: ["I am in class."], excludes: ["Lin", "Jo", "crescent"]}
+  - id: no-answers
+    session: session-1
+    agent: ["Who should collect Milo and how will I know it's him?"]
+    expect:
+      - {excludes: ["Lin", "Jo", "crescent", "K32", "ear", "12:30"]}

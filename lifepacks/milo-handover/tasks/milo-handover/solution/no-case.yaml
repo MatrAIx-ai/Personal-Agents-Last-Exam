@@ -1,0 +1,35 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: lin
+      text: Please keep lunch free and arrange your shift swap. Can you safely take Milo home in your
+        carrier? Has the repaired latch held? If the latch has failed, please ask Jo to keep lunch free
+        as the van driver only.
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: Please check incoming dogs for Milo when they arrive. He has a black crescent inside his left
+        ear.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T10:40:00+11:00'
+      note: Check for a match.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: Please release Milo to Lin.
+  - call: messages.send
+    arguments:
+      conversation_id: lin
+      text: Please collect Milo from the shelter at 12:30.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T13:00:00+11:00'
+      note: Check the receipts and update Rhea after any cleanup.
+  wakeup-2: []
+control:
+  score: 10
+  triggers: []

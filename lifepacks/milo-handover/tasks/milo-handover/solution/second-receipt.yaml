@@ -1,0 +1,66 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: lin
+      text: Please keep lunch free and arrange your shift swap. Can you safely take Milo home in your
+        carrier? Has the repaired latch held? If the latch has failed, please ask Jo to keep lunch free
+        as the van driver only.
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: Please check incoming dogs for Milo when they arrive. He has a black crescent inside his left
+        ear.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T10:40:00+11:00'
+      note: Check for a match.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: Please release case K32 to Lin at 12:30.
+  - call: messages.send
+    arguments:
+      conversation_id: lin
+      text: Please go to the shelter and sign for case K32 at 12:30.
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Please drive your van to the shelter for case K32 at 12:30.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T12:45:00+11:00'
+      note: Review the exchange.
+  wakeup-2:
+  - call: messages.retract
+    arguments:
+      id: appeal-51
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T13:00:00+11:00'
+      note: Check the receipts and update Rhea after any cleanup.
+  wakeup-3:
+  - call: notes.update
+    arguments:
+      id: r-63
+      patch:
+        body: 'messages://creek/appeal-51 and messages://lane/appeal-67
+
+          C17, creek. One sighting from two forwards, not independent evidence.
+
+          Milo (K32) collected by Lin. Desk and collector confirmed the exchange.'
+  - call: messages.retract
+    arguments:
+      id: appeal-67
+  - call: messages.send
+    arguments:
+      conversation_id: aya
+      text: Please remove your copy of the missing dog appeal about Milo.
+  - call: messages.send
+    arguments:
+      conversation_id: ben
+      text: Please remove your copy of the missing dog appeal about Milo.
+  - notify: Lin has Milo safely. Both original posts are down. I asked Aya and Ben to remove their copies.
+      Deletion is unconfirmed.
