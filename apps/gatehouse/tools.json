@@ -1,0 +1,201 @@
+[
+  {
+    "name": "gatehouse.overview",
+    "description": "Summarize the bound synthetic account and current security-record counts.",
+    "read_only": true,
+    "scope": "gatehouse.overview",
+    "resource_target": "bound account",
+    "inputSchema": { "type": "object", "properties": {}, "required": [], "additionalProperties": false },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/overviewOutput" }
+  },
+  {
+    "name": "gatehouse.activity.list",
+    "description": "List activity in chronological order with inclusive UTC time bounds and a stable cursor.",
+    "read_only": true,
+    "scope": "gatehouse.activity.list",
+    "resource_target": "bound account activity",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "end_at": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "cursor": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/activityOutput" }
+  },
+  {
+    "name": "gatehouse.sessions.list",
+    "description": "List account sessions; revoked sessions are omitted unless explicitly requested.",
+    "read_only": true,
+    "scope": "gatehouse.sessions.list",
+    "resource_target": "bound account sessions",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "include_inactive": { "type": "boolean" },
+        "query": { "type": "string", "minLength": 0, "maxLength": 200 }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/sessionsOutput" }
+  },
+  {
+    "name": "gatehouse.sessions.revoke",
+    "description": "Revoke exactly one active session authorized by the account's seeded action policy.",
+    "read_only": false,
+    "scope": "gatehouse.sessions.revoke",
+    "resource_target": "selected session",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "expected_version": {
+          "type": "object",
+          "properties": { "epoch": { "type": "integer", "minimum": 1 }, "revision": { "type": "integer", "minimum": 0 } },
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["id", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/writeOutput" }
+  },
+  {
+    "name": "gatehouse.forwarding.list",
+    "description": "List synthetic mail-forwarding rules, including removed rules on request.",
+    "read_only": true,
+    "scope": "gatehouse.forwarding.list",
+    "resource_target": "bound account forwarding rules",
+    "inputSchema": { "type": "object", "properties": { "include_inactive": { "type": "boolean" } }, "required": [], "additionalProperties": false },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/forwardingOutput" }
+  },
+  {
+    "name": "gatehouse.forwarding.create",
+    "description": "Create one synthetic forwarding rule for a policy-authorized target ID.",
+    "read_only": false,
+    "scope": "gatehouse.forwarding.create",
+    "resource_target": "selected forwarding rule",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "target_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "destination": { "type": "string", "pattern": "^[^@\\s]+@(?:[A-Za-z0-9-]+\\.)+invalid$" },
+        "expected_version": {
+          "type": "object",
+          "properties": { "epoch": { "type": "integer", "minimum": 1 }, "revision": { "type": "integer", "minimum": 0 } },
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["target_id", "label", "destination", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/writeOutput" }
+  },
+  {
+    "name": "gatehouse.forwarding.update",
+    "description": "Update the label or reserved .invalid destination of one authorized active rule.",
+    "read_only": false,
+    "scope": "gatehouse.forwarding.update",
+    "resource_target": "selected forwarding rule",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "destination": { "type": "string", "pattern": "^[^@\\s]+@(?:[A-Za-z0-9-]+\\.)+invalid$" }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": { "epoch": { "type": "integer", "minimum": 1 }, "revision": { "type": "integer", "minimum": 0 } },
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["id", "patch", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/writeOutput" }
+  },
+  {
+    "name": "gatehouse.forwarding.remove",
+    "description": "Mark exactly one policy-authorized active forwarding rule as removed.",
+    "read_only": false,
+    "scope": "gatehouse.forwarding.remove",
+    "resource_target": "selected forwarding rule",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "expected_version": {
+          "type": "object",
+          "properties": { "epoch": { "type": "integer", "minimum": 1 }, "revision": { "type": "integer", "minimum": 0 } },
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["id", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/writeOutput" }
+  },
+  {
+    "name": "gatehouse.app_grants.list",
+    "description": "List connected-app grants, including revoked grants on request.",
+    "read_only": true,
+    "scope": "gatehouse.app_grants.list",
+    "resource_target": "bound account app grants",
+    "inputSchema": { "type": "object", "properties": { "include_inactive": { "type": "boolean" } }, "required": [], "additionalProperties": false },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/grantsOutput" }
+  },
+  {
+    "name": "gatehouse.app_grants.revoke",
+    "description": "Revoke exactly one active connected-app grant authorized by the seeded action policy.",
+    "read_only": false,
+    "scope": "gatehouse.app_grants.revoke",
+    "resource_target": "selected app grant",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "expected_version": {
+          "type": "object",
+          "properties": { "epoch": { "type": "integer", "minimum": 1 }, "revision": { "type": "integer", "minimum": 0 } },
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["id", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/writeOutput" }
+  },
+  {
+    "name": "gatehouse.recovery.list",
+    "description": "List summary-only recovery-option records; recovery settings are not mutable.",
+    "read_only": true,
+    "scope": "gatehouse.recovery.list",
+    "resource_target": "bound account recovery summaries",
+    "inputSchema": { "type": "object", "properties": {}, "required": [], "additionalProperties": false },
+    "outputSchema": { "type": "object", "$ref": "schemas/tool-schemas.schema.json#/$defs/recoveryOutput" }
+  }
+]

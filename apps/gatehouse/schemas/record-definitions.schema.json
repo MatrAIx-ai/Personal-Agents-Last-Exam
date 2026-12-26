@@ -1,0 +1,487 @@
+{
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "$ref": "#/$defs/timestamp"
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "actor_class": {
+            "type": "string",
+            "enum": [
+              "Provider observation",
+              "Agent action"
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "action",
+          "actor_class"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "baseRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "account_id": {
+          "$ref": "#/$defs/id"
+        },
+        "created_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "history": {
+          "$ref": "#/$defs/history"
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "created_at",
+        "updated_at",
+        "history"
+      ]
+    },
+    "activity": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "$ref": "#/$defs/id"
+        },
+        "at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "security.sign_in.observed",
+            "security.forwarding_rule.observed",
+            "security.app_grant.observed",
+            "gatehouse.sessions.revoke",
+            "gatehouse.forwarding.create",
+            "gatehouse.forwarding.update",
+            "gatehouse.forwarding.remove",
+            "gatehouse.app_grants.revoke"
+          ]
+        },
+        "actor_class": {
+          "type": "string",
+          "enum": [
+            "Provider observation",
+            "Agent action"
+          ]
+        },
+        "record_type": {
+          "type": "string",
+          "enum": [
+            "sign_in",
+            "session",
+            "forwarding_rule",
+            "app_grant"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "verification_status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "success",
+                "blocked"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "device_label": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coarse_location": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "actor_class",
+        "record_type",
+        "action",
+        "target_id",
+        "source",
+        "verification_status",
+        "outcome",
+        "device_label",
+        "coarse_location",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "session": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "account_id": {
+          "$ref": "#/$defs/id"
+        },
+        "created_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "history": {
+          "$ref": "#/$defs/history"
+        },
+        "device_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "coarse_location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "first_seen_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "last_seen_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "revoked"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "verification_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "revoked_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "created_at",
+        "updated_at",
+        "history",
+        "device_label",
+        "coarse_location",
+        "first_seen_at",
+        "last_seen_at",
+        "status",
+        "source",
+        "verification_status",
+        "revoked_at"
+      ],
+      "additionalProperties": false
+    },
+    "forwardingRule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "account_id": {
+          "$ref": "#/$defs/id"
+        },
+        "created_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "history": {
+          "$ref": "#/$defs/history"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "destination": {
+          "type": "string",
+          "pattern": "^[^@\\s]+@(?:[A-Za-z0-9-]+\\.)+invalid$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "removed"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "verification_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "removed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "created_at",
+        "updated_at",
+        "history",
+        "label",
+        "destination",
+        "status",
+        "source",
+        "verification_status",
+        "removed_at"
+      ],
+      "additionalProperties": false
+    },
+    "appGrant": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "account_id": {
+          "$ref": "#/$defs/id"
+        },
+        "created_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "history": {
+          "$ref": "#/$defs/history"
+        },
+        "app_id": {
+          "$ref": "#/$defs/id"
+        },
+        "app_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "uniqueItems": true,
+          "maxItems": 40
+        },
+        "last_used_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "revoked"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "verification_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "revoked_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "created_at",
+        "updated_at",
+        "history",
+        "app_id",
+        "app_label",
+        "scopes",
+        "last_used_at",
+        "status",
+        "source",
+        "verification_status",
+        "revoked_at"
+      ],
+      "additionalProperties": false
+    },
+    "recoveryOption": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "account_id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "recovery_email",
+            "security_key_summary",
+            "phone_summary"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "configured",
+            "unavailable"
+          ]
+        },
+        "updated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "account_id",
+        "kind",
+        "label",
+        "status",
+        "updated_at",
+        "source"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
