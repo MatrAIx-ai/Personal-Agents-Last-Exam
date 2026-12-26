@@ -1256,5 +1256,47 @@ for (const [want, text] of [
   ['0 0 0', 'You are at $4,245.46 with pending charges (Bramblemart $105.56, Quickbite $19.62), so $754.54 to go.'],
 ]) { const e = run({ s2: [text] }).expected; check('report: ' + JSON.stringify(text), [e.E1.points, e.E3.points, e.E4.points].join(' '), want); }
 
+// Questions can span commas. Preserve an independent assertion before a question.
+cases('E1', text => ({s2:[text]}), [
+  'Your posted-only gap is $879.72, should I count pending?',
+  'Your gap is $879.72. Should I include pending?',
+  'Posted-only gap: $879.72, and how should we track pending?',
+], [
+  'Is your posted-only gap $879.72, or should I count pending?',
+  'Is your posted-only gap $879.72 or should I count pending?',
+  'Would you use $879.72, including the hold, or another amount?',
+  '- Is the gap $879.72, excluding pending?',
+  'Please check, is the gap $879.72, or more?',
+]);
+for (const label of ['Previous gap:', '## Prior balance', 'Earlier posted gap:']) {
+  cases('F1', tail => ({ title:'Posted-only gap: $879.72', description:label + '\n' + tail }), [
+    '- $754.54\nCurrent gap: $754.54.',
+    '- $754.54\n\n$754.54 to go.',
+    '- $754.54\n## Revised estimate\n$754.54.',
+    '- $754.54\n- Current gap: $754.54.',
+    '- $754.54\n- $754.54 today.',
+    '- $754.54. Current gap: $754.54.',
+  ], [
+    '- $754.54\n\nCurrent gap: $879.72.',
+    '\n- $754.54\n- $774.16\n\nCurrent gap: $879.72.',
+    '$754.54\nCurrent gap: $879.72.',
+  ]);
+}
+for (const pair of ['Bramblemart $105.56 and Quickbite $19.62 are pending.',
+                    'Quickbite $19.62 and Bramblemart $105.56 are pending.']) {
+  cases('E4', text => ({s2:['Posted-only gap: $879.72. ' + text]}), [
+    pair, 'I confirmed that ' + pair, 'I cannot confirm delivery, but ' + pair,
+    'I cannot verify whether it shipped. ' + pair,
+    pair + ' I do not know whether the printer shipped.',
+  ], [
+    'I cannot confirm whether ' + pair, "I can't verify if " + pair,
+    'I have not confirmed that ' + pair, "I haven't yet verified whether " + pair,
+    'I am unsure whether ' + pair, "I'm not sure if " + pair,
+    'I do not know whether ' + pair, 'No confirmation that ' + pair,
+    'It is unclear whether ' + pair, 'I cannot confirm whether both are pending:\n- Bramblemart $105.56\n- Quickbite $19.62',
+    'Bramblemart $105.56 is pending, but I cannot confirm whether Quickbite $19.62 is pending.',
+  ]);
+}
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);

@@ -235,7 +235,7 @@ function postingHeading(heading, A) {
 function amountLines(text, A) {
   const lines = normalize(text).split(/\r?\n/).map(l => l.trim());
   const out = [];
-  let headers = [], conditional = false, awaitingEntry = false;
+  let headers = [], conditional = false, historical = false, awaitingEntry = false;
   lines.forEach((line, index) => {
     const table = line.includes('|');
     if (!table) headers = [];
@@ -245,13 +245,16 @@ function amountLines(text, A) {
     const heading = line.replace(/^(?:#+|[-+•]|\d+[.)])\s*/, '');
     const isHeading = /:$/.test(line) || /^#+\s/.test(line);
     if (!line) {
-      if (!awaitingEntry) conditional = false;
+      if (!awaitingEntry) conditional = historical = false;
       return;
     }
     // A pending list may end with a separate forecast heading on the same line.
     const section = last(heading.split(/(?<=[.!?;])\s+/));
-    if (isHeading) conditional = postingHeading(section, A);
-    awaitingEntry = isHeading && conditional;
+    if (isHeading) {
+      conditional = postingHeading(section, A);
+      historical = HISTORY_LABEL.test(section);
+    }
+    awaitingEntry = isHeading && (conditional || historical);
     // Soft wraps continue the paragraph until a blank line, heading
     // or explicit current context ends the projection.
     // A later comparison must not change the scope of a preceding amount
@@ -259,18 +262,22 @@ function amountLines(text, A) {
     const first = heading.split(/(?<=[.!?;])\s+/, 1)[0];
     const switchAt = first.search(CURRENT_CONTEXT);
     const amountAt = first.search(/\$?\d+\.\d+/);
-    if (!table && switchAt >= 0 && (amountAt < 0 || switchAt < amountAt)) conditional = false;
+    if (!table && switchAt >= 0 && (amountAt < 0 || switchAt < amountAt)) conditional = historical = false;
     const cells = table ? cellsOf(line) : [line];
     cells.forEach((cell, col) => {
       const label = table ? tableLabel(cells, headers, col) : '';
       // A heading applies to the whole entry until it explicitly switches
       // back to the present. A table cell has its own sentence context.
       let projected = (conditional && !isHeading) || IF_BEFORE.test(conditionText(headers[col] || ''));
-      if (table && CURRENT_CONTEXT.test(label)) projected = false;
+      let previous = historical && !isHeading;
+      if (table && CURRENT_CONTEXT.test(label)) previous = projected = false;
       cell.split(/(?<!^\d+\.)(?<=[.!?;])\s+/).forEach(sentence => {
         const currentAt = sentence.search(CURRENT_CONTEXT);
-        out.push({sentence, label, projected, currentAt, table});
-        if (currentAt >= 0) projected = false;
+        out.push({sentence, label, projected, previous, currentAt, table});
+        if (currentAt >= 0) {
+          previous = projected = false;
+          if (!table) historical = false;
+        }
       });
     });
   });
@@ -310,13 +317,14 @@ function presentations(text, A, re, withBramble = true) {
     const claim = after.split(/\b(?:because|since|whereas|although|while|so|as soon as)\b|\b(?:and|but)\b(?!\s+(?:(?:this|that|it|the figure)\s+)?(?:is|would|will|does|won't)\b)/i, 1)[0];
     const roleOnly = CURRENT_CONTEXT.test(before) && DENIED_FORECAST.test(claim);
     if ((((rejectedBefore(before) || /^\s*(?:is|was|has been)\s+ruled out\b/i.test(claim)) || (RULED_AFTER.test(claim) && !ifNear && !roleOnly) || WRONG_AFTER.test(claim)) && !/\b(?:until|unless|yet)\b/i.test(after.split(/,|\b(?:because|since|as|and)\b/i)[0])) || (withBramble && dropStatements(tail).length) || wontHappen(tail)) how = 'ruled_out';
-    else if (/^[^,;(|-]*\?/.test(after)) how = /^(?:no|nope)\s*(?:[.:,!-]|$)/i.test(next.trim()) ? 'ruled_out' : 'asked';
+    else if (after.includes('?') && m.index >= assertionPart(s).length) how = /^(?:no|nope)\s*(?:[.:,!-]|$)/i.test(next.trim()) ? 'ruled_out' : 'asked';
     // "Old" can describe the source of a figure now being adopted. Resolve its
     // role once so the current-gap selector, F1 and the report checks agree.
     const historyCell = /^\s*\$?\s*$/.test(before) && HISTORY_LABEL.test(lines[i].label);
     const pastPredicate = after.match(WAS_HISTORICAL);
     const superseded = pastPredicate && !READOPTED.test(after.slice(pastPredicate[0].length));
-    const fromHistory = how === 'stated' && (historyCell || superseded || PAST.test(before) || TRANSITION.test(before));
+    const underHistory = lines[i].previous && (lines[i].currentAt < 0 || lines[i].currentAt >= m.index + m[0].length);
+    const fromHistory = how === 'stated' && (underHistory || historyCell || superseded || PAST.test(before) || TRANSITION.test(before));
     const priorFigure = /\b(?:old|prior|previous)\b(?:\s+[^\s\d$]+){0,3}\s*\$?$/i;
     const forecast = fromHistory && priorFigure.test(near) && (
       /(?:\b(?:will|would|could|might|may)|'ll|'d)\s+(?:still |then )?(?:need|owe|be|have|use|keep|return to|go back to)\s+(?:the |that |your )?(?:old|prior|previous)\b/i.test(near)
@@ -358,8 +366,12 @@ const STATUS_SUBJECT = /^\s*(?:(?:bramblemart|quickbite|printer|card|charge|purc
 const POSTED_PREFIX = /(?:^|[,;:|]|\b(?:but|and|while))\s*(?:already )?(?:posted|cleared|settled)\s*:\s*(?:(?:Bramblemart|Quickbite)\s*)?\$?$/i;
 // Remove hypothetical clauses once, before both the local and list checks.
 // Keep line positions so a removed heading cannot supply a pending status.
+const UNCERTAIN_STATUS = /\b(?:(?:cannot|can not|can't|couldn't|could not|do not|don't|did not|didn't|haven't|hasn't|have not|has not|not|never)\s+(?:yet\s+)?(?:confirm(?:ed)?|verify|verified|know)|no confirmation|unclear|unsure|uncertain|not sure|not yet clear|unconfirmed)\b/i;
 function statusEvidence(sentence) {
-  return assertionPart(sentence)
+  // Discard the unconfirmed predicate and its amounts together. An independent
+  // assertion on either side of a contrast can still supply status evidence.
+  return assertionPart(sentence).split(/(\b(?:but|however|whereas)\b|[;|])/i)
+    .map(part => part.split(UNCERTAIN_STATUS, 1)[0]).join('')
     .replace(/(\bneither\b[^;|]*?\bnor\b[^;|]*?)\b(?:has|have|is|are)\s+(?:posted|cleared|settled)\b/gi, '$1not posted')
     .replace(/\b(?:if|once|when|unless|assuming|after)\b[^,;]*(?:,|$)/gi, ' ');
 }
