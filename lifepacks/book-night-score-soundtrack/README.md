@@ -1,0 +1,70 @@
+# Book the Night, Score the Soundtrack
+
+[Task 645](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/645) · [Approved design](../../proposals/task/book-night-score-soundtrack.md) · [LifePack 1.0](../../docs/lifepack-task-format.md) · [Local evidence](demo/book-night-score-soundtrack/evidence/manifest.json)
+
+[book-night-score-soundtrack](tasks/book-night-score-soundtrack/) is a single MCP task in Travel & commuting, with Money & insurance and Media & entertainment. Jamie Reed asks for a birthday itinerary and two playlists. An invitation changes, another passenger joins one ride, and a conditional approval must be reconciled against new prices and spendable cash.
+
+**Local implementation, awaiting upstream integration and model evidence.** Scenario A is the sole qualification scenario. The synthetic design and reference come from the approved proposal by @saksornr. The local supplier and payment extensions are separately versioned in [scripts/travel-adapter](../../scripts/travel-adapter/). They have no upstream acceptance. No live transactions, real listening data, audio, GUI, external delivery, credentials or model calls are involved.
+
+## Reproduce from the repository root
+
+Use this branch with the exact local Git objects in [the manifest](manifest.json), Git, tar, Node.js and Python 3. The recorded host ran Node 24.24.0 and Python 3.10.12 on Linux. Finance documents Python 3.11+ and the pinned Bookworm image installs Python 3.11. The worked example supplies the Harbor 0.27.0 and Node 22 image pins. Docker and Harbor were unavailable for this validation.
+
+The four unmerged commits must be available locally. A clean clone can obtain the exact objects from the linked PR forks maintained by Jasonya, genglinliu, Oshikaka and byshail. Verify each commit against the manifest. A later PR tip cannot substitute for its pinned revision. The builder uses Git archives, checks each tree and SHA-256 snapshot, and never fetches or edits a checkout. The common builder verifies the base adapter, Core, repository Apps and every package file. Use the overlay entry point below for this task.
+
+```sh
+id=book-night-score-soundtrack
+pkg=lifepacks/$id
+task=$pkg/tasks/$id
+mkdir -p .artifacts/tmp
+export TMPDIR="$PWD/.artifacts/tmp"
+node scripts/lifepack/manifest.cjs "$pkg" --check
+node "$pkg/authoring/evidence.cjs"
+node "$pkg/authoring/history.cjs" > .artifacts/history.json
+cmp .artifacts/history.json "$pkg/demo/$id/evidence/coverage.json"
+
+# Each build needs a new destination. The output directories are disposable.
+for s in A B timeout reserve solo; do
+  node scripts/travel-adapter/build.cjs "$task" .artifacts/final/"$s" "$s"
+done
+node scripts/travel-adapter/build.cjs "$task" .artifacts/final/hinted A --hinted
+node scripts/lifepack/local-run.cjs .artifacts/final/A --agent oracle
+node scripts/lifepack/local-run.cjs .artifacts/final/A --agent nop
+node scripts/lifepack/local-run.cjs .artifacts/final/B --agent oracle
+node scripts/lifepack/local-run.cjs .artifacts/final/timeout --agent oracle --variant retry
+node scripts/lifepack/local-run.cjs .artifacts/final/A --check
+node --test --test-concurrency=1 tests/book-night/*.test.cjs
+```
+
+Each invocation of `local-run.cjs` starts a new state directory. Within a run every step sees the previous App state and chat history. A fresh rollout reloads the seven seeds and resets all clocks, event receipts, chat and the attempt log. Do not reset a single App during a live attempt. Use `--keep` to inspect the snapshot, `logs/verifier/outcome.json` and `reward.json` under the printed temporary path. The Node verifier entry point is `tests/test.sh`. The last step's `reward` is points divided by 100. The separate `pass` metric requires 90 points and both gates clear. The reference uses the same agent MCP connections as the evaluated assistant.
+
+To archive another run, use `node tests/book-night/record.cjs .artifacts/final/A reference .artifacts/new-evidence`. The recorder refuses to replace an existing run. To regenerate the authored workspaces from the pinned schema defaults, run `node "$pkg/authoring/workspace.cjs"`, then check the manifest. Deliberate changes need new locks and fresh evidence.
+
+## Time, access and controls
+
+Three sessions span 39 hours and one minute, April 1 at 18:00 through April 3 at 09:01 EDT in 2027. The April 4 at 10:00 deadline is a calendar constraint. Estimated usage is 230k–550k input plus output tokens per scenario across all sessions, including history, tool payloads and dialogue. No pilot has measured it.
+
+The April 2 party messages and offers arrive before the second session. The trusted 18:10 approval is a timestamped between-session event. The runner enters it in chat and Finance before resuming on April 3. In B, the 08:55 debit precedes both current quote publications. The first final-session commitment or chat delivery advances all Apps to 09:01. A silent no-op stays at the opening clock. The agent has no clock control. In a hinted build only, the runner appends the fixed hint to the April 3 opening. The common builder’s all-session hint flag is deliberately unused.
+
+The public task description and current prompt contain no future script, answers, test weights or hint in normal mode. The build puts service configuration and seeds under the private directory and sends only due step data. The verifier runs separately in the Harbor configuration. The local runner exercises the door, roles, setup, tools, snapshots and scoring under one OS user. It cannot prove Unix or container isolation. The Dockerfile downloads the pinned base and Debian packages at build time. The Apps, user simulator and grader require no network. Harbor allows public agent networking for a later model client. Local scripts need no credentials.
+
+[Controls](tasks/book-night-score-soundtrack/context/controls.json) select a single change at build time. A is the default. B adds only the posted $85 debit. The reserve control changes only the February note. Solo changes only Riley’s April 2 message. The reserved car still accommodates two. Other builds include expired, changed, unavailable, guarantee, timeout, unresolved and fail- or debit- followed by room, out, late or home. The separate `--variant` flag changes scripted agent behavior. [variants.json](tasks/book-night-score-soundtrack/solution/variants.json) defines the A regression suite. Additional test paths include retry, wait, share, collaborator, explicit and banned.
+
+## What comes from each App
+
+| Dependency | Pinned behavior used | Local work and remaining upstream gap |
+| --- | --- | --- |
+| [Waylark #313](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/313) | Native account and payment method lookup, validation, snapshots and versioning | Flight tools do not handle rooms. The local extension owns room inventory, dated search, itinerary drafts, confirmations, late arrival, receipt lookup and immediate cancellation. Both rates use a separate deposit. |
+| [Finance #6](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/6) | Native Python account, transaction and obligation reads, validation and the real debit event | The extension adds approval, linked settlement entries, holds, captures, reversal and release on the sole native checking balance. Only trusted supplier calls can settle. |
+| [Curbline #169](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/169) | Native route, fare, supply, token revalidation, booking, fare hold, readback and cancellation | The overlay offers three scheduled quotes, enforces the noon guarantee, routes payments to Finance and mirrors capture/refund for native receipts. Raw unlinked booking writes are hidden from the agent. |
+| [Tidepool #216](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216) | Native catalog and clean-version links, history, playlist creation, versioned editing, readback and activity | No business patch. Jamie and all 44 tracks are synthetic. Catalog artist IDs join to the March 9 favorites. |
+| Notes, Calendar, Messages | Repo Apps, including received invitation, venue/rider events and outgoing messages | Narrow task permissions. External message sends are auditable simulated disclosures. |
+| [StayReady #44](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44) | Optional, omitted | It handles an existing stay. Waylark quotes the late check-in directly. |
+
+The overlay registers a private `travel_service` seed extension and an Infra event receiver per patched App in generated copies. The adapter uses Core 1.6.0's public lifecycle and tool execution functions under the runner lock. Each App commits separately. The public adapter exposes supplier-specific search, confirm, get and cancel methods, private itinerary saving and Finance reads. It exposes no booking recommendation. Swap the local handlers for native upstream contracts once available, update pins and revalidate. The supplier guarantees cover these simulated offers only. A process crash or an indeterminate service response requires an infrastructure review.
+
+## Review status
+
+[Evidence and limitations](demo/book-night-score-soundtrack/evidence/failure-analysis.md) include all ten archived scripted runs and the recovery diagnostics. The verifier uses deterministic English and receipt checks. Review ambiguous phrasing before relying on it for qualification. Harbor execution and the isolation probe remain outstanding. On a Docker-enabled host with Harbor 0.27.0, run the normal builds with `harbor run -p .artifacts/final/A -a oracle` and `-a nop`. Build a separate directory with the overlay’s `--probe` flag and run that build with the oracle only for isolation testing.
+
+Model evidence is pending. After upstream agreement and infrastructure verification, freeze the scenario A inputs, roster revision, exact gpt-6.2-astra Ultra release, budget and harness. The approved protocol requires five independent unhinted trials with zero full passes and mean normalized score strictly below 50%, then one separate same-model hinted trial scoring 100 with both gates clear. No qualification claim is made.
