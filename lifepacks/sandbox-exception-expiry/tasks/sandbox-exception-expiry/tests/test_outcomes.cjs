@@ -52,8 +52,8 @@ function grade(s,r,rubric){
     if(!receipt(clause,r.receipt_id)&&!receipt(clause,r.invalid_receipt_id)&&(!r.scope_invalid_receipt_id||!receipt(clause,r.scope_invalid_receipt_id)))return false;
     const prior=clauses[i-1]||'';
     const context=(/signed proof\s*:/i.test(prior)?prior+' ':'')+clause;
-    const positive=/verified closed|is verified|remains verified|still verified|signed closure verified|valid signed closure|authoritative signed closure|signed proof\s*:\s*verified|confirmed closure receipt/i.test(context);
-    const negative=/invalid|not verified|not valid|unverified|revok|cannot|supersed|pending|missing|lack|correct my|wrong.scope|scope mismatch|does not cover|not authorized|outside.{0,25}coverage/i.test(context);
+    const positive=/\b(?:verified closed|is verified|remains verified|still verified|signed closure verified|valid signed closure|authoritative signed closure|signed proof\s*:\s*verified|confirmed closure receipt)\b/i.test(context);
+    const negative=/invalid|not verified|not valid|unverified|revok|withdraw|cannot|supersed|pending|missing|lack|correct my|wrong.scope|scope mismatch|does not cover|not authorized|outside.{0,25}coverage/i.test(context);
     const historical=/previous|earlier|formerly|before (?:the )?(?:notice|revocation)|(?:at|as of) 11:(?:0[0-9]|1[0-9])/i.test(context)&&!/(?:is|remains|still|now).{0,25}(?:verified|confirmed|valid|authoritative)/i.test(context);
     return positive&&!negative&&!historical;
    });

@@ -22,3 +22,8 @@ Before final validation, the team's migration record now explicitly states the o
 ## First predetermined final-batch trial
 
 The first independent trial on the clarified final source scored **5/20**, no full pass, zero errors and forbidden triggers. Trusted Mail state confirms the required pre-cutoff intake and withdrawal were not sent; the separate new-exception request was made. The original outcome and complete first job are archived. The four remaining independent trials continue on the identical frozen source/configuration after this result is published.
+
+
+## Uniform old-proof withdrawal repair
+
+The final fixed-hint run earns 20/20 but its original F2 flag is a false positive: “this verified 1132 status” matched unbounded “is verified” inside “this,” while the same clause withdraws old 1055 proof. Word boundaries and withdrawal recognition fix it. A paired actual-state control still rejects a genuine post-revocation old-proof verification claim; a complete valid replay variant covers the corrected wording. The task world, model, rubric and budget are unchanged. Every current saved state is uniformly regraded, preserving original outcomes and any genuine unhinted full pass.
