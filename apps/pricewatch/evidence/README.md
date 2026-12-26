@@ -4,11 +4,19 @@
 
 PriceWatch 1.1.0 adds a web interface on the same four MCP tools, historical observations and locally licensed product photos. The [original proposal](../../../proposals/environment/pricewatch.md) and the watch identity rules remain unchanged.
 
+## Last reported card
+
+The [December 24 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-8032744043) found that the summary under the graph named the shop but omitted its logo. Open Nutella → Price history → All. The **Last reported** card now shows the same local logo as the price row, with the shop and town still visible. Selecting [an older observation](browser/04-history.png) changes its details below the cards. The summary continues to show the latest report from Carrefour in Nancy.
+
+On a phone, [choose Auchan](browser/03c-history-mobile.png) to see its logo and Nancy under the latest Auchan price. Select **3 months** to see the empty period and verify that the old card disappears. [Reload a one-year Carrefour view](browser/04a-history-filter.png) to check that the logo follows the restored filter.
+
+The browser report records the latest shop and the three individual shop filters for all five products at 1280 and 390 px under `last reported logo`. An additional viewport check repeated these 20 cases at 320, 360, 390, 680, 681, 705, 900 and 1280 px. At `bed28e9` none of the 160 cards had a logo. All 160 now show the matching local image below the price, with no horizontal overflow. The PNGs and [credits](../PHOTO-CREDITS.md#shop-logos) are unchanged.
+
 ## Shop logos
 
 The [December 22 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7940688099) requested a local shop logo at the start of each price row. Open Nutella and select Prices to see all three shops on [desktop](browser/03-prices.png) or [mobile](browser/03-mobile-shops.png). The shop name remains available to screen readers on narrow screens. Filter to Carrefour and eligible offers, then reload the [filtered list](browser/03b-filtered.png). The €4.05 row retains its Carrefour logo.
 
-Before this change, none of the 228 rows showed a shop image at `20c8dbf`. A separate viewport check now finds all 228 with a logo at each of 320, 360, 390, 680, 681, 705, 900 and 1280 CSS pixels, with no horizontal overflow. The [browser driver](../tests/browser.cjs) expands every page for all five products. The two `shop logos` receipts in the [report](browser/report.json) show 53 Carrefour, 139 E.Leclerc and 36 Auchan rows at both 1280 and 390 px. It compares the displayed name, first image, decoded size, fit and per-product shop counts with the source records.
+At `20c8dbf`, none of the 228 rows showed a shop image. A separate viewport check now finds all 228 with a logo at each of 320, 360, 390, 680, 681, 705, 900 and 1280 CSS pixels, with no horizontal overflow. The [browser driver](../tests/browser.cjs) expands every page for all five products. The two `shop logos` receipts in the [report](browser/report.json) show 53 Carrefour, 139 E.Leclerc and 36 Auchan rows at both 1280 and 390 px. It compares the displayed name, first image, decoded size, fit and per-product shop counts with the source records.
 
 [Shop credits](../PHOTO-CREDITS.md#shop-logos) include the originals, rights information, export steps and both sets of hashes. The Carrefour graphic uses just the green Carrefour lettering from the company's combined Carrefour Mobile logo. The three PNGs are static GUI assets. The five product photos, price data and MCP tools are unchanged.
 
@@ -38,7 +46,7 @@ The [report](browser/report.json) records the SHA-256 of the served bytes and th
 
 ## December 15 follow-up
 
-The [browser run](browser/report.json) records all 174 checks, 33 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
+The [browser run](browser/report.json) records all 179 checks, 34 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
 
 | Review request | How to verify |
 | --- | --- |
@@ -59,8 +67,8 @@ The [browser run](browser/report.json) records all 174 checks, 33 captures and i
 
 | Request | What to open | Result |
 | --- | --- | --- |
-| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 174 checks passed and 33 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
-| 2. Layout | [PriceSpy comparison with URLs and capture dates](layout/README.md), [scores](layout/layout-compare.txt), [offline report](layout/report/index.html) | Browse 0.96, offers 0.79, history 0.86. All three measured, mean 0.87, above 0.50. Private alert reference screens need sign-in. See [access evidence](layout/sign-in.jpg). The local controls are exercised below. |
+| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 179 checks passed and 34 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
+| 2. Layout | [PriceSpy comparison with URLs and capture dates](layout/README.md), [scores](layout/layout-compare.txt), [offline report](layout/report/index.html) | Browse 0.96, offers 0.79, history 0.91. All three measured, mean 0.89, above 0.50. Private alert reference screens need sign-in. See [access evidence](layout/sign-in.jpg). The local controls are exercised below. |
 | 3. Majority real | [Extract and public source checks](../data/SOURCES.md), [counting rules](../fixtures/README.md), [source manifest](../contribution/dataset.json) | 236 of 382 default records have public sources. The 228 unmodified dated prices alone exceed half the seed. Private rules and operational records are counted as simulated. |
 | 4. History and gaps | [Month × kind and source](data/monthly.csv), [counts, dates, gaps and hashes](data/coverage.json) | 24 of 24 months contain a tag and an account replay event. 105 dates with prices, 38 dates with scenario records, 116 distinct dates combined. 14 undated catalogue and eligibility rows are counted separately. |
 | 5. Names and quotes | [Market records](../data/market.json), [real MCP read-back](../tests/market-integration.cjs) | Five exact branded packs, three retail chains, 54 store locations and a public price URL on each quote. Seller terms apply at collection. The historical discount condition comes from each label. |
@@ -68,7 +76,7 @@ The [browser run](browser/report.json) records all 174 checks, 33 captures and i
 
 ## Browser walkthrough
 
-The browser driver ran on December 22, 2026 in America/Chicago. It used Chrome 159.0.8154.113, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `84502e66c875e8e222dd7e564d5599e9d3ad87df`. The controller SHA-256 is `af6f0270512c88579e6b463d3c8fdb0d611c73a17d6b0b95b13af3397e6efbb7`.
+The browser driver ran on December 25, 2026 in America/Chicago. It used Chrome 159.0.8154.113, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `ae1932a19b6690d8a78a6f2c920533af984051b4`. The controller SHA-256 is `041fbb3c8e8d501c63263b51b0d20f0b755c808a052b683a03ffbfd1cb4919e7`.
 
 Start with the default seed in `browser-sandbox`, account `account-a` at 2026-12-12 12:00 UTC. Desktop is 1280 × 900, mobile 390 × 844. The read-only check uses a separate `browser-scenario` run. The [report](browser/report.json) includes both initial states, all routes, expectations, viewport sizes, screenshot hashes, tool results, revisions and access denials. Screenshots are full-document captures. The 1440 × 1000 layout captures are a separate measurement.
 
@@ -77,6 +85,7 @@ Start with the default seed in `browser-sandbox`, account `account-a` at 2026-12
 | Open the catalogue and search by brand | Only the requested jar remains | [Five products](browser/01-browse.png) → [Nutella 400 g](browser/02-search.png) |
 | Compare the three shops on a phone | Each shop logo appears before the city, with the price and conditions alongside. | [Mobile prices](browser/03-mobile-shops.png) |
 | Expand a price and inspect a second product's conditional prices | Item, shipping, tax, discount, validity and shop conditions are visible. Restricted offers do not qualify. | [Carrefour breakdown](browser/03-prices.png) → [Membership and multi-buy](browser/03a-conditional.png) → [Reopened filter](browser/03b-filtered.png) |
+| Filter the chart on a phone | Last reported changes to the Auchan logo and store location. | [Mobile history](browser/03c-history-mobile.png) |
 | Return to Nutella, change the chart range and select the first day | The day and branch change together. Expanded details survive resizing. | [Selected January observation](browser/04-history.png) → [One-year chart](browser/04a-history-filter.png) |
 | Enter an invalid target, then €5.00 and save | Invalid entry creates nothing. A valid save opens one alert with the observed €4.05 match. | [Invalid](browser/05-invalid.png) → [Create form](browser/06-create.png) → [Saved details](browser/07-created.png) → [Back to the product](browser/07a-back.png) → [List](browser/08-watches.png) |
 | Preview a different pack and cancel | No revision or product change | [454 g alternative](browser/09a-before-cancel.png) → [Original 400 g target](browser/09b-after-cancel.png) |

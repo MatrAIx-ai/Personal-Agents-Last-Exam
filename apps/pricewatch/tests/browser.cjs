@@ -135,6 +135,27 @@ async function exercise(browser, prepared, profile) {
       }
       return rows.map(row=>sellerNames.get(row.shop));
     }
+    // The summary follows the last day in the filtered series, even while inspecting an older point.
+    async function checkLastReported(rows) {
+      const latest = [...rows].sort((a,b)=>b.date.localeCompare(a.date)||a.price_minor-b.price_minor)[0];
+      const seller = market.sellers.find(s=>s.id===latest.seller_id);
+      const card = page.locator('#stats > div').first();
+      assert.ok((await card.innerText()).includes(seller.name+' · '+latest.city));
+      const logo = card.locator('img');
+      assert.equal(await logo.count(),1,'Last reported needs one shop logo');
+      assert.equal(await logo.getAttribute('src'),'/shops/'+seller.id+'.png');
+      assert.equal(await logo.getAttribute('alt'),'');
+      assert.ok(await logo.isVisible());
+      assert.ok(await logo.evaluate(async img=>{
+        await img.decode();
+        const box=img.getBoundingClientRect(),card=img.closest('#stats > div');
+        const bounds=card.getBoundingClientRect();
+        return img.naturalWidth>0 && box.width>=60 && box.height>=14 &&
+          box.top>=card.querySelector('h2').getBoundingClientRect().bottom && box.bottom<=bounds.bottom &&
+          box.left>=bounds.left && box.right<=bounds.right && card.scrollWidth<=card.clientWidth+1;
+      }),'The local shop logo fits under the last price');
+      return seller.id;
+    }
     // Compare both the selected controls and the actual rows on every visit.
     async function restoreList(route, selector, next, nextRoute, backControl) {
       const list=()=>page.evaluate(sel=>({
@@ -335,8 +356,26 @@ async function exercise(browser, prepared, profile) {
         const expected=market.quotes.filter(q=>q.gtin===gtin).map(q=>q.seller_id);
         assert.deepEqual(ids.sort(),expected.sort());
         for(const id of ids)totals[id]=(totals[id]||0)+1;
+        const history='history/'+gtin;
+        await click('history',history,'prices');
+        const rows=market.quotes.filter(q=>q.gtin===gtin);
+        const latest=await checkLastReported(rows);
+        await page.locator('[data-range="0"]').click();
+        await ready(history+'?range=0','prices');
+        const filtered=[];
+        for(const {id} of market.sellers){
+          await page.locator('#shop').selectOption(id);
+          await ready(history+'?shop='+id+'&range=0','prices');
+          filtered.push(await checkLastReported(rows.filter(q=>q.seller_id===id)));
+          if(size===mobile && gtin===product && id==='auchan'){
+            await shot('03c-history-mobile','Filter the full price history to Auchan on a phone',
+              'Last reported shows the Auchan logo, name and town below the price');
+          }
+        }
+        report.receipts.push({action:'last reported logo',width:size.width,gtin,latest,filtered});
       }
       report.receipts.push({action:'shop logos',width:size.width,totals});
+      check('Last reported matches the latest shop and each shop filter for all products at '+size.width+' px',true);
       check('Local shop logos match all '+market.quotes.length+' observations at '+size.width+' px',
         Object.keys(totals).length===market.sellers.length);
     }
@@ -469,6 +508,8 @@ async function exercise(browser, prepared, profile) {
     await page.setViewportSize(desktop);
     check('Price details stay expanded after a chart resize',
       await page.locator('#selected .breakdown').isVisible());
+    await checkLastReported(quotes);
+    check('Selecting an earlier day preserves the latest shop logo',true);
     await localListings('Price history');
     await shot('04-history','Inspect the earliest observation on the chart', 'The branch and shop conditions are visible');
     await page.locator('#shop').selectOption('carrefour');
@@ -479,6 +520,7 @@ async function exercise(browser, prepared, profile) {
       shop:document.querySelector('#shop').value,
       range:document.querySelector('[data-range][aria-pressed="true"]').dataset.range,
       stats:document.querySelector('#stats').innerText,
+      shopLogo:document.querySelector('#stats img')?.getAttribute('src'),
       latest:document.querySelector('#selected strong').textContent,
       plot:document.querySelector('#graph canvas').toDataURL()
     }));
@@ -526,6 +568,8 @@ async function exercise(browser, prepared, profile) {
       assert.deepEqual(await chartState(other),yearly);
       check('A direct link in a second tab restores the same shop, range, summary and canvas',true);
     } finally { await other.close(); }
+    await checkLastReported(yearRows);
+    check('The filtered Last reported logo survives reload',true);
     await shot('04a-history-filter','Reload the one-year Carrefour chart','The selected shop, year, summary and plotted prices persist');
     await page.locator('#shop').selectOption('');
     await ready(historyRoute+'?range=12','prices');
@@ -533,6 +577,10 @@ async function exercise(browser, prepared, profile) {
     await ready(historyRoute,'prices');
     const defaultChart=await chartState(page);
     check('Default history choices clear the query',defaultChart.shop==='' && defaultChart.range==='3');
+    await page.locator('#shop').selectOption('auchan');
+    await ready(historyRoute+'?shop=auchan','prices');
+    check('A period without observations clears the previous shop logo and summary',
+      (await page.locator('#graph').innerText()).includes('No prices recorded') && await stats.locator('*').count()===0);
     await reopen(historyRoute+'?shop=unknown&range=99','prices');
     assert.deepEqual(await chartState(page),defaultChart);
     check('Unknown history choices fall back to all shops and three months',true);

@@ -21,7 +21,9 @@
     "Search excludes unrelated products",
     "One search result uses singular wording",
     "Direct link and reload open product/3017620422003",
+    "Last reported matches the latest shop and each shop filter for all products at 1280 px",
     "Local shop logos match all 228 observations at 1280 px",
+    "Last reported matches the latest shop and each shop filter for all products at 390 px",
     "Local shop logos match all 228 observations at 390 px",
     "The mobile comparison fits all three shop logos",
     "First offer keeps the chain, branch, city, tax, discount and shop conditions",
@@ -55,6 +57,7 @@
     "Clicking the first chart point shows an earlier observation",
     "Selected history tab displays its own heading and chart",
     "Price details stay expanded after a chart resize",
+    "Selecting an earlier day preserves the latest shop logo",
     "Price history keeps listings and shop terms local",
     "History filtered by shop agrees with the published prices",
     "The one-year Carrefour chart matches the dated market rows",
@@ -64,7 +67,9 @@
     "Direct history tab loads a local, decodable 32 × 32 favicon (HTTP 200)",
     "Direct history tab keeps the white arrow and transparent pixels outside the circle",
     "A direct link in a second tab restores the same shop, range, summary and canvas",
+    "The filtered Last reported logo survives reload",
     "Default history choices clear the query",
+    "A period without observations clears the previous shop logo and summary",
     "Direct link and reload open history/3017620422003?shop=unknown&range=99",
     "Unknown history choices fall back to all shops and three months",
     "Direct link and reload open history/3017620422003",
@@ -203,6 +208,18 @@
     },
     {
       "profile": "sandbox",
+      "route": "#/history/3017620422003?shop=auchan&range=0",
+      "action": "Filter the full price history to Auchan on a phone",
+      "expected": "Last reported shows the Auchan logo, name and town below the price",
+      "file": "03c-history-mobile.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sha256": "b8dac96323d55aafa46c5a34e25ff03b03d0e267c9b8b068018099da5a7d3bc0"
+    },
+    {
+      "profile": "sandbox",
       "route": "#/product/3017620422003",
       "action": "Open Nutella prices on a phone",
       "expected": "All three local shop logos precede their store details",
@@ -235,7 +252,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "1d452d01a4dea174344e7458a066cc8ac0dcd1dfb3cb96fa94ad797d6694fea8"
+      "sha256": "9129efe3a991b305fe4f04ca1d27a74695619d5e67768eb6c3e1ca82f39c566b"
     },
     {
       "profile": "sandbox",
@@ -259,7 +276,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "00aa557455461ae1a6ac47c8de12823f4fb5726632f271932618ab2049cbf516"
+      "sha256": "80fc65473c3a4152ad85b69c180f083106c32d98918add91437261b052620646"
     },
     {
       "profile": "sandbox",
@@ -271,7 +288,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "642b8dcea23301badbd5dd85ffc5e6689dba1cef9c10024539766b031fc98df6"
+      "sha256": "73b1043785f0820da153cd1bb0ae0c00373f66b4c77ece50ab7584e9b7f94574"
     },
     {
       "profile": "sandbox",
@@ -295,7 +312,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "1faabed1df4757b2fa4e5f8f758bcd324cf0c133b6a1a75cd12b26a67356858e"
+      "sha256": "3b6908ce0bf046d201fc1924dcfd8ccc206e5869c3e06061acf2cbdce8cd35e6"
     },
     {
       "profile": "sandbox",
@@ -331,7 +348,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "d6099b66dc8b1b6e83be7f064fd214fa2c98846f106de2bc23d64c6e3b025098"
+      "sha256": "2b61241c025c4128f48d6c372b750b41a2d3080111535ae045e9792d7a082a0f"
     },
     {
       "profile": "sandbox",
@@ -355,7 +372,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "eead3e02223bc2d818ad2b2f6e5c9b3ab5c748415cd755c141575a6a5ffe297c"
+      "sha256": "4f8fe5c1192b96641a486b5deafd8fcd2c724f2536235b408f295fe2ce841d41"
     },
     {
       "profile": "sandbox",
@@ -367,7 +384,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "0db618bc28094e2ed0429dd78dbf5ed67adf996ff66fd52d071c131bcf1433df"
+      "sha256": "b078ddff971550af3caec21e67d9f857984e1d4ee5a97e33b4f1f3cac642d4a5"
     },
     {
       "profile": "sandbox",
@@ -439,7 +456,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "06a75e2600407ba340d603dce02c9463f030f67fced23803415762186d33aadd"
+      "sha256": "26eed7e1c117e9620cca7831aa568ea2e2d4775afc0b2596ad61dab807dbcfe5"
     },
     {
       "profile": "sandbox",
@@ -487,7 +504,7 @@
         "width": 390,
         "height": 844
       },
-      "sha256": "9de0ece0977db63547e34e138bc61ae7759949ae0c52f473f74cc226c0c076dd"
+      "sha256": "816a3b3baf067ee0ce7faa6707c9ae01120e912004df8f1f4d3903535bb36724"
     },
     {
       "profile": "sandbox",
@@ -588,6 +605,61 @@
       "denied": true
     },
     {
+      "action": "last reported logo",
+      "width": 1280,
+      "gtin": "3327272107259",
+      "latest": "leclerc",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
+    },
+    {
+      "action": "last reported logo",
+      "width": 1280,
+      "gtin": "3327272107266",
+      "latest": "leclerc",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
+    },
+    {
+      "action": "last reported logo",
+      "width": 1280,
+      "gtin": "3327272107969",
+      "latest": "leclerc",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
+    },
+    {
+      "action": "last reported logo",
+      "width": 1280,
+      "gtin": "3017620422003",
+      "latest": "carrefour",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
+    },
+    {
+      "action": "last reported logo",
+      "width": 1280,
+      "gtin": "3608580065340",
+      "latest": "carrefour",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
+    },
+    {
       "action": "shop logos",
       "width": 1280,
       "totals": {
@@ -595,6 +667,61 @@
         "carrefour": 53,
         "leclerc": 139
       }
+    },
+    {
+      "action": "last reported logo",
+      "width": 390,
+      "gtin": "3327272107259",
+      "latest": "leclerc",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
+    },
+    {
+      "action": "last reported logo",
+      "width": 390,
+      "gtin": "3327272107266",
+      "latest": "leclerc",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
+    },
+    {
+      "action": "last reported logo",
+      "width": 390,
+      "gtin": "3327272107969",
+      "latest": "leclerc",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
+    },
+    {
+      "action": "last reported logo",
+      "width": 390,
+      "gtin": "3017620422003",
+      "latest": "carrefour",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
+    },
+    {
+      "action": "last reported logo",
+      "width": 390,
+      "gtin": "3608580065340",
+      "latest": "carrefour",
+      "filtered": [
+        "leclerc",
+        "carrefour",
+        "auchan"
+      ]
     },
     {
       "action": "shop logos",
@@ -1133,7 +1260,7 @@
       "sha256": "c4b88c8628e4edaa74c546f9e8773b0bda17b287b2661018b7ff37b23d1b8af9"
     }
   ],
-  "tested_at_utc": "2026-12-22T07:19:55.572Z",
+  "tested_at_utc": "2026-12-26T04:33:39.228Z",
   "app_version": "1.1.0",
   "runtime_version": "1.6.0",
   "node": "v22.16.0",

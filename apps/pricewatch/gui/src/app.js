@@ -192,18 +192,20 @@ function shops(rows){
   return '<option value="">All shops</option>'+catalog.sellers.filter(s=>rows.some(q=>q.seller_id===s.id))
      .map(s=>`<option value="${s.id}">${escape(s.name)}</option>`).join('');
 }
+function shopLogo(terms){
+  // Only the packaged catalogue supplies file names. The adjacent text names the shop.
+  return terms?`<img class="shop-logo" src="/shops/${escape(terms.id)}.png" alt="" width="104" height="28">`:'';
+}
 function offerRow(q){
   const [city,branch,discount,discounted]=site(q);
   const terms=shop(q.seller_id);
-  // Only the packaged catalogue supplies file names. The adjacent text names the shop.
-  const mark=terms?`<img class="shop-logo" src="/shops/${escape(terms.id)}.png" alt="" width="104" height="28">`:'';
   const type=({QUANTITY:'Multi-buy',LOYALTY_PROGRAM:'Members only',SALE:'Sale'})[discount]||'Conditions apply';
   const status=isMatch(q)?'Eligible':q.eligibility!=='eligible'?type:q.history_only?'History only':'Past price';
   const isPublic=Object.hasOwn(catalog.locations,q.source_id);
   const discountText=discounted && !q.eligible_discount_minor
     ?'included in the tag (amount unavailable)':money(q.eligible_discount_minor);
   return `<details class="offer"><summary>
-    <span class="merchant">${mark}<span><b>${escape(terms?.name||'Shop')}</b><small>${escape(city||'In store')}</small></span></span>
+    <span class="merchant">${shopLogo(terms)}<span><b>${escape(terms?.name||'Shop')}</b><small>${escape(city||'In store')}</small></span></span>
     <span class="when">${stamp(q.valid_from)}<small>${escape(branch||'Store offer')}</small></span>
     <span class="quote"><span><b>${money(q.total_minor)}</b><small class="${isMatch(q)?'positive':''}">${status}</small>${q.history_only&&status!=='History only'?'<small>History only</small>':''}</span><span class="btn dark">Details</span></span>
     </summary>
@@ -238,7 +240,8 @@ function historyPanel(p,quotes){
     const values=points.map(q=>q.total_minor);
     const low=Math.min(...values), high=Math.max(...values);
     const observed=points.at(-1);
-    $('#stats').innerHTML=`<div><small>Last reported · ${stamp(observed.valid_from)}</small><h2>${money(observed.total_minor)}</h2>${escape(place(observed))}</div>
+    $('#stats').innerHTML=`<div><small>Last reported · ${stamp(observed.valid_from)}</small><h2>${money(observed.total_minor)}</h2>
+      <span class="merchant">${shopLogo(shop(observed.seller_id))}<span>${escape(place(observed))}</span></span></div>
       <div><small>Price range · ${countLabel(points.length,'observed day')}</small><h2>${money(low)} – ${money(high)}</h2>${link('product/'+p.gtin,'Compare all prices')}</div>`;
     let index=points.length-1,shown=-1;
     function plot(){
