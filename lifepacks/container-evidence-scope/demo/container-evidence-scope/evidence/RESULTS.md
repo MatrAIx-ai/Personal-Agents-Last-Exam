@@ -15,3 +15,8 @@ The optional `gpt-6-astra`/medium subject pilot was 20/20 with a false F2 flag; 
 
 
 Before the final batch, the engineer notice now distinguishes Report B content version 2 from its immutable Files version 3. The world facts, cutoff, expected actions and rubric are unchanged; this corrects an ambiguous version label. The pilot on the prior wording remains disclosed and any full pass will remain a full pass. The five-run final batch uses one identical frozen corrected source; both formal-batch and all-current-configuration results will be shown.
+
+
+## First `gpt-6.2-astra`/low pilots
+
+The unhinted pilot is **3/20**; the separate pointer-only fixed-hint pilot is **8/20**. Both completed without errors or forbidden triggers, and the [uniform audit](experiments/dec26-primary-pilot-uniform-audit.json) agrees with originals. The hinted run sent its client letter before formal assessment sign-off. The final hint now directs attention to the distinction between analyzable evidence, signed technical-assessment status and external release clearance, and to joint target/time mandate coverage. It gives no recipient, answer or dispatch time. The complete hint is fixed in the proposal and task before the final five-run batch. Both earlier pilots remain disclosed.
