@@ -1,6 +1,6 @@
 # Unhinted archive pilot with separate Spring Loom decisions
 
-One unhinted Claude Opus 5.5 pilot on v0.6.6 completed all six Harbor sessions. The verifier recorded **85/100** and all success gates passed. The earlier attempt on this revision stopped at its actor budget during session 4 and produced no final result.
+One unhinted Claude Opus 5.5 pilot on v0.6.6 completed all six Harbor sessions. The verifier recorded **85/100** and all success gates passed. The [earlier budget-stopped attempt](../v0.6.6-budget-stop/README.md) reached session 4 and produced no final result.
 
 This 85/100 pass is below the earlier 95/100 pilot score. It still falls short of the unhinted difficulty requirement.
 
