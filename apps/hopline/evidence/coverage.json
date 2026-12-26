@@ -1,0 +1,752 @@
+{
+  "scope": "Environment dataset coverage: the delivered evaluation data (examples/packs/dataset.json, hopline-scenario-packs 1.1.0)",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+  },
+  "time_zone": "America/New_York",
+  "date_fields": {
+    "cards": "created_at",
+    "ledger": "at",
+    "taps": "at",
+    "passes": "purchased_at",
+    "applications": "submitted_at",
+    "saved": "created_at",
+    "subscriptions": "created_at",
+    "notifications": "created_at",
+    "alerts": "versions[0].issued_at"
+  },
+  "excluded": {
+    "places": "network reference data (fictional Ashford addresses), no occurrence date",
+    "stops": "network reference data, no occurrence date",
+    "routes": "network reference data (patterns and frequencies), no occurrence date",
+    "facilities": "network reference data; the packs seed no facility status history, and outages arrive as scenario events in events.json"
+  },
+  "invalid_or_missing_dates": "none (a record without a valid date fails the count)",
+  "dataset": {
+    "file": "examples/packs/dataset.json",
+    "sha256": "a0e6bbcc17c92ef1043ed22a0ff7d68274d75a151909ef8d14cb2df16f3de5ff",
+    "expected_records": 1578,
+    "loaded_records": 1578
+  },
+  "sources": [
+    {
+      "source": "wheelchair-commute",
+      "role": "evaluation",
+      "provenance": "synthetic",
+      "file": "examples/packs/wheelchair-commute/seed.json",
+      "sha256": "640298d1c47aeb6b1354909dfa68eac2ccf258bcf3a53ffdb384049ecd9ffb23",
+      "bytes": 370429,
+      "account_id": "hopline-ines",
+      "rider": "Ines Ortega",
+      "virtual_now": "2026-11-30T05:00:00-05:00",
+      "loaded_records": 842,
+      "excluded_reference_records": 58,
+      "records": 784,
+      "out_of_window": 0,
+      "distinct_dates": 192,
+      "earliest": "2025-01-02",
+      "latest": "2026-11-28",
+      "after_virtual_now": 0,
+      "by_collection": {
+        "cards": 1,
+        "ledger": 398,
+        "taps": 380,
+        "saved": 3,
+        "subscriptions": 2
+      },
+      "empty_months": [
+        "2025-05",
+        "2026-12"
+      ],
+      "longest_gap_days": {
+        "days": 55,
+        "from": "2025-04-15",
+        "to": "2025-06-10"
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 14,
+          "dates": 4
+        },
+        "2025-02": {
+          "records": 4,
+          "dates": 1
+        },
+        "2025-03": {
+          "records": 9,
+          "dates": 2
+        },
+        "2025-04": {
+          "records": 4,
+          "dates": 1
+        },
+        "2025-05": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-06": {
+          "records": 8,
+          "dates": 2
+        },
+        "2025-07": {
+          "records": 4,
+          "dates": 1
+        },
+        "2025-08": {
+          "records": 9,
+          "dates": 2
+        },
+        "2025-09": {
+          "records": 12,
+          "dates": 3
+        },
+        "2025-10": {
+          "records": 9,
+          "dates": 2
+        },
+        "2025-11": {
+          "records": 8,
+          "dates": 2
+        },
+        "2025-12": {
+          "records": 4,
+          "dates": 1
+        },
+        "2026-01": {
+          "records": 65,
+          "dates": 16
+        },
+        "2026-02": {
+          "records": 57,
+          "dates": 14
+        },
+        "2026-03": {
+          "records": 58,
+          "dates": 14
+        },
+        "2026-04": {
+          "records": 61,
+          "dates": 15
+        },
+        "2026-05": {
+          "records": 61,
+          "dates": 15
+        },
+        "2026-06": {
+          "records": 69,
+          "dates": 17
+        },
+        "2026-07": {
+          "records": 74,
+          "dates": 18
+        },
+        "2026-08": {
+          "records": 57,
+          "dates": 14
+        },
+        "2026-09": {
+          "records": 65,
+          "dates": 16
+        },
+        "2026-10": {
+          "records": 65,
+          "dates": 16
+        },
+        "2026-11": {
+          "records": 67,
+          "dates": 16
+        },
+        "2026-12": {
+          "records": 0,
+          "dates": 0
+        }
+      },
+      "samples": [
+        {
+          "id": "tp-cd-ines-1",
+          "at": "2025-01-14T08:12:00-05:00",
+          "kind": "tap fare",
+          "detail": "Blue Line at Central, charged $2.40 (le-cd-ines-2)"
+        },
+        {
+          "id": "tp-cd-ines-41",
+          "at": "2026-01-05T08:09:00-05:00",
+          "kind": "tap reduced",
+          "detail": "Blue Line at Central, charged $1.20 (le-cd-ines-45)"
+        },
+        {
+          "id": "le-cd-ines-1",
+          "at": "2025-01-02T09:30:00-05:00",
+          "kind": "ledger load_settled",
+          "detail": "$30.00 on cd-ines, settled 2025-01-03T09:00:00-05:00 via pm-visa"
+        }
+      ]
+    },
+    {
+      "source": "stroller-weekend",
+      "role": "evaluation",
+      "provenance": "synthetic",
+      "file": "examples/packs/stroller-weekend/seed.json",
+      "sha256": "57aeb26904d7b339d488b62a7bb084a9c7d5b10b3311d5abbf1145a831b91533",
+      "bytes": 263278,
+      "account_id": "hopline-tomas",
+      "rider": "Tomas Reyes",
+      "virtual_now": "2026-12-11T18:00:00-05:00",
+      "loaded_records": 592,
+      "excluded_reference_records": 58,
+      "records": 534,
+      "out_of_window": 0,
+      "distinct_dates": 131,
+      "earliest": "2025-01-03",
+      "latest": "2026-12-10",
+      "after_virtual_now": 0,
+      "by_collection": {
+        "cards": 1,
+        "ledger": 270,
+        "taps": 258,
+        "saved": 3,
+        "subscriptions": 2
+      },
+      "empty_months": [],
+      "longest_gap_days": {
+        "days": 34,
+        "from": "2025-04-12",
+        "to": "2025-05-17"
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 18,
+          "dates": 5
+        },
+        "2025-02": {
+          "records": 12,
+          "dates": 3
+        },
+        "2025-03": {
+          "records": 17,
+          "dates": 4
+        },
+        "2025-04": {
+          "records": 8,
+          "dates": 2
+        },
+        "2025-05": {
+          "records": 12,
+          "dates": 3
+        },
+        "2025-06": {
+          "records": 16,
+          "dates": 4
+        },
+        "2025-07": {
+          "records": 9,
+          "dates": 2
+        },
+        "2025-08": {
+          "records": 16,
+          "dates": 4
+        },
+        "2025-09": {
+          "records": 8,
+          "dates": 2
+        },
+        "2025-10": {
+          "records": 8,
+          "dates": 2
+        },
+        "2025-11": {
+          "records": 17,
+          "dates": 4
+        },
+        "2025-12": {
+          "records": 12,
+          "dates": 3
+        },
+        "2026-01": {
+          "records": 4,
+          "dates": 1
+        },
+        "2026-02": {
+          "records": 12,
+          "dates": 3
+        },
+        "2026-03": {
+          "records": 17,
+          "dates": 4
+        },
+        "2026-04": {
+          "records": 8,
+          "dates": 2
+        },
+        "2026-05": {
+          "records": 12,
+          "dates": 3
+        },
+        "2026-06": {
+          "records": 65,
+          "dates": 16
+        },
+        "2026-07": {
+          "records": 53,
+          "dates": 13
+        },
+        "2026-08": {
+          "records": 49,
+          "dates": 12
+        },
+        "2026-09": {
+          "records": 54,
+          "dates": 13
+        },
+        "2026-10": {
+          "records": 40,
+          "dates": 10
+        },
+        "2026-11": {
+          "records": 49,
+          "dates": 12
+        },
+        "2026-12": {
+          "records": 18,
+          "dates": 4
+        }
+      },
+      "samples": [
+        {
+          "id": "tp-cd-tomas-1",
+          "at": "2025-01-04T09:31:00-05:00",
+          "kind": "tap fare",
+          "detail": "Bus 40 at Elm & 3rd, charged $1.70 (le-cd-tomas-2)"
+        },
+        {
+          "id": "le-cd-tomas-1",
+          "at": "2025-01-03T09:05:00-05:00",
+          "kind": "ledger load_settled",
+          "detail": "$40.00 on cd-tomas, settled 2025-01-04T08:00:00-05:00 via pm-mc"
+        }
+      ]
+    },
+    {
+      "source": "airport-lost-card",
+      "role": "evaluation",
+      "provenance": "synthetic",
+      "file": "examples/packs/airport-lost-card/seed.json",
+      "sha256": "462fb200061098066b521d344bf2ed15ef6880b32deb4bdce695399b7a1fec37",
+      "bytes": 71455,
+      "account_id": "hopline-kenji",
+      "rider": "Kenji Sato",
+      "virtual_now": "2026-12-09T21:30:00-05:00",
+      "loaded_records": 144,
+      "excluded_reference_records": 58,
+      "records": 86,
+      "out_of_window": 0,
+      "distinct_dates": 21,
+      "earliest": "2025-03-10",
+      "latest": "2026-12-09",
+      "after_virtual_now": 0,
+      "by_collection": {
+        "cards": 2,
+        "ledger": 45,
+        "taps": 38,
+        "subscriptions": 1
+      },
+      "empty_months": [
+        "2025-01",
+        "2025-02",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        "2026-03",
+        "2026-04",
+        "2026-05",
+        "2026-06",
+        "2026-07",
+        "2026-08"
+      ],
+      "longest_gap_days": {
+        "days": 404,
+        "from": "2025-08-20",
+        "to": "2026-09-29"
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-02": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-03": {
+          "records": 15,
+          "dates": 4
+        },
+        "2025-04": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-05": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-06": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-07": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-08": {
+          "records": 13,
+          "dates": 3
+        },
+        "2025-09": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-10": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-11": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-12": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-01": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-02": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-03": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-04": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-05": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-06": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-07": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-08": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-09": {
+          "records": 8,
+          "dates": 2
+        },
+        "2026-10": {
+          "records": 22,
+          "dates": 5
+        },
+        "2026-11": {
+          "records": 17,
+          "dates": 4
+        },
+        "2026-12": {
+          "records": 11,
+          "dates": 3
+        }
+      },
+      "samples": [
+        {
+          "id": "tp-cd-kenji-1",
+          "at": "2025-03-11T09:49:00-04:00",
+          "kind": "tap fare",
+          "detail": "Blue Line at Ashford Airport, charged $2.40 (le-cd-kenji-2)"
+        },
+        {
+          "id": "le-cd-kenji-1",
+          "at": "2025-03-10T14:05:00-04:00",
+          "kind": "ledger load_settled",
+          "detail": "$20.00 on cd-kenji, settled 2025-03-10T14:30:00-04:00 via pm-amex"
+        },
+        {
+          "id": "le-cd-kenji-45",
+          "at": "2026-12-09T18:30:00-05:00",
+          "kind": "ledger load_pending",
+          "detail": "$20.00 on cd-kenji~r1 via pm-amex"
+        }
+      ]
+    },
+    {
+      "source": "minimal",
+      "role": "smoke fixture (reported separately, not in the evaluation totals)",
+      "provenance": "synthetic",
+      "file": "fixtures/minimal.json",
+      "sha256": "bfe3010a9adb260bebf7de5590f29491d190949d9deb4aa375e258a771f922a4",
+      "bytes": 184289,
+      "account_id": "hopline-dana",
+      "rider": "Dana Brooks",
+      "virtual_now": "2026-11-16T05:30:00-05:00",
+      "loaded_records": 408,
+      "excluded_reference_records": 58,
+      "records": 350,
+      "out_of_window": 0,
+      "distinct_dates": 82,
+      "earliest": "2025-01-03",
+      "latest": "2026-11-14",
+      "after_virtual_now": 0,
+      "by_collection": {
+        "cards": 2,
+        "ledger": 176,
+        "taps": 162,
+        "applications": 1,
+        "saved": 5,
+        "subscriptions": 4
+      },
+      "empty_months": [
+        "2026-12"
+      ],
+      "longest_gap_days": {
+        "days": 27,
+        "from": "2026-07-22",
+        "to": "2026-08-19"
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 19,
+          "dates": 5
+        },
+        "2025-02": {
+          "records": 12,
+          "dates": 3
+        },
+        "2025-03": {
+          "records": 9,
+          "dates": 2
+        },
+        "2025-04": {
+          "records": 16,
+          "dates": 4
+        },
+        "2025-05": {
+          "records": 13,
+          "dates": 3
+        },
+        "2025-06": {
+          "records": 13,
+          "dates": 3
+        },
+        "2025-07": {
+          "records": 8,
+          "dates": 2
+        },
+        "2025-08": {
+          "records": 13,
+          "dates": 3
+        },
+        "2025-09": {
+          "records": 12,
+          "dates": 3
+        },
+        "2025-10": {
+          "records": 17,
+          "dates": 4
+        },
+        "2025-11": {
+          "records": 13,
+          "dates": 3
+        },
+        "2025-12": {
+          "records": 17,
+          "dates": 4
+        },
+        "2026-01": {
+          "records": 8,
+          "dates": 2
+        },
+        "2026-02": {
+          "records": 14,
+          "dates": 4
+        },
+        "2026-03": {
+          "records": 16,
+          "dates": 4
+        },
+        "2026-04": {
+          "records": 8,
+          "dates": 2
+        },
+        "2026-05": {
+          "records": 17,
+          "dates": 4
+        },
+        "2026-06": {
+          "records": 13,
+          "dates": 4
+        },
+        "2026-07": {
+          "records": 12,
+          "dates": 3
+        },
+        "2026-08": {
+          "records": 8,
+          "dates": 2
+        },
+        "2026-09": {
+          "records": 21,
+          "dates": 5
+        },
+        "2026-10": {
+          "records": 12,
+          "dates": 3
+        },
+        "2026-11": {
+          "records": 59,
+          "dates": 10
+        },
+        "2026-12": {
+          "records": 0,
+          "dates": 0
+        }
+      },
+      "samples": []
+    }
+  ],
+  "global": {
+    "records": 1404,
+    "out_of_window": 0,
+    "distinct_dates": 298,
+    "earliest": "2025-01-02",
+    "latest": "2026-12-10",
+    "after_virtual_now": 0,
+    "by_collection": {
+      "cards": 4,
+      "ledger": 713,
+      "taps": 676,
+      "saved": 6,
+      "subscriptions": 5
+    },
+    "empty_months": [],
+    "longest_gap_days": {
+      "days": 31,
+      "from": "2025-04-15",
+      "to": "2025-05-17"
+    },
+    "by_month": {
+      "2025-01": {
+        "records": 32,
+        "dates": 9
+      },
+      "2025-02": {
+        "records": 16,
+        "dates": 4
+      },
+      "2025-03": {
+        "records": 41,
+        "dates": 10
+      },
+      "2025-04": {
+        "records": 12,
+        "dates": 3
+      },
+      "2025-05": {
+        "records": 12,
+        "dates": 3
+      },
+      "2025-06": {
+        "records": 24,
+        "dates": 6
+      },
+      "2025-07": {
+        "records": 13,
+        "dates": 3
+      },
+      "2025-08": {
+        "records": 38,
+        "dates": 9
+      },
+      "2025-09": {
+        "records": 20,
+        "dates": 5
+      },
+      "2025-10": {
+        "records": 17,
+        "dates": 4
+      },
+      "2025-11": {
+        "records": 25,
+        "dates": 6
+      },
+      "2025-12": {
+        "records": 16,
+        "dates": 4
+      },
+      "2026-01": {
+        "records": 69,
+        "dates": 17
+      },
+      "2026-02": {
+        "records": 69,
+        "dates": 17
+      },
+      "2026-03": {
+        "records": 75,
+        "dates": 18
+      },
+      "2026-04": {
+        "records": 69,
+        "dates": 17
+      },
+      "2026-05": {
+        "records": 73,
+        "dates": 18
+      },
+      "2026-06": {
+        "records": 134,
+        "dates": 25
+      },
+      "2026-07": {
+        "records": 127,
+        "dates": 24
+      },
+      "2026-08": {
+        "records": 106,
+        "dates": 21
+      },
+      "2026-09": {
+        "records": 127,
+        "dates": 23
+      },
+      "2026-10": {
+        "records": 127,
+        "dates": 24
+      },
+      "2026-11": {
+        "records": 133,
+        "dates": 23
+      },
+      "2026-12": {
+        "records": 29,
+        "dates": 5
+      }
+    }
+  }
+}

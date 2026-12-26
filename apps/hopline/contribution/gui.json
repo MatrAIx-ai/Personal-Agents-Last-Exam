@@ -1,0 +1,145 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "hopline-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "hopline"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-planner",
+      "path": "/trip-planner",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "schedules",
+      "path": "/schedules",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "line",
+      "path": "/schedules/{route_id}/line",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "line-alerts",
+      "path": "/schedules/{route_id}/alerts",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "stations",
+      "path": "/stops",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "station",
+      "path": "/stops/{stop_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "alerts",
+      "path": "/alerts/{subway|bus|access}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "fares",
+      "path": "/fares",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "cards",
+      "path": "/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "card",
+      "path": "/account/cards/{card_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "card-task",
+      "path": "/account/cards/{card_id}/{add-value|pass|autoreload|report-lost|reduced-fare|history}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "saved",
+      "path": "/account/trips",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "saved-new",
+      "path": "/account/trips/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "subscriptions",
+      "path": "/account/alerts",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "subscription-form",
+      "path": "/account/alerts/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notices",
+      "path": "/account/notices",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/assets/favicon.svg",
+        "root": "gui",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}
