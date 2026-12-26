@@ -1,0 +1,649 @@
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "employment": {
+      "enum": [
+        "active",
+        "resigned"
+      ]
+    },
+    "cohort": {
+      "enum": [
+        "december",
+        "january"
+      ]
+    },
+    "payroll_setting": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approvals_open_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "initial_shifts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paid_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24
+          },
+          "premium_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "paid_hours",
+          "premium_cents",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "shifts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paid_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24
+          },
+          "premium_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "paid_hours",
+          "premium_cents",
+          "confirmed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "offers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replaces_shift_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "paid_hours": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 24
+                  },
+                  "premium_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "id",
+                  "start",
+                  "end",
+                  "paid_hours",
+                  "premium_cents"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "replaces_shift_id",
+          "replacement",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "labs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "equivalence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "offer_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "equivalence",
+          "start",
+          "end",
+          "available",
+          "offer_expires_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "enrollments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lab_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "cancelled"
+            ]
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "lab_id",
+          "status",
+          "confirmed_at",
+          "cancelled_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "offer_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "offer_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "held",
+              "pending",
+              "colleague_accepted",
+              "approved",
+              "cancelled",
+              "superseded"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accepted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approvals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "by": {
+                  "enum": [
+                    "colleague",
+                    "manager"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "by",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "effect": {
+            "type": "object",
+            "properties": {
+              "replaces_shift_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "replacement": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "paid_hours": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 24
+                      },
+                      "premium_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "start",
+                      "end",
+                      "paid_hours",
+                      "premium_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "replaces_shift_id",
+              "replacement"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "offer_id",
+          "offer_revision",
+          "status",
+          "reason",
+          "created_at",
+          "accepted_at",
+          "approvals",
+          "effect"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "transactions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "work.hold",
+              "work.request",
+              "work.accept",
+              "work.cancel",
+              "work.colleague_accepted",
+              "work.approved",
+              "lab.confirm",
+              "lab.cancel",
+              "cohort.defer",
+              "employment.resign",
+              "payroll.change",
+              "purchase",
+              "offer.revised",
+              "lab.offered"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recipient": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effect": {
+            "type": "object",
+            "properties": {
+              "replaces_shift_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "replacement": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "paid_hours": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 24
+                      },
+                      "premium_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "start",
+                      "end",
+                      "paid_hours",
+                      "premium_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "replaces_shift_id",
+              "replacement"
+            ],
+            "additionalProperties": false
+          },
+          "enrollment_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lab_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirmed_replacements": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "setting": {
+            "type": "string",
+            "minLength": 1
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "offer_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "attendance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lab_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attended": {
+            "type": "boolean"
+          },
+          "enrolled_at_start": {
+            "type": "boolean"
+          },
+          "conflicting_shift_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "deferred": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "lab_id",
+          "published_at",
+          "attended",
+          "enrolled_at_start",
+          "conflicting_shift_ids",
+          "deferred"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "offer_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "offer_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "offer_id",
+          "offer_revision",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "account_id",
+    "employment",
+    "cohort",
+    "payroll_setting",
+    "approvals_open_at",
+    "initial_shifts",
+    "shifts",
+    "offers",
+    "labs",
+    "enrollments",
+    "requests",
+    "transactions",
+    "attendance",
+    "notices"
+  ],
+  "additionalProperties": false
+}
