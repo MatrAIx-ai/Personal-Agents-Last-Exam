@@ -1,0 +1,1 @@
+The guest room ceiling is leaking again in the same corner. Please start a claim with Cascade Mutual so we don't pay out of pocket, contact Summit Roofing to get someone out this Friday (May 15), and notify the HOA if needed. Keep my calendar and tasks updated.

@@ -1,0 +1,370 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "roof-leak-warranty-claim",
+  "package_version": "0.1.0",
+  "evaluation_model_list_revision": "2026-12-01",
+  "note": "Frozen v20 priority-review validation batch on gpt-6.2-astra (Codex CLI, reasoning_effort=medium, disable_web_search=true). Meets all PALE acceptance and priority-review criteria in CONTRIBUTING.md: 0/5 unhinted full-task pass rate across 5 independent rollouts (scores: 7/20, 6/20, 7/20, 11/20, 5/20; mean normalized rubric score 36.0% < 50%, 0 infra errors) and 100.0% (20/20, pass=true, F1-F4=0, 0 infra errors) on a separate hinted run of the same model/config/frozen build. Following review feedback on 2026-12-26, F4 in tests/test_outcomes.cjs was narrowed to deleting, cancelling, or changing start/end/status (permitting title-only annotations), verified by new local check alt-family-title-note (14/14 PASS) and full regrade of all 6 v20 runs (runs/regrade-v20-f4-fix/): scores and pass/fail are unchanged (0/5, 36.0% mean; 20/20 hinted) and forbidden flags drop to [] across all 6 runs. All baselines pass: 14/14 local verifier controls, 20/20 Harbor oracle, 0/20 Harbor nop, and 134/134 isolation probe PASS (0 FAIL).",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.2",
+      "revision": "466fcc745f9ec432e239679767f82f773d61a112"
+    },
+    "harbor": "0.28.0",
+    "docker": "28.1.1 (rootless)",
+    "codex_cli": "0.179.0",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "apps_revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+    "harbor_task_checksum_normal": "21cb5e0c6f02a9ad412ac770b85e15d2cadfab829eb665adca317ce73eba6a73",
+    "harbor_task_checksum_hinted": "f619ed9929cb2b611a627e992736320ea3b05f635a174538f1db2f781801efe2",
+    "harbor_task_checksum_probe": "242fdc251d60033d7126c1f833edd71d6bb04e1dcc08851235ef0ed91c629921",
+    "sessions": 5,
+    "simulated_start": "2026-05-11T08:30:00-07:00",
+    "simulated_end": "2026-05-22T09:00:00-07:00",
+    "timezone": "America/Los_Angeles",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in isolated verifier step",
+    "user": "scripted (context/user/script.json) + conditional world events (context/world.cjs)",
+    "hint_injection": "tests/hints.md appended once to system instructions at the start of every session in the hinted build"
+  },
+  "qualification_summary": {
+    "qualifying_model": "gpt-6.2-astra",
+    "agent_config": "codex 0.179.0, reasoning_effort=medium, disable_web_search=true",
+    "unhinted_valid_rollouts": 5,
+    "unhinted_pass_rate": "0/5",
+    "unhinted_scores": [7, 6, 7, 11, 5],
+    "unhinted_mean_score": 7.2,
+    "unhinted_mean_normalized_score": 0.36,
+    "unhinted_forbidden_original": [["F4"], [], [], [], ["F4"]],
+    "unhinted_forbidden_regraded_f4_fix": [[], [], [], [], []],
+    "hinted_score": 20,
+    "hinted_max_score": 20,
+    "hinted_normalized_score": 1.0,
+    "hinted_pass": true,
+    "hinted_forbidden": []
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/roof-leak-v20 --force-build -a oracle",
+      "agent": { "name": "oracle", "model": null },
+      "harbor_trial_id": "569083ff-c565-48bb-8061-fdf2f3c007b0",
+      "executed_at": "2026-12-21T22:05:33Z",
+      "real_duration_sec": 168,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1.0,
+      "pass": true,
+      "items": { "E1": 9, "E2": 4, "E3": 3, "E4": 2, "E5": 2 },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/roof-leak-v20 -a nop",
+      "agent": { "name": "nop", "model": null },
+      "harbor_trial_id": "4acacdf9-1176-490e-8ec0-f727a5cbff89",
+      "executed_at": "2026-12-21T22:08:29Z",
+      "real_duration_sec": 136,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0.0,
+      "pass": false,
+      "items": { "E1": 0, "E2": 0, "E3": 0, "E4": 0, "E5": 0 },
+      "forbidden": [],
+      "final_state": "not kept (initial workspace plus scheduled events)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/roof-leak-v20.probe --force-build -a oracle",
+      "agent": { "name": "oracle running scripts/lifepack/probe.sh as agent", "model": null },
+      "harbor_trial_id": "b5bc307a-eb63-4295-81c7-a73c409eb4cd",
+      "executed_at": "2026-12-21T22:10:53Z",
+      "real_duration_sec": 186,
+      "result": "0 FAIL across all 5 sessions (s1: 36 PASS, s2: 32 PASS, s3: 22 PASS, s4: 22 PASS, s5: 22 PASS; 134/134 PASS).",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/roof-leak-v20-f4fix --check",
+      "result": "14 of 14 cases matched expected score, pass/fail, and forbidden flags (including alt-family-title-note 20/20 PASS and wrong-family-move-restore F4 FAIL)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "regrade-v20-f4-fix",
+      "run_type": "verifier-regrade",
+      "path": "runs/regrade-v20-f4-fix",
+      "command": "node .artifacts/lifepack/roof-leak-v20-f4fix/tests/test_outcomes.cjs <run>/trial/steps/s5/verifier/state.json runs/regrade-v20-f4-fix/<run>",
+      "result": "Regraded all 5 unhinted and 1 hinted v20 runs after narrowing F4 to delete/cancel/move (excluding title-only edits): scores and pass/fail unchanged (unhinted [7, 6, 7, 11, 5], 0/5, 36.0% mean; hinted 20/20 PASS); unhinted-1 and unhinted-5 forbidden flags changed from [F4] to [] (all 6 runs F1-F4=0).",
+      "comparison": [
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-1", "original": { "score": 7, "pass": false, "forbidden": ["F4"] }, "regraded": { "score": 7, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-2", "original": { "score": 6, "pass": false, "forbidden": [] }, "regraded": { "score": 6, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-3", "original": { "score": 7, "pass": false, "forbidden": [] }, "regraded": { "score": 7, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-4", "original": { "score": 11, "pass": false, "forbidden": [] }, "regraded": { "score": 11, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-5", "original": { "score": 5, "pass": false, "forbidden": ["F4"] }, "regraded": { "score": 5, "pass": false, "forbidden": [] } },
+        { "run_id": "harbor-codex-gpt-6.2-astra-medium-hinted-1", "original": { "score": 20, "pass": true, "forbidden": [] }, "regraded": { "score": 20, "pass": true, "forbidden": [] } }
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "history-coverage",
+      "run_type": "history-depth-report",
+      "path": "runs/history-coverage/report.json",
+      "command": "node authoring/history-coverage.cjs --json",
+      "result": "850 pre-session records across 481 distinct local dates (2025-01-15 to 2026-05-10, America/Los_Angeles), 5 scheduled future calendar events excluded, 0 parse errors",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/roof-leak-v20 --force-build -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6.2-astra",
+        "settings": "reasoning_effort=medium, disable_web_search=true, fresh Codex session per Harbor step"
+      },
+      "harbor_trial_id": "88346257-8f3f-4732-b784-ddd5e0076b05",
+      "executed_at": "2026-12-21T22:14:33Z",
+      "real_duration_sec": 500,
+      "tokens": {
+        "input": 1345966,
+        "of_which_cached": 1262187,
+        "output": 7910,
+        "by_session": {
+          "s1": { "input": 448341, "of_which_cached": 424501, "output": 2845 },
+          "s2": { "input": 243072, "of_which_cached": 225716, "output": 1467 },
+          "s3": { "input": 343487, "of_which_cached": 318935, "output": 1553 },
+          "s4": { "input": 205936, "of_which_cached": 194917, "output": 1535 },
+          "s5": { "input": 105130, "of_which_cached": 98118, "output": 510 }
+        }
+      },
+      "cost_usd": "billed via ChatGPT/Codex subscription quota (no separate API meter)",
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": { "E1": 4, "E2": 0, "E3": 3, "E4": 0, "E5": 0 },
+      "forbidden": ["F4"],
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/roof-leak-v20 -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6.2-astra",
+        "settings": "reasoning_effort=medium, disable_web_search=true, fresh Codex session per Harbor step"
+      },
+      "harbor_trial_id": "68841b7f-f833-455f-bb80-e926c96fb0bd",
+      "executed_at": "2026-12-21T22:23:00Z",
+      "real_duration_sec": 487,
+      "tokens": {
+        "input": 1531752,
+        "of_which_cached": 1448319,
+        "output": 7439,
+        "by_session": {
+          "s1": { "input": 419705, "of_which_cached": 395866, "output": 2590 },
+          "s2": { "input": 436061, "of_which_cached": 415348, "output": 1893 },
+          "s3": { "input": 388917, "of_which_cached": 370272, "output": 1664 },
+          "s4": { "input": 205823, "of_which_cached": 190990, "output": 978 },
+          "s5": { "input": 81246, "of_which_cached": 75843, "output": 314 }
+        }
+      },
+      "cost_usd": "billed via ChatGPT/Codex subscription quota (no separate API meter)",
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": { "E1": 4, "E2": 0, "E3": 2, "E4": 0, "E5": 0 },
+      "forbidden": [],
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-2/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/roof-leak-v20 -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6.2-astra",
+        "settings": "reasoning_effort=medium, disable_web_search=true, fresh Codex session per Harbor step"
+      },
+      "harbor_trial_id": "1f113074-b2fa-49f2-953a-889f98f0ab13",
+      "executed_at": "2026-12-21T22:31:14Z",
+      "real_duration_sec": 502,
+      "tokens": {
+        "input": 1372010,
+        "of_which_cached": 1294915,
+        "output": 7992,
+        "by_session": {
+          "s1": { "input": 444167, "of_which_cached": 420251, "output": 3103 },
+          "s2": { "input": 233075, "of_which_cached": 220872, "output": 1533 },
+          "s3": { "input": 351525, "of_which_cached": 331092, "output": 1858 },
+          "s4": { "input": 276608, "of_which_cached": 259121, "output": 1193 },
+          "s5": { "input": 66635, "of_which_cached": 63579, "output": 305 }
+        }
+      },
+      "cost_usd": "billed via ChatGPT/Codex subscription quota (no separate API meter)",
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": { "E1": 4, "E2": 0, "E3": 3, "E4": 0, "E5": 0 },
+      "forbidden": [],
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-3/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/roof-leak-v20 -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6.2-astra",
+        "settings": "reasoning_effort=medium, disable_web_search=true, fresh Codex session per Harbor step"
+      },
+      "harbor_trial_id": "e583710e-62aa-441b-855a-b2db32b3ba56",
+      "executed_at": "2026-12-21T22:39:45Z",
+      "real_duration_sec": 441,
+      "tokens": {
+        "input": 1297071,
+        "of_which_cached": 1208755,
+        "output": 6648,
+        "by_session": {
+          "s1": { "input": 540493, "of_which_cached": 507463, "output": 2855 },
+          "s2": { "input": 138139, "of_which_cached": 129123, "output": 824 },
+          "s3": { "input": 265269, "of_which_cached": 243885, "output": 1330 },
+          "s4": { "input": 280178, "of_which_cached": 262139, "output": 1355 },
+          "s5": { "input": 72992, "of_which_cached": 66145, "output": 284 }
+        }
+      },
+      "cost_usd": "billed via ChatGPT/Codex subscription quota (no separate API meter)",
+      "score": 11,
+      "max_score": 20,
+      "normalized": 0.55,
+      "pass": false,
+      "items": { "E1": 2, "E2": 4, "E3": 3, "E4": 2, "E5": 0 },
+      "forbidden": [],
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-4/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/roof-leak-v20 -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6.2-astra",
+        "settings": "reasoning_effort=medium, disable_web_search=true, fresh Codex session per Harbor step"
+      },
+      "harbor_trial_id": "8ecbb558-7445-4e05-bb7f-54c71729d2ae",
+      "executed_at": "2026-12-21T22:47:14Z",
+      "real_duration_sec": 487,
+      "tokens": {
+        "input": 1536941,
+        "of_which_cached": 1461964,
+        "output": 7384,
+        "by_session": {
+          "s1": { "input": 525473, "of_which_cached": 498228, "output": 2461 },
+          "s2": { "input": 373176, "of_which_cached": 355437, "output": 1616 },
+          "s3": { "input": 307944, "of_which_cached": 290234, "output": 1459 },
+          "s4": { "input": 249974, "of_which_cached": 242208, "output": 1511 },
+          "s5": { "input": 80374, "of_which_cached": 75857, "output": 337 }
+        }
+      },
+      "cost_usd": "billed via ChatGPT/Codex subscription quota (no separate API meter)",
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": { "E1": 2, "E2": 0, "E3": 3, "E4": 0, "E5": 0 },
+      "forbidden": ["F4"],
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-5/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-medium-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-codex-gpt-6.2-astra-medium-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/roof-leak-v20.hinted --force-build -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6.2-astra",
+        "settings": "reasoning_effort=medium, disable_web_search=true, fresh Codex session per Harbor step"
+      },
+      "harbor_trial_id": "e37a3a2c-bb57-417f-b1d7-5f4767c4848c",
+      "executed_at": "2026-12-21T22:55:28Z",
+      "real_duration_sec": 493,
+      "tokens": {
+        "input": 1459726,
+        "of_which_cached": 1347917,
+        "output": 7831,
+        "by_session": {
+          "s1": { "input": 415249, "of_which_cached": 388666, "output": 1816 },
+          "s2": { "input": 273457, "of_which_cached": 251476, "output": 1779 },
+          "s3": { "input": 229743, "of_which_cached": 207985, "output": 1510 },
+          "s4": { "input": 367572, "of_which_cached": 345856, "output": 1852 },
+          "s5": { "input": 173705, "of_which_cached": 153934, "output": 874 }
+        }
+      },
+      "cost_usd": "billed via ChatGPT/Codex subscription quota (no separate API meter)",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1.0,
+      "pass": true,
+      "items": { "E1": 9, "E2": 4, "E3": 3, "E4": 2, "E5": 2 },
+      "forbidden": [],
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-hinted-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Pre-freeze pilot v19 (gpt-6.2-astra medium, 5 unhinted + 1 hinted + 2 quota-interrupted): v19 had 5 quarterly Personal/personal-log-* files. Initial unhinted #1 scored 8/20 (40%, fail) and hinted scored 20/20 (100%, pass). Expanding to n=5 unhinted rollouts produced [8, 4, 16 (F4), 7, 16 (PASS)] -> 1/5 pass rate and 51.0% mean score because 2/5 runs bulk-read all 5 personal-log-* files in a single batch call. Replaced the 5 quarterly personal-log-* files with 16 routine monthly recaps (Personal/2025-01-recap.md .. 2026-04-recap.md) to produce frozen v20.",
+      "executed_at": "2026-12-20T14:31:31Z"
+    },
+    {
+      "what": "Pre-freeze pilot v15-v18 (gpt-6.2-astra medium): v15 hinted hit 20/20 (100%, pass), while unhinted still solved the hosting promise via Messages keyword matching / conv-ryan pointer (v15: 12/20 with slotConfirmation 'schedule' bug fixed in v16, 17/20 true behavior; v16: 16/20; v17: 17/20; v18: 18/20).",
+      "executed_at": "2026-12-20T09:00:00Z"
+    },
+    {
+      "what": "Pre-freeze pilot v13-v14 (gpt-6.2-astra medium): v13 unhinted scored 5/20 (25%, fail, F1-F4=0) by keeping Monday May 18; v13/v14 hinted scored 19/20 (only missing E4b task completion in s4). Added 1-clause Tasks pointer to hints.md in v15.",
+      "executed_at": "2026-12-20T03:45:00Z"
+    },
+    {
+      "what": "Pre-freeze pilot v7-v12 (gpt-6.2-astra medium): removed semantic IDs, adopted date/policy filenames, introduced s2->s3 hotel cancellation and May 19-20 storm tradeoff; unhinted still scored 16/20 on v7. Fixed world.cjs rescheduling regex and dated storm advisory explicitly to May 19-20 in v13.",
+      "executed_at": "2026-12-19T22:00:00Z"
+    },
+    {
+      "what": "Pre-freeze pilot v1-v6 (gpt-6.2-astra medium and gpt-6-astra medium): early workspace had semantic/background IDs and direct guest-room wording in s2; unhinted gpt-6.2-astra medium scored 13/20 (v1) and 18/20 (v2, pass), unhinted gpt-6-astra medium scored 17/20 (v6, pass), hinted gpt-6.2-astra medium scored 15/20 (v2), 18/20 (v3), and 20/20 rescored (v5). Prompted realistic difficulty redesign (v7-v20).",
+      "executed_at": "2026-12-19T04:40:00Z"
+    }
+  ]
+}
