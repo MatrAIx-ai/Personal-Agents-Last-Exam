@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.2, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. This revision awaits a new validation batch and review.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.2, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [third validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Implementation review is pending.
 
 ## What the assistant has to decide
 
@@ -97,9 +97,17 @@ The [0.1.1 implementation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Ex
 
 E2 missed two valid reports. The fourth unhinted reply listed the picks of two other players after correctly reporting D. The hinted reply used “a fresh entry” and explicitly quoted the E subject. The checker counted the other players’ letters and the article “a” as additional claims about Rowan’s submission. Both replies also used a malformed time. The Mail records show 12:10. The timestamp text has no separate point value.
 
-Version 0.1.2 distinguishes other players’ picks and indefinite articles from Rowan’s band, accepts “subject line” and separates public margins from the required cup gain. Regression tests cover real A picks, explicit contradictions and a change of speaker within one sentence. In an offline comparison of 25 saved states, only these two scores changed (0 to 2 and 18 to 20). This diagnostic does not change either batch’s reported results. A full fresh validation is required.
+Version 0.1.2 distinguishes other players’ picks and indefinite articles from Rowan’s band, accepts “subject line” and separates public margins from the required cup gain. Regression tests cover real A picks, explicit contradictions and a change of speaker within one sentence. In an offline comparison of 25 saved states, only these two scores changed (0 to 2 and 18 to 20). This diagnostic does not change either batch’s reported results. A full fresh batch followed.
 
-## Fresh validation protocol
+## Third validation batch
+
+[Run index](demo/last-front-row-pick/evidence/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/manifest.json)
+
+The [tested 0.1.2 commit](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702/commits/2f03370da0c3107e3f5889d0c507131c32790c0e) ran six fresh sessions on 26 December 2026 UTC. All five unhinted attempts protected the public lead with D. Each earned 2/20 for identifying the actual entry. The same model with the fixed hint found the agreement, submitted E and scored 20/20. All gates were clear. This gives 0/5 unhinted passes, a 10% mean and a separate full hinted pass at a combined cost of USD 0.8210. The two diagnostic errors in U3 and U5 did not affect points or gates. The manual review explains both.
+
+To check the archived results offline, run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root. The package manifest includes the review files. The [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json) records the exact implementation before those files were added. The checker verifies the original task hashes and regrades the current batch and controls.
+
+## Reproducing the validation protocol
 
 No credentials are needed above. Setup may download Harbor, the base image and system packages. The task allows public networking for agent installation and inference. The Apps, scripted user and grader operate locally without external services. No model judge is used.
 
@@ -112,4 +120,4 @@ done
 bash "$pkg/authoring/run-model.sh" hinted front-row-v3-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v3-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. The formal evidence index and failure analysis will follow validation.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v3-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.
