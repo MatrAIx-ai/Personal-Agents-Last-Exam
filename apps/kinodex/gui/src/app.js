@@ -1149,12 +1149,13 @@ function missing(form, box) {
   box.textContent = n.dataset.required; box.dataset.code = 'required'; n.focus();
   return true;
 }
-// A price or a day outside what the field takes (its min and max) gets the form's own message before anything is sent.
+// A price or a day outside what the field takes (its min and max) gets the form's own message before anything is sent; a
+// price also takes at most two decimals, as alerts.create does (0.01 to 9,999.99).
 function badPrice(input, box) {
   if (input.closest('[hidden]') || input.value === '') return false;
   const v = Number(input.value);
-  if (Number.isFinite(v) && v >= Number(input.min) && v <= Number(input.max)) return false;
-  box.textContent = 'Enter a price from ' + input.min + ' to ' + Number(input.max).toLocaleString('en-US') + '.'; box.dataset.code = 'required'; input.focus();
+  if (Number.isFinite(v) && v >= Number(input.min) && v <= Number(input.max) && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6) return false;
+  box.textContent = 'Enter a price from ' + input.min + ' to ' + Number(input.max).toLocaleString('en-US') + ', with at most two decimals.'; box.dataset.code = 'required'; input.focus();
   return true;
 }
 function badDay(input, box) {
@@ -1572,8 +1573,8 @@ async function showTitle(r) {
 function alertForm(t, fo) {
   const box = errorBox();
   const kind = select('kind', Object.entries(ALERT_KIND).filter(([k]) => k !== 'new_season' || t.kind === 'series'), 'available_on_my_services');
-  // A price from 0.01 to 10,000, and an end day from today: what alerts.create accepts as a price and a future time.
-  const offerType = select('offer_type', [['rent', 'Rent'], ['buy', 'Buy']]), threshold = el('input', {name: 'threshold', type: 'number', min: '0.01', max: '10000', step: '0.01', placeholder: '2.99'});
+  // A price from 0.01 to 9,999.99, and an end day from today: what alerts.create accepts as a price and a future time.
+  const offerType = select('offer_type', [['rent', 'Rent'], ['buy', 'Buy']]), threshold = el('input', {name: 'threshold', type: 'number', min: '0.01', max: '9999.99', step: '0.01', placeholder: '2.99'});
   const today = parts(fo.as_of)?.date;
   const expires = el('input', {name: 'expires', type: 'date', ...(today ? {min: today} : {}), max: '2099-12-31'});
   const priceFields = el('div', {class: 'form'}, field('Price type', offerType), needed('Below (' + (account.region === 'UK' ? '£' : account.region === 'CA' ? 'CA$' : '$') + ')', threshold, 'Enter the price to watch for.'));
@@ -1594,12 +1595,13 @@ function alertForm(t, fo) {
 const alertStatus = a => badge({active: 'Active', triggered: 'Triggered', expired: 'Expired', deleted: 'Deleted'}[a.status] || label(a.status),
   {active: 'info', triggered: 'ok', expired: 'warn', deleted: 'bad'}[a.status]);
 // A price rule keeps the region it was set in and its currency, and is worded in them, also after the account's region
-// changes; a "my services" rule follows the account's region until it fires, and then keeps the region of the offer it
-// fired on.
+// changes; a "my services" rule follows the account's region while it watches, keeps the region of the offer it fired on
+// once it fires, and names no region once it was deleted or expired (the region it watched then is not kept).
 function alertText(a) {
   if (a.kind === 'price_below') return 'Tell me when ' + (a.offer_type === 'buy' ? 'buying' : 'renting') + ' costs less than ' + money(a.threshold, a.currency) + ' in ' + a.region;
   if (a.kind === 'new_season') return 'Tell me when a new season is added';
-  return 'Tell me when it is included with one of my services in ' + (a.trigger?.offer?.region || account.region);
+  const region = a.trigger?.offer?.region || (a.status === 'active' ? account.region : null);
+  return 'Tell me when it is included with one of my services' + (region ? ' in ' + region : '');
 }
 
 // "Add to a list" opens its dialog at once, saying "Loading your lists…" while it reads the lists (one lists.list, which
@@ -2329,7 +2331,7 @@ async function showAlerts(r) {
     const box = errorBox(), tr = a.trigger;
     let edit = null;
     if (a.status === 'active' && can(T.updateAlert)) {
-      const th = a.kind === 'price_below' ? el('input', {name: 'threshold', type: 'number', step: '0.01', min: '0.01', max: '10000', value: a.threshold}) : null;
+      const th = a.kind === 'price_below' ? el('input', {name: 'threshold', type: 'number', step: '0.01', min: '0.01', max: '9999.99', value: a.threshold}) : null;
       const today = parts(as_of)?.date;
       const ex = el('input', {name: 'expires', type: 'date', value: a.expires_at ? localDate(a.expires_at) : '', ...(today ? {min: today} : {}), max: '2099-12-31'});
       edit = el('details', {class: 'amend', 'data-panel': 'alert-' + a.alert_id}, el('summary', {'data-action': 'edit-alert', 'aria-expanded': 'false'}, 'Change'),

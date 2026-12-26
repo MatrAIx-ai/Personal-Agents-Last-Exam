@@ -459,6 +459,21 @@ test('T10 a second open correction is refused in words: the field and its target
   }
 });
 
+test('T11 an approved credit correction that changes the role keeps the credit as it was sent in target_label and in its decision notice', () => {
+  const f = fixture();
+  const credit = f.call('kinodex.credits.list', {title_id: LH}).credits.find(c => c.role === 'actor' && c.character);
+  const co = f.call('kinodex.corrections.submit', {title_id: LH, field: 'credit', target: {credit_id: credit.credit_id}, proposed_value: {role: 'producer'},
+    evidence: 'The end credits list a producer.'}).correction;
+  assert.equal(co.target_label, credit.person_name + ' (Actor)');
+  f.event({event_id: 'lh-credit-approved', at: PT('2026-12-02', '10:00'), operation: 'correction.decision',
+    payload: {correction_ref: {title_id: LH, field: 'credit', target: {credit_id: credit.credit_id}}, decision: 'approved'}});
+  assert.equal(f.call('kinodex.credits.list', {title_id: LH}).credits.find(c => c.credit_id === credit.credit_id).role, 'producer');
+  const listed = f.call('kinodex.corrections.list', {title_id: LH}).corrections.find(x => x.correction_id === co.correction_id);
+  assert.deepEqual([listed.status, listed.target_label], ['approved', credit.person_name + ' (Actor)']);
+  assert.match(f.call('kinodex.notices.list', {kind: 'correction_decided'}).notices[0].text,
+    literal('credit correction for ' + NAME[LH] + ' (' + credit.person_name + ' as ' + credit.character + ') was approved'));
+});
+
 test('T11 approved guide correction adds a guide version, a decision notice and a guide notice (watchlist title); needs_info is amended once; the pending credit correction is approved by its full key', () => {
   const f = fixture();
   // The named series' frightening-scenes item, not marked as a spoiler in the seed.

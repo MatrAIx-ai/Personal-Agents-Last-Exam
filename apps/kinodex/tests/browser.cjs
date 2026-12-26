@@ -1367,12 +1367,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const years = await g.evaluate(() => [...document.querySelectorAll('.filters input[type=number]')].map(x => [x.min, x.max]));
       await route(g, '#/title/' + LH + '/edit/release_date');
       const release = await g.evaluate(() => { const d = document.querySelector('[data-edit-form] input[name=proposed]'); return [d.min, d.max]; });
-      check('G2c the date pickers and number fields carry the tools\' limits: watch date up to today, alert end from today, years 1900–2100, prices 0.01–10,000, release dates 1870–2100',
-        logDate.max && logDate.max <= today && logDate.min === TL.releases.map(x => x.date).sort()[0] && alert.expires[0] && alert.expires[1] === '2099-12-31' && alert.price[0] === '0.01' && alert.price[1] === '10000'
+      check('G2c the date pickers and number fields carry the tools\' limits: watch date up to today, alert end from today, years 1900–2100, prices 0.01–9,999.99, release dates 1870–2100',
+        logDate.max && logDate.max <= today && logDate.min === TL.releases.map(x => x.date).sort()[0] && alert.expires[0] && alert.expires[1] === '2099-12-31' && alert.price[0] === '0.01' && alert.price[1] === '9999.99'
         && years.every(([mn, mx]) => mn === '1900' && mx === '2100') && release[0] === '1870-01-01' && release[1] === '2100-12-31');
       return 'MCP answers: ' + [...new Set(answers)].join(', ') + '; watch date ' + logDate.min + '…' + logDate.max + '; alert end from ' + alert.expires[0];
     });
-    await step(g, 'Type years outside 1900–2100 into the Titles filters, and a price of 99999 into an alert; press Apply and Set alert.',
+    await step(g, 'Type years outside 1900–2100 into the Titles filters, and prices of 99999, 10000 and 2.999 into an alert; press Apply and Set alert.',
       'The page\'s own message for each; nothing is sent.', async () => {
       await route(g, '#/titles');
       let sent = 0; const count = r => { if (/titles\.search|alerts\.create/.test(r.postData() || '')) sent++; };
@@ -1385,9 +1385,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       sent = 0;
       await g.selectOption('[data-alert-form] select[name=kind]', 'price_below'); await g.fill('[data-alert-form] input[name=threshold]', '99999'); await g.click('[data-action=create-alert]');
       const priceMsg = await text(g, '[data-alert-form] .inline-error');
+      // The edges alerts.create refuses (a price of 10,000 or more, more than two decimals) get the same message, not its refusal.
+      const edgeMsgs = [];
+      for (const v of ['10000', '2.999']) { await g.fill('[data-alert-form] input[name=threshold]', v); await g.click('[data-action=create-alert]'); edgeMsgs.push(await text(g, '[data-alert-form] .inline-error')); }
       g.off('request', count);
-      check('G2c out-of-range years and prices get the page\'s own message and send nothing', /from 1900 to 2100/.test(yearMsg) && /comes before/.test(orderMsg) && /from 0\.01 to 10,000/.test(priceMsg) && sent === 0);
-      return '"' + yearMsg + '"; "' + orderMsg + '"; "' + priceMsg + '"';
+      const priceWords = /^Enter a price from 0\.01 to 9,999\.99, with at most two decimals\.$/;
+      check('G2c out-of-range years and prices get the page\'s own message and send nothing, also a price of 10,000 and one with three decimals', /from 1900 to 2100/.test(yearMsg) && /comes before/.test(orderMsg)
+        && [priceMsg, ...edgeMsgs].every(x => priceWords.test(x)) && sent === 0);
+      return '"' + yearMsg + '"; "' + orderMsg + '"; "' + priceMsg + '" (also for 10000 and 2.999)';
     });
     await step(g, 'Type days outside what each date field takes: 0001-01-01 as a watch date, 9999-12-31 as a corrected release date, 0001-01-01 as an alert\'s end; press Save, Submit and Set alert.',
       'The form\'s own message for each, in words, with no ISO date or field name; nothing is sent.', async () => {
@@ -2771,12 +2776,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await click(g, '.kx-nav a:text-is("Alerts")');
       const alertsDrawn = Date.now() - t0, alertsHeader = await header();
       // textContent: alerts in the folded Deleted and Expired groups are read too. A rule still watching names the account's
-      // region, now the UK; one that fired keeps the region of the offer it fired on (round of 2026-12-26).
+      // region, now the UK; one that fired keeps the region of the offer it fired on; a deleted or expired one names no
+      // region (round of 2026-12-26).
       const firedIn = Object.fromEntries((await a.agent.call('kinodex.alerts.list')).alerts.filter(x => x.trigger?.offer).map(x => [x.alert_id, x.trigger.offer.region]));
-      const mine = await g.$$eval('article[data-kind=available_on_my_services]', xs => xs.map(x => ({id: x.dataset.alertId, text: x.querySelector(':scope > p:not(.muted)').textContent})));
-      for (const x of mine) { x.want = firedIn[x.id] || 'UK'; x.ok = x.text.endsWith(' in ' + x.want + '.'); x.uk = / in UK\.$/.test(x.text); }
+      const mine = await g.$$eval('article[data-kind=available_on_my_services]', xs => xs.map(x => ({id: x.dataset.alertId, status: x.dataset.status, text: x.querySelector(':scope > p:not(.muted)').textContent})));
+      for (const x of mine) {
+        x.want = firedIn[x.id] || (x.status === 'active' ? 'UK' : null);
+        x.ok = x.want ? x.text.endsWith(' in ' + x.want + '.') : x.text === 'Tell me when it is included with one of my services.'; x.uk = / in UK\.$/.test(x.text);
+      }
       const al21 = mine.find(x => x.id === 'al-21'), fired = moved.triggered_alerts.map(x => x.alert_id);
-      check('G3 after a change of region made elsewhere, Alerts opened at once is drawn with it: when its render ends the header says UK, the "my services" alerts still watching name the UK and those that fired the region they fired in'
+      check('G3 after a change of region made elsewhere, Alerts opened at once is drawn with it: when its render ends the header says UK, the "my services" alerts still watching name the UK, those that fired the region they fired in, and deleted or expired ones no region'
         + ' (header ' + JSON.stringify(alertsHeader.split(' ·')[0]) + ', drawn ' + alertsDrawn + ' ms after the click, al-21 ' + JSON.stringify(al21) + (mine.some(x => !x.ok) ? ', wrong ' + JSON.stringify(mine.filter(x => !x.ok)) : '') + ')',
         alertsHeader.startsWith('UK ') && mine.some(x => x.want === 'UK') && mine.every(x => x.ok) && (!fired.includes('al-21') || (al21 && al21.uk)));
       await route(g, '#/titles');
@@ -3229,11 +3238,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const clockAt = Date.parse(report.dataset_clock);
     const firedUS = SEED.alerts.filter(x => x.kind === 'available_on_my_services' && x.status === 'triggered' && x.trigger.offer.region === 'US' && Date.parse(x.trigger.at) <= clockAt);
     await step(pk, 'Under Account choose UK and Save; open Alerts, then the title page of ' + nameOf(firedUS[0].title_id) + '.',
-      'Each "my services" alert that fired on a US offer still says "in US", above its US offer; an alert the move fires says "in UK"; the title page\'s Alerts panel agrees.', async () => {
+      'Each "my services" alert that fired on a US offer still says "in US", above its US offer; an alert the move fires says "in UK"; a deleted or expired one names no region; the title page\'s Alerts panel agrees.', async () => {
       await click(pk, '.kx-account'); await pk.selectOption('select[name=region]', 'UK');
       await click(pk, '[data-action=save-services]'); await statusIs(pk, 'Saved');
       await nav(pk, 'Alerts');
       const cards = await pk.evaluate(() => Object.fromEntries([...document.querySelectorAll('article[data-alert-id][data-kind=available_on_my_services][data-status=triggered]')].map(x => [x.dataset.alertId, x.querySelector(':scope > p:not(.muted)').textContent])));
+      // A deleted or expired rule: the region it watched when it stopped is not kept, so it names none.
+      const stopped = await pk.evaluate(() => [...document.querySelectorAll('article[data-alert-id][data-kind=available_on_my_services]:is([data-status=deleted], [data-status=expired])')].map(x => [x.dataset.alertId, x.querySelector(':scope > p:not(.muted)').textContent]));
       const now = (await k.agent.call('kinodex.alerts.list', {status: 'triggered'})).alerts.filter(x => x.kind === 'available_on_my_services');
       const wrong = now.filter(x => cards[x.alert_id] !== 'Tell me when it is included with one of my services in ' + x.trigger.offer.region + '.');
       const movedOn = now.filter(x => x.trigger.offer.region === 'UK');
@@ -3241,6 +3252,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const panel = await text(pk, '[data-alert-box] [data-alert-id="' + firedUS[0].alert_id + '"]');
       check('With the account in the UK, every fired "my services" alert names the region it fired in: ' + firedUS.length + ' in US, ' + movedOn.length + ' in UK' + (wrong.length ? '; wrong ' + JSON.stringify(wrong.map(x => [x.alert_id, cards[x.alert_id]])) : ''),
         (await text(pk, '.kx-account .who')).includes('UK ·') && wrong.length === 0 && firedUS.every(x => / in US\.$/.test(cards[x.alert_id] || '')) && movedOn.length >= 1 && / in US$/.test(panel));
+      check('With the account in the UK, the ' + stopped.length + ' deleted or expired "my services" alerts name no region (' + (stopped[0] ? stopped[0][1] : 'none') + ')',
+        stopped.length >= 2 && stopped.every(([, t]) => t === 'Tell me when it is included with one of my services.'));
       return firedUS.length + ' alerts fired in US read "' + cards[firedUS[0].alert_id] + '"; ' + movedOn.length + ' fired by the move read "' + cards[movedOn[0].alert_id] + '"; title page: "' + panel + '"';
     });
     for (const [hash, what, where] of [['#/corrections', 'Corrections page', '[data-correction-id] [data-current]'], ['#/entry/' + REVIEWED.entry_id, 'diary entry', '[data-review-id]'],

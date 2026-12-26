@@ -77,27 +77,28 @@ function noticeText(idx, alert, offer, season) {
   return t + ' can now be ' + (offer.type === 'rent' ? 'rented' : 'bought') + ' for ' + money(offer) + ' on ' + service + ' (below your ' + money({currency: alert.currency, price: alert.threshold}) + ' alert).';
 }
 // A correction decision notice names what was corrected in words, never by its ID: the edition, the region, the
-// person and role credited, or the parental guide item as it read when the correction was sent.
+// person and role credited, or the parental guide item. A credit and a guide item read as they did when the correction
+// was sent (its current_value), so an approval that changes them does not rename them.
 const FIELD_LABEL = {runtime: 'runtime', release_date: 'release date', certification: 'certification', credit: 'credit', guide_item: 'parental guide'};
 function targetText(idx, co) {
   const t = co.target;
   if (co.field === 'runtime') return (idx.editions.get(t.edition_id)?.edition.label || 'Main') + ' version';
   if (co.field === 'credit') {
-    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id);
-    return person ? person.name + (cr.character ? ' as ' + cr.character : ', ' + cr.role) : 'a credit';
+    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id), was = co.current_value || cr;
+    return person ? person.name + (was.character ? ' as ' + was.character : ', ' + was.role) : 'a credit';
   }
   if (co.field === 'guide_item') return co.current_value && co.current_value.text ? '“' + co.current_value.text.replace(/\.$/, '') + '”' : 'a guide item';
   return t.region;
 }
 // corrections.list's target_label: the target as the corrections page shows it, so the page need not read each title and
-// its credits. The version ("Theatrical version"), the person and role ("Sam Neill (Actor)"), the guide item as quoted, or
-// the region.
+// its credits. The version ("Theatrical version"), the person and role ("Sam Neill (Actor)", the role the correction
+// recorded when it was sent or amended), the guide item as quoted, or the region.
 function targetLabel(idx, co) {
   const t = co.target;
   if (co.field === 'runtime') return (idx.editions.get(t.edition_id)?.edition.label || 'Main') + ' version';
   if (co.field === 'credit') {
-    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id);
-    return person ? person.name + ' (' + cr.role.charAt(0).toUpperCase() + cr.role.slice(1) + ')' : 'a credit';
+    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id), role = co.current_value?.role || cr?.role;
+    return person ? person.name + ' (' + role.charAt(0).toUpperCase() + role.slice(1) + ')' : 'a credit';
   }
   if (co.field === 'guide_item') return co.current_value && co.current_value.text ? '“' + co.current_value.text + '”' : 'a guide item';
   return t.region;
