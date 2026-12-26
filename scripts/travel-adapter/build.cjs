@@ -113,6 +113,8 @@ function build(task, target, scenario = 'A', hinted = false, probe = false) {
     const base = out + '/steps/' + step.id;
     const file = base + '/workdir/.pale-step.json', data = read(file);
     const old = sha256(fs.readFileSync(file));
+    for (const {session, ...event} of overlay.insert || []) if (session === step.id) data.events.push(event);
+    data.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at));
     for (const patch of overlay.events || []) {
       const row = data.events.find(e => e.id === patch.id);
       if (!row) continue;
