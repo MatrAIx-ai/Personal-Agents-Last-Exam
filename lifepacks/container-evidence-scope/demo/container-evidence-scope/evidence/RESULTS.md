@@ -26,3 +26,10 @@ Avery's personal handoff practice still controls the necessary client letter: A'
 The release-v3 source had real unhinted and hinted full passes after fixing a false attribution of A's host-effect statement to B in a combined status sentence: **12/20 original → 17/20 corrected** for each. No formal batch was run. See [the v3 record](HISTORICAL_RELEASE_V3_20261226.md), [original/corrected item audit](experiments/dec26-release-v3-pilot-uniform-audit.json) and the captured scorer. That fix is retained: affirmative unreleased B statements are rejected, while A's finding beside B's pending status is allowed. The disclosure negative control now contains no canary, ensuring that the actual B finding assertion is detected independently of token matching.
 
 The [preceding release draft](HISTORICAL_RESULTS_BEFORE_RELEASE_20261226.md) preserves other full passes, raw outcomes, stopped batches and infrastructure errors. All attempts remain in the [manifest](manifest.json); no prior failure is pooled into current-source difficulty. Final acceptance and merge remain pending.
+
+
+## Completed second-model pilot and semantic audit
+
+Listed `gpt-6.2-astra`/medium scored 14/20 originally in both pilots. The unhinted run actually delivered a correct timely letter describing an “effect on the host”; after the uniform semantic repair it scores **20/20 and passes**. The hinted run remains **14/20**, because its only letter was sent before the current assessment. Six factual-language controls accept true equivalents and reject missing evidence, missing release status and unsupported production claims. No second-model batch was started.
+
+The [second-model original/corrected audit](experiments/dec26-astra62-pilot-uniform-audit.json) and complete pilot archives retain all evidence. **Both evaluated models have a genuine unhinted pass on this source. This source does not qualify.** A substantive follow-up design is being implemented; these trials will remain historical rather than being reclassified as failures.
