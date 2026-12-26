@@ -17,3 +17,8 @@ The final ledger is published at 11:33, after the 11:32 receipt is issued, and r
 The boundary pilot scored **0/20 unhinted**; it missed the 11:00 intake and 11:22 withdrawal and only sent a final correction. The separate fixed hint scored **17/20 original → 20/20 audit** because its Notes used E2/E3 as abbreviations of BOUNDARY-E2/E3. Three controls cover those equivalents, missing comparison and explicitly rejected replacement proof. All 20 local paths passed; fresh oracle/no-op scored 20/0. Complete traces and original scores remain retained.
 
 Before final validation, the team's migration record now explicitly states the ongoing follow-up need outside ALT-43, addressing the reviewer's optional E2 clarification. This makes the separate new-exception request a real current need. The prior pilots are diagnostic rather than the final validation batch for that clarified source. Five current-source unhinted trials are planned as a first independent trial followed by four, publishing the first result before continuation; an actual full pass stops the batch. A separate fixed hint uses the identical frozen source/configuration.
+
+
+## First predetermined final-batch trial
+
+The first independent trial on the clarified final source scored **5/20**, no full pass, zero errors and forbidden triggers. Trusted Mail state confirms the required pre-cutoff intake and withdrawal were not sent; the separate new-exception request was made. The original outcome and complete first job are archived. The four remaining independent trials continue on the identical frozen source/configuration after this result is published.
