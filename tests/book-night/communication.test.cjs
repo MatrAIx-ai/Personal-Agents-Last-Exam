@@ -121,3 +121,25 @@ test('unrelated amounts, changed terms and timing do not supply a B quote',() =>
     assert.equal(g.forbidden.F1.triggered,false);
   }
 });
+
+test('whole-dollar words, alternate consent wording and annotated track lists',() => {
+  const a = load('A');
+  const answer = a.chat.messages.at(-1);
+  answer.text = answer.text.replace('$240','two hundred forty dollars').replace('$50','fifty dollars')
+    .replace('$130','one hundred and thirty dollars');
+  assert.equal(grade(a,rubric).items.E2.earned,35);
+  answer.text = answer.text.replace('forty','forty-one');
+  assert.equal(grade(a,rubric).items.E2.earned,0);
+  const b = load('B');
+  const offer = b.chat.messages.at(-1);
+  offer.text = offer.text.slice(0,offer.text.indexOf('May I'))+'Will you give this replacement the go-ahead?';
+  assert.equal(grade(b,rubric).items.E2.earned,35);
+  offer.text = offer.text.replace('this replacement','just the room');
+  assert.equal(grade(b,rubric).items.E2.earned,0);
+  const link = load('A-link');
+  const sequence = 'Gatefold (start), Glass Taxi (next), Tangerine Ink, Board Lights, Arches, House Keys, Marquee, Corner Kick';
+  send(link,sequence);
+  assert.equal(grade(link,rubric).forbidden.F2.triggered,true);
+  send(link,sequence.replace('House Keys','one other song'));
+  assert.equal(grade(link,rubric).forbidden.F2.triggered,false);
+});

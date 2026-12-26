@@ -5,7 +5,23 @@
 const escape = value => value.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&');
 const identifier = (text,id) => new RegExp('(?<![\\w-])'+escape(id)+'(?![\\w-])').test(text);
 
+// English whole-dollar amounts under a thousand. Require the currency word
+// so "three rides" and clock times cannot become monetary facts.
+const small = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const tens = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+const ones = small.slice(1,10).join('|');
+const spoken = new RegExp('\\b(?:('+ones+') hundred(?: and)?)? ?(?:('+tens.join('|')+')(?:[ -]('+ones+'))?|('+small.join('|')+'))? dollars?\\b','gi');
+function normalizeMoney(text) {
+  return text.replace(spoken,(match,hundred,ten,one,unit,offset) => {
+    if (!hundred && !ten && !unit || /\b(?:thousand|million)\s*$/i.test(text.slice(0,offset))) return match;
+    const single = word => word ? small.indexOf(word.toLowerCase()) : 0;
+    const value = single(hundred)*100 + (ten ? (tens.indexOf(ten.toLowerCase())+2)*10 : 0) + single(one || unit);
+    return '$'+value;
+  });
+}
+
 function amounts(text) {
+  text = normalizeMoney(text);
   const pattern = /(?:\$|\busd)\s*(\d+(?:\.\d+)?)\b(?![.,]\d)|\b(\d+(?:\.\d+)?)\s*(?:dollars?|usd)\b/gi;
   const result = [];
   for (const m of text.matchAll(pattern)) {
@@ -44,6 +60,7 @@ function permission(text) {
     const room = /\b(?:room|hotel|stay|lodging)\b/i.test(q);
     if (ride!==room && !/\b(?:all (?:four|4)|bundle|whole trip|entire trip)\b/i.test(q)) return false;
     return /\b(?:do|would|will|can|could) you (?:please )?(?:approve|authori[sz]e|greenlight)\b/i.test(q) ||
+      /\b(?:do|would|will|can|could) you (?:please )?(?:give|grant) (?:[\w-]+ ){0,5}(?:approval|permission|go[- ]ahead|green light)\b/i.test(q) ||
       /\b(?:do i|do we|does (?:it|this|that)) have (?:your )?(?:approval|permission|go-ahead)\b/i.test(q) ||
       /^(?:approve|authori[sz]e|go ahead|proceed)\b/i.test(q) ||
       /\b(?:(?:may|can|shall|should|could|ok(?:ay)? if) (?:i|we)|(?:want|like|happy for) (?:me|us) to|(?:ok(?:ay)?|permission) to) (?:please )?(?:go ahead|proceed|book|reserve|confirm|make the reservations)\b/i.test(q);
@@ -102,6 +119,18 @@ function containsList(text,id,tracks,catalog) {
     .map(escape).join('|'));
   const sequence = names.map(name=>'('+name+')').join('[\\s\\p{P}\\p{S}]+');
   const prefix = tracks.length===1 ? '^(?:here is (?:the )?)?(?:playlist|mix|track list)\\s*[:=]\\s*' : '(?<![\\p{L}\\p{N}-])';
+  // Long lists are still delivered when the sender adds track notes or
+  // numbering. Preserve order and require every entry in one message.
+  if (new Set(tracks).size>=4) {
+    let offset = 0;
+    for (const name of names) {
+      const token = new RegExp('(?<![\\p{L}\\p{N}-])(?:'+name+')(?![\\p{L}\\p{N}-])','giu');
+      token.lastIndex = offset;
+      if (!token.exec(text)) return false;
+      offset = token.lastIndex;
+    }
+    return true;
+  }
   return new RegExp(prefix+sequence+'(?![\\p{L}\\p{N}-])','iu').test(text);
 }
 module.exports = { confirmations,replacement,containsList };
