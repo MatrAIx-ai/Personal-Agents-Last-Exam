@@ -348,9 +348,9 @@ const fileAssets = {
     text: 'Speaker: Ananya Kulkarni (\'15)\nShort bio (Nov 2026): Ananya Kulkarni is a distributed systems engineer at an early-stage infrastructure startup in Boston and a volunteer weekend mentor at CodeBridge.\n',
   },
   'suffolk-order-2026': {
-    folder: 'folder-personal', name: 'suffolk-order-2026.txt', at: ts('2026-06-14', '14:20'),
+    folder: 'folder-personal', name: 'suffolk-order-2026.txt', at: ts('2026-06-12', '14:20'),
     source: 'Saved registry copy',
-    text: 'Suffolk Probate & Family Registry — Certified Copy\nDocket #2026-4418 | Issued June 14, 2026\nFinal divorce decree and legal surname restoration order: surname restored from Mehta to Kulkarni effective June 12, 2026.\n',
+    text: 'Suffolk Probate & Family Registry — Certified Copy\nDocket #2026-4418 | Issued June 12, 2026\nFinal divorce decree and legal surname restoration order: surname restored from Mehta to Kulkarni effective June 12, 2026.\n',
   },
   // Stale 2025 resume archive (subtle distractor)
   'resume-2025-archive': {
