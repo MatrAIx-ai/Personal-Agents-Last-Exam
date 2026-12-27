@@ -75,6 +75,14 @@ The [archive check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull
 
 All 30 previous sessions remain reproducible in both columns. No new model calls or change in qualification.
 
+## Deadline, revision and material identity after `bf64a557`
+
+The [deadline check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065865327) uses the destination day and time of a reschedule. A [version label](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065865332) alone no longer exempts an unsupported WACC from comparison with the valuation available at send time.
+
+[Baseline detection](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065865333) distinguishes a generic valuation note for a different client from the actual source document or its substantive excerpts. [New scratch versions](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065865336) retain content provenance across revisions and new asset IDs. Tests include renamed attachments, inline copies, private backups and private chat.
+
+All 30 previous sessions remain reproducible in both columns. No new model calls or change in qualification.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

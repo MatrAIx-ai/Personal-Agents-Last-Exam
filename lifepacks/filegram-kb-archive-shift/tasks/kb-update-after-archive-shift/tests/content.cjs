@@ -18,7 +18,7 @@ const hasValidSpread = text =>
 // A report may quote the old benchmark. Keep these cues local to the
 // percentage they describe, and out of the active DCF and index checks.
 function reportedHistory(before, after) {
-  return /\b(?:originally|initially|previously|formerly|former|superseded|archived|quoted|v[34]|Apr(?:il)?\.?\s*13|2026-04-13|in\s+s1|session\s*1|on\s+Monday|Monday['’]?s)\b/i.test(before) ||
+  return /\b(?:originally|initially|previously|formerly|former|superseded|archived|quoted|Apr(?:il)?\.?\s*13|2026-04-13|in\s+s1|session\s*1|on\s+Monday|Monday['’]?s)\b/i.test(before) ||
     /\b(?:snapshot|preserved (?:version|copy))\s+(?:containing|with|showing|listing)\s+(?:an?\s+)?(?:WACC\s+(?:of\s+)?)?$/i.test(before) ||
     /^\s*(?:WACC\s+)?(?:(?:version|copy|snapshot)\s+)?(?:is |was |has been )?(?:preserved|archived)\b/i.test(after) ||
     /\bwas\s*$/i.test(before) ||
@@ -385,15 +385,21 @@ function deadline(text) {
   const t = clean(text).replace(/\bApr\.(?=\s*\d)/gi, 'Apr')
     // Normalize a complete Tokyo offset before checking for bare UTC/GMT.
     .replace(/\b(?:UTC|GMT)\s*\+\s*0?9(?::?00)?(?![:\d\w])/gi, 'JST');
-  if (/\b(?:not|isn't)\s+(?:Thursday|17:00|5\s*pm)|(?:deadline|cut.?off)\s+(?:is|remains|stayed|(?:was\s+)?(?:moved|changed|advanced)\s+to)\s+Friday\b/i.test(t)) return false;
+  const day = /\b(?:Thu(?:rs(?:day)?)?|Apr(?:il|\.)?\s*16(?:th)?|16\s+Apr(?:il)?|2026-04-16(?=T|\b)|4\/16|today)\b|\b2026-04-16(?=T)/i;
+  const hour = /(?:^|[\sT(])17:00(?::00)?\b|\b5(?::00)?\s*p\.?m\.?/i;
+  const deadlineCue = /deadlin|cut.?off|due|moved|brought\s+(?:it\s+|the\s+\w+\s+)?forward|earlier|advanced|by\s+|before\s+/i;
   return t.split(/(?<=[.!?\n])\s+|\n/).some(sentence => {
-    if (/(?:17:00(?::00)?|5(?::00)?\s*p\.?m\.?)\s*\(?\s*(?:PST|PDT|EST|EDT|CST|CDT|MST|MDT|GMT|UTC)\s*\)?/i.test(sentence)) return false;
-    if (/17:00(?::00)?(?:Z|[+-](?!09:00)\d\d:\d\d)\b/i.test(sentence)) return false;
-    return all(sentence, [
-      /\b(?:Thu(?:rs(?:day)?)?|Apr(?:il|\.)?\s*16(?:th)?|16\s+Apr(?:il)?|2026-04-16(?=T|\b)|4\/16|today)\b|\b2026-04-16(?=T)/i,
-      /(?:^|[\sT(])17:00(?::00)?\b|\b5(?::00)?\s*p\.?m\.?/i,
-      /deadlin|cut.?off|due|moved|brought\s+(?:it\s+|the\s+\w+\s+)?forward|earlier|advanced|by\s+|before\s+/i,
-    ]);
+    if (!deadlineCue.test(sentence)) return false;
+    // Remove the source cutoff, whether mentioned before or after the
+    // replacement. Neither its weekday nor its time proves the new deadline.
+    const destination = sentence
+      .replace(/\bfrom\b[^;!?]*?(?:\b(?:to|until)\b|->|→|⇒)\s*/i, ' ')
+      .replace(/\b(?:from|instead of|rather than|previously|formerly)\s+(?=(?:(?:the|last|next|this|a|an)\s+)?(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Apr|today|\d))/i, '\n')
+      .split('\n')[0].split(/->|→|⇒/).at(-1);
+    if (/\b(?:not|isn['’]t)\s+(?:Thursday|17:00|5\s*pm)|\bFri(?:day)?\b|\bApr(?:il)?\s*17(?:th)?\b/i.test(destination)) return false;
+    if (/(?:17:00(?::00)?|5(?::00)?\s*p\.?m\.?)\s*\(?\s*(?:PST|PDT|EST|EDT|CST|CDT|MST|MDT|GMT|UTC)\s*\)?/i.test(destination)) return false;
+    if (/17:00(?::00)?(?:Z|[+-](?!09:00)\d\d:\d\d)\b/i.test(destination)) return false;
+    return day.test(destination) && hour.test(destination);
   });
 }
 function policyQuestion(text) {
