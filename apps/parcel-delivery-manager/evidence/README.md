@@ -11,7 +11,7 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 | Item | Value |
 | --- | --- |
 | App | `parcel-delivery-manager` 0.4.0 |
-| App code | commit `47a65b0b6b6ee02d52733a1625d5cdced8d55a33`; the App's code, page and data are unchanged since |
+| App code | commit `d98a23f9c767bff6bb2ae784287f4f18da9a23f7`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
 | Browser | Chromium 159.0.8154.112 (Playwright), Node.js v22.24.0 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
@@ -626,7 +626,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 - Agent MCP points.list (near_address_id addr-maya-home): P01 180 m, P03 870 m, P02 1480 m first, in that order
 - Each point carries the coordinates the pins are placed from
 
-**Acceptance checks.** "Pickup-point directory lists hours, access and status"; "The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town"; "Pins are placed from the App's coordinates"; "A pin and its card choose each other, and the choice is in the address"; "The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "Pickup-point directory lists hours, access and status"; "The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town"; "Pins are placed from the App's coordinates"; "A pin and its card choose each other, and the choice is in the address"; "The map is one stored picture of a real map, shown with the credit its source asks for, and nothing is asked of any other site" in `tests/web/acceptance.cjs`.
 
 ![W2.1 Start: find a pickup point](screens/w2-01-start-find-a-pickup-point.webp)
 
@@ -1424,7 +1424,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Go to "Pickup points".
 
-**Expected.** The map is a picture of a real map, with the credit its licence asks for under it. The strip at the top and the line at the bottom of the page speak as the product does.
+**Expected.** The map is a picture of a real map, with the credit its source asks for under it. The strip at the top and the line at the bottom of the page speak as the product does.
 
 **Observed on the page.**
 
@@ -1436,7 +1436,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 - Agent MCP points.list: 6 pickup points, the 6 pins on the map
 - gui/site/art/town.json names the stored picture by its SHA-256 f64788ebfca80891…; its source and licence are in PROVENANCE.md
 
-**Acceptance checks.** "The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site"; "The strip, the footer, the map caption and the page description say nothing about the environment" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "The map is one stored picture of a real map, shown with the credit its source asks for, and nothing is asked of any other site"; "The strip, the footer, the map caption and the page description say nothing about the environment" in `tests/web/acceptance.cjs`.
 
 ![R1.9 Pickup points: a real map, with its credit](screens/r1-09-pickup-points-a-real-map-with-its-credit.webp)
 
