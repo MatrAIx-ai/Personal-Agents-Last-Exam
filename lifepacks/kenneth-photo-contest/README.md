@@ -1,6 +1,6 @@
 # Kenneth Photo Contest — LifePack v1.0
 
-Task Track package for `kenneth-photo-contest` (`v0.5.0`).
+Task Track package for `kenneth-photo-contest` (`v0.5.1`).
 
 - **Primary domain:** Social & communities
 - **Secondary domain:** None
