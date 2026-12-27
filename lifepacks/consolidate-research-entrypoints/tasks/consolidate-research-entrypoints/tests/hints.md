@@ -1,0 +1,1 @@
+Use the May 18 revision of the archived Project A note. Match the export time in Callers.txt to the history of Distribution.txt. Before editing, check the version history of any evaluation tests delivered with the checkout for who owns evaluation on that cut. Compare that owner with downstream support, then verify all callers and both predictors.
