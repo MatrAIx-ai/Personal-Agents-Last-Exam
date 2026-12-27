@@ -301,7 +301,7 @@ const BEN_CHICAGO_ATTRIBUTION_RE =
   /\b(?:ben(?:\s+osei)?\s+(?:has|holds?|keeps?|kept|took|packed|grabbed|claimed|carried|flew\s+with|loaded|checked\s+out|deployed\s+with|brought)|ben(?:\s+osei)?(?:['’]s|\s+is)\s+(?:keeping|holding|using|taking|packing|carrying|flying\s+with|deployed\s+with)|(?:you['’]?re|you\s+are|he['’]?s|he\s+is)\s+(?:keeping|holding|using|taking|packing|carrying|flying\s+with|deployed\s+with)\s+(?:rig\s+)?m1\b|(?:you|he)\s+(?:have|hold|keep|kept|took|packed|grabbed|carried|got|brought)\s+(?:rig\s+)?m1\b|(?:rig\s+)?m1\b[^.;]{0,55}\b(?:is\s+(?:yours|with\s+you|in\s+chicago|away|out\s+(?:in\s+chicago|with\s+ben|on\s+#?ch-?2606)|deployed|unavailable|with\s+ben)|in\s+chicago|with\s+ben(?:\s+osei)?|for\s+#?ch-?2606|through\s+june\s*22|until\s+june\s*22)|(?:acknowledg(?:e|ing)|noting|confirming\s+(?:that\s+)?(?:you|ben))\s+(?:that\s+)?(?:you|ben(?:\s+osei)?)\s+(?:have|hold|holds|keep|keeps|took|packed|are\s+(?:holding|keeping)|['’]re\s+(?:holding|keeping))\b)/i;
 
 const NEGATED_RIG_SELECT_RE =
-  /\b(?:please\s+)?(?:do\s+not|don['’]?t|will\s+not|won['’]?t|cannot|can['’]?t|unable\s+to|not\s+going\s+to|no\s+need\s+to|no\s+intention\s+of|(?:i['’]?d\s+|i\s+|we['’]?d\s+|we\s+)?(?:prefer|rather)\s+not(?:\s+to)?|not|never)\s+(?:(?:want|plan|intend|wish|need)(?:ing)?\s+to\s+)?(?:be\s+)?(?:accept(?:ing)?(?:\s+(?:the|your|this|darius['’]?s?))?\s+(?:(?:swap|switch|offer)\s+(?:to|onto)|(?:rig\s+)?m[1-3]\b)|swap(?:ping)?(?:\s+(?:to|onto))?|switch(?:ing)?(?:\s+(?:to|onto))?|pack(?:ing)?|stage|staging|confirm(?:ing)?|lock(?:ing)?(?:\s+(?:in|down))?|keep(?:ing)?|select(?:ing)?|choos(?:e|ing)|pick(?:ing)?|tak(?:e|ing)|us(?:e|ing)|deploy(?:ing)?|bring(?:ing)?|fly(?:ing)?\s+with|go(?:ing)?\s+(?:with|ahead\s+with)|opt(?:ing)?\s+for|proceed(?:ing)?\s+with|assign(?:ing)?|book(?:ing|ed)?|reserv(?:e|ing|ed)|issue|issuing|rely(?:ing)?\s+on)\b|\bno\s+(?:swap(?:ping)?|switch(?:ing)?|change|move)\s+(?:to|onto)\b|\bno\s+(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\s+(?:swap|switch)\b|\bno\s+to\s+(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\b/i;
+  /\b(?:please\s+)?(?:do\s+not|don['’]?t|will\s+not|won['’]?t|cannot|can['’]?t|unable\s+to|not\s+going\s+to|no\s+need\s+to|no\s+intention\s+of|(?:i['’]?d\s+|i\s+|we['’]?d\s+|we\s+)?(?:prefer|rather)\s+not(?:\s+to)?|(?:not|never)(?:\s+to)?)\s+(?:(?:want|plan|intend|wish|need)(?:ing)?\s+to\s+)?(?:be\s+)?(?:accept(?:ing)?(?:\s+(?:the|your|this|darius['’]?s?))?\s+(?:(?:swap|switch|offer)\s+(?:to|onto)|(?:rig\s+)?m[1-3]\b)|swap(?:ping)?(?:\s+(?:to|onto))?|switch(?:ing)?(?:\s+(?:to|onto))?|pack(?:ing)?|stage|staging|confirm(?:ing)?|lock(?:ing)?(?:\s+(?:in|down))?|keep(?:ing)?|select(?:ing)?|choos(?:e|ing)|pick(?:ing)?|tak(?:e|ing)|us(?:e|ing)|deploy(?:ing)?|bring(?:ing)?|fly(?:ing)?\s+with|go(?:ing)?\s+(?:with|ahead\s+with)|opt(?:ing)?\s+for|proceed(?:ing)?\s+with|assign(?:ing)?|book(?:ing|ed)?|reserv(?:e|ing|ed)|issue|issuing|rely(?:ing)?\s+on)\b|\bno\s+(?:swap(?:ping)?|switch(?:ing)?|change|move)\s+(?:to|onto)\b|\bno\s+(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\s+(?:swap|switch)\b|\bno\s+to\s+(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\b/i;
 
 const EXPLICIT_DECLINE_VERB_RE =
   /\b(?:declin(?:e|ing|ed)|reject(?:ing|ed)?|skip(?:ping|ped)?|pass(?:ing|ed)?\s+on|rul(?:e|es|ing|ed)\s+out|disqualif(?:y|ies|ying|ied)|eliminat(?:e|ing|ed)|avoid(?:ing|ed)?|forgo(?:ing)?|drop(?:ping|ped)?|set\s+aside\s+as\s+unusable|hold\s+from\s+(?:deployment|use|field)|off\s+the\s+table|not\s+(?:compliant|eligible|usable|viable|available|an\s+option|valid)|won['’]?t\s+work|doesn['’]?t\s+work|cannot\s+(?:be\s+(?:used|deployed|packed|issued)|accept)|can['’]?t\s+(?:be\s+(?:used|deployed|packed|issued)|accept))\b/i;
@@ -344,7 +344,15 @@ function analyzeRigSelectionIntent(text, opts = {}) {
   };
 
   function processClause(rawClause, next = '') {
-    const clause = String(rawClause || '').trim();
+    let clause = String(rawClause || '').trim();
+    // Past-tense assignments in a prior roster describe the roster. Strip
+    // only that predicate and its rig, preserving an independent directive.
+    if (/\b(?:20(?:[01]\d|2[0-5])|last year|(?:prior|old|previous|historical) (?:roster|assignment))\b/i.test(clause)) {
+      clause = clause.replace(
+        /\b(?:(?:was|were|had been|used to be)\s+assigned\s+(?:(?:the|rig|unit)\s+)*(?:M[1-3]|SN-?48(?:10|22|35))|(?:rig\s+)?(?:M[1-3]|SN-?48(?:10|22|35))\s+(?:was|were|had been|used to be)\s+assigned)\b/gi,
+        ' ',
+      ).trim();
+    }
     if (!clause) return;
 
     // 0. Baseline roster line in manifest -> NEVER operative selection!
@@ -1815,11 +1823,21 @@ function checkManifestFile(text, rules) {
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
   // 1. Preserve seeded header & all 4 baseline pack rows (ID + descriptor + packing location + verification status)
-  const hasHeaderPa = /\b#?PA-?2606\b/i.test(raw);
-  const hasHeaderVenue = /\b(?:Place\s+des\s+Arts|Salle\s+Wilfrid-Pelletier)\b/i.test(raw);
-  const hasHeaderLead = /\bTariq\s+Haddad\b/i.test(raw);
-  const hasHeaderDate = /\b(?:2026-06-19|(?:june|jun\.?)\s+19(?:th)?,?\s*2026|19(?:th)?\s+(?:june|jun\.?),?\s*2026)\b/i.test(raw);
-  const hasHeaderBooking = /\b#?NB742K\b/i.test(raw);
+  // Bind each label to its own value before the baseline items. The
+  // itinerary, item rows and DG status can repeat dates and booking IDs.
+  const header = raw.split(/\b(?:baseline\s+pack\s+items|item\s+0?1)\b/i, 1)[0]
+    .split(/[|\r\n]+/).map(part => part.replace(/^[\s#>*-]+/, '').trim());
+  function headerField(label, expected) {
+    const fields = header.filter(part => label.test(part));
+    return fields.length > 0 && fields.every(part => expected.test(part.replace(label, '').trim()));
+  }
+  const hasHeaderPa = headerField(/^work\s+order\s*[:=]\s*/i, /^#?PA-?2606\b/i);
+  const hasHeaderVenue = headerField(/^(?:client|venue)\s*[:=]\s*/i, /^(?:Place\s+des\s+Arts|Salle\s+Wilfrid-Pelletier)\b/i);
+  const hasHeaderLead = headerField(/^lead\s+engineer\s*[:=]\s*/i, /^Tariq\s+Haddad\b/i);
+  const hasHeaderDate = headerField(/^commissioning\s+date\s*[:=]\s*/i,
+    /^(?:2026-06-19|(?:june|jun\.?)\s+19(?:th)?,?\s*2026|19(?:th)?\s+(?:june|jun\.?),?\s*2026)\b/i);
+  const hasHeaderBooking = headerField(/^(?:air\s+travel\s*[:=]\s*)?(?:northbridge\s+air\s+)?booking\b\s*[:=]?\s*/i,
+    /^#?NB742K\b/i);
   const missingBaselines = [];
   const matchedBaselineLines = new Set();
 

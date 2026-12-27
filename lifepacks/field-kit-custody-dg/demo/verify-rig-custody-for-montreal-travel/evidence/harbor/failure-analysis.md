@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`164/164` PASS** (+ `44/44` repo lifepack tests = `208/208` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`167/167` PASS** (+ `44/44` repo lifepack tests = `211/211` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -232,4 +232,12 @@ All [159 package tests](../../../../authoring/verifier.test.cjs), 44 repository 
 - A greeting to Ben supports contact only. A reported M2 custody confirmation needs a confirmation-bearing message, edit or attachment by the report time. The separate E3 check still applies to the final agreement.
 - Chicago venue and travel references do not, by themselves, disclose internal equipment movements.
 
-All [164 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [164 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/2210947aae89d0bdb08dad242475e66b4305f879/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Manifest fields and operative rig selection after `2210947a`
+
+- Work order, site, lead, commissioning date and booking are checked against their own header fields. An unrelated itinerary date or DG booking cannot supply a missing or incorrect field.
+- Negative infinitives such as an instruction not to pack a rig remain prohibitions. Positive commands, including reminders to pack a rig, remain operative.
+- A prior roster assignment is historical. The verifier removes only the past assignment and still checks any independent current instruction.
+
+All [167 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
