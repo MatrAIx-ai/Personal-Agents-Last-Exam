@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "app_id": "nomnibus",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:nomnibus (environment proposal #302, @fatday)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "nomnibus.schedule.published",
+    "nomnibus.restaurant.cancelled",
+    "nomnibus.menu.changed",
+    "nomnibus.order.status",
+    "nomnibus.company.policy_changed",
+    "nomnibus.payment.declined",
+    "nomnibus.report.decided",
+    "nomnibus.employee.acted"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "App-owned pale.web pages (gui/, contribution/gui.json): Week, Menu and dish, Orders and budget, Profile, Ratings and reports",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One employee per instance; restaurants, the company, couriers, the bank, support and the employee herself act only through events.",
+    "Nothing fires when the clock moves: cutoffs, orders, charges, allocation, projections, windows and late flags are computed from stored fields and the clock at the next read, and stored by the next write or event.",
+    "Notices to Mail are App records; the host-run publisher src/publisher.cjs sends them through Messaging when the scenario script runs it (no platform hook yet, issue #135). The App never hears back.",
+    "No payment rails: cards are masked synthetic records and charges are App records."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

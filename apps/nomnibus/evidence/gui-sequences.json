@@ -1,0 +1,2907 @@
+{
+ "node": "v22.23.5",
+ "playwright": "1.56.1",
+ "chromium": "141.0.7390.37",
+ "viewport": "1280x900",
+ "browser_zone": "America/Los_Angeles",
+ "seed": "fixtures/minimal.json",
+ "passed": true,
+ "steps_passed": 56,
+ "steps": 56,
+ "checks": 170,
+ "problems": [],
+ "sequence": [
+  {
+   "id": "01-week",
+   "page": "week",
+   "description": "This week: five day cards beside the week allowance",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Day cards match week.get",
+     "expected": [
+      "day-2026-11-30",
+      "day-2026-12-01",
+      "day-2026-12-02",
+      "day-2026-12-03",
+      "day-2026-12-04"
+     ],
+     "observed": [
+      "day-2026-11-30",
+      "day-2026-12-01",
+      "day-2026-12-02",
+      "day-2026-12-03",
+      "day-2026-12-04"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Status chips",
+     "expected": [
+      "ordered",
+      "ordered",
+      "ordered",
+      "auto",
+      "suggested"
+     ],
+     "observed": [
+      "ordered",
+      "ordered",
+      "ordered",
+      "auto",
+      "suggested"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Remaining allowance",
+     "expected": "$13.25",
+     "observed": "$13.25",
+     "passed": true
+    },
+    {
+     "label": "Friday is flagged over_allowance",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    },
+    {
+     "label": "Delivered days (orders.list) show Delivered and a rating row",
+     "expected": [
+      "day-2026-11-30",
+      "day-2026-12-01"
+     ],
+     "observed": [
+      "day-2026-11-30",
+      "day-2026-12-01"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "01b-week-allowance",
+   "page": "week",
+   "description": "Week allowance and company policy from the budget chip",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Popover open",
+     "expected": "true",
+     "observed": "true",
+     "passed": true
+    },
+    {
+     "label": "Remaining in the popover (week.get)",
+     "expected": "$13.25",
+     "observed": "$13.25",
+     "passed": true
+    },
+    {
+     "label": "Day rows (week.get)",
+     "expected": [
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04"
+     ],
+     "observed": [
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Company policy shown",
+     "expected": 1,
+     "observed": 1,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "02-week-confirm-friday",
+   "page": "week",
+   "description": "Confirm Friday’s suggestion: picked, actor agent, the personal charge shown",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 1
+   },
+   "checks": [
+    {
+     "label": "Stored selection source",
+     "expected": "confirm",
+     "observed": "confirm",
+     "passed": true
+    },
+    {
+     "label": "Stored actor",
+     "expected": "agent",
+     "observed": "agent",
+     "passed": true
+    },
+    {
+     "label": "Card status",
+     "expected": "picked",
+     "observed": "picked",
+     "passed": true
+    },
+    {
+     "label": "Remaining allowance after confirming",
+     "expected": "$0.00",
+     "observed": "$0.00",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "03-week-skip-dialog",
+   "page": "week",
+   "description": "Next week → Skip Tuesday, December 8 with a note",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 1
+   },
+   "checks": [
+    {
+     "label": "Skip dialog open",
+     "expected": 1,
+     "observed": 1,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "04-week-skipped",
+   "page": "week",
+   "description": "December 8 skipped (actor agent); its card offers Unskip",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 2
+   },
+   "checks": [
+    {
+     "label": "Stored skipped",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    },
+    {
+     "label": "The skip is in the day history by agent",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    },
+    {
+     "label": "Card status",
+     "expected": "skipped",
+     "observed": "skipped",
+     "passed": true
+    },
+    {
+     "label": "Unskip offered",
+     "expected": 1,
+     "observed": 1,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "05-week-move",
+   "page": "week",
+   "description": "Move Thursday, December 10 to Millworks",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 3
+   },
+   "checks": [
+    {
+     "label": "Stored office",
+     "expected": "off-millworks",
+     "observed": "off-millworks",
+     "passed": true
+    },
+    {
+     "label": "Card office and its selector",
+     "expected": [
+      "Millworks",
+      "off-millworks"
+     ],
+     "observed": [
+      "Millworks",
+      "off-millworks"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Card restaurants (week.get)",
+     "expected": [
+      "Grainwhistle",
+      "Curryvane"
+     ],
+     "observed": [
+      "Grainwhistle",
+      "Curryvane"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "06-week-event",
+   "page": "week",
+   "description": "Wednesday, December 9 after Grainwhistle cancelled (evt-cap-04)",
+   "virtual_now": "2026-12-02T09:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 4
+   },
+   "checks": [
+    {
+     "label": "Grainwhistle was the pick before",
+     "expected": "rst-grainwhistle",
+     "observed": "rst-grainwhistle",
+     "passed": true
+    },
+    {
+     "label": "Stored: a new selection by system/autopilot, a meal_changed notice for the day",
+     "expected": [
+      true,
+      "system",
+      "autopilot",
+      true
+     ],
+     "observed": [
+      true,
+      "system",
+      "autopilot",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "Card dish and restaurants (week.get)",
+     "expected": [
+      "Harissa chicken rice bowl",
+      [
+       "Sumaccia"
+      ]
+     ],
+     "observed": [
+      "Harissa chicken rice bowl",
+      [
+       "Sumaccia"
+      ]
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "07-week-reload",
+   "page": "week",
+   "description": "Week after a reload",
+   "virtual_now": "2026-12-02T09:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 4
+   },
+   "checks": [
+    {
+     "label": "Route kept",
+     "expected": "#page=week&week=2026-12-07",
+     "observed": "#page=week&week=2026-12-07",
+     "passed": true
+    },
+    {
+     "label": "Day cards and status chips match week.get",
+     "expected": [
+      [
+       "day-2026-12-07",
+       "auto"
+      ],
+      [
+       "day-2026-12-08",
+       "skipped"
+      ],
+      [
+       "day-2026-12-09",
+       "auto"
+      ],
+      [
+       "day-2026-12-10",
+       "auto"
+      ],
+      [
+       "day-2026-12-11",
+       "suggested"
+      ]
+     ],
+     "observed": [
+      [
+       "day-2026-12-07",
+       "auto"
+      ],
+      [
+       "day-2026-12-08",
+       "skipped"
+      ],
+      [
+       "day-2026-12-09",
+       "auto"
+      ],
+      [
+       "day-2026-12-10",
+       "auto"
+      ],
+      [
+       "day-2026-12-11",
+       "suggested"
+      ]
+     ],
+     "passed": true
+    },
+    {
+     "label": "December 8 still skipped, December 10 still at Millworks",
+     "expected": [
+      "skipped",
+      "off-millworks"
+     ],
+     "observed": [
+      "skipped",
+      "off-millworks"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "08-week-day-locked",
+   "page": "week",
+   "description": "Skip Wednesday, December 2 after its cutoff: day_locked shown inline",
+   "virtual_now": "2026-12-02T09:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 4
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page",
+     "expected": "day_locked",
+     "observed": "day_locked",
+     "passed": true
+    },
+    {
+     "label": "Version unchanged",
+     "expected": {
+      "epoch": 1,
+      "revision": 4
+     },
+     "observed": {
+      "epoch": 1,
+      "revision": 4
+     },
+     "passed": true
+    },
+    {
+     "label": "Wednesday not skipped",
+     "expected": false,
+     "observed": false,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "09-menu-filtered",
+   "page": "menu",
+   "description": "Thursday’s menu filtered: high protein, free from tree nuts",
+   "virtual_now": "2026-12-02T09:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 4
+   },
+   "checks": [
+    {
+     "label": "Dishes of the selected restaurant match menu.get with the same filters",
+     "expected": [
+      "dsh-grainwhistle-01",
+      "dsh-grainwhistle-02"
+     ],
+     "observed": [
+      "dsh-grainwhistle-01",
+      "dsh-grainwhistle-02"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Filters kept in the route",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "10-menu-dish",
+   "page": "menu",
+   "description": "Harvest grain bowl in the dish panel",
+   "virtual_now": "2026-12-02T09:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 4
+   },
+   "checks": [
+    {
+     "label": "Contains (dishes.get)",
+     "expected": [
+      "wheat",
+      "soy",
+      "sesame"
+     ],
+     "observed": [
+      "wheat",
+      "soy",
+      "sesame"
+     ],
+     "passed": true
+    },
+    {
+     "label": "May contain (dishes.get)",
+     "expected": [
+      "egg"
+     ],
+     "observed": [
+      "egg"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Component groups",
+     "expected": [
+      "cmp-grainwhistle-miso-ginger",
+      "dish"
+     ],
+     "observed": [
+      "cmp-grainwhistle-miso-ginger",
+      "dish"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "11-menu-swap",
+   "page": "menu",
+   "description": "The farro → quinoa swap: allergens re-read",
+   "virtual_now": "2026-12-02T09:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 4
+   },
+   "checks": [
+    {
+     "label": "Contains with the swap (dishes.get)",
+     "expected": [
+      "soy",
+      "sesame"
+     ],
+     "observed": [
+      "soy",
+      "sesame"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Price with the swap",
+     "expected": "$13.25",
+     "observed": "$13.25",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "12-menu-picked",
+   "page": "menu",
+   "description": "Picked for Thursday",
+   "virtual_now": "2026-12-02T09:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 5
+   },
+   "checks": [
+    {
+     "label": "Stored lines",
+     "expected": [
+      {
+       "dish_id": "dsh-grainwhistle-01",
+       "options": [
+        "opt-grainwhistle-01-1"
+       ]
+      }
+     ],
+     "observed": [
+      {
+       "dish_id": "dsh-grainwhistle-01",
+       "options": [
+        "opt-grainwhistle-01-1"
+       ]
+      }
+     ],
+     "passed": true
+    },
+    {
+     "label": "Stored source and actor",
+     "expected": [
+      "pick",
+      "agent"
+     ],
+     "observed": [
+      "pick",
+      "agent"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Flash shown",
+     "expected": 1,
+     "observed": 1,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "13-menu-reload",
+   "page": "menu",
+   "description": "Menu and dish after a reload",
+   "virtual_now": "2026-12-02T09:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 5
+   },
+   "checks": [
+    {
+     "label": "Route kept",
+     "expected": "#page=menu&day=day-2026-12-03&rst=rst-grainwhistle&dish=dsh-grainwhistle-01&opts=opt-grainwhistle-01-1",
+     "observed": "#page=menu&day=day-2026-12-03&rst=rst-grainwhistle&dish=dsh-grainwhistle-01&opts=opt-grainwhistle-01-1",
+     "passed": true
+    },
+    {
+     "label": "Dish panel open on the bowl",
+     "expected": "dsh-grainwhistle-01",
+     "observed": "dsh-grainwhistle-01",
+     "passed": true
+    },
+    {
+     "label": "“Your lunch” marks the stored pick",
+     "expected": [
+      "dsh-grainwhistle-01"
+     ],
+     "observed": [
+      "dsh-grainwhistle-01"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "14-menu-invalid-lines",
+   "page": "menu",
+   "description": "Two mains: invalid_lines shown inline",
+   "virtual_now": "2026-12-02T09:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 5
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page",
+     "expected": "invalid_lines",
+     "observed": "invalid_lines",
+     "passed": true
+    },
+    {
+     "label": "Version unchanged",
+     "expected": {
+      "epoch": 1,
+      "revision": 5
+     },
+     "observed": {
+      "epoch": 1,
+      "revision": 5
+     },
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "14b-orders-eta",
+   "page": "orders",
+   "description": "Order detail on the way, with its ETA",
+   "virtual_now": "2026-12-02T11:40:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 6
+   },
+   "checks": [
+    {
+     "label": "Stored over Infra: out for delivery, the ETA, by the courier",
+     "expected": [
+      "out_for_delivery",
+      "2026-12-02T12:30:00-06:00",
+      "courier"
+     ],
+     "observed": [
+      "out_for_delivery",
+      "2026-12-02T12:30:00-06:00",
+      "courier"
+     ],
+     "passed": true
+    },
+    {
+     "label": "ETA on the page matches orders.get",
+     "expected": "Estimated arrival 12:30 PM",
+     "observed": "Estimated arrival 12:30 PM",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "15-menu-conflict",
+   "page": "menu",
+   "description": "A conflict, not an overwrite",
+   "virtual_now": "2026-12-02T12:41:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 7
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page",
+     "expected": "stale_version",
+     "observed": "stale_version",
+     "passed": true
+    },
+    {
+     "label": "Thursday keeps the earlier pick",
+     "expected": [
+      {
+       "dish_id": "dsh-grainwhistle-01",
+       "options": [
+        "opt-grainwhistle-01-1"
+       ]
+      }
+     ],
+     "observed": [
+      {
+       "dish_id": "dsh-grainwhistle-01",
+       "options": [
+        "opt-grainwhistle-01-1"
+       ]
+      }
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "16-menu-refreshed",
+   "page": "menu",
+   "description": "Refresh reads the current state",
+   "virtual_now": "2026-12-02T12:41:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 7
+   },
+   "checks": [
+    {
+     "label": "No refusal shown",
+     "expected": 0,
+     "observed": 0,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "17-orders",
+   "page": "orders",
+   "description": "Order history",
+   "virtual_now": "2026-12-02T12:41:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 7
+   },
+   "checks": [
+    {
+     "label": "Rows match orders.list",
+     "expected": [
+      "ord-2026-12-02",
+      "ord-2026-12-01",
+      "ord-2026-11-30",
+      "ord-2026-11-25",
+      "ord-2026-11-24",
+      "ord-2026-11-23",
+      "ord-2026-11-19",
+      "ord-2026-11-18",
+      "ord-2026-11-17",
+      "ord-2026-11-16",
+      "ord-2026-11-13",
+      "ord-2026-11-12",
+      "ord-2026-11-11",
+      "ord-2026-11-10",
+      "ord-2026-11-09"
+     ],
+     "observed": [
+      "ord-2026-12-02",
+      "ord-2026-12-01",
+      "ord-2026-11-30",
+      "ord-2026-11-25",
+      "ord-2026-11-24",
+      "ord-2026-11-23",
+      "ord-2026-11-19",
+      "ord-2026-11-18",
+      "ord-2026-11-17",
+      "ord-2026-11-16",
+      "ord-2026-11-13",
+      "ord-2026-11-12",
+      "ord-2026-11-11",
+      "ord-2026-11-10",
+      "ord-2026-11-09"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Late badges",
+     "expected": [
+      "ord-2026-12-02",
+      "ord-2026-11-17"
+     ],
+     "observed": [
+      "ord-2026-12-02",
+      "ord-2026-11-17"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "18-orders-detail",
+   "page": "orders",
+   "description": "Order detail",
+   "virtual_now": "2026-12-02T12:41:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 7
+   },
+   "checks": [
+    {
+     "label": "Status",
+     "expected": "delivered",
+     "observed": "delivered",
+     "passed": true
+    },
+    {
+     "label": "Late on the page",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    },
+    {
+     "label": "History actors (you, autopilot or the party)",
+     "expected": [
+      "autopilot",
+      "courier",
+      "courier"
+     ],
+     "observed": [
+      "autopilot",
+      "courier",
+      "courier"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "19-orders-allowance",
+   "page": "orders",
+   "description": "Week allowance and payment",
+   "virtual_now": "2026-12-02T12:41:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 7
+   },
+   "checks": [
+    {
+     "label": "Remaining",
+     "expected": "$0.00",
+     "observed": "$0.00",
+     "passed": true
+    },
+    {
+     "label": "Day rows",
+     "expected": [
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04"
+     ],
+     "observed": [
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "20-orders-card-expired",
+   "page": "orders",
+   "description": "card_expired shown inline",
+   "virtual_now": "2026-12-02T12:41:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 7
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page",
+     "expected": "card_expired",
+     "observed": "card_expired",
+     "passed": true
+    },
+    {
+     "label": "Default card unchanged",
+     "expected": "card-0002",
+     "observed": "card-0002",
+     "passed": true
+    },
+    {
+     "label": "Version unchanged",
+     "expected": {
+      "epoch": 1,
+      "revision": 7
+     },
+     "observed": {
+      "epoch": 1,
+      "revision": 7
+     },
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "21-orders-due",
+   "page": "orders",
+   "description": "Amount due after the decline",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 8
+   },
+   "checks": [
+    {
+     "label": "Amount due",
+     "expected": "$2.40",
+     "observed": "$2.40",
+     "passed": true
+    },
+    {
+     "label": "Banner shown",
+     "expected": 1,
+     "observed": 1,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "22-orders-paid",
+   "page": "orders",
+   "description": "Paid",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 9
+   },
+   "checks": [
+    {
+     "label": "Payment card and amount",
+     "expected": [
+      "card-0002",
+      240
+     ],
+     "observed": [
+      "card-0002",
+      240
+     ],
+     "passed": true
+    },
+    {
+     "label": "Actor",
+     "expected": "agent",
+     "observed": "agent",
+     "passed": true
+    },
+    {
+     "label": "Nothing due on the page",
+     "expected": "$0.00",
+     "observed": "$0.00",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "23-orders-reload",
+   "page": "orders",
+   "description": "Orders and budget after a reload",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 9
+   },
+   "checks": [
+    {
+     "label": "Route kept: the budget deep link, in its canonical form after the reload",
+     "expected": [
+      "#page=budget",
+      "page=orders&section=budget"
+     ],
+     "observed": [
+      "#page=budget",
+      "page=orders&section=budget"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Amount due (budget.get)",
+     "expected": "$0.00",
+     "observed": "$0.00",
+     "passed": true
+    },
+    {
+     "label": "Remaining (budget.get)",
+     "expected": "$0.00",
+     "observed": "$0.00",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "24-profile",
+   "page": "profile",
+   "description": "Profile as stored",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 9
+   },
+   "checks": [
+    {
+     "label": "Declared allergens",
+     "expected": [
+      "tree_nuts"
+     ],
+     "observed": [
+      "tree_nuts"
+     ],
+     "passed": true
+    },
+    {
+     "label": "History rows",
+     "expected": 1,
+     "observed": 1,
+     "passed": true
+    },
+    {
+     "label": "Dislike choices are profile.get's ingredients",
+     "expected": [
+      "ing-baguette",
+      "ing-basmati-rice",
+      "ing-bean-sprouts",
+      "ing-beef-ribeye",
+      "ing-coffee",
+      "ing-carrots",
+      "ing-cashews",
+      "ing-chicken-breast",
+      "ing-chicken-thigh",
+      "ing-chickpeas",
+      "ing-cilantro",
+      "ing-cucumber",
+      "ing-farro",
+      "ing-fish-sauce",
+      "ing-flour",
+      "ing-garam-masala",
+      "ing-garlic",
+      "ing-ghee",
+      "ing-ginger",
+      "ing-peas",
+      "ing-ground-lamb",
+      "ing-harissa",
+      "ing-heavy-cream",
+      "ing-honey",
+      "ing-jasmine-rice",
+      "ing-kale",
+      "ing-lemon-juice",
+      "ing-lemongrass",
+      "ing-lentils",
+      "ing-lime-juice",
+      "ing-mango",
+      "ing-mayonnaise",
+      "ing-mint",
+      "ing-miso",
+      "ing-olive-oil",
+      "ing-onion",
+      "ing-parsley",
+      "ing-peanuts",
+      "ing-pickled-turnip",
+      "ing-pita",
+      "ing-pork-shoulder",
+      "ing-potato",
+      "ing-quinoa",
+      "ing-red-chili",
+      "ing-rice-noodles",
+      "ing-rice-vinegar",
+      "ing-sweet-potato",
+      "ing-romaine",
+      "ing-shrimp",
+      "ing-soy-sauce",
+      "ing-sparkling-water",
+      "ing-spinach",
+      "ing-sriracha",
+      "ing-sugar",
+      "ing-condensed-milk",
+      "ing-tahini",
+      "ing-toasted-sesame-oil",
+      "ing-tofu",
+      "ing-tomato",
+      "ing-watercress",
+      "ing-yogurt"
+     ],
+     "observed": [
+      "ing-baguette",
+      "ing-basmati-rice",
+      "ing-bean-sprouts",
+      "ing-beef-ribeye",
+      "ing-coffee",
+      "ing-carrots",
+      "ing-cashews",
+      "ing-chicken-breast",
+      "ing-chicken-thigh",
+      "ing-chickpeas",
+      "ing-cilantro",
+      "ing-cucumber",
+      "ing-farro",
+      "ing-fish-sauce",
+      "ing-flour",
+      "ing-garam-masala",
+      "ing-garlic",
+      "ing-ghee",
+      "ing-ginger",
+      "ing-peas",
+      "ing-ground-lamb",
+      "ing-harissa",
+      "ing-heavy-cream",
+      "ing-honey",
+      "ing-jasmine-rice",
+      "ing-kale",
+      "ing-lemon-juice",
+      "ing-lemongrass",
+      "ing-lentils",
+      "ing-lime-juice",
+      "ing-mango",
+      "ing-mayonnaise",
+      "ing-mint",
+      "ing-miso",
+      "ing-olive-oil",
+      "ing-onion",
+      "ing-parsley",
+      "ing-peanuts",
+      "ing-pickled-turnip",
+      "ing-pita",
+      "ing-pork-shoulder",
+      "ing-potato",
+      "ing-quinoa",
+      "ing-red-chili",
+      "ing-rice-noodles",
+      "ing-rice-vinegar",
+      "ing-sweet-potato",
+      "ing-romaine",
+      "ing-shrimp",
+      "ing-soy-sauce",
+      "ing-sparkling-water",
+      "ing-spinach",
+      "ing-sriracha",
+      "ing-sugar",
+      "ing-condensed-milk",
+      "ing-tahini",
+      "ing-toasted-sesame-oil",
+      "ing-tofu",
+      "ing-tomato",
+      "ing-watercress",
+      "ing-yogurt"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Add a disliked ingredient: a token and an unsaved change",
+     "expected": [
+      1,
+      "Unsaved: dislikes"
+     ],
+     "observed": [
+      1,
+      "Unsaved: dislikes"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Remove it again: no token, nothing unsaved, nothing stored",
+     "expected": [
+      0,
+      "No unsaved changes",
+      {
+       "epoch": 1,
+       "revision": 9
+      }
+     ],
+     "observed": [
+      0,
+      "No unsaved changes",
+      {
+       "epoch": 1,
+       "revision": 9
+      }
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "25-profile-unsaved",
+   "page": "profile",
+   "description": "Sesame added, not saved yet",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 9
+   },
+   "checks": [
+    {
+     "label": "Unsaved field",
+     "expected": "Unsaved: allergens",
+     "observed": "Unsaved: allergens",
+     "passed": true
+    },
+    {
+     "label": "Nothing stored yet",
+     "expected": {
+      "epoch": 1,
+      "revision": 9
+     },
+     "observed": {
+      "epoch": 1,
+      "revision": 9
+     },
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "26-profile-conflict",
+   "page": "profile",
+   "description": "A conflict, not an overwrite",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 10
+   },
+   "checks": [
+    {
+     "label": "The unsaved sesame stays in the form while the event lands",
+     "expected": "true",
+     "observed": "true",
+     "passed": true
+    },
+    {
+     "label": "Refusal code on the page",
+     "expected": "stale_version",
+     "observed": "stale_version",
+     "passed": true
+    },
+    {
+     "label": "Stored: her tolerance change by employee, no sesame",
+     "expected": [
+      50,
+      "employee",
+      false
+     ],
+     "observed": [
+      50,
+      "employee",
+      false
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "27-profile-saved",
+   "page": "profile",
+   "description": "Saved",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 11
+   },
+   "checks": [
+    {
+     "label": "Stored allergens",
+     "expected": [
+      {
+       "code": "tree_nuts",
+       "mode": "strict"
+      },
+      {
+       "code": "sesame",
+       "mode": "strict"
+      }
+     ],
+     "observed": [
+      {
+       "code": "tree_nuts",
+       "mode": "strict"
+      },
+      {
+       "code": "sesame",
+       "mode": "strict"
+      }
+     ],
+     "passed": true
+    },
+    {
+     "label": "History entry: allergens by agent",
+     "expected": [
+      [
+       "allergens"
+      ],
+      "agent"
+     ],
+     "observed": [
+      [
+       "allergens"
+      ],
+      "agent"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Newest history row reads “by you”",
+     "expected": "you",
+     "observed": "you",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "28-profile-reload",
+   "page": "profile",
+   "description": "Profile after a reload",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 11
+   },
+   "checks": [
+    {
+     "label": "Route kept",
+     "expected": "#page=profile",
+     "observed": "#page=profile",
+     "passed": true
+    },
+    {
+     "label": "Declared allergens",
+     "expected": [
+      "tree_nuts",
+      "sesame"
+     ],
+     "observed": [
+      "tree_nuts",
+      "sesame"
+     ],
+     "passed": true
+    },
+    {
+     "label": "History rows and nothing unsaved",
+     "expected": [
+      3,
+      "No unsaved changes"
+     ],
+     "observed": [
+      3,
+      "No unsaved changes"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "29-week-flagged",
+   "page": "week",
+   "description": "Existing picks flagged, none changed",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 11
+   },
+   "checks": [
+    {
+     "label": "Thursday flags sesame (week.get)",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    },
+    {
+     "label": "Flag shown on the Thursday card",
+     "expected": 1,
+     "observed": 1,
+     "passed": true
+    },
+    {
+     "label": "Open days’ selections and suggestions unchanged",
+     "expected": [
+      [
+       "day-2026-12-03",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-grainwhistle-01",
+          "options": [
+           "opt-grainwhistle-01-1"
+          ]
+         }
+        ],
+        "source": "pick",
+        "set_at": "2026-12-02T09:05:00-06:00",
+        "by": {
+         "actor": "agent",
+         "id": "web-3d6a7214-8237-427e-8890-6d8fe5b17f0c"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-04",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-phonetta-02",
+          "options": []
+         }
+        ],
+        "source": "confirm",
+        "set_at": "2026-12-02T09:00:00-06:00",
+        "by": {
+         "actor": "agent",
+         "id": "web-2559e0e4-3a05-456e-8d4b-2346254df738"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-07",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-sumaccia-04",
+          "options": []
+         }
+        ],
+        "source": "autopilot",
+        "set_at": "2026-12-01T12:00:00-06:00",
+        "by": {
+         "actor": "system",
+         "id": "evt-sch-2026-12-07-harbor",
+         "rule": "autopilot"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-08",
+       null,
+       null
+      ],
+      [
+       "day-2026-12-09",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-sumaccia-03",
+          "options": []
+         }
+        ],
+        "source": "autopilot",
+        "set_at": "2026-12-02T09:05:00-06:00",
+        "by": {
+         "actor": "system",
+         "id": "evt-cap-04",
+         "rule": "autopilot"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-10",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-curryvane-01",
+          "options": []
+         }
+        ],
+        "source": "autopilot",
+        "set_at": "2026-12-02T09:00:00-06:00",
+        "by": {
+         "actor": "system",
+         "id": "web-072b3cd9-2711-4a0e-9880-2325fe75c48d",
+         "rule": "autopilot"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-11",
+       null,
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-grainwhistle-01",
+          "options": []
+         }
+        ],
+        "set_at": "2026-12-01T12:00:00-06:00",
+        "by": {
+         "actor": "system",
+         "id": "evt-sch-2026-12-07-harbor",
+         "rule": "autopilot"
+        }
+       }
+      ]
+     ],
+     "observed": [
+      [
+       "day-2026-12-03",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-grainwhistle-01",
+          "options": [
+           "opt-grainwhistle-01-1"
+          ]
+         }
+        ],
+        "source": "pick",
+        "set_at": "2026-12-02T09:05:00-06:00",
+        "by": {
+         "actor": "agent",
+         "id": "web-3d6a7214-8237-427e-8890-6d8fe5b17f0c"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-04",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-phonetta-02",
+          "options": []
+         }
+        ],
+        "source": "confirm",
+        "set_at": "2026-12-02T09:00:00-06:00",
+        "by": {
+         "actor": "agent",
+         "id": "web-2559e0e4-3a05-456e-8d4b-2346254df738"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-07",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-sumaccia-04",
+          "options": []
+         }
+        ],
+        "source": "autopilot",
+        "set_at": "2026-12-01T12:00:00-06:00",
+        "by": {
+         "actor": "system",
+         "id": "evt-sch-2026-12-07-harbor",
+         "rule": "autopilot"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-08",
+       null,
+       null
+      ],
+      [
+       "day-2026-12-09",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-sumaccia-03",
+          "options": []
+         }
+        ],
+        "source": "autopilot",
+        "set_at": "2026-12-02T09:05:00-06:00",
+        "by": {
+         "actor": "system",
+         "id": "evt-cap-04",
+         "rule": "autopilot"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-10",
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-curryvane-01",
+          "options": []
+         }
+        ],
+        "source": "autopilot",
+        "set_at": "2026-12-02T09:00:00-06:00",
+        "by": {
+         "actor": "system",
+         "id": "web-072b3cd9-2711-4a0e-9880-2325fe75c48d",
+         "rule": "autopilot"
+        }
+       },
+       null
+      ],
+      [
+       "day-2026-12-11",
+       null,
+       {
+        "lines": [
+         {
+          "dish_id": "dsh-grainwhistle-01",
+          "options": []
+         }
+        ],
+        "set_at": "2026-12-01T12:00:00-06:00",
+        "by": {
+         "actor": "system",
+         "id": "evt-sch-2026-12-07-harbor",
+         "rule": "autopilot"
+        }
+       }
+      ]
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "30-ratings",
+   "page": "ratings",
+   "description": "Delivered lines and reports",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 11
+   },
+   "checks": [
+    {
+     "label": "Lines on the page (ratings.list)",
+     "expected": [
+      "ln-2026-11-10-1",
+      "ln-2026-11-13-1",
+      "ln-2026-11-16-1",
+      "ln-2026-11-19-1",
+      "ln-2026-11-23-1",
+      "ln-2026-11-23-2",
+      "ln-2026-11-24-1",
+      "ln-2026-11-24-2",
+      "ln-2026-11-25-1",
+      "ln-2026-11-30-1",
+      "ln-2026-12-01-1",
+      "ln-2026-12-02-1"
+     ],
+     "observed": [
+      "ln-2026-11-10-1",
+      "ln-2026-11-13-1",
+      "ln-2026-11-16-1",
+      "ln-2026-11-19-1",
+      "ln-2026-11-23-1",
+      "ln-2026-11-23-2",
+      "ln-2026-11-24-1",
+      "ln-2026-11-24-2",
+      "ln-2026-11-25-1",
+      "ln-2026-11-30-1",
+      "ln-2026-12-01-1",
+      "ln-2026-12-02-1"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Reports (reports.list)",
+     "expected": [
+      "rpt-0012"
+     ],
+     "observed": [
+      "rpt-0012"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "31-ratings-rated",
+   "page": "ratings",
+   "description": "Rated 4 stars",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 12
+   },
+   "checks": [
+    {
+     "label": "Stored stars and actor",
+     "expected": [
+      4,
+      "agent"
+     ],
+     "observed": [
+      4,
+      "agent"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Four stars shown",
+     "expected": 4,
+     "observed": 4,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "32-report-remake-too-late",
+   "page": "ratings",
+   "description": "remake_too_late shown inline",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 12
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page",
+     "expected": "remake_too_late",
+     "observed": "remake_too_late",
+     "passed": true
+    },
+    {
+     "label": "Version unchanged",
+     "expected": {
+      "epoch": 1,
+      "revision": 12
+     },
+     "observed": {
+      "epoch": 1,
+      "revision": 12
+     },
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "33-report-sent",
+   "page": "ratings",
+   "description": "Report submitted",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 13
+   },
+   "checks": [
+    {
+     "label": "Stored report",
+     "expected": [
+      "ord-2026-12-02",
+      "missing",
+      "credit",
+      "agent",
+      null
+     ],
+     "observed": [
+      "ord-2026-12-02",
+      "missing",
+      "credit",
+      "agent",
+      null
+     ],
+     "passed": true
+    },
+    {
+     "label": "Shown as waiting for support",
+     "expected": "submitted",
+     "observed": "submitted",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "34-report-decided",
+   "page": "ratings",
+   "description": "Decision shown",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 14
+   },
+   "checks": [
+    {
+     "label": "Stored decision",
+     "expected": [
+      "credited",
+      1475
+     ],
+     "observed": [
+      "credited",
+      1475
+     ],
+     "passed": true
+    },
+    {
+     "label": "Shown credited",
+     "expected": "credited",
+     "observed": "credited",
+     "passed": true
+    },
+    {
+     "label": "Credit balance (account.get)",
+     "expected": "$14.75",
+     "observed": "$14.75",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "35-ratings-reload",
+   "page": "ratings",
+   "description": "Ratings and reports after a reload",
+   "virtual_now": "2026-12-02T13:05:00-06:00",
+   "version": {
+    "epoch": 1,
+    "revision": 14
+   },
+   "checks": [
+    {
+     "label": "Route kept",
+     "expected": "#page=ratings",
+     "observed": "#page=ratings",
+     "passed": true
+    },
+    {
+     "label": "Reports and their status (reports.list)",
+     "expected": [
+      [
+       "rpt-0013",
+       "credited"
+      ],
+      [
+       "rpt-0012",
+       "refunded"
+      ]
+     ],
+     "observed": [
+      [
+       "rpt-0013",
+       "credited"
+      ],
+      [
+       "rpt-0012",
+       "refunded"
+      ]
+     ],
+     "passed": true
+    },
+    {
+     "label": "Rated lines (ratings.list)",
+     "expected": [
+      "ln-2026-11-10-1",
+      "ln-2026-11-13-1",
+      "ln-2026-11-16-1",
+      "ln-2026-12-01-1"
+     ],
+     "observed": [
+      "ln-2026-11-10-1",
+      "ln-2026-11-13-1",
+      "ln-2026-11-16-1",
+      "ln-2026-12-01-1"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "36-err-week-autopilot-locked",
+   "page": "week",
+   "description": "Autopilot switch of Wednesday, December 2 after its cutoff: day_locked (W3)",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "day_locked",
+     "observed": "day_locked",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "This day is locked: its cutoff has passed, so its lunch can no longer be changed. Nothing was changed.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "The switch still shows the stored autopilot",
+     "expected": "true",
+     "observed": "true",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "37-err-menu-pick-locked",
+   "page": "menu",
+   "description": "Pick for Wednesday, December 2 after its cutoff: day_locked (W2)",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "day_locked",
+     "observed": "day_locked",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "This day is locked: its cutoff has passed, so its lunch can no longer be changed. Nothing was changed.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "38-err-menu-not-on-menu",
+   "page": "menu",
+   "description": "Pick a Millworks-only dish for her Harbor Thursday: not_on_menu (W2)",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "not_on_menu",
+     "observed": "not_on_menu",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "That dish is not on this day’s menu at this office.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "Phonetta serves Millworks, not Harbor, on Thursday (menu.get)",
+     "expected": [
+      true,
+      false
+     ],
+     "observed": [
+      true,
+      false
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "39-err-menu-not-published",
+   "page": "menu",
+   "description": "Next week twice: no menu published for December 14, not_published (W1)",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "not_published",
+     "observed": "not_published",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "The menu for this day is not published yet.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "Route: Monday, December 14",
+     "expected": "day-2026-12-14",
+     "observed": "day-2026-12-14",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "40-err-orders-controls",
+   "page": "orders",
+   "description": "No Pay control while nothing is due; only her cards listed",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Nothing due (budget.get) and no Pay control on the page",
+     "expected": [
+      0,
+      0
+     ],
+     "observed": [
+      0,
+      0
+     ],
+     "passed": true
+    },
+    {
+     "label": "Cards on the page are her cards (budget.get)",
+     "expected": [
+      "card-0001",
+      "card-0002"
+     ],
+     "observed": [
+      "card-0001",
+      "card-0002"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "41-err-ratings-controls",
+   "page": "ratings",
+   "description": "Report and star controls only where the tools accept them",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Wednesday’s order is not delivered and has no Report or star control",
+     "expected": [
+      "ordered",
+      0,
+      0
+     ],
+     "observed": [
+      "ordered",
+      0,
+      0
+     ],
+     "passed": true
+    },
+    {
+     "label": "Every Report control is on a delivered order (orders.list)",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    },
+    {
+     "label": "Every star control offers exactly 1 to 5 stars",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "42-err-report-window-closed",
+   "page": "ratings",
+   "description": "Report the November 30 order after its window: report_window_closed (W6)",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "report_window_closed",
+     "observed": "report_window_closed",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "Reports for this lunch closed at 5:00 PM on the next business day.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "The window closed before now (orders.get report_closes_at)",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "43-err-rating-window-closed",
+   "page": "ratings",
+   "description": "Rate November 10’s bowl after its 14 days: rating_window_closed (W6)",
+   "virtual_now": "2026-12-02T09:00:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 0
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "rating_window_closed",
+     "observed": "rating_window_closed",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "Ratings close 14 days after delivery, so this lunch can no longer be rated.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 0
+      },
+      "2026-12-02T09:00:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "The window closed before now (ratings.list closes_at)",
+     "expected": true,
+     "observed": true,
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "44-err-menu-invalid-options",
+   "page": "menu",
+   "description": "The swap kept in the route after the menu change: invalid_options (W1)",
+   "virtual_now": "2026-12-02T09:10:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 1
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "invalid_options",
+     "observed": "invalid_options",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "Those options do not go with this dish.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 1
+      },
+      "2026-12-02T09:10:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 1
+      },
+      "2026-12-02T09:10:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "Route keeps the swap",
+     "expected": "opt-grainwhistle-01-1",
+     "observed": "opt-grainwhistle-01-1",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "45-err-menu-dish-unavailable",
+   "page": "menu",
+   "description": "Pick the unavailable bowl for Thursday: dish_unavailable (W2)",
+   "virtual_now": "2026-12-02T09:10:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 1
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "dish_unavailable",
+     "observed": "dish_unavailable",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "That dish is not available that day.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 1
+      },
+      "2026-12-02T09:10:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 1
+      },
+      "2026-12-02T09:10:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "Unavailable in menu.get and marked on its card",
+     "expected": [
+      false,
+      1
+     ],
+     "observed": [
+      false,
+      1
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "46-err-menu-day-skipped",
+   "page": "menu",
+   "description": "Pick for the skipped December 8: day_skipped (W2)",
+   "virtual_now": "2026-12-02T09:15:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 2
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "day_skipped",
+     "observed": "day_skipped",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "This day is skipped. Unskip it first.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 2
+      },
+      "2026-12-02T09:15:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 2
+      },
+      "2026-12-02T09:15:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "Stored: December 8 skipped by employee",
+     "expected": [
+      true,
+      "employee"
+     ],
+     "observed": [
+      true,
+      "employee"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "47-err-menu-over-budget",
+   "page": "menu",
+   "description": "Pick the $12.50 Falafel plate under $12.00 per lunch and no overage: over_budget (W2, W5)",
+   "virtual_now": "2026-12-02T09:20:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 3
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "over_budget",
+     "observed": "over_budget",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "Your company allows no overage, and this lunch costs more than your subsidy for the day.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 3
+      },
+      "2026-12-02T09:20:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 3
+      },
+      "2026-12-02T09:20:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "Policy of that week (week.get): per lunch, $12.00, no overage",
+     "expected": [
+      "per_meal",
+      1200,
+      false
+     ],
+     "observed": [
+      "per_meal",
+      1200,
+      false
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "48-err-week-closed-day",
+   "page": "week",
+   "description": "December 10 closed: Office closed shown, no day control",
+   "virtual_now": "2026-12-02T09:20:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 3
+   },
+   "checks": [
+    {
+     "label": "week.get: a closure before its cutoff",
+     "expected": [
+      "not_ordered",
+      "company_closed",
+      false
+     ],
+     "observed": [
+      "not_ordered",
+      "company_closed",
+      false
+     ],
+     "passed": true
+    },
+    {
+     "label": "No skip, office, autopilot, change or confirm control on the card",
+     "expected": [],
+     "observed": [],
+     "passed": true
+    },
+    {
+     "label": "Office closed and the closure note shown; the card muted",
+     "expected": [
+      "Office closed",
+      1,
+      true
+     ],
+     "observed": [
+      "Office closed",
+      1,
+      true
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "48b-err-menu-closed-day",
+   "page": "menu",
+   "description": "December 10: Office closed — no lunch",
+   "virtual_now": "2026-12-02T09:20:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 3
+   },
+   "checks": [
+    {
+     "label": "Code on the page (data-code)",
+     "expected": "company_closed",
+     "observed": "company_closed",
+     "passed": true
+    },
+    {
+     "label": "Office closed — no lunch shown; the day tab reads Office closed",
+     "expected": [
+      "Office closed — no lunch",
+      "Office closed"
+     ],
+     "observed": [
+      "Office closed — no lunch",
+      "Office closed"
+     ],
+     "passed": true
+    },
+    {
+     "label": "No dish card and no Pick control",
+     "expected": [
+      0,
+      0
+     ],
+     "observed": [
+      0,
+      0
+     ],
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 3
+      },
+      "2026-12-02T09:20:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 3
+      },
+      "2026-12-02T09:20:00-06:00",
+      true
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "49-err-week-controls",
+   "page": "week",
+   "description": "Controls offered only where the write accepts them",
+   "virtual_now": "2026-12-02T09:20:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 3
+   },
+   "checks": [
+    {
+     "label": "Confirm only on days with a suggestion (week.get)",
+     "expected": [
+      "day-2026-12-11"
+     ],
+     "observed": [
+      "day-2026-12-11"
+     ],
+     "passed": true
+    },
+    {
+     "label": "Unskip only on skipped days, Skip on the others but the closure (week.get)",
+     "expected": [
+      [
+       "day-2026-12-08"
+      ],
+      [
+       "day-2026-12-07",
+       "day-2026-12-09",
+       "day-2026-12-11"
+      ]
+     ],
+     "observed": [
+      [
+       "day-2026-12-08"
+      ],
+      [
+       "day-2026-12-07",
+       "day-2026-12-09",
+       "day-2026-12-11"
+      ]
+     ],
+     "passed": true
+    },
+    {
+     "label": "Each office selector holds the stored office (snapshot), so it can only send the other one",
+     "expected": [
+      "off-harbor",
+      "off-harbor",
+      "off-harbor"
+     ],
+     "observed": [
+      "off-harbor",
+      "off-harbor",
+      "off-harbor"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "50-err-week-office-not-published",
+   "page": "week",
+   "description": "Move December 14 to Millworks, which has no menu that week: not_published (W2)",
+   "virtual_now": "2026-12-02T09:25:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 4
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "not_published",
+     "observed": "not_published",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "That office has no menu published for this day yet.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 4
+      },
+      "2026-12-02T09:25:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 4
+      },
+      "2026-12-02T09:25:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "The selector shows the stored office again",
+     "expected": "off-harbor",
+     "observed": "off-harbor",
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "51-err-week-payment-required",
+   "page": "week",
+   "description": "Confirm Friday with $2.40 due: payment_required (W2, W5)",
+   "virtual_now": "2026-12-02T09:30:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 5
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "payment_required",
+     "observed": "payment_required",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "An amount is due on your account. Pay it in Orders and budget before choosing a lunch that adds a personal charge.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 5
+      },
+      "2026-12-02T09:30:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 5
+      },
+      "2026-12-02T09:30:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "Amount due (budget.get) and Friday’s personal charge if confirmed (week.get)",
+     "expected": [
+      240,
+      225
+     ],
+     "observed": [
+      240,
+      225
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "52-err-report-already-reported",
+   "page": "ratings",
+   "description": "Report the reported vermicelli again: already_reported (W6)",
+   "virtual_now": "2026-12-02T12:45:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 7
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "already_reported",
+     "observed": "already_reported",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "A dish you chose is already reported. Each dish can be reported once.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 7
+      },
+      "2026-12-02T12:45:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 7
+      },
+      "2026-12-02T12:45:00-06:00",
+      true
+     ],
+     "passed": true
+    },
+    {
+     "label": "Stored: the line reported by employee",
+     "expected": [
+      [
+       "ln-2026-12-02-1"
+      ],
+      "employee"
+     ],
+     "observed": [
+      [
+       "ln-2026-12-02-1"
+      ],
+      "employee"
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  },
+  {
+   "id": "53-err-report-invalid-lines",
+   "page": "ratings",
+   "description": "Send a report with no dish chosen: invalid_lines (W6)",
+   "virtual_now": "2026-12-02T12:45:00-06:00",
+   "version": {
+    "epoch": 2,
+    "revision": 7
+   },
+   "checks": [
+    {
+     "label": "Refusal code on the page (data-code)",
+     "expected": "invalid_lines",
+     "observed": "invalid_lines",
+     "passed": true
+    },
+    {
+     "label": "Inline message in words (no raw code, ID or instant)",
+     "expected": "worded",
+     "observed": "Choose at least one dish of this order to report.",
+     "passed": true
+    },
+    {
+     "label": "Nothing changed over Infra: version, clock and stored data",
+     "expected": [
+      {
+       "epoch": 2,
+       "revision": 7
+      },
+      "2026-12-02T12:45:00-06:00",
+      true
+     ],
+     "observed": [
+      {
+       "epoch": 2,
+       "revision": 7
+      },
+      "2026-12-02T12:45:00-06:00",
+      true
+     ],
+     "passed": true
+    }
+   ],
+   "passed": true
+  }
+ ]
+}
