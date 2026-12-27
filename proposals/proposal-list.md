@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**676 open non-draft proposals · 25 awaiting initial review · 4 drafts.**
+**676 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -16,7 +16,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 24 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 46 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 26 |
-| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 45 |
+| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 46 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 155 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
@@ -260,7 +260,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-27 18:51:01 | [#785](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/785) · Swap Kwame’s rain-hit harvest box before auto-substitution under his roommate’s buckwheat allergy and full-freezer limit<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/785/files) | Food &amp; dining | When rain triggers an auto-swap of buckwheat honey and frozen ravioli while Kwame is offshore, only his roommate’s allergy message and full-freezer pantry log identify the sole safe $37 replacement pair within $65. | Design review | Awaiting review |  | [yisuanwang](https://github.com/yisuanwang) |  |
+| 2026-12-27 18:51:01 | [#785](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/785) · Swap Kwame’s rain-hit harvest box before auto-substitution under his roommate’s buckwheat allergy and full-freezer limit<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/785/files) | Food &amp; dining | When rain triggers an auto-swap of buckwheat honey and frozen ravioli while Kwame is offshore, only his roommate’s allergy message and full-freezer pantry log identify the sole safe $37 replacement pair within $65. | Design review | Review requested<br>@Yeechin-is-here |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-27 18:50:55 | [#784](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/784) · Step down Farida's allergy shot dose across a clinic reschedule<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/784/files) | Health &amp; care | Farida's shot anchors to Feb 11 (0.35 mL; Feb 18 deferred) with a Feb 12 1.75 in reaction, lot G-418 (good through 2/25; -0.10 mL new vial), and Feb 23 Tdap (&lt;=72 h)—so moving Feb 25 to 26 drops 0.25 to 0.10 mL (75-min slot). | Design review | Review requested<br>@Yeechin-is-here |  | [deep9539](https://github.com/deep9539) |  |
 | 2026-12-27 18:50:53 | [#783](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/783) · Submit Cormac's bowling substitute and amended spring handicap before the Wednesday cutoff<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/783/files) | Games &amp; play | Picking Cormac's bowling sub requires applying the 9-game rule across score logs and email (excluding open bowl), tracking two unlogged third sub nights across messages and calendar, an away sub, floored handicap, and an audit. | Design review | Review requested<br>@linfeng-du |  | [deep9539](https://github.com/deep9539) |  |
 | 2026-12-27 18:50:50 | [#782](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/782) · Schedule Raul's yard watering after a drought-stage change<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/782/files) | Home &amp; utilities | Raul's days follow his 418 Arroyo meter, Zone 2's 50-ft soaker hose counts as a sprinkler and was trimmed to 15 min, and Saturday's moved 05:00 trail pickup leaves 04:15–05:00 only under Stage 3. | Design review | Review requested<br>@Yeechin-is-here |  | [deep9539](https://github.com/deep9539) |  |
