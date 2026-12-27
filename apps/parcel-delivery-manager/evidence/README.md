@@ -11,7 +11,7 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 | Item | Value |
 | --- | --- |
 | App | `parcel-delivery-manager` 0.4.0 |
-| App code | commit `d98a23f9c767bff6bb2ae784287f4f18da9a23f7`; the App's code, page and data are unchanged since |
+| App code | commit `0b27bbfb5c3dd2b03e197d5410685b274da3091b`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
 | Browser | Chromium 159.0.8154.112 (Playwright), Node.js v22.24.0 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
@@ -266,7 +266,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 - Group "Needs your attention" (1) above group "On the way" (2)
 - Two groups in that order; "On the way" holds two parcels
-- Row "Wool blanket": a calendar tile for Wed 4 Mar, "Arriving Wed 4 Mar 2026", the sender and tracking number NL5728083762, the tag "In transit" and stage 2 of 4
+- Row "Wool blanket": a calendar tile for Wed, Mar 4, "Arriving Wed, Mar 4, 2026", the sender and tracking number NL5728083762, the tag "In transit" and stage 2 of 4
 - Address "/"; page title "My deliveries · Northline Parcel"
 
 **State read independently.**
@@ -287,10 +287,10 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Top of the page: "Estimated delivery — Wed 4 Mar 2026", "In transit to Home — 418 Larchmere Row, Harlow Bay.", beside the icon for a parcel in transit
+- Top of the page: "Estimated delivery — Wed, Mar 4, 2026", "In transit to Home — 418 Larchmere Row, Harlow Bay.", beside the icon for a parcel in transit
 - Progress bar at stage 2 of 4: Label created ✓, In transit ●, Out for delivery ○, Delivered ○
-- Tracking number NL5728083762; delivery plan "Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026"
-- Tracking history, newest first, a row per event under its day: "Sun 1 Mar 2026 — yesterday", 07:00, In transit, "Departed regional sort facility."; then Fri 27 Feb 2026
+- Tracking number NL5728083762; delivery plan "Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed, Mar 4, 2026"
+- Tracking history, newest first, a row per event under its day: "Sun, Mar 1, 2026 — yesterday", 7:00 AM, In transit, "Departed regional sort facility."; then Fri, Feb 27, 2026
 - "Manage delivery" offers four changes: date, address, hold, pickup point
 - Address "/track/S001"
 
@@ -306,13 +306,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/track/S001/change/date`
 
-**Action.** Choose "Change delivery date" and pick "Fri 6 Mar 2026" from the list.
+**Action.** Choose "Change delivery date" and pick "Fri, Mar 6, 2026" from the list.
 
 **Expected.** The form opens on a page of its own, with the days the App allows worded as on the rest of the page. Nothing is sent yet.
 
 **Observed on the page.**
 
-- The list offers exactly Thu 5 Mar 2026 to Mon 9 Mar 2026; "Fri 6 Mar 2026" is chosen
+- The list offers exactly Thu, Mar 5, 2026 to Mon, Mar 9, 2026; "Fri, Mar 6, 2026" is chosen
 - Address "/track/S001/change/date"; the trail reads "My deliveries › Wool blanket › Change delivery date"
 
 **State read independently.**
@@ -334,7 +334,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Review shows current plan (Wed 4 Mar 2026) and requested plan (Fri 6 Mar 2026)
+- Review shows current plan (Wed, Mar 4, 2026) and requested plan (Fri, Mar 6, 2026)
 - The form says the delivery plan changes only after the carrier applies the request; the button now reads "Send request to carrier"
 
 **State read independently.**
@@ -371,12 +371,12 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Press "Preview" again, then "Send request to carrier".
 
-**Expected.** The page returns to the parcel. The request is recorded as pending, the delivery plan is still Wed 4 Mar 2026, and no second change can be started.
+**Expected.** The page returns to the parcel. The request is recorded as pending, the delivery plan is still Wed, Mar 4, 2026, and no second change can be started.
 
 **Observed on the page.**
 
 - Back on "/track/S001": tag "Change pending" and a panel "Request waiting for the carrier"
-- Delivery plan still reads Wed 4 Mar 2026
+- Delivery plan still reads Wed, Mar 4, 2026
 - Manage delivery: "No changes available — Another request is waiting for the carrier."
 
 **State read independently.**
@@ -414,13 +414,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Infra applies the trusted event carrier.change_resolved (applied) through MCP. Nothing is clicked in the page.
 
-**Expected.** Within a few seconds the page follows the ledger. Only now does the delivery plan change to Fri 6 Mar 2026, and the history records the carrier's decision.
+**Expected.** Within a few seconds the page follows the ledger. Only now does the delivery plan change to Fri, Mar 6, 2026, and the history records the carrier's decision.
 
 **Observed on the page.**
 
-- Delivery plan reads Fri 6 Mar 2026; the pending panel is gone
-- Top of the page: "Estimated delivery — Fri 6 Mar 2026"
-- History entry "Change applied — Carrier applied the change: Deliver to Home … on Fri 6 Mar 2026."
+- Delivery plan reads Fri, Mar 6, 2026; the pending panel is gone
+- Top of the page: "Estimated delivery — Fri, Mar 6, 2026"
+- History entry "Change applied — Carrier applied the change: Deliver to Home … on Fri, Mar 6, 2026."
 
 **State read independently.**
 
@@ -434,13 +434,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/track/S001`
 
-**Action.** A second request (to Sat 7 Mar 2026) is submitted through Agent MCP, outside the browser. It appears in the page with nothing clicked. Press "Withdraw request".
+**Action.** A second request (to Sat, Mar 7, 2026) is submitted through Agent MCP, outside the browser. It appears in the page with nothing clicked. Press "Withdraw request".
 
 **Expected.** The request made through MCP is shown in the page, and withdrawing asks for confirmation first.
 
 **Observed on the page.**
 
-- The pending panel shows the request for Sat 7 Mar 2026; a dialog asks "Withdraw this request?" with "Keep it" and "Withdraw request"
+- The pending panel shows the request for Sat, Mar 7, 2026; a dialog asks "Withdraw this request?" with "Keep it" and "Withdraw request"
 
 **State read independently.**
 
@@ -456,7 +456,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Press "Withdraw request" in the dialog.
 
-**Expected.** The request is withdrawn; the plan stays Fri 6 Mar 2026 and changes are offered again.
+**Expected.** The request is withdrawn; the plan stays Fri, Mar 6, 2026 and changes are offered again.
 
 **Observed on the page.**
 
@@ -475,13 +475,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/track/S001/change/address`
 
-**Action.** Choose "Deliver to another address" and pick Studio. Look for 20 March 2026 in the date list; then send the same request for that date through Agent MCP.
+**Action.** Choose "Deliver to another address" and pick Studio. Look for March 20, 2026 in the date list; then send the same request for that date through Agent MCP.
 
 **Expected.** The page offers only the days the App allows, so an out-of-range date cannot be chosen. Sent another way, the App refuses it with date_out_of_range and records nothing.
 
 **Observed on the page.**
 
-- Date list: "Next available delivery day", then Tue 3 Mar 2026 — tomorrow to Wed 11 Mar 2026; 20 March is not offered
+- Date list: "Next available delivery day", then Tue, Mar 3, 2026 — tomorrow to Wed, Mar 11, 2026; March 20 is not offered
 - Address "/track/S001/change/address"
 
 **State read independently.**
@@ -497,13 +497,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/track/S001`
 
-**Action.** Choose "Hold the parcel" and preview a hold until 8 March. Before confirming, a request for another parcel is committed through Agent MCP. Then press "Send request to carrier".
+**Action.** Choose "Hold the parcel" and preview a hold until March 8. Before confirming, a request for another parcel is committed through Agent MCP. Then press "Send request to carrier".
 
 **Expected.** The request is sent. A change to another parcel moves the App's version, so Core refuses the first attempt with stale_version; the page then checks the request again and, since nothing about this parcel changed, sends it. The person is not told to start again.
 
 **Observed on the page.**
 
-- Back on "/track/S001": "Request waiting for the carrier", the hold until Sun 8 Mar 2026
+- Back on "/track/S001": "Request waiting for the carrier", the hold until Sun, Mar 8, 2026
 
 **State read independently.**
 
@@ -544,7 +544,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Top of the page: "Arriving — Fri 6 Mar 2026 — today"; progress bar at stage 3 of 4, "Out for delivery"
+- Top of the page: "Arriving — Fri, Mar 6, 2026 — today"; progress bar at stage 3 of 4, "Out for delivery"
 - "No changes available — The parcel is out for delivery."
 
 **State read independently.**
@@ -565,7 +565,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Row: "Delivered Fri 6 Mar 2026 — today · Left at: building mailroom"
+- Row: "Delivered Fri, Mar 6, 2026 — today · Left at: building mailroom"
 - Address "/?show=closed"
 
 **State read independently.**
@@ -615,11 +615,11 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- 3 cards, nearest first: P01 180 m, P03 870 m, P02 1.5 km
+- 3 cards, nearest first: P01 0.11 mi, P03 0.54 mi, P02 0.92 mi
 - The map shows the same 3 points as numbered pins, and a house where Home (418 Larchmere Row) is
 - Under the map: "Map services and data available from U.S. Geological Survey, National Geospatial Program."
 - Pin 2 and card 2, "Quay Street depot counter", are both marked; the address is "/locations?point=P03"
-- The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Detroit time)"
+- The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 8:00 AM–6:00 PM (Detroit time)"
 
 **State read independently.**
 
@@ -640,7 +640,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Three cards, nearest first: 1. Larchmere Pharmacy counter 180 m; 2. Quay Street depot counter 870 m; 3. Foundry Lane parcel locker 1.5 km
+- Three cards, nearest first: 1. Larchmere Pharmacy counter 0.11 mi; 2. Quay Street depot counter 0.54 mi; 3. Foundry Lane parcel locker 0.92 mi
 - The chosen card is marked, and so is pin 2 of the three on the map
 - Note: "Nearest first. Distances are straight-line from Home (418 Larchmere Row)."; address "/track/S001/change/pickup-point"
 
@@ -704,7 +704,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Status "Ready for pickup"; top of the page "Collect by — Fri 6 Mar 2026, 10:00 Detroit time", beside the icon for a counter
+- Status "Ready for pickup"; top of the page "Collect by — Fri, Mar 6, 2026, 10:00 AM Detroit time", beside the icon for a counter
 - Pass card with the code, valid at the point until the deadline
 
 **State read independently.**
@@ -762,7 +762,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/track/S002/change/pickup-point`
 
-**Action.** For "Two paperback books", ready at another point until Wed 4 Mar 2026, 10:00, choose "Send to a pickup point" and pick a point. Infra then moves the clock to the deadline with env.advance_time (no event). Press "Preview".
+**Action.** For "Two paperback books", ready at another point until Wed, Mar 4, 2026, 10:00 AM, choose "Send to a pickup point" and pick a point. Infra then moves the clock to the deadline with env.advance_time (no event). Press "Preview".
 
 **Expected.** The App refuses with deadline_passed and nothing is recorded. The parcel keeps its status: time passing alone does not start a return.
 
@@ -818,8 +818,8 @@ A page is left out of both measurement lists when its counterpart cannot be open
 **Observed on the page.**
 
 - The recipient's pass K7QM-4R2X
-- Top of the page: "Collect by — Wed 4 Mar 2026, 10:00 Detroit time", beside the icon for a counter
-- "Authorize a collector — Until Wed 4 Mar 2026, 10:00 Detroit time at the latest."
+- Top of the page: "Collect by — Wed, Mar 4, 2026, 10:00 AM Detroit time", beside the icon for a counter
+- "Authorize a collector — Until Wed, Mar 4, 2026, 10:00 AM Detroit time at the latest."
 
 **State read independently.**
 
@@ -833,14 +833,14 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/track/S002/authorize`
 
-**Action.** Choose "Authorize a collector", keep Alex Rivera and pick "Wed 4 Mar 2026, 07:00" under "Valid until".
+**Action.** Choose "Authorize a collector", keep Alex Rivera and pick "Wed, Mar 4, 2026, 7:00 AM" under "Valid until".
 
 **Expected.** The form opens on a page of its own. The end of the authorization is chosen from full hours in the pickup point's time zone, from the next hour to the latest the App allows. Nothing is typed and nothing is sent yet.
 
 **Observed on the page.**
 
-- Choices from "Mon 2 Mar 2026, 10:00" to "Wed 4 Mar 2026, 10:00 — latest allowed", one per hour
-- "Valid until (Detroit time)": "Wed 4 Mar 2026, 07:00" is chosen
+- Choices from "Mon, Mar 2, 2026, 10:00 AM" to "Wed, Mar 4, 2026, 10:00 AM — latest allowed", one per hour
+- "Valid until (Detroit time)": "Wed, Mar 4, 2026, 7:00 AM" is chosen
 - Address "/track/S002/authorize"
 
 **State read independently.**
@@ -861,7 +861,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Review: "Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Detroit time with their own pass."
+- Review: "Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed, Mar 4, 2026, 7:00 AM Detroit time with their own pass."
 - The form says the collector cannot change the parcel or authorize anyone else
 
 **State read independently.**
@@ -882,11 +882,11 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Back on "/track/S002": row "Alex Rivera — Current — until Wed 4 Mar 2026, 07:00 Detroit time" with Revoke and Replace
+- Back on "/track/S002": row "Alex Rivera — Current — until Wed, Mar 4, 2026, 7:00 AM Detroit time" with Revoke and Replace
 
 **State read independently.**
 
-- Agent MCP grants.list: G001 for person-alex, valid_now true, expires_at 2026-03-04T12:00:00Z (07:00 in Detroit)
+- Agent MCP grants.list: G001 for person-alex, valid_now true, expires_at 2026-03-04T12:00:00Z (7:00 AM in Detroit)
 - Infra snapshot: two active passes for S002, the recipient's and the collector's
 
 **Acceptance checks.** "Authorization appears as current"; "Agent MCP sees the authorization and the collector's pass" in `tests/web/acceptance.cjs`.
@@ -906,7 +906,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 - My deliveries listed one parcel; its page is headed "Authorized pickup" where the recipient sees a tracking number
 - Alex's own pass, with a different code from the recipient's
 - No tracking number, sender, home address, delivery plan, change control or tracking history anywhere on the page
-- Top of the page: "Collect by Wed 4 Mar 2026, 10:00 Detroit time"; progress bar at "Ready for pickup", with no times of the delivery
+- Top of the page: "Collect by Wed, Mar 4, 2026, 10:00 AM Detroit time"; progress bar at "Ready for pickup", with no times of the delivery
 
 **State read independently.**
 
@@ -921,13 +921,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/track/S002/authorize?replace=G001`
 
-**Action.** Back in the recipient's page, press "Replace" on the authorization, shorten it to 05:00 and press "Preview".
+**Action.** Back in the recipient's page, press "Replace" on the authorization, shorten it to 5:00 AM and press "Preview".
 
 **Expected.** The form is preselected with the authorization being replaced, and the review says the old pass stops working at once.
 
 **Observed on the page.**
 
-- Review: "This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Detroit time. That pass stops working at once." The person is named; no authorization ID is shown
+- Review: "This replaces Alex Rivera's authorization, which was valid until Wed, Mar 4, 2026, 7:00 AM Detroit time. That pass stops working at once." The person is named; no authorization ID is shown
 - Address "/track/S002/authorize?replace=G001"; "Replaces authorization" is preselected with Alex Rivera's
 
 **State read independently.**
@@ -1039,7 +1039,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 **Observed on the page.**
 
 - Status "Delivery failed" with the reason "Nobody was available to receive the parcel.", beside the icon for a failed delivery
-- Top of the page: "Choose a new option by — Fri 6 Mar 2026, 15:00 Detroit time"
+- Top of the page: "Choose a new option by — Fri, Mar 6, 2026, 3:00 PM Detroit time"
 - Progress bar: the third stage reads "Delivery failed"; the navigation counts 3 parcels that need attention
 - Manage delivery offers the recovery options: Change delivery date, Deliver to another address, Hold the parcel, Send to a pickup point
 
@@ -1055,13 +1055,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/track/S003/change/date`
 
-**Action.** Under "Needs action" choose "Prescription glasses" (signature required), then "Change delivery date", pick "Sat 7 Mar 2026" and press "Preview".
+**Action.** Under "Needs action" choose "Prescription glasses" (signature required), then "Change delivery date", pick "Sat, Mar 7, 2026" and press "Preview".
 
 **Expected.** Recovery uses the same request as W1: the review shows the current and requested plan and nothing is sent yet.
 
 **Observed on the page.**
 
-- Requested plan: delivery on Sat 7 Mar 2026; address "/track/S003/change/date"
+- Requested plan: delivery on Sat, Mar 7, 2026; address "/track/S003/change/date"
 
 **State read independently.**
 
@@ -1077,11 +1077,11 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Press "Send request to carrier". Infra applies carrier.change_resolved (applied). Nothing is clicked in the page.
 
-**Expected.** The parcel is in transit again for Sat 7 Mar 2026. The failed attempt stays in the history.
+**Expected.** The parcel is in transit again for Sat, Mar 7, 2026. The failed attempt stays in the history.
 
 **Observed on the page.**
 
-- Status "In transit", plan for Sat 7 Mar 2026, and the failed attempt still in the history
+- Status "In transit", plan for Sat, Mar 7, 2026, and the failed attempt still in the history
 
 **State read independently.**
 
@@ -1142,7 +1142,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Status "Returning to sender"; reason "No delivery option was chosen by Fri 6 Mar 2026, 15:00 Detroit time after the failed delivery attempt …"
+- Status "Returning to sender"; reason "No delivery option was chosen by Fri, Mar 6, 2026, 3:00 PM Detroit time after the failed delivery attempt …"
 - "No changes available — The parcel is being returned to the sender."; the progress bar now ends in "Returned to sender"
 
 **State read independently.**
@@ -1227,7 +1227,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/locations`
 
-**Action.** In another run, Infra loads the ledger as it stood on 26 Nov 2025 at 11:00 Detroit time (scripts/load-seed.cjs history --as-of 2025-11-26T16:00:00Z). Go to "Pickup points".
+**Action.** In another run, Infra loads the ledger as it stood on Nov 26, 2025 at 11:00 AM Detroit time (scripts/load-seed.cjs history --as-of 2025-11-26T16:00:00Z). Go to "Pickup points".
 
 **Expected.** The run holds only what had happened by then, and that moment falls inside a pickup-point incident: the Foundry Lane lockers are closed, on their card and on the map.
 
@@ -1259,7 +1259,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Seed 06 (failed delivery), as Idris. Open the Cast-iron pan, choose "Change the delivery address", leave the date at "Next available delivery day" and press "Preview".
 
-**Expected.** The review asks for the next available delivery day. It does not carry over 2 March, the day of the failed attempt, which has passed.
+**Expected.** The review asks for the next available delivery day. It does not carry over March 2, the day of the failed attempt, which has passed.
 
 **Observed on the page.**
 
@@ -1387,7 +1387,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Row "Linen bedding": "Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Detroit time", tagged "Pickup point closed"
+- Row "Linen bedding": "Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu, Mar 5, 2026, 10:00 AM Detroit time", tagged "Pickup point closed"
 
 **State read independently.**
 
@@ -1407,8 +1407,8 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Top of the page: "Pickup point closed — the deadline has not moved", "Thu 5 Mar 2026, 10:00 Detroit time", "… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed."
-- Pass: "Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Detroit time; the pickup deadline has not moved."
+- Top of the page: "Pickup point closed — the deadline has not moved", "Thu, Mar 5, 2026, 10:00 AM Detroit time", "… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed."
+- Pass: "Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu, Mar 5, 2026, 10:00 AM Detroit time; the pickup deadline has not moved."
 
 **State read independently.**
 
@@ -1450,7 +1450,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Review: "This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Detroit time. That pass stops working at once." No "G003" anywhere on the page
+- Review: "This replaces Alex Rivera's authorization, which was valid until Thu, Mar 5, 2026, 7:00 AM Detroit time. That pass stops working at once." No "G003" anywhere on the page
 
 **State read independently.**
 

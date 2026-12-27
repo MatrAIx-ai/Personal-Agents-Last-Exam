@@ -2,7 +2,7 @@
   "schema": "parcel-delivery-manager.gui-evidence.v1",
   "app_id": "parcel-delivery-manager",
   "app_version": "0.4.0",
-  "code_commit": "d98a23f9c767bff6bb2ae784287f4f18da9a23f7",
+  "code_commit": "0b27bbfb5c3dd2b03e197d5410685b274da3091b",
   "runtime_version": "1.6.0",
   "host": "runtime/web/server.cjs (shared Web Host)",
   "node": "v22.24.0",
@@ -28,7 +28,7 @@
           "observed": [
             "Group \"Needs your attention\" (1) above group \"On the way\" (2)",
             "Two groups in that order; \"On the way\" holds two parcels",
-            "Row \"Wool blanket\": a calendar tile for Wed 4 Mar, \"Arriving Wed 4 Mar 2026\", the sender and tracking number NL5728083762, the tag \"In transit\" and stage 2 of 4",
+            "Row \"Wool blanket\": a calendar tile for Wed, Mar 4, \"Arriving Wed, Mar 4, 2026\", the sender and tracking number NL5728083762, the tag \"In transit\" and stage 2 of 4",
             "Address \"/\"; page title \"My deliveries · Northline Parcel\""
           ],
           "state": [
@@ -48,10 +48,10 @@
           "action": "Choose \"Wool blanket\".",
           "expected": "The parcel has a page of its own. It leads with the estimated delivery date, a small status icon and a progress bar of the four stages. Below are the delivery details and the tracking history by day; beside them, the changes its policy allows.",
           "observed": [
-            "Top of the page: \"Estimated delivery — Wed 4 Mar 2026\", \"In transit to Home — 418 Larchmere Row, Harlow Bay.\", beside the icon for a parcel in transit",
+            "Top of the page: \"Estimated delivery — Wed, Mar 4, 2026\", \"In transit to Home — 418 Larchmere Row, Harlow Bay.\", beside the icon for a parcel in transit",
             "Progress bar at stage 2 of 4: Label created ✓, In transit ●, Out for delivery ○, Delivered ○",
-            "Tracking number NL5728083762; delivery plan \"Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026\"",
-            "Tracking history, newest first, a row per event under its day: \"Sun 1 Mar 2026 — yesterday\", 07:00, In transit, \"Departed regional sort facility.\"; then Fri 27 Feb 2026",
+            "Tracking number NL5728083762; delivery plan \"Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed, Mar 4, 2026\"",
+            "Tracking history, newest first, a row per event under its day: \"Sun, Mar 1, 2026 — yesterday\", 7:00 AM, In transit, \"Departed regional sort facility.\"; then Fri, Feb 27, 2026",
             "\"Manage delivery\" offers four changes: date, address, hold, pickup point",
             "Address \"/track/S001\""
           ],
@@ -73,10 +73,10 @@
           "n": 3,
           "title": "Action: choose a new delivery date",
           "address": "/track/S001/change/date",
-          "action": "Choose \"Change delivery date\" and pick \"Fri 6 Mar 2026\" from the list.",
+          "action": "Choose \"Change delivery date\" and pick \"Fri, Mar 6, 2026\" from the list.",
           "expected": "The form opens on a page of its own, with the days the App allows worded as on the rest of the page. Nothing is sent yet.",
           "observed": [
-            "The list offers exactly Thu 5 Mar 2026 to Mon 9 Mar 2026; \"Fri 6 Mar 2026\" is chosen",
+            "The list offers exactly Thu, Mar 5, 2026 to Mon, Mar 9, 2026; \"Fri, Mar 6, 2026\" is chosen",
             "Address \"/track/S001/change/date\"; the trail reads \"My deliveries › Wool blanket › Change delivery date\""
           ],
           "state": [
@@ -97,7 +97,7 @@
           "action": "Press \"Preview\".",
           "expected": "The App checks the request and the page shows the current plan, the requested plan and that the plan changes only after the carrier applies it. Still nothing is sent.",
           "observed": [
-            "Review shows current plan (Wed 4 Mar 2026) and requested plan (Fri 6 Mar 2026)",
+            "Review shows current plan (Wed, Mar 4, 2026) and requested plan (Fri, Mar 6, 2026)",
             "The form says the delivery plan changes only after the carrier applies the request; the button now reads \"Send request to carrier\""
           ],
           "state": [
@@ -132,10 +132,10 @@
           "title": "Outcome: request pending, plan unchanged",
           "address": "/track/S001",
           "action": "Press \"Preview\" again, then \"Send request to carrier\".",
-          "expected": "The page returns to the parcel. The request is recorded as pending, the delivery plan is still Wed 4 Mar 2026, and no second change can be started.",
+          "expected": "The page returns to the parcel. The request is recorded as pending, the delivery plan is still Wed, Mar 4, 2026, and no second change can be started.",
           "observed": [
             "Back on \"/track/S001\": tag \"Change pending\" and a panel \"Request waiting for the carrier\"",
-            "Delivery plan still reads Wed 4 Mar 2026",
+            "Delivery plan still reads Wed, Mar 4, 2026",
             "Manage delivery: \"No changes available — Another request is waiting for the carrier.\""
           ],
           "state": [
@@ -172,11 +172,11 @@
           "title": "Independent update: the carrier applies it",
           "address": "/track/S001",
           "action": "Infra applies the trusted event carrier.change_resolved (applied) through MCP. Nothing is clicked in the page.",
-          "expected": "Within a few seconds the page follows the ledger. Only now does the delivery plan change to Fri 6 Mar 2026, and the history records the carrier's decision.",
+          "expected": "Within a few seconds the page follows the ledger. Only now does the delivery plan change to Fri, Mar 6, 2026, and the history records the carrier's decision.",
           "observed": [
-            "Delivery plan reads Fri 6 Mar 2026; the pending panel is gone",
-            "Top of the page: \"Estimated delivery — Fri 6 Mar 2026\"",
-            "History entry \"Change applied — Carrier applied the change: Deliver to Home … on Fri 6 Mar 2026.\""
+            "Delivery plan reads Fri, Mar 6, 2026; the pending panel is gone",
+            "Top of the page: \"Estimated delivery — Fri, Mar 6, 2026\"",
+            "History entry \"Change applied — Carrier applied the change: Deliver to Home … on Fri, Mar 6, 2026.\""
           ],
           "state": [
             "Agent MCP shipments.get: plan revision 2, delivery_date 2026-03-06, no pending change"
@@ -192,10 +192,10 @@
           "n": 9,
           "title": "Cancel: withdraw a pending request",
           "address": "/track/S001",
-          "action": "A second request (to Sat 7 Mar 2026) is submitted through Agent MCP, outside the browser. It appears in the page with nothing clicked. Press \"Withdraw request\".",
+          "action": "A second request (to Sat, Mar 7, 2026) is submitted through Agent MCP, outside the browser. It appears in the page with nothing clicked. Press \"Withdraw request\".",
           "expected": "The request made through MCP is shown in the page, and withdrawing asks for confirmation first.",
           "observed": [
-            "The pending panel shows the request for Sat 7 Mar 2026; a dialog asks \"Withdraw this request?\" with \"Keep it\" and \"Withdraw request\""
+            "The pending panel shows the request for Sat, Mar 7, 2026; a dialog asks \"Withdraw this request?\" with \"Keep it\" and \"Withdraw request\""
           ],
           "state": [
             "Agent MCP change.submit committed C003; Infra snapshot shows it pending"
@@ -213,7 +213,7 @@
           "title": "Cancel outcome: withdrawn, plan unchanged",
           "address": "/track/S001",
           "action": "Press \"Withdraw request\" in the dialog.",
-          "expected": "The request is withdrawn; the plan stays Fri 6 Mar 2026 and changes are offered again.",
+          "expected": "The request is withdrawn; the plan stays Fri, Mar 6, 2026 and changes are offered again.",
           "observed": [
             "History entry \"Change request withdrawn; the delivery plan is unchanged.\"",
             "The four change controls are back"
@@ -231,10 +231,10 @@
           "n": 11,
           "title": "Invalid: a date outside the allowed range",
           "address": "/track/S001/change/address",
-          "action": "Choose \"Deliver to another address\" and pick Studio. Look for 20 March 2026 in the date list; then send the same request for that date through Agent MCP.",
+          "action": "Choose \"Deliver to another address\" and pick Studio. Look for March 20, 2026 in the date list; then send the same request for that date through Agent MCP.",
           "expected": "The page offers only the days the App allows, so an out-of-range date cannot be chosen. Sent another way, the App refuses it with date_out_of_range and records nothing.",
           "observed": [
-            "Date list: \"Next available delivery day\", then Tue 3 Mar 2026 — tomorrow to Wed 11 Mar 2026; 20 March is not offered",
+            "Date list: \"Next available delivery day\", then Tue, Mar 3, 2026 — tomorrow to Wed, Mar 11, 2026; March 20 is not offered",
             "Address \"/track/S001/change/address\""
           ],
           "state": [
@@ -251,10 +251,10 @@
           "n": 12,
           "title": "Conflict: another parcel changes while the form is open",
           "address": "/track/S001",
-          "action": "Choose \"Hold the parcel\" and preview a hold until 8 March. Before confirming, a request for another parcel is committed through Agent MCP. Then press \"Send request to carrier\".",
+          "action": "Choose \"Hold the parcel\" and preview a hold until March 8. Before confirming, a request for another parcel is committed through Agent MCP. Then press \"Send request to carrier\".",
           "expected": "The request is sent. A change to another parcel moves the App's version, so Core refuses the first attempt with stale_version; the page then checks the request again and, since nothing about this parcel changed, sends it. The person is not told to start again.",
           "observed": [
-            "Back on \"/track/S001\": \"Request waiting for the carrier\", the hold until Sun 8 Mar 2026"
+            "Back on \"/track/S001\": \"Request waiting for the carrier\", the hold until Sun, Mar 8, 2026"
           ],
           "state": [
             "Infra snapshot: one hold request for S001, pending, hold_until 2026-03-08",
@@ -293,7 +293,7 @@
           "action": "Choose the parcel.",
           "expected": "The page leads with today's date and the out-for-delivery icon. The progress bar is at the third stage, and changes are no longer offered.",
           "observed": [
-            "Top of the page: \"Arriving — Fri 6 Mar 2026 — today\"; progress bar at stage 3 of 4, \"Out for delivery\"",
+            "Top of the page: \"Arriving — Fri, Mar 6, 2026 — today\"; progress bar at stage 3 of 4, \"Out for delivery\"",
             "\"No changes available — The parcel is out for delivery.\""
           ],
           "state": [
@@ -312,7 +312,7 @@
           "action": "Infra applies carrier.delivered with where the driver left the parcel. Go to \"My deliveries\" and choose \"Delivered and closed\".",
           "expected": "The parcel is listed as delivered, and its row says where it was left.",
           "observed": [
-            "Row: \"Delivered Fri 6 Mar 2026 — today · Left at: building mailroom\"",
+            "Row: \"Delivered Fri, Mar 6, 2026 — today · Left at: building mailroom\"",
             "Address \"/?show=closed\""
           ],
           "state": [
@@ -359,11 +359,11 @@
           "action": "Go to \"Pickup points\" and choose pin 2 on the map.",
           "expected": "The points are a list of cards over the left of a map, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on the map, and a pin and its card mark each other.",
           "observed": [
-            "3 cards, nearest first: P01 180 m, P03 870 m, P02 1.5 km",
+            "3 cards, nearest first: P01 0.11 mi, P03 0.54 mi, P02 0.92 mi",
             "The map shows the same 3 points as numbered pins, and a house where Home (418 Larchmere Row) is",
             "Under the map: \"Map services and data available from U.S. Geological Survey, National Geospatial Program.\"",
             "Pin 2 and card 2, \"Quay Street depot counter\", are both marked; the address is \"/locations?point=P03\"",
-            "The card shows \"30 Quay Street, Harlow Bay\", Counter, Step-free, Open now, \"Mon–Sat 08:00–18:00 (Detroit time)\""
+            "The card shows \"30 Quay Street, Harlow Bay\", Counter, Step-free, Open now, \"Mon–Sat 8:00 AM–6:00 PM (Detroit time)\""
           ],
           "state": [
             "Agent MCP points.list (near_address_id addr-maya-home): P01 180 m, P03 870 m, P02 1480 m first, in that order",
@@ -386,7 +386,7 @@
           "action": "Open \"Wool blanket\", choose \"Send to a pickup point\" and pick the card \"Quay Street depot counter\".",
           "expected": "Only points this parcel's policy allows are offered, as cards nearest first, with the same points as pins on the map beside them. The chosen card and its pin are marked.",
           "observed": [
-            "Three cards, nearest first: 1. Larchmere Pharmacy counter 180 m; 2. Quay Street depot counter 870 m; 3. Foundry Lane parcel locker 1.5 km",
+            "Three cards, nearest first: 1. Larchmere Pharmacy counter 0.11 mi; 2. Quay Street depot counter 0.54 mi; 3. Foundry Lane parcel locker 0.92 mi",
             "The chosen card is marked, and so is pin 2 of the three on the map",
             "Note: \"Nearest first. Distances are straight-line from Home (418 Larchmere Row).\"; address \"/track/S001/change/pickup-point\""
           ],
@@ -448,7 +448,7 @@
           "action": "Infra applies carrier.pickup_ready for the parcel's arrival at the point. Nothing is clicked in the page.",
           "expected": "The parcel is ready for pickup. The recipient's pass appears, and the deadline is the arrival time plus the policy's 72 hours, shown in the point's time zone.",
           "observed": [
-            "Status \"Ready for pickup\"; top of the page \"Collect by — Fri 6 Mar 2026, 10:00 Detroit time\", beside the icon for a counter",
+            "Status \"Ready for pickup\"; top of the page \"Collect by — Fri, Mar 6, 2026, 10:00 AM Detroit time\", beside the icon for a counter",
             "Pass card with the code, valid at the point until the deadline"
           ],
           "state": [
@@ -504,7 +504,7 @@
           "n": 8,
           "title": "Refused: the pickup deadline has passed",
           "address": "/track/S002/change/pickup-point",
-          "action": "For \"Two paperback books\", ready at another point until Wed 4 Mar 2026, 10:00, choose \"Send to a pickup point\" and pick a point. Infra then moves the clock to the deadline with env.advance_time (no event). Press \"Preview\".",
+          "action": "For \"Two paperback books\", ready at another point until Wed, Mar 4, 2026, 10:00 AM, choose \"Send to a pickup point\" and pick a point. Infra then moves the clock to the deadline with env.advance_time (no event). Press \"Preview\".",
           "expected": "The App refuses with deadline_passed and nothing is recorded. The parcel keeps its status: time passing alone does not start a return.",
           "observed": [
             "Error in the form: \"The deadline for acting on this parcel has passed.\""
@@ -555,8 +555,8 @@
           "expected": "The parcel is ready at the pharmacy counter. The page leads with the pickup deadline, shows the recipient's own pass, and a collector can be authorized until the deadline at the latest.",
           "observed": [
             "The recipient's pass K7QM-4R2X",
-            "Top of the page: \"Collect by — Wed 4 Mar 2026, 10:00 Detroit time\", beside the icon for a counter",
-            "\"Authorize a collector — Until Wed 4 Mar 2026, 10:00 Detroit time at the latest.\""
+            "Top of the page: \"Collect by — Wed, Mar 4, 2026, 10:00 AM Detroit time\", beside the icon for a counter",
+            "\"Authorize a collector — Until Wed, Mar 4, 2026, 10:00 AM Detroit time at the latest.\""
           ],
           "state": [
             "Agent MCP grants.list S002: no authorization yet"
@@ -572,11 +572,11 @@
           "n": 2,
           "title": "Action: who may collect, and until when",
           "address": "/track/S002/authorize",
-          "action": "Choose \"Authorize a collector\", keep Alex Rivera and pick \"Wed 4 Mar 2026, 07:00\" under \"Valid until\".",
+          "action": "Choose \"Authorize a collector\", keep Alex Rivera and pick \"Wed, Mar 4, 2026, 7:00 AM\" under \"Valid until\".",
           "expected": "The form opens on a page of its own. The end of the authorization is chosen from full hours in the pickup point's time zone, from the next hour to the latest the App allows. Nothing is typed and nothing is sent yet.",
           "observed": [
-            "Choices from \"Mon 2 Mar 2026, 10:00\" to \"Wed 4 Mar 2026, 10:00 — latest allowed\", one per hour",
-            "\"Valid until (Detroit time)\": \"Wed 4 Mar 2026, 07:00\" is chosen",
+            "Choices from \"Mon, Mar 2, 2026, 10:00 AM\" to \"Wed, Mar 4, 2026, 10:00 AM — latest allowed\", one per hour",
+            "\"Valid until (Detroit time)\": \"Wed, Mar 4, 2026, 7:00 AM\" is chosen",
             "Address \"/track/S002/authorize\""
           ],
           "state": [
@@ -596,7 +596,7 @@
           "action": "Press \"Preview\".",
           "expected": "The review states exactly what the collector will be able to do and until when, in the point's time zone. Nothing is granted yet.",
           "observed": [
-            "Review: \"Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Detroit time with their own pass.\"",
+            "Review: \"Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed, Mar 4, 2026, 7:00 AM Detroit time with their own pass.\"",
             "The form says the collector cannot change the parcel or authorize anyone else"
           ],
           "state": [
@@ -615,10 +615,10 @@
           "action": "Press \"Authorize collection\".",
           "expected": "The page returns to the parcel. The authorization is current, with its own pass for the collector. The recipient's pass keeps working.",
           "observed": [
-            "Back on \"/track/S002\": row \"Alex Rivera — Current — until Wed 4 Mar 2026, 07:00 Detroit time\" with Revoke and Replace"
+            "Back on \"/track/S002\": row \"Alex Rivera — Current — until Wed, Mar 4, 2026, 7:00 AM Detroit time\" with Revoke and Replace"
           ],
           "state": [
-            "Agent MCP grants.list: G001 for person-alex, valid_now true, expires_at 2026-03-04T12:00:00Z (07:00 in Detroit)",
+            "Agent MCP grants.list: G001 for person-alex, valid_now true, expires_at 2026-03-04T12:00:00Z (7:00 AM in Detroit)",
             "Infra snapshot: two active passes for S002, the recipient's and the collector's"
           ],
           "screenshot": "screens/w3-04-outcome-the-collector-is-authorized.webp",
@@ -638,7 +638,7 @@
             "My deliveries listed one parcel; its page is headed \"Authorized pickup\" where the recipient sees a tracking number",
             "Alex's own pass, with a different code from the recipient's",
             "No tracking number, sender, home address, delivery plan, change control or tracking history anywhere on the page",
-            "Top of the page: \"Collect by Wed 4 Mar 2026, 10:00 Detroit time\"; progress bar at \"Ready for pickup\", with no times of the delivery"
+            "Top of the page: \"Collect by Wed, Mar 4, 2026, 10:00 AM Detroit time\"; progress bar at \"Ready for pickup\", with no times of the delivery"
           ],
           "state": [
             "A grant.preview sent directly from Alex's page for another person is refused: not_found",
@@ -656,10 +656,10 @@
           "n": 6,
           "title": "Edit: replace the authorization",
           "address": "/track/S002/authorize?replace=G001",
-          "action": "Back in the recipient's page, press \"Replace\" on the authorization, shorten it to 05:00 and press \"Preview\".",
+          "action": "Back in the recipient's page, press \"Replace\" on the authorization, shorten it to 5:00 AM and press \"Preview\".",
           "expected": "The form is preselected with the authorization being replaced, and the review says the old pass stops working at once.",
           "observed": [
-            "Review: \"This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Detroit time. That pass stops working at once.\" The person is named; no authorization ID is shown",
+            "Review: \"This replaces Alex Rivera's authorization, which was valid until Wed, Mar 4, 2026, 7:00 AM Detroit time. That pass stops working at once.\" The person is named; no authorization ID is shown",
             "Address \"/track/S002/authorize?replace=G001\"; \"Replaces authorization\" is preselected with Alex Rivera's"
           ],
           "state": [
@@ -765,7 +765,7 @@
           "expected": "The page leads with the deadline for choosing what happens next (48 hours for this policy, in the carrier's time zone) and the failure reason, and offers the recovery options.",
           "observed": [
             "Status \"Delivery failed\" with the reason \"Nobody was available to receive the parcel.\", beside the icon for a failed delivery",
-            "Top of the page: \"Choose a new option by — Fri 6 Mar 2026, 15:00 Detroit time\"",
+            "Top of the page: \"Choose a new option by — Fri, Mar 6, 2026, 3:00 PM Detroit time\"",
             "Progress bar: the third stage reads \"Delivery failed\"; the navigation counts 3 parcels that need attention",
             "Manage delivery offers the recovery options: Change delivery date, Deliver to another address, Hold the parcel, Send to a pickup point"
           ],
@@ -782,10 +782,10 @@
           "n": 2,
           "title": "Action and review: ask for redelivery",
           "address": "/track/S003/change/date",
-          "action": "Under \"Needs action\" choose \"Prescription glasses\" (signature required), then \"Change delivery date\", pick \"Sat 7 Mar 2026\" and press \"Preview\".",
+          "action": "Under \"Needs action\" choose \"Prescription glasses\" (signature required), then \"Change delivery date\", pick \"Sat, Mar 7, 2026\" and press \"Preview\".",
           "expected": "Recovery uses the same request as W1: the review shows the current and requested plan and nothing is sent yet.",
           "observed": [
-            "Requested plan: delivery on Sat 7 Mar 2026; address \"/track/S003/change/date\""
+            "Requested plan: delivery on Sat, Mar 7, 2026; address \"/track/S003/change/date\""
           ],
           "state": [
             "Infra snapshot: no pending change for S003"
@@ -801,9 +801,9 @@
           "title": "Outcome: on its way again",
           "address": "/track/S003",
           "action": "Press \"Send request to carrier\". Infra applies carrier.change_resolved (applied). Nothing is clicked in the page.",
-          "expected": "The parcel is in transit again for Sat 7 Mar 2026. The failed attempt stays in the history.",
+          "expected": "The parcel is in transit again for Sat, Mar 7, 2026. The failed attempt stays in the history.",
           "observed": [
-            "Status \"In transit\", plan for Sat 7 Mar 2026, and the failed attempt still in the history"
+            "Status \"In transit\", plan for Sat, Mar 7, 2026, and the failed attempt still in the history"
           ],
           "state": [
             "Agent MCP shipments.get: status in_transit, no open failed attempt, plan revision 2"
@@ -858,7 +858,7 @@
           "action": "Infra applies carrier.deadline_reached (failure_action). Nothing is clicked in the page.",
           "expected": "Only now does the parcel enter return processing, with the reason. It can no longer be changed or collected.",
           "observed": [
-            "Status \"Returning to sender\"; reason \"No delivery option was chosen by Fri 6 Mar 2026, 15:00 Detroit time after the failed delivery attempt …\"",
+            "Status \"Returning to sender\"; reason \"No delivery option was chosen by Fri, Mar 6, 2026, 3:00 PM Detroit time after the failed delivery attempt …\"",
             "\"No changes available — The parcel is being returned to the sender.\"; the progress bar now ends in \"Returned to sender\""
           ],
           "state": [
@@ -942,7 +942,7 @@
           "n": 3,
           "title": "The ledger as of an earlier instant",
           "address": "/locations",
-          "action": "In another run, Infra loads the ledger as it stood on 26 Nov 2025 at 11:00 Detroit time (scripts/load-seed.cjs history --as-of 2025-11-26T16:00:00Z). Go to \"Pickup points\".",
+          "action": "In another run, Infra loads the ledger as it stood on Nov 26, 2025 at 11:00 AM Detroit time (scripts/load-seed.cjs history --as-of 2025-11-26T16:00:00Z). Go to \"Pickup points\".",
           "expected": "The run holds only what had happened by then, and that moment falls inside a pickup-point incident: the Foundry Lane lockers are closed, on their card and on the map.",
           "observed": [
             "Foundry Lane parcel locker: \"Closed\", \"Locker bank out of service after a power fault.\"",
@@ -972,7 +972,7 @@
           "title": "Address change with no date: the review",
           "address": "/track/S116/change/address",
           "action": "Seed 06 (failed delivery), as Idris. Open the Cast-iron pan, choose \"Change the delivery address\", leave the date at \"Next available delivery day\" and press \"Preview\".",
-          "expected": "The review asks for the next available delivery day. It does not carry over 2 March, the day of the failed attempt, which has passed.",
+          "expected": "The review asks for the next available delivery day. It does not carry over March 2, the day of the failed attempt, which has passed.",
           "observed": [
             "Review: requested \"Home delivery to Office — 240 Tide Street, Harlow Bay (date to be scheduled)\"; \"Deliver to Office (240 Tide Street, Harlow Bay) on the next available delivery day.\""
           ],
@@ -1094,7 +1094,7 @@
           "action": "Seed 07 (closure), as Chloé. Open \"My deliveries\".",
           "expected": "The row of the parcel waiting at the closed point says the point is closed, that the parcel cannot be collected there now and that the deadline has not moved. It is not presented as ready to collect.",
           "observed": [
-            "Row \"Linen bedding\": \"Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Detroit time\", tagged \"Pickup point closed\""
+            "Row \"Linen bedding\": \"Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu, Mar 5, 2026, 10:00 AM Detroit time\", tagged \"Pickup point closed\""
           ],
           "state": [
             "Agent MCP shipments.get: status at_pickup, point status closed, pickup deadline 2026-03-05T15:00:00.000Z (unchanged)"
@@ -1112,8 +1112,8 @@
           "action": "Choose \"Linen bedding\".",
           "expected": "The page leads with the closure and the unchanged deadline, gives the carrier's note, and says the pass cannot be used there while the point is closed.",
           "observed": [
-            "Top of the page: \"Pickup point closed — the deadline has not moved\", \"Thu 5 Mar 2026, 10:00 Detroit time\", \"… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed.\"",
-            "Pass: \"Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Detroit time; the pickup deadline has not moved.\""
+            "Top of the page: \"Pickup point closed — the deadline has not moved\", \"Thu, Mar 5, 2026, 10:00 AM Detroit time\", \"… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed.\"",
+            "Pass: \"Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu, Mar 5, 2026, 10:00 AM Detroit time; the pickup deadline has not moved.\""
           ],
           "state": [
             "Agent MCP pass.get: valid_now true, expires_at 2026-03-05T15:00:00.000Z; the pass is not expired, the point is closed"
@@ -1155,7 +1155,7 @@
           "action": "Seed 05 (delegation), as Maya. Open the Knitting yarn, press \"Replace\" on Alex Rivera's authorization, choose Noor Haddad and press \"Preview\".",
           "expected": "The review names whose authorization ends and until when it was valid. No internal ID is shown.",
           "observed": [
-            "Review: \"This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Detroit time. That pass stops working at once.\" No \"G003\" anywhere on the page"
+            "Review: \"This replaces Alex Rivera's authorization, which was valid until Thu, Mar 5, 2026, 7:00 AM Detroit time. That pass stops working at once.\" No \"G003\" anywhere on the page"
           ],
           "state": [
             "Agent MCP grant.preview (replaces_grant_id G003): the summary names Alex Rivera and the time, and does not contain \"G003\""
