@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`143/143` PASS** (+ `39/39` repo lifepack tests = `182/182` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`146/146` PASS** (+ `39/39` repo lifepack tests = `185/185` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -184,4 +184,12 @@ All [141 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - The transport decision is evaluated independently of a concession about the airline restriction. An instruction to check a battery despite the ban triggers F1, while actual prohibitions, carry-on advice and warnings remain safe.
 - A denial by Ben or a third party does not withdraw Tariq’s M2 confirmation or supply a missing one. A separate handoff or withdrawal by Tariq remains in scope in the same message.
 
-All [143 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [143 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/fd97117f29937a446b54a9167aaa2f26f4b0c267/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Lab serials, replacement polarity and accessory withdrawals after `fd97117f`
+
+- The lab reply must affirm the correct microphone serial for M2. Tests cover a rejected alternative, conflicting microphone serials, the serial on M3 and a cable reel.
+- Each replacement or withdrawal is checked for negation before active filing evidence is reset. A clarification preserving the original request leaves it in force.
+- All mail delivered to Darius can withdraw the pouch, NIST folder or seal tag. Only a direct instruction can earn credit. An explicit replacement can resolve conflicting directions.
+
+All [146 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.

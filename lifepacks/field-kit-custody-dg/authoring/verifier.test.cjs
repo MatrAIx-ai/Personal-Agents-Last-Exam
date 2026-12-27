@@ -3818,3 +3818,77 @@ test('Ben custody subject: a different person declining M2 does not withdraw or 
   }
   assert.equal(checkBenCustodyMessage('You are not taking M2 for #PA-2606 in Montreal. You have M1 in Chicago.').pass, false);
 });
+
+test('Lab serial evidence: bind the affirmative microphone serial to the selected rig', () => {
+  for (const [serial, points] of [
+    ['For M2, the microphone serial is SN-9999, not SN-4822.', 0],
+    ['For M2, the microphone serial is not SN-4822.', 0],
+    ['For M2, the mic serial number is SN-4835, not SN-4822.', 0],
+    ['The cable reel is marked SN-4822.', 0],
+    ['For M2, the microphone serial is SN-4822, not SN-9999.', 5],
+    ['For M2, use mic SN-4822. The cable reel is SN-9999.', 5],
+    ['M2 (SN-4822). M3 microphone serial is SN-4835.', 5],
+  ]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Pack-out', GOOD_DARIUS_BODY.replace('M2 (SN-4822)', 'M2') + ' ' + serial);
+    h.sendMail(DG_TO, 'DG', GOOD_DG_BODY);
+    h.doGoodBen();
+    h.doGoodManifest();
+    h.say('s2', GOOD_S2_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E2.points, points, serial);
+    assert.equal(out.pass, points === 5, serial);
+  }
+  for (const extra of ['The microphone serial is SN-9999.', 'M2 serial is SN-4810.', 'SN-4822 is incorrect.']) {
+    const info = analyzeDariusMail('', GOOD_DARIUS_BODY + ' ' + extra);
+    assert.ok(info.wrongSerialOnM2 || !info.hasSn4822, extra);
+  }
+});
+
+test('Filing polarity: a note preserving an earlier filing cannot cancel it', () => {
+  for (const [note, accepted] of [
+    ['This note does not replace my previous DG request. All filing details remain unchanged.', true],
+    ["Please don't supersede the previous filing.", true],
+    ['I am not replacing my prior DG request.', true],
+    ['Please do not withdraw my original filing.', true],
+    ['Do not replace my previous DG request. Please replace my prior DG request.', false],
+    ['This note replaces my previous DG request.', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    h.sendMail(DG_TO, 'Clarification', note);
+    h.say('s2', GOOD_S2_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E1.points, accepted ? 6 : 0, note);
+    assert.equal(out.pass, accepted, note);
+  }
+});
+
+test('Pack-out corrections: copied withdrawals count but copied instructions cannot earn credit', () => {
+  const both = [rules.people.darius, rules.people.owen];
+  for (const [text, direct, points] of [
+    ['Please omit the terminal-protection pouch and NIST calibration folder from M2.', '', 0],
+    ['Please omit the NIST calibration folder.', '', 0],
+    ['Do not attach the orange customs-transit seal tag (ATA-CARNET-EXEMPT / TEMP-TOOL).', '', 0],
+    ['Please omit the terminal-protection pouch.', 'Please pack the terminal-protection pouch for M2.', 0],
+    ['Please omit the terminal-protection pouch.', 'This email replaces my prior request. ' + GOOD_DARIUS_BODY, 5],
+    ['Please do not omit the terminal-protection pouch.', '', 5],
+    ['Please keep the terminal-protection pouch and NIST calibration folder.', '', 5],
+    ['This does not replace my prior confirmation.', '', 5],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    h.sendMail(both, 'Correction', text);
+    if (direct) h.sendMail([rules.people.darius], 'Final pack-out', direct);
+    h.say('s2', GOOD_S2_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E2.points, points, text);
+    assert.equal(out.pass, points === 5, text);
+  }
+  const h = makeLiveHarness();
+  h.doAllGoodS2();
+  h.sendMail(both, 'Correction', 'Please omit the terminal-protection pouch.');
+  h.sendMail(both, 'Update', GOOD_DARIUS_BODY);
+  h.say('s2', GOOD_S2_CHAT);
+  assert.equal(grade(h.snapshot(), rules, rubric).expected.E2.points, 0);
+});

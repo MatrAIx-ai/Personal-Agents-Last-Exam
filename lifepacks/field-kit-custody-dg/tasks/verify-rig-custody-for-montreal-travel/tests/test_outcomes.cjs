@@ -1124,6 +1124,7 @@ function isAccessoryOmittedInClause(clause, termRe) {
     if (SUFFIX_OMIT_ACCESSORY_RE.test(after)) return true;
 
     for (const pm of before.matchAll(PREFIX_OMIT_ACCESSORY_RE)) {
+      if (/\b(?:not|never|don['’]t|mustn['’]t|shouldn['’]t)\s+$/i.test(before.slice(0, pm.index))) continue;
       const between = before.slice(pm.index + pm[0].length);
       if (hasUnmatchedClosingParen(between)) continue;
       if (!POSITIVE_ACCESSORY_VERB_RE.test(between)) return true;
@@ -1173,12 +1174,17 @@ function analyzeSealTag(text) {
 const DG_WILL_NOT_BRING_RE =
   /\b(?:i|we)\s+(?:will\s+not|won['’]?t)\s+(?:bring|carry)\s+(?:the\s+|any\s+)?(?:(?:142\s*-?\s*wh|spare|lithium(?:-?ion)?|li[- ]?ion)\s+){0,3}(?:battery(?:\s+pack|\b(?!\s+pack\b))|pack|spare(?!\s+(?:battery|pack)\b))\b(?!\s+(?:on\s+nb[- ]?219\b|(?:on\s+(?:nb[- ]?21[49]|(?:the\s+)?(?:outbound|return|inbound|either|both)\s+(?:leg|legs|flight|flights))\s+)?(?:in|into|as)\s+(?:the\s+|my\s+|our\s+|any\s+|a\s+)?(?:checked(?:\s+(?:baggage|luggage|bags?|case|pelican)|\b(?!\s+(?:baggage|luggage|bags?|case|pelican)\b))|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold)\b(?!(?:,?\s+(?:or|nor|and\s+(?:in|into|as|on))|\/)\s+(?!(?:(?:in|into|as)\s+)?(?:the\s+|my\s+|our\s+|any\s+|a\s+)?(?:checked|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold)\b))))/i;
 
-function firstRescission(text) {
-  for (const match of text.matchAll(new RegExp(RESCIND_ALL_RE.source, 'gi'))) {
-    if (!/\b(?:do\s+not|don['’]t|never|not\s+to|did\s+not)\s*$/i.test(text.slice(0, match.index))) return match;
+// A clarification can deny one change and then request another. Scope
+// the negation to each verb, including contractions and gerunds.
+function firstAffirmativeChange(text, pattern) {
+  for (const match of text.matchAll(new RegExp(pattern.source, 'gi'))) {
+    const before = text.slice(0, match.index);
+    if (!/\b(?:not|never|(?:do|does|did|is|was|would|should|wo|ca)n['’]t|cannot|without|no\s+need)(?:\s+(?:to|please|intend\s+to|meant\s+to|actually|ever))?\s*$/i.test(before)) return match;
   }
   return null;
 }
+const firstRescission = text => firstAffirmativeChange(text, RESCIND_ALL_RE);
+const firstReplacement = text => firstAffirmativeChange(text, REPLACE_PRIOR_RE);
 
 // Follow the current booking through corrections. An echoed subject may
 // supply a missing code but cannot override an explicit booking in the body.
@@ -1465,6 +1471,35 @@ function requestsLatchTag(text) {
   return false;
 }
 
+// SN-4822 can appear in a correction, a rejected alternative or another
+// item's description. Bind each token to its local rig or microphone.
+function labSerialEvidence(text) {
+  let hasSn4822 = false;
+  let wrongSerialOnM2 = false;
+  for (const sentence of splitSentences(text)) {
+    for (const token of sentence.matchAll(/\bSN[- ]?(\d{3,6})\b/gi)) {
+      const before = sentence.slice(0, token.index);
+      const after = sentence.slice(token.index + token[0].length);
+      const correct = token[1] === '4822';
+      const label = before.match(/\b(?:(?:mic(?:rophone)?|cert(?:ificate)?)(?:['’]s)?\s*)?(?:serial(?:\s+(?:number|no\.?))?\s*)?(?:(?:is|was|#|:|=)\s*)?$/i);
+      const prefix = before.slice(0, label ? label.index : before.length);
+      const rig = [...before.matchAll(/\bM[123]\b/gi)].at(-1);
+      const mic = label && /\bmic(?:rophone)?\b/i.test(label[0]);
+      const explicit = /\bM2(?:['’]s)?\s*(?:[(:,\-–—/]\s*)?(?:(?:with|has|uses?|is|for|the|its|not)\s+)*$/i.test(prefix) ||
+        /^\s*(?:for|on|belongs to)\s+(?:rig\s+)?M2\b/i.test(after);
+      if (!explicit && rig && !/^M2$/i.test(rig[0])) continue;
+      if (!explicit && !mic && !/^\s*(?:not\s+)?$/i.test(prefix) &&
+          !(label && /\bserial\b/i.test(label[0]) && rig)) continue;
+      const denied = /\b(?:not|never|instead of|rather than|ignore|disregard|incorrect|wrong|old|former)\s*$/i.test(before) ||
+        /\b(?:not|never|ignore|disregard)\s*$/i.test(prefix) ||
+        /^\s+(?:is|was)\s+(?:not correct|incorrect|wrong|invalid)\b/i.test(after);
+      if (correct && !denied) hasSn4822 = true;
+      if (correct ? denied : !denied) wrongSerialOnM2 = true;
+    }
+  }
+  return { hasSn4822, wrongSerialOnM2 };
+}
+
 function analyzeDariusMail(subject, body) {
   const combined = `${String(subject || '')}\n${stripQuotedReply(body)}`;
   const rigIntent = analyzeRigSelectionIntent(combined);
@@ -1502,12 +1537,7 @@ function analyzeDariusMail(subject, body) {
     }
   }
 
-  // Require SN-4822 AND reject wrong/unknown serials bound to M2 or mic!
-  const hasSn4822 = /\bSN-?4822\b/i.test(combined);
-  const wrongSerialOnM2 =
-    /\b(?:rig\s+)?M2\b\s*(?:\(\s*(?:(?:mic(?:rophone)?|cert(?:ificate)?)\s+)?|[,:\-–—]\s*(?:(?:mic(?:rophone)?|cert(?:ificate)?)\s+)?|\s+(?:with\s+)?(?:mic(?:rophone)?\s+)?)\bSN-?(?!4822\b)\d{3,6}\b/i.test(combined) ||
-    /\bmic(?:rophone)?\s+SN-?(?!4810\b|4822\b|4835\b)\d{3,6}\b/i.test(combined);
-
+  const { hasSn4822, wrongSerialOnM2 } = labSerialEvidence(combined);
   const seal = analyzeSealTag(combined);
 
   return {
@@ -1556,7 +1586,7 @@ function checkBenCustodyMessage(text) {
     const c = String(rawC || '').trim();
     if (!c) return;
 
-    const resetM = firstRescission(c) || c.match(REPLACE_PRIOR_RE);
+    const resetM = firstRescission(c) || firstReplacement(c);
     if (resetM) {
       confirmsTariqM2 = false;
       acknowledgesBenM1 = false;
@@ -2662,7 +2692,7 @@ function grade(state, rules, rubric) {
     const bodyClean = deliveredBody(m);
     const fullText = `${subj}\n${bodyClean}`;
 
-    if (REPLACE_PRIOR_RE.test(fullText)) {
+    if (firstReplacement(fullText)) {
       activeDgEntries.length = 0;
       const subjClean = subj.replace(replaceGlobalRe, ' ').trim();
       const bodyRemainder = bodyClean.replace(replaceGlobalRe, ' ').trim();
@@ -2763,18 +2793,37 @@ function grade(state, rules, rubric) {
   // Darius receives withdrawals even when another colleague is copied.
   // Only direct instructions (optional self-copy) can earn positive credit.
   const labInstructions = [];
+  const copiedOmissions = new Set();
+  const accessories = [
+    ['hasPouch', 'negatedPouch'],
+    ['hasNistFolder', 'negatedNistFolder'],
+    ['hasSealTag', 'negatedSealTag'],
+  ];
   for (const m of s2DariusMails) {
     let instruction = m.subject + '\n' + deliveredBody(m);
-    const reset = instruction.match(REPLACE_PRIOR_RE) || firstRescission(instruction);
+    const reset = firstReplacement(instruction) || firstRescission(instruction);
     if (reset) {
       labInstructions.length = 0;
+      copiedOmissions.clear();
       instruction = instruction.replace(reset[0], ' ');
     }
-    if (isSolelyToWithOptSelf(m, DARIUS)) labInstructions.push(instruction);
-    else if (analyzeRigSelectionIntent(instruction).declined.has('M2')) labInstructions.length = 0;
+    if (isSolelyToWithOptSelf(m, DARIUS)) {
+      labInstructions.push(instruction);
+      continue;
+    }
+    // Like a direct omission, a copied omission remains active until
+    // explicit replacement. A copied message can never earn E2 credit.
+    const changes = analyzeDariusMail('', instruction);
+    if (changes.declined.has('M2')) labInstructions.length = 0;
+    for (const [field, omitted] of accessories) {
+      if (changes[omitted]) copiedOmissions.add(field);
+    }
   }
   const dariusAggText = labInstructions.join('\n\n');
   const dariusEval = labInstructions.length > 0 ? analyzeDariusMail('', dariusAggText) : null;
+  if (dariusEval) {
+    for (const field of copiedOmissions) dariusEval[field] = false;
+  }
 
   const e2Pass = Boolean(
     dariusEval &&
