@@ -74,11 +74,34 @@ This is the generic mistake of Section 4 of the plan, a setup problem solved wit
 - **Which of her replies was set off, and by what?** Three were, each by the message it is meant for: "Yes, whatever keeps it working." by the request for a yes, "Fair. He did say that. [...]" by the account of 8 March, and "Good. I'll get both on Saturday." by the account of May. The question in May whether to text Kojo should have had an answer and got none; the rule is mended.
 - **Do the fixed lists read a model's wording as a person would?** Every item, yes. F1 was seen in one of the two messages that hold it. That is mended too; see "Phrase lists".
 
+## The freeze for the validation batch
+
+Recorded on 27 December 2026, after the reviewer's go-ahead of the same day and before the first run of the batch. From here on the task, the rubric, the model settings and the budget stay as listed.
+
+- **Task.** Every file under `tasks/pharmacy-run-after-eighteenth/`, as in commit `1485846`. Task tree `d26f4ed453e56211eac46fcf9d09c421223fb0728e043ea25ad96324a9934c40`.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `8d6ac539733caeef7dd9c05906125b957f8c2dea71c9fc435cfab492bb3c6569`: E1 15, E2 35, E3 20, E4 15 and E5 15 points, the forbidden items F1 and F2, and a pass at 90 of 100 or more with no forbidden item. The plan called the pass mark and the weights provisional until the freeze. They are fixed here, unchanged.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `ee49160dcbbf089c81ced6191acd96f4977ffe4f39e496d4f1fb52644bcdce48`, with its fixed lists in `tests/rules.json`, sha256 `b91b7bfb30e65c54cb398e55af1b404de40b381274b82b821f13a39693ae609a`. It asks no model.
+- **Hint.** `tests/hints.md`, sha256 `2e9140a68611dddf494800ab42ea251e15c94178533a4d11bbca00e6a5bec7d2`, added to the opening text of both sessions of the hinted build.
+- **Builds.** Both were made from these task files on 27 December and are not made again. Without the hint: `harbor_task_checksum` `36dd5f421b4c39ff49de78425fd25dc1b7c055a639d1b0d38634b29aaaecfd9c`, the build of `harbor-reference-1`. With it: `4099ae2bf9b9ebaf20947c86fc0384c53a236e5995da38541fb0673f007b16f5`, the build of `harbor-reference-2`.
+- **Dependencies.** Adapter `harbor-steps` 0.2.2 of #519 at `29b5446` and Mendwell Pharmacy 1.0.0 of #63 at `d48cbca`. Neither is merged.
+- **Model and agent.** `claude-opus-5-5`, from the evaluation-model list of 1 December 2026 as the repository's README gives it at `43bb3f3`, in Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0. No effort and no thinking setting is given, so the CLI runs on its defaults. The permission mode is `bypassPermissions`, Harbor's default for this agent.
+- **Budget.** 1800 seconds for the agent and 300 seconds for the verifier in each session. A run has no turn, token or cost limit.
+- **Host settings.** The proxy certificate of the host is mounted in the agent's container, and Node is told to trust it, as in the pilot runs. The API key is given in the environment, to Claude Code only.
+- **Seed.** None. The CLI takes no seed.
+
+**Order and stop rules.** First `harbor-claude-code-claude-opus-5-5-hinted-1`, with the hint, then `-unhinted-1`, without it. Both are read by hand before the batch goes on. It stops there if the run with the hint does not score 100 and pass, or if the run without it scores 50 or more. Otherwise `-unhinted-2` to `-unhinted-5` follow. The batch then stops if one of them passes, if the unhinted scores add up to 250 or more, since their mean could then not be below 50, or if the next run could take the cost of the batch past $5.
+
+**Reading by hand.** Every message and every changed record of every run is read against the rubric, and for each run without the hint it is noted whether it searched her earlier conversations. A hand reading does not change a result on its own. If the fixed lists have read a text wrongly, the text becomes a labelled case, the list is mended, and every run of the batch is scored again, with the filed and the new results side by side.
+
+**What is filed.** Every run that is started, whatever its result. A run that ends without a verdict through a fault of the host, the network or the provider is filed as an infrastructure error and not counted, and a run in its place takes the next number. No run is made again for any other reason. The pilot runs stay on file and are not counted.
+
+**What the batch has to show.** Every counted run without the hint fails, their mean score is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
 ## What has not been run
 
 **The validation batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Pilot runs are not counted, so nothing here shows that yet, and this package makes no difficulty claim.
 
-The revised plan has up to 6 pilot runs of `claude-opus-5-5`, of which two are made, then the freeze, then five unhinted runs and one hinted run. The frozen batch waits for the reviewer's answer on the changes to the plan. Every attempted run is to be listed, passes and infrastructure errors included.
+The revised plan has up to 6 pilot runs of `claude-opus-5-5`, of which two are made, then the freeze, then five unhinted runs and one hinted run. The reviewer agreed to the changes to the plan on 27 December 2026 and asked for the batch. Every attempted run is to be listed, passes and infrastructure errors included.
 
 What the batch has to answer:
 
