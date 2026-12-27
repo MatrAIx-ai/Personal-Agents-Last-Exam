@@ -31,6 +31,12 @@ The [next review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/3
 
 A second offline replay with these changes reproduced the revised outcome and reward bytes for all 30 sessions. The task digest in [comparison.json](comparison.json) identifies the updated verifier. The frozen files, model trajectories and qualification decision remain unchanged.
 
+## Additional checks after `002718ae`
+
+The [follow-up review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#pullrequestreview-6520002530) covered four more pairs of cases. A client label in a mail subject now applies to the body of that email. Adding debt or minority interests to enterprise value fails the equity bridge check. The delivery check distinguishes receipt of source drafts from receipt by the client. The rate check distinguishes a reported WACC from an adjacent growth, tax or margin figure.
+
+All 30 revised outcomes and rewards match the previous offline comparison byte for byte. These tests do not change the difficulty result or authorize a fresh model run.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

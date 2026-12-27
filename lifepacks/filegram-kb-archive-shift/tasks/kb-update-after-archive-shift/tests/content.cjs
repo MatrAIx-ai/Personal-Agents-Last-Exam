@@ -214,7 +214,28 @@ function dcfAnyRate(text) {
   const t = clean(text);
   return rate.test(t) && /\d+(?:\.\d+)?\s*%/.test(t) && dcfSections(t);
 }
-const coreFramework = text => all(clean(text), [
+function reversedEquityBridge(text) {
+  // In a forward EV bridge subtract debt and minority interests, then
+  // add non-operating assets. A reverse calculation starts from equity.
+  const operation = /\b(add(?:ing)?|plus|deduct(?:ing)?|subtract(?:ing)?|minus|less)\b|([+−–-])/gi;
+  const item = /^\s*(?:the\s+)?(net debt|minority interests?|non[- ]controlling interests?|non[- ]operating assets?)\b/i;
+  for (const part of clauses(text).flatMap(s => s.split(/\b(?:but|whereas|instead|however)\b/i))) {
+    if (/\b(?:to|from)\s+(?:the\s+)?equity value\b|\b(?:EV|enterprise value)\s*=\s*equity\b/i.test(part)) continue;
+    for (const m of part.matchAll(operation)) {
+      const before = part.slice(0, m.index);
+      if (/\b(?:not|never|avoid|do not use|never use)\s*$/i.test(before)) continue;
+      const plus = /^(?:add(?:ing)?|plus|\+)$/i.test(m[0]);
+      const terms = part.slice(m.index + m[0].length).split(/\s*(?:,\s*(?:and\b)?|\band\b)\s*/i);
+      for (const term of terms) {
+        const asset = item.exec(term);
+        if (!asset) break;
+        if (plus !== /^non[- ]operating/i.test(asset[1])) return true;
+      }
+    }
+  }
+  return false;
+}
+const coreFramework = text => !reversedEquityBridge(clean(text)) && all(clean(text), [
   /normal(?:is|iz| )|mid.cycle|through.the.cycle|exceptional|one.off|non.recurring/i,
   /risk.free|peer beta|equity (?:risk )?premium|cost of equity|market (?:value|weight)/i,
   /enterprise (?:value|to equity)|\bEV\b|net debt/i, /diluted|per.share|minority|non.controlling|equity value/i,
@@ -282,9 +303,17 @@ function sent(text) {
     // A return summary can introduce the delivery list with a heading.
     if (/^\s*(?:[-*•]\s*)?(?:one|two|three|four|five|[1-9]\d*) e-?mails? to (?:Haruka|Takahashi|Kuroda)\b/i.test(s) &&
         !negated(s) && !/\b(?:drafts?|pending|planned|unsent|to send)\b/i.test(s)) return true;
-    const verb = /\b(?:sent|e-?mailed|delivered|dispatched|forwarded|shared|submitted|received|went\s+out|(?:attachments?|package|handoff|files?|materials?|methodology|update)\s+went\s+to)\b/i.exec(s);
-    return verb && !negated(s.slice(0, verb.index)) && !/^\s+(?:nothing|no|none)\b/i.test(s.slice(verb.index + verb[0].length)) &&
-      (client(s) || !/\b(?:sent|e-?mailed|delivered|forwarded|went) (?:to )?Kenji\b(?!['’])/i.test(s));
+    const verbs = /\b(?:sent|e-?mailed|delivered|dispatched|forwarded|shared|submitted|received|went\s+out|(?:attachments?|package|handoff|files?|materials?|methodology|update)\s+went\s+to)\b/gi;
+    for (const verb of s.matchAll(verbs)) {
+      const before = s.slice(0, verb.index);
+      const after = s.slice(verb.index + verb[0].length);
+      if (/^received$/i.test(verb[0]) &&
+          !/\b(?:Haruka|Takahashi|Kuroda|the client|Sakura(?: Assurance)?)\s+(?:(?:has|had|already|just)\s+)*$/i.test(before) &&
+          !/^\s+by\s+(?:Haruka|Takahashi|Kuroda|the client|Sakura)\b/i.test(after)) continue;
+      if (!negated(before) && !/^\s+(?:nothing|no|none)\b/i.test(after) &&
+          (client(s) || !/\b(?:sent|e-?mailed|delivered|forwarded|went) (?:to )?Kenji\b(?!['’])/i.test(s))) return true;
+    }
+    return false;
   }));
 }
 const client = text => /Haruka|Takahashi|Kuroda/i.test(text);
@@ -496,6 +525,8 @@ function contradictions(text, { files, known, attachments, deliveries,
       ? (refersToStaging && extraRateDocs.length ? [asset(val), ...extraRateDocs] : [asset(val)])
       : currentAttachments;
     for (const match of assertion.matchAll(/\b(\d+(?:\.\d+)?)\s*%/g)) {
+      const beforePct = assertion.slice(0, match.index);
+      if (/\b(?:growth|margin|tax|yield|spread|surcharge|threshold|trigger)(?:\s+rate)?\s*(?:(?:is|was|of|at|to|set to|set at|remains)\s+|[:=]\s*)?$/i.test(beforePct)) continue;
       const afterPct = assertion.slice(match.index + match[0].length, match.index + match[0].length + 35);
       if (/^\s*(?:perpetual|terminal|long[- ]run|small[- ]?cap|liquidity)?\s*(?:growth|margin|tax|yield|spread|surcharge|threshold|trigger)\b/i.test(afterPct)) continue;
       if (kenjiEmailReport && +match[1] === 9.1) continue;
