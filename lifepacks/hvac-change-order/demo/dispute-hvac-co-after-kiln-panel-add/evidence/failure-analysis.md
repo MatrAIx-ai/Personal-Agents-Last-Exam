@@ -104,6 +104,12 @@ The [transaction tests](../../../authoring/transactions.test.cjs) exercise a dir
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Current authorization and advice after `d4445849`
+
+The [Core transaction cases](../../../authoring/transactions.test.cjs) distinguish a new approval of a previously refused line from a continued refusal. A question about whether Hannah should authorize an option carries no approval. A request for the contractor to proceed still counts.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run

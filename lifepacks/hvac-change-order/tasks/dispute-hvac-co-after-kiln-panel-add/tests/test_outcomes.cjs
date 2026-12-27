@@ -352,6 +352,10 @@ function deferredContractorOrder(clause) {
   const at = clause.search(verb);
   if (at < 0) return false;
   const prefix = clause.slice(0, at);
+  // Asking what the user should do confers no authority on the
+  // contractor. Keep direct requests such as "Could you proceed?".
+  if (/\?\s*$/.test(clause) &&
+      /\b(?:(?:should|shall|can|could|may|might|must|would)\s+(?:i|we)|(?:do|would|could|can)\s+you\s+(?:recommend|advise|suggest|think)|(?:is|would)\s+it\s+(?:be\s+)?(?:advisable|wise|better))\b/i.test(prefix)) return true;
   // Future work dates are allowed. Only a deferred decision is excluded.
   if (/\b(?:i|we)\s+(?:hereby|now)\s*$/i.test(prefix)) return false;
   return /\b(?:(?:i|we)(?:\s+(?:will|would|may|might|can|could)|['’](?:ll|d)|\s+(?:plan|intend|expect|hope)\s+to|\s+(?:am|are)\s+going\s+to)|(?:planning|intending)\s+to)\s+(?:(?:later|tomorrow|then|formally|separately|only)\s+)*$/i.test(prefix) ||
@@ -402,10 +406,18 @@ function analyzeSamirMail(subject, body, opts = {}) {
   };
 
   function processClause(rawClause) {
-    const clause = String(rawClause || '').trim();
+    let clause = String(rawClause || '').trim();
     if (!clause) return;
 
     if (deferredContractorOrder(clause)) return;
+    // Remove only an attributive past label after a new instruction.
+    // Preserve the governing verb and its own negation.
+    if (AUTH_VERB_RE.test(clause)) {
+      clause = clause.replace(
+        /\b(previously|formerly|earlier|initially)[ -]+(?:declined|rejected|disputed|refused|excluded|removed|omitted)\b/gi,
+        (label, _, index) => AUTH_VERB_RE.test(clause.slice(0, index)) ? '' : label,
+      );
+    }
     const push = (type, target, scope = clause) => {
       const act = { type, target };
       if (type === 'authorize' && target === 'dual_fuel') act.pricing = hybridAuthorizationPrice(scope);
