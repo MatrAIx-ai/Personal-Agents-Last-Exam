@@ -246,7 +246,7 @@ def render(out_path, app_dir, man, kinds, dates, local_rows, counts, dists, cloc
     tiles = [(early_txt, "real, mixed or filled, months before each kind's collection"),
              (fmt(sum(k["count"] for k in public)), "public records in the seed"),
              (fmt(sum(lc.get("records", 0) for _, lc, _ in local_rows)) if local_rows else "none", "collected locally"),
-             (fmt(leak), "leaks found by the scan"),
+             (fmt(leak), "built-in contact scan hits"),
              (fmt(len(private)), "private kinds, synthetic by design")]
     H = [f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Real data: {e(man.get("app"))}</title>'
          f'<style>{CSS}</style><body class="viz-root"><div class="wrap">',
@@ -296,7 +296,8 @@ def render(out_path, app_dir, man, kinds, dates, local_rows, counts, dists, cloc
     H.append(f'<div class="card"><h2>Seed clocks against the collection</h2>{timeline(dates, clocks, seed_files, clock_days, clock_checks)}</div>')
     if samples:
         rel = os.path.relpath(os.path.join(app_dir, "evidence/data/examples"), os.path.dirname(os.path.abspath(out_path)))
-        H.append('<div class="card"><h2>Drawn examples: saved page (names masked) beside the stored record</h2><div class="ex">')
+        H.append('<div class="card"><h2>Drawn examples: reference page and stored record</h2>'
+                 '<p>Keep public business facts visible. Redact personal data and session details on both sides.</p><div class="ex">')
         for name, ids in samples.items():
             for rid in ids:
                 src = next((f"{rel}/{rid}{x}" for x in (".png", ".jpg", ".jpeg")
