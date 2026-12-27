@@ -12,7 +12,7 @@ Written by `node scripts/coverage.cjs`; `node scripts/coverage.cjs --check` reco
 
 | File | SHA-256 |
 | --- | --- |
-| `fixtures/minimal.json` | `58dd828173520fe32fc0ef36fa344a413f2c7173c33aa9a57d62577e8c4853cd` |
+| `fixtures/minimal.json` | `43077f795f65d083721d1f96cf935db2a09f0ffbcf0b9ae1db581905143cf5e1` |
 | `fixtures/schedules/late-2026.json` | `6d71421f722a2f9dc37e1236fd2e13d292ff63bb2d57d7da5f55455c91f8d878` |
 | `fixtures/clock.json` | `91175196e63e32a9fe2b1659daf1456822c237edd6c5358e2dba5eea8e20b963` |
 
@@ -25,18 +25,18 @@ Written by `node scripts/coverage.cjs`; `node scripts/coverage.cjs --check` reco
 | `companions` | `activities.get` | `invited_at` | 53 | 23 | 2025-01-18 to 2026-10-04 | 0 | 0 | none |
 | `followers` | `athletes.list` | `requested_at` | 37 | 36 | 2025-01-03 to 2026-11-16 | 4 | 4 | 2026-11-19 to 2026-12-21 |
 | `tags` | `tags.list` | `received_at` | 25 | 25 | 2025-05-10 to 2026-11-16 | 3 | 3 | 2026-11-22 to 2026-12-20 |
-| `challenges` | `challenges.list` | `created_at` | 111 | 34 | 2025-01-26 to 2026-11-16 | 1 | 1 | 2026-12-22 to 2026-12-22 |
-| `notifications` | `notifications.list` | `at` | 620 | 376 | 2025-01-02 to 2026-11-17 | 39 | 27 | 2026-11-19 to 2026-12-31 |
+| `challenges` | `challenges.list` | `created_at` | 112 | 35 | 2025-01-26 to 2026-11-16 | 1 | 1 | 2026-12-22 to 2026-12-22 |
+| `notifications` | `notifications.list` | `at` | 621 | 376 | 2025-01-02 to 2026-11-17 | 39 | 27 | 2026-11-19 to 2026-12-31 |
 
 "Added by the schedule" are records that exist only once their event has been applied. They are in no seed: the check above reads `activities.list` one second before the first scheduled upload (`act-1119`, event at 2026-11-19T07:15:00-08:00) and does not find it.
 
 | Scope | Records | Distinct dates | Range |
 | --- | ---: | ---: | --- |
-| Readable at the clock (history) | 1304 | 399 | 2025-01-02 to 2026-11-17 |
+| Readable at the clock (history) | 1306 | 399 | 2025-01-02 to 2026-11-17 |
 | Added by the schedule (after the clock) | 78 | 28 | 2026-11-19 to 2026-12-31 |
-| Both: global deduplicated dates | 1382 | 427 | 2025-01-02 to 2026-12-31 |
+| Both: global deduplicated dates | 1384 | 427 | 2025-01-02 to 2026-12-31 |
 
-Log rows are read by graders from `env.snapshot`, not by the Agent: 964 at the clock and 1004 after the schedule (one for each committed write and each applied event). They are not in the counts above.
+Log rows are read by graders from `env.snapshot`, not by the Agent: 965 at the clock and 1005 after the schedule (one for each committed write and each applied event). They are not in the counts above.
 
 ## By month
 
@@ -65,13 +65,13 @@ Counts per record type are of records readable at the clock, except the last thr
 | 2026-07 | 15 | 7 | 1 | 1 | 1 | 5 | 28 | 58 | 19 | 0 | 0 | 19 |
 | 2026-08 | 19 | 4 | 0 | 2 | 2 | 4 | 28 | 59 | 21 | 0 | 0 | 21 |
 | 2026-09 | 23 | 16 | 6 | 2 | 0 | 4 | 44 | 95 | 25 | 0 | 0 | 25 |
-| 2026-10 | 7 | 6 | 3 | 1 | 0 | 5 | 19 | 41 | 13 | 0 | 0 | 13 |
+| 2026-10 | 7 | 6 | 3 | 1 | 0 | 6 | 20 | 43 | 13 | 0 | 0 | 13 |
 | 2026-11 | 13 | 5 | 0 | 2 | 3 | 13 | 33 | 69 | 14 | 27 | 9 | 23 |
 | 2026-12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 51 | 19 | 19 |
 
 ## By source
 
-A challenge is **real** when its name, goal and dates are those of a card on the original's public list, with the sponsor removed. It is **filled** when it repeats one of the four monthly totals of that list (Run 100K, Ride 200K, Elevation, 400-minute) for an earlier month; its label names the record it is based on. **Mixed** is not used. A challenge's `created_at` (the date counted in the tables above) is the time Tarnloop's history publishes it and is not an observed time; the table below also counts challenges by the month they run in. The log, the people, the comments, the tags and the notifications are one athlete's own records, which the original does not publish; they are synthetic. Earlier months of the challenge list cannot be retrieved as kept pages (see `not_retrievable` in the source file).
+A challenge is **real** when its name, goal and dates are those of a card on the original's public list (business names as published). It is **filled** when it repeats one of the four monthly totals of that list (Run 100K, Ride 200K, Elevation, 400-minute) for an earlier month; its label names the record it is based on. **Mixed** is not used. A challenge's `created_at` (the date counted in the tables above) is the time Tarnloop's history publishes it and is not an observed time; the table below also counts challenges by the month they run in. The log, the people, the comments, the tags and the notifications are one athlete's own records, which the original does not publish; they are synthetic. Earlier months of the challenge list cannot be retrieved as kept pages (see `not_retrievable` in the source file).
 
 | Record type | Real | Range | Filled | Range | Synthetic | Range |
 | --- | ---: | --- | ---: | --- | ---: | --- |
@@ -80,8 +80,8 @@ A challenge is **real** when its name, goal and dates are those of a card on the
 | `companions` | 0 | none | 0 | none | 53 | 2025-01-18 to 2026-10-04 |
 | `followers` | 0 | none | 0 | none | 41 | 2025-01-03 to 2026-12-21 |
 | `tags` | 0 | none | 0 | none | 28 | 2025-05-10 to 2026-12-20 |
-| `challenges` | 11 | 2026-11-16 to 2026-11-16 | 88 | 2025-01-26 to 2026-10-26 | 13 | 2025-01-26 to 2026-12-22 |
-| `notifications` | 0 | none | 0 | none | 659 | 2025-01-02 to 2026-12-31 |
+| `challenges` | 12 | 2026-10-06 to 2026-11-16 | 88 | 2025-01-26 to 2026-10-26 | 13 | 2025-01-26 to 2026-12-22 |
+| `notifications` | 0 | none | 0 | none | 660 | 2025-01-02 to 2026-12-31 |
 
 Challenges by the month they run in (`starts_at`), which is how `evidence/data/real-data-report.md` counts them. From the collection month on, the share is real over all; before it, real and filled over all.
 
@@ -107,7 +107,7 @@ Challenges by the month they run in (`starts_at`), which is how `evidence/data/r
 | 2026-07 | 0 | 4 | 0 | 100% real or filled |
 | 2026-08 | 0 | 4 | 1 | 80% real or filled |
 | 2026-09 | 0 | 4 | 0 | 100% real or filled |
-| 2026-10 | 0 | 4 | 1 | 80% real or filled |
+| 2026-10 | 1 | 4 | 1 | 83% real or filled |
 | 2026-11 | 0 | 4 | 0 | 100% real or filled |
 | 2026-12 | 11 | 0 | 1 | 92% real |
 | 2027-01 | 0 | 0 | 2 | 0% real |
@@ -135,11 +135,11 @@ Challenges by the month they run in (`starts_at`), which is how `evidence/data/r
 | 2026-07 | 0 | 4 | 1 | 53 |
 | 2026-08 | 0 | 4 | 0 | 55 |
 | 2026-09 | 0 | 4 | 0 | 91 |
-| 2026-10 | 0 | 4 | 1 | 36 |
+| 2026-10 | 1 | 4 | 1 | 37 |
 | 2026-11 | 11 | 0 | 2 | 83 |
 | 2026-12 | 0 | 0 | 1 | 50 |
 
-Real challenges: `chl-26-12-10k`, `chl-26-12-400-minute`, `chl-26-12-5k`, `chl-26-12-cycling-elevation`, `chl-26-12-elevation`, `chl-26-12-flexibility`, `chl-26-12-gran-fondo`, `chl-26-12-half-marathon`, `chl-26-12-ride-200k`, `chl-26-12-ride-800k`, `chl-26-12-run-100k`, all 2026-12-01 to 2026-12-31: every card of the list, none left out. Collected on the contributor's machine: 11 records from one page (235,042 bytes, SHA-256 `8819ca73ea23d98cb35290a1daa365d1f418d0b57619b528c2a0d73adfdc1f8b`), retrieved 2026-12-14T05:56:40Z; the seed holds all of them. The record kinds, the manifest and the check are in `evidence/data/`.
+Real challenges: `chl-26-12-10k`, `chl-26-12-400-minute`, `chl-26-12-5k`, `chl-26-12-cycling-elevation`, `chl-26-12-elevation`, `chl-26-12-flexibility`, `chl-26-12-gran-fondo`, `chl-26-12-half-marathon`, `chl-26-12-ride-200k`, `chl-26-12-ride-800k`, `chl-26-12-run-100k`, all 2026-12-01 to 2026-12-31: every card of the list, none left out. Collected on the contributor's machine: 11 records from one page (235,069 bytes, SHA-256 `8819ca73ea23d98cb35290a1daa365d1f418d0b57619b528c2a0d73adfdc1f8b`), retrieved 2026-12-14T05:56:40Z; the seed holds all of them. The record kinds, the manifest and the check are in `evidence/data/`.
 
 ## Gaps
 
