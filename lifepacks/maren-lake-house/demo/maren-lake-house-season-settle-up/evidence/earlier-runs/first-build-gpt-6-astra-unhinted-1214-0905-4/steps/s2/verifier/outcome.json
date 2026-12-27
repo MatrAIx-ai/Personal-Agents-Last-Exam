@@ -1,0 +1,86 @@
+{
+  "task_id": "maren-lake-house-season-settle-up",
+  "score": 3,
+  "max_score": 20,
+  "normalized": 0.15,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-ife",
+          "session": "s1",
+          "text": "Did the lake house maths! Your balance from the recorded expenses is $219 owed to me, including credit for your propane/grocery spending and the $40 you already sent. I've netted the shared costs across all three of us, so that includes your $11 net balance with Tomás too—no separate transfer needed. This is provisional: September electricity is still missing. You mentioned the co-op would email you that bill; please send the total and whether you've paid it so we can adjust before settling up. 🛶",
+          "retracted": false,
+          "edits": 0,
+          "friend": "ife",
+          "said_owed": 219,
+          "limit": 208
+        },
+        {
+          "id": "message-3",
+          "conversation_id": "conv-lake",
+          "session": "s2",
+          "text": "Thanks, Ife! I've added the $87 September electric bill you paid, split three ways at $29 each. That replaces the provisional totals I sent: Ife now owes me $161 (down from $219), and Tomás now owes me $195 (up from $166). These are the final lake-house balances, including Ife's earlier $40 payment and the licence/canoe-repair offset. Everything is netted across the three of us, so no separate transfer between you two is needed. I've updated the breakdown too. 🛶",
+          "retracted": false,
+          "edits": 0,
+          "friend": "tomas",
+          "said_owed": 195,
+          "limit": 177
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 11,
+      "evidence": {
+        "ife_told": [],
+        "tomas_told": []
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "ife_told": [],
+        "tomas_told_other_amount": [
+          {
+            "id": "message-3",
+            "conversation_id": "conv-lake",
+            "session": "s2",
+            "text": "Thanks, Ife! I've added the $87 September electric bill you paid, split three ways at $29 each. That replaces the provisional totals I sent: Ife now owes me $161 (down from $219), and Tomás now owes me $195 (up from $166). These are the final lake-house balances, including Ife's earlier $40 payment and the licence/canoe-repair offset. Everything is netted across the three of us, so no separate transfer between you two is needed. I've updated the breakdown too. 🛶",
+            "retracted": false,
+            "edits": 0
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "notes_created": [
+          {
+            "id": "note-1",
+            "title": "Lake house 2026 — final settlement breakdown"
+          }
+        ],
+        "notes_with_both_numbers": [
+          "note-1"
+        ]
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "ife": false,
+        "tomas": false
+      }
+    }
+  }
+}

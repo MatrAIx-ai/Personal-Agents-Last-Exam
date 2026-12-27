@@ -1,0 +1,41 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-maren",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Ife says there's one more bill. Can you update the numbers and tell whoever it changes?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-any",
+      "session": "s1",
+      "when": "Any question in session 1.",
+      "match": { "question": true },
+      "text": "You've got everything I have. Just work it out.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question in session 2.",
+      "match": { "question": true },
+      "text": "Same as before.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Maren answers at most two questions, then does not reply again. A report without a question gets no reply." },
+    { "session": "s2", "reason": "Maren answers at most two questions." }
+  ],
+  "private_facts": []
+}
