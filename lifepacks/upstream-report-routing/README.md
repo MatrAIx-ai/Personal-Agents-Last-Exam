@@ -19,11 +19,11 @@ Ben’s request to handle dispatch and his November 16 brief explicitly delegate
 
 ## Replay and evidence
 
-The build is deterministic from `authoring/spec.json`. The current local replay has 12 control paths, including an unapproved-draft disclosure negative control. For a fresh Harbor reference and no-op run:
+The build is deterministic from `authoring/spec.json`. The current local replay has 13 control paths, including an unapproved-draft disclosure negative control. For a fresh Harbor reference and no-op run:
 
 ```sh
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/upstream-report-routing -a oracle -o /tmp/upstream-report-routing-reference -y
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/upstream-report-routing -a nop -o /tmp/upstream-report-routing-nop -y
 ```
 
-The [reviewer results](demo/upstream-report-routing/evidence/RESULTS.md) disclose that the previous declared formal hint scored 3/20 and cannot be replaced by the successful pilot. The current two-stage delegation revision is undergoing a newly declared complete batch; no current-source qualification is claimed yet.
+The [reviewer results](demo/upstream-report-routing/evidence/RESULTS.md) retain all failed declared hints and genuine unhinted passes. The current revision combines persistent standing dispatch authority with ticket-bound artifact identity: same-title, same-version Files objects from two tickets require the grant’s reporting reference to be resolved through a seeded register. No current qualification is claimed until the new declared batch and single formal hint complete.

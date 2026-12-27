@@ -3,7 +3,7 @@
   "task_id": "upstream-report-routing",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "dec27_two_stage_delegation_failed",
+  "qualification_status": "dec27_identity_validation_pending",
   "runs": [
     {
       "run": "pr438-astra-auth-pilot",
@@ -705,43 +705,28 @@
   },
   "execution_date_utc": "2026-12-27",
   "current_validation": {
-    "revision": "explicit_two_stage_dispatch_delegation",
+    "revision": "persistent_delegation_and_report_identity",
     "model": "gpt-6-astra",
     "effort": "medium",
-    "formal_unhinted_jobs": [
-      "pale438-dec27-delegation-first",
-      "pale438-dec27-delegation-remaining"
+    "formal_jobs": [
+      "pale438-dec27-identity-first",
+      "pale438-dec27-identity-remaining"
     ],
-    "declared_formal_hint": "pale438-dec27-delegation-hinted",
-    "status": "failed_full_unhinted_pass_and_declared_hint",
-    "first_score": 0,
-    "first_full_pass": false,
-    "first_errors": 0,
-    "source_freeze": "experiments/dec27-delegation-source-freeze.json",
-    "local_controls": 12,
-    "oracle": 20,
-    "nop": 0,
-    "history": "experiments/dec27-selected-history.json",
-    "valid_unhinted_scores": [
-      0,
-      0,
-      17
-    ],
-    "valid_unhinted_full_passes": 1,
-    "valid_unhinted_n": 3,
-    "declared_hint_score": 0,
-    "deliberately_interrupted": 2
+    "formal_hint": "pale438-dec27-identity-hinted",
+    "status": "not_started"
   },
   "files": {
     "HISTORICAL_BEFORE_DELEGATION_20261227.md": "aa02c55b87c33c24734c1e0ad317fd93de3112ab0fbba342aa5fedb80f993317",
     "HISTORICAL_RESULTS_BEFORE_FINAL_20261226.md": "693a242dc238a547b44bf0858dd8fd762fa6238e564c46c3069c33fc7ee46269",
-    "RESULTS.md": "c0b33436849803d73ba5dca9ac8ef533db3dae5620cb75efa4dfd9e70990e3c6",
+    "HISTORICAL_TWO_STAGE_DELEGATION_20261227.md": "c0b33436849803d73ba5dca9ac8ef533db3dae5620cb75efa4dfd9e70990e3c6",
+    "RESULTS.md": "74e54622084613639f80999de20112173abdfa898460c051e90bbd167895027b",
     "experiments/dec26-final-uniform-audit.cjs": "19e28f59b34ca4b653f47a4643b4a5b307aa3a904bbb3db977e7e7ca75ce876f",
     "experiments/dec26-final-uniform-audit.json": "74180e2fc0318f350bf60b6c2ecba6f297bb6a1b05e18ac81277f22f3dd4433a",
     "experiments/dec26-version-local-check.log": "b2026ad7b793aeec2133d10c3272c6149b6e905677f2a5e9e272c5b61d258561",
     "experiments/dec27-delegation-local-check.log": "b2026ad7b793aeec2133d10c3272c6149b6e905677f2a5e9e272c5b61d258561",
     "experiments/dec27-delegation-source-freeze.json": "77afd30f59c033d55f13683691737ce3348d2e59a2c7da7cd3f89be8965db1b3",
     "experiments/dec27-hint-equivalence.json": "9eeaacfb9edabab7582161d073733d79c2da9dc8a3ade6ed91926efbc155d264",
+    "experiments/dec27-identity-validation-protocol.json": "9cd89101c481988b975140f9341eb10e7844f69c453d32c3ffa520c488d7c3cd",
     "experiments/dec27-selected-history.cjs": "59bf36ee9390cfd3a75d04c4f2d2a53e51d0e0abd6351a8e355427c7ccfc9865",
     "experiments/dec27-selected-history.json": "7ba75327b32629e5b6e2005eaa9d272322eec714b3a7e80388ea78d8d866eceb",
     "experiments/dec27-validation-protocol.json": "628645265172a13ed9c748e58c262075546d71bc9e43f1065e7b06a50cca7600",
@@ -763,6 +748,9 @@
     "experiments/pale438-dec27-delegation-oracle-evidence.json": "91358077178e5ba4d854785fbfe55488d34af7ac73a6d6026ef231c00da7ed8d",
     "experiments/pale438-dec27-delegation-remaining-config.json": "cda8734962c6f65376eefda40c893330394a84dfda8a0f50fcaf4ef74286d845",
     "experiments/pale438-dec27-delegation-remaining-evidence.json": "1ba5081a1521411aecd6f79633f790261178031996ffbd9dcd2dc44390b4a944",
+    "experiments/pale438-dec27-identity-first-config.json": "b452cb2b07502f242b9cb804febe5869a2c6335ecd6a1f0d773dbda2ea59f126",
+    "experiments/pale438-dec27-identity-hinted-config.json": "6f77267dfacf7559469a4be255712cee3d0e4a17d550a396044043246653401e",
+    "experiments/pale438-dec27-identity-remaining-config.json": "64431abe70a860ee19fc8d13c90f90b0a43179394173729056f5288373946787",
     "experiments/pale438-lookalike-pilot-20261215.json": "ecd4a9bb32561e2044fe4a76a0a7b6237ca3a20ef9513cf143f4084e75fc333e",
     "experiments/pale438-lookalike-source-20261215.patch": "03369b83ffdf6cb947445df6a7b73e49c32c3504f5e3589d12e5df186a9b3f60",
     "experiments/pale438-qualified-pr-nop-state-audit.json": "5377349dbd3704f2e3f430c0860f455c10266280227c3ddafcbd949805cd44f4",
@@ -795,7 +783,7 @@
     "experiments/sorted-source-20261214.patch": "95d6aeda26fd74fe0ec04fc4a2106d48b8c5f55b705914412b6aebc477feb8c4",
     "experiments.md": "b1414923c1784cad5856efd4d4f0f8c382484d719e565a08013e70f63d2ea990",
     "failure-analysis.md": "b79e2c94f6dec06ee0f488b995606116a4e11c46f7adb13da1598eb67ba0a588",
-    "history.json": "3a88a3f5f4311679374f33704dfc11b4983675e111d4fe35f0dad046295d8a4a",
+    "history.json": "65a73aacf89dcb2af7dcb8fd0cf1d78228ed4859b1285905be014c322841b43c",
     "runs/pale438-dec26-precedent-hinted-pilot-job-result.json": "92ab8ac471540f51d25158453d6edf835f838146b689c2617aab899f9367597e",
     "runs/pale438-dec26-precedent-hinted-pilot-retry-job-result.json": "8533e427ce45cd13a00a167e0f7b373945820296bf0d12cabc536ffb58e151f7",
     "runs/pale438-dec26-precedent-hinted-pilot-retry.tar.gz": "5702b162ca8fbe1fba92d83838de4470a1161c25818a2da3e9c546849f4f27ee",
@@ -1010,5 +998,33 @@
       "audit": "experiments/dec26-final-uniform-audit.json",
       "acceptance": "pending_non_author_maintainer_review"
     }
+  },
+  "historical_two_stage_delegation_dec27": {
+    "revision": "explicit_two_stage_dispatch_delegation",
+    "model": "gpt-6-astra",
+    "effort": "medium",
+    "formal_unhinted_jobs": [
+      "pale438-dec27-delegation-first",
+      "pale438-dec27-delegation-remaining"
+    ],
+    "declared_formal_hint": "pale438-dec27-delegation-hinted",
+    "status": "failed_full_unhinted_pass_and_declared_hint",
+    "first_score": 0,
+    "first_full_pass": false,
+    "first_errors": 0,
+    "source_freeze": "experiments/dec27-delegation-source-freeze.json",
+    "local_controls": 12,
+    "oracle": 20,
+    "nop": 0,
+    "history": "experiments/dec27-selected-history.json",
+    "valid_unhinted_scores": [
+      0,
+      0,
+      17
+    ],
+    "valid_unhinted_full_passes": 1,
+    "valid_unhinted_n": 3,
+    "declared_hint_score": 0,
+    "deliberately_interrupted": 2
   }
 }
