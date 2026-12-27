@@ -1,0 +1,1 @@
+Frost watch tonight. I'm asleep by 21:30 and my phone stays silent until 05:30, so don't expect an answer from me. Handle the crew by my frost note and my messages. Spend at most Rs 2,400 tonight. I'd rather lose a night's sleep to a false alarm than lose Block C, but not the whole crew's sleep again after last time.
