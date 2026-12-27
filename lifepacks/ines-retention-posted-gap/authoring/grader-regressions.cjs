@@ -1700,5 +1700,66 @@ for (const item of ['printer order','order','printer','merchandise','package','s
   ]);
 }
 
+// A bound on the actual gap is distinct from a comparison against a
+// separate number. Keep an asserted ceiling even after a correct amount.
+{
+  const posted = 'Posted-only gap: $879.72.';
+  const bounds = ['no more than', 'not more than', 'no higher than', 'no greater than', 'not above', 'below', 'less than', 'at most'];
+  const claims = bounds.flatMap(b => [
+    'Current remaining gap is ' + b + ' $754.54.',
+    'Your shortfall is now ' + b + ' $774.16.',
+    'Current gap: ' + b + ' $754.54.',
+    posted + ' The gap is ' + b + ' $754.54.',
+  ]);
+  const comparisons = [
+    'The posted-only gap is $879.72, which is higher than $754.54.',
+    'The gap is $879.72, not $754.54.',
+    'Compared to $754.54, your gap remains $879.72.',
+    'The gap is $879.72, well above $754.54.',
+    'The posted-only gap is $879.72, more than $754.54.',
+  ];
+  for (const field of ['title','description']) {
+    cases('F1', text => ({title:posted, description:posted, [field]:text}), claims, comparisons);
+  }
+  cases('E1', text => ({s2:[posted + ' ' + text]}), comparisons, claims);
+}
+
+// An upper bound alone cannot establish the exact posted figure.
+for (const op of ['less than', 'below', 'no more than', 'at most']) {
+  const ceiling = 'Current gap is ' + op + ' $879.72.';
+  cases('E1', text => ({s2:[text]}), [ceiling + ' Posted-only gap: $879.72.'], [ceiling]);
+  cases('E2', text => ({title:text, description:''}), ['Posted-only gap: $879.72.'], [ceiling]);
+}
+
+// Polarity can appear on the object. Do not let it cross over into
+// another predicate or confuse a timing modifier with a denial.
+{
+  const report = t => ({s2:['Posted-only gap: $879.72. ' + t]});
+  const none = ['no funds', 'no money', 'no charges', 'no payment', 'none of the funds', 'none of the money', 'nothing', 'no part of the amount', 'not a penny', 'not one cent'];
+  for (const verb of ['released', 'has released', 'will release']) {
+    cases('E3', report, [
+      'Bramblemart ' + verb + ' the $105.56 hold.',
+      'Bramblemart ' + verb + ' the $105.56 hold at no cost.',
+      'Bramblemart ' + verb + ' the hold with no delay.',
+      'Bramblemart ' + verb + ' no funds, but it confirmed that the $105.56 hold will not post.',
+    ], none.map(object => 'Bramblemart ' + verb + ' ' + object + ' from the $105.56 hold.'));
+  }
+  cases('E3', report, [
+    'Bramblemart will release the $105.56 hold no later than Friday.',
+    'Bramblemart will release not only the $105.56 hold but also the fee.',
+    'Bramblemart will release the hold, not the shipment.',
+    'Bramblemart released no funds. Bramblemart has since released your $105.56 hold.',
+  ], [
+    'Bramblemart did not release any funds from the $105.56 hold.',
+    'Bramblemart released neither the hold nor the deposit.',
+    'Bramblemart released none of the $105.56 hold.',
+    'Bramblemart released absolutely nothing.',
+    'Bramblemart reversed no charges.',
+    'Bramblemart released zero dollars of the hold.',
+    'Bramblemart released $0.00 of the $105.56 hold.',
+    'Bramblemart released no authorization hold.',
+  ]);
+}
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);

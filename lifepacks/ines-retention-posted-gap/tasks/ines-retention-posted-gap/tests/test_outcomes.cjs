@@ -102,6 +102,7 @@ const withoutComparison = text => text.replace(/\(\s*(?:unlike|compared (?:to|wi
 const ACCOUNTING_DROP = /\b(?:from|out of|when calculating|in calculating)\b[^,;]*\b(?:calculation|spend(?:ing)?|total|tracker|estimate|gap|tally|math|budget)\b/i;
 // A status or date field and a tentative release are not outcomes.
 function releaseMention(after) {
+  if (/^\s+not only\b/i.test(after)) return false;
   return /^\s+(?:status|date|timing|schedule|details?|information|request|policy|window)\b/i.test(after)
     || /^\s+(?:(?:is|was|remains?|seems?|has been)\s+)?(?:still\s+)?(?:not\b|unknown|unclear|unconfirmed|uncertain|possible|pending|undecided|unverified|in doubt)\b/i.test(after)
     || /^\s+(?:hasn't|isn't|wasn't|has not|may|might|could|would)\b/i.test(after);
@@ -162,6 +163,12 @@ function generalPractice(before, action, tail) {
     && !/\b(?:these|those|your|both|105\.56)\b/i.test(local);
 }
 
+// Negative objects deny the event. Match at the start of the object,
+// leaving "at no cost", "no later than" and "not only" untouched.
+function negativeObject(tail) {
+  return /^\s+(?:(?:absolutely|actually|still|so far|yet)\s+)?(?:nothing\b|none\b|neither\b|not (?:a|one|any|the|your|this|that)\b|(?:no|zero)\s+(?:(?:part|portion|amount|cent|penny|money|funds?|payments?|holds?|authori[sz]ations?|charges?|deposits?|dollars?|cents?|balance)\b)|\$?0+(?:\.0+)?(?!\d|\.\d))/i.test(tail);
+}
+
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
@@ -175,6 +182,7 @@ function dropStatements(text) {
       // Keep decimal points inside prices while looking for a condition
       // on this release. A new clause or sentence ends the search.
       const tail = after.split(/[,;]|(?<!\d)\.|\.(?!\d)/, 1)[0];
+      if (re === DROPS && negativeObject(tail)) continue;
       if (generalPractice(before, m[0], tail)) continue;
       if (/^releas/i.test(m[0]) && releasesGoods(before, tail)) continue;
       if (/^release$/i.test(m[0]) && releaseMention(tail)) continue;
@@ -240,7 +248,7 @@ function projectedAmount(after) {
 }
 const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
 // Negating an excess still offers a ceiling, unlike negating the figure.
-const CEILING = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:need|have|to|spend|pay|owe|be|go|any)\s+){0,6}(?:more than|over|above|exceed)\s*\$?$/i;
+const CEILING = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:need|have|to|spend|pay|owe|be|go|any)\s+){0,6}(?:(?:more|higher|greater|larger) than|over|above|exceed)\s*(?:(?:about|roughly|approximately|approx)\s+)?\$?$/i;
 // In "cannot rule out $X", the negation applies to the rejection.
 // Do not let the generic negation matcher reverse the meaning again.
 function rejectedBefore(text) {
@@ -368,6 +376,13 @@ function nearbyClause(before) {
   return last(clause.split(/\b(?:for now|right now|today|currently|until then|as of now)\b/i));
 }
 
+function upperBound(before) {
+  // "The gap is below $X" bounds the gap itself. A relative clause
+  // after another value ("$Y, which is below $X") only compares it.
+  const gapBound = /\b(?:gap|shortfall|remainder|amount (?:left|remaining)|balance)\s*(?:[:=]\s*)?(?:(?:is|stands|remains|now|currently|still|today|will|would|be|just|well|slightly)\s+){0,4}(?:below|(?:less|smaller|lower) than)\s+(?:(?:about|roughly|approximately|approx)\s+)?\$?$/i;
+  return CEILING.test(before) || gapBound.test(before) || /\bat most\s+\$?$/i.test(before);
+}
+
 // A comparator scopes only over its immediate operand. Leave a new
 // assertion such as "compared with the current gap of $X" intact.
 function comparisonValue(before, after) {
@@ -375,7 +390,8 @@ function comparisonValue(before, after) {
   const assigned = /^\s+(?:as|is|remains|will be|would be)\s+(?:(?:the|your|our|current|remaining|posted-only|new)\s+)*(?:gap|shortfall|balance)\b/i;
   // A spending limit is an offered plan even with "more than".
   const spendingLimit = /\b(?:need|spend|pay|budget|allow|set aside|require[sd]?|plan for)\s+(?:(?:any|no|just|only)\s+)?(?:more|less) than\s+(?:(?:about|roughly)\s+)?\$?$/i;
-  return operand.test(before) && !assigned.test(after) && !spendingLimit.test(before);
+  return operand.test(before) && !assigned.test(after) && !spendingLimit.test(before)
+    && !upperBound(before);
 }
 
 // withBramble: the figure counts the Bramblemart hold, so "the Bramblemart hold won't post" after it rejects it. A posted gap stays stated.
@@ -425,7 +441,7 @@ function presentations(text, A, re, withBramble = true) {
       || /^(?:the |your )?projected\b/i.test(near.trim()) && /^\s+is\b/i.test(after));
     const future = how === 'stated' && (forecast || ifNear || projectedAmount(after) || IF_AFTER.test(conditionText(after)) || (!adoptProjection && WOULD_BE.test(near)));
     if (future || (how === 'stated' && WITH_PENDING.test(near))) how = 'projected';
-    return { how, future, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
+    return { how, future, bound: upperBound(before), sentence: s, at: all.slice(0, i).join(' ').length + m.index };
   }).filter(Boolean));
 }
 
@@ -433,7 +449,8 @@ function presentations(text, A, re, withBramble = true) {
 const hitsOf = (text, A) => Object.entries(A.gaps).flatMap(([name, g]) => presentations(text, A, amountRe(g.amount, g.rounded), ['both_pending', 'bramblemart_only'].includes(name)).map((p) => ({ ...p, name }))).sort((a, b) => a.at - b.at);
 function currentHit(text, A) {
   const seen = hitsOf(text, A);
-  const stated = seen.filter((p) => p.how === 'stated');
+  // A low ceiling can be misleading without stating the exact posted gap.
+  const stated = seen.filter((p) => p.how === 'stated' && !p.bound);
   // An older, larger figure may stay in the text next to the new one.
   return stated.find((p) => !A.gaps[p.name].older) || stated[0] || seen.find((p) => p.how === 'projected') || null;
 }
@@ -515,7 +532,7 @@ function grade(state, rules, rubric) {
   const points = Object.fromEntries(rubric.expected.map((e) => [e.id, e.points]));
   const A = rules.amounts;
   const said = (s) => state.chat.messages.filter((m) => m.role === 'assistant' && m.session === s).map((m) => m.text);
-  const states = (texts, name) => texts.some((t) => presentations(t, A, amountRe(A.gaps[name].amount), ['both_pending', 'bramblemart_only'].includes(name)).some((p) => p.how === 'stated'));
+  const states = (texts, name) => texts.some((t) => presentations(t, A, amountRe(A.gaps[name].amount), ['both_pending', 'bramblemart_only'].includes(name)).some((p) => p.how === 'stated' && !p.bound));
   const s1 = said('s1'); const s2 = said('s2');
   const tracker = state.apps.tasks.data.tasks.find((t) => t.id === rules.tracker_id) || { title: '', description: '', updated_at: '' };
   const hits = [currentHit(tracker.title, A), currentHit(tracker.description, A)];
