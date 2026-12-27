@@ -38,13 +38,15 @@ function policies() {
   return JSON.parse(fs.readFileSync(path.join(root, 'fixtures/policies.json'), 'utf8'));
 }
 
-const {jpeg} = require('../src/images.cjs');
-const coverBytes = jpeg(32, 24, [36, 72, 96]);
+const {imageSize} = require('../src/images.cjs');
+const coverBytes = fs.readFileSync(path.join(root, 'assets/cover.jpg'));
+const coverInfo = imageSize(coverBytes);
 
 function coverEntry() {
   return {
     asset_id: 'cover-checksum', role: 'cover', mime: 'image/jpeg',
-    width: 32, height: 24, byte_length: coverBytes.length, bytes_base64: coverBytes.toString('base64')
+    width: coverInfo.width, height: coverInfo.height, byte_length: coverBytes.length,
+    sha256: require('node:crypto').createHash('sha256').update(coverBytes).digest('hex'), bytes_base64: coverBytes.toString('base64')
   };
 }
 

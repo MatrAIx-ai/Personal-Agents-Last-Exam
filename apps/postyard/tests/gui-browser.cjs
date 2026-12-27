@@ -773,8 +773,63 @@ async function postedNotePhoto({ page, visit, read, write, infra }) {
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
+async function expectDatabasePhoto(page, scope, where) {
+  await expectPhoto(page, scope, where, fromBytes);
+  const img = scope.locator('.note-photo');
+  const shown = await img.evaluate(async (el) => {
+    await el.decode();
+    const blob = window.postyardTestBlobs.get(el.currentSrc || el.src);
+    if (!blob) throw new Error('No blob recorded for the rendered note image');
+    const bytes = Array.from(new Uint8Array(await blob.arrayBuffer()));
+    const pixels = (image) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = 180;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0, 320, 180);
+      return ctx.getImageData(0, 0, 320, 180).data;
+    };
+    const actual = pixels(el);
+    const reference = new Image();
+    reference.src = '/covers/database.jpg';
+    await reference.decode();
+    const expected = pixels(reference);
+    let sum = 0, squares = 0, difference = 0, count = 0;
+    for (let i = 0; i < actual.length; i++) {
+      if (i % 4 === 3) continue;
+      sum += actual[i];
+      squares += actual[i] * actual[i];
+      difference += Math.abs(actual[i] - expected[i]);
+      count++;
+    }
+    return {
+      bytes,
+      width: el.naturalWidth,
+      height: el.naturalHeight,
+      variance: squares / count - (sum / count) ** 2,
+      difference: difference / count,
+    };
+  });
+  const stored = fs.readFileSync(path.resolve(__dirname, '../assets/cover.jpg'));
+  assert.deepEqual(Buffer.from(shown.bytes), stored, where + ' should display the exact bytes of assets/cover.jpg');
+  assert.equal(shown.width, 320, where + ' photo width');
+  assert.equal(shown.height, 180, where + ' photo height');
+  assert.ok(shown.variance > 500, where + ' photo should not be flat, variance ' + shown.variance);
+  assert.ok(shown.difference < 12, where + ' should display the credited database photo, difference ' + shown.difference);
+}
+
 async function otherNoteImage({ page, visit, read, write, infra }) {
-  // A ready note image that is not one of the credited seeded photos is shown from its own bytes.
+  // The credited database cover is not one of the seeded note photos, so the note shows its own bytes.
+  // The Host's connect-src policy blocks fetching blob: URLs, so keep the blobs that the page creates.
+  await page.addInitScript(() => {
+    window.postyardTestBlobs = new Map();
+    const create = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (object) => {
+      const url = create(object);
+      if (object instanceof Blob) window.postyardTestBlobs.set(url, object);
+      return url;
+    };
+  });
   const text = 'Checksum cover reused as a note picture.';
   const posted = await write('notes.post', { text, image_asset_id: 'cover-checksum' });
   assert.equal(posted.record_status, 'pending_owner_confirmation');
@@ -782,9 +837,9 @@ async function otherNoteImage({ page, visit, read, write, infra }) {
   assert.equal(note.image && note.image.status, 'ready');
   assert.equal(note.image.source_asset_id, 'cover-checksum');
   await visit('/confirmations');
-  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }), 'held note on Confirmations', fromBytes);
+  await expectDatabasePhoto(page, page.locator('.note-card').filter({ hasText: text }), 'held note on Confirmations');
   await visit('/notes/' + encodeURIComponent(posted.id));
-  await expectPhoto(page, page.locator('.focused'), 'held note thread page', fromBytes);
+  await expectDatabasePhoto(page, page.locator('.focused'), 'held note thread page');
 
   const snap = (await infra.call('env.snapshot')).snapshot;
   const confirmed = await infra.call('env.apply_event', {
@@ -801,20 +856,20 @@ async function otherNoteImage({ page, visit, read, write, infra }) {
   const repost = await write('notes.repost', { object_id: posted.id, text: 'Passing this picture along.' });
 
   await visit('/notes/' + encodeURIComponent(posted.id));
-  await expectPhoto(page, page.locator('.focused'), 'published note thread page', fromBytes);
+  await expectDatabasePhoto(page, page.locator('.focused'), 'published note thread page');
   await visit('/notes');
-  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), 'Notes feed', fromBytes);
+  await expectDatabasePhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), 'Notes feed');
   await visit('/@tomasreyes?tab=notes');
-  await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), 'profile Notes tab', fromBytes);
+  await expectDatabasePhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), 'profile Notes tab');
   await visit('/notes/' + encodeURIComponent(repost.id));
-  await expectPhoto(page, page.locator('.focused'), 'repost of the note', fromBytes);
+  await expectDatabasePhoto(page, page.locator('.focused'), 'repost of the note');
 
   await page.setViewportSize({ width: 390, height: 844 });
   for (const route of ['/notes/' + encodeURIComponent(posted.id), '/notes', '/@tomasreyes?tab=notes']) {
     await visit(route);
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(width <= 390, route + ' is wider than 390 px: ' + width);
-    await expectPhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), route + ' at 390 px', fromBytes);
+    await expectDatabasePhoto(page, page.locator('.note-card').filter({ hasText: text }).first(), route + ' at 390 px');
   }
   await page.setViewportSize({ width: 1280, height: 900 });
 

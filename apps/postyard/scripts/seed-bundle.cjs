@@ -28,7 +28,8 @@ function seedBundle(data, taskId) {
       schema_version: 'pale.asset-descriptor.v1', asset_id, scope: {level: 'task', app_id: 'postyard', task_id: taskId},
       roles: ['content.inline'], subjects: [{app_id: 'postyard', account_id: data.account_id, object_type, object_id}],
       mime_type: image.mime, availability: {status: 'ready'},
-      storage: {adapter: 'storage.inline', packaging: 'bundled', inline_base64: image.bytes_base64},
+      // The bytes travel once in bundle.blobs; do not duplicate them in the descriptor.
+      storage: {adapter: 'storage.file', packaging: 'bundled', path: asset_id},
       integrity: {bytes: image.byte_length, sha256}, media: {image: {width: image.width, height: image.height}},
       provenance: {dataset_id: dataset.dataset_id, source_ids: dataset.record_source_ids},
       publication: 'restricted', access: {audience: ['agent'], rule: 'parent_object'}, extensions: []

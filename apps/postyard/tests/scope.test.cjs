@@ -346,13 +346,13 @@ test('unicode length and case folding', () => {
   const cover = fs.readFileSync(coverPath);
   const coverInfo = require('../src/images.cjs').imageSize(cover);
   assert.equal(coverInfo && coverInfo.mime, 'image/jpeg');
-  assert.equal(coverInfo.width, 32);
-  assert.equal(coverInfo.height, 24);
+  assert.equal(coverInfo.width, 320);
+  assert.equal(coverInfo.height, 180);
   const decoded = require('node:child_process').spawnSync('python3', ['-c', 'from PIL import Image; import sys; a,b,c=sys.argv[1:]; im=Image.open(a); im.load(); jm=Image.open(b); jm.load(); km=Image.open(c); km.load(); print(im.format, im.size, jm.format, jm.size, km.format, km.size)', pngPath, jpegPath, coverPath], {encoding: 'utf8'});
   const pillowMissing = decoded.status !== 0 && /No module named ['"]PIL['"]|ModuleNotFoundError/.test(decoded.stderr || '');
   if (!pillowMissing) {
     assert.equal(decoded.status, 0, decoded.stderr);
-    assert.equal(decoded.stdout.trim(), 'PNG (128, 128) JPEG (32, 24) JPEG (32, 24)');
+    assert.equal(decoded.stdout.trim(), 'PNG (128, 128) JPEG (32, 24) JPEG (320, 180)');
   }
 });
 

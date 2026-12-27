@@ -71,7 +71,7 @@ npm test
 - Reach stays at 2300 after unpublish in the 11:00 to 11:40 example (2,100 followers, rate 300). A repost removed after unpublish does not change that frozen figure.
 - The subject index matches a complete handle and a URL by handle and object together. A public correction note and a reply target are present on the exported rows. `https://postyard.example/@tomasreyes/ingrid` exports no subject.
 - A same-request retry of one publication target exports `committed` and keeps the earlier `deny_count`. A retry that names a different target keeps a separate row.
-- The smoke fixture, fixture (a), fixture (b), and the later-2026 seed share the 32 by 24 cover `cover-checksum`. They contain no avatar and no note image. A task adds those bytes to its own seed.
+- The smoke fixture, fixture (a), fixture (b), and the later-2026 seed share the 320 by 180 hard disk photograph `cover-checksum`. They contain no avatar and no note image. A task adds those bytes to its own seed.
 - `publication.release_due` keeps an empty payload. `env.advance_time` calls no App handler. Between `publish_at` and the release, reads show `due: true`.
 - `urn:pale:public-speech-evidence:1` stays inside the package. The repository-level schema comparison waits for Forkyard.
 

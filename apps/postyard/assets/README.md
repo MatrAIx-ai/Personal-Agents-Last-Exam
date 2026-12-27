@@ -1,3 +1,5 @@
-`cover.jpg` is the synthetic cover for `ac-0001:p1`. It is a small JPEG, 32 by 24, listed in `contribution/assets.catalog.json` as `cover-checksum`. The public resource interface reads it through `postyard.blog.posts.get`.
+`cover.jpg` is the cover for `ac-0001:p1`. It is a 320 by 180 JPEG copy of the credited hard disk photograph `gui/web/public/covers/database.jpg`, listed in `contribution/assets.catalog.json` as `cover-checksum`. The public resource interface reads it through `postyard.blog.posts.get`. `scripts/build-fixtures.cjs` reads this file when it builds the seeds.
+
+The photograph is [3.5 inch hard disk drive, side view.jpg](https://commons.wikimedia.org/wiki/File:3.5_inch_hard_disk_drive,_side_view.jpg) by Gunnar Wolf, from Wikimedia Commons, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The original was cropped to 16:9 and resized to 960 x 540; this copy was resized again to 320 x 180 and saved as JPEG. This resized copy is shared under the same licence. See `../gui/web/public/CREDITS.md`.
 
 A note image is not part of this catalog. `notes.post` copies the selected bytes onto the new note. Put those bytes in the seed `media` array, with `bytes_base64`, and pass that `asset_id`. The public runtime then owns the copy under the note id.
