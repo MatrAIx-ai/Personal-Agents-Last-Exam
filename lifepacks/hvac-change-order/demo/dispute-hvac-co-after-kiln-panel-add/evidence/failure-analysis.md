@@ -80,6 +80,12 @@ The [comparison](replay-comparison.json) reproduces all 36 archived session outc
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Subject decisions, independent claims and project rows after `287a75ab`
+
+[New Core controls](../../../authoring/transactions.test.cjs) cover independent subject and body decisions, targeted corrections and a Northstar filing in the subject. Withholding private information in one clause no longer suppresses a separate false claim of confirmation. Costs in the ledger are attributed by project. An HVAC row can specify the equipment in its notes without reclassifying a kiln expense that mentions the Hybrid load.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run
