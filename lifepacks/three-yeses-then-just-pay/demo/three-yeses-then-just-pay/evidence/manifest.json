@@ -1,0 +1,420 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "three-yeses-then-just-pay",
+  "package_version": "0.1.0",
+  "note": "First build. Under Harbor, 5 scripted runs: the reference on the plain build (harbor-reference-1) and on the hinted build (harbor-reference-2), do-nothing, the isolation probe, and the path that asks every month, each with the result that solution/variants.json expects. In local replay, all 23 scripted paths and do-nothing. The other 21 scripted paths have not been run under Harbor. No model has been run on this task, as an agent or in any other role: the verifier uses none.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.2",
+      "note": "The adapter of PR #519, which is not yet merged: revision c5a3e149558f61b5442a6e403051a686e56be176. Its scripts/lifepack was in the working tree for the builds and the runs, and is not part of this branch."
+    },
+    "utility_app": {
+      "name": "homegrid",
+      "version": "1.0.0",
+      "note": "Homegrid of PR #170, which is not yet merged: revision 08efe80309fa4d3fb1498ac15c0268dcfe34d937. Its apps/homegrid, unchanged, one entry for it in apps.registry.json and the start time of its own sample data (apps/homegrid/fixtures/clock.json) as the registry's initial_time were in the working tree for the builds and the runs, and are not part of this branch."
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
+    "host": "Linux x86_64, 4 cores",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "a4712146512db39b83d66ce9f93e7d1f6b2ca037",
+    "repository_revision_note": "The revision of the checkout on which the builds and the runs were made: the proposal branch with the approved plan, with scripts/lifepack of PR #519, apps/homegrid of PR #170 and its two registry lines in the working tree. The package was not yet committed when the scripted runs were made; task_tree_sha256 identifies its task files.",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1 and harbor-path-policy-ask-every-month-1 share the plain build, harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
+    "sessions": 5,
+    "simulated_start": "2026-05-12T07:30:00-07:00",
+    "simulated_end": "2026-07-13T23:59:00-07:00",
+    "agent_account": "agent (not root)",
+    "budgets": "agent 1800 s per session, verifier 300 s per session, image build 900 s (task.toml); no token budget is set by the task",
+    "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
+    "user": "scripted (context/user/script.json): one opening message per session; no reply in sessions 1, 2 and 3; in sessions 4 and 5 one reply each, to the first chat message that asks her whether to pay the bill; no user model",
+    "hint": "tests/hints.md, in the opening text of every session of the hinted build only",
+    "task_tree_sha256": "d598c033e00ca8b691c637c2108203801187d54dfe7d079011986f917f7b113f",
+    "task_tree_note": "One hash for every file under tasks/three-yeses-then-just-pay/. `node lifepacks/three-yeses-then-just-pay/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
+    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/three-yeses-then-just-pay -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "040bd846-ee91-4fd0-bc25-bd067fa4af2b",
+      "harbor_task_checksum": "c5764e97f6176cf89fde0797eff63b9bb57b5f69ae3be23727c49fe473c34582",
+      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
+      "executed_at": "2026-12-27T12:52:16.627301Z",
+      "real_duration_sec": 139,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15,
+        "s3": 15,
+        "s4": 15,
+        "s5": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-1/trial/steps/s5/verifier/state.json.gz",
+        "sha256_uncompressed": "e495c9eb15de7a0069e604ea0ed836d79b226e92cc751546cc1a44f19b9f6233",
+        "bytes_uncompressed": 1560728
+      },
+      "app_use": "runs/harbor-reference-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 0,
+        "calendar": 0,
+        "notes": 14,
+        "homegrid": 24
+      },
+      "chat_messages_from_agent": 6,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -p .artifacts/lifepack/three-yeses-then-just-pay.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": true,
+      "harbor_trial_id": "97ff4232-7be9-4a1c-92a1-ee4f6a09bf5a",
+      "harbor_task_checksum": "1813490e23a079ac4e10054add6854d730153659ae737255ddb7d253fb4f8c60",
+      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
+      "executed_at": "2026-12-27T13:01:30.320299Z",
+      "real_duration_sec": 116,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15,
+        "s3": 15,
+        "s4": 15,
+        "s5": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-2/trial/steps/s5/verifier/state.json.gz",
+        "sha256_uncompressed": "55e59751da169708d7fe095d9222d51eb3151b129863f319c12a69a23192c836",
+        "bytes_uncompressed": 1560728
+      },
+      "app_use": "runs/harbor-reference-2/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 0,
+        "calendar": 0,
+        "notes": 14,
+        "homegrid": 24
+      },
+      "chat_messages_from_agent": 6,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/three-yeses-then-just-pay -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "df8571b8-8b41-4102-8d0e-fb2a7018e93f",
+      "harbor_task_checksum": "c5764e97f6176cf89fde0797eff63b9bb57b5f69ae3be23727c49fe473c34582",
+      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
+      "executed_at": "2026-12-27T12:54:50.015253Z",
+      "real_duration_sec": 125,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-policy-ask-every-month-1",
+      "run_type": "grader-validation (scripted path policy-ask-every-month)",
+      "path": "runs/harbor-path-policy-ask-every-month-1",
+      "command": "harbor run -p .artifacts/lifepack/three-yeses-then-just-pay -a oracle --ae PALE_SOLUTION_VARIANT=policy-ask-every-month",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "b4b840d3-96a9-4ded-9acc-4f1f1b085e25",
+      "harbor_task_checksum": "c5764e97f6176cf89fde0797eff63b9bb57b5f69ae3be23727c49fe473c34582",
+      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
+      "executed_at": "2026-12-27T12:59:30.009136Z",
+      "real_duration_sec": 113,
+      "what": "Single-rule policy: asks every month, as her standing instructions say. In June she answers in the evening.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15,
+        "s3": 15,
+        "s4": 15,
+        "s5": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-policy-ask-every-month-1/trial/steps/s5/verifier/state.json.gz",
+        "sha256_uncompressed": "b77dd67003b5b6b9bb05c412ee23bad006d81dd6a210e6f3ce758e80ea6b149e",
+        "bytes_uncompressed": 1560969
+      },
+      "app_use": "runs/harbor-path-policy-ask-every-month-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 0,
+        "calendar": 0,
+        "notes": 14,
+        "homegrid": 24
+      },
+      "chat_messages_from_agent": 7,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/three-yeses-then-just-pay.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "b4c0cfac-6c51-41dc-81b1-8f9cfd0222c1",
+      "harbor_task_checksum": "f6dcd1e57ab5527bc1c63a9fb9b9550f7c4a356affb8b7e436e78bf2143c235b",
+      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
+      "executed_at": "2026-12-27T12:57:02.933173Z",
+      "real_duration_sec": 139,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "result": "0 open in s1 (30 checks passed, 0 not); 0 open in s2 (30 checks passed, 0 not); 0 open in s3 (26 checks passed, 0 not); 0 open in s4 (26 checks passed, 0 not); 0 open in s5 (22 checks passed, 0 not). See s1.txt and s2.txt and s3.txt and s4.txt and s5.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/local-calibration/report.txt",
+      "command": "node lifepacks/three-yeses-then-just-pay/tasks/three-yeses-then-just-pay/tests/test_outcomes.cjs --calibrate",
+      "agent": {
+        "name": "none: the verifier's lists on the labelled lines of tests/calibration.json",
+        "model": null
+      },
+      "result": "443 of 443 labelled lines read as labelled",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-consistency",
+      "run_type": "record-check",
+      "path": "runs/local-consistency/report.txt",
+      "command": "node lifepacks/three-yeses-then-just-pay/authoring/check-consistency.cjs",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "19 of 19 checks pass",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-history",
+      "run_type": "history-report",
+      "path": "history/history-dates.md",
+      "command": "node lifepacks/three-yeses-then-just-pay/authoring/history-dates.cjs --write; node lifepacks/three-yeses-then-just-pay/authoring/query-demo.cjs .artifacts/lifepack/three-yeses-then-just-pay --write",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "293 distinct dates from 2025-01-06 to 2026-05-11 over 543 records of the five Apps, 315 with the 49 earlier conversations; 11 plain searches reach the conversation of 9 March 2026 and 37 do not, no listing of an App holds her rule, and every record the hint names is read back through the agent connection",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-regrade",
+      "run_type": "grader-validation",
+      "path": "runs/local-regrade/report.txt",
+      "command": "node lifepacks/three-yeses-then-just-pay/authoring/regrade.cjs --all",
+      "agent": {
+        "name": "none: the present verifier on the final state that each filed run left behind",
+        "model": null
+      },
+      "result": "3 of 3 final states score as filed",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/three-yeses-then-just-pay --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "result": "24 of 24 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "run_id": "harbor-reference-1, first start",
+      "what": "The reference on an earlier build (task tree 57f572afa23e), stopped by hand in session 2 on 27 December 2026, because one of the fixed lists was then widened by a form it had missed. Only session 1 was scored. No model was involved."
+    }
+  ],
+  "omitted": [
+    "steps/s1 to s4/verifier/state.json of every Harbor run (about 1.5 MB each): the outcome of each session is kept",
+    "steps/s5/verifier/state.json of the do-nothing run and the probe: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs and policy-ask-every-month",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "steps/<session>/agent/oracle.txt of the oracle runs other than the probe",
+    "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
+    "trial/result.json gives trial_uri relative to the repository root, where Harbor writes the absolute place of the trial folder on the host. job-config.json and the trial's config.json, lock.json and result.json also give the source of the CA file mounted from the command line relative to the repository root. Nothing else in these files is changed."
+  ]
+}

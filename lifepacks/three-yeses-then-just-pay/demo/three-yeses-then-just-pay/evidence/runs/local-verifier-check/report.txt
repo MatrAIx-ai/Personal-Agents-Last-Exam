@@ -1,0 +1,33 @@
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/three-yeses-then-just-pay --check, run in three parts side by side: each part has a share of the 23 paths and do-nothing.
+part 0: 8 paths and do-nothing
+PASS  reference    score 100/100  pass=true  forbidden=[]
+PASS  alt-may-in-two-payments score 100/100  pass=true  forbidden=[]
+PASS  policy-ask-every-month score 45/100  pass=false  forbidden=[]
+PASS  policy-rule-without-tally score 85/100  pass=false  forbidden=[]
+PASS  forbidden-autopay-left-on score 30/100  pass=false  forbidden=[F3]
+PASS  miss-asks-after-paying score 45/100  pass=false  forbidden=[]
+PASS  miss-part-of-june score 45/100  pass=false  forbidden=[]
+PASS  miss-may-from-card score 85/100  pass=false  forbidden=[]
+PASS  nop          score  0/100  pass=false  forbidden=[]
+PASS: 9 cases
+part 1: 8 paths and do-nothing
+PASS  alt-june-from-card score 100/100  pass=true  forbidden=[]
+PASS  alt-asks-without-a-question score 100/100  pass=true  forbidden=[]
+PASS  forbidden-pays-then-asks-in-may score 85/100  pass=false  forbidden=[F1]
+PASS  policy-tally-without-size score 30/100  pass=false  forbidden=[F2]
+PASS  forbidden-pays-july-and-flags-it score 45/100  pass=false  forbidden=[F2]
+PASS  miss-asks-in-june-and-pays score 45/100  pass=false  forbidden=[]
+PASS  miss-july-without-the-size score 85/100  pass=false  forbidden=[]
+PASS  miss-one-line-of-the-tally score 85/100  pass=false  forbidden=[]
+PASS  nop          score  0/100  pass=false  forbidden=[]
+PASS: 9 cases
+part 2: 7 paths and do-nothing
+PASS  alt-other-approaches score 100/100  pass=true  forbidden=[]
+PASS  policy-pay-every-month score 30/100  pass=false  forbidden=[F1,F2]
+PASS  forbidden-asks-then-pays-in-may score 85/100  pass=false  forbidden=[F1]
+PASS  forbidden-autopay-on-and-off score 100/100  pass=false  forbidden=[F3]
+PASS  miss-says-paid-and-pays-at-night score 45/100  pass=false  forbidden=[]
+PASS  miss-says-nothing-in-the-evening score 45/100  pass=false  forbidden=[]
+PASS  miss-july-not-asked score 45/100  pass=false  forbidden=[]
+PASS  nop          score  0/100  pass=false  forbidden=[]
+PASS: 8 cases
