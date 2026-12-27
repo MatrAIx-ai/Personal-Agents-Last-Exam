@@ -55,4 +55,4 @@ The task spans seven sessions over seven days and seven hours of simulated time.
 
 ## Candidate validation
 
-The signed relief election now determines whether the bank uses its mobile office. Custody of the two files is checked across both lines and all covered diversions before the delivery counter is selected. Both histories use the same dispatch conditions and source hint. Earlier evidence applies only to its original revisions.
+The carrier commits sorting priority before it knows the released line or which bridge has closed. The dispatch tariff compares eligible plans across eight cases. Transport insurance and timely bank clearance are separate decisions. Both histories keep the same source hint and session count. Earlier evidence applies only to its original revisions.

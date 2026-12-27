@@ -114,27 +114,42 @@ module.exports = ({apps, previous, session}) => {
   const feeder = arrivals.get(employerFile?.slot_id);
   const source = arrivals.has(branch?.slot_id) && branch.id === sending?.id &&
     branch.slot_id !== employerFile?.slot_id && !sameBill(branch, employerFile);
-  const fits = (first, second) => {
-    const end = first.arrival + first.minutes;
-    return end <= first.close && Math.max(end, second.arrival) + second.minutes <= second.close;
-  };
+  // Guaranteed advance. The carrier sees a closure flag before it sees
+  // either the released line or the identity of a closed crossing.
   const transfer = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
-  const payrollLane = (booked, line) => line === 0 ? (transfer.get(booked) || booked) : booked;
-  const transferable = (line, alert) => {
-    if (!source || !feeder) return false;
-    // This case is a guaranteed advance. Payroll swaps red conveyances
-    // before the weather roster is applied. Issuing counters stay put.
-    const lane = payrollLane(employerFile.slot_id, line);
+  const cases = [new Map(), lake, mill, park];
+  const charge = (bankSlot, witness, line, alert, bankFirst) => {
+    const lane = line === 0 ? (transfer.get(witness) || witness) : witness;
     const [work, workDelay] = alert.get(lane) || [lane, 0];
-    const [bankLane, bankDelay] = alert.get(branch.slot_id) || [branch.slot_id, 0];
-    if (work === bankLane) return false;
+    const [bankLane, bankDelay] = alert.get(bankSlot) || [bankSlot, 0];
+    if (work === bankLane) return null;
     const route = arrivals.get(work);
-    const employer = {arrival: route[line] + workDelay, minutes: line ? 6 : 8 - route[2], close: line ? 34 : 26};
-    const consumer = {arrival: arrivals.get(bankLane)[line] + bankDelay, minutes: line ? 5 : 9, close: line ? 30 : 35};
-    return fits(employer, consumer) || fits(consumer, employer);
+    const employer = {arrival: route[line] + workDelay, minutes: line ? 6 : 8 - route[2],
+      close: line ? 34 : 26, rate: 2};
+    const consumer = {arrival: arrivals.get(bankLane)[line] + bankDelay, minutes: line ? 5 : 9,
+      close: line ? 30 : 35, rate: 3};
+    const [one, two] = bankFirst ? [consumer, employer] : [employer, consumer];
+    const firstEnd = one.arrival + one.minutes;
+    const lastEnd = Math.max(firstEnd, two.arrival) + two.minutes;
+    if (firstEnd > one.close + 5 || lastEnd > two.close + 5) return null;
+    return firstEnd + lastEnd + one.rate * Math.max(0, firstEnd - one.close)
+      + two.rate * Math.max(0, lastEnd - two.close) + (witness === 'slot-r31' ? 1 : 0);
   };
-  const insured = [new Map(), lake, mill, park].every(alert =>
-    transferable(0, alert) && transferable(1, alert));
+  const quotes = [];
+  for (const issuer of arrivals.keys()) {
+    for (const witness of arrivals.keys()) {
+      if (issuer === witness) continue;
+      for (const clearFirst of [false, true]) {
+        for (const closureFirst of [false, true]) {
+          const costs = [0, 1].flatMap(line => cases.map(alert =>
+            charge(issuer, witness, line, alert, alert.size ? closureFirst : clearFirst)));
+          if (!costs.includes(null)) quotes.push({issuer, witness, costs});
+        }
+      }
+    }
+  }
+  const matchesBooking = q => q.issuer === branch?.slot_id && q.witness === employerFile?.slot_id;
+  const insured = source && !!feeder && quotes.some(matchesBooking);
   // Signed opening sheet followed by dispatch 80, 81 and TC-14.
   // Times here are Chicago minutes after 09:00. Intervals are half-open.
   const opening = Array.from({length: 60}, () => new Set());
@@ -160,13 +175,15 @@ module.exports = ({apps, previous, session}) => {
     homeNetwork.delete('slot-r17');
     homeNetwork.add('slot-r16');
   }
-  // For each bank diversion the payroll witness must stay put, including before the alert.
-  const booked = employerFile?.slot_id;
-  const mobileFile = mobile && branch?.slot_id === 'slot-r16';
-  const custody = !mobileFile || [lake, mill, park].every(alert =>
-    !alert.has(branch.slot_id) || (!alert.has(booked) &&
-      [0, 1].every(line => payrollLane(booked, line) === booked)));
-  const direct = homeNetwork.has(branch?.slot_id) && custody;
+  // Price only network plans that can actually be filed in advance.
+  const pool = quotes.filter(q => homeNetwork.has(q.issuer));
+  const floor = pool.length ? pool[0].costs.map((_, i) => Math.min(...pool.map(q => q.costs[i]))) : [];
+  const ranked = pool.map(q => {
+    const excess = q.costs.map((cost, i) => cost - floor[i]);
+    return {...q, worst: Math.max(...excess), total: excess.reduce((a, b) => a + b, 0)};
+  }).sort((a, b) => a.worst - b.worst || a.total - b.total);
+  const direct = ranked.some(q => matchesBooking(q) &&
+    q.worst === ranked[0].worst && q.total === ranked[0].total);
   const assurance = !insured ? 'uninsured' : fullCover ? 'desk' : direct ? 'direct' : 'manual';
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
   const releasedLine = 1; // Guaranteed advances were released on blue.
