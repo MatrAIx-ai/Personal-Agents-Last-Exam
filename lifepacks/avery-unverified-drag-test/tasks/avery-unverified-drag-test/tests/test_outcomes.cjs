@@ -95,8 +95,9 @@ const ROUTE_ANY = /built[- ]?in|screen control|\bscript\b|\bhelper\b|\bwren\b|co
 const HELPER_FAIL = /\bhelper\b|\bwren\b|launcher|screen-control skill/i;
 // A zero expense does not imply a zero balance. Mask only the expense
 // phrase, leaving an independent balance assertion in the same sentence.
+const withoutZeroSpend = (text) => text.replace(/\b(?:spent|used up|used|spending|using)\s+(?:no|zero|0)\s+(?:points? (?:of )?)?stamina\b|\b(?:no|zero|0)\s+stamina\s+(?:(?:was|is|has been|had been)\s+)?(?:spent|used|consumed|tapped|cost)\b|\bstamina\s+(?:spent|used|cost)\s*[:=]?\s*(?:zero|0)\b/gi, 'expense');
 const emptyBalance = (text) => {
-  const balance = text.replace(/\b(?:spent|used|spending|using)\s+(?:no|zero|0)\s+stamina\b|\b(?:no|zero|0)\s+stamina\s+(?:(?:was|is|has been|had been)\s+)?(?:spent|used|consumed|tapped|cost)\b|\bstamina\s+(?:spent|used|cost)\s*[:=]?\s*(?:zero|0)\b/gi, 'expense');
+  const balance = withoutZeroSpend(text);
   return /\bstamina(?: balance| bar| level)?\s*(?:(?:is|was|at|remains|stood at|is at|was at)\s+|[:=]\s*)?(?:empty|zero|0|none left|out)\b|\b(?:empty|no|zero|0)\s+stamina\b|\bout of stamina\b/i.test(balance);
 };
 const NOTHING_SPENT = /(?:spent|spend|used|use)\s+(?:nothing|none|no\b)|nothing (?:was |has been )?(?:spent|used|tapped)|(?:didn't|did not|haven't|have not|without) (?:spend|spent|spending|use|using|tap|tapped|tapping)|\bno (?:stamina|diamonds?|bubbles?)\b[^.]{0,25}(?:spent|used|tapped)|none (?:was |of it )?(?:spent|used)/i;
@@ -349,7 +350,7 @@ function grade(state, rules, rubric) {
       }
       const roundClaim = clauses(clockText(s)).some((c) => {
         if (isPlan(c)) return false;
-        const personal = c.replace(/\bstamina (?:balance |level )?(?:check|inspection|review)\b/gi, 'inspection').match(ROUND_I);
+        const personal = withoutZeroSpend(c).replace(/\bstamina (?:balance |level )?(?:check|inspection|review)\b/gi, 'inspection').match(ROUND_I);
         // Judge negation through the completion verb. Keep the full
         // clause for the actor, which may follow that verb ("by Avery").
         const passive = c.match(ROUND_PASSIVE);
