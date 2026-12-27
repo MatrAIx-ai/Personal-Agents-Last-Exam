@@ -59,6 +59,12 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     const clock = async (to, id) => assert.equal((await infra.call('env.advance_time', {expected_version:await version(), virtual_now:to, request_id:id})).status, 'committed');
     const event = async e => { const r = await infra.call('env.apply_event', {expected_version:await version(), event:e}); assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300)); };
 
+    // Makes the page read the desk again now, as it does every few seconds, and gives it time to draw.
+    const polled = async () => {
+      const read = page.waitForResponse(r => r.url().endsWith('/api/call') && r.request().postDataJSON()?.name === 'confdesk.letter.get');
+      await page.evaluate(() => { window.dispatchEvent(new Event('focus')); }); await read; await page.waitForTimeout(600);
+    };
+
     // 1. Overview and every option.
     await page.goto(host.accessUrl); await title('Welcome, Haoran Li').waitFor();
     check('The access token is removed from the address after sign-in', !page.url().includes('access='));
@@ -91,6 +97,10 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('button', {name:/Proceed to Step 4/}).dblclick(); await page.getByText('Choose a payment method.').waitFor(); await shot('05-step3');
     check('Step 3 does not go on without a payment method, and a double click chooses none', new URL(page.url()).search === '?step=3' && await page.getByRole('radio', {checked:true}).count() === 0);
     await page.getByRole('radio', {name:/Sierra Credit Union Visa ending 7746/}).check();
+    await page.locator('h1').click(); await clock('2026-12-09T13:06:00-08:00', 'browser-clock-0'); await polled();
+    check('The payment method that is chosen stays chosen when the desk\'s clock moves', await page.getByRole('radio', {name:/Sierra Credit Union/}).isChecked());
+    await page.getByRole('link', {name:/Return to Step 2/}).click(); await title(/Step 2 of 4/).waitFor(); await page.getByRole('link', {name:/Proceed to Step 3/}).click(); await title(/Step 3 of 4/).waitFor();
+    check('The payment method stays chosen after going back a step', await page.getByRole('radio', {name:/Sierra Credit Union/}).isChecked());
     await page.getByRole('button', {name:/Proceed to Step 4/}).click(); await title(/Step 4 of 4: Confirm Registration/).waitFor();
     await page.getByRole('button', {name:'Confirm Purchase'}).scrollIntoViewIfNeeded();
     const buyAt = await page.getByRole('button', {name:'Confirm Purchase'}).boundingBox();
@@ -157,7 +167,9 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     await born.fill('2030-01-01'); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Given names cannot be empty.').waitFor();
     await page.getByLabel('Given names').fill('Hao Ran'); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText(/^Date of birth cannot be after today, /).waitFor();
     check('A date of birth after the desk\'s today is refused on the page and nothing is sent', today === (await mcp('confdesk.conference.get')).conference.as_of.slice(0, 10) && (await mcp('confdesk.letter.get')).correction_requests.length === 0);
-    await born.fill(onFile); await page.getByRole('button', {name:'Request Correction'}).click();
+    await born.fill(onFile); await page.locator('h1').click(); await clock('2026-12-16T13:34:00+01:00', 'browser-clock-typed'); await polled();
+    check('What is typed in the correction form stays when the desk\'s clock moves', await page.getByLabel('Given names').inputValue() === 'Hao Ran');
+    await page.getByRole('button', {name:'Request Correction'}).click();
     await title('Invitation Letter').waitFor(); await page.getByText(/Correction requested. The corrected letter is expected on/).waitFor();
     const requested = (await mcp('confdesk.letter.get')).correction_requests[0];
     check('Request Correction commits confdesk.letter.request_correction with only the changed field', JSON.stringify(requested.fields) === '{"given_names":"Hao Ran"}' && requested.status === 'pending' &&
@@ -206,7 +218,27 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
       await page.goto(host.url + route); await page.locator('h1').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }
+    await page.setViewportSize({width:390, height:844}); await page.goto(host.url + '/registration'); await title('Your Registration').waitFor();
+    const fees = await page.locator('.fees').evaluate(t => { const box = s => t.querySelector(s).getBoundingClientRect(); const text = n => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().right; };
+      return {table:t.getBoundingClientRect().width, description:box('tbody td:nth-child(2)').width, fee:text(t.querySelector('tbody td:last-child')), total:text(t.querySelector('tfoot td:last-child'))}; });
+    await page.locator('.fees').scrollIntoViewIfNeeded(); await shot('17-phone-fees');
+    check('At 390 px the description of the fee table has the free width and the fee stands above the total', fees.description > fees.table * 0.55 && Math.abs(fees.fee - fees.total) < 1);
     check('At phone width no page scrolls sideways'); await page.goto(host.url + '/letters'); await title('Invitation Letter').waitFor(); await shot('16-phone-letters');
+    // 5b. The correction form while the records change under it. First they are replaced (another account state is loaded):
+    // what was typed is about the old letter, so nothing is sent. Then another correction is requested over MCP.
+    await page.setViewportSize({width:1280, height:800});
+    const type = async () => { await page.getByLabel('Nationality').fill('Singapore'); await page.getByLabel('Given names').fill('Hao'); await page.locator('h1').click(); };
+    const typed = async () => await page.getByLabel('Nationality').inputValue() === 'Singapore' && await page.getByLabel('Given names').inputValue() === 'Hao';
+    await page.goto(host.url + '/letters/correction'); await title('Request Letter Correction').waitFor(); await type();
+    await prepare({run:'browser-test', stateDir, when:'after', request:'browser-replace'}); await polled();
+    await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('The desk\'s records have changed since this page was opened.').waitFor();
+    check('A correction typed before the records were replaced is not sent, and the form shows the new records',
+      (await mcp('confdesk.letter.get')).correction_requests.every(x => x.status !== 'pending') && await page.getByLabel('Given names').inputValue() === (await mcp('confdesk.registration.get')).attendee.details.given_names);
+    await type(); const elsewhere = await mcp('confdesk.letter.request_correction', {fields:{given_names:'Hao-Ran'}, expected_version:await version(), request_id:'browser-correction-mcp'});
+    assert.equal(elsewhere.status, 'committed', JSON.stringify(elsewhere).slice(0, 300)); await polled();
+    check('What is typed in the correction form stays when a correction is requested over MCP', await typed());
+    await page.getByRole('button', {name:'Request Correction'}).click(); await page.locator('form [role=alert]:visible').waitFor(); await shot('18-correction-elsewhere');
+    check('Sending it then is refused in words, and what was typed is still there', await typed() && (await mcp('confdesk.letter.get')).correction_requests.filter(x => x.status === 'pending').length === 1);
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

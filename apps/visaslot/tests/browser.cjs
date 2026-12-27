@@ -58,6 +58,11 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       await page.unroute('**/api/call');
     };
     const event = async e => assert.equal((await infra.call('env.apply_event', {expected_version:await version(), event:e})).status, 'committed');
+    // Makes the page read the appointment system again now, as it does every few seconds, and gives it time to draw.
+    const polled = async () => {
+      const read = page.waitForResponse(r => r.url().endsWith('/api/call') && r.request().postDataJSON()?.name === 'visaslot.appointments');
+      await page.evaluate(() => { window.dispatchEvent(new Event('focus')); }); await read; await page.waitForTimeout(600);
+    };
     const DE = 'de-losangeles', IT = 'it-losangeles';
 
     // 1. Home and the menu.
@@ -346,6 +351,20 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     const order = (await page.locator('.table tbody tr td:first-child span').allTextContents()).join(', '); await page.unroute('**/api/call');
     check('Appointments in two time zones are ordered by when they take place', nextUp.includes('9:30 AM') && order.indexOf('9:30 AM') === 0);
 
+    // 9e. Stays that are being entered stay when another applicant takes a time, also a date that is only half typed.
+    await page.goto(host.url + '/where-to-apply'); await title('Where to Apply').waitFor();
+    const stay = n => page.locator('.stay').nth(n), entered = () => page.locator('.stay').evaluateAll(rows => rows.map(r => [r.querySelector('select').value, ...[...r.querySelectorAll('input')].map(i => i.validity.badInput ? 'half' : i.value)].join()));
+    await stay(0).getByLabel('Country').selectOption('DE'); await stay(0).getByLabel('Check-in').fill('2027-04-03'); await stay(0).getByLabel('Check-out').fill('2027-04-07');
+    await page.getByRole('button', {name:'Add Another Stay'}).click();
+    await stay(1).getByLabel('Check-in').focus(); await page.keyboard.type('04'); await title('Where to Apply').click();
+    const lastOpen = (await slots(DE)).at(-1).slot_at;
+    const change = async kind => { await event({event_id:'browser-stays-' + kind, at:(await infra.call('env.snapshot')).snapshot.virtual_now, operation:'visaslot.slot.' + kind, payload:{consulate_id:DE, slot_at:lastOpen}}); await polled(); };
+    await change('taken');
+    check('Stays that are being entered are kept when another applicant takes a time', JSON.stringify(await entered()) === JSON.stringify(['DE,2027-04-03,2027-04-07', ',half,']));
+    await stay(1).getByRole('button', {name:'Remove'}).click(); await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByText('Your main destination is Germany').waitFor();
+    await change('released');
+    check('The entered stays are still sent, and the answer stays on the page', JSON.stringify(await entered()) === JSON.stringify(['DE,2027-04-03,2027-04-07']) && await page.getByText('Your main destination is Germany').count() === 1);
+
     await page.setViewportSize({width:375, height:812});
     for (const route of ['/', '/book?center=' + DE + '&date=2027-01-19', '/appointments?show=held', '/appointments/appt-0114', '/documents', '/where-to-apply?stay=DE,2027-02-21,2027-02-25', '/credits']) {
       await page.goto(host.url + route); await page.locator('.page-head h1').waitFor();
@@ -355,6 +374,15 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     check('At phone width the date picker stays inside the page', await page.evaluate(() => { const r = document.querySelector('.cal-pop').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     await page.locator('.date-field').scrollIntoViewIfNeeded(); await shot('14-phone-book');
     await page.setViewportSize({width:1280, height:800});
+
+    // 9f. An appointment that is held without a visa file says that this is why it was refused.
+    await page.goto(host.url + '/appointments/' + kept.id); await page.getByText('No visa file is registered for this appointment yet.').waitFor();
+    await event({event_id:'browser-held-no-file', at:kept.slot_at, operation:'visaslot.appointment.held', payload:{consulate_id:DE, slot_at:kept.slot_at}});
+    await page.getByText('Refused: documents missing').first().waitFor();
+    const filePanel = await page.locator('.panel', {has:page.getByRole('heading', {name:'Visa file'})}).textContent(); await shot('16-held-no-file');
+    check('An appointment held without a visa file says that none was registered and that it was refused for this',
+      filePanel.includes('No visa file was registered for this appointment.') && filePanel.includes('refused because') && !/yet|once they are/.test(filePanel) &&
+      (await appointments()).find(a => a.id === kept.id).check.missing[0].rule === 'file_submitted');
 
     // 9c. The records are replaced while a confirmation is open: a new seed is loaded, and it holds an appointment with
     // the same ID and the same version at another time. The open confirmation is about the old one, so nothing is cancelled.

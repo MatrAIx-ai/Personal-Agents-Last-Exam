@@ -321,6 +321,10 @@ function documentCard(img, title, lines, source) {
 function visaFile(a, r) {
   if (!r) return h('p', {class:'muted'}, 'The visa file could not be read.');
   const f = r.file;
+  // The appointment has been held: no file can be registered any more, and the check says what that led to.
+  if (!f && a.check) return [h('p', {}, 'No visa file was registered for this appointment.'),
+    a.check.result === 'refused' ? h('div', {class:'notice bad'}, h('strong', {}, 'Missing at the appointment'),
+      h('ul', {}, h('li', {}, 'The visa file. The appointment was refused because no file had been registered when it was held.'))) : null];
   if (!f) return [h('p', {}, 'No visa file is registered for this appointment yet.'),
     h('p', {class:'muted'}, 'The invitation letter, the travel signature and the stays for this appointment appear here once they are registered, with anything that would be missing. See the ',
       h('a', {href:'/documents'}, 'documents to bring'), '.')];
@@ -400,13 +404,13 @@ async function wherePage(query) {
   const stays = parseStays(query), asked = stays.length > 0;
   let result = null, failed = null;
   if (asked) { try { result = await call('visaslot.competence', {trip:{stays}}); } catch (e) { failed = e.message; } }
-  const rows = h('div', {class:'stays'});
+  const rows = h('div', {class:'stays'}), edited = () => { form.dataset.edited = 'true'; };
   const addRow = s => {
     const country = h('select', {'aria-label':'Country'}, h('option', {value:''}, '- Country -'), Object.entries(COUNTRY).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => h('option', {value:k}, v)));
     country.value = s ? s.country : '';
     const line = h('div', {class:'stay'}, country, h('label', {}, h('span', {}, 'Check-in'), h('input', {type:'date', 'aria-label':'Check-in', value:s ? s.check_in : ''})),
       h('label', {}, h('span', {}, 'Check-out'), h('input', {type:'date', 'aria-label':'Check-out', value:s ? s.check_out : ''})),
-      h('button', {type:'button', class:'button small', onclick:() => { if (rows.children.length > 1) line.remove(); else { country.value = ''; line.querySelectorAll('input').forEach(i => { i.value = ''; }); } }}, 'Remove'));
+      h('button', {type:'button', class:'button small', onclick:() => { edited(); if (rows.children.length > 1) line.remove(); else { country.value = ''; line.querySelectorAll('input').forEach(i => { i.value = ''; }); } }}, 'Remove'));
     rows.append(line);
   };
   (asked ? stays : [null]).forEach(addRow);
@@ -423,11 +427,12 @@ async function wherePage(query) {
     if (![...q].length) { formError.textContent = 'Add at least one stay.'; formError.hidden = false; return; }
     go('/where-to-apply?' + q.toString());
   };
+  const form = h('form', {class:'form-box', onsubmit:submit, oninput:edited, novalidate:true}, h('h3', {class:'form-head'}, 'Your stays in the Schengen area'), errorNode(failed), rows,
+    h('div', {class:'form-actions'}, h('button', {type:'button', class:'button', onclick:() => { edited(); addRow(null); }}, 'Add Another Stay'), h('button', {type:'submit', class:'button primary'}, 'Find My Consulate')), formError);
   return frame('/where-to-apply', 'Where to Apply', [[null, 'Where to Apply']], [
     h('section', {class:'intro'}, h('p', {}, 'Apply at the consulate of your main destination: the Schengen country where you spend the most nights. If two countries have the same number of nights, it is the one you enter first.')),
     h('h2', {class:'form-title'}, 'Find your consulate'),
-    h('form', {class:'form-box', onsubmit:submit, novalidate:true}, h('h3', {class:'form-head'}, 'Your stays in the Schengen area'), errorNode(failed), rows,
-      h('div', {class:'form-actions'}, h('button', {type:'button', class:'button', onclick:() => addRow(null)}, 'Add Another Stay'), h('button', {type:'submit', class:'button primary'}, 'Find My Consulate')), formError),
+    form,
     result ? h('section', {class:'panel result'}, h('h2', {}, 'Your main destination is ' + (COUNTRY[result.main_country] || result.main_country)),
       h('p', {}, result.rule === 'most_nights' ? 'It has the most nights of your ' + result.total_nights + '-night trip.' : 'Two countries have the same number of nights; this is the one you enter first.'),
       h('div', {class:'table-wrap'}, h('table', {class:'table'}, h('thead', {}, h('tr', {}, ['Country', 'Nights', 'First night'].map(t => h('th', {scope:'col'}, t)))),
@@ -454,7 +459,9 @@ async function creditsPage() {
 
 // ---------- render ----------
 let turn = 0;
-async function render() {
+// `background` is a drawing nobody asked for (poll). It is dropped when something was entered while it was being made;
+// the page then still counts as not drawn, so poll() tries again.
+async function render(background = false) {
   if (!state.ready) return;
   state.drawn = state.stamp; // what this drawing shows; poll() compares against it
   const mine = ++turn, path = location.pathname.replace(/\/+$/, '') || '/', query = new URLSearchParams(location.search);
@@ -472,6 +479,7 @@ async function render() {
     else page = notFound('There is no page at this address.', '/', 'Home');
   } catch (e) { page = frame(null, 'Something Went Wrong', [[null, 'Error']], errorNode(e.message)); }
   if (mine !== turn) return; // a newer navigation already drew its page
+  if (background && busy()) { state.drawn = null; return; }
   document.title = page.querySelector('h1').textContent + ' · VisaSlot';
   // A control of the booking form, or a day in its open picker, that had the keyboard keeps it when the form is drawn again.
   const was = root.contains(document.activeElement) ? document.activeElement : null, held = was && was.name, day = was && was.closest('.cal-pop') && was.getAttribute('href');
@@ -486,15 +494,20 @@ async function render() {
 // an appointment is held). The page reads it again when it comes back into view and every few
 // seconds, and redraws only when something changed and nothing is being typed or confirmed.
 const listOpen = select => { try { return select.matches(':open'); } catch { return true; } }; // a browser that cannot tell waits
+// A form with something entered that is not sent yet, wherever the cursor is: `data-edited` is set by the form's first
+// change, and a date that is only half typed has no value yet but counts too.
+const unsent = () => [...document.forms].some(f => f.dataset.edited || [...f.elements].some(i => i.validity && i.validity.badInput));
+function busy() {
+  const at = document.activeElement, tag = at && at.tagName;
+  // The booking form lives in the address, so it can be drawn again under the keyboard, except while a list is open.
+  return Boolean(document.querySelector('dialog[open]')) || unsent() || (at && at.name && at.closest('.booking') ? tag === 'SELECT' && listOpen(at) : ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag));
+}
 async function poll() {
   if (document.hidden || !state.ready) return;
   try { await reread(); } catch { return; }
-  const at = document.activeElement, tag = at && at.tagName;
-  // The booking form lives in the address, so it can be drawn again under the keyboard, except while a list is open.
-  const busy = document.querySelector('dialog[open]') || (at && at.name && at.closest('.booking') ? tag === 'SELECT' && listOpen(at) : ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag));
   // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
   // confirmation was open is drawn once that is over.
-  if (state.stamp !== state.drawn && !busy) render();
+  if (state.stamp !== state.drawn && !busy()) render(true);
 }
 document.addEventListener('visibilitychange', poll);
 window.addEventListener('focus', poll);

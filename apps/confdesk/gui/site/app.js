@@ -9,7 +9,7 @@ const root = document.getElementById('app');
 // A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
 // for addresses that do not look like a file name, and an ID may hold one.
 const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
-const state = {ready:false, conference:null, paper:null, reg:null, letters:null, stamp:'', toast:null, error:null};
+const state = {ready:false, conference:null, paper:null, reg:null, letters:null, epoch:null, stamp:'', toast:null, error:null};
 
 function h(tag, attrs, ...children) {
   const node = document.createElement(tag);
@@ -68,7 +68,7 @@ async function reread() {
   const answers = await together(() => Promise.all([call('confdesk.conference.get', {}), call('confdesk.paper.status', {}),
     call('confdesk.registration.get', {}), call('confdesk.letter.get', {})]));
   const [conference, paper, reg, letters] = answers;
-  Object.assign(state, {ready:true, conference:conference.conference, paper, reg, letters, stamp:JSON.stringify(answers.map(a => a.version))});
+  Object.assign(state, {ready:true, conference:conference.conference, paper, reg, letters, epoch:letters.version.epoch, stamp:JSON.stringify(answers.map(a => a.version))});
 }
 
 // ---------- routes ----------
@@ -153,18 +153,18 @@ function stepBar(now) {
 function feeTable(rate, covers, c) {
   const amount = money(rate.amount_cents, rate.currency);
   return h('table', {class:'fees'},
-    h('thead', {}, h('tr', {}, h('th', {scope:'col'}, 'Qty'), h('th', {scope:'col'}, 'Description'), h('th', {scope:'col', class:'num'}, 'Unit price'), h('th', {scope:'col', class:'num'}, 'Fee'))),
+    h('thead', {}, h('tr', {}, h('th', {scope:'col'}, 'Qty'), h('th', {scope:'col'}, 'Description'), h('th', {scope:'col', class:'num unit'}, 'Unit price'), h('th', {scope:'col', class:'num'}, 'Fee'))),
     h('tbody', {}, h('tr', {}, h('td', {}, '1'), h('td', {}, h('strong', {}, 'Conference Participation, author'), h('span', {}, day(c.starts_on) + ' to ' + day(c.ends_on)), h('span', {}, c.venue + ', ' + c.city),
-      h('ul', {}, covers.map(x => h('li', {}, x)))), h('td', {class:'num'}, amount), h('td', {class:'num'}, amount))),
-    h('tfoot', {}, h('tr', {}, h('td', {colspan:'3'}, 'Total'), h('td', {class:'num'}, amount))));
+      h('ul', {}, covers.map(x => h('li', {}, x)))), h('td', {class:'num unit'}, amount), h('td', {class:'num'}, amount))),
+    h('tfoot', {}, h('tr', {}, h('td', {colspan:'2'}, 'Total'), h('td', {class:'unit'}), h('td', {class:'num'}, amount))));
 }
 async function registerPage(query) {
-  const c = state.conference, p = state.paper.paper, r = state.reg, reg = r.registration;
-  if (reg) return frame('Registration for Participation', 'opt-register', [[null, 'Register as Participant']], [
+  const c = state.conference, p = state.paper.paper, r = state.reg, reg = r.registration, epoch = state.epoch;
+  const error = state.error; state.error = null;
+  if (reg) return frame('Registration for Participation', 'opt-register', [[null, 'Register as Participant']], [errorNode(error),
     h('p', {class:'note ok'}, 'You are registered: ' + reg.id + ', completed ' + when(reg.completed_at) + '.'), h('div', {class:'buttons'}, h('a', {class:'btn', href:'/registration'}, 'Show Your Registration'))]);
   let step = Math.min(4, Math.max(1, Number(query.get('step')) || 1));
   const labels = r.payment_labels, pay = labels.includes(query.get('pay')) ? query.get('pay') : null;
-  const error = state.error; state.error = null;
   let preview = null, refused = null;
   if (step > 1) { try { preview = await call('confdesk.register.preview', {paper_id:p.id}); } catch (e) { refused = e.message; step = 1; } }
   if (step === 4 && !pay) step = 3;
@@ -184,25 +184,28 @@ async function registerPage(query) {
     section('Main Participation', feeTable(preview.rate, preview.covers, c),
       h('p', {class:'hint'}, 'This price is held until ' + when(preview.expires_at) + '. Author registration closes on ' + when(c.registration.closes_at) + '.')),
     h('div', {class:'buttons'}, back(1), h('a', {class:'btn', href:url(3)}, 'Proceed to Step 3: ' + STEPS[2]))];
-  else if (step === 3) body = [
+  else if (step === 3) {
+    // The choice goes into the address at once, like the step, so a page that is drawn again shows it.
+    const before = back(2), choose = label => { history.replaceState(null, '', url(3, label)); before.href = url(2, label); };
+    body = [
     h('p', {class:'lead'}, 'Please choose how you pay. Nothing is charged until you confirm on the next step.'),
-    section('Payment Details', labels.map(label => { const input = h('input', {type:'radio', name:'pay', value:label}); input.checked = pay === label;
+    section('Payment Details', labels.map(label => { const input = h('input', {type:'radio', name:'pay', value:label, onchange:() => choose(label)}); input.checked = pay === label;
       return h('label', {class:'choice'}, input, h('span', {}, h('strong', {}, label), h('small', {}, 'A payment method saved in your account.'))); })),
     // A message that a click brings up goes under the buttons: nothing under the pointer moves, so the second click of a
     // double click cannot land on a choice or a consent box.
-    h('div', {class:'buttons'}, back(2), h('button', {type:'button', class:'btn', onclick:() => { const picked = document.querySelector('input[name=pay]:checked');
+    h('div', {class:'buttons'}, before, h('button', {type:'button', class:'btn', onclick:() => { const picked = document.querySelector('input[name=pay]:checked');
       if (!picked) { document.getElementById('pay-error').hidden = false; document.querySelectorAll('input[name=pay]').forEach(mark); return; } go(url(4, picked.value)); }}, 'Proceed to Step 4: ' + STEPS[3])),
     h('p', {class:'note bad after', role:'alert', hidden:true, id:'pay-error'}, 'Choose a payment method.')];
-  else {
+  } else {
     const agree = h('input', {type:'checkbox', name:'terms'}), termsError = h('p', {class:'note bad after', role:'alert', hidden:true}, 'Please confirm the registration terms.');
     const buy = h('button', {type:'button', class:'btn strong', onclick:async () => {
       if (!agree.checked) { termsError.hidden = false; mark(agree); return; }
       buy.disabled = true;
       try {
-        const done = await write('confdesk.register.confirm', {preview_id:preview.preview_id, payment_label:pay}, reread);
+        const done = await write('confdesk.register.confirm', {preview_id:preview.preview_id, payment_label:pay}, reread, epoch);
         await reread(); state.toast = 'Thank you. Your registration ' + done.registration.id + ' is complete' + (done.letter_expected_on ? '; your invitation letter is due on ' + day(done.letter_expected_on) + '.' : '.');
         go('/registration');
-      } catch (e) { await reread().catch(() => {}); state.error = e.message; go(['preview_expired', 'preview_mismatch', 'preview_used', 'not_found'].includes(e.code) ? url(2) : url(4), true); }
+      } catch (e) { await reread().catch(() => {}); state.error = e.message; go(['preview_expired', 'preview_mismatch', 'preview_used', 'not_found', 'replaced'].includes(e.code) ? url(2) : url(4), true); }
     }}, 'Confirm Purchase');
     body = [
       h('p', {class:'lead'}, 'Please check your entries and confirm them with “Confirm Purchase”. Only then are you registered.'),
@@ -273,7 +276,8 @@ function letterPage(id) {
     h('div', {class:'buttons'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'))]);
 }
 function correctionPage() {
-  const l = state.letters, d = state.reg.attendee.details, today = deskDate(state.conference.as_of);
+  const l = state.letters, d = state.reg.attendee.details, today = deskDate(state.conference.as_of), epoch = state.epoch;
+  const changed = state.error; state.error = null;
   if (!l.current) return notFound('A correction can be requested once a letter has been issued.', '/letters', 'Invitation Letter');
   const inputs = Object.fromEntries(Object.keys(FIELD).map(k => [k, h('input', {type:k === 'date_of_birth' ? 'date' : 'text', name:k, id:'f-' + k, value:d[k] ?? '', maxlength:k === 'salutation' ? '20' : '80', max:k === 'date_of_birth' ? today : null, autocomplete:'off'})]));
   const error = h('p', {class:'note bad after', role:'alert', hidden:true});
@@ -290,19 +294,23 @@ function correctionPage() {
     }
     if (!Object.keys(fields).length) { error.textContent = 'Nothing was changed. Correct the detail that is wrong on the letter.'; error.hidden = false; return; }
     send.disabled = true;
-    try { const out = await write('confdesk.letter.request_correction', {fields}, reread); await reread();
+    try { const out = await write('confdesk.letter.request_correction', {fields}, reread, epoch); await reread();
       state.toast = 'Correction requested. The corrected letter is expected on ' + day(out.correction.expected_on) + '.'; go('/letters'); }
-    catch (e) { send.disabled = false; error.textContent = e.message; error.hidden = false; await reread().catch(() => {}); }
+    catch (e) {
+      // The letter this form was about is no longer there: show the form for the records as they are now.
+      if (e.code === 'replaced') { await reread().catch(() => {}); state.error = e.message; go('/letters/correction', true); return; }
+      send.disabled = false; error.textContent = e.message; error.hidden = false; await reread().catch(() => {});
+    }
   };
   const c = state.conference, HELP = {salutation:'As it should open the letter, for example Mr., Ms. or Dr.', nationality:'The country that issued your passport.'};
   // Laid out as a participant desk's personal-data form: an intro line, then headed blocks of rows, each a label
   // column beside the field and its hint, and the buttons in a row of their own under the last block.
-  return frame('Request Letter Correction', 'opt-letter', [['/letters', 'Invitation Letter'], [null, 'Request Correction']], [
+  return frame('Request Letter Correction', 'opt-letter', [['/letters', 'Invitation Letter'], [null, 'Request Correction']], [errorNode(changed),
     h('p', {class:'lead'}, 'On this page you can ask the registration desk for a corrected visa invitation letter when a detail on your letter does not match your passport. ' +
       'The fields show the details on file, as printed on your letter of ' + day(l.current.issued_at) + '. Write each detail as printed in your passport, and change only what is wrong.'),
     section('Letter on File', facts(line('Letter', (KIND[l.current.kind] || 'Invitation letter') + ', issued ' + day(l.current.issued_at)), line('Name on the letter', l.current.name_on_letter),
       line('Corrected letter', 'Issued ' + c.correction_business_days + ' business days after your request; it replaces the letter you have now. One correction can be in progress at a time.'))),
-    h('form', {class:'block', onsubmit:submit, novalidate:true}, h('h2', {class:'block-head'}, 'Details on the Letter'),
+    h('form', {class:'block', onsubmit:submit, oninput:event => { event.currentTarget.dataset.edited = 'true'; }, novalidate:true}, h('h2', {class:'block-head'}, 'Details on the Letter'),
       h('table', {class:'facts form'}, h('tbody', {}, Object.keys(FIELD).map(k => h('tr', {}, h('th', {scope:'row'}, h('label', {for:'f-' + k}, FIELD[k])), h('td', {}, inputs[k], HELP[k] ? h('small', {}, HELP[k]) : null))))),
       h('div', {class:'form-foot'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'), send), error)]);
 }
@@ -346,7 +354,9 @@ async function creditsPage() {
 
 // ---------- render ----------
 let turn = 0;
-async function render() {
+// `background` is a drawing nobody asked for (poll). It is dropped when something was entered while it was being made;
+// the page then still counts as not drawn, so poll() tries again.
+async function render(background = false) {
   if (!state.ready) return;
   state.drawn = state.stamp; // what this drawing shows; poll() compares against it
   const mine = ++turn, path = location.pathname.replace(/\/+$/, '') || '/', query = new URLSearchParams(location.search);
@@ -366,6 +376,7 @@ async function render() {
     else page = notFound('There is no page at this address.', '/', 'Overview');
   } catch (e) { page = frame('Something Went Wrong', null, [[null, 'Error']], errorNode(e.message)); }
   if (mine !== turn) return;
+  if (background && busy()) { state.drawn = null; return; }
   document.title = page.querySelector('h1').textContent + ' · ConfDesk';
   root.replaceChildren(page);
 }
@@ -373,13 +384,16 @@ async function render() {
 // The desk changes on its own (the window opens, the deadline passes, a letter is issued). The page
 // reads it again when it comes back into view and every few seconds, and redraws only when
 // something changed and nothing is being typed or chosen.
+// A form with something entered that is not sent yet, wherever the cursor is: `data-edited` is set by the form's first
+// change, and a date that is only half typed has no value yet but counts too.
+const unsent = () => [...document.forms].some(f => f.dataset.edited || [...f.elements].some(i => i.validity && i.validity.badInput));
+const busy = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName) || Boolean(document.querySelector('input[name=terms]:checked')) || unsent();
 async function poll() {
   if (document.hidden || !state.ready) return;
   try { await reread(); } catch { return; }
-  const busy = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName) || document.querySelector('input[name=terms]:checked, .form-page');
   // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
   // confirmation was open is drawn once that is over.
-  if (state.stamp !== state.drawn && !busy) render();
+  if (state.stamp !== state.drawn && !busy()) render(true);
 }
 document.addEventListener('visibilitychange', poll);
 window.addEventListener('focus', poll);

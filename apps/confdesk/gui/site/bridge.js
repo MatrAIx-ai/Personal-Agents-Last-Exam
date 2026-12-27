@@ -37,12 +37,18 @@ export const currentVersion = () => version;
 // A write carries the version the page last read and a request ID, so a retry cannot apply twice.
 // When something else changed the desk first (the window opened, a letter was issued), the page reads
 // the new version and sends the same request once more, so the answer shown is the business one.
-export async function write(name, args, reread) {
+// `epoch` is the epoch of the reading the page was drawn from. A reset starts a new epoch and replaces every record, so
+// what was entered is about records that are no longer there, and nothing is sent.
+export async function write(name, args, reread, epoch) {
   const request_id = 'confdesk-web-' + crypto.randomUUID();
+  const replaced = () => {
+    if (version && version.epoch !== epoch) throw Object.assign(Error('The desk\'s records have changed since this page was opened. The page now shows them as they are.'), {code:'replaced'});
+  };
+  replaced();
   try { return await call(name, {...args, expected_version:version, request_id}); }
   catch (e) {
     if (e.code !== 'stale_version') throw e;
-    await reread();
+    await reread(); replaced();
     return call(name, {...args, expected_version:version, request_id});
   }
 }

@@ -37,7 +37,7 @@ function before(seed, now) {
   return s;
 }
 
-async function prepare({run, stateDir, when = 'after', profile = 'sandbox'}) {
+async function prepare({run, stateDir, when = 'after', profile = 'sandbox', request = 'gui-demo-load'}) {
   const file = JSON.parse(fs.readFileSync(path.join(root, 'apps', APP, 'data/corpus', plan.seed + '.json')));
   const now = plan[when].now, seed = when === 'before' ? before(file.seed, now) : file.seed;
   const binding = structuredClone(file.binding);
@@ -54,7 +54,7 @@ async function prepare({run, stateDir, when = 'after', profile = 'sandbox'}) {
     const snap = await infra.call('env.snapshot'), bundle = structuredClone(snap.snapshot.resources.bundle);
     bundle.dataset = {...structuredClone(descriptor), expected_counts:{records:plugin.records(seed).length, assets:0}};
     bundle.catalog.assets = []; bundle.blobs = {};
-    const loaded = await infra.call('env.load_seed', {expected_version:snap.version, request_id:'gui-demo-load', data:seed, binding,
+    const loaded = await infra.call('env.load_seed', {expected_version:snap.version, request_id:request, data:seed, binding,
       policies:snap.snapshot.policies, bundle, virtual_now:now});
     assert.equal(loaded.status, 'ready', JSON.stringify(loaded).slice(0, 600));
   } finally { await infra.close(); }
