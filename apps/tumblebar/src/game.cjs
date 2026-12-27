@@ -19,9 +19,14 @@ function offer(a,rules,at) {
   const count = today===a.counters.purchase_day ? a.counters.purchases : 0;
   return {today,count,price:rules.refill_price*2**count};
 }
+// The empty-crate offer expires on the first earned point. Project it on
+// reads and materialize the same decision on the next successful action.
+function activeOffer(a,stamina) {
+  return a.dialog?.kind==='energy' && stamina>0 ? null : a.dialog;
+}
 function view(a,r,at) {
   const {stamina,stamina_updated_at} = energy(a,r,at);
-  return {board:a.board,selected:a.selected,dialog:a.dialog,notice:a.notices.at(-1),
+  return {board:a.board,selected:a.selected,dialog:activeOffer(a,stamina),notice:a.notices.at(-1),
     stamina,cap:r.cap,coins:a.counters.coins,diamonds:a.counters.diamonds,
     next_refill:stamina===r.cap ? null : new Date(Date.parse(stamina_updated_at)+r.interval_seconds*1000).toISOString(),
     virtual_now:at,timezone:a.timezone,top_level:r.top_level,crate_cost:r.crate_cost};
@@ -86,7 +91,6 @@ function respond(a,r,at,button) {
       a.dialog = {...d,price};
       return {result:'price_changed',detail:{...detail,new_quote:price}};
     }
-    check(c.stamina<r.cap,'at_cap','Already full. Close the offer.');
     c.purchase_day = today;
     c.purchases = count+1;
     c.stamina = r.cap;
@@ -123,6 +127,7 @@ function play(a,r,at,op,args) {
   const c = a.counters;
   if (kind==='coin') c.coins += value;
   else {
+    check(c.stamina<r.cap,'at_cap','Stamina is full. Use the crate before collecting this reward.');
     c.stamina = Math.min(r.cap,c.stamina+value);
     if (c.stamina===r.cap) c.stamina_updated_at = at;
   }
@@ -162,6 +167,7 @@ function handleTool(ctx,data,name,input) {
   const {expected_version,request_id,...args} = input;
   const op = name.slice('tumblebar.'.length);
   Object.assign(a.counters,energy(a,r,at));
+  a.dialog = activeOffer(a,a.counters.stamina);
   const out = play(a,r,at,op,args);
   const id = activity(a,at,'agent','desktop','desktop-'+(a.activity.length+1)+'-'+(a.event_log.length+1),1,
     Number(out.result==='dropped'),Number(out.result==='merged'));
@@ -174,10 +180,11 @@ function handleTool(ctx,data,name,input) {
 // The working copy projects elapsed energy only if play actually takes place.
 function phone(a,r,at,p,eventId) {
   const scratch = {...a,counters:{...a.counters,...energy(a,r,at)}};
+  scratch.dialog = activeOffer(a,scratch.counters.stamina);
   const actions = [];
   let taps = 0, merges = 0, reason = 'limit';
   if (a.event_key!==p.event_key) reason = 'event_changed';
-  else if (a.dialog) reason = 'dialog_open';
+  else if (scratch.dialog) reason = 'dialog_open';
   else {
     while (taps<p.max_taps) {
       if (!scratch.counters.stamina) { reason = 'no_stamina'; break; }
@@ -218,4 +225,4 @@ function applyEvent(ctx,data,event) {
   }
   return data;
 }
-module.exports = {handleTool,applyEvent,firstPair};
+module.exports = {handleTool,applyEvent,firstPair,energy};

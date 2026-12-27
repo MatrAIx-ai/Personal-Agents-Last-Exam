@@ -6,7 +6,7 @@ const {createHash}=require('node:crypto');
 const game=require('../plugin.cjs');
 const {seed,chains}=require('./fixtures.cjs');
 const {gear,reward,position,index}=require('../src/model.cjs');
-const {firstPair}=require('../src/game.cjs');
+const {firstPair,energy}=require('../src/game.cjs');
 const zone='America/New_York', start=Date.parse('2025-01-01T05:00:00Z'), end=Date.parse('2027-01-01T05:00:00Z');
 const day=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
 const date=x=>day.format(new Date(x));
@@ -14,9 +14,24 @@ const stamp=x=>new Date(x).toISOString();
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const file=x=>JSON.stringify(x)+'\n';
 const accounts=[
-  {name:'Ellis',base:3551,prob:.49,extra:.16,late:0,breaks:[]},
-  {name:'Robin',base:3552,prob:.34,extra:.11,late:5,breaks:['2025-08']},
-  {name:'Sage',base:3553,prob:.26,extra:.22,late:9,breaks:['2026-03']}
+  {name:'Ellis',base:3551,prob:.49,extra:.16,late:0,breaks:[],
+    windows:[
+      367972879,808657991,3272499732,3386257767,2607157279,3791877850,
+      3394999329,290956290,2911752934,4261464012,2867731468,1054160892,
+      2846904865,3347520529,3541325185,2319746941,3126798684,2374974414,
+      2425988126,3372698869,3883094087,4085994055,2152152779,993043593]},
+  {name:'Robin',base:3552,prob:.34,extra:.11,late:5,breaks:['2025-08'],
+    windows:[
+      3554610896,3986109855,1598576814,4054828936,2247502064,686230815,
+      4016016017,2421629275,2568786207,2284932433,2840092154,501038180,
+      4283553329,3085457134,3795570646,2055363143,3530547477,854336546,
+      1671101487,2732197224,4083234032,2710050499,2562873331,4158607084]},
+  {name:'Sage',base:3553,prob:.26,extra:.22,late:9,breaks:['2026-03'],
+    windows:[
+      2446281617,4201822897,2461069060,2057004718,2698991229,1118050446,
+      4123401899,3022623319,2263410562,3849848685,3238683612,732921642,
+      2723677919,1115081978,1344316015,214357875,3166952614,3222483583,
+      1205395057,2922534387,1630011199,806235313,3533834243,2999184690]}
 ];
 const seasons=['New year circuit','Winter lifts','Spring sprint','Open floor','Relay month','Long days',
   'Summer strength','Studio sessions','Fall training','Harvest circuit','Autumn endurance','Holiday relay'];
@@ -38,6 +53,9 @@ function replay(profile,cutoff=end) {
   let eventIndex=0, serial=0;
   const context=at=>({role:'infra',binding,virtual_now:at});
   function windowAt(n) {
+    // Pin the original per-season random stream so a changed action in one
+    // season cannot reshuffle the layouts and visit schedules of later seasons.
+    random=profile.windows[n];
     const {time,month}=schedule[n],at=stamp(time);
     const cells=[],slots=Array.from({length:63},(_,i)=>i);
     const equipment=()=>gear(chains[pick(6)],draw()<.78?1:2+pick(2));
@@ -64,7 +82,8 @@ function replay(profile,cutoff=end) {
         const moves=1+pick(weekend?19:9);
         for(let j=0;j<moves && time<cutoff;j++) {
           const at=stamp(time), id=key+'-'+(++serial);
-          const target=a.board.cells.find(x=>x.item.value);
+          const full=energy(a,data.rules,at).stamina===data.rules.cap;
+          const target=a.board.cells.find(x=>x.item.value && (!full || x.item.kind==='coin'));
           const pair=firstPair(a,data.rules);
           const merge=pair && (draw()<.39 || a.board.cells.length===63);
           if (device==='desktop') {

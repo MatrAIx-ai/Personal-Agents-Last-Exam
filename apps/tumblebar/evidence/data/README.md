@@ -15,15 +15,15 @@ Direct observation of offers and timed reference play remains open. The twelve-p
 
 ## Replaying historical accounts
 
-[months.json](months.json) describes three private, entirely synthetic partitions under [fixtures/history](../../fixtures/history). The reporting window spans January 1, 2025 through December 31, 2026 in America/New_York. The load clock is the following local midnight. The generator includes simulated dates after collection. It counts each session once by the local date of its start. Missing or invalid timestamps fail generation. Session IDs are unique within an account. The union of dates across accounts contains 527 days and 948 sessions. No observed personal records contribute to these totals.
+[months.json](months.json) describes three private, entirely synthetic partitions under [fixtures/history](../../fixtures/history). The reporting window spans January 1, 2025 through December 31, 2026 in America/New_York. The load clock is the following local midnight. The generator includes simulated dates after collection. It counts each session once by the local date of its start. Missing or invalid timestamps fail generation. Session IDs are unique within an account. The union of dates across accounts contains 532 days and 943 sessions. No observed personal records contribute to these totals.
 
 | Account | Sessions | Active dates | First and last dates | Empty months | Longest visit |
 | --- | ---: | ---: | --- | --- | ---: |
-| Ellis | 426 | 364 | 2025-01-01 to 2026-12-27 | None | 374 s |
-| Robin | 270 | 239 | 2025-01-03 to 2026-12-30 | August 2025 | 441 s |
-| Sage | 252 | 201 | 2025-01-01 to 2026-12-30 | March 2026 | 412 s |
+| Ellis | 435 | 367 | 2025-01-01 to 2026-12-30 | None | 510 s |
+| Robin | 262 | 236 | 2025-01-03 to 2026-12-31 | August 2025 | 441 s |
+| Sage | 246 | 193 | 2025-01-01 to 2026-12-30 | March 2026 | 400 s |
 
-The [generator](../../scripts/history.cjs) uses deterministic draws seeded by 3551, 3552 and 3553. The profiles vary visit frequency and time of day. A second visit is possible. Weekend bursts last longer. Each account gets 24 windows with jittered starts, different boards and crate sequences. A phone or tablet event plays a bounded action on the current board. Desktop operations also collect rewards. All play uses the package handlers in memory. Full Core loading and querying are tested separately. No history session spends diamonds.
+The [generator](../../scripts/history.cjs) uses deterministic draws seeded by 3551, 3552 and 3553. The profiles vary visit frequency and time of day. A second visit is possible. Weekend bursts last longer. Each account gets 24 windows with jittered starts, different boards and crate sequences. A phone or tablet event plays a bounded action on the current board. Desktop operations also collect rewards, skipping drinks at full stamina. This correction changes which actions are possible and which random draws are used. The previous 948-session history included wasted drinks. The generator pins each season to its original random state at entry (from the e79897da replay) so changes within one event leave later starting layouts intact. Use the new partitions and hashes together. All play uses the package handlers in memory. Full Core loading and querying are tested separately. No history session spends diamonds.
 
 The report gives actual dates, lengths, gaps from the previous session, merges, stamina spent, last stored counters and seed, binding and ordered-log hashes. Gaps across months are assigned to the later session. Passive refill is projected at read time. Two planned long breaks remain visible. Repeated adjacent monthly counts are flagged for inspection. No constant lengths, fixed gaps or impossible spending were detected by the generator checks. These checks do not establish realistic human pacing.
 

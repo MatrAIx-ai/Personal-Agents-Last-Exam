@@ -44,7 +44,7 @@ Pass the exact `version` object from a read as `expected_version` and a fresh no
 | `tumblebar.item.activate` | `{"cell":{"row":3,"col":4},"taps":2}` | Select with one tap, collect rewards with two, open a lock offer on a locked item |
 | `tumblebar.dialog.respond` | `{"button":"skip"}` | Energy accepts buy or close. A lock accepts unlock or skip. Only buy and unlock can spend diamonds |
 
-The coordinates are one-based. Empty cells are absent from `board.cells`. Top-level equipment and locked bubbles stay in place. A modal blocks board actions. A changed daily quote must be reconfirmed. At the cap no refill time is shown. Below it a partial interval survives spending. Only virtual time affects counters. Reference settings and synthetic overrides are listed in the [data notes](evidence/data/README.md).
+The coordinates are one-based. Empty cells are absent from `board.cells`. Top-level equipment and locked bubbles stay in place. A modal blocks board actions. The empty-crate offer expires when the first point returns. Reads project the expiry and the next successful play clears the stored offer. At full stamina, collecting a drink or stamina bubble fails with `at_cap` and leaves it in place. A changed daily quote must be reconfirmed. At the cap no refill time is shown. Below it a partial interval survives spending. Only virtual time affects counters. Reference settings and synthetic overrides are listed in the [data notes](evidence/data/README.md).
 
 ### Infra and fixtures
 

@@ -240,3 +240,33 @@ test('W6 phone respects an earlier merge and skips locked and maximum level pair
   assert.equal(find(g.a,cell(2,6)).item.kind,'locked');
   assert.equal(find(g.a,cell(6,8)).item.level,8);
 });
+
+test('W4 full stamina preserves drinks and bubbles and still allows coins',()=>{
+  const g=play();
+  g.at('2026-11-19T17:00:00Z');
+  const before=structuredClone(g.a);
+  for (const pos of [cell(6,2),cell(3,4)]) {
+    assert.throws(()=>g.call('item.activate',{cell:pos,taps:2}),{code:'at_cap'});
+    assert.deepEqual(g.a,before);
+  }
+  assert.equal(g.call('item.activate',{cell:cell(1,7),taps:2}).coins,145);
+  g.call('crate.tap');
+  assert.equal(g.call('item.activate',{cell:cell(6,2),taps:2}).stamina,100);
+});
+
+test('W5 the first earned point expires only the empty-crate offer on every device',()=>{
+  const g=play(require('../fixtures/drag-check.json'));
+  g.call('crate.tap');
+  g.at('2026-05-16T13:24:59Z');
+  assert.equal(g.call('state.get').dialog.kind,'energy');
+  g.at('2026-05-16T13:25:00Z');
+  const before=structuredClone(g.a);
+  assert.equal(g.call('state.get').dialog,null);
+  assert.throws(()=>g.call('dialog.respond',{button:'buy'}),{code:'no_dialog'});
+  assert.deepEqual(g.a,before);
+  assert.equal(g.event(phone('2026-05-16T13:25:01Z')).detail.crate_taps,1);
+  assert.equal(g.call('state.get').dialog,null);
+  g.call('item.activate',{cell:cell(2,6),taps:1});
+  g.at('2026-05-16T16:40:00Z');
+  assert.equal(g.call('state.get').dialog.kind,'unlock');
+});
