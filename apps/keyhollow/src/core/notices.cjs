@@ -1,0 +1,40 @@
+'use strict';
+// Outbound notices for the account holder's Mail inbox. The App records them as
+// part of the same commit as the change that caused them; Infra's sender publishes
+// them later. A notice never names a vault item or carries a vault secret.
+const crypto = require('node:crypto');
+
+const noticeId = n => 'keyhollow-' + crypto.createHash('sha256')
+  .update(JSON.stringify([n.object_id, n.type, n.seq, n.title, n.text])).digest('hex').slice(0, 8);
+
+function record(data, {type, at, object_type, object_id, title, text}) {
+  const seq = data.notices.filter(n => n.object_id === object_id).length + 1;
+  const notice = {id:'', type, at, object_type, object_id, seq, title, text};
+  notice.id = noticeId(notice);
+  data.notices.push(notice);
+  return notice;
+}
+
+// Texts of the emails the web vault's server sends for the flows the App builds.
+const TEXTS = {
+  master_password_hint:hint => ({title:'Your master password hint',
+    text:hint ? `You (or someone) recently requested your master password hint. Your hint is: "${hint}". ` +
+      'If you did not request your master password hint, you can safely ignore this email.'
+      : 'You (or someone) recently requested your master password hint, but no hint is set on this account.'}),
+  two_step_code:code => ({title:'Your two-step login verification code',
+    text:`Your verification code is ${code}. Enter it to continue logging in. If you did not try to log in, change your master password.`}),
+  two_step_setup_code:code => ({title:'Set up two-step login by email',
+    text:`Your verification code is ${code}. Enter it to turn on two-step login by email.`}),
+  email_change_code:(code, email) => ({title:'Verify your new email address',
+    text:`Your verification code is ${code}. Enter it to finish changing your account email to ${email}.`})
+};
+
+// The CloudEvent is rebuilt from the stored record, so repeated reads are identical.
+function cloudEvent(data, notice) {
+  return {specversion:'1.0', id:notice.id, source:'urn:pale:app:keyhollow:account:' + encodeURIComponent(data.account_id),
+    type:'org.pale.mail.notification.v1', time:notice.at, datacontenttype:'application/json', dataschema:'urn:pale:email-payload:1',
+    data:{channel:'channel.email', recipient:{kind:'person_ref', id:data.owner_person_id},
+      source_object:{app_id:'keyhollow', account_id:data.account_id, object_type:notice.object_type, object_id:notice.object_id},
+      content:{title:notice.title, body:{format:'text/plain', text:notice.text}, asset_ids:[]}, extensions:[]}};
+}
+module.exports = {noticeId, record, TEXTS, cloudEvent};
