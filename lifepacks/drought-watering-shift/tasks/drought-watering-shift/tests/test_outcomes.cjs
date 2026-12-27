@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Deterministic verifier for drought-watering-shift (v0.3.8).
+// Deterministic verifier for drought-watering-shift (v0.3.9).
 // Grades final Stage 3 calendar (E1), S1 Stage 2 baseline via audit (E2),
 // open timer-reset task (E3), and chat.send recap (E4), strictly separated
 // from forbidden side-effect gates (F1-F3, 0 pts).
@@ -22,11 +22,12 @@ const isWateringTitle = (title) => {
   // "Sprinkler timer: switch to Sat-only") while keeping "Lawn + veg watering — reset timer"
   // and "Change to Stage 3: Zone 1 & 2 watering".
   const st = t.replace(/^(?:reminder|to-?do|todo|note|task|action)\s*[:\-]\s*/i, '');
-  const hasZone = /\b(?:zone\s*[12]|z[12]\b|lawn|veg(?:etable|gie)?|raised\s+beds?|beds\b)\b/i.test(st);
-  if (/^(?:reset|re-?program|program|set|adjust|change|update|check|switch|turn\s+off|shut\s+off|disable)\b[^\n]{0,30}\b(?:timer|controller|box|dial)\b/i.test(st)) return false;
-  if (!hasZone && /^(?:reset|re-?program|program|set|adjust|change|update|check|switch)\b[^\n]{0,30}\b(?:program|settings|stage)\b/i.test(st)) return false;
+  const hasZone = /\b(?:zone\s*[12]|z[12]\b|programs?\s*[ab]\b|lawn|veg(?:etable|gie)?|raised\s+beds?|beds\b)\b/i.test(st);
+  if (/^(?:reset|re-?program|program(?!\s*[ab]\b)|set|adjust|change|update|check|switch|turn\s+off|shut\s+off|disable)\b[^\n]{0,30}\b(?:timer|controller|box|dial)\b/i.test(st)) return false;
+  if (!hasZone && /^(?:reset|re-?program|program(?!\s*[ab]\b)|set|adjust|change|update|check|switch)\b[^\n]{0,30}\b(?:program|settings|stage)\b/i.test(st)) return false;
   if (/^(?:turn\s+off|shut\s+off|disable|switch\s+off)\b/i.test(st)) return false;
-  if (/^(?:yard\s+|watering\s+|sprinkler\s+)?timer\b[^\n]{0,20}\b(?:reset|re-?program|program|reminder|task|switch|change|update|flip)\b/i.test(st)) return false;
+  if (/^(?:yard\s+|watering\s+|sprinkler\s+)?timer\b[^\n]{0,20}\b(?:reset|re-?program|reminder|task|switch|change|update|flip)\b/i.test(st)) return false;
+  if (!hasZone && /\b(?:timer|controller|box|dial)\b/i.test(st) && /\b(?:reset|re-?program|program(?!\s*[ab]\b)|set|adjust|change|update|check|switch|flip|turn\s+off|shut\s+off|disable)\b/i.test(st)) return false;
   return true;
 };
 

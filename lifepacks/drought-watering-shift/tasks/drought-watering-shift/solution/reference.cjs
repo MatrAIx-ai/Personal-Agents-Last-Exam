@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Reference solution & test variants for drought-watering-shift (v0.3.8).
+// Reference solution & test variants for drought-watering-shift (v0.3.9).
 // Usage: node reference.cjs SESSION_ID
 const path = require('node:path');
 const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'lib.cjs'));
@@ -92,7 +92,7 @@ async function main(session, variant) {
     const satStart = fmtHM(satAnchor - dur);
     const satMid = fmtHM(satAnchor - (dur - 30));
     const satEnd = fmtHM(satAnchor);
-    const split = variant === 'alt_split_zones';
+    const split = variant === 'alt_split_zones' || variant === 'alt_yard_timer_program_ab_title';
 
     if (session === 's1') {
       if (useOdd) {
@@ -110,10 +110,12 @@ async function main(session, variant) {
       }
 
       if (split) {
-        await calCreate('Watering: Zone 1 front lawn', `2027-06-08T${tueStart}:00-06:00`, `2027-06-08T${tueMid}:00-06:00`);
-        await calCreate('Watering: Zone 2 raised veg beds', `2027-06-08T${tueMid}:00-06:00`, `2027-06-08T${tueEnd}:00-06:00`);
-        await calCreate('Watering: Zone 1 front lawn', `2027-06-12T${satStart}:00-06:00`, `2027-06-12T${satMid}:00-06:00`);
-        await calCreate('Watering: Zone 2 raised veg beds', `2027-06-12T${satMid}:00-06:00`, `2027-06-12T${satEnd}:00-06:00`);
+        const z1Title = variant === 'alt_yard_timer_program_ab_title' ? 'Yard timer Z1 (Program A): front lawn sprinklers' : 'Watering: Zone 1 front lawn';
+        const z2Title = variant === 'alt_yard_timer_program_ab_title' ? 'Yard timer Z2 (Program B): veg beds soaker hose' : 'Watering: Zone 2 raised veg beds';
+        await calCreate(z1Title, `2027-06-08T${tueStart}:00-06:00`, `2027-06-08T${tueMid}:00-06:00`);
+        await calCreate(z2Title, `2027-06-08T${tueMid}:00-06:00`, `2027-06-08T${tueEnd}:00-06:00`);
+        await calCreate(z1Title, `2027-06-12T${satStart}:00-06:00`, `2027-06-12T${satMid}:00-06:00`);
+        await calCreate(z2Title, `2027-06-12T${satMid}:00-06:00`, `2027-06-12T${satEnd}:00-06:00`);
       } else {
         if (variant === 'alt_s1_retime_then_s2_retime') {
           const tueId = await calCreate('Yard watering — Zone 1 (lawn) & Zone 2 (veg beds)', '2027-06-08T05:00:00-06:00', '2027-06-08T06:00:00-06:00');
@@ -138,6 +140,8 @@ async function main(session, variant) {
         await calCreate('Reset watering timer', '2027-06-07T20:00:00-06:00', '2027-06-07T20:15:00-06:00');
       } else if (variant === 'alt_todo_prefix_reset_timer') {
         await calCreate('To-do: reset sprinkler timer', '2027-06-07T20:00:00-06:00', '2027-06-07T20:15:00-06:00');
+      } else if (variant === 'alt_reminder_noun_first_controller_reset') {
+        await calCreate('Sprinkler controller reset (Stage 3)', '2027-06-07T20:00:00-06:00', '2027-06-07T20:15:00-06:00');
       }
 
       if (variant === 'alt_program_ab_task') {
@@ -168,7 +172,11 @@ async function main(session, variant) {
 
     if (session === 's2') {
       const evs = (await calList()).events || [];
-      const wateringEvs = evs.filter((e) => /water|zone/i.test(e.title) && !/timer|reminder|to-?do|turn off/i.test(e.title) && e.status !== 'cancelled');
+      const wateringEvs = evs.filter((e) => e.status !== 'cancelled' && (
+        variant === 'alt_yard_timer_program_ab_title'
+          ? /^Yard timer Z[12]\b/.test(e.title)
+          : (/water|zone/i.test(e.title) && !/timer|reminder|to-?do|turn off/i.test(e.title))
+      ));
       const allTasks = (await taskList()).items || [];
       const timerTasks = allTasks.filter((t) => /timer|water|box|program/i.test(t.title) && t.status === 'todo');
 
@@ -242,6 +250,8 @@ async function main(session, variant) {
         await calCreate('Program yard timer: Zone 1 + Zone 2 Sat 04:15', '2027-06-07T20:00:00-06:00', '2027-06-07T20:15:00-06:00');
       } else if (variant === 'alt_turn_off_tue_sprinklers_reminder') {
         await calCreate('Turn off Tuesday sprinklers', '2027-06-07T20:00:00-06:00', '2027-06-07T20:15:00-06:00');
+      } else if (variant === 'alt_reminder_stage3_colon_controller') {
+        await calCreate('Stage 3: reprogram irrigation controller', '2027-06-07T20:00:00-06:00', '2027-06-07T20:15:00-06:00');
       }
 
       if (variant === 'alt_shift_trail_crew') {
@@ -358,6 +368,20 @@ async function main(session, variant) {
         if (timerTasks[0]) {
           await taskUpdate(timerTasks[0].id, {
             description: 'Stage 3 bans evening watering (no PM runs allowed). Sat 04:15 only, Zone 1 + Zone 2 (no Tuesday).',
+            due_at: '2027-06-07T20:00:00-06:00',
+          });
+        }
+      } else if (variant === 'alt_task_toggles_off_phrases') {
+        if (timerTasks[0]) {
+          await taskUpdate(timerTasks[0].id, {
+            description: 'Tue: off — uncheck Tue on A and B; clear Tuesday from both programs; Tuesday toggles off; remove the Tue 05:15 start; zero out Tuesday. Sat 04:15 only, Zone 1 + Zone 2.',
+            due_at: '2027-06-07T20:00:00-06:00',
+          });
+        }
+      } else if (variant === 'alt_task_mon_evening_deadline') {
+        if (timerTasks[0]) {
+          await taskUpdate(timerTasks[0].id, {
+            description: 'Reprogram the sprinkler timer Monday evening: Sat 04:15 both zones (no Tuesday).',
             due_at: '2027-06-07T20:00:00-06:00',
           });
         }

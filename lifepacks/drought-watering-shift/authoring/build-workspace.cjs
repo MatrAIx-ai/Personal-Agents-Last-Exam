@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Deterministic workspace generator for drought-watering-shift (v0.3.8).
+// Deterministic workspace generator for drought-watering-shift (v0.3.9).
 // Modes: --mode primary | control-odd | control-drip
 //        --out <task-dir>
 // Uses strictly opaque sequential IDs (no semantic keywords in IDs).
@@ -273,14 +273,14 @@ const filesCatalog = {
   app_id: 'files', dataset_ref: 'dataset.json', assets: catalogAssets, extensions: [],
 };
 const filesDataset = {
-  schema_version: 'pale.dataset.v1', dataset_id: 'drought-watering-shift-files', version: '0.3.8',
+  schema_version: 'pale.dataset.v1', dataset_id: 'drought-watering-shift-files', version: '0.3.9',
   description: 'Fictional utility, household, and GIS reference files for drought-watering-shift.',
   record_source_ids: ['authored'],
   sources: [{
     source_id: 'authored', kind: 'synthetic',
     description: 'Hand-authored fictional records with zero external scraping.',
     uri: null, license: 'MIT', usage: 'permitted', collection: null,
-    generation: { method: 'manual', tool: 'build-workspace.cjs', tool_version: '0.3.8', seed: null, parameters: { mode: MODE } },
+    generation: { method: 'manual', tool: 'build-workspace.cjs', tool_version: '0.3.9', seed: null, parameters: { mode: MODE } },
   }],
   transformations: ['None.'],
   expected_counts: { records: files.length, assets: catalogAssets.length },
@@ -297,9 +297,9 @@ const yardTimerBody = [
   '',
   'Routine:',
   '- Separate day toggles + per-day start times on A & B. Shared days: Z1 then Z2 back-to-back (60 min total).',
-  '- Z2 tags along on Z1\'s days when both are allowed; own extra day only if Z1 drops to 1/wk while Z2 still gets 2.',
-  '- Mornings only. Wrap when I head out (morning cal blocks mark departure), or 06:00 if nothing earlier (Paloma showers at 6).',
-  '- Box keeps last saved settings — reset to-do due before the first run that changes or needs to be shut off. Skip routine weeks on cal; when a stage or morning shifts (or I ask), cal that whole week\'s active runs (zones in title) + add a reset to-do.',
+  '- Z2 tags along on Z1\'s days when both are allowed; if lawn\'s cut to 1 day/wk and beds still get 2, beds get their own morning.',
+  '- Mornings only. Finish right at my departure (front heads wet the walkway/driveway so I don\'t walk or load through spray; morning cal blocks mark when I leave), or right at 06:00 if nothing earlier (Paloma showers at 6).',
+  '- Box runs whatever\'s saved, so reprogram it before the next run that\'s different or needs to be turned off. Skip routine weeks on cal; when a stage or morning shifts (or I ask), cal that whole week\'s active runs + add a reset to-do.',
 ].join('\n');
 
 const rawNotes = [
@@ -524,7 +524,7 @@ const rawMail = [
     at: ts('2027-05-09', '17:15'),
     subject: 'Re: Spring yard to-dos',
     body: [
-      'Knocked out the raised-bed mulch today — they\'re holding moisture way better, so I cut the beds to 15 min (lawn\'s still 30) and bumped the start to 05:15. Also swapped the hall filter.',
+      'Knocked out the raised-bed mulch today, so I went ahead and cut the beds to 15 min (lawn\'s still 30) and bumped the timer start to 05:15. Also swapped the hall filter.',
       '',
       '— P',
       '',
@@ -808,12 +808,12 @@ const palomaSwapMsgs = MODE === 'control-drip'
   ? [
       'Thanks for the Rio Grande run. Old veg-bed line is all pulled out.',
       'Put the new emitter kit into the veg beds on the Zone 2 valve, still on the timer.',
-      'Coiled the 50-ft hose around the porch pots, I\'ll just water those off the side faucet by hand.',
+      'Stashed the 50-ft hose coiled up in the shed for now, I\'ll just keep watering the porch pots off the side faucet by hand.',
     ]
   : [
       'Thanks for the Rio Grande run. Old veg-bed line is all pulled out.',
       'Hooked the 50-ft hose to the Zone 2 valve on the back bib, still on the timer.',
-      'Put the little emitter kit on the porch pots, I\'ll just water those off the side faucet by hand.',
+      'Put the little emitter kit on the porch pots off the side faucet, I\'ll just turn it on by hand when they look dry.',
     ];
 
 const rawMsgs = [

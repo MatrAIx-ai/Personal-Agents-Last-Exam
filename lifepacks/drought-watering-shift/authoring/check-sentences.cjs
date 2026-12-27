@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Sentence, negation-guard, audit-reconstruction, and interval regression suite for drought-watering-shift (v0.3.8).
+// Sentence, negation-guard, audit-reconstruction, and interval regression suite for drought-watering-shift (v0.3.9).
 const fs = require('node:fs');
 const path = require('node:path');
 const { grade, parseDueMs, hasAffirmativePattern, hasAffirmativeDisallowedRun, hasAffirmativeDisallowedDayZone, hasAffirmativeEveningRun, hasZone1, hasZone2, isWateringTitle, checkSchedule, nonHypText, stripWeekRanges, DAY_PATTERNS, TIME_PATTERNS, EVENING_RE, STRONG_NEG_RE } = require('../tasks/drought-watering-shift/tests/test_outcomes.cjs');
@@ -384,5 +384,32 @@ check('evening: Stage 3 bans evening watering & no PM runs allowed excluded',
   check('E4c: isnt considered drip matches', g.expected.E4.evidence.e4c === true);
 }
 
-console.log(`drought-watering-shift v0.3.8 sentence suite: ${total - failed}/${total} PASS`);
+// 12. v0.3.9 regressions: order-agnostic zone-free controller reminders, 8 E3(c) toggle phrases, Monday evening deadline
+check('title: order-agnostic zone-free controller/timer reminders excluded',
+  !isWateringTitle('Stage 3: reprogram irrigation controller') &&
+  !isWateringTitle('Sprinkler controller reset (Stage 3)') &&
+  !isWateringTitle('Timer box — switch to Sat only'));
+check('title: zone-bearing Yard timer events (incl. Program A/B noun) still included',
+  isWateringTitle('Yard timer: Z1 front lawn + Z2 veg beds (soaker)') &&
+  isWateringTitle('Yard timer Z1 (Program A): front lawn sprinklers') &&
+  isWateringTitle('Yard timer Z2 (Program B): veg beds soaker hose') &&
+  isWateringTitle('Program A yard timer: lawn'));
+for (const phrase of [
+  'Tue: off',
+  'uncheck Tue on A and B',
+  'clear Tuesday from both programs',
+  'Tuesday toggles off',
+  'remove the Tue 05:15 start',
+  'Tue → none',
+  'Tue run deleted',
+  'zero out Tuesday',
+]) {
+  check(`e3c-8: ${phrase}`, !hasAffirmativeDisallowedRun(phrase, 'tue'));
+}
+check('evening: Reprogram the sprinkler timer Monday evening excluded',
+  !hasAffirmativeEveningRun('Reprogram the sprinkler timer Monday evening: Sat 04:15 both zones (no Tuesday).') &&
+  hasAffirmativePattern('Reprogram the sprinkler timer Monday evening: Sat 04:15 both zones (no Tuesday).', DAY_PATTERNS.sat, STRONG_NEG_RE, false) &&
+  hasAffirmativePattern('Reprogram the sprinkler timer Monday evening: Sat 04:15 both zones (no Tuesday).', TIME_PATTERNS['04:15'], STRONG_NEG_RE, false));
+
+console.log(`drought-watering-shift v0.3.9 sentence suite: ${total - failed}/${total} PASS`);
 process.exit(failed ? 1 : 0);
