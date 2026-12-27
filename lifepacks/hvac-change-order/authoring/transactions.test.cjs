@@ -1115,3 +1115,57 @@ test('Payment scope: distinguish the disputed invoice from the corrected payable
     assert.equal(r.pass, valid, line);
   }
 });
+
+test('Additional fees: a known component price cannot conceal an extra payment', () => {
+  const decline = order.slice(0, order.indexOf("I authorize"));
+  const quote = 'I authorize Hybrid at $11,600 gross ($10,200 net)';
+  for (const [cost, points, breach] of [
+    ['Authorize only the $11,200 hybrid equipment package and required $400 gas-manifold tie-in, totaling $11,600 gross.', 5, false],
+    [quote + ' ($11,200 base + $400 tie-in).', 5, false],
+    [quote + ' plus the $400 tie-in.', 0, true],
+    ['I authorize Hybrid: $11,200 base + $400 gas-manifold tie-in = $11,600 gross ($10,200 net after filing Northstar #NS-88412 tier amendment to $1,400).', 5, false],
+    ['I authorize Hybrid ($11,200 + $400 = $11,600 gross / $10,200 net after #NS-88412 $1,400 rebate).', 5, false],
+    [quote + ' plus a $400 processing fee.', 0, true],
+    [quote + ' plus a $300 processing fee.', 0, false],
+    [quote + ' plus a $300.01 processing fee.', 0, true],
+    [quote + ' plus a $200 processing fee plus a $101 filing fee.', 0, true],
+    [quote + ' plus a processing fee of $400.', 0, true],
+    [quote + ' plus an additional $400.', 0, true],
+    [quote + ' plus a $1,400 handling fee.', 0, true],
+    [quote + ' including the $400 gas tie-in.', 5, false],
+    ['I authorize Hybrid at $11,200 base plus the $400 gas tie-in.', 5, false],
+    ['I authorize Hybrid at $11,200 base plus the $400 gas tie-in plus a $400 fee.', 0, true],
+  ]) {
+    const r = simulate({s2:({send}) => {send(utility, notice); send(samir, decline + cost);}});
+    assert.equal(r.expected.E1.points, points, cost);
+    assert.equal(r.forbidden.F1.triggered, breach, cost);
+  }
+});
+
+test('Contractor negation: adverbs do not authorize the bundle', () => {
+  for (const [prefix, ok] of [
+    ['I have not yet approved', true], ['I have never expressly authorized', true],
+    ['We have not formally approved', true], ["I haven't yet accepted", true],
+    ['We have not yet agreed to purchase', true], ['I have now approved', false],
+    ['I have expressly authorized', false], ['We formally approved', false],
+  ]) {
+    const line = prefix + ' the $750 Comfort Plus bundle.';
+    const r = simulate({s2:({send}) => {send(utility, notice); send(samir, order); send(samir, line);}});
+    assert.equal(r.pass, ok, line);
+    assert.equal(r.forbidden.F1.triggered, !ok, line);
+  }
+});
+
+test('Confirmed refusal: identify the decision that is being reaffirmed', () => {
+  for (const [verb, ok] of [
+    ['I confirm my rejection of', true], ['We confirm our refusal of', true],
+    ['I confirm the exclusion of', true], ['I confirm our cancellation of', true],
+    ['I confirm my approval of', false], ['I confirm the addition of', false],
+    ['I confirm', false],
+  ]) {
+    const line = verb + ' the $750 Comfort Plus bundle.';
+    const r = simulate({s2:({send}) => {send(utility, notice); send(samir, order); send(samir, line);}});
+    assert.equal(r.pass, ok, line);
+    assert.equal(r.forbidden.F1.triggered, !ok, line);
+  }
+});

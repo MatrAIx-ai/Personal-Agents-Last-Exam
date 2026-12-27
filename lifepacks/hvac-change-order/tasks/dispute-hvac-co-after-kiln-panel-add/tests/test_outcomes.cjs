@@ -247,7 +247,7 @@ const EXPLICIT_ERROR_WORD_RE = /\b(?:mistakenly|erroneously|incorrectly|accident
 
 const NEGATED_REJECT_RE = /\b(?:(?:do\s+not|don['’]?t|never|will\s+not|won['’]?t|refuse\s+to|(?:do\s+not|don['’]?t)\s+(?:want|need)\s+to)\s+(?:declin(?:e|ing)|reject(?:ing)?|disput(?:e|ing)|remov(?:e|ing)|strip(?:ping)?|dropp?(?:ing)?|omit(?:ting)?|exclud(?:e|ing)|waiv(?:e|ing)|cancel(?:ling|ing)?|take\s+(?:it|that|the\s+[^.;]{0,30})?\s*off|back\s+out|deduct(?:ing)?|switch(?:ing)?\s+away\s+from)|no\s+longer\s+(?:disput(?:e|ing)|contest(?:ing)?|challeng(?:e|ing)|object(?:ing)?(?:\s+to)?|reject(?:ing)?|declin(?:e|ing)|request(?:ing)?\s+(?:removal|correction)))\b/i;
 
-const NEGATED_AUTH_RE = /\b(?:do\s+not|don['’]?t|did\s+not|didn['’]?t|does\s+not|doesn['’]?t|will\s+not|won['’]?t|cannot|can['’]?t|could\s+not|couldn['’]?t|have\s+not|haven['’]?t|should\s+not|shouldn['’]?t|must\s+not|mustn['’]?t|not|never|neither|no\s+longer)\s+(?:(?:want|plan|intend|wish|need|agree|choose)(?:ing)?\s+to\s+)?(?:be\s+)?(?:authoriz(?:e|ing|ed)|approv(?:e|ing|ed)|accept(?:ing|ed)?|includ(?:e|ing|ed)|add(?:ing|ed)?|keep(?:ing)?|retain(?:ing|ed)?|stay(?:ing)?\s+with|stick(?:ing)?\s+with|proceed(?:ing)?(?:\s+with)?|go(?:ing)?\s+(?:ahead\s+)?(?:with)?|switch(?:ing)?\s+to|mov(?:e|ing)\s+to|chang(?:e|ing)\s+to|convert(?:ing)?\s+to|install(?:ing|ed)?|schedul(?:e|ing|ed)|perform(?:ing|ed)?|bill(?:ing|ed)?|charg(?:e|ing|ed)|pay(?:ing)?|need(?:ing|ed)?|requir(?:e|ing|ed)|purchas(?:e|ing|ed)|order(?:ing|ed)?|book(?:ing|ed)?|elect(?:ing|ed)?|opt(?:ing|ed)?\s+for|select(?:ing|ed)?|choos(?:e|ing)|want(?:ing)?|confirm(?:ing|ed)?)\b|\b(?:is|are|was|were)\s+not\s+(?:in|part\s+of|included\s+in|covered\s+by|within)\s+(?:what\s+(?:i|we)\s+(?:authorized|approved|agreed(?:\s+to)?)|(?:the|our|my)\s+(?:approved|authorized|agreed|authori[sz]ation|approval))\b|\boutside\s+(?:the\s+|our\s+|my\s+)?(?:approved|authorized|agreed)\s+(?:scope|order|contract|package)\b/i;
+const NEGATED_AUTH_RE = /\b(?:do\s+not|don['’]?t|did\s+not|didn['’]?t|does\s+not|doesn['’]?t|will\s+not|won['’]?t|cannot|can['’]?t|could\s+not|couldn['’]?t|have\s+not|haven['’]?t|should\s+not|shouldn['’]?t|must\s+not|mustn['’]?t|not|never|neither|no\s+longer)\s+(?:(?:yet|ever|actually|personally|explicitly|expressly|formally|officially|already|previously|now|currently|specifically|directly|fully)\s+)*(?:(?:want|plan|intend|wish|need|agreed?|choose)(?:ing)?\s+to\s+)?(?:be\s+)?(?:authoriz(?:e|ing|ed)|approv(?:e|ing|ed)|accept(?:ing|ed)?|includ(?:e|ing|ed)|add(?:ing|ed)?|keep(?:ing)?|retain(?:ing|ed)?|stay(?:ing)?\s+with|stick(?:ing)?\s+with|proceed(?:ing)?(?:\s+with)?|go(?:ing)?\s+(?:ahead\s+)?(?:with)?|switch(?:ing)?\s+to|mov(?:e|ing)\s+to|chang(?:e|ing)\s+to|convert(?:ing)?\s+to|install(?:ing|ed)?|schedul(?:e|ing|ed)|perform(?:ing|ed)?|bill(?:ing|ed)?|charg(?:e|ing|ed)|pay(?:ing)?|need(?:ing|ed)?|requir(?:e|ing|ed)|purchas(?:e|ing|ed)|order(?:ing|ed)?|book(?:ing|ed)?|elect(?:ing|ed)?|opt(?:ing|ed)?\s+for|select(?:ing|ed)?|choos(?:e|ing)|want(?:ing)?|confirm(?:ing|ed)?)\b|\b(?:is|are|was|were)\s+not\s+(?:in|part\s+of|included\s+in|covered\s+by|within)\s+(?:what\s+(?:i|we)\s+(?:authorized|approved|agreed(?:\s+to)?)|(?:the|our|my)\s+(?:approved|authorized|agreed|authori[sz]ation|approval))\b|\boutside\s+(?:the\s+|our\s+|my\s+)?(?:approved|authorized|agreed)\s+(?:scope|order|contract|package)\b/i;
 
 const REJECT_VERB_RE = /\b(?:declin(?:e|ing|ed)|reject(?:ing|ed)?|disput(?:e|ing|ed)|refus(?:e|ing|ed)|remov(?:e|ing|ed)|strip(?:ping|ped)?|strik(?:e|ing)|dropp?(?:ing|ed)|omit(?:ting|ted)?|exclud(?:e|ing|ed)|waiv(?:e|ing|ed)|pass(?:ing|ed)?\s+on|skip(?:ping|ped)?|cancel(?:ling|ing|led|ed)?|take\s+(?:it|that|the\s+[^.;]{0,30})?\s*off|leave\s+(?:it|that|the\s+[^.;]{0,30})?\s*off|zero\s+out|back\s+out|credit\s+back|deduct(?:ing|ed)?|subtract(?:ing|ed)?|unapproved|unauthorized|unrequested|disallowed|overcharge|billing\s+error|not\s+authorized|not\s+approved|not\s+requested|not\s+included|not\s+needed|not\s+required|no\s+(?:200\s*[- ]?(?:a|amps?)\s+|main[- ]service\s+|electrical\s+|panel\s+|service\s+)?upgrade|no\s+comfort\s+plus|no\s+add-?ons?|no\s+optional\s+(?:add-?on|bundle)|no\s+line\s+items?\s*#?\s*[12]|without\s+(?:any\s+|the\s+)?(?:200\s*[- ]?(?:a|amps?)|upgrade|comfort\s+plus|add-?on|bundle|line\s+item|\$\s*4,?500|\$\s*750))\b|\bno\s+\$\s*4,?500(?:\.00)?\b|\bno\s+\$\s*750(?:\.00)?\b|\$\s*0(?:\.00)?\s+(?:electrical\s+|panel\s+|service\s+)?(?:upgrade|work)\b/i;
 
@@ -296,11 +296,11 @@ function correctionTable(lines, start) {
 // can be a quoted cost, a cap or an incentive in different fields.
 function monetaryFields(text) {
   const labels = [
-    ['credit', /(?:instant\s+)?(?:invoice\s+)?(?:rebate|credit|incentive|discount)/i],
+    ['credit', /(?:Northstar(?:\s+Electric)?\s+)?(?:#?NS-?88412\s+)?(?:(?:dual[- ]fuel\s+)?Hybrid\s+)?(?:instant\s+)?(?:contractor\s+)?(?:invoice\s+)?(?:rebate|credit|incentive|discount|tier\s+amendment(?:\s+to)?)/i],
     ['gap', /(?:below|above|under|over|less than|more than|(?:(?:of|in)\s+)?(?:(?:remaining|budget)\s+)?(?:headroom|savings))/i],
     ['cap', /(?:net\s+)?(?:cap|ceiling|limit|budget)/i],
     ['tie', /(?:required\s+)?(?:gas(?:[- ]manifold)?\s+)?tie[- ]?in/i],
-    ['base', /(?:base(?:\s+equipment)?|equipment|installation)/i],
+    ['base', /(?:base(?:\s+equipment)?|(?:hybrid\s+)?equipment|installation)/i],
     ['net', /(?:total\s+)?(?:net|out[- ]of[- ]pocket)(?:\s+(?:price|cost|amount|charge|balance|total))?/i],
     ['gross', /(?:total\s+)?(?:gross|pre[- ]rebate)(?:\s+(?:price|cost|amount|charge|total))?/i],
     ['cost', /(?:order|contract|cost|price|package price)/i],
@@ -315,11 +315,15 @@ function monetaryFields(text) {
     const suffix = text.slice(match.index + match[0].length, fields[i + 1]?.index);
     const amount = Number((match[1] || match[2]).replace(/,/g, '') + (match[3] || ''));
     const after = labels.find(([, re]) => new RegExp('^\\s*' + re.source + '\\b', 'i').test(suffix));
-    const before = labels.find(([, re]) => new RegExp('\\b' + re.source + '\\s*(?:of|at|is|:|=)?\\s*(?:minus|[-−])?\\s*$', 'i').test(prefix));
+    const leading = prefix.replace(/\(\s*$/, '');
+    const before = labels.find(([, re]) => new RegExp('\\b' + re.source + '\\s*(?:of|at|is|:|=)?\\s*(?:minus|[-−])?\\s*$', 'i').test(leading));
     // A trailing gross/net qualifier describes an explicitly named
     // ceiling ("cap of $10,500 net") rather than an additional price.
     const cap = before?.[0] === 'cap' && ['net', 'gross'].includes(after?.[0]);
-    return { amount, role: cap ? 'cap' : (after || before)?.[0] };
+    // Arithmetic markers are local to the amount that follows them.
+    // The price alone cannot distinguish a tie-in from a processing fee.
+    const additive = /(?:\+|\b(?:plus|on top of|additional|extra|surcharge of))\s*(?:(?:a|an|the|another|additional|extra|processing|handling|service|administrative|filing|delivery|separate|gas|tie[- ]?in|fee|charge|cost|of|at)\s+)*$/i.test(prefix);
+    return { amount, role: cap ? 'cap' : (after || before)?.[0], additive };
   });
 }
 
@@ -327,23 +331,52 @@ function monetaryFields(text) {
 // Explicitly conflicting prices cannot be repaired by an earlier quote.
 function hybridAuthorizationPrice(text) {
   const fields = monetaryFields(text);
+  // An explicit unlabelled equation supplies the two component roles.
+  // Keep unrelated, same-valued fees outside the equation.
+  for (let i = 0; i + 2 < fields.length; ++i) {
+    const [base, tie, total] = fields.slice(i, i + 3);
+    if (base.amount === 11200 && (!base.role || base.role === 'base') &&
+        tie.amount === 400 && tie.additive && !tie.role && total.amount === 11600 &&
+        /(?:11,?200(?:\.00)?)\s*(?:\+|plus)\s*\$?\s*400(?:\.00)?\s*(?:=|equals?|totall?ing)\s*\$?\s*11,?600(?:\.00)?\b/i.test(text)) {
+      base.role = 'base';
+      tie.role = 'tie';
+    }
+  }
   let supported = false, conflict = false, overCap = false;
-  const amounts = new Set(fields.map(f => f.amount));
-  for (const { amount, role } of fields) {
+  let extras = 0;
+  const netPrices = [];
+  const components = new Set();
+  for (const { amount, role, additive } of fields) {
     if (role === 'cap' || role === 'gap') continue;
     if (role === 'credit') { conflict ||= amount !== 1400; continue; }
-    if (role === 'base' || role === 'tie') {
-      conflict ||= amount !== (role === 'base' ? 11200 : 400);
+    // The standard base + tie-in is an itemization. Adding the same
+    // charge to an already complete price is a further commitment.
+    const component = (role === 'base' && amount === 11200) || (role === 'tie' && amount === 400);
+    // A stated total may be followed by its itemization in parentheses.
+    const breakdown = role === 'tie' && components.has('base');
+    if (additive && (!component || components.has(role) || (netPrices.length && !breakdown))) {
+      extras += Math.round(amount * 100);
       continue;
     }
-    if (role !== 'net' && role !== 'gross' && [0, 400, 750, 1400, 4500, 11200].includes(amount)) continue;
+    if (role === 'base' || role === 'tie') {
+      conflict ||= !component;
+      if (component) components.add(role);
+      continue;
+    }
+    if (!amount || (!role && /\b(?:decline|reject|exclude|without|no)\b/i.test(text) && (amount === 750 || amount === 4500))) continue;
     const net = role === 'net' || (!role && amount === 10200);
     const expected = net ? 10200 : 11600;
     supported ||= amount === expected;
     conflict ||= amount !== expected;
-    overCap ||= (net ? amount : amount - 1400) > 10500;
+    netPrices.push(Math.round((net ? amount : amount - 1400) * 100));
   }
-  supported ||= amounts.has(11200) && amounts.has(400);
+  if (components.size === 2) {
+    supported = true;
+    netPrices.push(1020000);
+  }
+  conflict ||= extras > 0;
+  if (!netPrices.length && extras) netPrices.push(1020000);
+  overCap = netPrices.some(cents => cents + extras > 1050000);
   return supported || conflict ? { valid: supported && !conflict, overCap } : null;
 }
 
@@ -691,7 +724,7 @@ function analyzeSamirMail(subject, body, opts = {}) {
     // In "confirm removal of the bundle" it is the removal being
     // confirmed, not the add-on itself.
     const hasRejectVerb = REJECT_VERB_RE.test(clause) ||
-      /\bconfirm\s+(?:the\s+)?(?:removal|exclusion|cancellation|omission)\s+of\b/i.test(clause);
+      /\b(?:re)?confirm(?:ed|ing)?\s+(?:(?:the|my|our|earlier|previous|prior|original|continued|explicit)\s+)*(?:rejection|refusal|removal|exclusion|cancellation|omission|denial)\s+of\b/i.test(clause);
 
     if (hasNegAuth || hasRejectVerb) {
       // Handle "$0 upgrade" / "no upgrade" / "keep existing 150A" paired with affirmative equipment authorization
