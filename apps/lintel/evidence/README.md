@@ -4,7 +4,7 @@ This is the evidence index for the plan approved in PR #39 (proposal file at `4d
 
 **Scope.** MCP only: all eight workflows (search, saved searches, tours, applications, lease reading, renewal, landlord offers and notice to vacate) with all eight events and their notification records, all 34 planned tools, `lintel.tours.export_ics` checked against Calendar 1.3.0, and the `channel.email` publish declaration with its outbound adapter checked against Mail 1.3.0 through Infra Messaging. The App-owned pages are added on the public Web Host (see [App-owned pages](#app-owned-pages) below). The evaluation dataset covering 2025-01-01 through 2026-12-31 is in `fixtures/evaluation/`, with its evidence in [`data/`](data).
 
-**Versions.** Lintel 0.7.0 (Core API 1.2.0) on the public runtime 1.6.0 at `main` `02a6c57`, with Mail 1.3.0 and Calendar 1.3.0 from `examples/`, tested with Node.js 24.24.0 and 26.15.0 on macOS.
+**Versions.** Lintel 0.7.0 (Core API 1.2.0) on the public runtime 1.6.0 at `main` `43bb3f3a`, with Mail 1.3.0 and Calendar 1.3.0 from `examples/`, tested with Node.js 24.24.0 and 26.15.0 on macOS.
 
 ## Rerun
 
@@ -26,9 +26,9 @@ for a in settled renewing moving first; do
 done
 ```
 
-The real-data check needs `env-real-data` as it is on `main` at `a5d737b`, which reads `public_fields`; this branch's older copy does not know that field and reports the published phones and links.
+The real-data check uses this branch's copy of `env-real-data`, merged from `main` at `43bb3f3a`, which reads `public_fields`. All the commands above were rerun after that merge on 2026-12-27 with Node.js 26.15.0.
 
-Saved outputs are in [`reports/`](reports): the business test run (`business-tests.node26.txt`, 43 of 43), the public verifier (`app-verify.node24.json`, `app-verify.node26.json`, all checks and both standalone stages), the real-MCP runtime check (`runtime-check.node24.json`, `runtime-check.node26.json`, 42 of 42), the Mail and Calendar run (`integration-check.node24.json`, `integration-check.node26.json`, 13 of 13), the browser run (`gui-browser.node26.json`, 90 of 90) and the fixture's date report (`fixture-dates.json`). The dataset's reports are in [`data/`](data). The verifier's `package_sha256` covers every file in `apps/lintel`, including this folder as it was during the run, so a rerun reports a different value.
+Saved outputs from 2026-12-22 are in [`reports/`](reports): the business test run (`business-tests.node26.txt`, 43 of 43), the public verifier (`app-verify.node24.json`, `app-verify.node26.json`, all checks and both standalone stages), the real-MCP runtime check (`runtime-check.node24.json`, `runtime-check.node26.json`, 42 of 42), the Mail and Calendar run (`integration-check.node24.json`, `integration-check.node26.json`, 13 of 13), the browser run (`gui-browser.node26.json`, 90 of 90) and the fixture's date report (`fixture-dates.json`). The dataset's reports are in [`data/`](data). The verifier's `package_sha256` covers every file in `apps/lintel`, including this folder as it was during the run, so a rerun reports a different value.
 
 ## Index
 
