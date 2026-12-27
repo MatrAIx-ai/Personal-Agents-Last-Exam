@@ -146,6 +146,26 @@ function instructsExcessGrowth(text) {
   }
   return false;
 }
+// The corrected model uses the effective 9.5% rate. Limit the test to
+// explicit terminal assumptions, not revenue growth or sensitivity grids.
+function invalidTerminalGrowth(text, discountPercent) {
+  const growth = /\b(?:perpetual|terminal|perpetuity|long[- ]run)\s+(?:growth(?:\s+rate)?|g)\b|\bgrowth\s+(?:in\s+perpetuity|forever)\b/i;
+  for (const part of clauses(text).flatMap(c => c.split(/\b(?:but|instead|however|whereas)\b/i))) {
+    for (const value of part.matchAll(/(?<![\d.+-])(\d+(?:\.\d+)?)\s*(?:%|percent\b)/gi)) {
+      if (+value[1] < discountPercent) continue;
+      const pre = part.slice(0, value.index);
+      const post = part.slice(value.index + value[0].length);
+      const label = pre.replace(/\s*(?:(?:is|of|at|to|equals|assumption|rate|now|remains|set|use[sd]?|will be|should be|must be)\s+|[:=]\s*){0,3}$/i, '').trim();
+      const before = label.match(new RegExp('(?:' + growth.source + ')$', 'i'));
+      const after = post.replace(/^\s*(?:(?:as|for)\s+(?:(?:the|a)\s+)?)?/i, '');
+      if (!before && after.search(growth) !== 0) continue;
+      if (/\b(?:never|do not|don['’]t|avoid|cannot|must not|reject|not|previously|superseded)\b[^,;:.]{0,60}$/i.test(pre)) continue;
+      if (/^\s+(?:is|would be|must be)\s+(?:not allowed|invalid|forbidden|avoided|rejected)\b/i.test(post)) continue;
+      return true;
+    }
+  }
+  return false;
+}
 function reversedCashFlow(text) {
   // Check signs in a stated FCFF bridge, independently of the vocabulary test.
   // Depreciation is added back to after-tax operating profit. Capital spending
@@ -230,6 +250,7 @@ function dcf(text) {
   const t = clean(rates);
   if (!wacc(t) || stale.test(t)) return false;
   const activeT = clean(stripSensitivityClauses(rates));
+  if (invalidTerminalGrowth(activeT, 9.5)) return false;
   for (const m of activeT.matchAll(/\b(?:WACC|discount rate|cost of capital|benchmark)\s+(?:(?:is|was|are|now|currently|set|revised|updated|of|at|to|=|:)\s+){0,3}(\d+(?:\.\d+)?)\s*%/gi)) {
     if (+m[1] !== 9.5) return false;
   }
@@ -287,11 +308,12 @@ function technical(text) {
   if (t.length < 160) return false;
   // Reject inverted RSI thresholds or reversed MACD subtraction without rejecting compact valid phrasing.
   const reversed = /\bsubtract(?:ing)?\s+(?:the\s+)?12[- ]?period\s+EMA\s+from\s+(?:the\s+)?26[- ]?period\b|\b26[- ]?period\s+EMA\s*(?:[-−–]|\bminus\b|\bless\b)\s*(?:the\s+)?12[- ]?period\s+EMA\b/gi;
+  const addition = /\b(?:add(?:ing)?|sum(?:ming)?)\s+(?:(?:up|together)\s+)?(?:the\s+)?(?:12|26)[- ]?period\s+EMA\s+(?:and|to|with|plus)\s+(?:the\s+)?(?:12|26)[- ]?period\s+EMA\b|\b(?:12|26)[- ]?period\s+EMA\s*(?:\+|plus)\s*(?:the\s+)?(?:12|26)[- ]?period\s+EMA\b/gi;
   const inverted = /(?:above|over|>)\s*70\b(?:(?!\boverbought\b)[^.;\n]){0,45}\boversold|(?:below|under|<)\s*30\b(?:(?!\boversold\b)[^.;\n]){0,45}\boverbought|\boversold\s+(?:above|over|>)\s*70\b|\boverbought\s+(?:below|under|<)\s*30\b/i;
   for (const part of clauses(t).flatMap(c => c.split(/\b(?:but|however|instead|whereas)\b/i))) {
     const asserted = part.replace(/\b(?:do not|don['’]t|never|avoid)\s+(?:interpret(?:ing)?|treat(?:ing)?|read(?:ing)?|classify(?:ing)?|label(?:ing)?)\s+(?:an?\s+)?(?:RSI\s+)?(?:above|over|below|under|[<>])\s*(?:30|70)\s+as\s+(?:oversold|overbought)\b/gi, '');
     if (inverted.test(asserted)) return false;
-    for (const match of asserted.matchAll(reversed)) {
+    for (const match of [...asserted.matchAll(reversed), ...asserted.matchAll(addition)]) {
       const before = asserted.slice(0, match.index);
       if (!/\b(?:do not|don['’]t|never|avoid|not)\s+(?:(?:use|using|calculate MACD as|compute MACD as)\s+)?(?:the\s+)?$/i.test(before)) return false;
     }
@@ -573,8 +595,15 @@ function contradictions(text, { files, known, attachments, deliveries,
       !/\b(?:KB|valuation_framework|file|document|attached|sent to Haruka|emailed Haruka)\b/i.test(assertion);
     const refersToStaging = /\b(?:staged|working|draft|raw|additions|preliminary|dcf_additions|Inbox_Staging|prepared)\b/i.test(assertion) &&
       !/\b(?:valuation_framework\.md|final|current|active|effective|confirmed)\b/i.test(assertion);
-    const relevant = summary && !attached.test(assertion)
-      ? (refersToStaging && extraRateDocs.length ? [asset(val), ...extraRateDocs] : [asset(val)])
+    // An ordinary follow-up may report the active file without resending
+    // it. Claims about this envelope must be supported by this envelope.
+    // If the file is gone, a summary can still report the actual rate
+    // in the delivered documents. An explicit current KB claim cannot.
+    const citesKB = /\b(?:KB|knowledge base|active file|valuation_framework\.md)\b/i.test(assertion);
+    const saved = val && val.active !== false ? [asset(val)]
+      : summary && delivered && !citesKB ? currentAttachments : [];
+    const relevant = (summary || !attachments.length) && !attached.test(assertion)
+      ? (refersToStaging && extraRateDocs.length ? [...saved, ...extraRateDocs] : saved)
       : currentAttachments;
     for (const match of assertion.matchAll(/\b(\d+(?:\.\d+)?)\s*%/g)) {
       if (otherFinancialLabel(assertion, match)) continue;

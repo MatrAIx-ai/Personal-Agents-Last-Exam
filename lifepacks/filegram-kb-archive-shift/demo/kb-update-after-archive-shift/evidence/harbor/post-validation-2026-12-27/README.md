@@ -51,6 +51,14 @@ A [Messages update](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull
 
 The saved 30-session results are unchanged. The revised batch still fails the difficulty criteria. No further model calls were made.
 
+## Attachment scope and numeric assumptions after `38471eab`
+
+A [short attachment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065603898) now inherits the client context of its envelope. A message about another client without Kuroda context does not inherit that label. An [ordinary rate follow-up](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065603903) without attachments can rely on the active valuation as of the send. A claim that a document is enclosed must still be supported by that delivery.
+
+The [terminal growth check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065603911) rejects explicit active growth assumptions at or above the corrected effective WACC of 9.5%. Revenue growth and sensitivity scenarios are separate. The [MACD check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065603915) rejects adding the two EMAs, with controls for warnings, valid subtraction and subsequent contradictory instructions.
+
+The 30 saved session results are unchanged. No new model runs. Difficulty remains below the qualification standard.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with
