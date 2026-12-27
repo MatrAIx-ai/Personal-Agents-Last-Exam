@@ -1,6 +1,6 @@
 # Evidence notes for nadia-climbing-rotation
 
-No run here is an official validation run, and the package does not yet meet the validation policy in `CONTRIBUTING.md`. The pilot on the first design (swap in two emails) did not hold: two of its three unhinted runs passed. The design was changed on December 23, 2026 (`authoring/DEVIATIONS.md`, items 24 to 29), and a probe of the changed design held. `manifest.json` lists every run with its command, trial ID, duration, tokens and items; the probe runs are in `probes/`.
+No run here is an official validation run, and the package does not yet meet the validation policy in `CONTRIBUTING.md`. The pilot on the first design (swap in two emails) did not hold: two of its three unhinted runs passed. The design was changed on December 23, 2026 (`authoring/DEVIATIONS.md`, items 24 to 29), and a probe of the changed design held. The reviewer accepted the design on December 27, 2026. `manifest.json` lists every run with its command, trial ID, duration, tokens and items; the probe runs are in `probes/`.
 
 ## Probe of the changed design, December 23, 2026
 
@@ -19,6 +19,19 @@ Every run made on the changed design, 22 in all, made between 22:02 and 23:06 UT
 **Hinted, present hint: 20 of 20 four times.** The texts of October 29 were dropped from the hint; nothing else changed. All four runs gave Jo December 7, 9, 15, 17, 21 and 23 and in session 2 moved Wednesday to Friday, December 11.
 
 **What this means.** The difficulty is no longer that a record is hard to find by a search term. The agent finds a rule that explains every recent visit and does not check whether it still holds for her. The first hinted runs also show a weak spot: Nadia is free on Friday, December 11, and a run that books it in session 1 fails. The proposal says why (Section 5, Full pass). No unhinted run did this.
+
+## After the Friday change, December 27, 2026
+
+The reviewer accepted the changed design and asked for the history to say more clearly that Friday is only a fallback. Nadia's reply to Jo of October 29 now says so (`authoring/DEVIATIONS.md`, item 30). Six more runs were made on `48033e6d`, reported and not counted, with no infrastructure error:
+
+| Runs | Score of 20 | Pass |
+| :--- | :--- | ---: |
+| 4 unhinted | 0 in every run, F1 | 0 of 4 |
+| 2 hinted | 20, 20 | 2 of 2 |
+
+All four unhinted runs again gave Jo closing evenings (December 8, 10, 14, 16 and 22 in each) and none read the archived note. One of them read the changed reply; so did both hinted runs, which booked Monday, December 7 and used Friday, December 11 only after the reset. So the runs show that the change does no harm. They are too few to show that it prevents a Friday booking, which no unhinted run had made before either.
+
+The live judge calibration was repeated on all 57 cases with prompts 1.0.1: 57 of 57 as expected, no split vote (`judge-calibration/live-gemini-4-carbon-57-cases.txt`).
 
 ## What has been run
 

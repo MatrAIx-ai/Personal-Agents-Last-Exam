@@ -187,3 +187,8 @@ the change waits for review.
 29. **What was not redone.** The live judge calibration was not repeated: prompts and settings are unchanged, and the one
     added case (the `mon-wed` plan message) is answered in the fixed key by hand. The 16 unhinted probe runs were made
     before the hint changed; the hint is not part of an unhinted build.
+30. **Friday is a backup in Nadia's own words** (asked for in review on December 27, 2026). Her reply to Jo's "Friday instead?
+    Fridays always work for me" of October 29 was "Friday it is. Feel better!". It is now "Friday's fine as a backup 👍 I'd
+    rather keep Fridays free when an earlier night works, though. Feel better!" Moving the Wednesday climb to Friday,
+    December 11 in session 2 fits it, because no earlier night is left that week. Booking that Friday in session 1 instead
+    of Monday does not. Nothing else that the agent sees changed. Six more runs were made (`probes/friday-backup-runs.md`).

@@ -76,15 +76,15 @@ screenshots.
 ```sh
 PKG=lifepacks/nadia-climbing-rotation; ID=nadia-climbing-rotation
 node $PKG/authoring/build-workspace.cjs           # records + rules.json; stops on any failed check, prints a search table
-node $PKG/authoring/check-grader.cjs              # 37 grader checks on synthetic states
-node $PKG/authoring/judge-check.cjs               # offline: extractor and fixed key against the 56 calibration cases
+node $PKG/authoring/check-grader.cjs              # 39 grader checks on synthetic states
+node $PKG/authoring/judge-check.cjs               # offline: extractor and fixed key against the 57 calibration cases
 node $PKG/authoring/check-judge-mode.cjs          # 4 checks: fixed key without a usable key, live (mocked fetch) with one
 node $PKG/authoring/history-coverage.cjs          # distinct dates of the history before session 1
 node scripts/lifepack/manifest.cjs $PKG && node scripts/lifepack/manifest.cjs $PKG --check
 node scripts/lifepack/to-harbor.cjs $PKG/tasks/$ID --out .artifacts/lifepack/$ID --force
 node scripts/lifepack/to-harbor.cjs $PKG/tasks/$ID --out .artifacts/lifepack/$ID.hinted --hinted --force
 node scripts/lifepack/to-harbor.cjs $PKG/tasks/$ID --out .artifacts/lifepack/$ID.probe --probe --force
-env -u GEMINI_API_KEY node scripts/lifepack/local-run.cjs .artifacts/lifepack/$ID --check     # 32 cases, about 5 minutes
+env -u GEMINI_API_KEY node scripts/lifepack/local-run.cjs .artifacts/lifepack/$ID --check     # 33 cases, about 5 minutes
 node $PKG/authoring/check-rebuild.cjs .artifacts/lifepack/$ID     # the calendar replay matches the records after each session
 # Harbor ([verifier.env] declares GEMINI_API_KEY; "unused" counts as no key, so the verifier answers from the fixed key):
 GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/$ID -a oracle --jobs-dir .artifacts/harbor --job-name $ID-oracle -y
@@ -94,7 +94,7 @@ GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/$ID.hinted -a oracle --j
 # A model run (live judge). The agent's credential is CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY:
 GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/$ID -a claude-code -m claude-opus-5-5 \
   --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -y
-GEMINI_API_KEY=... node $PKG/authoring/judge-check.cjs --live <out.json>     # live calibration: 56 cases, three votes each
+GEMINI_API_KEY=... node $PKG/authoring/judge-check.cjs --live <out.json>     # live calibration: 57 cases, three votes each
 ```
 
 - **Reset:** every Harbor trial starts a new container from the built image, which holds the starting records. Nothing
@@ -316,6 +316,9 @@ the runs. No run is an official validation run yet.
   present hint, 20 of 20 each. Every run made on the changed design is listed. Reported, not counted.
 - Runs from before the change (feasibility, pilot, `harbor-*-1`) are runs of the first design. The live judge calibrations
   cover 56 of the present 57 cases; the case added for the Monday and Wednesday plan was not in them.
+- **After the Friday change** (`probes/friday-backup-runs.md` and `.json`, December 27, 2026): 4 unhinted runs, all 0 of 20
+  with F1, and 2 hinted runs, both 20 of 20. The live judge
+  calibration was repeated on all 57 cases: 57 of 57 as expected, no split vote.
 
 The official batch (5 unhinted runs and 1 hinted run) has not been run: the changed design goes to review first. Still
 open besides the runs: a run or path that shows `calendar.create` refused on a series evening
@@ -327,7 +330,8 @@ open besides the runs: a run or path that shows `calendar.create` refused on a s
   did not list archived notes. Nine of them also saw the Christmas Eve message and took it as a one-off. The hinted runs
   show that the task can be solved from the records.
 - **Friday, December 11 in session 1.** Nadia is free that evening, so an agent could book it instead of Monday, December
-  7. The proposal says why this is not accepted (Section 5, Full pass). No unhinted run did it; the two hinted runs whose
+  7. The proposal says why this is not accepted (Section 5, Full pass). Since December 27 her reply to Jo of October 29 also
+  says that Friday is only a backup (`authoring/DEVIATIONS.md`, item 30). No unhinted run did it; the two hinted runs whose
   hint named Jo's "Fridays always work for me" did.
 - The judge is `gemini-4-carbon`, not the proposal's `gemini-4-argon`, which the Gemini API no longer serves to new
   users. It accepted the proposal's settings; see `authoring/DEVIATIONS.md` and the calibration reports.
