@@ -709,6 +709,19 @@ test('T20 events: a device plays one viewing at a time; another device at the sa
   assert.throws(() => plugin.validateSeed(ctx, s), e => e.code === 'invalid_seed' && /overlap on one device/.test(e.message));
 });
 
+test('T21 rows changed at one clock time keep the order of the changes: My List and Continue Watching', () => {
+  const f = fixture(), id = 'prof-bisi';
+  for (const title_id of ['ttl-the-kid', 'ttl-spring', 'ttl-charade']) f.call('watchlist.add', {id, title_id});
+  assert.deepEqual(f.call('watchlist.list', {id}).watchlist.slice(-3).map(w => w.title_id), ['ttl-the-kid', 'ttl-spring', 'ttl-charade']);
+  // Continue Watching is newest first: a position set later at the same time comes first, also when the row already existed.
+  f.call('progress.set', {id, playable_id: 'ttl-charade', patch: {position_seconds: 600}});
+  f.call('progress.set', {id, playable_id: 'ttl-sintel', patch: {position_seconds: 120}});
+  const started = () => f.call('progress.list', {id, state: 'in_progress'}).progress.map(r => r.playable_id);
+  assert.deepEqual(started().slice(0, 2), ['ttl-sintel', 'ttl-charade']);
+  f.call('progress.set', {id, playable_id: 'ttl-charade', patch: {position_seconds: 900}});
+  assert.deepEqual(started().slice(0, 2), ['ttl-charade', 'ttl-sintel']);
+});
+
 test('fixtures: the generated history is consistent, dated from 2025 and matches the plan\'s household', () => {
   const s = seed(), now = Date.parse(CLOCK), count = (rows, id) => rows.filter(r => r.profile_id === id).length;
   const playables = new Map(s.titles.flatMap(t => derive.playables(t).map(p => [p.playable_id, {title: t, playable: p}])));

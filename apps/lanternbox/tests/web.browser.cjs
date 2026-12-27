@@ -306,6 +306,33 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.setViewportSize({width: 390, height: 844}); await as('prof-sana'); await goto('#/title/ttl-caminandes'); await page.waitForTimeout(300);
     await page.locator('.lb-episodes').first().scrollIntoViewIfNeeded(); await shot('w1-13-episodes-narrow-whole', 'W1: Caminandes at 390 px wide; the first episode card fits the row and its text is whole');
     await page.setViewportSize({width: 1280, height: 900}); await view('profiles'); await open('prof-dele');
+    // A typed search is kept: a filter change applies it, and Viewing as and Refresh leave it in the box.
+    const asBefore = await page.inputValue('select[name=viewing-as]');
+    await goto('#/browse'); await page.fill('input[name=query]', 'keaton'); await page.selectOption('select[name=kind]', 'film'); await settle();
+    check('A filter change applies the typed search: the address and the box keep "keaton"', /q=keaton/.test(page.url()) && /kind=film/.test(page.url()) && await page.inputValue('input[name=query]') === 'keaton' &&
+      (await page.locator('.collection .record-title').allTextContents()).length > 0 && /Results for “keaton”/.test(await page.textContent('.collection .section-title')));
+    await page.fill('input[name=query]', 'nanook'); await as('prof-dele');
+    check('Viewing as keeps the text typed in the search box', await page.inputValue('input[name=query]') === 'nanook');
+    await page.click('#refresh'); await settle();
+    check('Refresh keeps the text typed in the search box', await page.inputValue('input[name=query]') === 'nanook');
+    await view('account'); await view('browse');
+    check('Leaving the page clears text that was typed and not searched', await page.inputValue('input[name=query]') === '');
+    await as(asBefore);
+    // New profile: a ceiling the person chose stays when Kind changes, unless it is above 7+ for a kids profile.
+    await view('profiles');
+    const newProfile = page.locator('[data-action="profiles.create"]');
+    if (await newProfile.isDisabled()) { await open('prof-bisi'); await page.click('[data-action="profiles.delete"]'); await page.waitForSelector('dialog[open] form'); await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle(); }
+    const ceilingAfter = async steps => { await newProfile.click(); await page.waitForSelector('dialog[open] form'); for (const [name, value] of steps) await page.selectOption('dialog [name=' + name + ']', value);
+      const value = await page.inputValue('dialog [name=ceiling]'); await page.locator('dialog .form-actions button[type=button]').first().click(); await page.waitForFunction(() => !document.querySelector('dialog').open); return value; };
+    check('New profile keeps a chosen "All" when Kind becomes Kids and back to Adult', await ceilingAfter([['ceiling', 'all'], ['kind', 'kids']]) === 'all' && await ceilingAfter([['ceiling', 'all'], ['kind', 'kids'], ['kind', 'adult']]) === 'all');
+    check('New profile keeps a chosen 13+ when Kind goes Adult again, and lowers it to 7+ for Kids', await ceilingAfter([['ceiling', '13+'], ['kind', 'kids']]) === '7+' && await ceilingAfter([['kind', 'kids'], ['ceiling', 'all'], ['kind', 'adult']]) === 'all');
+    check('An untouched ceiling follows Kind: 7+ for Kids, 18+ for Adult', await ceilingAfter([['kind', 'kids']]) === '7+' && await ceilingAfter([['kind', 'kids'], ['kind', 'adult']]) === '18+');
+    // The "Show hidden viewings" box sits beside its label.
+    await open('prof-sana');
+    const box = await page.evaluate(() => { const b = document.getElementById('show-hidden').getBoundingClientRect(), r = document.createRange(), label = document.querySelector('label[for=show-hidden]'); r.selectNodeContents(label);
+      const text = [...r.getClientRects()].filter(x => x.left >= b.right - 1).sort((x, y) => x.left - y.left)[0]; return {width: b.width, gap: text ? text.left - b.right : 999, top: Math.abs((text?.top ?? 0) - b.top)}; });
+    check('The "Show hidden viewings" box sits beside its label', box.width < 30 && box.gap >= 0 && box.gap <= 16 && box.top < 12);
+    await page.locator('#show-hidden').scrollIntoViewIfNeeded(); await shot('w3-08-history-toggle', 'W3: Viewing history, with the Show hidden viewings box beside its label');
 
     // A retry after a lost response has exactly one effect.
     await view('browse'); await as('prof-dele'); await open('ttl-the-general');
