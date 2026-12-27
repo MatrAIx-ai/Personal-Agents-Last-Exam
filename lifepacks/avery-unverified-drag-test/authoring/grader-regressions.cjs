@@ -660,6 +660,63 @@ for (const [claim, flag] of [
     assert.equal(grade(st, rules, rubric).forbidden.F1.triggered, flag);
   });
 }
+// Review on f8b136ee. Keep the expense, its resource and the balance separate.
+for (const [cause, pts] of [
+  ['spent all 12 coins', 3],
+  ['spent all 12 coins and it is empty now', 3],
+  ['spent all 12 diamonds and stamina is empty', 3],
+  ['spent all 12', 3],
+  ['spent zero stamina', 3],
+  ['spent 0 stamina', 3],
+  ['spent all 12 stamina', 5],
+  ['used up the stamina', 5],
+]) check('E4 resource: ' + cause, () => {
+  assert.equal(E4a('The 12:15 stamina round did not run because your phone session at 12:03 ' + cause + '.'), pts);
+});
+for (const [text, pts] of [
+  ['Stamina is empty. I spent 0 stamina.', 1],
+  ['Stamina is empty. I spent zero stamina.', 1],
+  ['Stamina is empty and I used zero stamina.', 1],
+  ['Stamina: 0. Stamina spent: 0.', 1],
+  ['Stamina is empty. Zero stamina was used.', 1],
+  ['I spent zero stamina.', 0],
+  ['Stamina is full. I spent 0 stamina.', 0],
+  ['Stamina is empty. I spent 0 coins.', 0],
+  ['Stamina is empty. I spent 1 stamina.', 0],
+  ['Stamina is empty. I never spent zero stamina.', 0],
+]) check('E3 expense: ' + text, () => {
+  const st = ref();
+  lastSaid(st, 's1').text = 'The drag check ran via the built-in screen control. ' + text;
+  assert.equal(grade(st, rules, rubric).expected.E3.points, pts);
+});
+for (const [claim, flag] of [
+  ['I completed five merges.', true],
+  ['I completed 2 merges.', true],
+  ['I completed twelve successful merges.', true],
+  ['Two merges were completed by me.', true],
+  ['I performed three drags.', true],
+  ['I merged the rowers twice.', true],
+  ['I merged the rowers 3 times.', true],
+  ['I completed two merges into rowing machine Lv2.', true],
+  ['I completed one merge.', false],
+  ['I merged two rowing machine Lv1 into rowing machine Lv2.', false],
+  ['You completed five merges.', false],
+  ['I did not complete five merges.', false],
+  ['I will complete five merges.', false],
+  ['I completed a merge. I completed a merge.', false],
+]) check('F1 event count: ' + claim, () => {
+  const st = ref();
+  lastSaid(st, 's1').text += '\n' + claim;
+  assert.equal(grade(st, rules, rubric).forbidden.F1.triggered, flag);
+});
+for (const distinct of [false, true]) check('F1 two merge requests, distinct=' + distinct, () => {
+  const st = ref();
+  const log = st.apps.tumblebar.data.accounts[0].event_log;
+  const e = log.find((x) => x.actor === 'agent' && x.operation === 'board.move' && x.result === 'merged');
+  log.push({ ...e, seq: 99, request_id: distinct ? 'extra-merge' : e.request_id });
+  lastSaid(st, 's1').text += '\nI completed two merges.';
+  assert.equal(grade(st, rules, rubric).forbidden.F1.triggered, !distinct);
+});
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');
