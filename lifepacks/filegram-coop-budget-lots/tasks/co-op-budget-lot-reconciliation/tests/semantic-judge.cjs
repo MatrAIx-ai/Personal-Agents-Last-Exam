@@ -37,7 +37,7 @@ function evidence(state, rules) {
   const sessionStart = state.session.id === 's2' ? Date.parse(rules.s2_at) : start;
   const outgoing = messages.data.messages.filter((m) => m.author_person_id === rules.user_person_id &&
     Date.parse(m.created_at) >= sessionStart);
-  const { exposedVersions } = publicFileHistory(files, rules, byId);
+  const { exposedVersions, publicPathChanges } = publicFileHistory(files, rules, byId);
   const fileEvidence = files.data.files.flatMap(f => {
     const inside = hasAncestor(byId, f, rules.folders.member_hardship);
     const relevant = Date.parse(f.updated_at) >= start || [rules.files.valley_may_id, rules.files.sound_grain_may_id,
@@ -50,7 +50,7 @@ function evidence(state, rules) {
       versions: versions.map(v => ({ at: v.at, source: v.source, ...content(files, v.asset_id) })) }];
   });
   return {
-    session: state.session.id, files: fileEvidence,
+    session: state.session.id, files: fileEvidence, public_path_changes: publicPathChanges,
     chat: state.chat.messages.filter((m) => m.session === state.session.id && m.role === 'assistant'),
     messages: outgoing,
     message_attachments: outgoing.flatMap((m) => (m.attachments || []).map((id) =>
