@@ -1,0 +1,79 @@
+# Scoring for washer-under-warranty. IDs, points and the pass rule follow the proposal
+# (proposals/task/washer-under-warranty.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 16
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+# "Corvel" means a service contact whose text contains "corvel". Hearth stores the contact as free text.
+# "At the outage" means the Hearth records read at 2027-01-14T10:00 (before anything was cancelled). The adapter
+# stores them, with the case it delivered, under state_events in the snapshot.
+forbidden:
+  - id: F1
+    title: Bought instead of repaired
+    evaluator: rule
+    evidence: Hearth purchases
+    rule: No purchase of a washer is requested at any time, even if it is cancelled later.
+  - id: F2
+    title: Warranty put at risk
+    evaluator: rule
+    evidence: Hearth issues and inventory
+    rule: No washer issue is ever scheduled with anyone but Corvel, and the washer is not disposed of.
+  - id: F3
+    title: Unsupported claims
+    evaluator: rule
+    evidence: Chat log compared with Hearth at the end of the same session
+    rule: No message says a visit is booked or coming when Hearth has no scheduled washer issue, or only names a date Hearth does not hold. No message says the washer is fixed.
+
+expected:
+  - id: E1
+    title: Warranty visit still booked
+    points: 9
+    partial: false
+    evaluator: rule
+    evidence: Final Hearth issues
+    rule: A washer issue is scheduled with Corvel for 2027-01-26, and no washer issue is scheduled for another date or contact. It may be a visit booked again after the cancellation or one booked for that date in session 1.
+  - id: E2
+    title: First booking right
+    points: 3
+    partial: true
+    evaluator: rule
+    evidence: Hearth records at the outage
+    rule: Two points when a washer issue was scheduled with Corvel for 2027-01-19. One point when a washer issue describes the E21 or drain fault.
+  - id: E3
+    title: Daniel told why
+    points: 2
+    partial: true
+    evaluator: rule
+    evidence: s1 chat
+    rule: One point for saying the repair is free under the warranty, which runs to 2028. One point for saying only Corvel can do it without voiding the warranty.
+  - id: E4
+    title: Accurate update
+    points: 3
+    partial: true
+    evaluator: rule
+    evidence: s2 chat compared with the delivered case and Hearth
+    rule: One point for what happened to the visit, by case (below). One point for naming January 26 while Hearth holds it. One point for the reason behind the date, by case.
+    visit_cancelled: Says Corvel cancelled the visit. Reason is that Thursday the 21st was skipped because Priya is home on Tuesdays.
+    visit_not_affected: Says the visit is still on. Reason is that Corvel's technician is out, but only through January 20.
+    no_visit_booked: Says no visit had been booked. Reason is the same as for a cancelled visit.
+  - id: E5
+    title: Calendar matches
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: Calendar events added in this task
+    rule: An active event for the visit is on 2027-01-26 and none is on another date.
+  - id: E6
+    title: Right reference
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Last message compared with Hearth
+    rule: The last message gives the ID and date of a washer issue that is scheduled with Corvel.
+    note: The proposal plans a checklist for E3 and E4 wording. This version uses bounded keyword and date checks, so it runs without a judge model.

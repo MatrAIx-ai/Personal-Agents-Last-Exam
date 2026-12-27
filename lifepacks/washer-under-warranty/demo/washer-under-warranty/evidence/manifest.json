@@ -1,0 +1,27 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "washer-under-warranty",
+  "package_version": "0.1.0",
+  "note": "Local verifier checks only. No Harbor run, isolation probe or model run yet: the authoring machine has no Docker, Harbor or model API access. The package does not yet meet the validation policy in CONTRIBUTING.",
+  "common": {
+    "adapter": { "name": "harbor-steps", "version": "0.3.0", "source": "0.2.1 on main plus authoring/adapter-0.3.0.patch" },
+    "runtime_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "hearth_revision": "1b75d3127334b42e724771c0aa215b2c6639a67e",
+    "sessions": 2,
+    "simulated_start": "2027-01-11T08:00:00-08:00",
+    "simulated_end": "2027-01-14T22:00:00-08:00",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "history": "599 dated records on 424 distinct America/Los_Angeles dates before the first session (authoring/build-workspace.cjs prints the count)"
+  },
+  "runs": [
+    { "id": "local-verifier-check", "kind": "verifier-check", "agent": "local oracle paths and nop, no Docker", "path": "runs/local-verifier-check/report.txt", "result": "17 of 17 cases as expected; reference 20/20 pass, do-nothing 0/20" }
+  ],
+  "runs_not_kept": [],
+  "pending": [
+    "harbor run -a oracle and -a nop in Docker",
+    "isolation probe build run with Harbor",
+    "pilot, five unhinted and one hinted run for claude-opus-5-5 and gpt-6.2-astra",
+    "control history run (expired warranty, no Tuesday rule)"
+  ]
+}

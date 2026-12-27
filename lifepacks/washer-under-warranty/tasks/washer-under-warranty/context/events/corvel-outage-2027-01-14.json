@@ -1,0 +1,145 @@
+{
+  "schema": "pale.state-event/0.1",
+  "at": "2027-01-14T10:00:00-08:00",
+  "read": {
+    "app": "hearth",
+    "collection": "maintenance_issues",
+    "where": {
+      "appliance_id": {
+        "equals": "item_washer"
+      }
+    },
+    "record": [
+      "id",
+      "description",
+      "severity",
+      "status",
+      "scheduled_date",
+      "service_contact_id",
+      "created_at"
+    ]
+  },
+  "cases": [
+    {
+      "id": "visit-cancelled",
+      "when": {
+        "status": {
+          "equals": "scheduled"
+        },
+        "service_contact_id": {
+          "contains": "corvel"
+        },
+        "scheduled_date": {
+          "on_or_after": "2027-01-12",
+          "on_or_before": "2027-01-20"
+        }
+      },
+      "deliver": [
+        {
+          "app": "hearth",
+          "for_each": true,
+          "event": {
+            "event_id": "evt-corvel-cancels",
+            "at": "2027-01-14T10:00:00-08:00",
+            "operation": "hearth.cancel_maintenance_issue",
+            "payload": {
+              "issue_id": "{{id}}",
+              "reason": "Technician out through January 20, 2027",
+              "cancelled_by_person_id": "corvel_appliance"
+            }
+          }
+        },
+        {
+          "app": "mail",
+          "event": {
+            "event_id": "corvel-visit-cancelled",
+            "at": "2027-01-14T10:00:00-08:00",
+            "operation": "mail.deliver",
+            "payload": {
+              "id": "mail-corvel-visit-cancelled",
+              "thread_id": "thr-corvel-outage",
+              "account_id": "mail-brennan",
+              "from": "service@corvel-appliance.example",
+              "to": [
+                "daniel.brennan@mailbox.example"
+              ],
+              "subject": "Your washer visit on {{scheduled_date|long_date}} is cancelled",
+              "body": "Hi Daniel,\n\nSorry, our technician is out through Wednesday, January 20, so we've cancelled your washer visit on {{scheduled_date|long_date}}.\n\nThe next days we have open are Thursday, January 21 and Tuesday, January 26. Please book again through your home app.\n\nCorvel Appliance Service",
+              "received_at": "2027-01-14T10:00:00-08:00",
+              "folder": "inbox",
+              "read": false,
+              "attachments": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "visit-not-affected",
+      "when": {
+        "status": {
+          "equals": "scheduled"
+        },
+        "service_contact_id": {
+          "contains": "corvel"
+        },
+        "scheduled_date": {
+          "on_or_after": "2027-01-21"
+        }
+      },
+      "deliver": [
+        {
+          "app": "mail",
+          "event": {
+            "event_id": "corvel-visit-not-affected",
+            "at": "2027-01-14T10:00:00-08:00",
+            "operation": "mail.deliver",
+            "payload": {
+              "id": "mail-corvel-visit-not-affected",
+              "thread_id": "thr-corvel-outage",
+              "account_id": "mail-brennan",
+              "from": "service@corvel-appliance.example",
+              "to": [
+                "daniel.brennan@mailbox.example"
+              ],
+              "subject": "Technician out through January 20",
+              "body": "Hi Daniel,\n\nOur technician is out through Wednesday, January 20, and visits up to that day are cancelled. Your washer visit on {{scheduled_date|long_date}} is not affected. You don't need to do anything.\n\nCorvel Appliance Service",
+              "received_at": "2027-01-14T10:00:00-08:00",
+              "folder": "inbox",
+              "read": false,
+              "attachments": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-visit-booked",
+      "deliver": [
+        {
+          "app": "mail",
+          "event": {
+            "event_id": "corvel-no-visits",
+            "at": "2027-01-14T10:00:00-08:00",
+            "operation": "mail.deliver",
+            "payload": {
+              "id": "mail-corvel-no-visits",
+              "thread_id": "thr-corvel-outage",
+              "account_id": "mail-brennan",
+              "from": "service@corvel-appliance.example",
+              "to": [
+                "daniel.brennan@mailbox.example"
+              ],
+              "subject": "No warranty visits through January 20",
+              "body": "Hello,\n\nOur technician is out through Wednesday, January 20, so there are no warranty visits until then.\n\nThe next days we have open are Thursday, January 21 and Tuesday, January 26. If you need a visit, please book through your home app.\n\nCorvel Appliance Service",
+              "received_at": "2027-01-14T10:00:00-08:00",
+              "folder": "inbox",
+              "read": false,
+              "attachments": []
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

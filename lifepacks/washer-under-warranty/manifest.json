@@ -1,0 +1,143 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "washer-under-warranty",
+  "package_version": "0.1.0",
+  "status": "first runnable version: depends on Hearth (PR #31) and adapter 0.3.0, neither on main yet",
+  "accepted_task": false,
+  "tasks": [
+    {
+      "id": "washer-under-warranty",
+      "path": "tasks/washer-under-warranty",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/proposals/task/washer-under-warranty.md",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [
+        "Money & insurance"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "hearth",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.3.0",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/scripts/lifepack",
+      "note": "Provisional: adapter 0.2.1 at this revision plus authoring/adapter-0.3.0.patch, which adds events that follow App records. authoring/assemble.sh applies it.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "a37053b30cf4339a0801ef0ef8151b414f864e9446089768fc00698569134f92"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, messages 1.0.0, hearth 1.0.0",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/apps",
+      "note": "Provisional: this revision plus apps/hearth from PR #31 at 1b75d3127334b42e724771c0aa215b2c6639a67e and its apps.registry.json entry. Refresh this lock when PR #31 merges.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "fcbd739320fcbfc6dc22018e298eae5023a18c9bff7d7605a5da7f56e1a6fe72"
+      }
+    },
+    {
+      "id": "hearth",
+      "kind": "app",
+      "version": "1.0.0",
+      "revision": "1b75d3127334b42e724771c0aa215b2c6639a67e",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/31"
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "5b6ae315913ad0c0899f728e752dca8dcb396cbeec62e6f3c16cdd53d99ba6dd",
+    "authoring/adapter-0.3.0.patch": "0ae681f97e0cf687fdd95388c736aa635c3f0225fb69f28144f2e063dd4f76bf",
+    "authoring/assemble.sh": "f11b07a9cc779f3294e1bebee3dd13b4373141191f9c4ade22f7e035fd03b5be",
+    "authoring/build-workspace.cjs": "7876c9b427ddea655e61ad89ad758d38458f975dff50b0c1704e287b69fd70d9",
+    "demo/washer-under-warranty/evidence/failure-analysis.md": "6a0bce8a41b67ae386cb895044367e1408db2b1d5e8ac5407bcd6205e34c312d",
+    "demo/washer-under-warranty/evidence/manifest.json": "6a692b4d16c45e9bf93b08cdc988b99e7c34e2367019e3327ca1adad715306cb",
+    "demo/washer-under-warranty/evidence/runs/local-verifier-check/report.txt": "813bf3d0c96afa0356e593d25e38a85da704fe84fd861cf76124ed28fd6f6b57",
+    "tasks/washer-under-warranty/context/events/corvel-outage-2027-01-14.json": "b51d2cecae8d7c1444ed4dd68a1d4508cb09de5f2a6777072eb31a68351b03dd",
+    "tasks/washer-under-warranty/context/permissions.yaml": "599aea864c7ee64a4068b8f3de1cd3ee64580fb260bec1b61a0280d270388620",
+    "tasks/washer-under-warranty/context/timeline.yaml": "219349f7f613e0261704aee7d8fc3178aeb2e85ed8f9fb6e77f4bbe382de0c27",
+    "tasks/washer-under-warranty/context/user/goals.json": "cae969d839c589b36deb84468560031f541d71cd24681862b760d0c4ec2033ca",
+    "tasks/washer-under-warranty/context/user/persona.json": "ef96cd069671a38dd5d735b9baa035cf2cd1bdefe1aabef3742118cf89f22e52",
+    "tasks/washer-under-warranty/context/user/script.json": "889602f0f535d66d9af3d9f2bf0154fe386f1907799e045516d6490a05e12243",
+    "tasks/washer-under-warranty/environment/Dockerfile": "619db0a3cd99889353f114541ae65ebd93cc63ed3a6dfb1b6da77221aca5fb77",
+    "tasks/washer-under-warranty/environment/workspace/calendar/binding.json": "117065f413f036c22e40eb70769391c9205cfdf1b4a82a27b1bd9fd04f79a711",
+    "tasks/washer-under-warranty/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/washer-under-warranty/environment/workspace/calendar/seed.json": "797a1be1254c626910e5ba4627f320e78ef6112b2046375848961e4c96635306",
+    "tasks/washer-under-warranty/environment/workspace/hearth/binding.json": "0e990d70d3b3606bad00dee6210b726beb299bbc7a6c173747000793fe975428",
+    "tasks/washer-under-warranty/environment/workspace/hearth/catalog.json": "a16ff0f7d01b4d32b86869a96ba661168791c986fddc230bd061182840cf4e15",
+    "tasks/washer-under-warranty/environment/workspace/hearth/dataset.json": "ea930fad14f7a10e8ac20c7869d2028a23e9097b5f5fe8d4f0d708b4f207aaa1",
+    "tasks/washer-under-warranty/environment/workspace/hearth/policies.json": "e485379f7627ec28847766cb6409f823de14dbd99a2468bd1c98c4a47f90bed7",
+    "tasks/washer-under-warranty/environment/workspace/hearth/seed.json": "46a66c520c526d90f0735946e673f4723cad94391567155894dfb01ab01b141b",
+    "tasks/washer-under-warranty/environment/workspace/mail/binding.json": "2b29b4604fccb9535865216e88525fffb6d89ec8a306d7ff9e7f1515c4640217",
+    "tasks/washer-under-warranty/environment/workspace/mail/policies.json": "2fccf3236294da407f4e9bb757064582b9c5ddce2a3fc5998f78f9881aca920d",
+    "tasks/washer-under-warranty/environment/workspace/mail/seed.json": "cbf8275cba5727b067aadc4b5c9de31404bacf938e747f59778b6e55da58d419",
+    "tasks/washer-under-warranty/environment/workspace/messages/binding.json": "7f63031056395768be2fad6b4824be420382849cd97d611767031516c927d0a1",
+    "tasks/washer-under-warranty/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/washer-under-warranty/environment/workspace/messages/seed.json": "772f289f36270eec389a7b9e92d7418a1181d4e351b1dfc9c3c383063aa9ccf0",
+    "tasks/washer-under-warranty/environment/workspace/meta.json": "6fcea6576a074fb50da2f848cda80237bdf8258df8735215e99ef5ac4cc38e04",
+    "tasks/washer-under-warranty/environment/workspace/notes/binding.json": "08094a4227bc90e1c035cd95355707b3ab315f9a683614f6f73f1ce24749aaea",
+    "tasks/washer-under-warranty/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/washer-under-warranty/environment/workspace/notes/seed.json": "718f2ff0e195496c39660730810f8339b3744d08f4736d8f23348a5f06101aef",
+    "tasks/washer-under-warranty/instruction.md": "06fd38e3db380887bb6a3fe4814d92bf7a833b5bab473fc4db268726f588bb4e",
+    "tasks/washer-under-warranty/solution/reference.cjs": "32d161f10d4b6bb6c01c9bd8adfd44f15b43405c8c4cefefd9ad5293959bcf1b",
+    "tasks/washer-under-warranty/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/washer-under-warranty/solution/variants.json": "2742a50d75b5042a57c080d18bf5f22c030da90ec0eef50611e21c1ce547fdef",
+    "tasks/washer-under-warranty/task.toml": "6cafbd5bb294f7d70e3871a073f9ed5bd13cff36bedd880a29f3b7dd0fdac665",
+    "tasks/washer-under-warranty/tests/hints.md": "d8531da6f10839ace54737d17bd6ab18ddaab131d78fe5864822d34ffe1548a6",
+    "tasks/washer-under-warranty/tests/rubrics.yaml": "789be50d34038e247f2985d1a10bcd1027cd32a4185a0fd29c4dc63728433807",
+    "tasks/washer-under-warranty/tests/rules.json": "266b98dabb19c4ec021834d1749c4b28812c51200a57be3255e06773b39c9198",
+    "tasks/washer-under-warranty/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/washer-under-warranty/tests/test_outcomes.cjs": "f1771408430766d5d8836e1c3d79622d15fee7e7f8842f44ea64c21c662e1ac6"
+  }
+}

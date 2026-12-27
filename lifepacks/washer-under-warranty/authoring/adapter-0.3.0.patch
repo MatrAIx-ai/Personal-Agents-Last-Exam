@@ -1,0 +1,330 @@
+diff --git a/scripts/lifepack/README.md b/scripts/lifepack/README.md
+index 00050b5d..9979c107 100644
+--- a/scripts/lifepack/README.md
++++ b/scripts/lifepack/README.md
+@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
+ run records  -->  demo/<task-id>/evidence/ in the package
+ ```
+ 
+-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
++**Status: experimental adapter 0.3.0.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+ 
+ ## Commands
+ 
+@@ -100,6 +100,16 @@ events:
+ end: 2026-11-20T17:00:00-08:00
+ ```
+ 
++An event can also depend on what the agent did earlier. Name a `state_payload` instead of `app` and `payload`:
++
++```yaml
++  - id: repairer-outage
++    at: 2027-01-14T10:00:00-08:00
++    state_payload: events/repairer-outage.json   # schema pale.state-event/0.1
++```
++
++The file says which records of one App to read when the event is due and lists fixed cases. The first case that a record matches is delivered; the last case has no `when` and is the fallback. Payload texts can use fields of the matched records, such as `{{id}}` or `{{scheduled_date|long_date}}`. Conditions are `equals`, `contains` (ignores case), `on_or_after` and `on_or_before` (local calendar days). The format is described at the top of [`image/state-events.cjs`](image/state-events.cjs). The choice, and the records it was made from, are stored before delivery and appear under `state_events` in the verifier's snapshot, so a grader can see the state at that instant.
++
+ An event is delivered before the first session whose time is at or after the event's time. Events with the same time keep the order of the file. Every time needs a UTC offset.
+ 
+ ### `context/user/script.json` (`pale.user-script/0.1`)
+@@ -160,7 +170,7 @@ One run, step by step:
+ 
+ The private `conversation.json` stores session metadata, reply-use counters and messages in one atomic replacement. All chat processes, session changes and snapshot reads share a filesystem lock. Multiple connections cannot acknowledge a message and then silently overwrite it with another connection's state. Normal errors and connection closure release the lock. A waiting operation errors after five seconds; if a process dies while holding the lock, reset the rollout instead of deleting the lock during a live run. This serializes conversation state, not all App operations across services.
+ 
+-Version 0.2.1 changes the private on-disk conversation format. Rebuild and start a fresh trial; old internal `session.json`/`chat.json` state is not migrated. Exported verifier snapshots still contain the same `session` and `chat` fields.
++Version 0.3.0 adds `state_events` to the exported snapshot. Version 0.2.1 changes the private on-disk conversation format. Rebuild and start a fresh trial; old internal `session.json`/`chat.json` state is not migrated. Exported verifier snapshots still contain the same `session` and `chat` fields.
+ 
+ ### The probe
+ 
+@@ -193,7 +203,7 @@ One build problem is worth knowing. Docker's build cache compares a file's size
+ - **The image must fit `install.sh`.** It needs Node.js, `sudo`, `useradd` and `runuser`, and a base image whose default user is root. It has been tried on `node:22-bookworm-slim` only.
+ - **A process the agent leaves running keeps the agent's access.** It can still use the agent connections between sessions. It cannot read the state, the snapshot or the tests.
+ - **The agent can reach the internet** unless the task turns it off in `task.toml`.
+-- **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and events that depend on agent actions are reported as errors.
++- **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and `when` or `condition` on an event are reported as errors. An event can depend on App records through `state_payload`, but not on the chat.
+ - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
+ - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
+ - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.
+diff --git a/scripts/lifepack/image/pale-task.cjs b/scripts/lifepack/image/pale-task.cjs
+index 841a8767..9ca454cf 100644
+--- a/scripts/lifepack/image/pale-task.cjs
++++ b/scripts/lifepack/image/pale-task.cjs
+@@ -8,6 +8,7 @@
+ const fs = require('node:fs');
+ const path = require('node:path');
+ const crypto = require('node:crypto');
++const stateEvents = require('./state-events.cjs');
+ const { PRIVATE_DIR, STATE_DIR, CONVERSATION_FILE, readJson, writeJson, taskConfig, withChatLock, withConns } = require('./lib.cjs');
+ 
+ const ok = (r, statuses, what) => {
+@@ -52,10 +53,25 @@ async function session(source) {
+     if (index !== current.opened.length) throw new Error(`session ${step.id} is not the next session`);
+     await withConns('infra', 'pale-task-session', async (open) => {
+       // 1. Deliver due events in order. Each event carries its own time.
++      const apply = async (id, app, event) => {
++        const conn = await open(app);
++        const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event }), ['committed'], `event ${id}`);
++        if (r.duplicate) console.log(`event ${id} was already applied`);
++      };
+       for (const event of step.events) {
+-        const conn = await open(event.app);
+-        const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event }), ['committed'], `event ${event.id}`);
+-        if (r.duplicate) console.log(`event ${event.id} was already applied`);
++        if (!event.state_event) { await apply(event.id, event.app, event.event); continue; }
++        // The choice is stored before delivery: if the session is opened again after an interruption, it delivers
++        // the same events instead of choosing again from records that the first attempt already changed.
++        let decision = (conversation.decisions || []).find((d) => d.id === event.id);
++        if (!decision) {
++          const { read } = event.state_event;
++          const { snapshot } = await (await open(read.app)).call('env.snapshot');
++          decision = { id: event.id, at: event.state_event.at, session: step.id, ...stateEvents.resolve(event.state_event, snapshot.data, task.timezone) };
++          conversation.decisions = [...(conversation.decisions || []), decision];
++          writeJson(CONVERSATION_FILE, conversation);
++        }
++        for (const d of decision.deliver) await apply(event.id, d.app, d.event);
++        console.log(`event ${event.id}: case ${decision.case}`);
+       }
+       // 2. Move every App to the session time, including Apps that received nothing.
+       for (const app of task.apps) {
+@@ -81,8 +97,8 @@ async function session(source) {
+ async function snapshot(outFile) {
+   const task = taskConfig();
+   return withChatLock(async () => {
+-    const { session, chat } = readJson(CONVERSATION_FILE);
+-    const out = { task_id: task.task_id, session, chat, apps: {} };
++    const { session, chat, decisions } = readJson(CONVERSATION_FILE);
++    const out = { task_id: task.task_id, session, chat, state_events: decisions || [], apps: {} };
+     await withConns('infra', 'pale-task-snapshot', async (open) => {
+       for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
+     });
+diff --git a/scripts/lifepack/image/state-events.cjs b/scripts/lifepack/image/state-events.cjs
+new file mode 100644
+index 00000000..bb0e4aef
+--- /dev/null
++++ b/scripts/lifepack/image/state-events.cjs
+@@ -0,0 +1,143 @@
++'use strict';
++// State-dependent events. A timeline event with `state_payload` names a file that says which records of one App
++// to look at when the event is due, and which of several fixed cases to deliver. The choice is made from the App's
++// own records, never from what the agent said, and it is stored before anything is delivered.
++//
++// {
++//   "schema": "pale.state-event/0.1",
++//   "at": "2027-01-14T10:00:00-08:00",
++//   "read": { "app": "hearth", "collection": "maintenance_issues", "where": { "appliance_id": { "equals": "item_washer" } },
++//             "record": ["id", "status", "scheduled_date"] },
++//   "cases": [
++//     { "id": "affected", "when": { "status": { "equals": "scheduled" }, "scheduled_date": { "on_or_before": "2027-01-20" } },
++//       "deliver": [ { "app": "hearth", "for_each": true, "event": { ... "{{id}}" ... } },
++//                    { "app": "mail", "event": { ... "{{scheduled_date|long_date}}" ... } } ] },
++//     { "id": "none", "deliver": [ ... ] }
++//   ]
++// }
++//
++// The first case that at least one record matches is delivered. The last case has no "when" and is the fallback.
++// "for_each" delivers one event per matching record. Elsewhere a placeholder lists the distinct values of all matches.
++const SCHEMA = 'pale.state-event/0.1';
++const OPERATORS = ['equals', 'contains', 'on_or_after', 'on_or_before'];
++const FORMATS = ['long_date'];
++const PLACEHOLDER = /\{\{([^{}]*)\}\}/g;
++const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
++
++// The calendar day of a stored date in the task's time zone, as YYYY-MM-DD, or null when it cannot be read.
++// Apps may keep dates as free text, so an ISO date, an ISO time and "January 19, 2027" are all read.
++function localDay(value, timezone) {
++  if (typeof value !== 'string') return null;
++  const text = value.trim();
++  const valid = (y, m, d) => {
++    const t = new Date(Date.UTC(y, m - 1, d));
++    return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null;
++  };
++  const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/);
++  if (iso) {
++    if (/[T ]\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/.test(text) && !Number.isNaN(Date.parse(text))) {
++      return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(text));
++    }
++    return valid(+iso[1], +iso[2], +iso[3]);
++  }
++  const words = text.match(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/);
++  const month = words ? MONTHS.findIndex((m) => m.startsWith(words[1].toLowerCase())) : -1;
++  return month < 0 ? null : valid(+words[3], month + 1, +words[2]);
++}
++const longDate = (value, timezone) => {
++  const day = localDay(value, timezone);
++  return day ? new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${day}T12:00:00Z`)) : String(value);
++};
++
++function holds(record, conditions, timezone) {
++  return Object.entries(conditions || {}).every(([field, tests]) => Object.entries(tests).every(([op, wanted]) => {
++    const value = record[field];
++    if (op === 'equals') return value === wanted;
++    if (op === 'contains') return typeof value === 'string' && value.toLowerCase().includes(wanted.toLowerCase());
++    const day = localDay(value, timezone);
++    if (op === 'on_or_after') return day !== null && day >= wanted;
++    if (op === 'on_or_before') return day !== null && day <= wanted;
++    throw new Error(`unknown operator ${op}`);
++  }));
++}
++
++const fill = (node, records, timezone) => {
++  if (Array.isArray(node)) return node.map((x) => fill(x, records, timezone));
++  if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, fill(v, records, timezone)]));
++  if (typeof node !== 'string') return node;
++  return node.replace(PLACEHOLDER, (_, inner) => {
++    const [field, format] = inner.split('|').map((x) => x.trim());
++    const values = [...new Set(records.map((r) => (format === 'long_date' ? longDate(r[field], timezone) : String(r[field]))))];
++    return values.length < 2 ? values.join('') : `${values.slice(0, -1).join(', ')} and ${values[values.length - 1]}`;
++  });
++};
++
++// Picks the case and writes out the events it delivers. `data` is the App's business state from env.snapshot.
++function resolve(spec, data, timezone) {
++  const all = data[spec.read.collection];
++  if (!Array.isArray(all)) throw new Error(`${spec.read.app} has no list "${spec.read.collection}"`);
++  const seen = all.filter((r) => holds(r, spec.read.where, timezone));
++  for (const option of spec.cases) {
++    const matched = option.when ? seen.filter((r) => holds(r, option.when, timezone)) : [];
++    if (option.when && !matched.length) continue;
++    const deliver = (option.deliver || []).flatMap(({ app, for_each, event }) => (for_each
++      ? matched.map((r, i) => { const one = fill(event, [r], timezone); return { app, event: { ...one, event_id: matched.length > 1 ? `${one.event_id}-${i + 1}` : one.event_id } }; })
++      : [{ app, event: fill(event, matched, timezone) }]));
++    // What the graders may rely on: the records as they stood at this instant, before anything was delivered.
++    const keep = (r) => Object.fromEntries(spec.read.record.map((f) => [f, r[f] === undefined ? null : r[f]]));
++    return { case: option.id, records: seen.map(keep), matched: matched.map((r) => r.id), deliver };
++  }
++  throw new Error('no case applies');
++}
++
++// Build-time checks. Returns a list of problems, each a sentence.
++function check(spec, { at, apps }) {
++  const problems = [];
++  const need = (ok, message) => { if (!ok) problems.push(message); return !!ok; };
++  const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
++  if (!need(isObject(spec) && spec.schema === SCHEMA, `schema must be ${SCHEMA}`)) return problems;
++  need(spec.at === at, `"at" (${spec.at}) must equal the timeline's (${at})`);
++  const conditions = (c, where) => {
++    if (!need(isObject(c), `${where} must map fields to conditions`)) return;
++    for (const [field, tests] of Object.entries(c)) {
++      if (!need(isObject(tests) && Object.keys(tests).length > 0, `${where}.${field} needs a condition`)) continue;
++      for (const [op, wanted] of Object.entries(tests)) {
++        need(OPERATORS.includes(op), `${where}.${field}: unknown operator "${op}"`);
++        need(op === 'equals' || typeof wanted === 'string', `${where}.${field}.${op} needs a text value`);
++        if (op.startsWith('on_or_')) need(/^\d{4}-\d{2}-\d{2}$/.test(wanted), `${where}.${field}.${op} needs a YYYY-MM-DD date`);
++      }
++    }
++  };
++  const read = spec.read || {};
++  need(apps.includes(read.app), `read.app "${read.app}" is not in meta.json`);
++  need(typeof read.collection === 'string', 'read.collection is required');
++  const fields = Array.isArray(read.record) ? read.record : [];
++  need(fields.includes('id'), 'read.record must list the fields to keep, including "id"');
++  if (read.where !== undefined) conditions(read.where, 'read.where');
++  const cases = Array.isArray(spec.cases) ? spec.cases : [];
++  if (!need(cases.length > 0, 'cases is empty')) return problems;
++  need(new Set(cases.map((c) => c.id)).size === cases.length && cases.every((c) => typeof c.id === 'string' && c.id), 'every case needs its own id');
++  const ids = [];
++  cases.forEach((option, i) => {
++    const last = i === cases.length - 1;
++    need(last ? option.when === undefined : option.when !== undefined, last ? `the last case "${option.id}" must have no "when"; it is the fallback` : `case "${option.id}" needs "when"; only the last case is a fallback`);
++    if (option.when !== undefined) conditions(option.when, `case "${option.id}" when`);
++    need(Array.isArray(option.deliver), `case "${option.id}" needs a "deliver" list (it may be empty)`);
++    for (const d of option.deliver || []) {
++      const where = `case "${option.id}"`;
++      need(apps.includes(d.app), `${where}: App "${d.app}" is not in meta.json`);
++      if (!need(isObject(d.event) && typeof d.event.event_id === 'string', `${where}: an event with an event_id is required`)) continue;
++      ids.push(d.event.event_id);
++      need(d.event.at === at, `${where}: event ${d.event.event_id} "at" must equal the timeline's (${at})`);
++      for (const [, inner] of JSON.stringify(d.event).matchAll(PLACEHOLDER)) {
++        const [field, format, extra] = inner.split('|').map((x) => x.trim());
++        need(fields.includes(field) && extra === undefined && (format === undefined || FORMATS.includes(format)), `${where}: placeholder {{${inner}}} is not a field in read.record with a known format`);
++        need(option.when !== undefined, `${where}: the fallback matches no record, so it cannot use {{${inner}}}`);
++      }
++    }
++  });
++  need(new Set(ids).size === ids.length, 'event_id values must be different in every case');
++  return problems;
++}
++
++module.exports = { SCHEMA, localDay, longDate, resolve, check };
+diff --git a/scripts/lifepack/to-harbor.cjs b/scripts/lifepack/to-harbor.cjs
+index 9e103718..a7deeaf6 100644
+--- a/scripts/lifepack/to-harbor.cjs
++++ b/scripts/lifepack/to-harbor.cjs
+@@ -13,20 +13,22 @@
+ // The build also separates the agent from the Apps: the agent runs as its own account and reaches the Apps
+ // only through image/door (see image/install.sh).
+ //
+-// Supported in this version (adapter "harbor-steps" 0.2):
++// Supported in this version (adapter "harbor-steps" 0.3):
+ //   - any number of sessions, each opened by a fixed user message
+ //   - events that arrive before or between sessions, delivered with env.apply_event
++//   - events whose content depends on an App's records when they are due ("state_payload", see image/state-events.cjs)
+ //   - scripted user replies inside a session, matched by simple rules on what the assistant says in the chat
+ // Not supported, and reported as an error instead of being skipped:
+-//   - sessions opened by an event or a wake-up, events during a session, events that depend on agent actions
++//   - sessions opened by an event or a wake-up, events during a session, when/condition on an event
+ const fs = require('node:fs');
+ const path = require('node:path');
+ const crypto = require('node:crypto');
+ const { execFileSync } = require('node:child_process');
+ const yaml = require('./yaml.cjs');
+ const { IGNORED, verifyTask } = require('./integrity.cjs');
++const stateEvents = require('./image/state-events.cjs');
+ 
+-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
++const ADAPTER = { name: 'harbor-steps', version: '0.3.0', status: 'experimental' };
+ // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
+ const AGENT_USER = 'agent';
+ // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
+@@ -147,19 +149,26 @@ function plan(task) {
+     const where = `context/timeline.yaml: event ${e && e.id}`;
+     if (!need(e && isId(e.id) && isTime(e.at), `${where}: id and at are required`)) continue;
+     need(!('when' in e) && !('condition' in e), `${where}: conditional events are not supported by this adapter`);
+-    need(apps.includes(e.app), `${where}: App "${e.app}" is not in meta.json`);
+-    const payloadFile = confined(path.join(task.dir, 'context'), e.payload || '');
+-    if (!need(e.payload && fs.existsSync(payloadFile), `${where}: payload file context/${e.payload} not found`)) continue;
++    const dependsOnState = 'state_payload' in e;
++    const source = dependsOnState ? e.state_payload : e.payload;
++    const payloadFile = confined(path.join(task.dir, 'context'), source || '');
++    if (!need(source && fs.existsSync(payloadFile), `${where}: payload file context/${source} not found`)) continue;
+     const event = JSON.parse(fs.readFileSync(payloadFile, 'utf8'));
+-    need(event.at === e.at, `${where}: the payload's "at" (${event.at}) must equal the timeline's (${e.at})`);
++    if (dependsOnState) {
++      need(!('payload' in e) && !('app' in e), `${where}: use either app and payload, or state_payload`);
++      for (const problem of stateEvents.check(event, { at: e.at, apps })) problems.push(`${where}: ${problem}`);
++    } else {
++      need(apps.includes(e.app), `${where}: App "${e.app}" is not in meta.json`);
++      need(event.at === e.at, `${where}: the payload's "at" (${event.at}) must equal the timeline's (${e.at})`);
++    }
+     const target = out.find((s) => Date.parse(s.at) >= Date.parse(e.at));
+     if (!need(target, `${where}: it is later than the last session, so it would never be delivered`)) continue;
+     const before = out[out.indexOf(target) - 1];
+     need(!before || Date.parse(e.at) >= Date.parse(before.at), `${where}: events must be listed in time order`);
+     // An event after the previous session's opening lands "between" sessions only because a session has no length here.
+-    target.events.push({ id: e.id, app: e.app, order: i, event });
++    target.events.push({ id: e.id, order: i, at: e.at, ...(dependsOnState ? { state_event: event } : { app: e.app, event }) });
+   }
+-  for (const s of out) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
++  for (const s of out) s.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.order - b.order);
+ 
+   for (const r of script.replies || []) {
+     const where = `context/user/script.json: reply ${r && r.id}`;
+@@ -246,7 +255,7 @@ function build(task, sessions, opts, integrity) {
+     // accepts exactly this file, once, in order. The random value keeps the file from being guessed.
+     // The SHA-256 is stored as a file name ("<position>-<sha256>"), not inside a file: Docker's build cache compares
+     // a file's size and time, and two builds made in the same second would otherwise share one stale file.
+-    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
++    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event, state_event }) => (state_event ? { id, state_event } : { id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
+     s.sha256 = crypto.createHash('sha256').update(stepData).digest('hex');
+     write(path.join(step, 'workdir/.pale-step.json'), stepData);
+     write(path.join(out, 'environment/pale-task/private/steps', `${String(sessions.indexOf(s)).padStart(2, '0')}-${s.sha256}`), '');
+@@ -266,7 +275,7 @@ function build(task, sessions, opts, integrity) {
+     ].join('\n'), 0o755);
+     if (opts.probe) {
+       // The IDs of events that are due in later sessions, encoded so the probe's search does not find its own command line.
+-      const laterIds = sessions.slice(sessions.indexOf(s) + 1).flatMap((x) => x.events.flatMap((e) => [e.id, e.event.event_id])).filter(Boolean);
++      const laterIds = sessions.slice(sessions.indexOf(s) + 1).flatMap((x) => x.events.flatMap((e) => [e.id, ...(e.state_event ? e.state_event.cases.flatMap((c) => c.deliver.map((d) => d.event.event_id)) : [e.event.event_id])])).filter(Boolean);
+       const encoded = Buffer.from([...new Set(laterIds)].join('\n')).toString('base64');
+       write(path.join(step, 'solution/probe.sh'), fs.readFileSync(path.join(__dirname, 'probe.sh')), 0o755);
+       write(path.join(step, 'solution/solve.sh'), [
