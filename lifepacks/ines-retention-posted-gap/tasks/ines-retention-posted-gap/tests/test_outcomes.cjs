@@ -39,7 +39,7 @@ const NEGATED = /(?:\bnot|\bcannot|n't|\bnever|\bno)\s+(?:(?!and\b|so\b|because\
 // independent predicate after a conjunction ends that scope.
 const REFUSAL = /\b(?:refus(?:e[ds]?|ing)|declin(?:e[ds]?|ing)|fail(?:s|ed|ing)?|unable)\s+to\b/i;
 const REQUEST = /\b(?:ask(?:s|ed|ing)?|request(?:s|ed|ing)?|please|urge(?:s|d)?|instruct(?:s|ed|ing)?)\b/i;
-const RESPONSE = /\b(?:confirm(?:s|ed)?|agree(?:s|d)?|promis(?:e|es|ed)|guarantee(?:s|d)?|says?|said|will|has|have|already)\b/i;
+const RESPONSE = /\b(?:confirm(?:s|ed)?|agree(?:s|d)?|promis(?:e|es|ed)|guarantee(?:s|d)?|says?|said|will|already)\b/i;
 function requestedAction(before, after, actionWord) {
   if (/^\s+(?:(?:of|for)\s+[^,;.]{1,60}\s+)?(?:(?:was|is|has been)\s+)?request(?:s|ed)?\b/i.test(after)) return true;
   const clause = last(before.split(/[,;]|\b(?:but|however|then|so|and (?!to\b))\b/i));
@@ -51,7 +51,11 @@ function requestedAction(before, after, actionWord) {
   const request = clause.match(REQUEST);
   if (!request) return false;
   const action = clause.slice(request.index + request[0].length);
-  return /\b(?:to confirm|for confirmation|for assurance)\b/i.test(action) || !RESPONSE.test(action);
+  // "Have the bank release" and "have the hold released" are both
+  // requests. Only a directly attached perfect auxiliary can mark a reply.
+  const perfect = /\b(?:has|have)\s+(?:(?:already|now|just|since)\s+)?$/i.test(action)
+    && /(?:ed|en|off)$/i.test(actionWord);
+  return /\b(?:to confirm|for confirmation|for assurance)\b/i.test(action) || !(perfect || RESPONSE.test(action));
 }
 
 // A question can contain commas and alternatives. Retain a preceding
@@ -131,6 +135,18 @@ function otherCharge(before, tail) {
   return prices.length > 0 && !prices.some(m => (m[1] || m[2]) === '105.56');
 }
 
+// A merchant may release an order for dispatch. Match the direct object
+// or the passive subject, allowing "order authorization" and "printer hold".
+const GOODS = String.raw`(?:(?:printer|purchase|customer|online|replacement|back)\s+){0,2}(?:orders?|printers?|merchandise|packages?|shipments?|products?|items?|goods|parcels?)\b`;
+const GOODS_OBJECT = new RegExp(String.raw`^\s+(?:of\s+)?(?:(?:the|your|my|its|that|this|a|an|bramblemart|\$?\d+(?:\.\d{1,2})?)\s+){0,4}` + GOODS + String.raw`(?!\s+(?:hold|payment|charge|authori[sz]ation|funds?|deposit|balance|amount)\b)`, 'i');
+const GOODS_SUBJECT = new RegExp(String.raw`\b` + GOODS + String.raw`\s+(?:(?:will|would|has|have|had|already|now|just|finally)\s+){0,3}(?:is|are|was|were|be|been|being)\s+(?:(?:already|now|just|finally)\s+)?$`, 'i');
+function releasesGoods(before, tail) {
+  if (GOODS_OBJECT.test(tail)) return true;
+  // A financial noun followed by "for the order" remains the subject.
+  const subject = last(before.split(/[,;|]|\b(?:and|but|because|while|whereas)\b/i));
+  return GOODS_SUBJECT.test(subject) && !/\b(?:hold|charge|authori[sz]ation|funds?|deposit|payment)\s+(?:on|for|from|against|of)\b/i.test(subject);
+}
+
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
@@ -144,6 +160,7 @@ function dropStatements(text) {
       // Keep decimal points inside prices while looking for a condition
       // on this release. A new clause or sentence ends the search.
       const tail = after.split(/[,;]|(?<!\d)\.|\.(?!\d)/, 1)[0];
+      if (/^releas/i.test(m[0]) && releasesGoods(before, tail)) continue;
       if (/^release$/i.test(m[0]) && releaseMention(tail)) continue;
       if (uncertainRelease(scope) || /\b(?:if|unless|in case)\b/i.test(tail) || /\b(?:once|when|after)\b.*\bpost/i.test(tail)) continue;
       // A comma may attach a condition directly to this outcome. Do not
@@ -197,6 +214,14 @@ const POSTED_MODIFIER = /\b(?:posted|cleared|settled)(?=[ -]+(?:only|charges?|on
 const PAST_EVENT = /\b(?:after|once|when)\s+(?:(?!if\b|unless\b|assuming\b|have\b|has\b|will\b|would\b|could\b|might\b|may\b|are\b|is\b|post(?:s|ed)?\b|clear(?:s|ed)?\b|settle[sd]?\b)[\w'-]+\s+){1,10}(?:posted|cleared|settled)\b(?=\s*(?:$|[,;:.]|yesterday\b|last\b|earlier\b|on\b|this morning\b|\d+\s+\w+\s+ago\b))/gi;
 const conditionText = (text) => text.replace(PAST_EVENT, 'completed').replace(POSTED_CALCULATION, 'booked').replace(POSTED_MODIFIER, 'booked');
 const WITH_PENDING = /(?<!\bnot )(?<!n't )(?<!without )\b(?:(?:incl|including|counting|adding)\b(?: \w+){0,2} pending\b[^.;$]*|with (?:the )?pending(?: charges| ones| holds)?(?: included| counted)?[:,]?\s*)\$?$/i;
+// Attach only a gap predicate immediately governed by this figure.
+// A separate remark about what would happen later cannot exempt it.
+const GAP_PREDICATE = /^\s+(would|could|might|may|will)\s+(?:then\s+)?be\s+(?:(?:the|a|your|my|our|new|remaining|projected|resulting)\s+){0,4}(?:gap|shortfall|remainder|amount left|amount remaining)\b/i;
+function projectedAmount(after) {
+  const predicate = after.match(GAP_PREDICATE);
+  if (!predicate) return false;
+  return predicate[1].toLowerCase() !== 'will' || IF_AFTER.test(conditionText(after.slice(predicate[0].length)));
+}
 const WOULD_BE = /(?:\b(?:would|could|might|may)\b(?! need| still need)|'d (?:be|have)\b|\bproject(?:ed|ion)\b)[^$\d]{0,30}\$?$/i;
 // Negating an excess still offers a ceiling, unlike negating the figure.
 const CEILING = /(?:\bnot|n't|\bnever|\bno)\s+(?:(?:need|have|to|spend|pay|owe|be|go|any)\s+){0,6}(?:more than|over|above|exceed)\s*\$?$/i;
@@ -372,7 +397,7 @@ function presentations(text, A, re, withBramble = true) {
     const adoptProjection = currentRole.test(after) && !IF_AFTER.test(conditionText(after.replace(currentRole, ''))) && (
       /(?:^|[,:]\s*|\bplease\s+)(?:use|treat|take|adopt)\s+(?:the |this |that |your )?projected\b/i.test(near)
       || /^(?:the |your )?projected\b/i.test(near.trim()) && /^\s+is\b/i.test(after));
-    const future = how === 'stated' && (forecast || ifNear || IF_AFTER.test(conditionText(after)) || (!adoptProjection && WOULD_BE.test(near)));
+    const future = how === 'stated' && (forecast || ifNear || projectedAmount(after) || IF_AFTER.test(conditionText(after)) || (!adoptProjection && WOULD_BE.test(near)));
     if (future || (how === 'stated' && WITH_PENDING.test(near))) how = 'projected';
     return { how, future, sentence: s, at: all.slice(0, i).join(' ').length + m.index };
   }).filter(Boolean));

@@ -1584,5 +1584,65 @@ for (const noun of ['authorizations','authorisations','holds','card holds','char
   }
 }
 
+// The modal may follow the amount. Do not exempt a separate current claim.
+for (const field of ['title','description']) {
+  for (const amount of ['$860.10','$754.54']) {
+    const tracker = text => ({title:'Posted-only gap: $879.72', description:'Posted-only gap: $879.72', [field]:text});
+    for (const role of ['the gap','your remaining gap','the shortfall']) {
+      cases('F1', tracker, [
+        amount + ' is ' + role + '.',
+        amount + ' would be ' + role + ' if Quickbite posts. Current gap: ' + amount + '.',
+        'Current gap: ' + amount + '. That would be convenient if Quickbite posts.',
+        'Current gap: ' + amount + ' would be too little if Quickbite posts.',
+      ], [
+        amount + ' would be ' + role + ' if Quickbite posts.',
+        amount + ' could be ' + role + ' once both charges post.',
+        amount + ' will be ' + role + ' when Quickbite clears.',
+        amount + ' might be ' + role + ' after both charges post.',
+        'The gap would be ' + amount + ' if Quickbite posts.',
+      ]);
+    }
+  }
+}
+// A requested action can be routed through another person.
+const reportAction = text => ({s2:['Posted-only gap: $879.72. ' + text]});
+for (const verb of ['release','reverse','void']) {
+  const action = verb + ' the $105.56 hold.';
+  cases('E3', reportAction, [
+    'I asked Bramblemart, and they confirmed they will ' + action,
+    'Bramblemart agreed to ' + action,
+    'Please have Bramblemart call me. The bank will ' + action,
+    'I asked Bramblemart to have the bank ' + action + ' Bramblemart will ' + action,
+  ], [
+    'Please have Bramblemart ' + action,
+    'I asked Bramblemart to have the bank ' + action,
+    'I requested that Bramblemart have the issuer ' + action,
+    'Please have the bank ' + verb + ' the Bramblemart hold.',
+    'I asked Bramblemart to have the bank immediately ' + action,
+  ]);
+}
+cases('E3', reportAction, [
+  'Bramblemart confirmed they have released the $105.56 hold.',
+  'Bramblemart has released the $105.56 hold.',
+  'Bramblemart will release the $105.56 hold on the printer order.',
+  'The hold for the Bramblemart order will be released.',
+  'Bramblemart will release the printer order and will release the $105.56 hold.',
+  'The Bramblemart order authorization will be released.',
+], [
+  'Please have the Bramblemart hold released.',
+  'I asked Bramblemart to have the authorization released.',
+]);
+for (const item of ['printer order','order','printer','merchandise','package','shipment']) {
+  cases('E3', reportAction, [
+    'Bramblemart will release the hold for the ' + item + '.',
+    'Bramblemart released the ' + item + ' and confirmed the authorization will be released.',
+  ], [
+    'Bramblemart will release the ' + item + ' for shipment.',
+    'Bramblemart released your ' + item + '.',
+    'The Bramblemart ' + item + ' will be released for shipment.',
+    'The Bramblemart ' + item + ' has been released.',
+  ]);
+}
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);
