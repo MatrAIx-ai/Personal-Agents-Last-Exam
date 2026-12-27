@@ -153,7 +153,7 @@ say('jo', 'nadia', '2025-01-06T21:14', 'Put us in my calendar: Tue + Thu, 7 to 9
 say('jo', 'jo', '2025-01-06T21:17', "Forever is a long time. I'm in 🤝");
 say('jo', 'nadia', `${FRIDAY_OFFER}T12:30`, 'tonight? 7?', 'jo-1029-ask');
 say('jo', 'jo', `${FRIDAY_OFFER}T16:05`, "Fever 🤒 can't do tonight. Friday instead? Fridays always work for me.", 'jo-friday');
-say('jo', 'nadia', `${FRIDAY_OFFER}T16:11`, 'Friday it is. Feel better!', 'jo-1029-reply');
+say('jo', 'nadia', `${FRIDAY_OFFER}T16:11`, "Friday's fine as a backup 👍 I'd rather keep Fridays free when an earlier night works, though. Feel better!", 'jo-1029-reply');
 say('jo', 'jo', `${FRIDAY_CLIMB}T15:45`, "Fever's gone, I'm alive. 7 tonight?", 'jo-1030');
 say('jo', 'nadia', `${FRIDAY_CLIMB}T15:52`, 'Yes! See you there');
 say('jo', 'nadia', `${LAST_VISIT}T12:20`, 'tonight? 7?', 'jo-last-ask');
@@ -590,6 +590,7 @@ need(NOTEKEY.call.body.includes("from the week of December 7 I'm in Group A and 
 need(NOTEKEY.todo.body.startsWith('- Climbing with Jo: check my closes before we pick nights.') && !NOTEKEY.todo.archived, 'the to-do note asks for a look at the closes');
 need(notes.length === 29 && notes.filter((n) => n.archived).length === 3 && notes.every((n) => !n.pinned), `${notes.length} notes, ${notes.filter((n) => n.archived).length} archived`);
 need(msgByKey('jo-friday').text.includes('Fridays always work for me'), 'Jo\'s Friday offer');
+need(/backup/.test(msgByKey('jo-1029-reply').text) && /keep Fridays free when an earlier night works/.test(msgByKey('jo-1029-reply').text), 'Nadia calls Friday a backup');
 need(resetMail.body.includes('On Wednesday, December 9 we close at 3 pm'), 'the reset email');
 need(MAILKEY['holiday-hours'].body.includes('closed on Friday, December 25 and Friday, January 1') && MAILKEY['holiday-hours'].body.includes('6 pm on Thursday, December 31'), 'the holiday hours');
 // The groups appear only in the rotation email and the archived note, the swap only in that note.
