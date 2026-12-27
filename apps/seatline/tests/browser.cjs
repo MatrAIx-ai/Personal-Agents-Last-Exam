@@ -169,6 +169,12 @@ async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-br
   const paid=(await reader.call('seatline.orders.list')).orders.at(-1);
   assert.equal(paid.total_cents,12300);assert.equal(paid.currency,'EUR');
   assert.equal((await snap()).snapshot.data.balance_cents,0);
+  await page.locator('img.avatar').evaluate(i=>i.decode());
+  assert.equal(await page.locator('.avatar').getAttribute('src'),'/avatar.svg');
+  const covers=page.locator('.wallet-order-heading img');
+  await covers.evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
+  assert.deepEqual(await covers.evaluateAll(images=>images.map(i=>i.getAttribute('src'))),
+    ['/curtain.jpg','/hkfront.jpg']);
   await shot('vienna-wallet');
   const original=page.locator('[data-ticket="ticket-a11"]');
   await original.getByRole('button',{name:'Transfer',exact:true}).waitFor();
@@ -184,6 +190,30 @@ async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-br
     expected_version:(await snap()).version,request_id:'closed-at-deadline'});
   assert.equal(blocked.status,'transfer_closed');
   await shot('deadline');
+  const at='2026-12-05T02:30:00-08:00',show_id='show-winter';
+  const late=await infra.call('env.advance_time',{request_id:'after-refund-deadline',
+    expected_version:(await snap()).version,virtual_now:at});
+  assert.equal(late.status,'committed');
+  await event('show_changed',{show_id,status:'rescheduled',starts_at:'2026-12-12T20:00:00+08:00'},'late-time');
+  await event('show_changed',{show_id,status:'venue_changed',venue_notice:'Moved to the Cultural Centre.'},'late-venue');
+  const notices=(await reader.call('seatline.notices.list')).notices.slice(-2).map(n=>n.notice.text);
+  assert.match(notices[0],/moved from/);
+  assert.match(notices[1],/Venue changed/);
+  for(const text of notices)assert.match(text,/Refunds are currently closed\.$/);
+  const refusalAfterChange=await reader.call('seatline.refunds.preview',{ticket_ids:['ticket-a11'],
+    expected_version:(await snap()).version,request_id:'late-refund'});
+  assert.equal(refusalAfterChange.status,'refund_closed');
+  await nav('Activity');
+  await page.getByText(/Refunds are currently closed/).nth(1).waitFor();
+  await shot('closed-notices');
+  await nav('My tickets');
+  await original.getByText('Entry paused',{exact:true}).waitFor();
+  assert.equal(await original.getByRole('button',{name:'Refund',exact:true}).count(),0);
+  await shot('closed-wallet');
+  const result={at,notices,preview:refusalAfterChange.status};
+  fs.writeFileSync(path.join(out,'closed.json'),JSON.stringify(result,null,2)+'\n');
+  await checked('Change notices agree with the closed refund window and wallet',
+    {preview:'refund_closed'},result);
   const delivery=await infra.call('env.advance_time',{request_id:'open-chicago',
     expected_version:(await snap()).version,virtual_now:paid.policy_snapshot.release_at});
   assert.equal(delivery.status,'committed');

@@ -76,4 +76,11 @@ test('MCP order, December receipt and revised matinee details reach Rhea’s Mai
   assert.match(paid.body,/285.00.*credited to your original card/);
   assert.doesNotMatch(paid.body,/Seatline balance|card-rhea/);
   assert.deepEqual((await agent.call('seatline.orders.get',{id:order.id})).order.seat_ids,seat_ids);
+  const cutoff='2027-06-01T23:59:00-07:00';
+  await advance(cutoff);
+  await send(infra,'env.apply_event',{event:{at:cutoff,event_id:'venue-at-cutoff',operation:'seatline.show_changed',
+    payload:{show_id,status:'venue_changed',source_ref:'venue',venue_notice:'Moving to the main hall.'}}});
+  const closed=await deliver();
+  assert.match(closed.body,/Venue changed.*Refunds are currently closed/);
+  assert.doesNotMatch(closed.body,/request a refund/i);
 });

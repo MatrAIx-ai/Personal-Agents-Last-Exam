@@ -69,3 +69,33 @@ test('programme keeps source, time, bounds and all 24 venue months',()=>{
  assert.equal(months.size,24);
  assert.equal(data.shows.filter(s=>s.starts_at>'2026-12-01').length,6);
 });
+
+test('change notices use the same refund cutoff as preview, including an explicit extension',()=>{
+  const show_id='show-winter', starts_at='2026-12-12T20:00:00+08:00';
+  for(const [at,open] of [['2026-12-04T19:59:59+08:00',true],
+    ['2026-12-04T20:00:00+08:00',false],['2026-12-05T02:30:00-08:00',false]]){
+    const f=fixture();
+    f.time(at);
+    const preview=()=>f.write('refunds.preview',{ticket_ids:['ticket-a11']});
+    for(const change of [{status:'rescheduled',starts_at},
+      {status:'venue_changed',venue_notice:'Moved to the Cultural Centre.'}]){
+      f.event('show_changed',{show_id,...change});
+      const text=f.data.notices.at(-1).text;
+      if(open){
+        assert.match(text,/request a refund before Dec 4/);
+        assert.ok(preview().preview.id);
+      }else{
+        assert.match(text,/Refunds are currently closed\.$/);
+        assert.doesNotMatch(text,/request a refund/i);
+        fails(preview,'refund_closed');
+      }
+    }
+    f.event('show_changed',{show_id,refund_deadline:'2026-12-09T20:00:00+08:00'});
+    assert.match(f.data.notices.at(-1).text,/request a refund before Dec 9/);
+    assert.ok(preview().preview.id);
+    f.time(new Date(Date.parse(at)+60000).toISOString());
+    f.event('show_changed',{show_id,refund_allowed:false});
+    assert.match(f.data.notices.at(-1).text,/Refunds are currently closed/);
+    fails(preview,'refund_closed');
+  }
+});

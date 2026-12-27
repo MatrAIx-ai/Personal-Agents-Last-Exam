@@ -41,7 +41,8 @@ async function run(){
     await page.getByLabel('Ticket quantity').selectOption('3');
     await page.locator('.detail-title img').evaluate(i=>i.decode());
     assert.equal(await page.locator('.detail-title img').getAttribute('src'),cover);
-    assert.equal(await page.locator('.avatar').innerText(),'RC');
+    await page.locator('img.avatar').evaluate(i=>i.decode());
+    assert.equal(await page.locator('.avatar').getAttribute('src'),'/avatar.svg');
     assert.match(await page.locator('.policy-panel').innerText(),/Transfers are closed/);
     const place=id=>page.locator('[data-seat="'+id+'"]');
     const [third,left,right,sixth]=await Promise.all(['E3','E4','E5','E6'].map(id=>place(id).boundingBox()));
@@ -67,6 +68,11 @@ async function run(){
     await current.getByText('Active',{exact:true}).first().waitFor();
     assert.equal(await button('Transfer').count(),0);
     assert.match(await page.locator('.balance').innerText(),/Available on card.*715.00/s);
+    const covers=page.locator('.wallet-order-heading img');
+    assert.equal(await covers.count(),s.snapshot.data.orders.length);
+    await covers.evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
+    assert.equal(await current.locator('img').getAttribute('src'),cover);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await shot('card-wallet');
     await current.getByRole('button',{name:'Refund',exact:true}).first().click();
     const dialog=page.getByRole('dialog');

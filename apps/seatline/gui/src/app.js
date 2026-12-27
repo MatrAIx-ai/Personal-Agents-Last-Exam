@@ -3,7 +3,7 @@ const money=(n,currency=showId?show(showId).currency:'HKD')=>new Intl.NumberForm
 const date=(x,opts={})=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',...opts}).format(new Date(x)),label=x=>String(x).replace(/_/g,' ').replace(/^./,x=>x.toUpperCase());
 const app=document.querySelector('#app'),content=el('main'),nav=el('nav',{'aria-label':'Main navigation'}),status=el('p',{id:'status',role:'status','aria-live':'polite'}),dialog=el('dialog'),pending=new Map(),selected=new Set(),maps=new Map();let csrf,w,version,now,busy=false,section='Discover',showId=null,query='',category='all',city='all',day='all',quantity=2,priceLimit='all';
 const button=(text,fn,cls='',attrs={})=>el('button',{type:'button',class:cls,...attrs,onclick:()=>Promise.resolve().then(fn).catch(error)},text),pill=(text,cls='')=>el('span',{class:'pill '+cls},text),show=id=>w.shows.find(s=>s.id===id),venue=id=>w.venues.find(v=>v.id===id),seat=id=>w.seats.find(s=>s.id===id),recipient=id=>w.recipients.find(r=>r.id===id),row=(a,b)=>el('div',{class:'summary-row'},el('span',{},a),el('strong',{},b));
-app.append(el('header',{},el('div',{class:'topbar'},button('seatline',()=>go('Discover'),'brand'),el('span',{class:'brand-divider'}),el('div',{id:'lookup'}),el('div',{class:'account'},el('span',{class:'avatar'},''),el('span',{class:'owner-name'},''))),el('div',{class:'nav-wrap'},nav)),status,content,el('footer',{},'Seatline · Show times are local to the venue'),dialog);
+app.append(el('header',{},el('div',{class:'topbar'},button('seatline',()=>go('Discover'),'brand'),el('span',{class:'brand-divider'}),el('div',{id:'lookup'}),el('div',{class:'account'},el('img',{class:'avatar',alt:'',src:'/avatar.svg'}),el('span',{class:'owner-name'},''))),el('div',{class:'nav-wrap'},nav)),status,content,el('footer',{},'Seatline · Show times are local to the venue'),dialog);
 const publicError = {
   stale_version: 'The order changed. Refresh and review before trying again.',
   hold_expired: 'Your seat hold has ended. Choose seats again.',
@@ -68,7 +68,6 @@ window.addEventListener('popstate',()=>restore().catch(error));
 function open(title,...children){dialog.replaceChildren(el('div',{class:'dialog-head'},el('h2',{},title),button('Close',closeDialog,'close')), ...children.filter(child=>child!=null));dialog.showModal();if(busy)lockControls();}
 function render(){
  document.querySelector('.owner-name').textContent=w.owner_name;
- document.querySelector('.avatar').textContent=w.owner_name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
   document.querySelector('#lookup').replaceChildren();
   if(loadingReview)document.title='Review · Seatline';
   else if(showId)address('event/'+showId,show(showId).title+' · Seats');
@@ -247,7 +246,7 @@ function details() {
     el('section', {class: 'policy-panel'}, el('h3', {}, 'Before you book'),
       el('p', {}, 'Doors ' + date(event.doors_at, {timeZone:event.timezone,hour: 'numeric', minute: '2-digit'}) + (transferOpen(event.policy)?'. Transfer window closes '
         + date(event.policy.transfer_deadline, {hour: 'numeric', minute: '2-digit'}) + ' PT.':'. Transfers are closed.')),
-      el('p', {}, refundTerms(event.policy) + (event.policy.refund_allowed?' Request before '
+      el('p', {}, refundTerms(event.policy) + (refundOpen(event.policy)?' Request before '
         + date(event.policy.refund_deadline, {hour: 'numeric', minute: '2-digit'}) + ' PT.':''))));
 }
 
@@ -270,8 +269,11 @@ const holdTime = hold => {
   const seconds = Math.max(0, Math.ceil((Date.parse(hold.expires_at) - Date.parse(now)) / 1000));
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 };
+function refundOpen(policy) {
+  return policy.refund_allowed && Date.parse(now) < Date.parse(policy.refund_deadline);
+}
 function refundTerms(policy) {
-  if (!policy.refund_allowed) return 'Refunds are closed.';
+  if (!refundOpen(policy)) return 'Refunds are closed.';
   return (policy.refund_mode === 'partial' ? 'Refund eligible tickets individually.' : 'Refund all remaining tickets together.')
     + (policy.refund_fees ? ' Fees are refundable.' : ' Fees are retained.');
 }
@@ -336,7 +338,7 @@ function wallet() {
     const tickets = w.tickets.filter(ticket => ticket.order_id === order.id);
     const count = tickets.length + (tickets.length === 1 ? ' ticket' : ' tickets');
     content.append(el('section', {class: 'wallet-order', 'data-order': order.id},
-      el('div', {class: 'wallet-order-heading'}, el('div', {},
+      el('div', {class: 'wallet-order-heading'}, poster(event), el('div', {class: 'wallet-event'},
         el('h2', {}, event.title), el('p', {}, date(event.starts_at, {timeZone:event.timezone,year:'numeric',weekday: 'short', hour: 'numeric', minute: '2-digit'})
           + ' · ' + venue(event.venue_id).name)),
         eventStatus(event) !== 'Scheduled' ? pill(eventStatus(event), event.status) : null),
@@ -356,7 +358,7 @@ function ticketRow(ticket) {
       && w.recipients.some(person=>person.person_id!==w.owner_person_id)
       && !w.transfers.some(t=>t.display_status==='pending' && t.ticket_ids.includes(ticket.id))) actions.append(button('Transfer', () => transferForm(ticket), 'outline'));
   if (own && ['active', 'pending_delivery', 'cancelled'].includes(ticket.status)
-      && event.policy.refund_allowed && Date.parse(now) < Date.parse(event.policy.refund_deadline)) {
+      && refundOpen(event.policy)) {
     actions.append(button('Refund', () => action(() => refundPreview(ticket)), 'primary'));
   }
   if (!own && ticket.status === 'active' && ['scheduled','rescheduled'].includes(event.status)) {

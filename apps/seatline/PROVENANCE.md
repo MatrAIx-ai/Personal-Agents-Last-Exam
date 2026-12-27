@@ -24,3 +24,5 @@ Original attribution links below identify each file and author. Photos and chart
 | `hkfront.jpg` | [Emdcsc](https://commons.wikimedia.org/wiki/File:HK_Central_City_Hall_Lower_Block_Edinburgh_Place.JPG) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `vienna.jpg` | [Herzi Pinki](https://commons.wikimedia.org/wiki/File:Volksoper_across_W%C3%A4hringer_G%C3%BCrtel%2C_Vienna.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `curtain.jpg` | [Marketingbüro Volksoper Wien](https://commons.wikimedia.org/wiki/File:Eisener_vorhang_volksoper.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+
+The default [account avatar](gui/public/avatar.svg) is an original Seatline icon, released under the App license. The wallet uses the same credited images as the event pages.

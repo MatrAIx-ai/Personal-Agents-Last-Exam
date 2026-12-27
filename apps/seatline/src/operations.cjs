@@ -7,7 +7,7 @@ function refundSelection(ctx, data, ticketIds) {
   const show = find(data, 'shows', tickets[0].show_id);
   const order = find(data, 'orders', tickets[0].order_id);
   need(order.purchaser_account_id === data.account_id, 'not_purchaser', 'Only the original purchaser can request a refund.');
-  need(show.policy.refund_allowed && m.stamp(ctx.virtual_now) < m.stamp(show.policy.refund_deadline),
+  need(m.refundOpen(ctx,show.policy),
     'refund_closed', 'The published refund window is closed.');
   need(!data.transfers.some(transfer => m.transferOpen(ctx, data, transfer)
     && transfer.ticket_ids.some(id => ticketIds.includes(id))),

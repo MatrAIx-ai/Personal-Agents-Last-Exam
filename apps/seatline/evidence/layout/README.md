@@ -2,7 +2,7 @@
 
 [Measured pairs](report/index.html) · [Workflow evidence](../../../../docs/validation/seatline-review/revision/README.md)
 
-Follow-up to c0ac8af9, December 24 UTC. PALE Web Host 1.6.0 with the proposed show registration. Chrome 159.0.8154.113 with Playwright 1.56.1, desktop 1280 × 720, secondary mobile checks 390 × 844. The [reference file](reference.json) records the two signed-out captures with URL and date. Reference captures were made on December 10 UTC. Fresh discovery and event captures score 0.6843 on average. See the [current verifier and browser checks](../../../../docs/validation/seatline-review/followup/README.md).
+Follow-up to 69afb18f, December 27 UTC. PALE Web Host 1.6.0 with the proposed show registration. Chrome 159.0.8154.113 with Playwright 1.56.1, desktop 1280 × 720, secondary mobile checks 390 × 844. The [reference file](reference.json) records the two signed-out captures with URL and date. Reference captures were made on December 10 UTC. Fresh discovery and event captures score 0.6843 on average. See the [current verifier and browser checks](../../../../docs/validation/seatline-review/dec27/README.md).
 
 | Workflow | Pair or exclusion | Visual check |
 | --- | --- | --- |

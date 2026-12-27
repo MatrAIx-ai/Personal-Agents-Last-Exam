@@ -59,12 +59,12 @@ function applyEvent(ctx,data,event){const d=copy(data),a=event.payload,op=event.
   const local=time=>new Date(time).toLocaleString('en-US',{timeZone:s.timezone,year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'long'});
   const tickets=d.tickets.filter(t=>t.show_id===s.id && t.holder_id===d.owner_person_id &&
     ['active','pending_delivery'].includes(t.status));
+  const refund=m.refundOpen(ctx,s.policy)
+    ? 'You can request a '+(s.policy.refund_fees?'full ':'')+'refund before '+local(s.policy.refund_deadline)+'.'
+    : 'Refunds are currently closed.';
   if(a.starts_at && oldStart!==s.starts_at && m.saleActive(s) && tickets.length){
     for(const id of new Set(tickets.map(t=>t.order_id))){
       const ids=tickets.filter(t=>t.order_id===id).map(t=>t.seat_id);
-      const refund=s.policy.refund_allowed
-        ? 'You can request a '+(s.policy.refund_fees?'full ':'')+'refund before '+local(s.policy.refund_deadline)+'.'
-        : 'Refunds are currently closed.';
       m.notice(ctx,d,id,'Rescheduled · '+s.title,
         (a.description ? a.description.slice(0,500)+' ' : '')+s.title+' at '+find(d,'venues',s.venue_id).name+
         ' moved from '+local(oldStart)+' to '+local(s.starts_at)+'. Order '+m.orderNumber(d.orders.findIndex(order=>order.id===id))+
@@ -72,7 +72,7 @@ function applyEvent(ctx,data,event){const d=copy(data),a=event.payload,op=event.
     }
   }else m.notice(ctx,d,s.id,'Event update · '+s.title,
     (s.status==='postponed'?'Postponed. A new date has not been announced.':s.status==='venue_changed'?'Venue changed. '+s.venue_notice+' Entry is paused pending replacement tickets.':s.status==='cancelled'?'The event was cancelled.':'Show time: '+local(s.starts_at)+'.')+' '
-    +(s.policy.refund_allowed?'You can request a refund before '+local(s.policy.refund_deadline)+'.':'Refunds are currently closed.'));
+    +refund);
  }else if(op==='price_changed'){
   const s=find(d,'shows',a.show_id),p=s.prices.find(p=>p.section===a.section);need(p,'not_found','Unknown price section.');m.amount(a.face_cents);m.amount(a.fee_cents);p.face_cents=a.face_cents;p.fee_cents=a.fee_cents;s.revision++;object=s;detail=copy(a);
  }else if(op==='sold_out'){
