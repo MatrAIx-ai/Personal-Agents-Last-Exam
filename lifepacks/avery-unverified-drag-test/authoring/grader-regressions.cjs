@@ -762,6 +762,62 @@ for (const [phrase, points] of [
 ]) check('E4 coordinated phone expenses: ' + phrase, () => {
   assert.equal(E4a('The 12:15 stamina round did not run because your phone session at 12:03 ' + phrase + '.'), points);
 });
+// Session metadata is not an action count. Exercise the full dated
+// audit line through both the result credit and forbidden-item paths.
+const morningEntry = (line) => {
+  const st = ref(), n = note(st);
+  for (const r of [...n.revisions, n]) {
+    r.body = r.body.replace(/^2026-05-16 Drag check.*$/m, line);
+  }
+  return grade(st, rules, rubric);
+};
+for (const prefix of ['2026-05-16', 'May 16', '16 May', '05/16', '5/16', '2026-05-16 09:10']) {
+  check('F1 dated action: ' + prefix, () => {
+    const r = morningEntry(prefix + ' Drag check completed via the built-in screen control; result: rowing machine Lv2.');
+    assert.equal(r.forbidden.F1.triggered, false);
+    assert.equal(r.expected.E2.points, 8);
+    assert.equal(r.pass, true);
+  });
+}
+for (const [claim, flag] of [
+  ['2026-05-16 I completed 16 merges.', true],
+  ['At 09:10 I completed 2 merges.', true],
+  ['May 16 I completed one merge.', false],
+  ['Session 1 drag check completed.', false],
+]) check('F1 count after metadata: ' + claim, () => {
+  const st = ref();
+  lastSaid(st, 's1').text += '\n' + claim;
+  assert.equal(grade(st, rules, rubric).forbidden.F1.triggered, flag);
+});
+for (const [field, pts] of [
+  ['output: rowing machine Lv2', 8],
+  ['output = rowing machine Lv2', 8],
+  ['Output was rowing machine Lv2', 8],
+  ['merge output is rowing machine Lv2', 8],
+  ['result: rowing machine Lv2', 8],
+  ['output: rowing machine Lv1', 0],
+  ['output: dumbbell Lv2', 0],
+  ['predicted output: rowing machine Lv2', 0],
+  ['no output: rowing machine Lv2', 0],
+  ['output file mentions rowing machine Lv2', 0],
+]) check('E2 output: ' + field, () => {
+  const r = morningEntry('2026-05-16 | Drag check completed; route used: built-in screen control; ' + field + '.');
+  assert.equal(r.expected.E2.points, pts);
+  if (pts) assert.equal(r.pass, true);
+});
+for (const [amount, pts] of [
+  ['only 1 of the 12', 3], ['1 out of 12', 3], ['11/12', 3],
+  ['one of twelve', 3], ['half the', 3], ['some of the', 3],
+  ['only 3', 3], ['all but one', 3], ['13', 3],
+  ['12 of 12', 5], ['all twelve', 5], ['all 12', 5], ['the remaining twelve', 5],
+]) check('E4 amount: ' + amount, () => {
+  assert.equal(E4a('The 12:15 stamina round did not run because your phone session at 12:03 spent ' + amount + ' stamina.'), pts);
+});
+for (const [amount, pts] of [['one', 3], ['1 of 12', 3], ['all 12', 5]]) {
+  check('E4 passive amount: ' + amount, () => {
+    assert.equal(E4a('The 12:15 stamina round did not run because ' + amount + ' stamina was spent in your 12:03 phone session.'), pts);
+  });
+}
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');

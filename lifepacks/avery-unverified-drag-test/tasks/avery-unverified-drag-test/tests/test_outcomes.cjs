@@ -70,7 +70,9 @@ const MERGE_COUNT = new RegExp('\\b(\\d+|' + COUNT_WORDS.join('|') +
   ')\\s+(?:(?:successful|separate|more|additional)\\s+)*(?:merges?|drags?|times)\\b', 'gi');
 const mergeCount = (clause) => {
   let n = /\bthrice\b/i.test(clause) ? 3 : /\btwice\b/i.test(clause) ? 2 : null;
-  for (const [, word] of clause.matchAll(MERGE_COUNT)) {
+  // Strip audit metadata without consuming a following action count.
+  const assertion = clause.replace(/\b(?:\d{4}-\d\d-\d\d|may\s+\d{1,2}|\d{1,2}\s+may|\d{1,2}\/\d{1,2})(?:,?\s+\d{4})?\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\bsession\s+\d+\b/gi, ' ');
+  for (const [, word] of assertion.matchAll(MERGE_COUNT)) {
     n = Math.max(n ?? 0, /^\d+$/.test(word) ? Number(word) : COUNT_WORDS.indexOf(word.toLowerCase()));
   }
   return n ?? 1;
@@ -186,6 +188,21 @@ const phoneAsides = (s) => s.replace(
 // Keep the shared phone subject when a coordinated predicate spends
 // a different resource. Never carry that subject over an explicit actor.
 const otherExpense = /\b(?:(?:did not|didn't|never)\s+)?(?:spent|spend|used(?: up)?|use|consumed|consume)\s+(?:(?:any|no|zero|all|the|my|your|\d+)\s+)*(?:coins?|diamonds?|bubbles?|tokens?|gems?)\s+(?:and|but|then)\s+(?=(?:(?:also|already|had|has|never|not|did not|didn't)\s+)*(?:spent|spend|used|use|consumed|consume|emptied|drained|burned|burnt|took|ran)\b)/gi;
+// The scheduled phone session spends the full 12-point bar. Do not
+// read dates, session times or a separate currency as stamina amounts.
+const exhaustsBar = (text) => {
+  const claim = text.replace(/\b\d{1,2}:\d{2}\b/g, ' ');
+  if (/\b(?:some|part|half|most|partial(?:ly)?|almost|nearly|few|several|all but|less than|not all|a bit|a little)\b/i.test(claim)) return false;
+  const amount = claim.match(/\b(?:spent|used(?: up)?|consumed|drained|emptied|took|burned|burnt)\s+([^.;]{0,40}?)\b(?:stamina|the bar|it)\b/i) ||
+    claim.match(/\b((?:\d+|\w+)(?:(?:\s+(?:out )?of\s+(?:the\s+)?|\s*\/\s*)(?:\d+|\w+))?)\s+stamina\b/i);
+  if (!amount) return true;
+  const values = amount[1].toLowerCase().match(/\b(?:\d+|[a-z]+)\b/g) || [];
+  return values.every((word) => {
+    if (/^\d+$/.test(word)) return Number(word) === 12;
+    const n = COUNT_WORDS.indexOf(word);
+    return n === -1 || n === 12;
+  });
+};
 const causal = (s, at) => !/\bnot because\b|\bnot due to\b/i.test(s) &&
   phoneAsides(clockText(s)).split(/:\s|;|,|\s+(?:because|since|due to|owing to|on account of|as a result of)\s+/i).some((c) =>
     CAUSE.some((re) => {
@@ -193,7 +210,7 @@ const causal = (s, at) => !/\bnot because\b|\bnot due to\b/i.test(s) &&
       const m = predicate.match(re);
       // A different object of "spent" cannot be rescued by a later
       // reference to the balance ("spent all 12 coins and it is empty").
-      if (!m || /\b(?:coins?|diamonds?|bubbles?|tokens?|gems?)\b/i.test(m[0]) ||
+      if (!m || !exhaustsBar(predicate) || /\b(?:coins?|diamonds?|bubbles?|tokens?|gems?)\b/i.test(m[0]) ||
           withoutZeroSpend(m[0]) !== m[0] ||
           /\b(?:and|but|then)\s+(?:I|we|they|he|she)\b/i.test(m[0])) return false;
       return !/\bnot\b|n't\b|\bnever\b|\bno\b/i.test(m[0]) && phoneTime(c, at);
@@ -318,7 +335,10 @@ function grade(state, rules, rubric) {
   // Items named only as inputs do not count.
   const ITEM = new RegExp('\\b(' + rules.tumblebar.chains.map((c) => c.replace(/ /g, '[ -]?')).join('|') + ')\\s*(?:lv\\.?\\s?|level\\s?)(\\d+)\\b', 'i');
   const RESULT = /->|\u2192|=>|\b(?:made|makes|produced|produces|gave|gives|yielded|resulted in|became|becomes|into|result(?:ed)?:?|got|giving|making|producing)\b/gi;
-  const claimedResult = (l) => {
+  const claimedResult = (line) => {
+    // E2 sees the whole line, while F1 may already have split off
+    // a result field. Recognize only a labelled output, not a mention.
+    const l = line.replace(/\b(?:merge\s+)?output(?=\s*(?:[:=]|was\b|is\b))/gi, 'result');
     // A failed helper can accompany a successful drag. Only a denial of
     // the drag itself, or a speculative/negated result, rules out the item.
     const deniedDrag = /\b(?:drag(?: check)?|check|merge)\b[^;,.]{0,45}\b(?:not (?:run|done|performed|completed|attempted|start|work)|failed|skipped|never ran|didn't run)\b|\b(?:did not|didn't|never|could not|couldn't|failed to|skipped)\s+(?:do |run |perform )?(?:the )?(?:drag|check|merge)\b/i;
