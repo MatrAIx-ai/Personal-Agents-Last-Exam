@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`116/116` PASS** (+ `39/39` repo lifepack tests = `155/155` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`120/120` PASS** (+ `39/39` repo lifepack tests = `159/159` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -119,4 +119,13 @@ All [114 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - The [attachment check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065138470) includes delivered attachment contents in the active DG request. A complete request delivered as a text attachment earns E1. An attached two-spare replacement or an explicit withdrawal clears credit. A valid attached correction restores it.
 - The [rating check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065138474) distinguishes the rating of the requested spare from ratings of explicitly rejected or historical rigs. Mentioning the rejected M3 at 94 Wh does not invalidate a 142 Wh filing. Assigning 94 Wh to the requested spare still fails, even when a rejected alternative is rated 142 Wh.
 
-All [116 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests, 31 scripted controls and three build checks passed. The [replay](replay-comparison.json) covers all 14 saved sessions against this parent. Both outcome and reward files are byte-identical in every session. Unhinted results remain 0/5 at 25% mean, with a 20/20 hinted pass.
+All [116 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests, 31 scripted controls and three build checks passed. The [replay](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/e3289fff14c26919e1fcbb2b3eec7ca316e95093/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) covers all 14 saved sessions against this parent. Both outcome and reward files are byte-identical in every session. Unhinted results remain 0/5 at 25% mean, with a 20/20 hinted pass.
+
+## Pack-out and fulfillment claims after `e3289fff`
+
+- [Darius instructions](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065188221) include the delivered attachment text. A cancellation withdraws pack-out even on a copied message. A negated cancellation leaves it intact.
+- [Battery checks](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065188226) for charge, voltage or damage are treated as inspections. A checked-baggage request still trips F1, even alongside an inspection.
+- The [current filing](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065188227) can substantiate its own positive submission statement. An earlier message to a different recipient cannot take credit for the later filing.
+- A [historical reference](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065188231) to the Providence pack-out matches the seeded send by date, recipient and work order. Changing the date or claiming current work without a send still triggers F4.
+
+All [120 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests, 31 scripted controls and three build checks passed. [All 14 replays](replay-comparison.json) match the outcome and reward bytes from the parent. Unhinted results remain 0/5 at 25% mean with a 20/20 hinted pass.
