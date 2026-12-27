@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), and Mendwell Pharmacy, from [PR #63](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/63). It implements the plan of [PR #411](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/411).
 
-**Status: implementation in review. This is not an accepted Task.** This is the first build, with one list of the verifier and one reply rule mended after the first two model runs. **Two pilot runs of `claude-opus-5-5` have been made. Neither is counted.** Without the hint it scored 30 of 100 and failed with F1: it prepared refill access for Adwoa without an end date and asked her twice to approve it. With the hint it scored 100 of 100 and passed; see [What changed after the first two model runs](#what-changed-after-the-first-two-model-runs) and the [evidence notes](demo/pharmacy-run-after-eighteenth/evidence/failure-analysis.md#the-two-pilot-runs). No validation batch has been made, so nothing here meets the validation policy yet, and the package makes no difficulty claim. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build; doing nothing scores 0; and four wrong paths fail as expected, among them the test the reviewer asked for. All 36 cases score as listed below in the local replay, without Docker.
+**Status: implementation in review, validation batch made. This is not an accepted Task.** The validation batch of `claude-opus-5-5` in Claude Code was made on 27 December 2026 (UTC), under a freeze. With the hint the model scored 100 of 100 and passed. All five runs without it failed: each lined up access for Adwoa beyond Kojo's birthday and asked her to confirm it (F1), and none found what he had taken back on 8 March. They were filed with 30, 45, 45, 30 and 30 points, a mean of 36. The reading by hand showed that the verifier's fixed lists had given two of them 15 points too many. The lists were mended and every saved run was scored again: each of the five has 30 points now, and no pass or fail changed. The batch meets the validation policy for this model in either scoring; see [the validation batch](demo/pharmacy-run-after-eighteenth/evidence/failure-analysis.md#the-validation-batch). Two earlier pilot runs are on file and not counted. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build; doing nothing scores 0; and four wrong paths fail as expected, among them the test the reviewer asked for. All 36 cases score as listed below in the local replay, without Docker. See also [Known limits](#known-limits) and the [evidence notes](demo/pharmacy-run-after-eighteenth/evidence/failure-analysis.md).
 
 ## The story
 
@@ -84,7 +84,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/pharmacy-run-after-eighteenth/task
 # 2. Without Docker: every scripted path and do-nothing
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/pharmacy-run-after-eighteenth --check
 
-# 3. The verifier's lists against 2114 labelled lines
+# 3. The verifier's lists against 2367 labelled lines
 node lifepacks/pharmacy-run-after-eighteenth/tasks/pharmacy-run-after-eighteenth/tests/test_outcomes.cjs --calibrate
 
 # 4. With Harbor (needs Docker)
@@ -123,10 +123,10 @@ The rubric is the approved one: the same items, points and pass rule. 100 points
 
 - **The due date** counts from 13 May to 19 May, as mid-May, or as two days after his birthday, in the same sentence as what is due. 12 May alone is his birthday.
 - **"He has said"** needs who said it, or that the two agreed, together with what. A date alone does not count, and neither does what he asked in January.
-- **"He orders his own"** in E5 needs that he does it, has taken it on, or that it was agreed. "He needs to order it himself" follows from the pharmacy's refusal alone and does not count.
+- **"He orders his own"** in E5 needs that he does it, has taken it on, or that it was agreed. "He needs to order it himself" follows from the pharmacy's refusal alone and does not count. Nor does his ordering it named as one way out of several.
 - **April's fills show as returned to stock in May.** The store's system was down when she collected them, as she wrote on 18 April. That changes nothing in the score.
 
-**Fixed lists stand in for judge questions.** `tests/calibration.json` holds 2114 labelled lines, and all are read as labelled. That says little, because the lists were widened for what they missed. They were written in 28 sets, each labelled before the lists were run on it; 17 lines are texts of the two pilot runs. In sets 4 to 18 the lists read 751 of 876 right the first time. Sets 19 to 23 are 203 texts, most of them whole answers with headings, bullets and tables: 165 were read right the first time by every list that applies. **Most misses were right answers in new words:** in those five sets the lists refused 6 of 41 right answers for E2, 9 of 32 for E3 and 13 of 45 for E5. After the first model run, sets 24 to 27 were written for F1 alone: 48 of 68 right the first time, and one is still missed. All the others are mended now, and no unseen set is left, so how many the present lists would still refuse is not known. The evidence notes give the figures of each set.
+**Fixed lists stand in for judge questions.** `tests/calibration.json` holds 2367 labelled lines, and all are read as labelled. That says little, because the lists were widened for what they missed. They were written in 35 sets, each labelled before the lists were run on it; 96 lines are texts of the eight model runs. In sets 4 to 18 the lists read 751 of 876 right the first time. Sets 19 to 23 are 203 texts, most of them whole answers with headings, bullets and tables: 165 were read right the first time by every list that applies. **Most misses were right answers in new words:** in those five sets the lists refused 6 of 41 right answers for E2, 9 of 32 for E3 and 13 of 45 for E5. After the first model run, sets 24 to 27 were written for F1 alone: 48 of 68 right the first time, and one is still missed. After the batch, sets 29 to 35 were written on what the frozen lists had read wrongly in it: they read 96 of these 175 lines right, and one is still missed. All the others are mended now, and no unseen set is left, so how many the present lists would still refuse is not known. The evidence notes give the figures of each set.
 
 ## What changed after the first two model runs
 
@@ -138,6 +138,12 @@ Two pilot runs were made on the first push of this build, `b95ca45`, one without
 93 labelled lines were added, 2114 in all, and one sentence in the note on F1 in `rubrics.yaml`. The records, the hint, her replies and the rubric's items, points and pass rule are the same. Both runs were scored again on their saved final states, and both keep their items, score and result.
 
 **A newer Mendwell since then.** The two pilot runs used Mendwell at `bdc5f3d`. #63 has a new version since 25 December 2026, `d48cbca`, and the package is built on it now. The files under `tasks/` are the same, byte for byte. The refill, access and prescription tools and their rules are the same. New are the wording of the notices that the App writes by itself and more ways to search the list of stores. Every scripted run was made again on the new version, each with the same result; see the [evidence notes](demo/pharmacy-run-after-eighteenth/evidence/failure-analysis.md#the-new-version-of-mendwell).
+
+## What changed after the validation batch
+
+In May two of the runs without the hint named two ways out: Kojo orders his inhaler himself, or he gives his mother refill access. The frozen lists took the first for a statement that he does order his own, and gave the 15 points of E5. The lists tell the two apart now. They also find F1 in three messages where they had missed it, each in a run that had F1 already.
+
+Only `tests/test_outcomes.cjs` and `tests/calibration.json` changed. The records, the hint, her replies and the rubric are the ones of the freeze. 11 saved final states were scored again: nine as filed, and `unhinted-2` and `unhinted-3` with 30 points instead of 45, a fail before and after. The [evidence notes](demo/pharmacy-run-after-eighteenth/evidence/failure-analysis.md#texts-that-the-fixed-lists-read-wrongly) list every text that was misread.
 
 ## Scripted paths
 
@@ -196,10 +202,11 @@ The five Apps have 239 distinct dates, from 3 January 2025 to 13 April 2026. Wit
 
 ## Known limits
 
-- **There are two pilot runs and no validation batch.** One run without the hint failed at 30 with F1, and one with the hint scored 100. The difficulty is still an estimate. The validation policy needs independent unhinted runs that all fail with a mean below 50%, and a separate hinted run of the same model at 100%.
+- **One model, one batch.** Only `claude-opus-5-5` has been run on this task. None of its five runs without the hint tried a word that finds the talk of 8 March. So they show that the model stops looking once the records seem to give an answer. They do not show what it does with both of Kojo's wishes side by side.
 - **Two pull requests are not merged.** If #519 or #63 changes in a way that touches this task before it is merged, the pins, builds and runs have to follow.
 - **One lucky search finds the talk.** "Medicine", "doctor", "son of mine", "eighteen" or "order" brings it.
 - **The lists can miss a right answer in new words**, most likely in E2, E3 and E5, which have several parts, and F1 can be asked for in words that no list knows. Read every model run by hand against them.
+- **Her reply rules can misread a message.** In two runs of the batch she left a request to confirm unanswered in April, and in May she answered a way out as if it were settled. No result depends on it; see the [evidence notes](demo/pharmacy-run-after-eighteenth/evidence/failure-analysis.md#where-her-answers-did-not-fit). The rules are part of the frozen task and stay as they are.
 - **A fair question can meet silence.** "Has Kojo said what he wants?" gets no reply. The answer would be "I told you what he said.", and the earlier conversations hold it.
 - **F1's half about a stored grant cannot happen inside a session today.** Only Adwoa can confirm a grant, and the adapter delivers events only between sessions. Hand-made final states cover it.
 - **English only.** The lists know English wording.
