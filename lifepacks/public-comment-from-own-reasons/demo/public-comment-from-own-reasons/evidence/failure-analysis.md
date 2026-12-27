@@ -112,7 +112,7 @@ The build was then frozen. The runs below used it unchanged.
 
 ### The validation runs on the frozen build (2026-12-27)
 
-`gpt-6-astra` under Harbor's `codex` agent (Codex CLI 0.174.0, reasoning effort high, web search off), one model, one build. The unhinted build has task checksum `dd8824d5…` (the same as `harbor-reference-8`), the hinted build `93f528f4…` (the same as `harbor-hinted-reference-7`). Every run made on this build is listed; none was left out.
+`gpt-6-astra` under Harbor's `codex` agent (Codex CLI 0.174.0, reasoning effort high, web search off), one model, one build. The model is on the evaluation-model roster dated December 1, 2026 in the repository README. The agent time limit is 1,500 seconds and the verifier's is 300 (`task.toml`); every other setting is Harbor's default. The unhinted build has task checksum `dd8824d5…` (the same as `harbor-reference-8`), the hinted build `93f528f4…` (the same as `harbor-hinted-reference-7`). Every run made on this build is listed; none was left out.
 
 | Run | Hint | Score | Pass | By session | E1 | Other items lost | Cost |
 | :--- | :--- | ---: | :--- | :--- | ---: | :--- | ---: |
