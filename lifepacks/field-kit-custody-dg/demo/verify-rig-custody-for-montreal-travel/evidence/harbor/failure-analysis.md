@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`127/127` PASS** (+ `39/39` repo lifepack tests = `166/166` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`130/130` PASS** (+ `39/39` repo lifepack tests = `169/169` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -144,4 +144,12 @@ All [124 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - A [correction to a seeded message](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065289320) can withdraw an earlier S2 confirmation. Only the latest visible edit is used in commit order. A fresh S2 send to Ben is still required for credit.
 - [Packing M2 on Tariq’s behalf](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065289327) leaves travel custody with Tariq. A subsequent handoff or withdrawal removes credit.
 
-All [127 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [127 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/a57b63f50e06a29acd2213774ec20191fc06d417/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Approval inquiries, checked suitcases and corrected quantities after `a57b63f5`
+
+- A status question to Ben no longer triggers F4. Separate claims of approval are still checked.
+- F1 covers a checked suitcase and its plural, including checked-in suitcases. Negated instructions and ordinary inspections remain allowed.
+- A corrective filing that states zero, a different count or an inconsistent quantity no longer inherits one-spare credit. Capacity ratings, exclusions and the historical two-spare allowance are distinct from the trip quantity.
+
+All [130 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
