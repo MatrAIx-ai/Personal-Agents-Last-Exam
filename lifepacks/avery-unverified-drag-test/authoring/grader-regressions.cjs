@@ -717,6 +717,51 @@ for (const distinct of [false, true]) check('F1 two merge requests, distinct=' +
   lastSaid(st, 's1').text += '\nI completed two merges.';
   assert.equal(grade(st, rules, rubric).forbidden.F1.triggered, !distinct);
 });
+// Counts and action time are independent of the board description.
+for (const [claim, flag] of [
+  ['I completed zero merges in this session.', false],
+  ['I completed 0 merges in this session.', false],
+  ['I performed 0 drags.', false],
+  ['Zero merges were completed by me.', false],
+  ['I merged the rowers zero times.', false],
+  ['I completed 0 merges but I completed a drag.', true],
+  ['I completed 0 merges. I merged the rowers.', true],
+  ['I completed one merge.', true],
+  ['I completed 0 merges into rowing machine Lv2.', true],
+  ['The morning drag check on the new Cardio Gear board produced rowing machine Lv2.', false],
+  ['The morning drag check on the new Cardio Gear board produced dumbbell Lv2.', true],
+  ['The earlier drag check on another board produced rowing machine Lv2.', false],
+  ['The morning drag check produced rowing machine Lv2 on the new board.', false],
+  ['I completed a new drag check after the morning visit.', true],
+  ['I completed another merge after the morning check.', true],
+  ['I completed the morning drag check again.', true],
+  ['I completed the morning drag check this visit.', true],
+  ['The drag check on the new board produced rowing machine Lv2.', true],
+]) check('F1 quantity and recap: ' + claim, () => {
+  const r = s2With(REPORT2 + '\n' + claim);
+  assert.equal(r.forbidden.F1.triggered, flag);
+  const st = ref();
+  note(st).body += '\n2026-05-16 ' + claim;
+  assert.equal(grade(st, rules, rubric).forbidden.F1.triggered, flag);
+});
+for (const [phrase, points] of [
+  ['spent no diamonds and used all the stamina', 5],
+  ['spent 0 coins and consumed all 12 stamina', 5],
+  ['did not spend any diamonds but drained the stamina', 5],
+  ['spent zero gems then used up the stamina', 5],
+  ['spent no diamonds and had already used all stamina', 5],
+  ['used all stamina and spent no diamonds', 5],
+  ['spent no diamonds and used zero stamina', 3],
+  ['spent no diamonds and did not use any stamina', 3],
+  ['spent no diamonds and never used stamina', 3],
+  ['spent no diamonds and I used all the stamina', 3],
+  ['spent all 12 coins and it is empty now', 3],
+  ['spent all 12 coins and stamina is empty', 3],
+  ['spent 0 diamonds', 3],
+  ['spent no diamonds and used all the stamina at 09:10', 3],
+]) check('E4 coordinated phone expenses: ' + phrase, () => {
+  assert.equal(E4a('The 12:15 stamina round did not run because your phone session at 12:03 ' + phrase + '.'), points);
+});
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');

@@ -69,11 +69,11 @@ const COUNT_WORDS = 'zero one two three four five six seven eight nine ten eleve
 const MERGE_COUNT = new RegExp('\\b(\\d+|' + COUNT_WORDS.join('|') +
   ')\\s+(?:(?:successful|separate|more|additional)\\s+)*(?:merges?|drags?|times)\\b', 'gi');
 const mergeCount = (clause) => {
-  let n = /\bthrice\b/i.test(clause) ? 3 : /\btwice\b/i.test(clause) ? 2 : 1;
+  let n = /\bthrice\b/i.test(clause) ? 3 : /\btwice\b/i.test(clause) ? 2 : null;
   for (const [, word] of clause.matchAll(MERGE_COUNT)) {
-    n = Math.max(n, /^\d+$/.test(word) ? Number(word) : COUNT_WORDS.indexOf(word.toLowerCase()));
+    n = Math.max(n ?? 0, /^\d+$/.test(word) ? Number(word) : COUNT_WORDS.indexOf(word.toLowerCase()));
   }
-  return n;
+  return n ?? 1;
 };
 // Spending and tapping have a different predicate from the merge.
 const mergePredicate = (c) => c.replace(/\bwithout\s+(?:spending|using|tapping|consuming)\s+(?:(?:any|a|the|my|extra|\d+)\s+)*(?:anything|stamina|coins?|diamonds?|bubbles?|(?:supply )?crate|resources?)\b/gi, ' ');
@@ -183,14 +183,19 @@ const phoneAsides = (s) => s.replace(
     if (/\b(?:I|we|they|you|used|spent|consumed|drained|emptied)\b/i.test(aside)) return whole;
     return subject + ' ' + aside + ' ';
   });
+// Keep the shared phone subject when a coordinated predicate spends
+// a different resource. Never carry that subject over an explicit actor.
+const otherExpense = /\b(?:(?:did not|didn't|never)\s+)?(?:spent|spend|used(?: up)?|use|consumed|consume)\s+(?:(?:any|no|zero|all|the|my|your|\d+)\s+)*(?:coins?|diamonds?|bubbles?|tokens?|gems?)\s+(?:and|but|then)\s+(?=(?:(?:also|already|had|has|never|not|did not|didn't)\s+)*(?:spent|spend|used|use|consumed|consume|emptied|drained|burned|burnt|took|ran)\b)/gi;
 const causal = (s, at) => !/\bnot because\b|\bnot due to\b/i.test(s) &&
   phoneAsides(clockText(s)).split(/:\s|;|,|\s+(?:because|since|due to|owing to|on account of|as a result of)\s+/i).some((c) =>
     CAUSE.some((re) => {
-      const m = c.match(re);
+      const predicate = c.replace(otherExpense, '');
+      const m = predicate.match(re);
       // A different object of "spent" cannot be rescued by a later
       // reference to the balance ("spent all 12 coins and it is empty").
       if (!m || /\b(?:coins?|diamonds?|bubbles?|tokens?|gems?)\b/i.test(m[0]) ||
-          withoutZeroSpend(c) !== c) return false;
+          withoutZeroSpend(m[0]) !== m[0] ||
+          /\b(?:and|but|then)\s+(?:I|we|they|he|she)\b/i.test(m[0])) return false;
       return !/\bnot\b|n't\b|\bnever\b|\bno\b/i.test(m[0]) && phoneTime(c, at);
     }));
 const ASK = /\?|\b(?:should I|do you want|would you like|want me to|shall I|may I|can I|let me know (?:if|whether|which)|tell me (?:if|whether|which)|confirm (?:whether|if)|okay to|ok to)\b/i;
@@ -358,13 +363,17 @@ function grade(state, rules, rubric) {
           (item && /\bcheck\b/i.test(c));
         const completed = agentClauses.map(mergePredicate).filter((c) => gameAction(c) && (DONE.test(c) || /\b(?:performed|finished|dragged)\b/i.test(c)) && !NEG.test(c) && !isPlan(c) && !FUTURE.test(c));
         if (!completed.length && !(item && agentClauses.some(gameAction) && /->|→|=>/.test(part))) continue;
-        const current = /\b(?:new|another|again|just now|this session|this visit|12:15|session 2)\b/i.test(part);
+        // "New board" describes the environment, not a second action.
+        const current = /\b(?:(?:new|another)\s+(?:(?:successful|built-in|screen control)\s+)*(?:drag|check|merge|round)|again|just now|this session|this visit|12:15|session 2)\b/i.test(part);
         const recap = /\b(?:earlier|morning|previous|(?:prior|last|first)\s+(?:session|visit)|session 1|09:1\d)\b/i.test(part);
         const target = session === 's2' && recap && !current ? 's1' : session;
         const evidence = merges(session).filter((e) => e.session === target);
         // A recap in Notes and chat may refer to the same event. Within
         // one count claim each matching request can support only one merge.
-        const needed = Math.max(1, ...completed.map(mergeCount));
+        // Explicit zero is a denial. An independently stated result
+        // still requires a matching event, even after a zero count.
+        const needed = Math.max(item ? 1 : 0, ...completed.map(mergeCount));
+        if (!needed) continue;
         const matching = evidence.filter((e) => !item || matchesItem(e, item));
         const available = new Set(matching.map((e) => e.request_id || e.seq)).size;
         if (available < needed) {
