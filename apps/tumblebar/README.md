@@ -17,6 +17,12 @@ Open the printed loopback access link, shaped like `http://127.0.0.1:<port>/#acc
 
 Use the **App-local registry** for this version. The shared clock regression in `runtime/tests/clock.test.cjs` asserts exactly seven Apps. Adding an eighth entry failed that assertion. The local registry is the approved fallback pending Infra review of shared registration. No shared test or runtime change is needed.
 
+### Controls
+
+A mouse or pen can drag. On touch screens and keyboards, select the source, choose **Move to…** and select the destination. A swipe scrolls without dragging a tile. On smaller screens each tile shows its level or reward amount. Selecting it reveals the full item name and coordinates.
+
+A new or refreshed offer focuses **Close** or **Skip**. Wait 550 ms for its buttons to become available, then deliberately choose an action. Held keys cannot authorize a payment. The delay is a browser input safeguard. It does not advance virtual time or change the tool contract.
+
 ## Connect the runner
 
 The runner starts the Host and uses its printed link for a browser. A task can initialize the run through Infra first. Use the same registry, run ID and absolute state directory for both MCP roles and the Host. These commands start separate newline-delimited JSON-RPC stdio servers, one process per client.
