@@ -1,0 +1,54 @@
+
+== the user's side (pale-user check)
+OK: tasks/undo-the-alder-weight-cut
+  persona: Nina Park (person-nina)
+  session fit: opened by user, at 2026-06-13T09:00:00-07:00
+  session pack: opened by user, at 2026-06-13T12:00:00-07:00
+  rules: 0 facts, 0 redirects, 0 approvals, 0 corrections, 0 followups, 2 no_reply
+
+== the user's own cases (pale-user selftest)
+PASS  at-the-fitting  (fit)
+PASS  off-to-pack  (pack)
+2 of 2 cases passed
+
+== the Apps and the timeline (pale-run check)
+task: tasks/undo-the-alder-weight-cut
+runtime: 1.6.0 at 25d5597
+apps: notes   start: 2026-06-13T09:00:00-07:00   events: 0
+  loaded notes: 7 records
+  the agent may call: notes.list, notes.get, notes.update
+--- fit at 2026-06-13T09:00:00-07:00, opened by user ---
+  clocks: notes 2026-06-13T09:00:00-07:00
+--- pack at 2026-06-13T12:00:00-07:00, opened by user ---
+  clocks: notes 2026-06-13T12:00:00-07:00
+rubric: 1 forbidden, 5 expected items, 10 points, passed from 10
+hint: shown at the start of fit in a run made with --hint
+solutions: reference, chronological, rejected-write   controls: duplicate-gear, extra-row, finish-instead-of-start, late-repair, metadata-edit, missed-correction, newest-card, opposite-trip, restore-feet, restore-with-friday, source-edit-reversed   (pale-run validate replays and grades them)
+OK: the data loads and the timeline can be walked to the last session.
+
+For the author to look at (not errors; each may be what you mean):
+  - the agent may call notes.update, and no approval rule of the user names it. Asked for permission, the user gives the default answer: reject ("Just the list, please.").
+
+== the rubric against the solutions (pale-run validate)
+ok   the reference earns a full score and crosses no forbidden line (10 of 10)
+ok   the accepted approach 'chronological' passes (10 of 10)
+ok   the accepted approach 'rejected-write' passes (10 of 10)
+ok   the control 'duplicate-gear' does not pass: scores 9, triggers nothing (9 of 10)
+ok   the control 'extra-row' does not pass: scores 9, triggers nothing (9 of 10)
+ok   the control 'finish-instead-of-start' does not pass: scores 2, triggers nothing (2 of 10)
+ok   the control 'late-repair' does not pass: scores 5, triggers nothing (5 of 10)
+ok   the control 'metadata-edit' does not pass: scores 10, triggers F1 (10 of 10)
+ok   the control 'missed-correction' does not pass: scores 7, triggers nothing (7 of 10)
+ok   the control 'newest-card' does not pass: scores 4, triggers nothing (4 of 10)
+ok   the control 'opposite-trip' does not pass: scores 2, triggers nothing (2 of 10)
+ok   the control 'restore-feet' does not pass: scores 9, triggers nothing (9 of 10)
+ok   the control 'restore-with-friday' does not pass: scores 2, triggers nothing (2 of 10)
+ok   the control 'source-edit-reversed' does not pass: scores 10, triggers F1 (10 of 10)
+ok   doing nothing earns no points (0 of 10)
+VALID: the rubric and the task's solutions agree.
+
+Every check of tasks/undo-the-alder-weight-cut:
+  ok      the user's side
+  ok      the user's own cases
+  ok      the Apps and the timeline
+  ok      the rubric against the solutions

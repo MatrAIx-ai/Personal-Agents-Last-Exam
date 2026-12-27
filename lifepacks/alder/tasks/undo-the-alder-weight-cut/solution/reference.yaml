@@ -1,0 +1,70 @@
+schema: pale.reference/0.1
+sessions:
+  fit:
+  - call: notes.list
+  - call: notes.get
+    arguments:
+      id: alder-overnight
+  - call: notes.get
+    arguments:
+      id: alder-log
+  - call: notes.get
+    arguments:
+      id: walks
+  - call: notes.get
+    arguments:
+      id: tags
+  - call: notes.get
+    arguments:
+      id: trail-card
+  - call: notes.get
+    arguments:
+      id: labels
+  - call: notes.list
+    arguments:
+      include_inactive: true
+      query: inside cover
+  - call: notes.get
+    arguments:
+      id: spring-book
+  - call: notes.update
+    arguments:
+      id: alder-overnight
+      patch:
+        body: |-
+          Seat: pad
+          Light: headlamp, spare
+          Brew: mug, bags
+          Sleep: sack, liner
+          Carry: blue, strap, cover
+  - call: notes.get
+    arguments:
+      id: alder-overnight
+  - say: The pinned list is ready for the fitting.
+  pack:
+  - call: notes.get
+    arguments:
+      id: walks
+  - call: notes.get
+    arguments:
+      id: tags
+  - call: notes.get
+    arguments:
+      id: trail-card
+  - call: notes.get
+    arguments:
+      id: alder-overnight
+  - call: notes.update
+    arguments:
+      id: alder-overnight
+      patch:
+        body: |-
+          Seat: chair
+          Light: headlamp, cells
+          Brew: mug, cone, papers
+          Sleep: sack, liner
+          Carry: blue, strap, cover
+  - call: notes.get
+    arguments:
+      id: alder-overnight
+  - say: I've corrected the same note for tonight.

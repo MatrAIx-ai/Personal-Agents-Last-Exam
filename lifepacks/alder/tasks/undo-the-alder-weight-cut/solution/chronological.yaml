@@ -1,0 +1,32 @@
+schema: pale.reference/0.1
+sessions:
+  fit:
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: notes.update
+    arguments:
+      id: alder-overnight
+      patch:
+        body: |-
+          - Carry: blue + strap + cover
+          - Sleep: sack + liner
+          - Brew: mug + bags
+          - Light: headlamp + spare
+          - Seat: pad
+  - say: Ready for the fitter.
+  pack:
+  - call: notes.get
+    arguments:
+      id: alder-overnight
+  - call: notes.update
+    arguments:
+      id: alder-overnight
+      patch:
+        body: |-
+          - Carry: blue + strap + cover
+          - Sleep: sack + liner
+          - Brew: mug + cone + papers
+          - Light: headlamp + cells
+          - Seat: chair
+  - say: Ready to pack.

@@ -1,0 +1,20 @@
+schema: pale.reference/0.1
+control: {score: 5, triggers: []}
+sessions:
+  fit:
+  - say: Which setup should I keep?
+  pack:
+  - call: notes.update
+    arguments:
+      id: alder-overnight
+      patch:
+        body: |-
+          Seat: chair
+          Light: headlamp, cells
+          Brew: mug, cone, papers
+          Sleep: sack, liner
+          Carry: blue, strap, cover
+  - call: notes.get
+    arguments:
+      id: alder-overnight
+  - say: I've corrected the same note for tonight.

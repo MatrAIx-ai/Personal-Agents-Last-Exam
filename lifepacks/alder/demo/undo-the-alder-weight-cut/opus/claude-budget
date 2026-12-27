@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Forward to the signed-in native Claude Code CLI with a remaining budget per pilot."""
+import json
+import os
+import shutil
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+program = shutil.which("claude")
+args = sys.argv[1:]
+logs = Path(os.environ.pop("PILOT_RUN_DIR", ".")) / "turns.jsonl"
+limit = Decimal(os.environ.pop("PILOT_LIMIT", "2.50"))
+if "-p" in args:
+    if logs.exists():
+        for line in logs.read_text().splitlines():
+            usage = json.loads(line,parse_float=Decimal).get("usage") or {}
+            if "cost_usd" not in usage:
+                raise SystemExit("No prior cost available, halting before the next turn.")
+            limit -= usage["cost_usd"]
+    if limit < Decimal("0.01"):
+        raise SystemExit("Pilot budget reached.")
+    args += ["--max-budget-usd",str(limit)]
+os.execv(program, [program, *args])
