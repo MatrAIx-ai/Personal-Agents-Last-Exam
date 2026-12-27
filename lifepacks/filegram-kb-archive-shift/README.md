@@ -1,6 +1,6 @@
 # FileGram · Kuroda methodology update
 
-[Task](tasks/kb-update-after-archive-shift/) · [Approved proposal #352](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352) · [History](demo/kb-update-after-archive-shift/evidence/history-coverage.md) · [Local evidence](demo/kb-update-after-archive-shift/evidence/manifest.json) · [Harbor 0.27.0 validation](demo/kb-update-after-archive-shift/evidence/harbor/manifest.json)
+[Task](tasks/kb-update-after-archive-shift/) · [Approved proposal #352](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352) · [History](demo/kb-update-after-archive-shift/evidence/history-coverage.md) · [Local evidence](demo/kb-update-after-archive-shift/evidence/manifest.json) · [December 27 validation](demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md)
 
 | LifePack 1.0 task | Primary domain | Secondary domain | Owner |
 | --- | --- | --- | --- |
@@ -74,3 +74,7 @@ To refresh evidence after intentional changes, review the diff, refresh the mani
 [December 27 pilots](demo/kb-update-after-archive-shift/evidence/harbor/pilots-2026-12-27/README.md) cover both serial attempts on the revised records. The unhinted model scored 19/20 and the hinted model scored 20/20. F4 rejected both. [Infrastructure attempts](demo/kb-update-after-archive-shift/evidence/harbor/infra-2026-12-27/README.md) include an earlier setup failure and both rate-limited attempts. The pilots are separate from qualification.
 
 The [pre-freeze comparison](demo/kb-update-after-archive-shift/evidence/harbor/validation-replay-2026-12-27/README.md) shows both pilot trajectories passing at 20/20 after verifier corrections. The [validation protocol](demo/kb-update-after-archive-shift/evidence/harbor/validation-plan-2026-12-27.md) excludes them from the independent batch.
+
+## December 27 frozen results
+
+The frozen batch on `7f47f92c` did **not qualify**. U2 passed, and the mean unhinted score was 70% (20, 20, 18, 6 and 6 out of 20). H1 earned 20/20, passed 7/7 gates and triggered F4. All five mechanical checks passed. The runs include every attempt under the protocol. See the [results and error analysis](demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md).

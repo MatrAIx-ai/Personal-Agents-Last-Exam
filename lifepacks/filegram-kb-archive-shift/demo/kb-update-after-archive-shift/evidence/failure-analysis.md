@@ -1,5 +1,11 @@
 # Validation & Failure Analysis — PR #352 (`kb-update-after-archive-shift`)
 
+## December 27 frozen results
+
+The frozen batch on `7f47f92c` did **not qualify**. U2 passed, and the mean unhinted score was 70% (20, 20, 18, 6 and 6 out of 20). H1 earned 20/20, passed 7/7 gates and triggered F4. All five mechanical checks passed. The runs include every attempt under the protocol. The [full batch](harbor/validation-2026-12-27/README.md) includes the manifest, checksum list and one row per attempt. The [protocol](harbor/validation-plan-2026-12-27.md) and [pilot pair](harbor/pilots-2026-12-27/README.md) precede this run. The following historical analysis describes a different version.
+
+## December 19 environment and earlier review history
+
 - **Task:** `lifepacks/filegram-kb-archive-shift/tasks/kb-update-after-archive-shift/`
 - **Persona:** Yuki Nakamura (`persona-filegram-yuki-nakamura-v1`, Work & business / Learning & research, `Asia/Tokyo`, `+09:00`)
 - **Simulated timeline:** `2026-04-13T09:15:00+09:00` through `2026-04-17T17:00:00+09:00` (3 user-opened sessions + 2 Tuesday `2026-04-14` mail arrivals; 14 months of prior workspace history across 228 distinct Tokyo dates, zero archive hiding, 46/64 `apps/files` assets)
