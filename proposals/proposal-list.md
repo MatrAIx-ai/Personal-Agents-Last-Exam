@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**669 open non-draft proposals · 25 awaiting initial review · 4 drafts.**
+**669 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 35 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 24 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 46 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 25 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 26 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 42 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 152 |
 
@@ -260,7 +260,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-27 18:30:11 | [#778](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/778) · File Nabil’s expiring 2025 FSA claim after an EOB adjustment without double-dipping or leaking therapy notes<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/778/files) | Money &amp; insurance | When an insurer adjustment cuts Nabil’s PT claim by $140 while he is offline, only his spouse’s old reimbursement text and clinical-note privacy rule reveal which 2025 superbill fills the $420 FSA cap without double-dipping. | Design review | Awaiting review |  | [yisuanwang](https://github.com/yisuanwang) |  |
+| 2026-12-27 18:30:11 | [#778](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/778) · File Nabil’s expiring 2025 FSA claim after an EOB adjustment without double-dipping or leaking therapy notes<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/778/files) | Money &amp; insurance | When an insurer adjustment cuts Nabil’s PT claim by $140 while he is offline, only his spouse’s old reimbursement text and clinical-note privacy rule reveal which 2025 superbill fills the $420 FSA cap without double-dipping. | Design review | Review requested<br>@TianyuCodings |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-27 18:30:08 | [#777](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/777) · Reroute Anders’s wildflower walk after a burn closure under his dog-heat and cliff rules<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/777/files) | Weather &amp; outdoors | When a burn closure cancels Aspen Meadow while Anders is out of signal, only his vet’s basalt-heat limit, a friend’s private vertigo text, and his trail matrix reveal the sole $0 loop that fits everyone. | Design review | Review requested<br>@Yeechin-is-here |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-27 18:21:40 | [#776](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/776) · Send Soraya’s water-policy digest after a syndication alert and client conflict check<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/776/files) | News &amp; information | When a syndication notice disqualifies one draft story while Soraya is offline on the train, only her consulting files, desk rules, and an unlogged opt-out reveal which three stories to send and which retired reader to drop. | Design review | Review requested<br>@TianyuCodings |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-27 18:21:36 | [#775](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/775) · Rebook Paloma’s studio classes after an instructor swap under her pre-carving grip rule<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/775/files) | Fitness &amp; wellbeing | When a sick instructor cancels Paloma’s silks class and assigns an ex to Thursday’s class, only her 48-hour pre-carving grip rule and private message reveal which two floor classes fit her 2-credit pass without a drop-in fee. | Design review | Review requested<br>@Yeechin-is-here |  | [yisuanwang](https://github.com/yisuanwang) |  |
