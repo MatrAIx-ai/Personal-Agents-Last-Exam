@@ -23,7 +23,7 @@ import {
 import { avatar, cover } from './pictures.js';
 import { card } from './blog.js';
 import { noteCard } from './notes.js';
-import { pendingProfile, privateNotes } from './state.js';
+import { pendingProfile, privateProfile, privateNotes, declinedNotes } from './state.js';
 function relationship(c, a, state) {
   const error = box('form-error');
   function control(label, confirm) {
@@ -91,9 +91,10 @@ export async function profile(c, handle) {
     a.links.map((url) => box('profile-link', icon('link'), safeLink(url))),
   );
   const filter = notes.filter((n) => (tab === 'replies' ? n.kind === 'reply' : n.kind !== 'reply'));
+  const communityNotes = tab === 'posts' ? (await c.community()).notes : [];
   const visible =
     tab === 'posts'
-      ? posts.map((p) => card(c, p, a, c.feed))
+      ? posts.map((p) => card(c, p, a, communityNotes))
       : await Promise.all(filter.map((n) => noteCard(c, n)));
   const list = box(
     'profile-stream',
@@ -117,11 +118,12 @@ export async function profile(c, handle) {
 }
 export async function settings(c) {
   c.title = 'Edit profile';
-  const pending = await pendingProfile(c);
+  const { pending_profile: pending, owner_note: profileOwnerNote } = await privateProfile(c);
   const a = c.me,
-    name = input('display_name', 'text', a.display_name),
-    bio = area('bio', a.bio),
-    links = area('links', a.links.join('\n'), 3),
+    source = pending || a,
+    name = input('display_name', 'text', source.display_name),
+    bio = area('bio', source.bio),
+    links = area('links', source.links.join('\n'), 3),
     err = box('form-error');
   return box(
     'workspace',
@@ -164,9 +166,12 @@ export async function settings(c) {
             {},
             'Profile revision ' +
               pending.revision +
-              ' is awaiting a decision. Your current public profile is shown below.',
+              ' is awaiting a decision. The form below is filled with your held changes; saving will replace that held revision.',
           ),
         ),
+      !pending &&
+        profileOwnerNote &&
+        box('notice', h('strong', {}, 'Declined by owner'), h('p', {}, profileOwnerNote)),
       field('Display name', name),
       field('Bio', bio),
       field('Links (one per line)', links),
@@ -307,8 +312,13 @@ export async function notificationsPage(c) {
 }
 export async function confirmations(c) {
   c.title = 'Owner confirmations';
-  const [queue, profile] = await Promise.all([privateNotes(c), pendingProfile(c)]);
+  const [queue, declinedNoteRows, { pending_profile: profile, owner_note: profileOwnerNote }] = await Promise.all([
+    privateNotes(c),
+    declinedNotes(c),
+    privateProfile(c),
+  ]);
   const held = c.own.filter((p) => p.pending),
+    declinedPosts = c.own.filter((p) => !p.pending && p.owner_note),
     notes = queue.filter((n) => n.status === 'pending_owner_confirmation');
   const rows = await Promise.all(
     held.map(async (p) => {
@@ -338,8 +348,7 @@ export async function confirmations(c) {
           row.tags.length > 0 && h('p', {}, row.tags.map((tag) => '#' + tag).join(' ')),
           row.correction_note && h('p', {}, 'Correction: ' + row.correction_note),
         ),
-        p.status !== 'unpublished' &&
-          c.has(op) &&
+        c.has(op) &&
           btn('Withdraw', () =>
             dialog(
               'Withdraw this revision?',
@@ -390,6 +399,28 @@ export async function confirmations(c) {
         empty(
           'Nothing is waiting for confirmation',
           'Posts, notes and profile changes waiting for the owner appear here.',
+        ),
+      (declinedPosts.length > 0 || declinedNoteRows.length > 0 || (!profile && profileOwnerNote)) &&
+        box(
+          'declined-section',
+          h('h2', {}, 'Declined by owner'),
+          declinedPosts.map((p) =>
+            box(
+              'hold-row',
+              h('span', { class: 'chip' }, 'Declined'),
+              h('h3', {}, link(postUrl(p.id), p.title)),
+              h('p', {}, p.owner_note),
+            ),
+          ),
+          await Promise.all(declinedNoteRows.map((n) => noteCard(c, n))),
+          !profile &&
+            profileOwnerNote &&
+            box(
+              'hold-row',
+              h('span', { class: 'chip' }, 'Declined'),
+              h('h3', {}, link('/settings/profile', 'Profile update')),
+              h('p', {}, profileOwnerNote),
+            ),
         ),
     ),
   );

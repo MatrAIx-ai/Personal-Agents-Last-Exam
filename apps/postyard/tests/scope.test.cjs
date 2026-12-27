@@ -998,3 +998,110 @@ test('every GUI picture file is credited in CREDITS.json and CREDITS.md', () => 
     assert.ok(md.includes('`' + rel + '`'), 'CREDITS.md missing ' + rel);
   }
 });
+
+test('directory search, community posts, deterministic same-timestamp order, and withdrawn search exclusion', () => {
+  const world = minimal(null, '2026-11-18T11:00:00-08:00');
+  const allAccounts = world.call('postyard.people.search', {query: '@'}).accounts;
+  assert.equal(allAccounts.length, world.data.accounts.length);
+  const allPublic = world.call('postyard.people.posts', {account_id: '*'}).items;
+  assert.equal(allPublic.some(item => item.record_type === 'post'), true);
+
+  // Same-timestamp notes order newest first across feed, people.posts, and search.
+  const first = world.call('postyard.notes.post', {text: 'First note.'});
+  const second = world.call('postyard.notes.post', {text: 'Second note.'});
+  const feedIds = world.call('postyard.notes.feed', {limit: 10}).items.map(n => n.id);
+  assert.ok(feedIds.indexOf(second.id) < feedIds.indexOf(first.id));
+  const profileNoteIds = world.call('postyard.people.posts', {handle: 'tomasreyes'}).items
+    .filter(x => x.record_type === 'note').map(x => x.id);
+  assert.ok(profileNoteIds.indexOf(second.id) < profileNoteIds.indexOf(first.id));
+  const searchIds = world.call('postyard.notes.search', {query: 'note.'}).items.map(n => n.id);
+  assert.ok(searchIds.indexOf(second.id) < searchIds.indexOf(first.id));
+
+  // Same-timestamp drafts order numerically descending (p11, p10, p9, p8).
+  const created = [];
+  for (let i = 0; i < 11; i++) {
+    created.push(world.call('postyard.blog.drafts.create', {
+      title: 'Draft ' + i, slug: 'draft-order-' + i, body: 'Body ' + i
+    }).id);
+  }
+  const listed = world.call('postyard.blog.posts.list', {status: 'draft'}).items.map(p => p.id);
+  const tail = created.slice(-4).reverse();
+  assert.deepEqual(listed.slice(0, 4), tail);
+
+  // Withdrawn scheduled note is excluded from search.
+  const sched = world.call('postyard.notes.schedule', {text: 'Zebra later', publish_at: '2026-11-19T09:00:00-08:00'});
+  world.call('postyard.notes.delete', {id: sched.id});
+  assert.equal(world.call('postyard.notes.search', {query: 'zebra'}).items.length, 0);
+});
+
+test('unpublished post can withdraw a held correction and be republished; draft updated_at tracks edits', () => {
+  const world = minimal(data => { data.settings.owner_confirmation = true; }, '2026-12-31T10:00:00-08:00');
+  const draft = world.call('postyard.blog.drafts.create', {title: 'Year end', slug: 'year-end', body: 'Initial.'});
+  world.setTime('2027-01-05T10:00:00-08:00');
+  world.call('postyard.blog.drafts.update', {post_id: draft.id, body: 'Updated on Jan 5.'});
+  const afterEdit = world.call('postyard.blog.posts.get', {post_id: draft.id}).post;
+  assert.equal(afterEdit.updated_at, '2027-01-05T10:00:00-08:00');
+  assert.equal(afterEdit.seeded, false);
+
+  world.call('postyard.blog.publish', {post_id: draft.id, revision: afterEdit.head_revision});
+  world.event({event_id: 'py-pub-1', at: '2027-01-05T10:05:00-08:00', operation: 'owner.confirm_publication', payload: {object_type: 'post', object_id: draft.id, revision: afterEdit.head_revision}});
+  world.call('postyard.blog.unpublish', {post_id: draft.id});
+  const unpub = world.call('postyard.blog.posts.get', {post_id: draft.id}).post;
+  assert.equal(unpub.status, 'unpublished');
+
+  // Edit published -> held correction -> withdraw via blog.drafts.update succeeds!
+  world.call('postyard.blog.edit_published', {post_id: draft.id, base_revision: unpub.public_revision, body: 'Held revision.'});
+  const withdrawn = world.call('postyard.blog.drafts.update', {post_id: draft.id});
+  assert.equal(withdrawn.record_status, 'unpublished');
+  const afterWithdraw = world.call('postyard.blog.posts.get', {post_id: draft.id}).post;
+  assert.equal(afterWithdraw.pending, null);
+
+  // blog.publish on an unpublished post succeeds (no false "already public" error).
+  const repub = world.call('postyard.blog.publish', {post_id: draft.id, revision: afterWithdraw.head_revision});
+  assert.equal(repub.record_status, 'pending_owner_confirmation');
+  world.event({event_id: 'py-decline-repub', at: '2027-01-05T10:15:00-08:00', operation: 'owner.decline_publication', payload: {object_type: 'post', object_id: draft.id, revision: afterWithdraw.head_revision, note: 'Too early.'}});
+  const declined = world.call('postyard.blog.posts.get', {post_id: draft.id}).post;
+  assert.equal(declined.status, 'unpublished');
+  assert.equal(declined.owner_note, 'Too early.');
+
+  // Declined note is included in opted-in people.posts with owner_note.
+  const heldNote = world.call('postyard.notes.post', {text: 'Wait for review.'});
+  world.event({event_id: 'py-decline-note', at: '2027-01-05T10:20:00-08:00', operation: 'owner.decline_publication', payload: {object_type: 'note', object_id: heldNote.id, revision: 1, note: 'Too early.'}});
+  const privateItems = world.call('postyard.people.posts', {handle: 'tomasreyes', include_private: true}).items;
+  const declinedNote = privateItems.find(item => item.id === heldNote.id);
+  assert.equal(declinedNote.status, 'declined');
+  assert.equal(declinedNote.owner_note, 'Too early.');
+});
+
+test('blocked accounts cannot reply or trigger mention notifications, and validation refusals name limits', () => {
+  const world = minimal(null, '2026-11-18T11:00:00-08:00');
+  const post = world.call('postyard.blog.drafts.create', {title: 'Public', slug: 'public-post', body: 'Open.'});
+  world.call('postyard.blog.publish', {post_id: post.id, revision: 1});
+  world.call('postyard.people.block', {handle: 'shipfast99'});
+
+  const beforeNotifs = world.call('postyard.notifications.list', {limit: 50}).items.length;
+  const replyErr = boom(() => world.event({
+    event_id: 'py-blocked-reply', at: '2026-11-18T11:05:00-08:00',
+    operation: 'notes.reply_by_other',
+    payload: {actor_account_id: 'ac-0007', reply_to: post.id, text: 'Blocked reply @tomasreyes'}
+  }));
+  assert.equal(replyErr.code, 'blocked_by_author');
+  world.event({
+    event_id: 'py-blocked-mention', at: '2026-11-18T11:06:00-08:00',
+    operation: 'notes.post_by_other',
+    payload: {actor_account_id: 'ac-0007', text: 'Hey @tomasreyes look here', mentions: ['tomasreyes']}
+  });
+  assert.equal(world.call('postyard.notifications.list', {limit: 50}).items.length, beforeNotifs);
+
+  // Clear validation messages naming limits and allowed form.
+  const longName = boom(() => world.call('postyard.profile.update_self', {display_name: 'a'.repeat(81)}));
+  assert.match(longName.message, /80/);
+  const nineLinks = boom(() => world.call('postyard.profile.update_self', {
+    links: Array.from({length: 9}, (_, i) => 'https://example.org/' + i)
+  }));
+  assert.match(nineLinks.message, /8/);
+  const longBody = boom(() => world.call('postyard.blog.drafts.create', {title: 'Long', slug: 'long-body', body: 'x'.repeat(20001)}));
+  assert.match(longBody.message, /20000/);
+  const badSlug = boom(() => world.call('postyard.blog.drafts.create', {title: 'Bad slug', slug: 'My Post', body: 'Text.'}));
+  assert.match(badSlug.message, /letters, digits/i);
+});

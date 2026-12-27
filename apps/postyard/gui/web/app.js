@@ -2,7 +2,7 @@ import { connect } from './api.js';
 import { state } from './state.js';
 import { route } from './router.js';
 import { avatar } from './pictures.js';
-import { h, box, link, icon, nav, toast, btn } from './ui.js';
+import { h, box, link, icon, nav, toast, btn, dialog } from './ui.js';
 const main = document.querySelector('main'),
   header = document.querySelector('#header');
 let ticket = 0,
@@ -59,9 +59,10 @@ function shell(c) {
     ),
   );
 }
-function changes() {
+function changes(excludeForm = null) {
   const values = [];
-  for (const form of main.querySelectorAll('[data-form]'))
+  for (const form of main.querySelectorAll('[data-form]')) {
+    if (excludeForm && form.dataset.form === excludeForm) continue;
     for (const el of form.querySelectorAll('input,textarea')) {
       if (
         el.name &&
@@ -70,6 +71,7 @@ function changes() {
       )
         values.push([form.dataset.form, el.name, el.value]);
     }
+  }
   return values;
 }
 function restore(values) {
@@ -83,7 +85,7 @@ function restore(values) {
     }
   }
 }
-async function render({ focus = false, preserve = false, message = '' } = {}) {
+async function render({ focus = false, preserve = false, excludeForm = null, message = '' } = {}) {
   const generation = ++ticket,
     key = pageKey();
   main.setAttribute('aria-busy', 'true');
@@ -104,7 +106,7 @@ async function render({ focus = false, preserve = false, message = '' } = {}) {
     c.act = act;
     const page = await route(c);
     if (generation !== ticket) return;
-    const retained = focus || preserve ? changes() : [];
+    const retained = focus || preserve ? changes(excludeForm) : [];
     shell(c);
     main.replaceChildren(page);
     inputError = null;
@@ -148,12 +150,26 @@ async function render({ focus = false, preserve = false, message = '' } = {}) {
     }
   }
 }
-async function go(url, message = '') {
-  if (url && url !== pageKey() + location.hash) {
+async function go(url, message = '', { preserve = false, excludeForm = null, force = false } = {}) {
+  const target = url || pageKey() + location.hash;
+  const leaving = target !== pageKey() + location.hash;
+  if (!force && leaving && changes().length > 0) {
+    dialog(
+      'Leave without saving?',
+      'You have unsaved changes on this page. Leaving now will discard them.',
+      'Leave page',
+      (d) => {
+        d.close();
+        go(target, message, { force: true });
+      },
+    );
+    return;
+  }
+  if (url && leaving) {
     history.pushState(null, '', url);
     window.scrollTo(0, 0);
   }
-  await render({ message });
+  await render({ message, preserve, excludeForm });
 }
 let inputError;
 document.addEventListener('input', ({ target }) => {
@@ -173,9 +189,12 @@ async function act(err, operation, form = err?.closest('form')) {
   controls.forEach((el) => (el.disabled = true));
   try {
     if (err) err.textContent = '';
+    const submittedForm = form?.dataset?.form || null;
     const { url, message } = await operation();
     document.querySelector('dialog[open]')?.close();
-    await go(url, message);
+    const dest = url || pageKey() + location.hash;
+    const sameRoute = dest.split('#')[0].split('?')[0] === location.pathname;
+    await go(url, message, { force: true, preserve: sameRoute, excludeForm: submittedForm });
   } catch (error) {
     if (['stale_version', 'revision_mismatch'].includes(error.code)) {
       document.querySelector('dialog[open]')?.close();
@@ -221,7 +240,21 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (!busy) go('/search?' + new URLSearchParams(new FormData(form)));
 });
-window.addEventListener('popstate', () => render());
+window.addEventListener('popstate', () => {
+  const next = pageKey() + location.hash;
+  if (currentPage && next !== currentPage && changes().length > 0) {
+    history.pushState(null, '', currentPage);
+    go(next);
+    return;
+  }
+  render();
+});
+window.addEventListener('beforeunload', (e) => {
+  if (changes().length > 0) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
 window.addEventListener('focus', () => {
   if (connected && !busy && !document.querySelector('dialog[open]')) render({ focus: true });
 });

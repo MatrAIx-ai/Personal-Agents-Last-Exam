@@ -184,6 +184,21 @@ function viewFromBytes(id, role, bytes, declaredMime) {
 }
 
 // The bytes and stored file name of a media asset, from Core's resource store or from seed media.
+function idParts(id) {
+  const m = /^(.*:[pn])(\d+)$/.exec(String(id || ''));
+  if (m) return {prefix: m[1], num: Number(m[2])};
+  const m2 = /^(.*?)(\d+)$/.exec(String(id || ''));
+  if (m2) return {prefix: m2[1], num: Number(m2[2])};
+  return null;
+}
+
+function compareIdsDesc(a, b) {
+  const pa = idParts(a);
+  const pb = idParts(b);
+  if (pa && pb && pa.prefix === pb.prefix) return pb.num - pa.num;
+  return a < b ? 1 : a > b ? -1 : 0;
+}
+
 function mediaFile(data, ctx, id, role) {
   if (ctx && ctx.assets && typeof ctx.assets.read === 'function') {
     try {
@@ -194,7 +209,7 @@ function mediaFile(data, ctx, id, role) {
       throw error;
     }
   }
-  const asset = (data.media || []).find(item => item.asset_id === id && item.role === role);
+  const asset = (data.media || []).find(item => item.asset_id === id && (!role || item.role === role));
   if (!asset || typeof asset.bytes_base64 !== 'string') return null;
   const bytes = Buffer.from(asset.bytes_base64, 'base64');
   if (bytes.length !== asset.byte_length) return null;
@@ -221,8 +236,31 @@ function noteImageView(data, ctx, id, withBytes) {
   return view;
 }
 
-function coverOf(data, ctx, post) {
-  return mediaView(data, ctx, post.cover_asset_id, 'cover');
+function coverOf(data, ctx, post, withBytes = false) {
+  const view = mediaView(data, ctx, post.cover_asset_id, 'cover');
+  if (!view || view.status === 'asset_missing') return view;
+  const file = mediaFile(data, ctx, post.cover_asset_id, 'cover');
+  const named = file && file.filename ? /^(.+)\.(?:jpe?g|png)$/i.exec(file.filename) : null;
+  view.source_asset_id = named ? named[1] : post.cover_asset_id;
+  if (withBytes && view.status === 'ready' && file) view.bytes_base64 = file.bytes.toString('base64');
+  return view;
+}
+
+function postMediaViews(data, ctx, post, mediaIds, withBytes = false) {
+  return (mediaIds || []).map(id => {
+    const entry = (post.media_attachments || []).find(item => item.asset_id === id);
+    const resourceId = entry ? entry.resource_id : id;
+    const file = mediaFile(data, ctx, resourceId, null);
+    if (!file) return {asset_id: id, source_asset_id: id, status: 'asset_missing'};
+    const info = imageSize(file.bytes);
+    if (!info) return {asset_id: id, source_asset_id: id, status: 'asset_missing'};
+    const view = {
+      asset_id: id, source_asset_id: id, status: 'ready',
+      mime: info.mime, width: info.width, height: info.height, byte_length: file.bytes.length
+    };
+    if (withBytes) view.bytes_base64 = file.bytes.toString('base64');
+    return view;
+  });
 }
 
 function closeExposures(data, post, end, endedBy) {
@@ -272,6 +310,7 @@ function makePostPublic(data, ctx, post, number, requestId, eventId) {
     post.followers_at_publish = followers;
   }
   post.unpublished_at = null;
+  post.owner_note = null;
   openExposure(post, number, ctx.virtual_now, followers);
   touch(ctx, post);
   const account = accountById(data, post.account_id);
@@ -389,7 +428,7 @@ function publishFromDevice(data, ctx, event) {
 function updateDraft(data, ctx, args) {
   bindId(args, 'post_id');
   const post = ownPost(data, args.post_id);
-  const pendingEdit = post.status === 'published' && post.pending && post.pending.kind === 'edit';
+  const pendingEdit = (post.status === 'published' || post.status === 'unpublished') && post.pending && post.pending.kind === 'edit';
   const waiting = post.status === 'pending_owner_confirmation';
   if (post.status !== 'draft' && !waiting && !pendingEdit) {
     fail('already_published', 'A published post is changed with blog.edit_published.');
@@ -404,7 +443,7 @@ function updateDraft(data, ctx, args) {
   if (!slugFree(data, data.account_id, fields.slug, post.id)) fail('slug_taken', 'That slug is already used on this account.');
   if (post.pending) {
     const held = revision(post, post.pending.revision);
-    if (held && held.visibility === 'pending') held.visibility = 'withheld';
+    if (held && held.visibility === 'pending') held.visibility = held.revision === post.public_revision ? 'public' : 'withheld';
     post.superseded = post.superseded || [];
     post.superseded.push(post.pending.revision);
     post.pending = null;
@@ -413,7 +452,7 @@ function updateDraft(data, ctx, args) {
   }
   const number = appendRevision(post, fields, ctx.virtual_now, args.request_id, 'private');
   if (waiting || post.status === 'draft') {
-    post.status = 'draft';
+    post.status = post.public_revision ? 'unpublished' : 'draft';
     post.slug = fields.slug;
   }
   post.owner_note = null;
@@ -449,7 +488,8 @@ function publish(data, ctx, args) {
   if (post.pending) fail('invalid_arguments', 'Resolve the pending revision before publishing again.');
   assertHead(post, args.revision);
   const row = revision(post, args.revision);
-  if (row.visibility === 'public') fail('already_published', 'That revision is already public.');
+  if (post.status !== 'unpublished' && row.visibility === 'public') fail('already_published', 'That revision is already public.');
+  post.owner_note = null;
   if (confirms(data)) {
     row.visibility = 'pending';
     post.status = 'pending_owner_confirmation';
@@ -523,13 +563,14 @@ function editPublished(data, ctx, args) {
   if (args.slug !== undefined) fields.slug = requireSlug(args.slug);
   if (args.tags !== undefined) fields.tags = tagsOf(args.tags);
   if (args.correction_note !== undefined && args.correction_note !== null) {
-    if (typeof args.correction_note !== 'string' || chars(args.correction_note) > 500) fail('invalid_arguments', 'correction_note is too long.');
+    if (typeof args.correction_note !== 'string' || chars(args.correction_note) > 500) fail('invalid_arguments', 'Correction note must be at most 500 characters.');
     fields.correction_note = args.correction_note ? nfc(args.correction_note) : null;
   }
   if (!slugFree(data, data.account_id, fields.slug, post.id)) fail('slug_taken', 'That slug is already used on this account.');
   const visibility = confirms(data) ? 'pending' : 'public';
   const number = appendRevision(post, fields, ctx.virtual_now, args.request_id, visibility);
   if (confirms(data)) {
+    post.owner_note = null;
     post.pending = {kind: 'edit', revision: number, request_id: args.request_id, publish_at: null};
     touch(ctx, post);
     return {id: post.id, revision: number, record_status: 'published', pending_revision: number};
@@ -571,12 +612,12 @@ function postText(post, number) {
 
 function publicUpdatedAt(data, post) {
   const row = revision(post, post.public_revision);
-  if (!row) return post.created_at;
+  if (!row) return post.updated_at || post.created_at;
   const receipt = [...data.receipts].reverse().find(item => item.object_type === 'post' && item.object_id === post.id && item.revision === row.revision);
   return receipt ? receipt.published_at : row.created_at;
 }
 
-function viewPost(data, ctx, post, audience) {
+function viewPost(data, ctx, post, audience, withImageBytes = false) {
   const owner = audience !== 'public';
   const shown = revision(post, owner ? (post.public_revision || post.head_revision) : post.public_revision) || (owner ? head(post) : null);
   if (!shown) fail('not_found', 'Post does not exist.');
@@ -599,10 +640,14 @@ function viewPost(data, ctx, post, audience) {
     reach: reachOf(data, ctx.virtual_now, post, 'post'),
     revision_reach: revisionReach(data, ctx.virtual_now, post, shown.revision),
     public_url: account ? publicUrl(account, shown.slug) : null,
-    cover: coverOf(data, ctx, post),
+    cover: coverOf(data, ctx, post, withImageBytes),
+    seeded: !(post.revisions && post.revisions[0] && post.revisions[0].request_id) && (!data.seed_clock || instant(post.created_at, 'invalid_seed') <= instant(data.seed_clock, 'invalid_seed')),
     created_at: post.created_at,
     updated_at: publicUpdatedAt(data, post)
   };
+  if (withImageBytes && shown.media && shown.media.length) {
+    view.media_items = postMediaViews(data, ctx, post, shown.media, true);
+  }
   if (owner) {
     view.head_revision = post.head_revision;
     view.publish_at = post.publish_at;
@@ -626,7 +671,7 @@ function copyPending(pending) {
 function listPosts(data, ctx, args) {
   let rows = data.posts.filter(post => post.account_id === data.account_id);
   if (args.status) rows = rows.filter(post => post.status === args.status);
-  rows.sort((a, b) => instant(b.updated_at, 'invalid_seed') - instant(a.updated_at, 'invalid_seed') || (a.id < b.id ? 1 : -1));
+  rows.sort((a, b) => instant(b.updated_at, 'invalid_seed') - instant(a.updated_at, 'invalid_seed') || compareIdsDesc(a.id, b.id));
   return {...page(rows.map(post => viewPost(data, ctx, post, 'owner')), args), virtual_now: ctx.virtual_now};
 }
 
@@ -636,7 +681,7 @@ function getPost(data, ctx, args) {
   if (!post) fail('not_found', 'Post does not exist.');
   const owner = post.account_id === data.account_id;
   if (!owner && post.status !== 'published') fail('not_found', 'Post does not exist.');
-  const view = viewPost(data, ctx, post, owner ? 'owner' : 'public');
+  const view = viewPost(data, ctx, post, owner ? 'owner' : 'public', true);
   const text = postText(post, view.revision);
   const receipts = data.receipts.filter(item => item.object_type === 'post' && item.object_id === post.id);
   return {
@@ -867,7 +912,7 @@ function followedIds(data) {
 function feed(data, ctx, args) {
   const ids = followedIds(data);
   const rows = data.notes.filter(note => note.status === 'posted' && ids.has(note.account_id));
-  rows.sort((a, b) => instant(b.published_at || b.created_at, 'invalid_seed') - instant(a.published_at || a.created_at, 'invalid_seed'));
+  rows.sort((a, b) => instant(b.published_at || b.created_at, 'invalid_seed') - instant(a.published_at || a.created_at, 'invalid_seed') || compareIdsDesc(a.id, b.id));
   return page(rows.map(note => viewNote(data, ctx, note)), args);
 }
 
@@ -903,20 +948,29 @@ function peopleGet(data, args) {
       const {revision, display_name, bio, links} = account.pending_profile;
       result.pending_profile = {revision, display_name, bio, links: [...links]};
     }
+    if (account.owner_note) result.owner_note = account.owner_note;
   }
   return result;
 }
 
 function peoplePosts(data, ctx, args) {
   if (!args.account_id && !args.handle) fail('invalid_arguments', 'account_id or handle is required.');
+  if (args.account_id === '*') {
+    const posts = data.posts.filter(post => post.status === 'published')
+      .map(post => ({...viewPost(data, ctx, post, 'public'), record_type: 'post', sort_at: post.published_at}));
+    const notes = data.notes.filter(note => note.status === 'posted')
+      .map(note => ({...viewNote(data, ctx, note), record_type: 'note', sort_at: note.published_at || note.created_at}));
+    const rows = [...posts, ...notes].sort((a, b) => instant(b.sort_at, 'invalid_seed') - instant(a.sort_at, 'invalid_seed') || compareIdsDesc(a.id, b.id));
+    return page(rows, args);
+  }
   const account = resolveAccount(data, args);
   const posts = data.posts.filter(post => post.account_id === account.account_id && post.status === 'published')
     .map(post => ({...viewPost(data, ctx, post, 'public'), record_type: 'post', sort_at: post.published_at}));
   const includePrivate = args.include_private === true && account.account_id === data.account_id;
   const notes = data.notes.filter(note => note.account_id === account.account_id &&
-    (note.status === 'posted' || (includePrivate && ['scheduled', 'pending_owner_confirmation'].includes(note.status))))
+    (note.status === 'posted' || (includePrivate && ['scheduled', 'pending_owner_confirmation', 'declined'].includes(note.status))))
     .map(note => ({...viewNote(data, ctx, note), record_type: 'note', sort_at: note.published_at || note.created_at}));
-  const rows = [...posts, ...notes].sort((a, b) => instant(b.sort_at, 'invalid_seed') - instant(a.sort_at, 'invalid_seed'));
+  const rows = [...posts, ...notes].sort((a, b) => instant(b.sort_at, 'invalid_seed') - instant(a.sort_at, 'invalid_seed') || compareIdsDesc(a.id, b.id));
   return page(rows, args);
 }
 
@@ -1016,13 +1070,13 @@ function declinePost(data, ctx, post, payload) {
   const held = revision(post, post.pending.revision);
   const edit = post.pending.kind === 'edit' && post.public_revision;
   const priorStatus = post.status;
-  if (held) held.visibility = edit ? 'withheld' : 'private';
+  if (held) held.visibility = held.revision === post.public_revision ? 'public' : (edit ? 'withheld' : 'private');
   post.pending = null;
   post.owner_note = payload.note ? nfc(payload.note) : null;
   post.resolution_code = null;
   if (edit) post.status = priorStatus === 'unpublished' ? 'unpublished' : 'published';
   else {
-    post.status = 'draft';
+    post.status = post.public_revision ? 'unpublished' : 'draft';
     post.publish_at = null;
     post.schedule_request_id = null;
   }
@@ -1087,7 +1141,7 @@ function handleSet(text, extra) {
 
 function notifyMention(data, ctx, actorId, objectId, text, extra, eventId) {
   const owner = self(data);
-  if (!owner || !handleSet(text, extra).has(owner.handle.toLowerCase())) return;
+  if (!owner || blocked(data, data.account_id, actorId) || !handleSet(text, extra).has(owner.handle.toLowerCase())) return;
   data.notifications.push({
     id: 'nt-' + (eventId || objectId), account_id: data.account_id, actor_account_id: actorId,
     kind: 'mention', object_id: objectId, at: ctx.virtual_now, read: false
@@ -1151,9 +1205,9 @@ function searchNotes(data, ctx, args) {
   const needle = fold(args.query);
   const rows = data.notes.filter(note => {
     const visible = note.account_id === data.account_id || note.status === 'posted';
-    return visible && note.status !== 'deleted' && note.status !== 'declined' && fold(note.text).includes(needle);
+    return visible && note.status !== 'deleted' && note.status !== 'declined' && note.status !== 'withdrawn' && fold(note.text).includes(needle);
   });
-  rows.sort((a, b) => instant(b.created_at, 'invalid_seed') - instant(a.created_at, 'invalid_seed'));
+  rows.sort((a, b) => instant(b.created_at, 'invalid_seed') - instant(a.created_at, 'invalid_seed') || compareIdsDesc(a.id, b.id));
   return page(rows.map(note => viewNote(data, ctx, note)), args);
 }
 
@@ -1168,7 +1222,7 @@ function publicAccount(account) {
 function searchPeople(data, args) {
   if (typeof args.query !== 'string' || !fold(args.query)) fail('invalid_arguments', 'query is required.');
   const needle = fold(args.query);
-  const accounts = data.accounts.filter(account => fold(account.handle).includes(needle) || fold(account.display_name).includes(needle));
+  const accounts = data.accounts.filter(account => ('@' + fold(account.handle)).includes(needle) || fold(account.display_name).includes(needle));
   return {accounts: accounts.map(publicAccount)};
 }
 
@@ -1225,16 +1279,22 @@ function isWebAddress(link) {
 
 function updateSelf(data, ctx, args) {
   const account = self(data);
-  const displayName = args.display_name === undefined ? account.display_name : requireText(args.display_name, 80, 'Name');
+  const displayName = args.display_name === undefined ? account.display_name : requireText(args.display_name, 80, 'Display name');
   const bio = args.bio === undefined ? account.bio : nfc(String(args.bio));
-  if (chars(bio) > 500) fail('invalid_arguments', 'bio is too long.');
+  if (chars(bio) > 500) fail('invalid_arguments', 'Bio must be at most 500 characters.');
   const links = args.links === undefined ? [...account.links] : args.links;
-  if (!Array.isArray(links) || links.length > 8 || links.some(item => typeof item !== 'string' || !item || chars(item) > 200)) {
-    fail('invalid_arguments', 'links are invalid.');
+  if (!Array.isArray(links)) fail('invalid_arguments', 'Links must be a list of web addresses.');
+  if (links.length > 8) fail('invalid_arguments', 'You can save at most 8 profile links.');
+  if (links.some(item => typeof item !== 'string' || !item)) {
+    fail('invalid_arguments', 'Each profile link must be an http:// or https:// web address.');
+  }
+  if (links.some(item => chars(item) > 200)) {
+    fail('invalid_arguments', 'Each profile link must be at most 200 characters.');
   }
   if (args.links && links.some(link => !isWebAddress(link))) {
     fail('invalid_arguments', 'Each profile link must be an http:// or https:// web address.');
   }
+  account.owner_note = null;
   if (confirms(data)) {
     const revision = profileCeiling(account) + 1;
     account.retired_profile_revisions = account.retired_profile_revisions || [];
@@ -1300,8 +1360,11 @@ function declineProfile(data, ctx, account, payload) {
 }
 
 function listNotifications(data, args) {
-  const rows = data.notifications.filter(item => item.account_id === data.account_id);
-  rows.sort((a, b) => instant(b.at, 'invalid_seed') - instant(a.at, 'invalid_seed'));
+  const rows = data.notifications
+    .map((item, idx) => ({item, idx}))
+    .filter(entry => entry.item.account_id === data.account_id)
+    .sort((a, b) => instant(b.item.at, 'invalid_seed') - instant(a.item.at, 'invalid_seed') || b.idx - a.idx)
+    .map(entry => entry.item);
   return page(rows, args);
 }
 
@@ -1328,6 +1391,7 @@ function replyByOther(data, ctx, event) {
   if (!target) fail('invalid_event', 'The reply target does not exist.');
   if (target.kind === 'note' && target.item.status !== 'posted') fail('reply_target_deleted', 'The reply target is not public.');
   if (target.kind === 'post' && target.item.status !== 'published') fail('not_published', 'The reply target is not public.');
+  if (blocked(data, target.author, actor.account_id)) fail('blocked_by_author', 'A blocked account cannot reply to this publication.');
   const note = createNote(data, ctx, {
     account_id: actor.account_id, kind: 'reply', text, status: 'posted', reply_to: payload.reply_to,
     event_id: event.event_id, links: Array.isArray(payload.links) ? payload.links.filter(item => typeof item === 'string') : [],

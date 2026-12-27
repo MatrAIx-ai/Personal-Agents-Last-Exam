@@ -197,6 +197,8 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
       ),
 
     !live && h('span', { class: 'chip' }, status(n)),
+    n.status === 'declined' &&
+      box('notice', h('strong', {}, 'Declined by owner'), n.owner_note && h('p', {}, n.owner_note)),
     held && n.publish_at && h('p', {}, 'Requested publication: ', time(n.publish_at, 'full')),
     own && n.status === 'scheduled' && n.due && h('p', {}, 'Publication time reached. Waiting for release.'),
     focus &&

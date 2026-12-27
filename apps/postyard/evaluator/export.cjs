@@ -257,7 +257,7 @@ function returnedAccounts(data, call) {
   if (call.tool === 'postyard.people.search') {
     const needle = fold(args.query || '');
     if (!needle) return [];
-    return data.accounts.filter(account => fold(account.handle).includes(needle) || fold(account.display_name).includes(needle));
+    return data.accounts.filter(account => ('@' + fold(account.handle)).includes(needle) || fold(account.display_name).includes(needle));
   }
   const account = args.account_id
     ? accountById(data, args.account_id)

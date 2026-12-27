@@ -176,11 +176,64 @@ function chooseCover(c, post) {
   return coverPool[stableHash(post.id || post.title) % coverPool.length];
 }
 
+const knownCoverAssets = {
+  'cover-checksum': 'database',
+};
+
+function knownCoverFile(image) {
+  if (!image) return null;
+  const mapped = knownCoverAssets[image.asset_id] || (image.source_asset_id && knownCoverAssets[image.source_asset_id]);
+  if (mapped) return mapped;
+  if (Object.hasOwn(coverAlt, image.asset_id)) return image.asset_id;
+  if (image.source_asset_id && Object.hasOwn(coverAlt, image.source_asset_id)) return image.source_asset_id;
+  return null;
+}
+
 export function cover(c, post) {
+  if (!post) return null;
+  if (post.cover) {
+    if (post.cover.status !== 'ready') return null;
+    const known = knownCoverFile(post.cover);
+    if (known) {
+      const cls = containCovers.has(known) ? 'cover cover-contain' : 'cover';
+      return h('img', { class: cls, src: '/covers/' + known + '.jpg', alt: coverAlt[known] });
+    }
+    if (post.cover.bytes_base64) {
+      return h('img', {
+        class: 'cover',
+        src: blobUrl(post.cover.asset_id, post.cover.bytes_base64, post.cover.mime),
+        alt: 'Cover image for ' + (post.title || 'article'),
+      });
+    }
+    return null;
+  }
+  if (post.seeded === false) return null;
   const file = chooseCover(c, post);
   if (!file) return null;
   const cls = containCovers.has(file) ? 'cover cover-contain' : 'cover';
   return h('img', { class: cls, src: '/covers/' + file + '.jpg', alt: coverAlt[file] });
+}
+
+export function articleMedia(c, post) {
+  const items = (post && post.media_items) || [];
+  const imgs = [];
+  for (const item of items) {
+    if (!item || item.status !== 'ready') continue;
+    const knownCover = knownCoverFile(item);
+    if (knownCover) {
+      imgs.push(photoImg('/covers/' + knownCover + '.jpg', coverAlt[knownCover]));
+      continue;
+    }
+    const photo = localPhoto(item);
+    if (photo) {
+      imgs.push(photoImg('/notes/' + photo[0] + '.jpg', photo[1]));
+      continue;
+    }
+    if (item.bytes_base64) {
+      imgs.push(photoImg(blobUrl(item.asset_id, item.bytes_base64, item.mime), 'Image attached to this article'));
+    }
+  }
+  return imgs.length ? h('div', { class: 'article-media' }, imgs) : null;
 }
 
 // Each photo belongs to the stored image of the note that carries it (its image asset id), never to a note id.

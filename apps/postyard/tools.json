@@ -1773,16 +1773,35 @@
         },
         "pending_profile": {
           "anyOf": [
-            {"type": "null"},
+            {
+              "type": "null"
+            },
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["revision", "display_name", "bio", "links"],
+              "required": [
+                "revision",
+                "display_name",
+                "bio",
+                "links"
+              ],
               "properties": {
-                "revision": {"type": "integer", "minimum": 1},
-                "display_name": {"type": "string"},
-                "bio": {"type": "string"},
-                "links": {"type": "array", "items": {"type": "string"}}
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "display_name": {
+                  "type": "string"
+                },
+                "bio": {
+                  "type": "string"
+                },
+                "links": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
               }
             }
           ]
@@ -2643,9 +2662,7 @@
       "additionalProperties": false,
       "properties": {
         "display_name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
+          "type": "string"
         },
         "bio": {
           "type": "string",
@@ -2653,11 +2670,8 @@
         },
         "links": {
           "type": "array",
-          "maxItems": 8,
           "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+            "type": "string"
           }
         },
         "expected_version": {

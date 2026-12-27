@@ -101,11 +101,20 @@ export function safeLink(url) {
   } catch {}
   return document.createTextNode(url);
 }
-export function rich(text) {
-  return text.split(/(https?:\/\/[^\s<>]+|#[\p{L}\p{N}_]+|@[a-zA-Z0-9_]+)/gu).flatMap((part, i) => {
+let knownHandles = null;
+export function setKnownHandles(handles) {
+  knownHandles = handles instanceof Set ? handles : null;
+}
+const richToken = /(https?:\/\/[^\s<>]+|(?<![\p{L}\p{N}_/])#[\p{L}\p{N}_]*\p{L}[\p{L}\p{N}_]*|(?<![A-Za-z0-9._%+-])@[A-Za-z0-9_]+(?!\.[A-Za-z]))/gu;
+export function rich(text, handles = knownHandles) {
+  return text.split(richToken).flatMap((part, i) => {
     if (i % 2 === 0) return part;
     if (part.startsWith('#')) return link('/search?tab=notes&q=' + enc(part), part);
-    if (part.startsWith('@')) return link(profileUrl(part.slice(1)), part);
+    if (part.startsWith('@')) {
+      const handle = part.slice(1);
+      if (handles && !handles.has(handle.toLowerCase())) return part;
+      return link(profileUrl(handle), part);
+    }
     // Keep sentence punctuation and unmatched closing delimiters outside the link.
     let url = part.replace(/[.,;:!?]+$/, '');
     for (const [open, close] of [['(', ')'], ['[', ']']]) {

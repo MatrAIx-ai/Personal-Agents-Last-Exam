@@ -82,17 +82,26 @@ function nextReceipt(data) {
 }
 function tagsOf(value) {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > 20 || value.some(item => typeof item !== 'string' || !item.trim() || item.length > 40)) {
-    fail('invalid_arguments', 'Tags must be a short list of labels.');
+  if (!Array.isArray(value)) fail('invalid_arguments', 'Tags must be a list of labels.');
+  if (value.length > 20) fail('invalid_arguments', 'You can add at most 20 tags.');
+  if (value.some(item => typeof item !== 'string' || !item.trim())) {
+    fail('invalid_arguments', 'Each tag must be a non-empty label.');
+  }
+  if (value.some(item => chars(item) > 40)) {
+    fail('invalid_arguments', 'Each tag must be at most 40 characters.');
   }
   return [...new Set(value.map(item => nfc(item.trim())))];
 }
 function requireText(value, max, label) {
-  if (typeof value !== 'string' || !value.trim() || chars(value) > max) fail('invalid_arguments', label + ' is required.');
+  if (typeof value !== 'string' || !value.trim()) fail('invalid_arguments', label + ' is required.');
+  if (chars(value) > max) fail('invalid_arguments', label + ' must be at most ' + max + ' characters.');
   return nfc(value);
 }
 function requireSlug(value) {
-  if (typeof value !== 'string' || !SLUG.test(value)) fail('invalid_arguments', 'A slug is required.');
+  if (typeof value !== 'string' || !value.trim()) fail('invalid_arguments', 'A slug is required.');
+  if (!SLUG.test(value)) {
+    fail('invalid_arguments', 'Slug must start with a letter or digit, use only letters, digits, dots, hyphens, or underscores, and be at most 81 characters.');
+  }
   return value;
 }
 module.exports = {

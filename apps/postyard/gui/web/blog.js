@@ -19,11 +19,12 @@ import {
   waiting,
   rich,
 } from './ui.js';
-import { avatar, cover } from './pictures.js';
+import { avatar, cover, articleMedia } from './pictures.js';
 import { composer, noteCard } from './notes.js';
 import { privateNotes, pendingProfile } from './state.js';
 const byNewest = (a, b) =>
-  Date.parse(b.published_at) - Date.parse(a.published_at) || b.id.localeCompare(a.id);
+  Date.parse(b.published_at) - Date.parse(a.published_at) ||
+  b.id.localeCompare(a.id, undefined, { numeric: true });
 export function tagLinks(tags) {
   return box(
     'tags',
@@ -425,8 +426,12 @@ export async function article(c, id) {
           h('h1', {}, p.title),
           tagLinks(p.tags),
           box('prose', bodyText(p.body)),
+          articleMedia(c, p),
           p.correction_note &&
             box('notice', h('strong', {}, 'Correction'), h('p', {}, p.correction_note)),
+          own &&
+            p.owner_note &&
+            box('notice', h('strong', {}, 'Declined by owner'), h('p', {}, p.owner_note)),
           own &&
             box(
               'publication',
@@ -556,6 +561,7 @@ export async function dashboard(c) {
             'dash-row',
             chip(p),
             h('h3', {}, link(postUrl(p.id), p.title)),
+            p.owner_note && h('p', { class: 'subtle' }, 'Declined by owner: ' + p.owner_note),
             h('span', {}, 'Updated ', time(p.updated_at)),
             postActions(c, p),
           ),

@@ -112,6 +112,7 @@ async function session(browser, seed, test) {
       denied,
       errors,
       infra,
+      agent,
     });
     assert.deepEqual(errors, []);
     console.log('Passed ' + seed + ' browser workflows.');
@@ -879,7 +880,243 @@ async function otherNoteImage({ page, visit, read, write, infra }) {
   assert.equal(await page.locator('.note-photo').count(), 0);
 }
 
-module.exports = { session };
+
+async function reviewFixesLater2026({ page, visit, write, infra, ready }) {
+  // #1: Every public reply shown & counted everywhere; search covers all public articles.
+  await visit('/posts/ac-0001%3Ap13');
+  const discHeading = await page.locator('#discussion h2').textContent();
+  assert.ok(!discHeading.includes('(0)'), 'ac-0001:p13 should show replies, got: ' + discHeading);
+  assert.equal(await page.locator('#discussion .note-card').count() >= 1, true);
+  assert.equal(await page.locator('#discussion').getByText('No replies yet').count(), 0);
+
+  // Check Home vs Profile reply count consistency for ac-0001:p13.
+  await visit('/');
+  const homeCount = await page.locator('article.post-card').filter({ has: page.locator('a[href="/posts/ac-0001%3Ap13"]') }).locator('a[href="/posts/ac-0001%3Ap13#discussion"]').textContent();
+  await visit('/@tomasreyes');
+  const profileCount = await page.locator('article.post-card').filter({ has: page.locator('a[href="/posts/ac-0001%3Ap13"]') }).locator('a[href="/posts/ac-0001%3Ap13#discussion"]').textContent();
+  assert.equal(homeCount.trim(), profileCount.trim(), 'Home and Profile reply counts should match');
+
+  // Search finds ac-0021:p1 ("The clock that skipped a release").
+  await visit('/search?tab=posts&q=' + encodeURIComponent('The clock that skipped a release'));
+  assert.equal(await page.locator('a[href="/posts/ac-0021%3Ap1"]').count() >= 1, true);
+
+  // #3: Article shows its own cover_asset_id and media attachments; new article without cover shows none.
+  const coffee = await write('blog.drafts.create', {
+    title: 'Morning coffee and a quiet inbox',
+    slug: 'morning-coffee-quiet-inbox',
+    body: 'Checking the checksum hard disk cover and attached media.',
+    cover_asset_id: 'cover-checksum',
+    media: ['cover-checksum'],
+  });
+  await write('blog.publish', { post_id: coffee.id, revision: 1 });
+  await visit('/posts/' + encodeURIComponent(coffee.id));
+  const coffeeCoverSrc = await page.locator('article.story img.cover').getAttribute('src');
+  assert.equal(coffeeCoverSrc, '/covers/database.jpg', 'Expected hard disk cover, not rainy-cafe');
+  assert.equal(await page.locator('article.story .article-media img').count(), 1);
+
+  const plain = await write('blog.drafts.create', {
+    title: 'Plain quiet note without cover',
+    slug: 'plain-quiet-article',
+    body: 'No cover photo was chosen for this post.',
+  });
+  await write('blog.publish', { post_id: plain.id, revision: 1 });
+  await visit('/posts/' + encodeURIComponent(plain.id));
+  assert.equal(await page.locator('article.story img.cover').count(), 0);
+
+  // #8: No dead @ links, no mangled emails, no #6966 issue links.
+  await visit('/posts/ac-2003%3Ap2');
+  assert.equal(await page.locator('.prose a[href="/@Kobzol"]').count(), 0);
+  await visit('/posts/ac-2003%3Ap68');
+  const emailLinks = await page.locator('.prose a[href^="/@"]').allTextContents();
+  assert.equal(emailLinks.length, 0, 'Email domains should not be cut into @ links: ' + emailLinks.join(', '));
+  await visit('/posts/ac-2003%3Ap3');
+  assert.equal(await page.locator('.prose a', { hasText: '#6966' }).count(), 0);
+
+  // #9: Draft Updated date reflects edit date after clock advances.
+  const decDraft = await write('blog.drafts.create', {
+    title: 'Year rollover draft',
+    slug: 'year-rollover-draft',
+    body: 'Written on Dec 31.',
+  });
+  const adv = await infra.call('env.advance_time', {
+    virtual_now: '2027-01-05T10:00:00-08:00',
+    request_id: 'advance-jan5',
+    expected_version: (await infra.call('env.snapshot')).version,
+  });
+  assert.equal(adv.status, 'committed', JSON.stringify(adv));
+  await write('blog.drafts.update', { post_id: decDraft.id, body: 'Edited on Jan 5.' });
+  await visit('/dashboard?status=draft');
+  const rolloverRow = page.locator('.dash-row').filter({ hasText: 'Year rollover draft' });
+  const rowText = await rolloverRow.textContent();
+  assert.ok(rowText.includes('Updated Jan 5'), 'Expected Updated Jan 5, got: ' + rowText);
+  assert.ok((await rolloverRow.locator('time').getAttribute('datetime')).startsWith('2027-01-05'));
+}
+
+async function reviewFixesGuiDemo({ page, visit, button, link, label, write, confirm, saved, ready, agent }) {
+  // #4: Same-timestamp notes order newest first; drafts p8..p11 order numerically descending.
+  const n1 = await write('notes.post', { text: 'First note.' });
+  const n2 = await write('notes.post', { text: 'Second note.' });
+  await visit('/notes');
+  const cardTexts = await page.locator('.timeline .note-card .note-text').allTextContents();
+  const idxSecond = cardTexts.findIndex((t) => t.includes('Second note.'));
+  const idxFirst = cardTexts.findIndex((t) => t.includes('First note.'));
+  assert.ok(idxSecond >= 0 && idxFirst >= 0 && idxSecond < idxFirst, 'Second note should appear above First note');
+
+  // #2a: On /notes, typing in "Write a note" then deleting another note keeps the draft.
+  await page.locator('[data-form="compose-feed"] textarea[name="text"]').fill('Keep this note draft');
+  const firstCard = page.locator('.timeline .note-card').filter({ hasText: 'First note.' }).first();
+  await confirm(button('Delete', firstCard), 'Delete note', 'Note deleted.');
+  assert.equal(
+    await page.locator('[data-form="compose-feed"] textarea[name="text"]').inputValue(),
+    'Keep this note draft',
+  );
+
+  // #2b: On a note page, typing in the side box then sending a reply keeps the side draft.
+  await visit('/notes/' + encodeURIComponent(n2.id));
+  await page.locator('[data-form="compose-feed"] textarea[name="text"]').fill('Keep side draft');
+  await page.locator('[data-form="compose-' + n2.id + '"] textarea[name="text"]').fill('A quick reply');
+  await saved(button('Reply', page.locator('[data-form="compose-' + n2.id + '"]')), 'Reply posted.');
+  assert.equal(
+    await page.locator('[data-form="compose-feed"] textarea[name="text"]').inputValue(),
+    'Keep side draft',
+  );
+  assert.equal(
+    await page.locator('[data-form="compose-' + n2.id + '"] textarea[name="text"]').inputValue(),
+    '',
+  );
+
+  // #2c: On /new and /settings/profile, leaving a changed form asks before leaving.
+  await visit('/new');
+  await label('Title').fill('Unsaved title');
+  await label('Body').fill('Unsaved body');
+  await link('Dashboard').click();
+  const leaveDialog = page.getByRole('dialog');
+  assert.ok(await leaveDialog.isVisible(), 'Expected leave confirmation dialog on /new');
+  await button('Cancel', leaveDialog).click();
+  assert.equal(await label('Title').inputValue(), 'Unsaved title');
+  await link('Dashboard').click();
+  await button('Leave page', page.getByRole('dialog')).click();
+  await ready();
+  assert.ok(page.url().endsWith('/dashboard'));
+
+  await visit('/settings/profile');
+  await label('Bio').fill('Unsaved bio edit');
+  await link('Dashboard').click();
+  assert.ok(await page.getByRole('dialog').isVisible(), 'Expected leave confirmation dialog on /settings/profile');
+  await button('Cancel', page.getByRole('dialog')).click();
+  assert.equal(await label('Bio').inputValue(), 'Unsaved bio edit');
+
+  // #4b: Drafts p8..p11 order numerically descending on Dashboard.
+  const draftIds = [];
+  for (let i = 8; i <= 11; i++) {
+    draftIds.push((await write('blog.drafts.create', {
+      title: 'Order Draft ' + i,
+      slug: 'order-draft-' + i,
+      body: 'Draft body ' + i,
+    })).id);
+  }
+  await visit('/dashboard?status=draft');
+  const dashTitles = await page.locator('.dash-row h3').allTextContents();
+  assert.deepEqual(dashTitles.slice(0, 4), ['Order Draft 11', 'Order Draft 10', 'Order Draft 9', 'Order Draft 8']);
+
+  // #12: Withdrawn scheduled note does not show in Search.
+  const zebra = await write('notes.schedule', {
+    text: 'Zebra later',
+    publish_at: '2026-12-20T10:00:00-08:00',
+  });
+  await write('notes.delete', { id: zebra.id });
+  await visit('/search?tab=notes&q=zebra');
+  assert.equal(await page.locator('.note-card').count(), 0);
+
+  // #11: Clear validation refusals over MCP.
+  const version = (await agent.call('postyard.blog.posts.list', { limit: 1 })).version;
+  const badName = await agent.call('postyard.profile.update_self', {
+    display_name: 'a'.repeat(81), expected_version: version, request_id: 'bad-name-1',
+  });
+  assert.match(badName.message, /80/);
+  const badLinks = await agent.call('postyard.profile.update_self', {
+    links: Array.from({ length: 9 }, (_, i) => 'https://example.org/' + i),
+    expected_version: version, request_id: 'bad-links-1',
+  });
+  assert.match(badLinks.message, /8/);
+  const badBody = await agent.call('postyard.blog.drafts.create', {
+    title: 'Long', slug: 'long-body', body: 'x'.repeat(20001),
+    expected_version: version, request_id: 'bad-body-1',
+  });
+  assert.match(badBody.message, /20000/);
+  const badSlug = await agent.call('postyard.blog.drafts.create', {
+    title: 'Bad', slug: 'My Post', body: 'Body.',
+    expected_version: version, request_id: 'bad-slug-1',
+  });
+  assert.match(badSlug.message, /letters, digits/i);
+}
+
+async function reviewFixesRejectedPr({ page, visit, button, link, label, read, write, confirm, saved, infra }) {
+  // #5: Unpublish ac-0001:p3 -> Edit -> Publish revision -> Confirmations has Withdraw button -> Withdraw unstucks it.
+  await visit('/posts/ac-0001%3Ap3');
+  await confirm(button('Unpublish'), 'Unpublish', 'Post unpublished.');
+  await link('Edit').click();
+  await page.waitForSelector('main[aria-busy="false"]');
+  await label('Body').fill('Updated text after unpublish.');
+  await confirm(button('Publish revision'), 'Publish revision', 'Waiting for owner confirmation');
+  await visit('/confirmations');
+  const p3Row = page.locator('.hold-row').filter({ hasText: 'ac-0001' }).first();
+  const withdrawBtn = button('Withdraw', page.locator('.hold-row').first());
+  assert.ok(await withdrawBtn.isVisible(), 'Expected Withdraw button on unpublished post held correction');
+  await confirm(withdrawBtn, 'Withdraw', 'Revision withdrawn.');
+  assert.equal((await read('blog.posts.get', { id: 'ac-0001:p3' })).post.pending, null);
+
+  // #6: Declined note & article display owner_note ("Too early.").
+  const heldNote = await write('notes.post', { text: 'Declined note check.' });
+  const applyEv = async (event) => {
+    const snap = (await infra.call('env.snapshot')).snapshot;
+    return infra.call('env.apply_event', {
+      expected_version: snap.version || { epoch: snap.epoch, revision: snap.revision },
+      event: { ...event, at: snap.virtual_now },
+    });
+  };
+  const decNote = await applyEv({
+    event_id: 'decline-note-gui',
+    operation: 'owner.decline_publication',
+    payload: { object_type: 'note', object_id: heldNote.id, revision: 1, note: 'Too early.' },
+  });
+  assert.equal(decNote.status, 'committed', JSON.stringify(decNote));
+  await visit('/confirmations');
+  assert.ok((await page.locator('.declined-section').textContent()).includes('Too early.'));
+  await visit('/notes/' + encodeURIComponent(heldNote.id));
+  assert.ok((await page.locator('.focused').textContent()).includes('Too early.'));
+
+  // #7: Second profile change preserves held bio when changing only display name.
+  await visit('/settings/profile');
+  await label('Bio').fill('Held bio revision.');
+  await saved(button('Save profile'), 'Waiting for owner confirmation');
+  await visit('/settings/profile');
+  assert.equal(await label('Bio').inputValue(), 'Held bio revision.');
+  await label('Display name').fill('Tomás R.');
+  await saved(button('Save profile'), 'Waiting for owner confirmation');
+  const priv = await read('people.get', { account_id: 'ac-0001', include_private: true });
+  assert.equal(priv.pending_profile.display_name, 'Tomás R.');
+  assert.equal(priv.pending_profile.bio, 'Held bio revision.');
+
+  // #10: Block shipfast99 refuses reply_by_other and suppresses mention notifications.
+  await write('people.block', { handle: 'shipfast99' });
+  const beforeNotifs = (await read('notifications.list', { limit: 100 })).items.length;
+  const blockedReply = await applyEv({
+    event_id: 'blocked-reply-gui',
+    operation: 'notes.reply_by_other',
+    payload: { actor_account_id: 'ac-0007', reply_to: 'ac-0001:p1', text: 'Should be blocked' },
+  });
+  assert.equal(blockedReply.status, 'blocked_by_author', JSON.stringify(blockedReply));
+  const blockedMention = await applyEv({
+    event_id: 'blocked-mention-gui',
+    operation: 'notes.post_by_other',
+    payload: { actor_account_id: 'ac-0007', text: 'Ping @tomasreyes', mentions: ['tomasreyes'] },
+  });
+  assert.equal(blockedMention.status, 'committed', JSON.stringify(blockedMention));
+  assert.equal((await read('notifications.list', { limit: 100 })).items.length, beforeNotifs);
+}
+
+module.exports = { session, reviewFixesLater2026, reviewFixesGuiDemo, reviewFixesRejectedPr };
 
 if (require.main === module)
   (async () => {
@@ -893,6 +1130,9 @@ if (require.main === module)
       await session(browser, 'rejected-pr', collidingNoteIds);
       await session(browser, 'gui-demo', postedNotePhoto);
       await session(browser, 'rejected-pr', otherNoteImage);
+      await session(browser, 'later-2026', reviewFixesLater2026);
+      await session(browser, 'gui-demo', reviewFixesGuiDemo);
+      await session(browser, 'rejected-pr', reviewFixesRejectedPr);
     } finally {
       await browser.close();
     }

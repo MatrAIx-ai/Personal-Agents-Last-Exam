@@ -171,6 +171,7 @@ export async function editor(c, id) {
     box(
       'panel editor-paper',
       box('editor-heading', h('h1', {}, c.title), p && chip({ ...p, status: detail.post.status })),
+      p?.owner_note && box('notice', h('strong', {}, 'Declined by owner'), h('p', {}, p.owner_note)),
       field('Title', title),
       field('Tags (up to four, separated by commas)', tags),
       preview,
