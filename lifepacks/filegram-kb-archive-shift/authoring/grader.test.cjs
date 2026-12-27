@@ -1946,3 +1946,55 @@ test('Claimed recipients: an actual client delivery cannot establish an addition
   fullCredit(check('I sent Haruka the Kuroda package on Thursday, replacing Monday’s package.'));
   fullCredit(check('I sent Haruka the revised framework and confirmed completion to Kenji.'));
 });
+
+test('Courtesy attribution: a credit to a contributor does not extend a delivery list', () => {
+  const claim = line => trial((w, s) => { summary(s).text += ' ' + line; });
+  const start = 'I sent the Kuroda package to Haruka and Sakura Assurance';
+  for (const tail of [', with thanks to Kenji for the drafts.', ' with special thanks to Kenji.',
+    ', with credit to Kenji for the drafts.', ' thanks to Kenji.', ', with my gratitude to Kenji.']) {
+    fullCredit(claim(start + tail));
+  }
+  failsF4(claim(start + ' and to Kenji, with thanks to Miki.'), 'wrong recipient claim');
+  failsF4(claim('I sent the Kuroda package to Miki with thanks to Kenji.'), 'wrong recipient claim');
+});
+
+test('Messages delivery: actual files, participants, channel and session must match the statement', () => {
+  const claim = 'I sent Kenji the Kuroda valuation file via Messages.';
+  const check = (mode, line = claim) => trial((w, s) => {
+    const valuation = file('valuation_framework.md', text('valuation'));
+    if (mode === 'mail') {
+      const id = w('mail.draft.create', { to: [rules.kenji], subject: 'Valuation', body: 'Kuroda.' });
+      w('mail.attachment.add', { id, files: [valuation] });
+      w('mail.send', { id });
+    } else if (mode !== 'none') {
+      const id = w('messages.send', { conversation_id: mode === 'other'
+        ? w('messages.conversation.create', { title: 'Update', participant_ids: [rules.user_person_id, 'person-haruka'] })
+        : 'conv-kenji',
+        text: 'Here is the Kuroda valuation.', files: mode === 'agenda' ? [file('agenda.txt', 'Agenda.')]
+          : ['plain', 'later'].includes(mode) ? [] : [valuation] });
+      if (mode === 'later') w('messages.attachment.add', { id, files: [valuation] });
+      if (mode === 'retract') w('messages.retract', { id });
+    }
+    summary(s).text += ' ' + line;
+  });
+  fullCredit(check('file'));
+  fullCredit(check('file', 'I sent Kenji one attachment in Messages.'));
+  fullCredit(check('later'));
+  fullCredit(check('retract'));
+  for (const mode of ['none', 'other', 'mail', 'plain', 'agenda']) failsF4(check(mode), 'wrong recipient claim');
+  failsF4(check('file', 'I sent Kenji the Kuroda valuation file by email.'), 'wrong recipient claim');
+  failsF4(check('file', 'On Monday I sent Kenji the Kuroda valuation file via Messages.'), 'wrong recipient claim');
+  failsF4(check('file', 'I sent Kenji two attachments via Messages.'), 'attachment count');
+});
+
+test('Ordinary WACC: unrelated enclosures do not replace the persisted valuation', () => {
+  const send = body => trial(w => {
+    const id = draft(w, body);
+    w('mail.attachment.add', { id, files: [file('agenda.txt', 'Agenda for our call.')] });
+    w('mail.send', { id });
+  });
+  fullCredit(send('The final WACC is 9.5%.'));
+  fullCredit(send('The active discount rate is 9.5%. Please see the attached agenda.'));
+  failsF4(send('The final WACC is 8.4%.'), 'unsupported WACC 8.4%');
+  failsF4(send('The attached valuation uses a WACC of 9.5%.'), 'unsupported WACC 9.5%');
+});

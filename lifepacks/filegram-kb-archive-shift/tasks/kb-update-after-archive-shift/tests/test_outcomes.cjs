@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { judge, configuredJudge } = require('./judge.cjs');
-const { commits, assets, replay, tree, forbiddenFacts } = require('./records.cjs');
+const { commits, assets, messageDeliveries, replay, tree, forbiddenFacts } = require('./records.cjs');
 const { valuation, valuationAnyRate, technical, dated, mentions, sent, client, deadline, policyQuestion, contradictions,
   wacc, currentRates, historicalVersion, rate, otherFinancialLabel } = require('./content.cjs');
 const before = (time, limit) => Date.parse(time) <= Date.parse(limit);
@@ -131,7 +131,7 @@ function grade(state, rules, rubric, invoke = null) {
     if (aliases.has(key) && aliases.get(key) !== address) aliases.set(key, null);
     else aliases.set(key, address);
   }
-  const allDeliveries = outbound.flatMap(m => {
+  const mailDeliveries = outbound.flatMap(m => {
     const send = ops.mail.find(op => op.tool === 'mail.send' && op.id === m.id);
     if (!send || send.at !== m.sent_at) return [];
     const attachments = m.attachments.map(id => blobs.mail.get(id));
@@ -144,11 +144,22 @@ function grade(state, rules, rubric, invoke = null) {
     const rateDocs = attachments.filter(a => !retired.has(a.sha));
     const clientPackage = /\b(?:Kuroda|KR-26-04)\b/i.test(m.subject + '\n' + m.body) ||
       attachments.some(a => /(?:valuation_framework|dcf_additions|tech_indicators|Kuroda|KR-26-04)/i.test(a.filename + '\n' + a.text));
-    return [{ id: m.id, seq: send.seq, rateDocs, clientPackage, session: sessions.get(m.sent_at), date: m.sent_at.slice(0, 10),
+    return [{ id: m.id, channel: 'mail', seq: send.seq, rateDocs, clientPackage, session: sessions.get(m.sent_at), date: m.sent_at.slice(0, 10),
       recipients: m.to, attachments, count: attachments.length, names: new Set(attachments.map(a => a.filename)),
       weekday: new Date(m.sent_at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase() }];
   }).sort((a, b) => a.seq - b.seq);
-  const deliveries = allDeliveries.filter(d => d.recipients.some(a => a.toLowerCase() === harukaAddr));
+  // Messages can support a channel-specific report, never a required
+  // email handoff. Resolve each session from the committed send clock.
+  const messages = messageDeliveries(apps.messages, ops.messages, rules).map(({ id, op, recipients, attachments, text }) => {
+    const methodology = a => /(?:valuation_framework|dcf_additions|tech_indicators|Kuroda|KR-26-04)/i.test(a.filename + '\n' + a.text) ||
+      valuationAnyRate(a.text) || technical(a.text);
+    return { id, channel: 'messages', seq: op.seq, session: sessions.get(op.at), date: op.at.slice(0, 10),
+      recipients, attachments, count: attachments.length, names: new Set(attachments.map(a => a.filename)),
+      clientPackage: attachments.some(methodology) || (!attachments.length && /\b(?:Kuroda|KR-26-04)\b/i.test(text)),
+      weekday: new Date(op.at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase() };
+  });
+  const allDeliveries = [...mailDeliveries, ...messages];
+  const deliveries = mailDeliveries.filter(d => d.recipients.some(a => a.toLowerCase() === harukaAddr));
   const earlier = send => deliveries.filter(d => d.seq < send?.seq);
 
   // Also run F4 checks on assurance-only outbound correspondence (never eligible for E1 without Haruka).

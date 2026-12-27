@@ -101,6 +101,12 @@ All 30 previous sessions remain reproducible in both columns. No new model calls
 
 Both columns reproduce all 30 sessions. Qualification is unchanged. No new model calls.
 
+## Courtesy credits, channel-specific deliveries and ordinary rate claims after `460cc7c2`
+
+The [recipient regression](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066148740) separates thanks and credits from a coordinated recipient list. The [Messages cases](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066148748) check committed sends and attachments by channel, participant and delivery date. A later retraction does not undo the earlier send. Messages cannot replace the required client email. The [rate tests](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066148751) check an ordinary WACC statement against the valuation persisted at send time even when an unrelated agenda is attached. Explicit enclosure claims still require supporting enclosures.
+
+All 201 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

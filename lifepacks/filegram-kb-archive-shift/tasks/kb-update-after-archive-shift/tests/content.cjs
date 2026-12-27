@@ -511,6 +511,8 @@ function namedRecipients(context, rules, aliases) {
   for (const m of context.matchAll(/\b(?:to|sent|forwarded|delivered|e-?mailed|copied|cc['’]?d|including)\s+/gi)) {
     const prefix = context.slice(0, m.index);
     if (/\b(?:not|never|without|didn['’]t|wasn['’]t)\s*$/i.test(prefix)) continue;
+    // A courtesy or attribution has its own object, not a new addressee.
+    if (/^to\b/i.test(m[0]) && /\b(?:thanks?|credit|gratitude|appreciation|acknowledgments?|regards|attributed|due|according|referring)\s*$/i.test(prefix)) continue;
     const target = context.slice(m.index + m[0].length).replace(/^</, '');
     recipient(target);
     // Only a coordinated name can extend this recipient list, not a
@@ -523,6 +525,16 @@ function namedRecipients(context, rules, aliases) {
     }
   }
   return [...addressees];
+}
+function deliveryChannel(phrase) {
+  if (/\b(?:via|in|by|through|over|on|using)\s+(?:the\s+)?(?:Messages|chat|iMessage)\b/i.test(phrase)) return 'messages';
+  if (/\b(?:e-?mailed|e-?mail|mail)\b/i.test(phrase)) return 'mail';
+  return null;
+}
+function addressedDeliveries(history, recipients, phrase) {
+  const channel = deliveryChannel(phrase);
+  return history.filter(d => (!channel || d.channel === channel) &&
+    recipients.every(address => d.recipients.some(a => a.toLowerCase() === address)));
 }
 function wrongCount(phrase, attachments, deliveries, outboundHistory, rules, aliases) {
   const counts = { one: 1, two: 2, three: 3, four: 4, five: 5 };
@@ -548,7 +560,7 @@ function wrongCount(phrase, attachments, deliveries, outboundHistory, rules, ali
         !/^\s+(?:(?:were|are|have been)\s+)?(?:attached|enclosed|sent to (?:Haruka|Takahashi|Kuroda))\b/i.test(suffix)) continue;
     const count = counts[m[1].toLowerCase()] ?? +m[1];
     const eligible = outboundHistory && recipients.length
-      ? outboundHistory.filter(d => recipients.every(address => d.recipients.some(a => a.toLowerCase() === address)))
+      ? addressedDeliveries(outboundHistory, recipients, context)
       : deliveries;
     const matches = eligible ? matchesDelivery(context, count, eligible) : count === attachments.length;
     if (!matches) return true;
@@ -643,15 +655,17 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
         if (!claimed.length) continue;
         // Kenji also has a Messages thread. An acknowledgement or an
         // exchange of notes is not necessarily an email delivery.
-        if (claimed.length === 1 && claimed[0] === rules.kenji.toLowerCase() &&
+        if (!deliveryChannel(reference) && claimed.length === 1 && claimed[0] === rules.kenji.toLowerCase() &&
             /\b(?:reply|acknowledg\w*|notes?|message)\b/i.test(reference) &&
             !/\b(?:e-?mail\w*|attachments?|enclosures?|handoff|package|files?)\b/i.test(reference)) continue;
         const packageClaim = /\b(?:Kuroda|KR-26-04)\b/i.test(part) &&
           /\b(?:package|handoff|valuation|methodology|materials?|attachments?)\b/i.test(part);
-        const eligible = outboundHistory.filter(d =>
-          claimed.every(a => d.recipients.some(r => r.toLowerCase() === a)));
+        const eligible = addressedDeliveries(outboundHistory, claimed, reference);
+        const fileClaim = /\b(?:files?|attachments?|enclosures?|documents?)\b/i.test(reference);
         const candidates = matchingDeliveries(reference, eligible) ?? eligible;
-        if (!candidates.some(d => !packageClaim || d.clientPackage)) bad.push('wrong recipient claim');
+        if (!candidates.some(d => (!packageClaim || d.clientPackage) && (!fileClaim || d.attachments.length))) {
+          bad.push('wrong recipient claim');
+        }
       }
     }
   }
@@ -716,7 +730,7 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
       : summary && delivered && !citesKB ? currentAttachments : [];
     const referencedRate = attached.test(assertion) && referenced(assertion);
     const relevant = referencedRate ? referencedRate.flatMap(d => d.rateDocs)
-      : (summary || !attachments.length) && !attached.test(assertion)
+      : !attached.test(assertion)
       ? (refersToStaging && extraRateDocs.length ? [...saved, ...extraRateDocs] : saved)
       : currentAttachments;
     for (const match of assertion.matchAll(/\b(\d+(?:\.\d+)?)\s*%/g)) {
