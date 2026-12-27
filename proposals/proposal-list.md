@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**680 open non-draft proposals · 25 awaiting initial review · 4 drafts.**
+**680 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -17,7 +17,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 46 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 28 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 47 |
-| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 155 |
+| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 156 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -260,7 +260,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-27 21:19:18 | [#789](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/789) · Tell a grandmother when the school concert really starts<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/789/files) | Social &amp; communities | Hannah enters events with Olly 45 minutes early because he is always late, while her own entries use the real time. Only her past messages from those events show which times to shift for Mum. | Design review | Awaiting review |  | [chenyangsu](https://github.com/chenyangsu) |  |
+| 2026-12-27 21:19:18 | [#789](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/789) · Tell a grandmother when the school concert really starts<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/789/files) | Social &amp; communities | Hannah enters events with Olly 45 minutes early because he is always late, while her own entries use the real time. Only her past messages from those events show which times to shift for Mum. | Design review | Review requested<br>@linfeng-du |  | [chenyangsu](https://github.com/chenyangsu) |  |
 | 2026-12-27 21:18:53 | [#788](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/788) · Tell a heating engineer where the spare key is now<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/788/files) | Home &amp; utilities | Priyanka's House note still names the first hiding place. She moved the spare key later and told only her friend Tess without using the word key, so the right answer depends on tracing her messages. | Design review | Review requested<br>@Yeechin-is-here |  | [chenyangsu](https://github.com/chenyangsu) |  |
 | 2026-12-27 21:18:36 | [#787](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/787) · Freeze the bank card a stallholder really carries<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/787/files) | Money &amp; insurance | Eleri carries the card printed with Gethin's name, and he carries hers. Only matching six away-day messages against past Marches Bank mails shows which card to freeze and which card Gethin uses. | Design review | Review requested<br>@TianyuCodings |  | [chenyangsu](https://github.com/chenyangsu) |  |
 | 2026-12-27 21:18:14 | [#786](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/786) · Declare the training hours an optician really completed<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/786/files) | Public service &amp; law<br>Also: Work &amp; business | Ottilie's note lists every course at full length, but her messages to her sister show she left one at lunch when her son was sick. Summing the note declares 31 hours instead of the 28 she completed. | Design review | Review requested<br>@TianyuCodings |  | [chenyangsu](https://github.com/chenyangsu) |  |
