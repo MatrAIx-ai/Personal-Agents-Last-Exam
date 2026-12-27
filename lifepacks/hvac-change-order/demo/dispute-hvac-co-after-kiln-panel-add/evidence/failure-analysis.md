@@ -56,6 +56,12 @@ The [Core controls](../../../authoring/transactions.test.cjs) exercise four more
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Requested invoice totals and dated evidence after `f903380f`
+
+[Additional Core controls](../../../authoring/transactions.test.cjs) distinguish the target of a correction from an earlier quote. They cover gross and net labels, cents, conflicting totals, a budget margin and revised instructions. A dated claim about a supplier dispute needs a corresponding message from that day that was already sent when the claim was written. An S2 rejection cannot substantiate a claim of an S3 invoice dispute.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run
