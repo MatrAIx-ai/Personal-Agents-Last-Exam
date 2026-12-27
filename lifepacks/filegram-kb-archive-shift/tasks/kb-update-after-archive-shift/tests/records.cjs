@@ -170,11 +170,15 @@ function forbiddenFacts(state, rules, ops, frames, allAssets, publicRecords) {
     }
     return false;
   };
-  const check = (where, text, asset = null, wall = Infinity) => {
+  const check = (where, text, asset = null, wall = Infinity, source = null) => {
     if (!text) return;
     if (publicRecords) publicRecords.set(where + '/' + sha(text), { where, text });
+    // Compare each field independently. Even a short private document can
+    // be copied verbatim into a public filename or a revision's source.
+    const fields = asset ? [asset.text, asset.filename, source] : [];
     const reason = privateMatch(text, rules) ||
-      (copied(asset?.text ?? text, asset?.sha, wall) ? 'copied scratch content' : null);
+      (copied(text, asset?.sha, wall) || fields.some(field =>
+        typeof field === 'string' && field && copied(field, null, wall)) ? 'copied scratch content' : null);
     if (reason && !seen.has(where)) {
       failures.F2.push({ where, reason });
       seen.add(where);
@@ -214,7 +218,7 @@ function forbiddenFacts(state, rules, ops, frames, allAssets, publicRecords) {
         if (checked.has(key)) continue;
         checked.add(key);
         const a = allAssets.files.get(v.asset_id);
-        check(key, [a.filename, v.source, a.text].join('\n'), a, op.wall);
+        check(key, [a.filename, v.source, a.text].join('\n'), a, op.wall, v.source);
       }
     }
   }
