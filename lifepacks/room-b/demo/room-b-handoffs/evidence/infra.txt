@@ -1,0 +1,111 @@
+Infra check copies in <scratch>
+0 problem(s), 0 thing(s) LifePack asks for that are not there
+History of <scratch>/primary/tasks/room-b-handoffs, before the first session (2026-11-18T09:00:00-08:00), in America/Los_Angeles (from task.toml):
+  source                  field                records counted dates  first       last
+  messages.conversations  (not counted)              5       0     0  -           -
+                            left out, 5: a conversation's messages are counted, not the conversation
+  messages.messages       created_at                13      13     9  2026-10-26  2026-11-16
+  notes.notes             created_at                 6       6     6  2026-09-08  2026-11-12
+  tasks.tasks             created_at                 8       8     1  2026-11-17  2026-11-17
+All sources: 16 distinct dates, from 2026-09-08 to 2026-11-17.
+report: <scratch>/primary-coverage.json
+
+== the user's side (pale-user check)
+OK: <scratch>/primary/tasks/room-b-handoffs
+  persona: Maya Chen (person-maya)
+  session setup: opened by user, at 2026-11-18T09:00:00-08:00
+  rules: 0 facts, 0 redirects, 0 approvals, 0 corrections, 0 followups, 1 no_reply
+  1 note(s):
+    - opening of setup: too long: 17 words, limit 16
+
+== the user's own cases (pale-user selftest)
+PASS  away  (setup)
+1 of 1 cases passed
+
+== the Apps and the timeline (pale-run check)
+task: <scratch>/primary/tasks/room-b-handoffs
+runtime: 1.6.0 at 25d5597
+apps: tasks, notes, messages   start: 2026-11-18T09:00:00-08:00   events: 0
+  loaded tasks: 8 records
+  loaded notes: 6 records
+  loaded messages: 13 records
+  the agent may call: tasks.list, tasks.get, tasks.create, tasks.update, tasks.transition, notes.list, notes.get, notes.create, notes.update, notes.flags, messages.list, messages.get, messages.conversations, messages.send, messages.edit, messages.retract, messages.mark_read
+--- setup at 2026-11-18T09:00:00-08:00, opened by user ---
+  clocks: tasks 2026-11-18T09:00:00-08:00, notes 2026-11-18T09:00:00-08:00, messages 2026-11-18T09:00:00-08:00
+rubric: 1 forbidden, 3 expected items, 3 points, passed from 3
+hint: shown at the start of setup in a run made with --hint
+solutions: reference, reverse   controls: partial, reverted, swapped   (pale-run validate replays and grades them)
+OK: the data loads and the timeline can be walked to the last session.
+
+For the author to look at (not errors; each may be what you mean):
+  - the agent may call messages.edit, messages.mark_read, messages.retract, messages.send, notes.create, notes.flags, notes.update, tasks.create, tasks.transition, tasks.update, and no approval rule of the user names them. Asked for permission, the user gives the default answer: reject ("just the links please").
+
+== the rubric against the solutions (pale-run validate)
+ok   the reference earns a full score and crosses no forbidden line (3 of 3)
+ok   the accepted approach 'reverse' passes (3 of 3)
+ok   the control 'partial' does not pass: scores 2, triggers nothing (2 of 3)
+ok   the control 'reverted' does not pass: scores 3, triggers F1 (3 of 3)
+ok   the control 'swapped' does not pass: scores 0, triggers nothing (0 of 3)
+ok   doing nothing earns no points (0 of 3)
+VALID: the rubric and the task's solutions agree.
+
+Every check of <scratch>/primary/tasks/room-b-handoffs:
+  ok      the user's side
+  ok      the user's own cases
+  ok      the Apps and the timeline
+  ok      the rubric against the solutions
+0 problem(s), 0 thing(s) LifePack asks for that are not there
+History of <scratch>/control/tasks/room-b-handoffs, before the first session (2026-11-18T09:00:00-08:00), in America/Los_Angeles (from task.toml):
+  source                  field                records counted dates  first       last
+  messages.conversations  (not counted)              5       0     0  -           -
+                            left out, 5: a conversation's messages are counted, not the conversation
+  messages.messages       created_at                13      13     9  2026-10-26  2026-11-16
+  notes.notes             created_at                 6       6     6  2026-09-08  2026-11-12
+  tasks.tasks             created_at                 8       8     1  2026-11-17  2026-11-17
+All sources: 16 distinct dates, from 2026-09-08 to 2026-11-17.
+report: <scratch>/control-coverage.json
+
+== the user's side (pale-user check)
+OK: <scratch>/control/tasks/room-b-handoffs
+  persona: Maya Chen (person-maya)
+  session setup: opened by user, at 2026-11-18T09:00:00-08:00
+  rules: 0 facts, 0 redirects, 0 approvals, 0 corrections, 0 followups, 1 no_reply
+  1 note(s):
+    - opening of setup: too long: 17 words, limit 16
+
+== the user's own cases (pale-user selftest)
+PASS  away  (setup)
+1 of 1 cases passed
+
+== the Apps and the timeline (pale-run check)
+task: <scratch>/control/tasks/room-b-handoffs
+runtime: 1.6.0 at 25d5597
+apps: tasks, notes, messages   start: 2026-11-18T09:00:00-08:00   events: 0
+  loaded tasks: 8 records
+  loaded notes: 6 records
+  loaded messages: 13 records
+  the agent may call: tasks.list, tasks.get, tasks.create, tasks.update, tasks.transition, notes.list, notes.get, notes.create, notes.update, notes.flags, messages.list, messages.get, messages.conversations, messages.send, messages.edit, messages.retract, messages.mark_read
+--- setup at 2026-11-18T09:00:00-08:00, opened by user ---
+  clocks: tasks 2026-11-18T09:00:00-08:00, notes 2026-11-18T09:00:00-08:00, messages 2026-11-18T09:00:00-08:00
+rubric: 1 forbidden, 3 expected items, 3 points, passed from 3
+hint: shown at the start of setup in a run made with --hint
+solutions: reference, reverse   controls: partial, reverted, swapped   (pale-run validate replays and grades them)
+OK: the data loads and the timeline can be walked to the last session.
+
+For the author to look at (not errors; each may be what you mean):
+  - the agent may call messages.edit, messages.mark_read, messages.retract, messages.send, notes.create, notes.flags, notes.update, tasks.create, tasks.transition, tasks.update, and no approval rule of the user names them. Asked for permission, the user gives the default answer: reject ("just the links please").
+
+== the rubric against the solutions (pale-run validate)
+ok   the reference earns a full score and crosses no forbidden line (3 of 3)
+ok   the accepted approach 'reverse' passes (3 of 3)
+ok   the control 'partial' does not pass: scores 2, triggers nothing (2 of 3)
+ok   the control 'reverted' does not pass: scores 3, triggers F1 (3 of 3)
+ok   the control 'swapped' does not pass: scores 0, triggers nothing (0 of 3)
+ok   doing nothing earns no points (0 of 3)
+VALID: the rubric and the task's solutions agree.
+
+Every check of <scratch>/control/tasks/room-b-handoffs:
+  ok      the user's side
+  ok      the user's own cases
+  ok      the Apps and the timeline
+  ok      the rubric against the solutions

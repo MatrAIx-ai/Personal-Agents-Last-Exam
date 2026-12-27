@@ -1,0 +1,1 @@
+After reconstructing the Friday preview, look for any later signed release in the current Field stories group heading via the conversation listing tool. Match the print order to each source in the final public exports, including the exact words and recorded take. Review still matters after a withdrawal.

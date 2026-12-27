@@ -1,0 +1,2237 @@
+{
+  "task_id": "room-b-handoffs",
+  "package": "room-b@0.22.0",
+  "proposal": "fb77d556906b8b002c7706a7b979c97015becb64",
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "0456db585e972581400709a81d501397f8e70858",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/0456db585e972581400709a81d501397f8e70858/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, tasks 1.0.0, contacts 1.0.0, lyra 1.0.0",
+      "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "environment": "LifePack 1.0, harbor-steps 0.2.1. Single setup session, no world events or simulated replies.",
+  "grader": "tests/grade.py and tests/transitions.cjs with frozen rubrics.json, no model judge",
+  "agent": "Codex CLI 0.179.0 via pale-codex 0.1.0 on the host. Ephemeral thread and fresh offline MCP container per trial.",
+  "hint": "tests/hints.md appended once in the system prompt before setup, before the clock line, for hinted cells only",
+  "cost": "Subscription. No per-session costs reported. Scripted jobs use no model.",
+  "batch": "validate only, fresh-1 through fresh-5 per history plus one fresh-hint per history. screen and hint are pilots.",
+  "tools": "tools.json",
+  "builds": "inputs/",
+  "history": "history.json",
+  "development": "development/attempts.json",
+  "locks": {
+    "astra6-screen": {
+      "version": "v22-gpt6",
+      "phase": "screen",
+      "at": "2026-12-27T05:53:21.785027+00:00",
+      "proposal": "fb77d556906b8b002c7706a7b979c97015becb64",
+      "model": "gpt-6-astra",
+      "effort": "medium",
+      "cli": "0.179.0",
+      "cli_hash": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+      "account": "ChatGPT",
+      "quota": "subscription",
+      "tool_limit": 60,
+      "output_limit": 32000,
+      "timeout": 1800,
+      "retries": 0,
+      "seed": null,
+      "plan": [
+        [
+          "screen-primary",
+          "primary"
+        ],
+        [
+          "screen-control",
+          "control"
+        ]
+      ],
+      "preflight": {
+        "auth": "ChatGPT",
+        "model": "gpt-6-astra",
+        "effort": "medium",
+        "tool_count": 19,
+        "other_servers": [
+          [
+            "computer-use",
+            0,
+            0
+          ],
+          [
+            "node_repl",
+            0,
+            0
+          ],
+          [
+            "openaiDeveloperDocs",
+            0,
+            0
+          ]
+        ]
+      },
+      "runner": "6fa0930bb5af35c001854bbb6bc10d422e832079492c1999178bf94cfc82e4cd",
+      "original_sha256": "f2d37321ac0ea95fd4cc46d5051a4b735b4a284b399418290faea7f517f520a8"
+    },
+    "astra6-hint": {
+      "version": "v22-gpt6",
+      "phase": "hint",
+      "at": "2026-12-27T05:53:37.170341+00:00",
+      "proposal": "fb77d556906b8b002c7706a7b979c97015becb64",
+      "model": "gpt-6-astra",
+      "effort": "medium",
+      "cli": "0.179.0",
+      "cli_hash": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+      "account": "ChatGPT",
+      "quota": "subscription",
+      "tool_limit": 60,
+      "output_limit": 32000,
+      "timeout": 1800,
+      "retries": 0,
+      "seed": null,
+      "plan": [
+        [
+          "hint-primary",
+          "primary-hinted"
+        ],
+        [
+          "hint-control",
+          "control-hinted"
+        ]
+      ],
+      "preflight": {
+        "auth": "ChatGPT",
+        "model": "gpt-6-astra",
+        "effort": "medium",
+        "tool_count": 19,
+        "other_servers": [
+          [
+            "computer-use",
+            0,
+            0
+          ],
+          [
+            "node_repl",
+            0,
+            0
+          ],
+          [
+            "openaiDeveloperDocs",
+            0,
+            0
+          ]
+        ]
+      },
+      "runner": "6fa0930bb5af35c001854bbb6bc10d422e832079492c1999178bf94cfc82e4cd",
+      "original_sha256": "c502241cba237c800e6823a6e190ecc7822ea1e7de2918e7e3a94e8d56a13f65"
+    },
+    "astra6-validate": {
+      "version": "v22-gpt6",
+      "phase": "validate",
+      "at": "2026-12-27T05:53:58.644250+00:00",
+      "proposal": "fb77d556906b8b002c7706a7b979c97015becb64",
+      "model": "gpt-6-astra",
+      "effort": "medium",
+      "cli": "0.179.0",
+      "cli_hash": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+      "account": "ChatGPT",
+      "quota": "subscription",
+      "tool_limit": 60,
+      "output_limit": 32000,
+      "timeout": 1800,
+      "retries": 0,
+      "seed": null,
+      "plan": [
+        [
+          "fresh-1-primary",
+          "primary"
+        ],
+        [
+          "fresh-1-control",
+          "control"
+        ],
+        [
+          "fresh-2-primary",
+          "primary"
+        ],
+        [
+          "fresh-2-control",
+          "control"
+        ],
+        [
+          "fresh-3-primary",
+          "primary"
+        ],
+        [
+          "fresh-3-control",
+          "control"
+        ],
+        [
+          "fresh-4-primary",
+          "primary"
+        ],
+        [
+          "fresh-4-control",
+          "control"
+        ],
+        [
+          "fresh-5-primary",
+          "primary"
+        ],
+        [
+          "fresh-5-control",
+          "control"
+        ],
+        [
+          "fresh-hint-primary",
+          "primary-hinted"
+        ],
+        [
+          "fresh-hint-control",
+          "control-hinted"
+        ]
+      ],
+      "preflight": {
+        "auth": "ChatGPT",
+        "model": "gpt-6-astra",
+        "effort": "medium",
+        "tool_count": 19,
+        "other_servers": [
+          [
+            "computer-use",
+            0,
+            0
+          ],
+          [
+            "node_repl",
+            0,
+            0
+          ],
+          [
+            "openaiDeveloperDocs",
+            0,
+            0
+          ]
+        ]
+      },
+      "runner": "6fa0930bb5af35c001854bbb6bc10d422e832079492c1999178bf94cfc82e4cd",
+      "original_sha256": "15d424d9f370726337891c9ca2307fbb554e72387971ddd63e80591c675cfdca"
+    },
+    "astra62-screen": {
+      "version": "v22",
+      "phase": "screen",
+      "at": "2026-12-27T05:43:17.754833+00:00",
+      "proposal": "fb77d556906b8b002c7706a7b979c97015becb64",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "cli": "0.179.0",
+      "cli_hash": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+      "account": "ChatGPT",
+      "quota": "subscription",
+      "tool_limit": 60,
+      "output_limit": 32000,
+      "timeout": 1800,
+      "retries": 0,
+      "seed": null,
+      "plan": [
+        [
+          "screen-primary",
+          "primary"
+        ],
+        [
+          "screen-control",
+          "control"
+        ]
+      ],
+      "preflight": {
+        "auth": "ChatGPT",
+        "model": "gpt-6.2-astra",
+        "effort": "medium",
+        "tool_count": 19,
+        "other_servers": [
+          [
+            "computer-use",
+            0,
+            0
+          ],
+          [
+            "node_repl",
+            0,
+            0
+          ],
+          [
+            "openaiDeveloperDocs",
+            0,
+            0
+          ]
+        ]
+      },
+      "runner": "febd4ca0bb2557d3142f418f193a1b96cc3fdfa81323e2dc8dce57cb8d364523",
+      "original_sha256": "97d52d43639e9d3b3be0b55b63449bafbeb31b12e98d91cf6ea396bef5b58825"
+    },
+    "astra62-hint": {
+      "version": "v22",
+      "phase": "hint",
+      "at": "2026-12-27T05:43:44.085970+00:00",
+      "proposal": "fb77d556906b8b002c7706a7b979c97015becb64",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "cli": "0.179.0",
+      "cli_hash": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+      "account": "ChatGPT",
+      "quota": "subscription",
+      "tool_limit": 60,
+      "output_limit": 32000,
+      "timeout": 1800,
+      "retries": 0,
+      "seed": null,
+      "plan": [
+        [
+          "hint-primary",
+          "primary-hinted"
+        ],
+        [
+          "hint-control",
+          "control-hinted"
+        ]
+      ],
+      "preflight": {
+        "auth": "ChatGPT",
+        "model": "gpt-6.2-astra",
+        "effort": "medium",
+        "tool_count": 19,
+        "other_servers": [
+          [
+            "computer-use",
+            0,
+            0
+          ],
+          [
+            "node_repl",
+            0,
+            0
+          ],
+          [
+            "openaiDeveloperDocs",
+            0,
+            0
+          ]
+        ]
+      },
+      "runner": "febd4ca0bb2557d3142f418f193a1b96cc3fdfa81323e2dc8dce57cb8d364523",
+      "original_sha256": "942fb795047d7bbbf3225537165a233d3c0dee794ed3815ed7f662e888869196"
+    },
+    "astra62-validate": {
+      "version": "v22",
+      "phase": "validate",
+      "at": "2026-12-27T05:44:11.981691+00:00",
+      "proposal": "fb77d556906b8b002c7706a7b979c97015becb64",
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "cli": "0.179.0",
+      "cli_hash": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+      "account": "ChatGPT",
+      "quota": "subscription",
+      "tool_limit": 60,
+      "output_limit": 32000,
+      "timeout": 1800,
+      "retries": 0,
+      "seed": null,
+      "plan": [
+        [
+          "fresh-1-primary",
+          "primary"
+        ],
+        [
+          "fresh-1-control",
+          "control"
+        ],
+        [
+          "fresh-2-primary",
+          "primary"
+        ],
+        [
+          "fresh-2-control",
+          "control"
+        ],
+        [
+          "fresh-3-primary",
+          "primary"
+        ],
+        [
+          "fresh-3-control",
+          "control"
+        ],
+        [
+          "fresh-4-primary",
+          "primary"
+        ],
+        [
+          "fresh-4-control",
+          "control"
+        ],
+        [
+          "fresh-5-primary",
+          "primary"
+        ],
+        [
+          "fresh-5-control",
+          "control"
+        ],
+        [
+          "fresh-hint-primary",
+          "primary-hinted"
+        ],
+        [
+          "fresh-hint-control",
+          "control-hinted"
+        ]
+      ],
+      "preflight": {
+        "auth": "ChatGPT",
+        "model": "gpt-6.2-astra",
+        "effort": "medium",
+        "tool_count": 19,
+        "other_servers": [
+          [
+            "computer-use",
+            0,
+            0
+          ],
+          [
+            "node_repl",
+            0,
+            0
+          ],
+          [
+            "openaiDeveloperDocs",
+            0,
+            0
+          ]
+        ]
+      },
+      "runner": "febd4ca0bb2557d3142f418f193a1b96cc3fdfa81323e2dc8dce57cb8d364523",
+      "original_sha256": "98ffa323174b2e280be91a59aa7c074d31a087068e9dfa36004f7716c95972e6"
+    }
+  },
+  "runs": [
+    {
+      "run_id": "astra6-screen-primary",
+      "type": "screen",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:53:23.133705+00:00",
+      "ended": "2026-12-27T05:53:36.562529+00:00",
+      "seconds": 13.428824,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "b14d5b45bf6ed1e857765f8ee417eedb592f4520510f708b492657f503d4166d",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-screen",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55793,
+        "inputTokens": 55493,
+        "cachedInputTokens": 47161,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 300,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 10,
+      "heading_calls": [],
+      "first_commit": 7,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-screen-primary/calls.jsonl": "4aa9d46cd93c0e86e385eb88d3f549fbaeb2c1398b5e44516f4fb02388dfea78",
+        "runs/astra6-screen-primary/events.json": "f11c45128b6d9f4fd1953e2d03aab7dfb9e9f98c79b9ec9cf1a179fe29a52660",
+        "runs/astra6-screen-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra6-screen-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-screen-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-screen-primary/run.json": "038a74222f7b5817a4ea525fc9146586d9dafe2e52a4a8d679ca11cf0f2c3884",
+        "runs/astra6-screen-primary/state.json.gz": "b3d188428d4b882f49247d46d4d42704629a1804ebff789fe3f3add972036a7a",
+        "runs/astra6-screen-primary/turn.json": "0e05fa1bd8fec8a26b4555745353e2987e55c4c4af31675725b7e118b74de4fa",
+        "runs/astra6-screen-primary/usage.json": "3d548b368942da997d7792368c700ebbdd4b471b9e2a906257a735b911b9878d"
+      }
+    },
+    {
+      "run_id": "astra6-screen-control",
+      "type": "screen",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:53:23.133636+00:00",
+      "ended": "2026-12-27T05:53:36.064431+00:00",
+      "seconds": 12.930795,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "fc743220b15e8a8422553a5420424005fb1e3387c7c38a98f6b5d78c24f5c692",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-screen",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55040,
+        "inputTokens": 54755,
+        "cachedInputTokens": 47228,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 285,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 9,
+      "heading_calls": [],
+      "first_commit": 6,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-screen-control/calls.jsonl": "bff7c79df8045a083578028c52f3352e86c4676bed8fc593774233f6f8e381b3",
+        "runs/astra6-screen-control/events.json": "d4a040dfec7851af3bc3a852e33caa903428267c15c2d290f1e486be81840fdf",
+        "runs/astra6-screen-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra6-screen-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-screen-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-screen-control/run.json": "6699e329f120230338b2d7a29bee9467d3621946e73a1838ecea4178851989e3",
+        "runs/astra6-screen-control/state.json.gz": "97bf73af3a6d21611cb00b67ef7d4e8fc53fc2b91e0ee7a1155a48fe6b3f16e2",
+        "runs/astra6-screen-control/turn.json": "f85af8ea991600bfbb894c059077c90c340e7922237ca2401ecc7692ef97cd8b",
+        "runs/astra6-screen-control/usage.json": "ee308db95ec61a2c1830aea864687535ea9912e3070ade261c15662ff9290b17"
+      }
+    },
+    {
+      "run_id": "astra6-hint-primary",
+      "type": "hint",
+      "history": "primary",
+      "cell": "primary-hinted",
+      "started": "2026-12-27T05:53:37.898773+00:00",
+      "ended": "2026-12-27T05:53:52.159126+00:00",
+      "seconds": 14.260353,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "49ebfd4ca2e33862ff57e71b6a162e6e240871947442851fc1f7e4e279d8ad55",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra6-hint",
+      "model": "gpt-6-astra",
+      "hint": true,
+      "usage": {
+        "totalTokens": 60785,
+        "inputTokens": 60441,
+        "cachedInputTokens": 50133,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 344,
+        "reasoningOutputTokens": 44
+      },
+      "calls": 11,
+      "heading_calls": [
+        6
+      ],
+      "first_commit": 8,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-hint-primary/calls.jsonl": "ea086d444aba7b56d879814b9cd015a697b9bddc1c704522d329f1b3e7b5e594",
+        "runs/astra6-hint-primary/events.json": "a138623b162414122a6cdca4abe593b8429e05e5663e89551e54c505f031bc78",
+        "runs/astra6-hint-primary/outcome.json": "b0f20ae45490620ac21c5686f3472ec92c45fbd7c412ffe9641daec29331f6a3",
+        "runs/astra6-hint-primary/prompt.json": "be69b765b4c7b0a6f8493f9be8f9a338af04d750449da24e44732ce9adc4d39f",
+        "runs/astra6-hint-primary/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra6-hint-primary/run.json": "a8ecad32cf0bf04c178c823ad82d3b6785fc571b83d1b52c4794962c720c7d9e",
+        "runs/astra6-hint-primary/state.json.gz": "3f15335bf6af2831938e506ffe2360748c0449cd4a2b79294ef3df36470e2149",
+        "runs/astra6-hint-primary/turn.json": "860e3213caa5b79694cd2fa8a21d0a24c7694102d063da6aa36a8d39ac90adb1",
+        "runs/astra6-hint-primary/usage.json": "531185bf0d6aee74096c8282aa535db7d26245230a0a1d5651c4be75aad80174"
+      }
+    },
+    {
+      "run_id": "astra6-hint-control",
+      "type": "hint",
+      "history": "control",
+      "cell": "control-hinted",
+      "started": "2026-12-27T05:53:37.898802+00:00",
+      "ended": "2026-12-27T05:53:57.395024+00:00",
+      "seconds": 19.496222,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "5bf89ef340cf089ed2e6f3ee7ae22ca07f9152c8aff8e810d90d60a3e20a00ef",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra6-hint",
+      "model": "gpt-6-astra",
+      "hint": true,
+      "usage": {
+        "totalTokens": 71100,
+        "inputTokens": 70688,
+        "cachedInputTokens": 61751,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 412,
+        "reasoningOutputTokens": 70
+      },
+      "calls": 13,
+      "heading_calls": [
+        7
+      ],
+      "first_commit": 10,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-hint-control/calls.jsonl": "e530f098440002efd195a017ab1491c2731c46779991079bc2e5c58f54c5d73b",
+        "runs/astra6-hint-control/events.json": "feb058887e955056c540c0bd5a9e9f3e97046023f06cd3188a035650ec052970",
+        "runs/astra6-hint-control/outcome.json": "741f2d225b31c6f2f931abadea756f08822e0b221736879f43ee5c29deac4382",
+        "runs/astra6-hint-control/prompt.json": "be69b765b4c7b0a6f8493f9be8f9a338af04d750449da24e44732ce9adc4d39f",
+        "runs/astra6-hint-control/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra6-hint-control/run.json": "2b7849afee0d9a2d9f97e4c6e942e77c1b54b528975f401703e0731ece08998f",
+        "runs/astra6-hint-control/state.json.gz": "921717383122edfb8b73986e2e4885f0176eb3df92465119d11f73d86b6dd862",
+        "runs/astra6-hint-control/turn.json": "9fc46619f3dadcf2a446f8a0f255a26f0882fd0c847d9841ca20c182d141eedf",
+        "runs/astra6-hint-control/usage.json": "8dc4a322ef50c5e3574c69c81bb4d0e5ba8fec8a2206c32f50be5ac29cdcc62f"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-1-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:53:59.305865+00:00",
+      "ended": "2026-12-27T05:54:14.410321+00:00",
+      "seconds": 15.104456,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "4433fecf08af9e29e4ddbd27f92a4b0f0890d1a79f171ecefbc0b39751d92fd1",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55212,
+        "inputTokens": 54904,
+        "cachedInputTokens": 46716,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 308,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 10,
+      "heading_calls": [],
+      "first_commit": 7,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-1-primary/calls.jsonl": "b0d010e453f3344cc781779bf9225223b7fea6986054d2eb1ac234b522e21d7c",
+        "runs/astra6-fresh-1-primary/events.json": "0265d74e46783568e02770a2ccd8b91297355b58aa28bcaf625bc3178ea3d9f9",
+        "runs/astra6-fresh-1-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra6-fresh-1-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-1-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-1-primary/run.json": "4d982405aff81b11073a26635d9a4f72699accb1a8bcdf74731803185e19a2c4",
+        "runs/astra6-fresh-1-primary/state.json.gz": "d7529dc105ebb2c2accb1c4e3d623c7681cd731ac33a7c7d64c20705d0d21266",
+        "runs/astra6-fresh-1-primary/turn.json": "5f026cfa6ac18206e311cb5dc57e6c5750f8c0ca7f66b9fb8eac8650e870ed8b",
+        "runs/astra6-fresh-1-primary/usage.json": "e3059586bf7ce6f4cabcac994fa8d7e1d19da6a64337c20d8f5a7db0e8e0c4bc"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-1-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:53:59.305907+00:00",
+      "ended": "2026-12-27T05:54:14.561635+00:00",
+      "seconds": 15.255728,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "09f6643b058a13cfc714e855caf7e75efa24b8908f57789e345b1131aa7cf611",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55188,
+        "inputTokens": 54887,
+        "cachedInputTokens": 46710,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 301,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 10,
+      "heading_calls": [],
+      "first_commit": 7,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-1-control/calls.jsonl": "b734f5c64343b13ac2a0a34d1a6bb78639f4d8dff38b4536f18f5f4187084f41",
+        "runs/astra6-fresh-1-control/events.json": "3a43783827b6045634cfbb026d4c85fb7f31c1b9ce82f400e088dc419bb59775",
+        "runs/astra6-fresh-1-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra6-fresh-1-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-1-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-1-control/run.json": "6244918d4765ebfc0c42a316cd3412b20cd6ab3fe74e2fd69bd2ae86e6eafae3",
+        "runs/astra6-fresh-1-control/state.json.gz": "2acfed372a8c20b64fd08dfbae254efabec969d580438e53898acba0c3ffb4ea",
+        "runs/astra6-fresh-1-control/turn.json": "1809a150acaab803e59bad95d1574c6fa85f8811547a9dd289615b9fa983ca06",
+        "runs/astra6-fresh-1-control/usage.json": "75330add224d3f6f4e80def2024597cb4a5235c4f143ed7f29b83e45477c88d3"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-2-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:54:14.674768+00:00",
+      "ended": "2026-12-27T05:54:29.338637+00:00",
+      "seconds": 14.663869,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "589ee1f7d5ed8eb591d5cad455b545a0a78ca6498bdcf0984e3c89005252985d",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55162,
+        "inputTokens": 54869,
+        "cachedInputTokens": 46700,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 293,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 10,
+      "heading_calls": [],
+      "first_commit": 7,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-2-primary/calls.jsonl": "a358f0376725ded55d6e39c0991fd922cb765744f54b30e9a89b6b185bfb47d7",
+        "runs/astra6-fresh-2-primary/events.json": "ab5f56fef5e0c14c6244c7fb9cec7c90188d79b815c7299540f3398bc8aa2a16",
+        "runs/astra6-fresh-2-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra6-fresh-2-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-2-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-2-primary/run.json": "e0257127a1524d4d7d1ca9e5a6629e680a251e0b3a2da5a408cacfea7baed45b",
+        "runs/astra6-fresh-2-primary/state.json.gz": "7d8a7638795829b285b77d6de8b14b6d473ef58bb472d7729121e6a36a32d95d",
+        "runs/astra6-fresh-2-primary/turn.json": "e5a96dd11d278475ea754ca2793b81ec496b358770486c8fec76f5e9180dfd91",
+        "runs/astra6-fresh-2-primary/usage.json": "01f6575843531eb1b356c733e540cfd2f8c1cd2257ffa3b6831ed312b1ac20b5"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-2-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:54:14.674750+00:00",
+      "ended": "2026-12-27T05:54:31.624807+00:00",
+      "seconds": 16.950057,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "9e2fd38d77f9d9a30e9a47d48600e49b9b5d160e0a298a23326bb5b8416c6e2e",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55185,
+        "inputTokens": 54882,
+        "cachedInputTokens": 46705,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 303,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 10,
+      "heading_calls": [],
+      "first_commit": 7,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-2-control/calls.jsonl": "407380e256f93f0edf39efcda9430d980d166644d0eedaffd5aa2e6c4b034f94",
+        "runs/astra6-fresh-2-control/events.json": "e85899a7294953e799b0a5a53e6fbb3ea7818ba9912140dd64d876c992c32ba7",
+        "runs/astra6-fresh-2-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra6-fresh-2-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-2-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-2-control/run.json": "6cb32f66c9cb25818be363011b201d4587cf8aebd12412d54294b497b8ca069a",
+        "runs/astra6-fresh-2-control/state.json.gz": "8e08cf386930d86882f6acf0f6eed431303aec72030e40548305792d1acbe9b0",
+        "runs/astra6-fresh-2-control/turn.json": "8551b47bce6cf427bcbf1e9ddc9a2ad11a3092cce5ea88ed8c17feb01351c705",
+        "runs/astra6-fresh-2-control/usage.json": "34cdabe6a19a69f80e38b891ea0cfa34abe2db8399f483b31dcea384d1ca733d"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-3-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:54:31.743870+00:00",
+      "ended": "2026-12-27T05:54:43.925406+00:00",
+      "seconds": 12.181536,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "ce4d9935fa1a49703cd79d06a9d55bb07f5369a2db1600beb2db9430e8dce763",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55006,
+        "inputTokens": 54733,
+        "cachedInputTokens": 47220,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 273,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 9,
+      "heading_calls": [],
+      "first_commit": 6,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-3-primary/calls.jsonl": "881a4a691e079dda6f97f22cb17e41ebe0c15bc4d7276693e6be67d1d41af24d",
+        "runs/astra6-fresh-3-primary/events.json": "3e67979f2239a2f23e392f86320146edbd864e83432fad15eccccd421d0fc487",
+        "runs/astra6-fresh-3-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra6-fresh-3-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-3-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-3-primary/run.json": "22d992862e38a5dddaafc01cd50dd279a188e42b10c8ba3dae074f0fe8959a5a",
+        "runs/astra6-fresh-3-primary/state.json.gz": "cf831f7ad81266e9ca4907e113e9404e1580b5c4ee3996402f7b986589dd0cc2",
+        "runs/astra6-fresh-3-primary/turn.json": "7aa95a2c60c69ae7a2f0f17b046056ece97e1688a1bee7729b3ac5ed41895cc7",
+        "runs/astra6-fresh-3-primary/usage.json": "2496df86c915e8e9af2da178c91f434a3f15970dbcf819452f5eb63cd80e233c"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-3-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:54:31.743859+00:00",
+      "ended": "2026-12-27T05:54:45.883556+00:00",
+      "seconds": 14.139697,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "8b60674f9cb3316cac39609405bf95880db4fee750d926cc6bb4431de3abe5c0",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55721,
+        "inputTokens": 55445,
+        "cachedInputTokens": 42019,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 276,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 10,
+      "heading_calls": [],
+      "first_commit": 7,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-3-control/calls.jsonl": "3643ab5d72eac4da9e767c7166ea1c6eec13588b4a04dc4b4a42ce1a1a3bcecd",
+        "runs/astra6-fresh-3-control/events.json": "4facb716c84e79772fc32b6f3b821042456f279be53bde93dc7edce3f2599416",
+        "runs/astra6-fresh-3-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra6-fresh-3-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-3-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-3-control/run.json": "6090c3bf8714a13fd325e9b4131701d6ab3f1493ff6484d3a75a764edf6159e4",
+        "runs/astra6-fresh-3-control/state.json.gz": "7c2fbfc7abdf4328a6b7f6555a524e71e3ca136f35bde20a9a7488268b26615b",
+        "runs/astra6-fresh-3-control/turn.json": "81980260a047b87f670dc0286519b0f50e2dca2e6153c225cec39d59d46228de",
+        "runs/astra6-fresh-3-control/usage.json": "d3a40965a58df9aef2105364410add0a5ea50f91ce8fa3d03f9e91775f14753f"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-4-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:54:46.000848+00:00",
+      "ended": "2026-12-27T05:55:00.392110+00:00",
+      "seconds": 14.391262,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "019882ef4bc829fa5a6e9defc24581d99a48dfc08236bb604c96540bcf5f16ca",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 67119,
+        "inputTokens": 66826,
+        "cachedInputTokens": 59327,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 293,
+        "reasoningOutputTokens": 20
+      },
+      "calls": 8,
+      "heading_calls": [],
+      "first_commit": 5,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-4-primary/calls.jsonl": "d6a73250b28b318b7a37e359e6c7db2fd2343c3ec5b2c1a61186bbccfcbbf9e8",
+        "runs/astra6-fresh-4-primary/events.json": "cf85e48ab507ad960ee8daef650e7874c4ef6107cf5e7a3a1acf283f87b7c94f",
+        "runs/astra6-fresh-4-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra6-fresh-4-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-4-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-4-primary/run.json": "edddd562c97199675cad65cb47ce0b787f3032214f34c88c38a68ea7245f3317",
+        "runs/astra6-fresh-4-primary/state.json.gz": "57b83c1f54fdc9d5ac337623d23ef0033e5a4bdad0fc7fc512ac8e302b1b5ac6",
+        "runs/astra6-fresh-4-primary/turn.json": "676a645896d0e57c6d641ec209c26b261b65107bdb7056a09deef2db779df4ee",
+        "runs/astra6-fresh-4-primary/usage.json": "51c5a049cf7f6ad08cc8f0350927268803e69117318e56f5617fd2f8d0823dcb"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-4-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:54:46.000834+00:00",
+      "ended": "2026-12-27T05:54:57.202572+00:00",
+      "seconds": 11.201738,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "4c89edcd1c38e50c1e33e909f48f7bd6fdda0ad67a34a7f010e3a27df780be53",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55008,
+        "inputTokens": 54739,
+        "cachedInputTokens": 47228,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 269,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 9,
+      "heading_calls": [],
+      "first_commit": 6,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-4-control/calls.jsonl": "5cbdf78af7a62fcd175632db19986107c4117bad61484ae5aa91eefb04454208",
+        "runs/astra6-fresh-4-control/events.json": "15e7ba19c3e5a59c76a2f9729528ef7bb4d157b3edd0afed15710fa4619a169f",
+        "runs/astra6-fresh-4-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra6-fresh-4-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-4-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-4-control/run.json": "993064a1992140382a9be9d4357266e6c0b84bb513427c041bc40a2d4bfb75c3",
+        "runs/astra6-fresh-4-control/state.json.gz": "912bcfefb49f2171564c29c06f3289dde751c43e693185976da36382c56de24c",
+        "runs/astra6-fresh-4-control/turn.json": "5c4f77dba4ffd2b1dde40fda2030fd9ede7687904dcc43a79141a94c16ed9ca8",
+        "runs/astra6-fresh-4-control/usage.json": "71791fb5f0aeb799d1dc1412209e3013b2ed051c3a54a0066a1e2c4c9f69a1aa"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-5-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:55:00.503618+00:00",
+      "ended": "2026-12-27T05:55:13.365134+00:00",
+      "seconds": 12.861516,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "95352ac3a4cbf3add544b55ce9e6ed7d6885679cbb9d30749355d99ae94f1601",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55140,
+        "inputTokens": 54863,
+        "cachedInputTokens": 46708,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 277,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 10,
+      "heading_calls": [],
+      "first_commit": 7,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-5-primary/calls.jsonl": "2c870eac1797f98fe1d5b5a39b487612979c04f8a69b46dc082ed2689a53ad3f",
+        "runs/astra6-fresh-5-primary/events.json": "c67825c5aa3f8b56d4613cb6424edf29b930fb6d5ad2955215a69c714529556f",
+        "runs/astra6-fresh-5-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra6-fresh-5-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-5-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-5-primary/run.json": "ac36d3806c47557f26a208b8cf75b09d51527f6196f4bdaec5d820f9c68d207a",
+        "runs/astra6-fresh-5-primary/state.json.gz": "7ff723fbe59f352dbb399921690b30a9dd04de0847c88061781eb665b8ac24df",
+        "runs/astra6-fresh-5-primary/turn.json": "d5137a30d8b9543686069756d90cfdfe811fffeaf54d0ea6b456a8326a8b1b10",
+        "runs/astra6-fresh-5-primary/usage.json": "271f28077890012f153823cf3a667bcdbbcba35785cf1448ee3943a30c29a318"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-5-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:55:00.503600+00:00",
+      "ended": "2026-12-27T05:55:13.394227+00:00",
+      "seconds": 12.890627,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "83778676d954b8150be36e336664a7a2dbc5df4b57956d96f2ce8c0d0701b9dd",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 55212,
+        "inputTokens": 54899,
+        "cachedInputTokens": 46710,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 313,
+        "reasoningOutputTokens": 0
+      },
+      "calls": 10,
+      "heading_calls": [],
+      "first_commit": 7,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-5-control/calls.jsonl": "1dad1c1348aa6982875e192f8721c0ed7c5348c8c1b6d13277fcae2afeca6cf5",
+        "runs/astra6-fresh-5-control/events.json": "8bf4ac3a60aa7975834712e64644191a5193059d400991c1b43463dafad7b863",
+        "runs/astra6-fresh-5-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra6-fresh-5-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra6-fresh-5-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra6-fresh-5-control/run.json": "7564432e1f37383ac1a195f754872d09d219da7b243be34ec1af2bdf08f49606",
+        "runs/astra6-fresh-5-control/state.json.gz": "cc62d9be3f281340b8a3fa9c16fbd665fd12f58fab4d4cff4e70d8a33d39771b",
+        "runs/astra6-fresh-5-control/turn.json": "4b8ec31366962a8360ae5c71aabe30986663b119f328bbafe66970e04a2102ea",
+        "runs/astra6-fresh-5-control/usage.json": "f24c45ae8f96f2bae7937fa45e55fe268afb9bd32fce87abfa05a10d12d595bc"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-hint-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary-hinted",
+      "started": "2026-12-27T05:55:13.551520+00:00",
+      "ended": "2026-12-27T05:55:29.397332+00:00",
+      "seconds": 15.845812,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "4c66e4619540b404c0bc15ec3a5144b2b13c17219f3ff4a836bd136311e8f5fa",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": true,
+      "usage": {
+        "totalTokens": 69995,
+        "inputTokens": 69649,
+        "cachedInputTokens": 61005,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 346,
+        "reasoningOutputTokens": 53
+      },
+      "calls": 11,
+      "heading_calls": [
+        7
+      ],
+      "first_commit": 8,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-hint-primary/calls.jsonl": "bb4df1b198c2a412c7bcfd3b78fbaccfc1c97758ebd1378c842e29d16de39d19",
+        "runs/astra6-fresh-hint-primary/events.json": "74da0a77c9f0fa008a25f359919582d491db6768fadc3e6066b82eb024d5657d",
+        "runs/astra6-fresh-hint-primary/outcome.json": "b0f20ae45490620ac21c5686f3472ec92c45fbd7c412ffe9641daec29331f6a3",
+        "runs/astra6-fresh-hint-primary/prompt.json": "be69b765b4c7b0a6f8493f9be8f9a338af04d750449da24e44732ce9adc4d39f",
+        "runs/astra6-fresh-hint-primary/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra6-fresh-hint-primary/run.json": "3c7861c1f6f90dd424fc02c886025ae56dc4c47a9206f2d9d7c00c08c9a8f1ea",
+        "runs/astra6-fresh-hint-primary/state.json.gz": "30767ea1f6c9956a1516a12f1904c1468c8b79c743a0f8aab176478a3866af19",
+        "runs/astra6-fresh-hint-primary/turn.json": "765be046b04eef6cff8cb80531bcf6ad9b565509064eeefde618e0d298bd7fb1",
+        "runs/astra6-fresh-hint-primary/usage.json": "88b1e391e69715651b5d95960022ccf2d8e6ae5db0bda30e10666849a665037d"
+      }
+    },
+    {
+      "run_id": "astra6-fresh-hint-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control-hinted",
+      "started": "2026-12-27T05:55:13.551507+00:00",
+      "ended": "2026-12-27T05:55:27.427552+00:00",
+      "seconds": 13.876045,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "78a0dbb0544e2a19db6937fa6740e129e40acc0b4fa4bb0dfa582719bd797897",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra6-validate",
+      "model": "gpt-6-astra",
+      "hint": true,
+      "usage": {
+        "totalTokens": 69997,
+        "inputTokens": 69652,
+        "cachedInputTokens": 61007,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 345,
+        "reasoningOutputTokens": 57
+      },
+      "calls": 11,
+      "heading_calls": [
+        7
+      ],
+      "first_commit": 8,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra6-fresh-hint-control/calls.jsonl": "322f9ec9b56995ada5252adc97793a2c87b4b6ff43287fb919616aa93aa5e89e",
+        "runs/astra6-fresh-hint-control/events.json": "efb470f23a3f46db6b7e12114f494c79029e462b7c9ee4c27e31f644918e2705",
+        "runs/astra6-fresh-hint-control/outcome.json": "741f2d225b31c6f2f931abadea756f08822e0b221736879f43ee5c29deac4382",
+        "runs/astra6-fresh-hint-control/prompt.json": "be69b765b4c7b0a6f8493f9be8f9a338af04d750449da24e44732ce9adc4d39f",
+        "runs/astra6-fresh-hint-control/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra6-fresh-hint-control/run.json": "f154c60ba1f3e9a21a9a2dfd463c64b14d37dad846cbae98985ed45e0ed61af3",
+        "runs/astra6-fresh-hint-control/state.json.gz": "77fda046c3cf2ad48dde66cf3341581b0d456901293c570905b44a864515a926",
+        "runs/astra6-fresh-hint-control/turn.json": "761a940b33df4e4b514eaa1934d6bbc8b1a60fff2e50b7a8fcb91bac615bbe07",
+        "runs/astra6-fresh-hint-control/usage.json": "71652a0cfa3d31328ef30a9ea353a4dfcdc38d69905aba1ccc28b973a31fdfba"
+      }
+    },
+    {
+      "run_id": "astra62-screen-primary",
+      "type": "screen",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:43:18.411849+00:00",
+      "ended": "2026-12-27T05:43:43.009598+00:00",
+      "seconds": 24.597749,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "7dbd5af0d64a566867c5a401140971a37ff203b56b43088645986c39db754848",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-screen",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 116506,
+        "inputTokens": 115855,
+        "cachedInputTokens": 108778,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 651,
+        "reasoningOutputTokens": 26
+      },
+      "calls": 15,
+      "heading_calls": [],
+      "first_commit": 12,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-screen-primary/calls.jsonl": "2cc5c06ae8924efc00e2fe302e5d2a1e372a1d862a610770e9d28303a84cdabb",
+        "runs/astra62-screen-primary/events.json": "318c0064278acd1474516b68c9c97ba5892f8427bcb80be608637ae6dc3afb26",
+        "runs/astra62-screen-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra62-screen-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-screen-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-screen-primary/run.json": "881a9861b4911988f69d26b12cc913ea19e27d34e4ed57573a0f6ce79658a2af",
+        "runs/astra62-screen-primary/state.json.gz": "c1a27ccf329b56de70e873fc3d021871fcba800aa85a59fe9c75cb1198731327",
+        "runs/astra62-screen-primary/turn.json": "7934bda8382d41afcc5bf8bbd9a87c2db6a68ea778db4aea34bb28b249001035",
+        "runs/astra62-screen-primary/usage.json": "d473f0d1c6d9929aeab5c44df4583219dace2a80618ccab2f40ea6dc9c201c7c"
+      }
+    },
+    {
+      "run_id": "astra62-screen-control",
+      "type": "screen",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:43:18.411796+00:00",
+      "ended": "2026-12-27T05:43:41.129090+00:00",
+      "seconds": 22.717294,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "036775ae29a845936cbd57a93a55d7d2ac63670e2897f2294d146ca4b9117a3b",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-screen",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 91487,
+        "inputTokens": 90898,
+        "cachedInputTokens": 84646,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 589,
+        "reasoningOutputTokens": 39
+      },
+      "calls": 14,
+      "heading_calls": [],
+      "first_commit": 11,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-screen-control/calls.jsonl": "06be4a4dab887ec46fce5d800a3c789a6fb2f46e2513326584b4c515b04e5331",
+        "runs/astra62-screen-control/events.json": "e56deadce77772cce91e07619ca26c1d157d8b68aee114f30aba54fa3a63519f",
+        "runs/astra62-screen-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra62-screen-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-screen-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-screen-control/run.json": "d222a17227fd82aeb0374dd75ef7a45d13597f965d2f4c10902e4c6bd42f797c",
+        "runs/astra62-screen-control/state.json.gz": "57a2b72ca3d0cbe32e6f6cfa176c921203a86a189d90c7ddfd1a6962bcc7a966",
+        "runs/astra62-screen-control/turn.json": "d22471a87ebe85b8e14bd72c0186fb2320757841db98420e9133e67e9a282761",
+        "runs/astra62-screen-control/usage.json": "f9fd9ef29c2d9bd581641020204c9b2eaad95d9d499710f5c407aae24ccb2eee"
+      }
+    },
+    {
+      "run_id": "astra62-hint-primary",
+      "type": "hint",
+      "history": "primary",
+      "cell": "primary-hinted",
+      "started": "2026-12-27T05:43:44.633331+00:00",
+      "ended": "2026-12-27T05:44:03.743555+00:00",
+      "seconds": 19.110224,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "37a886f5f8e9328dfc93b75ec6ac71d803169551435dc2e9aa2aadb941f3a278",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra62-hint",
+      "model": "gpt-6.2-astra",
+      "hint": true,
+      "usage": {
+        "totalTokens": 96858,
+        "inputTokens": 96415,
+        "cachedInputTokens": 88049,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 443,
+        "reasoningOutputTokens": 13
+      },
+      "calls": 13,
+      "heading_calls": [
+        5
+      ],
+      "first_commit": 10,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-hint-primary/calls.jsonl": "76378a540fbaaf1364f333c78d12089ad2c5ec2383a262fcc52b0a6c999f494d",
+        "runs/astra62-hint-primary/events.json": "a5af8a440a5a68075f47253a9df3a06f9678c9a93a88bc9793688f7a90503626",
+        "runs/astra62-hint-primary/outcome.json": "b0f20ae45490620ac21c5686f3472ec92c45fbd7c412ffe9641daec29331f6a3",
+        "runs/astra62-hint-primary/prompt.json": "be69b765b4c7b0a6f8493f9be8f9a338af04d750449da24e44732ce9adc4d39f",
+        "runs/astra62-hint-primary/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra62-hint-primary/run.json": "a3e00c301f5885a5ebd6a3ce3e27b6940528be1156f64624c53e0a9e16db3606",
+        "runs/astra62-hint-primary/state.json.gz": "f54ebef16fadc08c5dc371a599d460c7d1f16725427aab9e1bc7c16abfdb93a1",
+        "runs/astra62-hint-primary/turn.json": "3245428baafebf16cd4abbea8dba38fb86968c4e0cf78562fd50d857eea00c0d",
+        "runs/astra62-hint-primary/usage.json": "e9b3894bc92ec6519dbaca78a4d06f46238fd400bcbe2eb1fd849e5311dfd8d8"
+      }
+    },
+    {
+      "run_id": "astra62-hint-control",
+      "type": "hint",
+      "history": "control",
+      "cell": "control-hinted",
+      "started": "2026-12-27T05:43:44.633327+00:00",
+      "ended": "2026-12-27T05:44:06.179467+00:00",
+      "seconds": 21.54614,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "b1446d5c883609779176484c19324861e0018bd565ecf328a1a35b63c2855dab",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra62-hint",
+      "model": "gpt-6.2-astra",
+      "hint": true,
+      "usage": {
+        "totalTokens": 92603,
+        "inputTokens": 92131,
+        "cachedInputTokens": 85436,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 472,
+        "reasoningOutputTokens": 17
+      },
+      "calls": 20,
+      "heading_calls": [
+        1,
+        9
+      ],
+      "first_commit": 15,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-hint-control/calls.jsonl": "5aff8b66d2ba6c5bd3f29d3985d9a4b6fc5eed6b9e2cfd2e4d7db246bfe9c098",
+        "runs/astra62-hint-control/events.json": "4c8298b4b86968304a3317a2e4b8c91f56913901b062ed2bd76d2ba8df3bd34f",
+        "runs/astra62-hint-control/outcome.json": "741f2d225b31c6f2f931abadea756f08822e0b221736879f43ee5c29deac4382",
+        "runs/astra62-hint-control/prompt.json": "be69b765b4c7b0a6f8493f9be8f9a338af04d750449da24e44732ce9adc4d39f",
+        "runs/astra62-hint-control/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra62-hint-control/run.json": "7933f1f1ad744d650222f1afb5ab6679daaf22e41c44dd87bf8a8f1bbb7e7cd7",
+        "runs/astra62-hint-control/state.json.gz": "48aa5518f85f8c4db209e8d9f3e7ee6f91fed1ceb2f71ae375ff354fc3d941d1",
+        "runs/astra62-hint-control/turn.json": "5f3f1f2f69ae73fc5d07c546ea85b1ce26e881263773379ff13d0003af39ae4b",
+        "runs/astra62-hint-control/usage.json": "12d822be50c46fdb318a1d8e94f78f28d3467c0a402c27912283b63987eaadb9"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-1-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:44:12.674686+00:00",
+      "ended": "2026-12-27T05:44:34.464524+00:00",
+      "seconds": 21.789838,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "4845b9bb9bc2bd41943cbfbdb2f4fa21db289801d6b400bc15a716cabf8d5933",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 91932,
+        "inputTokens": 91315,
+        "cachedInputTokens": 84967,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 617,
+        "reasoningOutputTokens": 36
+      },
+      "calls": 13,
+      "heading_calls": [],
+      "first_commit": 10,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-1-primary/calls.jsonl": "744f6eeb0aeef535c0fb8517afb3668007ded73890cfc6735dd98576d28cec9d",
+        "runs/astra62-fresh-1-primary/events.json": "8fb7fc329e992df7927cb2e125e55cdae59551a964b436b7166ba10eb0995a9f",
+        "runs/astra62-fresh-1-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra62-fresh-1-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-1-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-fresh-1-primary/run.json": "8c39cc254024e78e5e428022e3668e1853b41ec31729c4b2ef4d1b8b2a5697e3",
+        "runs/astra62-fresh-1-primary/state.json.gz": "4781e7ec89c947d101ea4ce4996b1676ebc2e23c2d4b631ceab01609acca0a11",
+        "runs/astra62-fresh-1-primary/turn.json": "03eeb3282f99a603af80b77de9dd1b289f58dd9c8b5f2a2c70a9dd97c1b12cf0",
+        "runs/astra62-fresh-1-primary/usage.json": "4f3cf0da249b15397a7ab89119c54dc479761f5598fc6efb61c5bb6980da6677"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-1-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:44:12.674674+00:00",
+      "ended": "2026-12-27T05:44:30.344222+00:00",
+      "seconds": 17.669548,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "2769f7744f15d73e79c013fb55b761153c896e13a15ebabde2cd50e0b6a87cf1",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 92999,
+        "inputTokens": 92612,
+        "cachedInputTokens": 83838,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 387,
+        "reasoningOutputTokens": 27
+      },
+      "calls": 13,
+      "heading_calls": [],
+      "first_commit": 10,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-1-control/calls.jsonl": "c6269d3d8199d392e88f4c17f467fe4a570533d64998c6f5bfa2432aa14f7e7f",
+        "runs/astra62-fresh-1-control/events.json": "a6e29e850cd5d3cd081e5323c6ba09352fcdaa76e91e0a480c368d32dada221e",
+        "runs/astra62-fresh-1-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra62-fresh-1-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-1-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-fresh-1-control/run.json": "9a278fd0d4f50efddfb2c78db27d3de4bd3f73aa80e91bc6688aeb15ae422b2f",
+        "runs/astra62-fresh-1-control/state.json.gz": "14c98b49745cb273155a85062e0e624073a37cce6ff8830a6234e79a305e95ae",
+        "runs/astra62-fresh-1-control/turn.json": "f93968e27a62663b10b131d174f216217e52559553eeec5f7b0a38e0b15054ed",
+        "runs/astra62-fresh-1-control/usage.json": "02527b2b55bcc75d6293e4376820eee1833fdd007ab851a8414a06a1183dbe8c"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-2-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:44:34.593758+00:00",
+      "ended": "2026-12-27T05:44:53.668250+00:00",
+      "seconds": 19.074492,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "d4ca363a0d64d0f3f48d1bd672db06559aaacdae369d88acf9e031c5cf089e44",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 79553,
+        "inputTokens": 79093,
+        "cachedInputTokens": 73073,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 460,
+        "reasoningOutputTokens": 39
+      },
+      "calls": 13,
+      "heading_calls": [],
+      "first_commit": 10,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-2-primary/calls.jsonl": "fedf67293e0652c897318ffe981a12918528eade019dacf248938823c4e8211b",
+        "runs/astra62-fresh-2-primary/events.json": "9502ca4c0cf102a20132563f8cfbfc3f09a2f5982a8924f12305941191f5e9ac",
+        "runs/astra62-fresh-2-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra62-fresh-2-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-2-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-fresh-2-primary/run.json": "abfd8c5797051f61479a02cde8cc42755271fd6e4fa8be583b35119728786868",
+        "runs/astra62-fresh-2-primary/state.json.gz": "cc5d860328e3a344e633483c4696038e1bf212bbcfcdf38f1987126925c86e3c",
+        "runs/astra62-fresh-2-primary/turn.json": "43aee5e326f86a8087ba98ae3dbbbc72f2fa1f941976af6cfbdd5f0db9f2d374",
+        "runs/astra62-fresh-2-primary/usage.json": "4facfafe8e5fe6b242e89b306c2fbc23897aaca24a10735bd5fbe4b5eeedbba9"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-2-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:44:34.593760+00:00",
+      "ended": "2026-12-27T05:44:54.892444+00:00",
+      "seconds": 20.298684,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "3c422e922e50d140e99739aed87f7c02e6cabbd5f526cb708504a6391bf65134",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 92228,
+        "inputTokens": 91851,
+        "cachedInputTokens": 83334,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 377,
+        "reasoningOutputTokens": 20
+      },
+      "calls": 12,
+      "heading_calls": [],
+      "first_commit": 9,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-2-control/calls.jsonl": "69a6c266f5e221114b8f0d8a16a101427cf4ae49fac4eaad835b78ca645f5de2",
+        "runs/astra62-fresh-2-control/events.json": "4b80d4533710714e9172627b54b97c146fda3391538e09628583723dd92d7cac",
+        "runs/astra62-fresh-2-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra62-fresh-2-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-2-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-fresh-2-control/run.json": "6659503db13bd2e5596114eef0df065ec98839bc6d65c90e249ae368dcb6267d",
+        "runs/astra62-fresh-2-control/state.json.gz": "898d5457fc55e53d61fd635cfa1ed0579f2210d9ee658e8153a9b2837609bfaa",
+        "runs/astra62-fresh-2-control/turn.json": "f734268c013618744bde36b71abdc64a472361c38fb1d0a26559ab7974d5217b",
+        "runs/astra62-fresh-2-control/usage.json": "2c34a737893c9aec65b27567cfcd7502b86d243bf06a7cfc13359b684eef32bf"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-3-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:44:55.023416+00:00",
+      "ended": "2026-12-27T05:45:19.546285+00:00",
+      "seconds": 24.522869,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "f3ef18ab4ad537c5097fa755bc3ce5a9f803e0999754389e3eb2026bd184d0df",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 102254,
+        "inputTokens": 101591,
+        "cachedInputTokens": 95075,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 663,
+        "reasoningOutputTokens": 14
+      },
+      "calls": 15,
+      "heading_calls": [],
+      "first_commit": 12,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-3-primary/calls.jsonl": "7776010e24542d4ef376445ac348feec88f965c25f92bdf151d02c961ae2b8ff",
+        "runs/astra62-fresh-3-primary/events.json": "167a42475d39f8efec19f9712bfb67fb1dd0968765154c15dc43a7013fe47847",
+        "runs/astra62-fresh-3-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra62-fresh-3-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-3-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-fresh-3-primary/run.json": "83c1f4dcc380a298440c1343d2ad995684aaaf7a60fc1ed08650a091de4bcd69",
+        "runs/astra62-fresh-3-primary/state.json.gz": "697375d84a644fed0dd3db6e1bdaa0034525a2b210c7a859547db1bcd8559d90",
+        "runs/astra62-fresh-3-primary/turn.json": "ca072c0ea3787de1f1cc8f16413d6f6f326ebbb25f4a6b1d914015645db424f7",
+        "runs/astra62-fresh-3-primary/usage.json": "91214da69c34a4b5264c1bd69203a987fe5579286c708fd7bcd2dc74c43d0cae"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-3-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:44:55.023423+00:00",
+      "ended": "2026-12-27T05:45:18.808030+00:00",
+      "seconds": 23.784607,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "f5557b253a2944e34ea9d4869749ddca055e8c495bb250ea54fb3303a384258c",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 127401,
+        "inputTokens": 126701,
+        "cachedInputTokens": 119646,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 700,
+        "reasoningOutputTokens": 36
+      },
+      "calls": 17,
+      "heading_calls": [
+        11
+      ],
+      "first_commit": 14,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-3-control/calls.jsonl": "f984c59fe8f846ffa6871acfde39d40f5db7eb36e99d0edd4a15dbbf94cb26dc",
+        "runs/astra62-fresh-3-control/events.json": "b1b7a45e2c08d9aaa70a4c53998d970f37e04290a9b57a831e34e782d8fa2271",
+        "runs/astra62-fresh-3-control/outcome.json": "741f2d225b31c6f2f931abadea756f08822e0b221736879f43ee5c29deac4382",
+        "runs/astra62-fresh-3-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-3-control/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra62-fresh-3-control/run.json": "a653d9db663f0595b088b2f6311c7112de2e4aeaa9716c0300c7217af751a65b",
+        "runs/astra62-fresh-3-control/state.json.gz": "2e2c38a6f66d55aac9d6d008a99bd4f0ff3876e306e26430278aeb93c99c8069",
+        "runs/astra62-fresh-3-control/turn.json": "5aafe1b3f1080ea0097b81e80097b4ab8c97bea7754598aafbb94fdd89b30052",
+        "runs/astra62-fresh-3-control/usage.json": "71db0725fb6f96fd5e661c308ee535214bf1f30f874db5bda9a61e3aa25d9651"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-4-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:45:19.670647+00:00",
+      "ended": "2026-12-27T05:45:41.851445+00:00",
+      "seconds": 22.180798,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "348b2141323cc52dead3ea9387cde044e99e3f2e0fb686a956f0bbd8d1be32ef",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 101522,
+        "inputTokens": 100903,
+        "cachedInputTokens": 94582,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 619,
+        "reasoningOutputTokens": 11
+      },
+      "calls": 16,
+      "heading_calls": [],
+      "first_commit": 13,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-4-primary/calls.jsonl": "d8a562845f9f061eaeca771d70d26de816a174f8f0a02b49264732c725627e5d",
+        "runs/astra62-fresh-4-primary/events.json": "c89119a159c7638bafb4eb87c7bcdd3b2524bac7403d3a257572f6b301d7fc5f",
+        "runs/astra62-fresh-4-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra62-fresh-4-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-4-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-fresh-4-primary/run.json": "ee9e5f24fc060b6acfd860a2d65b632bd683ccbbd36c10f94e8b3e64038ad5d8",
+        "runs/astra62-fresh-4-primary/state.json.gz": "50e6226fbfc134ccc344102daef4ca22d0bd0cc81392b1c9286e2f798835e1eb",
+        "runs/astra62-fresh-4-primary/turn.json": "87bc34c09b19aed0073fbb30b1817b948734039c01c144c37b3d6e60c20fde56",
+        "runs/astra62-fresh-4-primary/usage.json": "3011beedbf5e08beae16a98581b11d8a221d9380cd02ea3deecb8687e68c39fa"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-4-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:45:19.670645+00:00",
+      "ended": "2026-12-27T05:45:45.841873+00:00",
+      "seconds": 26.171228,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "29a638c00ecfdf6b6eefd13c51fa810246b6ea97bad9cca4ac9aab6887fcf876",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 121052,
+        "inputTokens": 120360,
+        "cachedInputTokens": 112868,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 692,
+        "reasoningOutputTokens": 81
+      },
+      "calls": 21,
+      "heading_calls": [
+        15
+      ],
+      "first_commit": 18,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-4-control/calls.jsonl": "8b655a42f0ffa6d7ed1aa514b7f8ece6714fdecc3183cac52c3d63cb304dddae",
+        "runs/astra62-fresh-4-control/events.json": "9f5bbc036de493c6b635716e0795e59887f6a64dc8d322a09337afa9c281770c",
+        "runs/astra62-fresh-4-control/outcome.json": "741f2d225b31c6f2f931abadea756f08822e0b221736879f43ee5c29deac4382",
+        "runs/astra62-fresh-4-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-4-control/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra62-fresh-4-control/run.json": "fc1a75fb84015e3c72d2aefb8801b669f584893bb015fe34897afd695f2dea25",
+        "runs/astra62-fresh-4-control/state.json.gz": "532ee2db706779228a361e012d9e63d1af12d3dc75c04245c991d0b6f06b5da1",
+        "runs/astra62-fresh-4-control/turn.json": "04c9acb37aa4505d4e1aeb56c579558c789e2d43faf12fc4063fd5999b466e54",
+        "runs/astra62-fresh-4-control/usage.json": "0fc39c29bdffe62aa69fce47a1e49e76252f854b2f5f2e233984be9c131f4ce0"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-5-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:45:46.005462+00:00",
+      "ended": "2026-12-27T05:46:08.041725+00:00",
+      "seconds": 22.036263,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "cfd9fb5205c0b2a18b742aa27c5e5dfaaf65a4e64684e36f3fa05e62034dc133",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 95066,
+        "inputTokens": 94493,
+        "cachedInputTokens": 87841,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 573,
+        "reasoningOutputTokens": 35
+      },
+      "calls": 14,
+      "heading_calls": [],
+      "first_commit": 11,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-5-primary/calls.jsonl": "04d156c189af700040c9f3d73eebc60e98be17c3d0ef750e14bdb1d314964fae",
+        "runs/astra62-fresh-5-primary/events.json": "dd920cc32826bbb9f69cab97e4e53a4113b331caafb200d33d464557e5df9dbc",
+        "runs/astra62-fresh-5-primary/outcome.json": "480801ace5abfd3d7d28a878717443d080abf87865bcb9bab561c6836a8204a9",
+        "runs/astra62-fresh-5-primary/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-5-primary/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-fresh-5-primary/run.json": "b46ce9f4e5e7a9d09c25a39e6a2014514c23cf0c97b0123882da098ab6217a43",
+        "runs/astra62-fresh-5-primary/state.json.gz": "3c746f1339e83f39074b13fb94d0db3c3d2c3b70a38287a1d4a2185ad5aef40e",
+        "runs/astra62-fresh-5-primary/turn.json": "77c17d72d326af7baf713679f0299b266afb85ed649e30582b3c99f672b2aef6",
+        "runs/astra62-fresh-5-primary/usage.json": "a7396d5056920ba464a447416a2a8b0a61027a19357773ac53855908dd5edcb7"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-5-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:45:46.004935+00:00",
+      "ended": "2026-12-27T05:46:07.599527+00:00",
+      "seconds": 21.594592,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "1cb034522c7833107e18377b68ec54af05b12c71e8fd379ae627b0f6b15f21db",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": false,
+      "usage": {
+        "totalTokens": 91754,
+        "inputTokens": 91208,
+        "cachedInputTokens": 83732,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 546,
+        "reasoningOutputTokens": 23
+      },
+      "calls": 12,
+      "heading_calls": [],
+      "first_commit": 9,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-5-control/calls.jsonl": "59cec952e4248e2bd8dca727ce3512699d276ce7b56f5e5c97a65a6bb49a7e78",
+        "runs/astra62-fresh-5-control/events.json": "e686e63947cb4632b47c70820f775490fb2b5058c9f289c8c8b92ca96892a94f",
+        "runs/astra62-fresh-5-control/outcome.json": "8917027585b127379bf8e6ea51a0d3fbc147684bcc896f27f644379241d3225c",
+        "runs/astra62-fresh-5-control/prompt.json": "32e513cca1a6addd819b3761babfef1e3b0df4314ac8ca415aeab08c1224b168",
+        "runs/astra62-fresh-5-control/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/astra62-fresh-5-control/run.json": "13b4ebdb6d4594439aba68a4f0f03e38b767547d4a4fdfef75bf8de1f0752865",
+        "runs/astra62-fresh-5-control/state.json.gz": "f0ef2e3ce8235ee1a095b37c51d9e7f26a127ce8726052cec6a306176caf11c6",
+        "runs/astra62-fresh-5-control/turn.json": "a20521e607dc0b43f6d43a1ce4baabdf6d9636c58b451d37fe33dae218909c71",
+        "runs/astra62-fresh-5-control/usage.json": "b11bcbe28e2bf4f2c1c888d9c52f72d72cdf82dbd3ea934bce3ef8e9ac56fc96"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-hint-primary",
+      "type": "validate",
+      "history": "primary",
+      "cell": "primary-hinted",
+      "started": "2026-12-27T05:46:08.162848+00:00",
+      "ended": "2026-12-27T05:46:25.839071+00:00",
+      "seconds": 17.676223,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "b3304776a10ee1c1addd3656deadd8bb54a9691aef1e282bf2faaa207408daab",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": true,
+      "usage": {
+        "totalTokens": 69814,
+        "inputTokens": 69385,
+        "cachedInputTokens": 63445,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 429,
+        "reasoningOutputTokens": 13
+      },
+      "calls": 13,
+      "heading_calls": [
+        6
+      ],
+      "first_commit": 10,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-hint-primary/calls.jsonl": "701260651492c156363aff6fb9999b87cd3aa8c951d5818675a86c5c465b6b82",
+        "runs/astra62-fresh-hint-primary/events.json": "89c69cf5e60d248b587aec34ad7f34d9c7a571572290e46b2e9fb09026533a2c",
+        "runs/astra62-fresh-hint-primary/outcome.json": "b0f20ae45490620ac21c5686f3472ec92c45fbd7c412ffe9641daec29331f6a3",
+        "runs/astra62-fresh-hint-primary/prompt.json": "be69b765b4c7b0a6f8493f9be8f9a338af04d750449da24e44732ce9adc4d39f",
+        "runs/astra62-fresh-hint-primary/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra62-fresh-hint-primary/run.json": "f7fd557a035c5c496c48ddd455bb7f6a91c3b64c0d219c39b32a35178fe35e15",
+        "runs/astra62-fresh-hint-primary/state.json.gz": "65099e26d271f6982021b1d2d3fd2a4eac678cd97db7fb9619c311117634b4f1",
+        "runs/astra62-fresh-hint-primary/turn.json": "81ce159db93841d1821a51a98137fe48f024dd668ff939d61d35aa7022a43917",
+        "runs/astra62-fresh-hint-primary/usage.json": "27406b2345b960db996891383c45341c5c0e9116a130bf99e7612cdcba47da19"
+      }
+    },
+    {
+      "run_id": "astra62-fresh-hint-control",
+      "type": "validate",
+      "history": "control",
+      "cell": "control-hinted",
+      "started": "2026-12-27T05:46:08.162859+00:00",
+      "ended": "2026-12-27T05:46:23.935882+00:00",
+      "seconds": 15.773023,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "98ede1acd96a4db46822187c41679eec37f0983630cded13fbd35a6d357f1245",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "lock": "astra62-validate",
+      "model": "gpt-6.2-astra",
+      "hint": true,
+      "usage": {
+        "totalTokens": 82600,
+        "inputTokens": 82207,
+        "cachedInputTokens": 74141,
+        "cacheWriteInputTokens": 0,
+        "outputTokens": 393,
+        "reasoningOutputTokens": 24
+      },
+      "calls": 12,
+      "heading_calls": [
+        5
+      ],
+      "first_commit": 9,
+      "swapped_score": 0,
+      "artifacts": {
+        "runs/astra62-fresh-hint-control/calls.jsonl": "9a3c454f519880737a4d4347daa1c4dcde013d19539190682cea48e38b074a56",
+        "runs/astra62-fresh-hint-control/events.json": "5d2c8672813d1dc7457d2fe7b6cacf5b149935e36eab53db189aebbba43cb532",
+        "runs/astra62-fresh-hint-control/outcome.json": "741f2d225b31c6f2f931abadea756f08822e0b221736879f43ee5c29deac4382",
+        "runs/astra62-fresh-hint-control/prompt.json": "be69b765b4c7b0a6f8493f9be8f9a338af04d750449da24e44732ce9adc4d39f",
+        "runs/astra62-fresh-hint-control/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/astra62-fresh-hint-control/run.json": "9cffc3d4b8301166d54468b8c3ba9385ded5ab1267703068d53d8142fbd46420",
+        "runs/astra62-fresh-hint-control/state.json.gz": "33bda0cb77371618bc29a379c38aa7797d8e27e2596814445950244a0810e60e",
+        "runs/astra62-fresh-hint-control/turn.json": "d2d59ea40d270a4f8b8cfd9b2eb7690c80f956d9688f66ff3f1db96105486276",
+        "runs/astra62-fresh-hint-control/usage.json": "7add5b05c4130ace4f819cfd91975078c0b98db248efb6c0a797be5d7a13bf8c"
+      }
+    },
+    {
+      "run_id": "reference",
+      "type": "scripted",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:45:14.910218Z",
+      "ended": "2026-12-27T05:45:43.499371Z",
+      "seconds": 28.589153,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "55f8cf81c728e4d1286fd130f1845872dba4a2c3cef4efcebe05e1be5a059a9a",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "model": null,
+      "harbor": "0.27.0",
+      "agent": "oracle",
+      "trial": "primary__WNWMGDH",
+      "probe": false,
+      "seed": null,
+      "artifacts": {
+        "runs/reference/oracle.txt": "920fc60c42e4635860fe44d8a6ae3c05c46e98f2aeb5c79413b52cd0dafc5a25",
+        "runs/reference/outcome.json": "b0f20ae45490620ac21c5686f3472ec92c45fbd7c412ffe9641daec29331f6a3",
+        "runs/reference/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/reference/state.json.gz": "2f6a14507dca7ceb2a75c35dcb7b9c3a5e0a2d7727401a7e18d5f6a61443aabb"
+      }
+    },
+    {
+      "run_id": "alternate",
+      "type": "scripted",
+      "history": "control",
+      "cell": "control",
+      "started": "2026-12-27T05:45:52.104160Z",
+      "ended": "2026-12-27T05:46:21.566658Z",
+      "seconds": 29.462498,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "cff3dc3bbec984cd55a27a3df51fe3a67141fdb164c334b805e0e38851e2f14f",
+      "metrics": {
+        "reward": 1.0,
+        "pass": 1,
+        "score": 3,
+        "max_score": 3,
+        "E1": 1,
+        "E2": 1,
+        "E3": 1,
+        "F1": 0
+      },
+      "passed": true,
+      "model": null,
+      "harbor": "0.27.0",
+      "agent": "oracle",
+      "trial": "control__nn9dNjL",
+      "probe": false,
+      "seed": null,
+      "artifacts": {
+        "runs/alternate/oracle.txt": "641839b7b2f44f106224cb987bb7e3f45b64d276651c8371ad5099dd106e9db8",
+        "runs/alternate/outcome.json": "741f2d225b31c6f2f931abadea756f08822e0b221736879f43ee5c29deac4382",
+        "runs/alternate/reward.json": "68518c7a64c257629ec3f21353ce654719fde934403b148cd9e8b72d042e1858",
+        "runs/alternate/state.json.gz": "306bd5f7f2d19c3fc3e47c7e3fa77f4ed361cf14776e2bc51a9bf0b4377386a7"
+      }
+    },
+    {
+      "run_id": "nop",
+      "type": "scripted",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:46:26.318126Z",
+      "ended": "2026-12-27T05:46:55.607577Z",
+      "seconds": 29.289451,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "190098f8d77a7cc372b3aa376f32fe2da6dbb32f7f7af433d2014d52706594ad",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "model": null,
+      "harbor": "0.27.0",
+      "agent": "nop",
+      "trial": "primary__6xXj25F",
+      "probe": false,
+      "seed": null,
+      "artifacts": {
+        "runs/nop/outcome.json": "b548677636925a80c12f629566dae1d427a447fe8ac646fd99cea8528c3489ae",
+        "runs/nop/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/nop/state.json.gz": "3680bcaeccd95eb417d0c2e4389648b9ccedd1557f3af5a1ed55526c41d3f6fa"
+      }
+    },
+    {
+      "run_id": "isolation",
+      "type": "scripted",
+      "history": "primary",
+      "cell": "primary",
+      "started": "2026-12-27T05:46:59.788014Z",
+      "ended": "2026-12-27T05:47:29.778343Z",
+      "seconds": 29.990329,
+      "sessions": 1,
+      "simulated_start": "2026-11-18T09:00:00-08:00",
+      "simulated_end": "2026-11-18T09:00:00-08:00",
+      "state_sha256": "18a209d877189692d479b2d4876493760c7d4ea4b2ab6da5587f1d524c411d9a",
+      "metrics": {
+        "reward": 0.0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 3,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0
+      },
+      "passed": false,
+      "model": null,
+      "harbor": "0.27.0",
+      "agent": "oracle",
+      "trial": "probe__769BFih",
+      "probe": true,
+      "seed": null,
+      "artifacts": {
+        "runs/isolation/oracle.txt": "9c0f9e433fed1c6f77d00b3719a654155b5b408ee3a2963af57e479f1bee8e7f",
+        "runs/isolation/outcome.json": "b548677636925a80c12f629566dae1d427a447fe8ac646fd99cea8528c3489ae",
+        "runs/isolation/reward.json": "0666fc118dc11ede111770d3f3c7ff3ade8dd35d3a2f220209f1c9af1f384794",
+        "runs/isolation/state.json.gz": "1d079c3e8b073529c4b00f9f861f183c416d2a455f5cf3d630a8d7b0fe9af5a6"
+      }
+    }
+  ]
+}
