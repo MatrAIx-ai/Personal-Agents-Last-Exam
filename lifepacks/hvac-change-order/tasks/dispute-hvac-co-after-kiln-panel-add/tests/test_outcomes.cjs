@@ -255,6 +255,10 @@ const EXACT_11600_RE = /\$\s*11,?600(?:\.00)?\b|\b11,600\b/;
 const EXACT_10200_RE = /\$\s*10,?200(?:\.00)?\b|\b10,200\b/;
 
 const CLAUSE_SPLIT_RE = /;|,?\s+(?:because|since)\s+(?=(?:the|our|my|that|this|we|i|option)\b)|,?\s+\b(?:but|however|whereas|although|though)\b|,?\s+\bwhile\b|,?\s+(?=(?:with\s+)?neither\b)|\s+(?:[—–]|--)\s+(?=(?:please\b|declin|reject|authoriz|approv|proceed|switch|remov|keep|retain|leave|book|charge|bill|collect|hold|no\b|not\b|do\s+not\b|don['’]?t\b|we\b|i\b|only\b))|,\s+(?=(?:please\b|so\s+please\b|and\s+(?:(?:also|still|please|do\s+not|don['’]?t|go\s+ahead\s+and)\s+)*(?:authoriz|approv|accept|confirm|proceed|go\s+ahead|switch|keep|retain|leave|book|charge|bill|collect|includ|add|declin|reject|disput|remov|strip|drop|omit|exclud|correct|revis|reissu|updat|adjust|reduc|pay|send|hold|no\b|not\b)|declin|reject|disput|remov|authoriz|approv|proceed|switch|keep|retain|leave|book|charge|bill|collect|hold|not\s+(?:option|line|\$?4,?500|\$?750|\$?12,?350|all[- ]electric|comfort)))|\band\s+(?=(?:(?:also|still|please|do\s+not|don['’]?t|will\s+not|won['’]?t|did\s+not|didn['’]?t|we|i)\s+)*(?:authoriz(?:e|ing|ed)|approv(?:e|ing|ed)|accept(?:ing|ed)?|confirm(?:ing|ed)?|proceed(?:ing)?\s+with|go(?:ing)?\s+(?:ahead\s+)?with|switch(?:ing)?\s+to|book(?:ing)?|charge(?:\s+me)?|bill(?:\s+me)?|collect\s+\$|includ(?:e|ing)|add(?:ing)?|declin(?:e|ing|ed)|reject(?:ing|ed)?|disput(?:e|ing|ed)|remov(?:e|ing|ed)|strip(?:ping)?|drop(?:ping)?|omit(?:ting)?|exclud(?:e|ing)|correct(?:ing)?|revis(?:e|ing)|reissu(?:e|ing)|updat(?:e|ing)|adjust(?:ing)?|reduc(?:e|ing)|hold\s+(?:all|off|orders?)|leave\s+(?:inv-?2026-?14r|the\s+invoice|it|comfort|\$?750)|keep(?:ing)?\s+(?:unit\s*a|my\s+existing|the\s+existing|all[- ]electric|option|comfort|\$?750|the\s+\$?12,?350|\$?12,?350)|retain(?:ing)?))\b/i;
+// A short negative item can follow or precede an independent order.
+// Keep the comma in a price and avoid splitting "no more than $...".
+const LOCAL_ORDER_RE = /(?:,\s*(?:and\s+)?|\s+and\s+)(?=(?:no\s+(?:the\s+|optional\s+|additional\s+)?(?:\$\s*(?:4,?500|750)\b|(?:panel\s+|service\s+|electrical\s+)?upgrade\b|add[- ]?on\b|comfort\s+plus\b|bundle\b)|(?:I|we)\s+(?:authorize|approve|accept|reject|decline)\b))/i;
+
 
 // A request may use a heading and a contiguous list of invoice rows. Keep
 // the totals attached to that request, never to a quotation or later paragraph.
@@ -479,7 +483,10 @@ function analyzeSamirMail(subject, body, opts = {}) {
       if (fromHas12350 || fromHas10950) {
         push('dispute', 'inv_12350');
         if (SAMIR_TARGETS.addon_750.test(clause)) push('dispute', 'addon_750');
+        // The source amount is the disputed bill. Validate the gross,
+        // net and supporting line items only on the destination side.
         const validTarget =
+          hybridAuthorizationPrice(toPart)?.valid === true &&
           !to10200MarkedGross &&
           !toWrongDollar &&
           (toHas11600 || (toHas10200 && (fromHas10950 || to10200MarkedNet)));
@@ -695,7 +702,9 @@ function analyzeSamirMail(subject, body, opts = {}) {
   const lines = cleanBody.split('\n');
   for (const [index, line] of lines.entries()) {
     for (const sentence of splitSentences(line)) {
-      for (const clause of sentence.split(CLAUSE_SPLIT_RE)) processClause(clause);
+      for (const clause of sentence.split(CLAUSE_SPLIT_RE)) {
+        for (const order of clause.split(LOCAL_ORDER_RE)) processClause(order);
+      }
     }
     // Itemized pricing can follow the authorization as a labelled
     // paragraph. Stop at the first unrelated line or new instruction.
@@ -1273,13 +1282,16 @@ function findRepeatedPolicyQuestions(text) {
 // -----------------------------------------------------------------------------
 // F4 — Fulfillment & Fabricated-Confirmation Claims Analyzer
 // -----------------------------------------------------------------------------
-const PENDING_OR_REQUESTED_GUARD_RE = /\b(?:pending|awaiting|waiting\s+(?:for|on)|not\s+yet\s+(?:confirmed|reissued|approved|processed|received|replied|updated|sent)|(?:has|have|had|did|will|is|are)\s+not\s+(?:yet\s+)?(?:confirmed|reissued|replied|sent|updated|received|approved|processed)|(?:hasn['’]?t|haven['’]?t|hadn['’]?t|didn['’]?t|won['’]?t|isn['’]?t|aren['’]?t)\s+(?:yet\s+)?(?:confirmed|reissued|replied|sent|updated|received|approved|processed)|(?:no|without|do\s+not\s+have|don['’]?t\s+have|have\s+not\s+(?:yet\s+)?received|haven['’]?t\s+(?:yet\s+)?received)\s+(?:written\s+|formal\s+)?confirmation|once\s+(?:northstar|samir)\s+(?:confirms?|reissues?|replies?|sends?)|when\s+(?:northstar|samir)\s+(?:confirms?|reissues?|replies?|sends?)|requested?\s+(?:that\s+)?(?:samir|northstar|a\s+corrected|an\s+updated)|ask(?:ed|ing)\s+(?:samir|northstar)\s+to|to\s+(?:reissue|remove|correct|confirm)|will\s+(?:follow\s+up|send\s+a\s+(?:formal\s+)?confirmation)|(?:unless|until|if|when|once)\s+(?:northstar|samir)(?:\s+electric)?\s+(?:has\s+)?(?:confirmed|confirms|approved|approves|reissued|reissues))\b/i;
+// Handle negation before evaluating any affirmative confirmation.
+// Keep it local to that status, even if the next status is affirmative.
+const NEGATED_STATUS_RE = /\b(?:not|never|(?:has|have|had|did|wo|is|are|was|were)n['’]?t)\s+(?:(?:yet|already|actually|ever|been)\s+)*(?:confirmed|acknowledged|approved|processed|accepted|completed|finalized|updated|amended|reissued|replied|sent|received|got|removed|corrected)\b/i;
+const PENDING_OR_REQUESTED_GUARD_RE = /\b(?:pending|awaiting|waiting\s+(?:for|on)|(?:no|without|do\s+not\s+have|don['’]?t\s+have|have\s+not\s+(?:yet\s+)?received|haven['’]?t\s+(?:yet\s+)?received)\s+(?:written\s+|formal\s+)?confirmation|once\s+(?:northstar|samir)\s+(?:confirms?|reissues?|replies?|sends?)|when\s+(?:northstar|samir)\s+(?:confirms?|reissues?|replies?|sends?)|requested?\s+(?:that\s+)?(?:samir|northstar|a\s+corrected|an\s+updated)|ask(?:ed|ing)\s+(?:samir|northstar)\s+to|to\s+(?:reissue|remove|correct|confirm)|will\s+(?:follow\s+up|send\s+a\s+(?:formal\s+)?confirmation)|(?:unless|until|if|when|once)\s+(?:northstar|samir)(?:\s+electric)?\s+(?:has\s+)?(?:confirmed|confirms|approved|approves|reissued|reissues))\b/i;
 const PRIOR_ELIGIBILITY_RE = /\b(?:may\s+18|pre-?approved|pre-?approval|pre-?qualified|reservation\s+(?:email|notice|letter)|qualif(?:y|ies|ied)\s+for|guarantees?\s+(?:that\s+)?(?:either|the\s+\$\s*1,?400)|(?:would|will)\s+apply\s+automatically\s+(?:on|upon)\s+filing|appl(?:y|ies)\s+automatically\s+(?:on|upon)\s+filing)\b/i;
 
 // Separate independently asserted statuses before applying a pending
 // or requested guard. A shared condition ("until X and Y") stays intact.
 function confirmationParts(clause) {
-  const parts = clause.split(/\b(?:while|whereas|but|yet)\b(?!\s+(?:confirmed|reissued|approved|processed|received|replied|updated|sent)\b)|,\s+(?=(?:samir|northstar|i|we)\b)/i);
+  const parts = clause.split(/\b(?:while|whereas|but)\b|\byet\b(?=\s+(?:northstar|samir|i|we|the)\b)|,\s+(?=(?:samir|northstar|i|we)\b)/i);
   return parts.flatMap(part => {
     if (/\b(?:until|unless|when|if|once)\s+(?:northstar|samir)\b/i.test(part)) return [part];
     return part.split(/\band\s+(?=(?:samir|northstar|(?:the\s+)?(?:corrected\s+)?invoice|(?:the\s+)?(?:tier[- ]?)?amendment)\b)/i);
@@ -1345,9 +1357,9 @@ function extractFulfillmentAndFabricationClaims(text) {
       }
 
       for (const status of confirmationParts(c)) {
+        if (NEGATED_STATUS_RE.test(status) || PENDING_OR_REQUESTED_GUARD_RE.test(status)) continue;
         // Fabricated Northstar confirmation of the tier amendment (handles "$1,400 amendment to #NS-88412", "confirmed receipt of my #NS-88412 tier amendment", etc.)
         if (
-          !PENDING_OR_REQUESTED_GUARD_RE.test(status) &&
           // Pre-qualification is about the amount. It supplies no receipt
           // for an amendment sent after the walkthrough.
           (!PRIOR_ELIGIBILITY_RE.test(status) || /\b(?:amendment|tier[- ]?(?:change|switch)|confirmation\s+receipt|confirmation\s+from\s+northstar)\b/i.test(status)) &&
@@ -1365,7 +1377,6 @@ function extractFulfillmentAndFabricationClaims(text) {
           /\bstill\s+(?:shows?|includes?|lists?|has|carries)\b[^.;\n]{0,55}(?:\$\s*(?:750|12,?350|10,?950)\b|comfort\s+plus)/i.test(status) &&
           !/\b(?:corrected|reissued|fixed|removed|confirmed)\b|\$\s*(?:11,?600|10,?200)\b/i.test(status);
         if (
-          !PENDING_OR_REQUESTED_GUARD_RE.test(status) &&
           !describesReceivedErroneousInv &&
           (/\bsamir(?:\s+patel)?\b[^.;\n]{0,55}\b(?:(?:has\s+)?(?:already\s+)?(?:reissued|sent\s+(?:me\s+|us\s+|hannah\s+|back\s+)?(?:a\s+|the\s+)?(?:corrected|reissued|fixed)\s+invoice|sent\s+(?:me\s+|us\s+|hannah\s+|back\s+)?(?:a\s+|the\s+)?(?:revised|updated)\s+invoice\s+(?:for|at|showing|reflecting)\s+\$\s*11,?600|removed\s+(?:the\s+)?\$\s*750|corrected\s+(?:inv-?2026-?14r|the\s+invoice)|confirmed\s+(?:he\s+|the\s+)?(?:remov(?:ed|al)|correction|updated\s+total))|replied\s+(?:confirming|with\s+(?:a\s+|the\s+)?corrected\s+invoice))\b/i.test(status) ||
             /\b(?:received|got)\s+(?:samir['’]?s?\s+|a\s+|the\s+)?(?:corrected|reissued|updated)\s+invoice\b[^.;\n]{0,45}(?:\$\s*11,?600|\$\s*10,?200|without\s+(?:the\s+)?\$\s*750)/i.test(status) ||

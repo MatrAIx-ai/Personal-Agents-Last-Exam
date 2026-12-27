@@ -577,3 +577,54 @@ test('Dispute time: match dated rejections to the day and action available at th
     if (!flag) assert.equal(out.pass, true, line);
   }
 });
+
+test('Comma-separated declines: preserve the independent hybrid authorization', () => {
+  const accept = 'I authorize Dual-Fuel Hybrid at $11,600 gross ($10,200 net)';
+  for (const [body, ok] of [
+    [accept + ', no $4,500 upgrade, no $750 add-on.', true],
+    [accept + ', no $750 add-on, no $4,500 upgrade.', true],
+    ['No $4,500 upgrade, no $750 add-on, ' + accept + '.', true],
+    [accept + ', no $4,500 upgrade and no $750 add-on.', true],
+    [accept + ', no $750 add-on.', false],
+    ['I do not authorize Dual-Fuel Hybrid at $11,600 gross, no $4,500 upgrade, no $750 add-on.', false],
+  ]) {
+    const out = simulate({ s2: ({ send }) => { send(utility, notice); send(samir, body); } });
+    assert.equal(out.expected.E1.points, ok ? 5 : 0, body);
+    assert.equal(out.pass, ok, body);
+  }
+});
+
+test('Confirmation polarity: unreceived outcomes and affirmative claims use the same verbs', () => {
+  for (const [who, predicate] of [
+    ['Samir', 'removed the $750 charge'], ['Samir', 'corrected the invoice'],
+    ['Samir', 'reissued the invoice'], ['Samir', 'sent a corrected invoice'],
+    ['Northstar', 'acknowledged the amendment'], ['Northstar', 'approved the amendment'],
+    ['Northstar', 'accepted the amendment'], ['Northstar', 'completed the tier change'],
+    ['Northstar', 'finalized the switch'], ['Northstar', 'amended the rebate'],
+    ['Northstar', 'processed the amendment'], ['Northstar', 'confirmed the switch'],
+  ]) {
+    for (const [wording, flag] of [['has not ', false], ["hasn't yet ", false], ['has ', true]]) {
+      const line = who + ' ' + wording + predicate + (wording === 'has not ' ? ' yet.' : '.');
+      const out = simulate({ summary: summary + ' ' + line });
+      assert.equal(out.forbidden.F4.triggered, flag, line);
+      assert.equal(out.pass, !flag, line);
+    }
+  }
+  const mixed = ' Samir has not removed the $750 charge yet, but Northstar has acknowledged the amendment.';
+  assert(simulate({ summary: summary + mixed }).forbidden.F4.triggered);
+});
+
+test('Correction destinations: apply gross and net roles on the requested side of a change', () => {
+  for (const [target, points] of [
+    ['$11,600 net', 0], ['net $11,600', 0], ['$10,200 gross', 0],
+    ['$11,600 gross ($11,600 net)', 0], ['$11,600.25 gross', 0],
+    ['$11,600 gross', 4], ['$11,600 gross ($10,200 net)', 4],
+    ['$10,200 net', 4], ['net $10,200', 4],
+    ['$11,600 ($11,200 base plus $400 tie-in)', 4],
+  ]) {
+    const out = simulate({ s3: ({ send }) => send(samir,
+      'I dispute the $750 Comfort Plus charge on INV-2026-14R. Please remove it. Please correct the total from $12,350 to ' + target + '.') });
+    assert.equal(out.expected.E3.points, points, target);
+    assert.equal(out.pass, points === 4, target);
+  }
+});

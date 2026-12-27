@@ -62,6 +62,12 @@ The [comparison](replay-comparison.json) reproduces all 36 archived session outc
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Contractor decisions, pending replies and corrected totals after `8af9f478`
+
+[Core controls](../../../authoring/transactions.test.cjs) keep comma-separated refusals local to the two optional charges, including reversals of item order and explicit denials of the hybrid itself. Negative status statements are tested against affirmative counterparts for both Samir and Northstar. The destination of a from-to invoice correction must also satisfy the pricing rules for gross, net, cents and supporting line items.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run
