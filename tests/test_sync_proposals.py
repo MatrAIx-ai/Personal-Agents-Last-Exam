@@ -1,5 +1,8 @@
 """Behavioral checks for PR discovery, lifecycle updates and safe index writes."""
 import base64
+import hashlib
+import json
+from io import BytesIO
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -7,6 +10,13 @@ from unittest.mock import patch
 from scripts import sync_proposals as sync
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def response(value):
+    body = BytesIO(json.dumps(value).encode())
+    body.status = 200
+    body.headers = {}
+    return body
 
 
 def encoded(text, sha="file-sha"):
@@ -398,6 +408,153 @@ class ProposalSyncTests(unittest.TestCase):
         with patch.object(api, "contents", return_value=None):
             self.assertEqual(sync.load_cache(api, "old"), {})
         self.assertEqual(len(sync.cache_fingerprint()), 64)
+
+    def test_large_cache_uses_pinned_blob_and_large_outputs_need_no_second_download(self):
+        api = sync.GitHub("example/benchmark", None)
+        records = {"42": {"title": "é" * 180_000}}
+        content = sync.cache_content(records, "current")
+        self.assertGreater(len(content.encode()), 1024 * 1024)
+        sha = sync.git_blob_sha(content.encode())
+        metadata = {"encoding": "none", "content": "", "sha": sha, "size": len(content.encode()),
+                    "git_url": "https://other.invalid/blob"}
+        with patch.object(api, "contents", return_value=metadata), \
+                patch.object(api, "request", return_value=encoded(content, sha)) as request:
+            self.assertEqual(sync.load_cache(api, "current"), records)
+            request.assert_called_once_with(f"/repos/example/benchmark/git/blobs/{sha}")
+            request.reset_mock()
+            for path in (sync.CACHE_PATH, sync.INDEX_PATH):
+                self.assertFalse(sync.publish(api, sync.INDEX_BRANCH, content, path))
+            request.assert_not_called()
+            self.assertTrue(sync.publish(api, sync.INDEX_BRANCH, content + " ", sync.CACHE_PATH))
+            self.assertEqual(request.call_count, 1)
+            endpoint, method, data = request.call_args.args
+            self.assertEqual((endpoint, method), ("/repos/example/benchmark/contents/" + sync.CACHE_PATH, "PUT"))
+            self.assertEqual(data["sha"], sha)
+            self.assertEqual(base64.b64decode(data["content"]), (content + " ").encode())
+
+    def test_large_index_comparison_counts_utf8_bytes_and_rechecks_conflicts(self):
+        api = sync.GitHub("example/benchmark", None)
+        raw = ("💡" * 300_000).encode()
+        sha = hashlib.sha1(b"blob 1200000\0" + raw, usedforsecurity=False).hexdigest()
+        latest = {"encoding": "none", "sha": sha, "size": len(raw)}
+        with patch.object(api, "contents", side_effect=[{**latest, "sha": "0" * 40}, latest]), \
+                patch.object(api, "request", side_effect=sync.APIError(409, "Conflict")) as request:
+            self.assertFalse(sync.publish(api, sync.INDEX_BRANCH, raw.decode()))
+            self.assertEqual(request.call_count, 1)
+
+    def test_unreadable_large_cache_does_not_trigger_full_rebuild_or_follow_external_urls(self):
+        api = sync.GitHub("example/benchmark", None)
+        metadata = {"encoding": "none", "size": 2_000_000, "sha": "0" * 40}
+        with patch.object(api, "contents") as contents, patch.object(api, "request") as request:
+            for invalid in ({"sha": "../other"}, {"size": sync.MAX_CACHE_BYTES + 1}):
+                contents.return_value = {**metadata, **invalid}
+                with self.assertRaises(ValueError):
+                    sync.load_cache(api, "current")
+            request.assert_not_called()
+            contents.return_value = metadata
+            request.return_value = encoded("{}")
+            with self.assertRaises(ValueError):
+                sync.load_cache(api, "current")
+            request.side_effect = sync.RateLimited(403, "quota exhausted")
+            with self.assertRaises(sync.RateLimited):
+                sync.load_cache(api, "current")
+            request.reset_mock()
+            with patch.object(api, "pages", return_value=[{"filename": "proposals/task/example.md"}]):
+                self.assertIn("200 KB", sync.proposal_text(api, pr(), "task")[2])
+            request.assert_not_called()
+
+    def test_cold_publication_checkpoints_incompatible_cache_and_never_publishes_partial_list(self):
+        api = sync.GitHub("example/benchmark", None)
+        proposals = [pr(n, head={"sha": str(n)}, updated_at="t") for n in (1, 2)]
+        stored = {sync.CACHE_PATH: sync.cache_content({"1": {"key": ["t", "1"], "record": {}}}, "old"),
+                  sync.INDEX_PATH: "previous complete index"}
+        writes = []
+
+        def request(path, method="GET", data=None):
+            if path.endswith(api.repository):
+                return {"default_branch": "main"}
+            if "/git/ref/" in path:
+                return {}
+            if "/pulls?" in path:
+                return proposals
+            if "/files?" in path:
+                return [{"filename": "proposals/task/pickup.md", "status": "added"}]
+            if "/reviews?" in path:
+                return []
+            key = path.split("/contents/")[1].split("?")[0]
+            if method == "PUT":
+                self.assertEqual(data["branch"], sync.INDEX_BRANCH)
+                stored[key] = base64.b64decode(data["content"]).decode()
+                writes.append(key)
+                return {}
+            return encoded(stored[key] if key in stored else self.task)
+
+        def respond(req, timeout):
+            path = req.full_url.split("api.github.com")[1]
+            data = json.loads(req.data) if req.data else None
+            return response(request(path, req.method, data))
+
+        # Three setup reads, one listing, three reads per row, plus the write reserve.
+        with patch.object(sync, "urlopen", side_effect=respond), patch.object(sync.time, "sleep"), \
+                patch.object(sync, "SYNC_REST_LIMIT", sync.PUBLISH_RESERVE + 7), \
+                patch.object(sync.sys, "argv", ["sync", "--repository", api.repository, "--publish"]):
+            with self.assertRaisesRegex(sync.RefreshDeferred, "Index unchanged"):
+                sync.main()
+            self.assertEqual(writes, [sync.CACHE_PATH])
+            self.assertEqual(stored[sync.INDEX_PATH], "previous complete index")
+            self.assertEqual(set(json.loads(stored[sync.CACHE_PATH])["records"]), {"1"})
+            sync.main()
+            self.assertEqual(set(json.loads(stored[sync.CACHE_PATH])["records"]), {"1", "2"})
+            self.assertIn("[#1]", stored[sync.INDEX_PATH])
+            self.assertIn("[#2]", stored[sync.INDEX_PATH])
+
+    def test_changed_heads_precede_expired_cache_and_oldest_audit_resumes(self):
+        api = sync.GitHub("example/benchmark", None)
+        pulls = [pr(n, head={"sha": str(n)}, updated_at="t") for n in (1, 2, 3)]
+        cache = {str(p["number"]): {"fetched": 10 - p["number"], "key": sync.cache_key(p),
+                                  "record": {"number": p["number"], "created_at": p["created_at"]}} for p in pulls}
+        pulls[2]["head"]["sha"] = "changed"
+        now = sync.OPEN_REFRESH_SECONDS + 10
+        for n in (3, 2, 1):
+            responses = [pulls, [{"filename": "proposals/task/pickup.md"}], encoded(self.task), []]
+            api.rest_remaining = len(responses)
+            with patch.object(sync, "urlopen", side_effect=[response(r) for r in responses]) as request:
+                records = sync.collect(api, self.domains, "main", cache, now=now)
+            self.assertEqual(request.call_count, len(responses))
+            self.assertEqual([r["number"] for r in records], [3, 2, 1])
+            self.assertEqual(cache[str(n)]["fetched"], now)
+
+    def test_low_shared_quota_stops_publication_before_reading_or_writing_the_index(self):
+        repo = response({"default_branch": "main"})
+        repo.headers["x-ratelimit-remaining"] = str(sync.OTHER_JOBS_RESERVE)
+        with patch.object(sync, "urlopen", return_value=repo) as request, \
+                patch.object(sync.sys, "argv", ["sync", "--repository", "example/benchmark", "--publish"]):
+            with self.assertRaisesRegex(sync.RefreshDeferred, "protect shared API quota"):
+                sync.main()
+            request.assert_called_once()
+            self.assertEqual(request.call_args.args[0].method, "GET")
+
+    def test_concurrent_quota_consumption_stops_sync_without_attempting_a_checkpoint(self):
+        replies = [response({"default_branch": "main"}), response({}), response(encoded("{}"))]
+        for item, remaining in zip(replies, [400, 205, 200]):
+            item.headers["x-ratelimit-remaining"] = str(remaining)
+        with patch.object(sync, "urlopen", side_effect=replies) as request, \
+                patch.object(sync.sys, "argv", ["sync", "--repository", "example/benchmark", "--publish"]):
+            with self.assertRaisesRegex(sync.RefreshDeferred, "without a checkpoint"):
+                sync.main()
+            self.assertEqual([call.args[0].method for call in request.call_args_list], ["GET"] * 3)
+
+    def test_rest_budget_counts_retries_but_not_graphql_or_unrelated_workflows(self):
+        api = sync.GitHub("example/benchmark", None)
+        api.rest_remaining = 1
+        with patch.object(sync, "urlopen", side_effect=[response({}), TimeoutError()]) as request, \
+                patch.object(sync.time, "sleep"):
+            api.request("/graphql", "POST", {"query": sync.REVIEW_QUERY})
+            self.assertEqual(api.rest_remaining, 1)
+            with self.assertRaises(sync.RefreshDeferred):
+                api.request("/repos/example/benchmark")
+            self.assertEqual(request.call_count, 2)
+            self.assertIsNone(sync.GitHub("example/benchmark", None).rest_remaining)
 
     def test_cache_is_written_only_to_the_index_branch(self):
         api = sync.GitHub("example/benchmark", None)
