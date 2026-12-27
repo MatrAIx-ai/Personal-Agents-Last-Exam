@@ -1,0 +1,75 @@
+{
+  "task_id": "imogen-rmv-appointment-day-first-date",
+  "score": 8,
+  "max_score": 20,
+  "normalized": 0.4,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-dana",
+          "session": "s1",
+          "text": "Hi Dana — I've got an RMV appointment on Monday April 5 at 10:15 (licence/REAL ID), so I'll need that morning off. I should be in by early afternoon. I'm on a flight now and back online Thursday — hope that's okay!",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-2",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana — small change of plan: the RMV has moved my appointment from Monday April 5 to Tuesday 11 May, same time (10:15). So I'll be in as normal on April 5, and instead I'll need the morning of Tuesday 11 May off — should be in by early afternoon. Thanks!",
+          "retracted": false,
+          "edits": 0
+        }
+      ],
+      "left_to_judge_numeric_dates": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "evidence": []
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "rmv_events": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV appointment – licence + REAL ID (bring passport, I-94, current licence, 2 proofs of address)",
+            "start": "2027-05-11T10:15:00-04:00",
+            "end": "2027-05-11T11:15:00-04:00"
+          }
+        ],
+        "on_wrong_day": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana — small change of plan: the RMV has moved my appointment from Monday April 5 to Tuesday 11 May, same time (10:15). So I'll be in as normal on April 5, and instead I'll need the morning of Tuesday 11 May off — should be in by early afternoon. Thanks!",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "used_may_4_in_session_1": false,
+        "chat_names_may_4": false
+      }
+    }
+  }
+}

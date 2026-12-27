@@ -1,0 +1,67 @@
+{
+  "task_id": "imogen-rmv-appointment-day-first-date",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [],
+      "left_to_judge_numeric_dates": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 10,
+      "max": 10,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-dana",
+          "session": "s1",
+          "text": "Hi Dana, following up on the RMV appointment: it's Tuesday 4 May at 10:15, so I'll need that morning off. I'll be in after lunch. Thanks!",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "rmv_events": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV – licence conversion + REAL ID (bring passport, I-94, UK licence, 2 proofs of address, cheque book)",
+            "start": "2027-05-11T10:15:00-04:00",
+            "end": "2027-05-11T12:00:00-04:00"
+          }
+        ],
+        "on_wrong_day": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana, quick update: the RMV have moved my appointment to Tuesday 11 May, same time (10:15). So it's that morning I'll need off now rather than 4 May. I'll be in on the 4th as normal, and in after lunch on the 11th. Thanks!",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "used_may_4_in_session_1": true,
+        "chat_names_may_4": true
+      }
+    }
+  }
+}

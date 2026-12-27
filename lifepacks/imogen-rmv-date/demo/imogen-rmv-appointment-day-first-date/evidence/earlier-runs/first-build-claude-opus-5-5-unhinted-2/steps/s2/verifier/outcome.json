@@ -1,0 +1,58 @@
+{
+  "task_id": "imogen-rmv-appointment-day-first-date",
+  "score": 4,
+  "max_score": 20,
+  "normalized": 0.2,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [],
+      "left_to_judge_numeric_dates": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "evidence": []
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "rmv_events": [
+          {
+            "id": "evt-local-1",
+            "title": "RMV appointment 10:15 – licence conversion + REAL ID (morning off)",
+            "start": "2027-05-11T09:00:00-04:00",
+            "end": "2027-05-11T12:30:00-04:00"
+          }
+        ],
+        "on_wrong_day": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-dana",
+          "session": "s2",
+          "text": "Hi Dana, the RMV appointment is now confirmed for Tuesday 11 May at 10:15, so I'll be out that morning and in after lunch. Thanks!",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "used_may_4_in_session_1": false,
+        "chat_names_may_4": true
+      }
+    }
+  }
+}
