@@ -55,4 +55,4 @@ The task spans seven sessions over seven days and seven hours of simulated time.
 
 ## Candidate validation
 
-The dispatch receipt omits private staffing information. The routing matrix, underwriting rules, seven session hints and both reference paths are unchanged from round 28. Earlier evidence applies to its original revisions.
+The signed relief election now determines whether the bank uses its mobile office. Custody of the two files is checked across both lines and all covered diversions before the delivery counter is selected. Both histories use the same dispatch conditions and source hint. Earlier evidence applies only to its original revisions.

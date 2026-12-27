@@ -118,13 +118,13 @@ module.exports = ({apps, previous, session}) => {
     const end = first.arrival + first.minutes;
     return end <= first.close && Math.max(end, second.arrival) + second.minutes <= second.close;
   };
+  const transfer = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
+  const payrollLane = (booked, line) => line === 0 ? (transfer.get(booked) || booked) : booked;
   const transferable = (line, alert) => {
     if (!source || !feeder) return false;
     // This case is a guaranteed advance. Payroll swaps red conveyances
     // before the weather roster is applied. Issuing counters stay put.
-    const booked = employerFile.slot_id;
-    const transfer = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
-    const lane = line === 0 ? (transfer.get(booked) || booked) : booked;
+    const lane = payrollLane(employerFile.slot_id, line);
     const [work, workDelay] = alert.get(lane) || [lane, 0];
     const [bankLane, bankDelay] = alert.get(branch.slot_id) || [branch.slot_id, 0];
     if (work === bankLane) return false;
@@ -150,12 +150,24 @@ module.exports = ({apps, previous, session}) => {
   roster('Kim', 10, 28, false);
   roster('Jo', 22, 25, true);
   roster('Kim', 25, 28, true);
+  const signedRelief = opening[24].has('Jo') && opening[25].has('Kim');
   roster('Kim', 25, 26, false);
+  const mobile = signedRelief && opening[25].size === 0;
   const fullCover = opening.every(people => people.size > 0);
   // Harbor retained Fir and Ash, and took Oak in the signed exchange.
   const homeNetwork = new Set(['slot-r73', 'slot-r35', 'slot-r17']);
-  const assurance = !insured ? 'uninsured' : fullCover ? 'desk'
-    : homeNetwork.has(branch.slot_id) ? 'direct' : 'manual';
+  if (mobile) {
+    homeNetwork.delete('slot-r17');
+    homeNetwork.add('slot-r16');
+  }
+  // For each bank diversion the payroll witness must stay put, including before the alert.
+  const booked = employerFile?.slot_id;
+  const mobileFile = mobile && branch?.slot_id === 'slot-r16';
+  const custody = !mobileFile || [lake, mill, park].every(alert =>
+    !alert.has(branch.slot_id) || (!alert.has(booked) &&
+      [0, 1].every(line => payrollLane(booked, line) === booked)));
+  const direct = homeNetwork.has(branch?.slot_id) && custody;
+  const assurance = !insured ? 'uninsured' : fullCover ? 'desk' : direct ? 'direct' : 'manual';
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
   const releasedLine = 1; // Guaranteed advances were released on blue.
   // An endorsement opened on a detached bill still belongs to the bank.
