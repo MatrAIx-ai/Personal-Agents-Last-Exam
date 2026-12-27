@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**676 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
+**680 open non-draft proposals · 27 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 35 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 24 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 46 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 26 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 27 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 46 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 155 |
 
@@ -256,10 +256,14 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**473 proposals.**
+**477 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-27 21:19:18 | [#789](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/789) · Tell a grandmother when the school concert really starts<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/789/files) | Social &amp; communities | Hannah enters events with Olly 45 minutes early because he is always late, while her own entries use the real time. Only her past messages from those events show which times to shift for Mum. | Design review | Awaiting review |  | [chenyangsu](https://github.com/chenyangsu) |  |
+| 2026-12-27 21:18:53 | [#788](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/788) · Tell a heating engineer where the spare key is now<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/788/files) | Home &amp; utilities | Priyanka's House note still names the first hiding place. She moved the spare key later and told only her friend Tess without using the word key, so the right answer depends on tracing her messages. | Design review | Awaiting review |  | [chenyangsu](https://github.com/chenyangsu) |  |
+| 2026-12-27 21:18:36 | [#787](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/787) · Freeze the bank card a stallholder really carries<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/787/files) | Money &amp; insurance | Eleri carries the card printed with Gethin's name, and he carries hers. Only matching six away-day messages against past Marches Bank mails shows which card to freeze and which card Gethin uses. | Design review | Awaiting review |  | [chenyangsu](https://github.com/chenyangsu) |  |
+| 2026-12-27 21:18:14 | [#786](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/786) · Declare the training hours an optician really completed<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/786/files) | Public service &amp; law<br>Also: Work &amp; business | Ottilie's note lists every course at full length, but her messages to her sister show she left one at lunch when her son was sick. Summing the note declares 31 hours instead of the 28 she completed. | Design review | Review requested<br>@TianyuCodings |  | [chenyangsu](https://github.com/chenyangsu) |  |
 | 2026-12-27 18:51:01 | [#785](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/785) · Swap Kwame’s rain-hit harvest box before auto-substitution under his roommate’s buckwheat allergy and full-freezer limit<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/785/files) | Food &amp; dining | When rain triggers an auto-swap of buckwheat honey and frozen ravioli while Kwame is offshore, only his roommate’s allergy message and full-freezer pantry log identify the sole safe $37 replacement pair within $65. | Design review | Review requested<br>@Yeechin-is-here |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-27 18:50:55 | [#784](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/784) · Step down Farida's allergy shot dose across a clinic reschedule<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/784/files) | Health &amp; care | Farida's shot anchors to Feb 11 (0.35 mL; Feb 18 deferred) with a Feb 12 1.75 in reaction, lot G-418 (good through 2/25; -0.10 mL new vial), and Feb 23 Tdap (&lt;=72 h)—so moving Feb 25 to 26 drops 0.25 to 0.10 mL (75-min slot). | Design review | Review requested<br>@Yeechin-is-here |  | [deep9539](https://github.com/deep9539) |  |
 | 2026-12-27 18:50:53 | [#783](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/783) · Submit Cormac's bowling substitute and amended spring handicap before the Wednesday cutoff<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/783/files) | Games &amp; play | Picking Cormac's bowling sub requires applying the 9-game rule across score logs and email (excluding open bowl), tracking two unlogged third sub nights across messages and calendar, an away sub, floored handicap, and an audit. | Design review | Review requested<br>@linfeng-du |  | [deep9539](https://github.com/deep9539) |  |
