@@ -50,6 +50,12 @@ The [decision controls](decision-controls.json) show that the evidence matters. 
 
 The strongest finding is that operational work was largely successful. A revised design should make the owner's reporting needs explicit and accept equivalent ledger arithmetic. To test a harder decision, a follow-up could introduce a genuine post-walkthrough change in contractor or utility terms that requires reconciling an earlier commitment with new evidence. This would need design review, new controls and a fresh frozen batch. No such change or new trial is included here.
 
+## Authorization and confirmation review after `d5d86f31`
+
+The [Core controls](../../../authoring/transactions.test.cjs) exercise four more distinctions. A quoted price cannot validate a later order at a different price. A deferred intention does not authorize work. Equipment and tie-in costs are distinct from the requested utility credit. A pending invoice cannot disprove an independent claim that the utility confirmed a filing, and the converse also holds.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run
