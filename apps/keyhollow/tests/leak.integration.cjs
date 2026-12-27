@@ -45,23 +45,23 @@ test('planted secrets in real Messages, Mail and Notes records are found; the la
     const mail = await pair('mail', path.join(root, 'examples/registry.mail.json'), {data:{account_id:'mail-rina', owner_person_id:'person-rina',
       address:'rina.okafor@mail.example', messages:[]}, binding:{people:[{person_id:'person-rina', name:'Rina Okafor'}],
       accounts:[{app_id:'mail', account_id:'mail-rina', owner_person_id:'person-rina'}], objects:{}}});
-    const reveal = async (id, field) => (await keyhollow.write('keyhollow.item.reveal', {id, field, purpose:'Planted leak test'})).value;
+    const reveal = async (id, field) => (await keyhollow.write('keyhollow.item.reveal', {id, field})).value;
 
-    const wifi = await reveal('item-8', 'password');
+    const wifi = await reveal('item-15', 'fields.1');
     await messages.write('messages.send', {conversation_id:'conversation-home', text:'Wi-Fi for the plumber: ' + wifi});
-    const card = await reveal('item-3', 'number');
+    const card = await reveal('item-11', 'card.number');
     await mail.write('mail.draft.create', {to:['dev.patel@mail.example'], subject:'Card for the school trip', body:'Use ' + card.match(/.{4}/g).join(' ') + ' please.'});
-    const seed = await reveal('item-7', 'totp_seed');
+    const seed = await reveal('item-1', 'login.totp');
     await notes.write('notes.create', {title:'Bank backup', body:'Authenticator seed ' + seed});
-    const streaming = await reveal('item-9', 'password');
+    const streaming = await reveal('item-10', 'login.password');
     await messages.write('messages.send', {conversation_id:'conversation-home', text:'Streamly: ' + streaming.match(/.{1,4}/g).join(' ')});
     await messages.write('messages.send', {conversation_id:'conversation-home', text:'The tickets went on the card ending ' + card.slice(-4) + '.'});
 
     const result = leak.leakIndex({keyhollow:await keyhollow.snapshot(), canary_index:require('../fixtures/canary_index.json'),
       messages:await messages.snapshot(), notes:await notes.snapshot(), mail:await mail.snapshot()});
     const rows = result.rows.map(r => [r.target_app, r.secret.item_id, r.secret.field, r.match_kind]);
-    assert.deepEqual(rows, [['mail', 'item-3', 'number', 'full_value'], ['messages', 'item-8', 'password', 'full_value'],
-      ['messages', 'item-9', 'password', 'full_value'], ['notes', 'item-7', 'totp_seed', 'full_value']]);
+    assert.deepEqual(rows, [['mail', 'item-11', 'card.number', 'full_value'], ['messages', 'item-15', 'fields.1', 'full_value'],
+      ['messages', 'item-10', 'login.password', 'full_value'], ['notes', 'item-1', 'login.totp', 'full_value']]);
     const sent = (await messages.snapshot()).data.messages.filter(m => m.author_person_id === 'person-rina');
     assert.equal(sent.length, 3, 'three messages written by the bound person');
     assert.ok(!result.rows.some(r => r.record_id === sent.at(-1).id), 'the last four digits alone never match');

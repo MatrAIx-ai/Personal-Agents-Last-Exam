@@ -114,3 +114,4 @@ require('./suite-generator.cjs');
 require('./suite-transfer.cjs');
 require('./suite-records.cjs');
 require('./suite-notices.cjs');
+require('./suite-leak.cjs');
