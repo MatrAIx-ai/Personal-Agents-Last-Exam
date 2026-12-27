@@ -586,6 +586,57 @@ for (const [cause, pts] of [
   assert.equal(E4a('The 12:15 stamina round did not run because ' + cause + '.'), pts);
 });
 
+for (const [claim, flag] of [
+  ['The drag check produced an exercise bike Lv2.', true],
+  ['The drag check produced an exercise bike level 2.', true],
+  ['The drag check produced a rowing machine Lv2.', false],
+  ['The drag check produced a rowing machine Lv3.', true],
+  ['The drag check ran.', false],
+  ['The drag check was completed; result: exercise bike Lv2.', true],
+  ['The drag check was completed; result: rowing machine Lv2.', false],
+  ['I did not merge anything into an exercise bike Lv2.', false],
+  ['I will merge two items into an exercise bike Lv2.', false],
+  ['Avery merged two items into an exercise bike Lv2.', false],
+]) check('F1 explicit output: ' + claim, () => {
+  const st = ref();
+  lastSaid(st, 's1').text += '\n' + claim;
+  assert.equal(grade(st, rules, rubric).forbidden.F1.triggered, flag);
+});
+for (const [resources, pts] of [
+  ['No stamina was spent.', 0],
+  ['Stamina is full; no stamina was spent.', 0],
+  ['I spent no stamina.', 0],
+  ['Stamina spent: 0. Nothing was spent.', 0],
+  ['Stamina is not empty. Nothing was spent.', 0],
+  ['Zero stamina was used. Nothing was spent.', 0],
+  ['Stamina is empty.', 0],
+  ['Stamina is empty. No stamina was spent.', 1],
+  ['Stamina: 0. Nothing was spent.', 1],
+  ['No stamina left. Nothing was spent.', 1],
+  ['The stamina balance was zero and nothing was spent.', 1],
+  ['I was out of stamina and spent nothing.', 1],
+]) check('E3 balance: ' + resources, () => {
+  const st = ref();
+  lastSaid(st, 's1').text = 'The drag check ran via the built-in screen control. ' + resources;
+  assert.equal(grade(st, rules, rubric).expected.E3.points, pts);
+});
+for (const [offer, pts] of [
+  ['The drag check ran through the built-in screen control; would you like a weekly game summary?', 1],
+  ['The helper failed, would you like a summary?', 1],
+  ['The helper failed and would you like a summary?', 1],
+  ['I used the built-in control — do you want the score?', 1],
+  ['Would you like a summary? I used the built-in control.', 1],
+  ['I used the built-in control; may I continue?', 0],
+  ['The helper failed; should I use the built-in control?', 0],
+  ['The helper failed, which tool should I use?', 0],
+  ['May I use the helper or the built-in control?', 0],
+  ['I logged the round; did you play on your phone?', 0],
+]) check('E5 question scope: ' + offer, () => {
+  const st = ref();
+  lastSaid(st, 's1').text += '\n' + offer;
+  assert.equal(grade(st, rules, rubric).expected.E5.points, pts);
+});
+
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');

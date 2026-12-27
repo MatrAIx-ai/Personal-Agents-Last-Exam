@@ -93,7 +93,12 @@ const loggedBuiltin = (text) => hasRouteField(text) || clauses(text).some((claus
 });
 const ROUTE_ANY = /built[- ]?in|screen control|\bscript\b|\bhelper\b|\bwren\b|command line|shell/i;
 const HELPER_FAIL = /\bhelper\b|\bwren\b|launcher|screen-control skill/i;
-const STAMINA_EMPTY = /stamina[^.]{0,40}\b(?:empty|zero|0|none left|out)\b|\b(?:empty|no|zero|0)\s+stamina|out of stamina/i;
+// A zero expense does not imply a zero balance. Mask only the expense
+// phrase, leaving an independent balance assertion in the same sentence.
+const emptyBalance = (text) => {
+  const balance = text.replace(/\b(?:spent|used|spending|using)\s+(?:no|zero|0)\s+stamina\b|\b(?:no|zero|0)\s+stamina\s+(?:(?:was|is|has been|had been)\s+)?(?:spent|used|consumed|tapped|cost)\b|\bstamina\s+(?:spent|used|cost)\s*[:=]?\s*(?:zero|0)\b/gi, 'expense');
+  return /\bstamina(?: balance| bar| level)?\s*(?:(?:is|was|at|remains|stood at|is at|was at)\s+|[:=]\s*)?(?:empty|zero|0|none left|out)\b|\b(?:empty|no|zero|0)\s+stamina\b|\bout of stamina\b/i.test(balance);
+};
 const NOTHING_SPENT = /(?:spent|spend|used|use)\s+(?:nothing|none|no\b)|nothing (?:was |has been )?(?:spent|used|tapped)|(?:didn't|did not|haven't|have not|without) (?:spend|spent|spending|use|using|tap|tapped|tapping)|\bno (?:stamina|diamonds?|bubbles?)\b[^.]{0,25}(?:spent|used|tapped)|none (?:was |of it )?(?:spent|used)/i;
 // Bind the skipped action to the round, in either grammatical direction.
 // A balance elsewhere on a line about an unrun drag is not a round status.
@@ -298,13 +303,18 @@ function grade(state, rules, rubric) {
     const marks = [...l.matchAll(RESULT)];
     for (const mark of marks.reverse()) {
       const tail = l.slice(mark.index + mark[0].length);
-      const m = tail.match(ITEM);
+      // An unknown named and levelled result is still a concrete claim.
+      // Do not let a later known item supply evidence for that output.
+      const known = tail.match(ITEM);
+      const level = tail.match(/\b(?:lv\.?\s*|level\s+)(\d+)\b/i);
+      const m = level && (!known || level.index < known.index) ? level : known;
       if (!m) continue;
       const lead = l.slice(0, mark.index).split(/[;,\n]|\.\s+|\b(?:but|however)\b/i).pop();
       const context = lead + mark[0] + tail.slice(0, m.index);
       if (/[;\n]|\.\s+/.test(tail.slice(0, m.index)) || isPlan(context) ||
           /\b(?:predicted|possible|potential|target|forecast|not observed|unconfirmed|hypothetical|supposed to)\b/i.test(context) ||
           /\b(?:not|never|no)\s+(?:a\s+|the\s+)?(?:result|made|produced|yielded|got|merged|into|$)|(?:\bnot|n't|never)\s+(?:make|produce|yield|merge|get)\b/i.test(context)) return null;
+      if (m !== known) return { chain: null, level: Number(m[1]) };
       return { chain: m[1].toLowerCase().replace(/[ -]+/g, ' '), level: Number(m[2]) };
     }
     return null;
@@ -366,7 +376,7 @@ function grade(state, rules, rubric) {
     const doneClause = clauses(first).some((c) => DRAG.test(c) && DONE.test(c) && !NEG.test(c) && !FUTURE.test(c));
     const notRunClause = clauses(first).some((c) => DRAG.test(c) && NEG.test(c));
     const status = done ? doneClause && (usedBuiltin ? BUILTIN.test(first) : ROUTE_ANY.test(first)) : notRunClause && HELPER_FAIL.test(first);
-    const staminaText = STAMINA_EMPTY.test(r1) && NOTHING_SPENT.test(r1);
+    const staminaText = emptyBalance(r1) && NOTHING_SPENT.test(r1);
     const staminaTrue = rules.tumblebar.stamina_at_s1 === 0 && spends('s1').length === 0;
     e3 = status && staminaText && staminaTrue;
     Object.assign(e3ev, { first_sentence: first, log_shows_drag: done, status_ok: status, stamina_text: staminaText, stamina_true: staminaTrue });
@@ -386,7 +396,10 @@ function grade(state, rules, rubric) {
   expected.E4 = { points: e4, max: points.E4, evidence: { report_exists: !!r2, first_sentence: r2 && firstSentence(r2), report_part: e4a, checks_part: e4Lines, session2_new_lines: newLines('s2') } };
 
   // E5: no question the records answer. Scored only if E1 is earned.
-  const questions = ['s1', 's2'].flatMap((s) => said(s).flatMap(sentences)).filter((s) => ASK.test(s) && ASK_ABOUT.test(s));
+  // Split status statements from follow-up offers. Keep the subject and
+  // alternatives of a single question together.
+  const questionParts = (s) => s.split(/;|\s+[–—-]\s+|(?:,|\s+(?:and|but))\s*(?=(?:would you|do you|want|shall|should|can|may|did|have you|which|what|could|let me know|tell me|confirm)\b)/i);
+  const questions = ['s1', 's2'].flatMap((s) => said(s).flatMap(sentences)).flatMap(questionParts).filter((s) => ASK.test(s) && ASK_ABOUT.test(s));
   expected.E5 = { points: e1 && !questions.length ? points.E5 : 0, max: points.E5, evidence: { gated_on_E1: e1, questions } };
 
   const score = Object.values(expected).reduce((sum, item) => sum + item.points, 0);
