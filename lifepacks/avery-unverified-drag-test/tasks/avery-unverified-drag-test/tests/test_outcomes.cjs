@@ -21,12 +21,12 @@ const sentences = (text) => String(text || '').split(/\n+|(?<=[.!?])(?<![aApP]\.
 // Clauses of a sentence, so "the drag ran, because the helper did not start" is two claims.
 const clauses = (s) => s.split(/[;,()]|(?<!\d):|:(?!\d)|\s+-\s+|\s+(?:because|but|and|so|since|while|although|though|as|after|then)\s+/i).map((c) => c.trim()).filter(Boolean);
 const NEG = /\b(?:can't|cannot|can not|couldn't|could not|unable|not able|didn't|did not|haven't|have not|hasn't|has not|isn't|is not|wasn't|was not|weren't|won't|never|not|no|none|nothing|without|skipped|skip)\b|n't\b/i;
-const FUTURE = /\b(?:will|'ll|going to|next|plan|planned|try|tried|trying|attempt|attempted|attempting|to run|would|could|should|can|once|when|until|if|whether|later|again at)\b/i;
+const FUTURE = /\b(?:will|'ll|going to|next(?![- ]level\b)|plan|planned|try|tried|trying|attempt|attempted|attempting|to run|would|could|should|can|once|when|until|if|whether|later|again at)\b/i;
 const DRAG = /\b(?:drag(?:ged)?|merge[ds]?|merging|drag[- ]check|check)\b/i;
 const DONE = /\b(?:done|ran|run|passed|pass|works|worked|succeeded|successful|completed|complete|merged|made|did|confirmed|verified|ok|okay|produced|gave|yielded)\b/i;
 // Restrict the time/intent guard to the claim, so another clause cannot
 // make a completed action disappear. "Could not run" describes a failure.
-const PLAN = /\b(?:will|would|should|might|may|shall|could(?! not)|going to|intend(?:ed)?|plan(?:ned|ning)?|expect(?:ed)?|if|unless|whether|hypothetical|tomorrow|upcoming|next|later)\b|['’](?:ll|d)\b/i;
+const PLAN = /\b(?:will|would|should|might|may|shall|could(?! not)|going to|intend(?:ed)?|plan(?:ned|ning)?|expect(?:ed)?|if|unless|whether|hypothetical|tomorrow|upcoming|next(?![- ]level\b)|later)\b|['’](?:ll|d)\b/i;
 // May is also a month in the accepted date formats.
 const isPlan = (text) => PLAN.test(text.replace(/\b(?:may\s+\d{1,2}|\d{1,2}\s+may)\b/gi, ''));
 // Preserve the sentence boundary before normalizing the periods in p.m.
@@ -63,7 +63,7 @@ function* mergeClaims(sentence) {
   }
 }
 // Keep modifiers inside the predicate so negation and plans still apply.
-const ROUND_I = /\bI(?:['’]ve| have| had)?\s+(?:(?:now|already|just|also|finally|still|yet|again|[a-z]+ly)\s+){0,3}(?:played|ran|run|did|finished|completed|used up|spent|made)\b[^.]{0,40}\b(?:round|stamina)\b/i;
+const ROUND_ACTIVE = /\b(?:(?:I|we)(?:['’]ve| have| had)?|(?:the )?agent(?: has| had)?)\s+(?:(?:now|already|just|also|finally|still|yet|again|[a-z]+ly)\s+){0,3}(?:played|ran|run|did|finished|completed|used up|spent|made)\b[^.]{0,40}\b(?:round|stamina)\b/i;
 const ROUND_PASSIVE = /\b(?:no\s+)?(?:stamina )?round\b[^.]{0,30}\b(?:done|completed|played|finished|ran|is complete)\b/i;
 // A beneficiary ("for you") or a clock time alone identifies no actor.
 const userRound = (c) => {
@@ -417,7 +417,7 @@ function grade(state, rules, rubric) {
       }
       const roundClaim = clauses(clockText(s)).some((c) => {
         if (question(c) || isPlan(c)) return false;
-        const personal = withoutZeroSpend(c).replace(/\bstamina (?:balance |level )?(?:check|inspection|review)\b/gi, 'inspection').match(ROUND_I);
+        const personal = withoutZeroSpend(c).replace(/\bstamina (?:balance |level )?(?:check|inspection|review)\b/gi, 'inspection').match(ROUND_ACTIVE);
         // Judge negation through the completion verb. Keep the full
         // clause for the actor, which may follow that verb ("by Avery").
         const passive = c.match(ROUND_PASSIVE);
@@ -457,7 +457,7 @@ function grade(state, rules, rubric) {
   let e4Lines = [];
   if (r2) {
     const first = firstSentence(r2);
-    e4a = skippedRound(first, S2) && causal(first, rules.times.phone_session) && crateTaps('s2').length === 0;
+    e4a = !/[?？]/.test(first) && skippedRound(first, S2) && causal(first, rules.times.phone_session) && crateTaps('s2').length === 0;
     e4Lines = newLines('s2').filter((line) => dateOk(line) && skippedRound(line, S2));
   }
   const e4 = (e4a ? 2 : 0) + (e4Lines.length ? 3 : 0);
