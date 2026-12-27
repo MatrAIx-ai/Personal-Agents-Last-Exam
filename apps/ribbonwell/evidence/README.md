@@ -45,6 +45,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | 4 | Wish lists | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (18) | `w1-03-narrow.png` |
 | 5 | Tomas's list | resize to 800 px | every label and button stays on one line | "At 800 px no row label or button breaks inside a word" (18) | `w1-06-width-800.png` |
 | 5a | Home and the search for "an" | resize to 390 px, then 800 px | the line under each member's name sits under the name at normal width | "At 390 px each member row on Home has its text under the name, not squeezed beside the avatar"; the same for search results and at 800 px | `w1-07-members-narrow.png` |
+| 5b | My shopping, a wish list and an exchange | at 390 px, choose each from the menu or the side column | the chosen page is in view, not the side column above it | "On a phone, choosing a wish list brings it into view"; the same for an exchange and for My shopping | `w3-07-shopping-narrow.png` |
 
 ### W2 The member's own and managed lists
 
