@@ -1,4 +1,4 @@
-import {el, session, request, read, known, link, icon, go, alertBox, act, path, refresh, mark, pic, stars, allStores, departments, dayOf} from '/ui/kit.js';
+import {el, session, request, read, known, link, icon, go, alertBox, act, path, refresh, mark, pic, stars, allStores, departments, dayOf, typed, retype, focused} from '/ui/kit.js';
 import * as shop from '/ui/shop.js';
 import * as bag from '/ui/bag.js';
 import * as orders from '/ui/orders.js';
@@ -17,8 +17,8 @@ function scoped(s) { const words = 'Search ' + (s ? s.name : 'for products'); fo
 const panel = el('div', {class: 'search-panel', role: 'group', 'aria-label': 'Suggestions'}), dim = el('div', {class: 'search-dim', onclick: () => fold()}), finder = el('div', {class: 'finder'}, form, panel); let asked = 0, typing;
 function fold() { asked++; clearTimeout(typing); if (document.activeElement === box) box.blur(); delete top.dataset.finding; }
 // The letters that were typed stay thin, the rest of a suggestion is bold.
-const rest = (text, words) => { const at = text.toLowerCase().indexOf(words.toLowerCase()); return words && at >= 0 ? [at > 0 && el('b', {}, text.slice(0, at)), text.slice(at, at + words.length), el('b', {}, text.slice(at + words.length))] : [text]; };
-const row = (to, face, text, words, extra) => link(to, {class: 'suggestion'}, face, el('span', {}, rest(text, words)), extra);
+const bold = (text, words) => { const at = text.toLowerCase().indexOf(words.toLowerCase()); return words && at >= 0 ? [at > 0 && el('b', {}, text.slice(0, at)), text.slice(at, at + words.length), el('b', {}, text.slice(at + words.length))] : [text]; };
+const row = (to, face, text, words, extra) => link(to, {class: 'suggestion'}, face, el('span', {}, bold(text, words)), extra);
 async function suggest() {
   const mine = ++asked, words = box.value.trim(), here = form.dataset.store, starts = t => (' ' + t.toLowerCase()).includes(' ' + words.toLowerCase()); let nodes;
   if (words || here) {
@@ -41,29 +41,45 @@ const top = el('header', {class: 'top'}, el('div', {class: 'left'}, link('', {cl
 const foot = el('footer', {class: 'foot'}, el('p', {}, clock, ' · ', link('credits', {}, 'Picture and product credits')));
 document.querySelector('#app').replaceChildren(top, main, foot, el('nav', {class: 'tabs', 'aria-label': 'Main'}, navLinks));
 
-let ticket = 0, settling;
+// Back and Forward lead to an entry of the history that was here before: `stamp` marks each one. What such an address says goes before what was chosen or
+// searched for on the page since; a text that no address holds stays.
+let stamp = 0, travelled = false; addEventListener('popstate', e => { travelled = e.state?.stamp !== undefined; });
+const held = v => ['text', 'textarea', 'output'].includes(v.kind);
+let ticket = 0, settling, press = null, wipe = false, sent = [];
+// A page is never exchanged under a finger: the drawing waits until the button is let go and the click has done its work.
+addEventListener('pointerdown', e => { if (e.button || e.target.closest?.('select')) return; let free; const mine = press = new Promise(r => { free = r; }), end = () => setTimeout(() => { if (press === mine) press = null; free(); }); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, end, {capture: true, once: true}); setTimeout(end, 3000); }, true);
+// "Clear all" and "Reset" also empty what was typed and not sent.
+main.addEventListener('click', e => { wipe = /^(Clear|Reset)\b/.test(e.target.closest('a, button')?.textContent.trim() || ''); }, true);
+// What a form has sent is in the new address: the new page shows it from there.
+main.addEventListener('submit', e => { sent = typed(main).filter(v => v.form === e.target); }, true);
 history.scrollRestoration = 'manual'; // Back and reload return to the place in the page, which each entry of the history remembers.
-addEventListener('scroll', () => { clearTimeout(settling); settling = setTimeout(() => { if (main.getAttribute('aria-busy') === 'false') history.replaceState({y: scrollY}, ''); }, 120); }, {passive: true});
+addEventListener('scroll', () => { clearTimeout(settling); settling = setTimeout(() => { if (main.getAttribute('aria-busy') === 'false') history.replaceState({...history.state, y: scrollY}, ''); }, 120); }, {passive: true});
 const CARDS = ['', 'search', 'store', 'stores', 'saved'], ghost = name => el('div', {class: 'ghost ' + (CARDS.includes(name) ? 'cards' : 'lines'), 'aria-hidden': 'true'}, Array.from({length: CARDS.includes(name) ? 14 : 6}, () => el('span')));
+// An address typed by hand can hold a % that stands for nothing: it is then taken as it is.
+const readable = text => { try { return decodeURI(text); } catch { return text; } };
 async function show() {
-  clearTimeout(settling);
-  const here = location.hash, raw = decodeURI(location.hash.replace(/^#\/?/, '')), [where, search = ''] = [raw.split('?')[0], raw.includes('?') ? location.hash.slice(location.hash.indexOf('?') + 1) : ''], [name, ...rest] = where.split('/'), id = rest.join('/'), query = Object.fromEntries(new URLSearchParams(search)), mine = ++ticket, key = name + '/' + id, page = session.page = {seen: null, late: []}, moved = show.key !== key, y = history.state?.y;
-  document.querySelectorAll('dialog').forEach(d => d.remove()); if (show.last !== here) fold(); show.last = here; main.setAttribute('aria-busy', 'true'); top.setAttribute('aria-busy', 'true');
+  clearTimeout(settling); if (history.state?.stamp === undefined) history.replaceState({...history.state, stamp: ++stamp}, '');
+  const here = location.hash, raw = readable(location.hash.replace(/^#\/?/, '')), [where, search = ''] = [raw.split('?')[0], raw.includes('?') ? location.hash.slice(location.hash.indexOf('?') + 1) : ''], [name, ...rest] = where.split('/'), id = rest.join('/'), query = Object.fromEntries(new URLSearchParams(search)), mine = ++ticket, key = name + '/' + id, page = session.page = {seen: null, late: []}, moved = show.key !== key, y = history.state?.y;
+  document.querySelectorAll('dialog').forEach(d => { if (d !== session.again?.form) d.remove(); }); const clear = wipe, gone = here === show.shown ? [] : sent; wipe = false; sent = []; if (show.last !== here) fold(); show.last = here; main.setAttribute('aria-busy', 'true'); top.setAttribute('aria-busy', 'true');
   for (const a of document.querySelectorAll('[data-tab]')) { if (a.dataset.tab === (tab[name] ?? (name === '' ? '' : null))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   for (const a of document.querySelectorAll('.places a')) { if (a.hash.slice(2) === (name === 'category' ? 'explore' : name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-  box.value = ['search', 'store'].includes(name) ? query.q || '' : ''; top.dataset.route = name;
+  const words = ['search', 'store'].includes(name) ? query.q || '' : ''; if (moved || clear || travelled || show.words !== words) box.value = words; show.words = words; top.dataset.route = name;
   // Another page: its outline is shown at once. The same page: what is there stays until the answer is in.
-  const wait = moved && setTimeout(() => { main.dataset.route = name || 'home'; main.replaceChildren(ghost(name)); scrollTo(0, 0); }, 60), at = main.contains(document.activeElement) && (document.activeElement.closest('[popover]')?.id.replace('menu-', 'chip-') || document.activeElement.id);
+  const wait = moved && setTimeout(() => { main.dataset.route = name || 'home'; main.replaceChildren(ghost(name)); scrollTo(0, 0); }, 60);
   let nodes;
   try { nodes = await (ROUTES[name] || (() => { throw Object.assign(Error('There is no such page.'), {code: 'not_found'}); }))(id, query); }
   catch (error) { nodes = [el('div', {class: 'narrow'}, el('h1', {}, error.code === 'not_found' ? 'Not here' : 'That did not work'), alertBox(error.message), el('div', {class: 'actions'}, act('Try again', async () => refresh()), link('', {class: 'button'}, 'Go home')))]; }
-  clearTimeout(wait); if (mine !== ticket) return;
+  clearTimeout(wait); if (!moved && press) await press; if (mine !== ticket) return false;
+  const chip = main.contains(document.activeElement) && document.activeElement.closest('[popover]')?.id.replace('menu-', 'chip-'), values = moved || clear ? [] : typed(main).filter(v => (!travelled || held(v)) && !gone.some(g => g.key === v.key && g.value === v.value)), focus = moved ? null : focused(main);
   const before = new Map(moved ? [] : [...main.querySelectorAll('[data-later]')].map(x => [x.dataset.later, [...x.childNodes]])), after = [nodes].flat().filter(Boolean);
   main.replaceChildren(...after); for (const x of main.querySelectorAll('[data-later]')) x.replaceChildren(...(before.get(x.dataset.later) || []));
-  session.shown = session.page; main.dataset.route = name || 'home'; main.dataset.shown = here; main.setAttribute('aria-busy', 'false'); scoped(page.scope);
-  const h = main.querySelector('h1')?.textContent; document.title = (h || TITLES[name] || 'Stallway') + ' · Stallway'; if (at) document.getElementById(at)?.focus({preventScroll: true});
-  if (moved || show.search !== search) { scrollTo(0, y || 0); show.key = key; show.search = search; }
-  // What is not needed to read the page comes afterwards, one read at a time, and stops when the reader goes on to another page.
+  session.shown = session.page; main.dataset.route = name || 'home'; main.dataset.shown = show.shown = here; main.setAttribute('aria-busy', 'false'); scoped(page.scope);
+  const h = main.querySelector('h1')?.textContent; document.title = (h || TITLES[name] || 'Stallway') + ' · Stallway'; retype(main, values); if (chip) document.getElementById(chip)?.focus({preventScroll: true}); else focus?.();
+  if (moved || show.search !== search) { if (moved || name !== 'checkout') scrollTo(0, y || 0); show.key = key; show.search = search; }
+  travelled = false; dispatchEvent(new Event('drawn')); afterwards(mine, page, y); return true;
+}
+// What is not needed to read the page comes afterwards, one read at a time, and stops when the reader goes on to another page.
+async function afterwards(mine, page, y) {
   for (const part of [bagCount, ...page.late, account]) { let put; try { put = await part(); } catch { put = null; } if (mine !== ticket) return; put?.(); if (y > scrollY) scrollTo(0, y); }
   top.setAttribute('aria-busy', 'false');
 }
@@ -79,5 +95,5 @@ try {
   const token = /access=([^&]+)/.exec(location.hash)?.[1];
   if (token) { history.replaceState(null, '', '/#/'); }
   session.csrf = (token ? await request('/session', 'POST', {token}) : await request('/session')).csrf; session.tools = new Set((await request('/api/tools')).tools.map(t => t.name));
-  addEventListener('hashchange', show); await show();
+  session.redraw = show; addEventListener('hashchange', show); await show();
 } catch (error) { main.replaceChildren(el('div', {class: 'narrow'}, el('h1', {}, 'Open the access link'), alertBox('This page needs the access link the Host printed when it started. ' + error.message))); }

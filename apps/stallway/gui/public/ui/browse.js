@@ -17,6 +17,25 @@ const HUES = ['#8f7638', '#2f5583', '#1f5a55', '#5b4d99', '#a84a5c', '#b95d1f', 
 const ROOMS = {'halden-fir': 'halden-fir-25-x', 'marrow-lane': 'marrow-lane-26-x', 'old-quarry': 'old-quarry-04-x', thistledown: 'thistledown-07-x', 'pell-ostler': 'pell-ostler-07-x', corriedale: 'corriedale-13-x', tuffet: 'slipware-24-x', lumenwright: 'lumenwright-27-x', 'brass-acorn': 'brass-acorn-18-x', wickfield: 'wickfield-22-x', loomhaven: 'loomhaven-06-b', 'kettle-weft': 'kettle-weft-03-b', 'gallery-nine': 'gallery-nine-10-x', barnowl: 'barnowl-01-x', terrapot: 'terrapot-02-x', mirrorworks: 'mirrorworks-15-x', dovecote: 'dovecote-04-x', nightjar: 'nightjar-03-b', tilde: 'tilde-07-y'};
 let fixed; const departments = async () => fixed ||= (await read('home.get')).departments; // the same during a whole run
 
+// One photograph of its goods for every store: a room where there is one, else a picture of the goods themselves.
+const GOODS = {porchlight: 'porchlight-11-x', copperheel: 'copperheel-16-y', 'field-ferrule': 'field-ferrule-14-x', orrery: 'orrery-02-a', 'small-planet': 'small-planet-02-a'};
+// The low card on a product page shows only a strip of a photo; these stores have one, and a height in it, where their goods are in the strip.
+const STRIP = {mirrorworks: ['mirrorworks-00-x', 10], lumenwright: ['lumenwright-06-x', 10], 'brass-acorn': ['brass-acorn-23-x', 35], wickfield: ['wickfield-22-x', 10]};
+export const strip = id => { const [name, y] = STRIP[id] || [ROOMS[id] || GOODS[id], 60]; return {file: name + '.webp', style: 'object-position:50% ' + y + '%'}; };
+
+// ---- what an address asks for ----
+// Addresses can be typed, so a value may be impossible. It is left out, the page says so in a sentence, and the rest is shown.
+const ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$/;
+export const isId = v => ID.test(v), brief = v => v.length <= 200, whole = v => /^\d{1,6}$/.test(v);
+export const mustBe = (id, what) => { if (!isId(id)) throw Object.assign(Error('No such ' + what + '.'), {code: 'not_found'}); };
+// `rules` names each value and tells which are possible: {cat: ['category', v => ...]}. A rule without a name leaves the value out in silence.
+export function tidy(q, rules) {
+  const out = {...q}, said = []; if (out.q) out.q = out.q.slice(0, 200);
+  for (const [key, [name, fits]] of Object.entries({show: [null, whole], ...rules})) if (out[key] && !fits(out[key])) { if (name) said.push('The ' + name + ' “' + (out[key].length > 40 ? out[key].slice(0, 40) + '…' : out[key]) + '” is not known here and was left out.'); delete out[key]; }
+  return {q: out, said};
+}
+export const notes = said => said.map(x => el('p', {class: 'address-note', role: 'status'}, icon('alert'), el('span', {}, x)));
+
 // ---- parts ----
 const glyph = d => { const s = icon('back'); s.firstChild.setAttribute('d', d); return s; }, arrow = () => glyph('M5 12h14M13 6l6 6-6 6');
 export const chevron = () => glyph('M9 5l7 7-7 7');
@@ -44,9 +63,9 @@ const section = (title, to, ...body) => el('section', {class: 'strip'}, el('h2',
 const scenes = rows => el('div', {class: 'scenes'}, rows.map(([title, words, to, picture, cut, color]) => tint(link(to, {class: 'scene' + (cut ? ' cut' : '')}, pic(file(picture), '', {loading: 'eager'}), el('span', {}, el('strong', {}, title), el('small', {}, words)), arrow()), color)));
 const disc = name => tint(el('span', {class: 'disc', 'aria-hidden': 'true'}, name.split(/\s+/).filter(w => /^[A-Z]/i.test(w)).slice(0, 2).map(w => w[0]).join('')), 'hsl(' + [...name].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 360, 11) + ' 40% 25%)');
 // A store you follow: its mark and name, and a button that ends it or starts it again.
-function storeTile(s) {
+function storeTile(s, changed) {
   let on = true; const face = () => { button.replaceChildren(icon(on ? 'check' : 'plus')); button.setAttribute('aria-pressed', String(on)); button.title = on ? 'Following' : 'Follow'; };
-  const button = el('button', {type: 'button', class: 'follow-pill', 'aria-label': 'Following ' + s.name, onclick: async () => { button.disabled = true; try { await write('stores.follow', {id: s.store_id, follow: !on}); on = !on; face(); toast(on ? 'You follow ' + s.name : 'You no longer follow ' + s.name); } catch (e) { toast(e.message); } finally { button.disabled = false; } }}); face();
+  const button = el('button', {type: 'button', class: 'follow-pill', 'aria-label': 'Following ' + s.name, onclick: async () => { button.disabled = true; try { await write('stores.follow', {id: s.store_id, follow: !on}); on = !on; face(); changed(on); toast(on ? 'You follow ' + s.name : 'You no longer follow ' + s.name); } catch (e) { toast(e.message); } finally { button.disabled = false; } }}); face();
   return el('article', {class: 'store-tile', 'data-store-id': s.store_id}, link('store/' + s.store_id, {}, disc(s.name), el('span', {}, el('h3', {}, s.name), el('small', {}, s.rating === null ? 'No ratings yet' : s.rating.toFixed(1) + ' ★ (' + (s.rating_count || s.review_count).toLocaleString('en-US') + ')', s.sale && el('b', {}, ' · ' + s.sale.percent + '% off')))), can('stores.follow') && button);
 }
 const ringed = s => s.sale ? el('span', {class: 'ring'}, disc(s.name)) : disc(s.name), short = s => s.rating === null ? null : el('span', {class: 'mark-of', 'aria-label': s.rating + ' out of 5'}, s.rating.toFixed(1), icon('star', true)), off = s => s.sale && el('span', {class: 'badge sale'}, s.sale.percent + '% off');
@@ -85,7 +104,7 @@ export async function category(id) {
 }
 // What can be done with a store in the list of deals.
 function choices(s, to) {
-  const follow = can('stores.follow') && el('button', {type: 'button', onclick: async () => { follow.disabled = true; try { await write('stores.follow', {id: s.store_id, follow: !s.followed}); s.followed = !s.followed; say(); toast(s.followed ? 'You follow ' + s.name : 'You no longer follow ' + s.name); box.open = false; } catch (e) { toast(e.message); } finally { follow.disabled = false; } }}), say = () => follow && follow.replaceChildren(icon('heart', s.followed), s.followed ? 'Stop following' : 'Follow store');
+  const follow = can('stores.follow') && el('button', {type: 'button', onclick: async () => { follow.disabled = true; try { await write('stores.follow', {id: s.store_id, follow: !s.followed}); s.followed = !s.followed; say(); toast(s.followed ? 'You follow ' + s.name : 'You no longer follow ' + s.name); box.open = false; box.firstChild.focus(); } catch (e) { toast(e.message); } finally { follow.disabled = false; } }}), say = () => follow && follow.replaceChildren(icon('heart', s.followed), s.followed ? 'Stop following' : 'Follow store');
   const box = el('details', {class: 'store-menu'}, el('summary', {'aria-label': 'Choices for ' + s.name, title: 'Choices'}, glyph('M6 12h.01M12 12h.01M18 12h.01')), el('div', {class: 'choice-list'}, link(to, {}, icon('store'), 'Visit store'), follow)); say();
   box.addEventListener('keydown', e => { if (e.key === 'Escape' && box.open) { box.open = false; box.firstChild.focus(); } }); box.addEventListener('focusout', e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) box.open = false; });
   box.addEventListener('toggle', () => { if (!box.open) return; const shut = e => { if (!box.isConnected || !box.open || !box.contains(e.target)) { box.open = false; removeEventListener('pointerdown', shut, true); } }; addEventListener('pointerdown', shut, true); }); return box;
@@ -110,5 +129,7 @@ export async function deals(_, q) {
 }
 export async function following() {
   const r = await read('stores.search', {followed: true, limit: 100});
-  return mine('following', r.total ? [el('div', {class: 'mine-head'}, el('h1', {}, 'Following'), el('p', {class: 'soft'}, count(r.total, 'store'))), el('div', {class: 'store-tiles'}, r.stores.map(storeTile))] : el('div', {class: 'quiet-empty'}, el('h1', {}, 'Following'), el('p', {}, 'Follow a store and it will be listed here.'), link('stores', {class: 'button primary'}, 'Find stores')));
+  // A store that was just left stays in its place until the page is read again, so that it can be taken back; the number follows at once.
+  let n = r.total; const total = el('p', {class: 'soft'}, count(n, 'store')), changed = on => { n += on ? 1 : -1; total.textContent = count(n, 'store'); };
+  return mine('following', r.total ? [el('div', {class: 'mine-head'}, el('h1', {}, 'Following'), total), el('div', {class: 'store-tiles'}, r.stores.map(s => storeTile(s, changed)))] : el('div', {class: 'quiet-empty'}, el('h1', {}, 'Following'), el('p', {}, 'Follow a store and it will be listed here.'), link('stores', {class: 'button primary'}, 'Find stores')));
 }

@@ -40,6 +40,7 @@ The archive has 147,702 listings; 24,671 are US listings with an English name an
 - **`similar`:** the product's own record has no price, there is no such record, or the product comes in sizes with different prices. The seven most alike priced records of the same kind, and of about the same size where the titles tell it, are looked up, and the one with the middle price is used. It is a price that was really asked, for something else. `prices.json` keeps the item ID and the title of that record, cut to 90 characters, so that it can be checked.
 - All colors of a product have one price. A larger size never costs less than a smaller one.
 - The account's history changes some prices later through events, as sales and price changes do. Those changes are invented.
+- Stock, sales and written reviews are invented.
 
 ### What was not used
 

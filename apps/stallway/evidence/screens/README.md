@@ -89,7 +89,7 @@ A cancellation, a problem report with a replacement, and a return with its exact
 
 ## Account
 
-Addresses, cards, credit. A short ZIP code stays in the form. A form opened before another change is stopped.
+Addresses, cards, credit. A short ZIP code stays in the form. A form that was open while something else changed is read again and keeps its text.
 
 | Picture | Step | Address in the page | Version |
 | --- | --- | --- | --- |

@@ -2,6 +2,12 @@
 // What stores and carriers do. Every refusal is invalid_event and leaves the state as it was; Infra reads the sentence with env.event_status.
 const {fail, copy, ms, dollars, localDate, lastDay, addDays, addBusinessDays, sayDate, sayDateYear, log, APP} = require('./util.cjs');
 const c = require('./catalog.cjs'), p = require('./pricing.cjs'), o = require('./orders.cjs'), r = require('./records.cjs');
+// The first date in a value that no calendar has, such as 2026-11-31.
+function badDate(value) {
+  if (value === null || typeof value !== 'object') return null;
+  for (const [key, x] of Object.entries(value)) { const wrong = typeof x === 'string' ? /_(?:date|from|to|until|by)$/.test(key) && /^\d{4}-\d{2}-\d{2}$/.test(x) && !(Number.isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x) && x : badDate(x); if (wrong) return wrong; }
+  return null;
+}
 const reject = message => fail('invalid_event', message);
 const SAY = {in_transit: 'is on its way', delayed: 'is delayed', out_for_delivery: 'is out for delivery', delivery_attempted: 'could not be delivered', available_for_pickup: 'is waiting to be picked up', delivered: 'was delivered', returned_to_sender: 'is going back to the store', lost: 'was lost by the carrier', damaged: 'was damaged on the way'};
 const storeOf = id => c.storeById.get(id) || reject('Unknown store.');
@@ -27,6 +33,13 @@ function ship(ctx, data, order, items, x, replacementFor) {
   const today = localDate(ctx.virtual_now), eta = x.eta_date || addBusinessDays(today, 5); if (eta < today) reject('The expected date is before the parcel leaves.');
   const id = r.nextId(data, 'parcel'); order.parcels.push({parcel_id: id, carrier: x.carrier, tracking_number: x.tracking_number, shipped_at: ctx.virtual_now, eta_date: eta, items, replacement_for: replacementFor, scans: [{at: ctx.virtual_now, status: 'in_transit', place: storeOf(order.store_id).city, note: 'The carrier has the parcel.'}]}); return id;
 }
+// The 1% credit of an order comes once, when the last of it that is still to come has arrived: by a scan, or because the rest was cancelled or refunded.
+function earn(ctx, data, order, before) {
+  if (before === 'delivered' || o.orderStatus(data, order) !== 'delivered' || data.credits.some(e => e.order_id === order.order_id && e.reason === 'earned')) return;
+  const back = data.refunds.filter(y => y.order_id === order.order_id).reduce((n, y) => n + y.items.reduce((m, i) => m + i.items_cents, 0), 0); r.credit(ctx, data, 'stallway', Math.floor((order.money.items_cents - order.money.discount_cents - back) / 100), 'earned', order.order_id);
+}
+// Shipping goes back once, with the refund after which nothing of the order was kept.
+const shippingLeft = (data, order) => order.money.shipping_cents + order.money.oversize_fee_cents - data.refunds.filter(z => z.order_id === order.order_id).reduce((n, z) => n + z.shipping_cents, 0);
 const watched = (data, productId) => data.saved.some(s => s.product_id === productId) || data.bag.lines.some(l => c.variantById.get(l.variant_id).product.product_id === productId);
 
 const HANDLE = {
@@ -65,20 +78,21 @@ const HANDLE = {
   'parcel.scanned'(ctx, data, x) {
     const {order, parcel} = findParcel(data, x.parcel), last = o.lastScan(parcel); if (o.FINAL.has(last.status)) reject('The parcel is already ' + last.status.replace(/_/g, ' ') + '.'); if (x.eta_date !== undefined && x.eta_date < localDate(ctx.virtual_now)) reject('The new expected date is in the past.');
     const before = o.orderStatus(data, order); parcel.scans.push({at: ctx.virtual_now, status: x.status, place: x.place, note: x.note ?? null}); if (x.eta_date) parcel.eta_date = x.eta_date;
-    if (x.status === 'delivered' && before !== 'delivered' && o.orderStatus(data, order) === 'delivered' && !data.credits.some(e => e.order_id === order.order_id && e.reason === 'earned')) {
-      const back = data.refunds.filter(y => y.order_id === order.order_id).reduce((n, y) => n + y.items.reduce((m, i) => m + i.items_cents, 0), 0); r.credit(ctx, data, 'stallway', Math.floor((order.money.items_cents - order.money.discount_cents - back) / 100), 'earned', order.order_id);
-    }
+    earn(ctx, data, order, before);
     if (x.status !== 'in_transit') r.notify(ctx, data, x.status === 'delivered' ? 'delivered' : 'parcel_update', order.store_id, 'A parcel from ' + storeOf(order.store_id).name + ' for ' + order.address.name + ' ' + SAY[x.status] + '.' + (x.note ? ' ' + x.note : '') + (x.eta_date ? ' Now expected ' + sayDate(x.eta_date) + '.' : ''), {order_id: order.order_id, parcel_id: parcel.parcel_id});
     return parcel.parcel_id;
   },
   'order.items_cancelled'(ctx, data, x) {
     const order = findOrder(data, x.order), s = storeOf(order.store_id); if (order.cancelled) reject('The order is already cancelled.');
     const items = lines(order, x.lines, i => { const n = o.units(data, order, i); return n.ordered - n.cancelled - n.shipped; }); if (!items.length) reject('Nothing in the order is still waiting to ship.');
-    const all = order.items.every(i => i.cancelled_quantity + (items.find(y => y.item_id === i.item_id)?.quantity || 0) === i.quantity), money = r.refund(ctx, data, order, 'store_cancelled', items, {shipping: all ? order.money.shipping_cents + order.money.oversize_fee_cents : 0, note: x.reason});
-    for (const y of items) o.item(order, y.item_id).cancelled_quantity += y.quantity; if (all) order.cancelled = {at: ctx.virtual_now, by: 'store', reason: x.reason};
+    const before = o.orderStatus(data, order), after = i => i.cancelled_quantity + (items.find(y => y.item_id === i.item_id)?.quantity || 0), all = order.items.every(i => after(i) === i.quantity), nothing = order.items.every(i => after(i) + o.units(data, order, i).gone === i.quantity), money = r.refund(ctx, data, order, 'store_cancelled', items, {shipping: nothing ? shippingLeft(data, order) : 0, note: x.reason});
+    for (const y of items) o.item(order, y.item_id).cancelled_quantity += y.quantity; if (all) order.cancelled = {at: ctx.virtual_now, by: 'store', reason: x.reason}; earn(ctx, data, order, before);
     r.notify(ctx, data, 'order_cancelled', s.store_id, s.name + ' cancelled ' + (all ? 'order ' : 'part of order ') + order.number + ': ' + x.reason.replace(/\.$/, '') + '. ' + r.refundWords(money, s.name) + ' is on its way back.', {order_id: order.order_id}); return order.order_id;
   },
-  'return.received'(ctx, data, x) { const y = findReturn(data, x.return); if (y.status !== 'requested') reject('The return is already ' + y.status + '.'); y.status = 'received'; y.received_at = ctx.virtual_now; const order = byOrder(data, y.order_id); r.notify(ctx, data, 'return_update', order.store_id, storeOf(order.store_id).name + ' received your return for order ' + order.number + '.', {order_id: order.order_id}); return y.return_id; },
+  'return.received'(ctx, data, x) { const y = findReturn(data, x.return); if (y.status !== 'requested') reject('The return is already ' + y.status + '.'); const order = byOrder(data, y.order_id);
+    // A parcel can be under way after the last day to send it. It counts as long as its units were not used for something else since.
+    if (o.expired(y, ctx.virtual_now) && y.items.some(i => i.quantity > o.free(data, order, o.item(order, i.item_id), ctx.virtual_now))) reject('The return was not sent in time, and its units are in a later return or report.');
+    y.status = 'received'; y.received_at = ctx.virtual_now; r.notify(ctx, data, 'return_update', order.store_id, storeOf(order.store_id).name + ' received your return for order ' + order.number + '.', {order_id: order.order_id}); return y.return_id; },
   'return.refunded'(ctx, data, x) {
     const y = findReturn(data, x.return), order = byOrder(data, y.order_id), s = storeOf(order.store_id), less = x.deduction_cents || 0; if (y.status !== 'received') reject(y.status === 'requested' ? 'The return has not been received.' : 'The return is already ' + y.status + '.');
     if (less > y.refund_cents) reject('The deduction is more than the refund.'); if (less && !x.note) reject('A deduction needs a note.');
@@ -87,8 +101,8 @@ const HANDLE = {
   },
   'claim.resolved'(ctx, data, x) {
     const y = findClaim(data, x.claim), order = byOrder(data, y.order_id), s = storeOf(order.store_id); if (y.status !== 'open') reject('The report is already settled.'); if ((x.outcome === 'replacement') !== (x.parcel !== undefined)) reject('A replacement needs a parcel, and nothing else does.'); if (x.outcome === 'denied' && !x.note) reject('A refusal needs a note.');
-    let words;
-    if (x.outcome === 'refund') { const whole = order.items.every(i => o.units(data, order, i).refunded + (y.items.find(z => z.item_id === i.item_id)?.quantity || 0) >= i.quantity), money = r.refund(ctx, data, order, 'claim', y.items, {shipping: whole ? order.money.shipping_cents + order.money.oversize_fee_cents - data.refunds.filter(z => z.order_id === order.order_id).reduce((n, z) => n + z.shipping_cents, 0) : 0, note: x.note ?? null}); y.status = 'refunded'; y.refund_id = money.refund_id; words = 'refunded ' + r.refundWords(money, s.name); }
+    const before = o.orderStatus(data, order); let words;
+    if (x.outcome === 'refund') { const whole = order.items.every(i => o.units(data, order, i).refunded + (y.items.find(z => z.item_id === i.item_id)?.quantity || 0) >= i.quantity), money = r.refund(ctx, data, order, 'claim', y.items, {shipping: whole ? shippingLeft(data, order) : 0, note: x.note ?? null}); y.status = 'refunded'; y.refund_id = money.refund_id; words = 'refunded ' + r.refundWords(money, s.name); earn(ctx, data, order, before); }
     else if (x.outcome === 'replacement') { y.replacement_parcel_id = ship(ctx, data, order, copy(y.items), x.parcel, y.claim_id); y.status = 'replaced'; words = 'is sending a replacement'; }
     else { y.status = 'denied'; words = 'did not accept the report'; }
     y.resolved_at = ctx.virtual_now; y.store_note = x.note ?? null; r.notify(ctx, data, 'problem_update', order.store_id, 'About your report on order ' + order.number + ': ' + s.name + ' ' + words + '.' + (x.note ? ' ' + x.note : ''), {order_id: order.order_id, parcel_id: y.replacement_parcel_id}); return y.claim_id;
@@ -100,7 +114,7 @@ function termsProblem(t) {
   if (t.returns.label === 'flat_fee' !== t.returns.label_fee_cents > 0) return 'A label fee goes with a flat_fee label, and only with that.'; const h = t.returns.holiday; if (h && (h.placed_from > h.placed_to || h.return_until < h.placed_to)) return 'The holiday return dates are reversed.'; return null;
 }
 function applyEvent(ctx, data, event) {
-  const name = event.operation.slice(APP.length + 1); if (!HANDLE[name]) reject('Unsupported operation.');
+  const name = event.operation.slice(APP.length + 1); if (!HANDLE[name]) reject('Unsupported operation.'); const wrong = badDate(event.payload); if (wrong) reject(wrong + ' is not a day of the calendar.');
   const id = HANDLE[name](ctx, data, event.payload); r.record(ctx, data, 'event', name, {object_id: id, event_id: event.event_id}); log(ctx, APP + '.event_prepared', {event_id: event.event_id, object_id: id}); return data;
 }
-module.exports = {applyEvent, EVENTS: Object.keys(HANDLE), termsProblem, addDays};
+module.exports = {applyEvent, EVENTS: Object.keys(HANDLE), termsProblem, badDate, addDays};

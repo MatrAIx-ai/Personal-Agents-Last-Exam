@@ -6,7 +6,7 @@ Four public pages of [Shop](https://shop.com/) were opened signed out in a new b
 | --- | --- | --- | --- |
 | Home | [picture](shots-ref/home.jpg) | [picture](shots-app/home.jpg) | 0.50 |
 | Search | [picture](shots-ref/search.jpg) | [picture](shots-app/search.jpg) | 0.84 |
-| Product | [picture](shots-ref/product.jpg) | [picture](shots-app/product.jpg) | 0.74 |
+| Product | [picture](shots-ref/product.jpg) | [picture](shots-app/product.jpg) | 0.72 |
 | Store | [picture](shots-ref/store.jpg) | [picture](shots-app/store.jpg) | 1.00 |
 | **Average** | | | **0.77, pass, pass mark 0.50** |
 

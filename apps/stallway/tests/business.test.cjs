@@ -302,3 +302,64 @@ test('every list the page grows gives the same rows in pages as in one go', () =
     assert.ok(parts.length > 0, name); assert.deepEqual(parts.slice(0, 100), ids(whole), name);
   }
 });
+test('a return that was not sent in time gives its units back: to a new return, to a report, and at full worth', () => {
+  for (const [id, seeded] of [['ord-0113', null], ['ord-0111', 'ret-0008']]) {
+    const s = shop(), old = seeded || sendBack(s, id), again = () => s.call('returns.request', {id, items: [{item_id: id + '-1', quantity: 1, reason: 'changed_mind'}]}); refused(s, 'not_returnable', again, /already in a return/); const promised = s.data.returns.find(r => r.return_id === old).refund_cents;
+    s.wait(at('2026-12-10')); assert.equal(s.call('returns.list', {status: 'expired'}).returns[0].return_id, old); assert.equal(line1(s, id).returnable_quantity, 1); assert.equal(line1(s, id).return_by, '2027-01-31'); assert.equal(s.call('returns.preview', {id, items: [{item_id: id + '-1', quantity: 1}]}).refund.refund_cents, promised);
+    assert.equal(again().refund_cents, promised); refused(s, 'not_returnable', again); assert.equal(line1(s, id).returnable_quantity, 0);
+    refused(s, 'invalid_event', () => s.event('return.received', {return: {return_id: old}}, at('2026-12-11')), /later return/); s.event('return.received', {return: {store_id: order(s, id).store_id}}, at('2026-12-12')); s.event('return.refunded', {return: {return_id: 'ret-r' + (seeded ? 1 : 2)}}, at('2026-12-13')); assert.equal(order(s, id).refunded_cents, promised); assert.equal(line1(s, id).returnable_quantity, 0);
+  }
+  // Two units: one return expires and still reaches the store after the other unit went back. Nobody gets more than was paid, and the live promise holds.
+  const s = shop({edit: d => { d.offers = d.offers.filter(x => x.variant_id !== PILLOW); d.offers.push({variant_id: PILLOW, price_cents: 8500, stock: 9, updated_at: d.bag.lines[0].added_at}); }}), id = buy(s, 'dovecote').order.id; ship(s, id, at('2026-11-25')); land(s, 'pcl-r1', at('2026-11-27')); const total = order(s, id).money.total_cents, late = sendBack(s, id);
+  s.wait(at('2026-12-15')); assert.equal(line1(s, id).returnable_quantity, 2); const b = sendBack(s, id), want = s.data.returns.at(-1).refund_cents; s.event('return.received', {return: {return_id: late}}, at('2026-12-16')); assert.equal(line1(s, id).returnable_quantity, 0); s.event('return.refunded', {return: {return_id: late}}, at('2026-12-17'));
+  s.event('return.received', {return: {return_id: b}}, at('2026-12-18')); s.event('return.refunded', {return: {return_id: b}}, at('2026-12-19')); assert.equal(s.data.refunds.at(-1).total_cents, want); assert.equal(order(s, id).refunded_cents, total);
+  // The units can be reported as well, as long as the store takes reports.
+  const d = shop(), two = buy(d, 'dovecote').order.id; ship(d, two, at('2026-11-25')); land(d, 'pcl-r1', at('2026-11-27')); sendBack(d, two, 2); const broken = () => d.call('orders.report_problem', {id: two, kind: 'damaged', items: [{item_id: two + '-1', quantity: 2}], wants: 'refund', detail: 'Torn.'}); refused(d, 'too_many', broken); d.wait(at('2026-12-12')); const days = order(d, two).terms.claims.report_within_days; if (days >= 15) broken(); else refused(d, 'report_window_closed', broken);
+});
+test('a parcel whose report is settled is no longer waited for, on the order, at home and in the parcels', () => {
+  const seen = (s, p) => ({home: s.call('home.get').arriving.some(x => x.parcel_id === p), ...Object.fromEntries(['active', 'late', 'all'].map(show => [show, s.call('parcels.list', {show, order_id: 'ord-0122'}).parcels.filter(x => x.parcel_id === p).length]))});
+  for (const end of ['refund', 'replacement', 'denied']) {
+    const s = shop(), id = 'ord-0122', p = 'pcl-0124'; s.wait(at('2026-12-01')); const claim = missing(s, id, p, 'refund'); assert.deepEqual(seen(s, p), {home: true, active: 1, late: 1, all: 1}); const total = s.call('home.get').arriving_total;
+    if (end === 'denied') s.event('claim.resolved', {claim: {claim_id: claim}, outcome: 'denied', note: 'Please wait.'}, at('2026-12-10')); else settle(s, claim, end, at('2026-12-10'));
+    const x = order(s, id).parcels[0], waited = end === 'denied'; assert.deepEqual([x.settled, x.late, x.days_late], waited ? [null, true, 13] : [{refund: 'refunded', replacement: 'replaced'}[end], false, 0]); assert.deepEqual(seen(s, p), {home: waited, active: +waited, late: +waited, all: 1}); assert.equal(s.call('home.get').arriving_total, end === 'refund' ? total - 1 : total);
+    assert.equal(order(s, id).late, waited); if (end === 'refund') assert.equal(order(s, id).arrives_by, null);
+  }
+});
+test('a quantity can always be lowered, also when it stays above what is left', () => {
+  const s = shop(), set = quantity => s.call('bag.update', {id: PILLOW, quantity}); set(6); s.event('variant.changed', {variant_id: PILLOW, stock: 3}); assert.equal(set(5).quantity, 5); assert.match(s.call('bag.get').stores[0].problems[0].message, /Only 3 left/); refused(s, 'out_of_stock', () => set(6), /Only 3 left/); refused(s, 'out_of_stock', () => s.call('bag.add', {id: PILLOW, quantity: 1}));
+  set(2); assert.equal(set(3).quantity, 3); refused(s, 'out_of_stock', () => set(4)); s.event('variant.changed', {variant_id: PILLOW, stock: 0}); assert.equal(set(1).quantity, 1); refused(s, 'out_of_stock', () => set(2), /sold out/);
+});
+test('what is left of an order is worth its total less what was refunded: the sum the page promises on cancelling', () => {
+  const s = shop({edit: d => { const a = d.bag.lines[0].added_at; d.bag = {lines: [{variant_id: CLOCK, quantity: 2, added_at: a, seen_price_cents: 2099}, {variant_id: 'farmhouse-decor-wall-clock-and-mail-storage', quantity: 1, added_at: a, seen_price_cents: 9697}], codes: []}; }}), id = buy(s, 'mirrorworks').order.id;
+  s.event('order.items_cancelled', {order: {order_id: id}, lines: [{line: 1, quantity: 1}], reason: 'One broke'}, at('2026-11-24', '10:05:00')); const x = order(s, id); assert.ok(x.can_cancel && x.refunded_cents > 0); assert.equal(s.call('orders.cancel', {id}).refund_cents, x.money.total_cents - x.refunded_cents);
+});
+test('a price range the wrong way round is refused in plain words', () => {
+  const s = shop(); refused(s, 'invalid_filter', () => s.call('products.search', {query: 'lamp', min_price_cents: 10000, max_price_cents: 5000}), /^The lowest price, \$100\.00, is above the highest, \$50\.00\.$/);
+});
+test('an order number that a seed already uses is not given again', () => {
+  const next = buy(shop(), 'dovecote').order.number, s = shop({edit: d => { d.orders.find(x => x.store_id === 'dovecote').number = next; }}); assert.notEqual(buy(s, 'dovecote').order.number, next); assert.equal(new Set(s.data.orders.map(x => x.number)).size, s.data.orders.length);
+});
+const PAIR = {edit: d => { const a = d.bag.lines[0].added_at; d.bag = {lines: [{variant_id: CLOCK, quantity: 1, added_at: a, seen_price_cents: 2099}, {variant_id: 'farmhouse-decor-wall-clock-and-mail-storage', quantity: 1, added_at: a, seen_price_cents: 9697}], codes: []}; }};
+test('shipping goes back when nothing of the order ever came, whichever part ended first', () => {
+  const lost = (s, id, p) => { s.event('parcel.scanned', {parcel: {parcel_id: p}, status: 'lost', place: 'Gary, IL'}, at('2026-11-27')); return missing(s, id, p, 'refund'); };
+  for (const first of ['claim', 'cancel']) {
+    const s = shop(PAIR), id = buy(s, 'mirrorworks').order.id; ship(s, id, at('2026-11-25'), {lines: [{line: 1}]}); const claim = lost(s, id, 'pcl-r1'), total = order(s, id).money.total_cents; assert.ok(order(s, id).money.shipping_cents > 0);
+    const steps = [() => settle(s, claim, 'refund', at('2026-11-28')), () => s.event('order.items_cancelled', {order: {order_id: id}, lines: [{line: 2}], reason: 'Broken'}, at('2026-11-28'))]; for (const step of first === 'claim' ? steps : steps.reverse()) step();
+    assert.equal(order(s, id).refunded_cents, total, first); assert.equal(order(s, id).status, 'refunded');
+  }
+});
+test('the 1% credit comes once, however the rest of the order ended', () => {
+  for (const first of ['delivered', 'cancelled']) {
+    const s = shop(PAIR), id = buy(s, 'mirrorworks').order.id, had = wallet(s, 'stallway'); ship(s, id, at('2026-11-25'), {lines: [{line: 2}]});
+    const steps = [() => land(s, 'pcl-r1', at('2026-11-27')), () => s.event('order.items_cancelled', {order: {order_id: id}, lines: [{line: 1}], reason: 'Broken'}, at('2026-11-27'))]; for (const step of first === 'delivered' ? steps : steps.reverse()) step();
+    assert.equal(order(s, id).status, 'delivered'); assert.equal(wallet(s, 'stallway') - had, 96, first); assert.equal(s.data.credits.filter(e => e.order_id === id && e.reason === 'earned').length, 1); // 1% of 96.97
+  }
+});
+test('a settled parcel cannot be reported again, and says so', () => {
+  const s = shop(); s.wait(at('2026-12-01')); settle(s, missing(s, 'ord-0122', 'pcl-0124', 'refund'), 'refund', at('2026-12-10')); refused(s, 'already_reported', () => missing(s, 'ord-0122', 'pcl-0124', 'refund'), /already reported/);
+});
+test('a day that no calendar has is refused in an event and in a seed', () => {
+  const s = shop(PAIR), id = buy(s, 'mirrorworks').order.id; for (const eta_date of ['2026-12-99', '2026-11-31']) refused(s, 'invalid_event', () => ship(s, id, at('2026-11-25'), {eta_date}), /not a day of the calendar/);
+  const returns = structuredClone(order(s, id).terms.returns); returns.holiday = {placed_from: '2026-11-01', placed_to: '2026-12-24', return_until: '2027-02-99'}; refused(s, 'invalid_event', () => s.event('store.terms_changed', {store_id: 'mirrorworks', returns}, at('2026-11-25')), /not a day of the calendar/);
+  assert.throws(() => shop({edit: d => { d.orders.find(x => x.parcels.length).parcels[0].eta_date = '2026-11-31'; }}), /not a day of the calendar/);
+});

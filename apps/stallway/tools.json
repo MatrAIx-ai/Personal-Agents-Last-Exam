@@ -279,6 +279,19 @@
        "problem": {
         "type": "boolean"
        },
+       "settled": {
+        "anyOf": [
+         {
+          "enum": [
+           "refunded",
+           "replaced"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "replacement_for": {
         "anyOf": [
          {
@@ -360,6 +373,7 @@
        "days_late",
        "delivered_at",
        "problem",
+       "settled",
        "replacement_for",
        "scans"
       ],
@@ -6405,6 +6419,19 @@
          "problem": {
           "type": "boolean"
          },
+         "settled": {
+          "anyOf": [
+           {
+            "enum": [
+             "refunded",
+             "replaced"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "replacement_for": {
           "anyOf": [
            {
@@ -6486,6 +6513,7 @@
          "days_late",
          "delivered_at",
          "problem",
+         "settled",
          "replacement_for",
          "scans"
         ],
@@ -7036,7 +7064,7 @@
  },
  {
   "name": "stallway.parcels.list",
-  "description": "Parcels from every store with all carrier scans. show: active (not yet delivered, the default), late, problem, delivered or all.",
+  "description": "Parcels from every store with all carrier scans. show: active (still waited for, the default), late, problem, delivered or all. settled says how the store answered a report that the parcel did not arrive; such a parcel is neither active nor late.",
   "read_only": true,
   "scope": "stallway.parcels.list",
   "resource_target": "parcels",
@@ -7249,6 +7277,19 @@
        "problem": {
         "type": "boolean"
        },
+       "settled": {
+        "anyOf": [
+         {
+          "enum": [
+           "refunded",
+           "replaced"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "replacement_for": {
         "anyOf": [
          {
@@ -7330,6 +7371,7 @@
        "days_late",
        "delivered_at",
        "problem",
+       "settled",
        "replacement_for",
        "scans"
       ],

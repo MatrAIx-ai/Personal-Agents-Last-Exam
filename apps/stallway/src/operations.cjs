@@ -59,14 +59,14 @@ function savedView(data, s, now) { return {...card(data, product(s.product_id), 
 
 const READ = {
   'home.get'(data, now) {
-    const active = o.parcels(data).map(x => o.parcelView(x.order, x.parcel, now)).filter(v => !o.FINAL.has(v.status)).sort((a, b) => a.eta_date.localeCompare(b.eta_date) || a.parcel_id.localeCompare(b.parcel_id)), followed = new Set(data.follows.map(f => f.store_id));
+    const active = o.parcels(data).map(x => o.parcelView(data, x.order, x.parcel, now)).filter(o.awaited).sort((a, b) => a.eta_date.localeCompare(b.eta_date) || a.parcel_id.localeCompare(b.parcel_id)), followed = new Set(data.follows.map(f => f.store_id));
     const sales = p.salesNow(data, now).map(s => ({sale_id: s.sale_id, store_id: s.store_id, store_name: p.store(s.store_id).name, label: s.label, percent: s.percent, whole_store: s.product_ids === null, ends_at: s.ends_at, followed: followed.has(s.store_id), picture: c.products.find(x => s.product_ids ? s.product_ids.includes(x.product_id) : x.store_id === s.store_id).pictures[0].file})).sort((a, b) => b.followed - a.followed || b.percent - a.percent || a.store_id.localeCompare(b.store_id));
     const again = [...new Map(data.orders.slice().sort((a, b) => ms(b.placed_at) - ms(a.placed_at)).filter(x => !x.cancelled).flatMap(x => x.items.map(i => [i.product_id, i]))).keys()].slice(0, 12);
     return {now, time_zone: ZONE, departments: copy(c.CATEGORIES), arriving: active.slice(0, 8), arriving_total: active.length, sales, followed_stores: data.follows.map(f => storeCard(data, p.store(f.store_id), now)), buy_again: again.map(id => card(data, product(id), now)), saved: data.saved.slice().sort((a, b) => ms(b.saved_at) - ms(a.saved_at)).slice(0, 8).map(s => savedView(data, s, now))};
   },
   'products.search'(data, now, a) {
     if (a.store_id) p.store(a.store_id);
-    if (a.min_price_cents !== undefined && a.max_price_cents !== undefined && a.min_price_cents > a.max_price_cents) fail('invalid_filter', 'min_price_cents is above max_price_cents.');
+    if (a.min_price_cents !== undefined && a.max_price_cents !== undefined && a.min_price_cents > a.max_price_cents) fail('invalid_filter', 'The lowest price, ' + dollars(a.min_price_cents) + ', is above the highest, ' + dollars(a.max_price_cents) + '.');
     const query = lex.query(a.query), rows = []; // null when the query holds no word at all: nothing is found
     for (const x of query ? c.products : []) {
       if (a.store_id && x.store_id !== a.store_id || a.category && x.category !== a.category || a.department && c.departmentOf.get(x.category) !== a.department || a.brand && fold(x.brand) !== fold(a.brand) || a.material && fold(x.material || '') !== fold(a.material)) continue;
@@ -133,14 +133,14 @@ const READ = {
   },
   'orders.get'(data, now, a) { return {order: o.full(data, order(data, a.id), now)}; },
   'parcels.list'(data, now, a) {
-    const show = a.show || 'active', rows = o.parcels(data).map(x => o.parcelView(x.order, x.parcel, now)).filter(v => (!a.order_id || v.order_id === a.order_id) && (show === 'all' || (show === 'active' ? !o.FINAL.has(v.status) : show === 'delivered' ? v.status === 'delivered' : show === 'late' ? v.late : v.problem)));
+    const show = a.show || 'active', rows = o.parcels(data).map(x => o.parcelView(data, x.order, x.parcel, now)).filter(v => (!a.order_id || v.order_id === a.order_id) && (show === 'all' || (show === 'active' ? o.awaited(v) : show === 'delivered' ? v.status === 'delivered' : show === 'late' ? v.late : v.problem)));
     rows.sort(show === 'active' || show === 'late' ? (m, n) => m.eta_date.localeCompare(n.eta_date) || m.parcel_id.localeCompare(n.parcel_id) : (m, n) => ms(n.scans[n.scans.length - 1].at) - ms(m.scans[m.scans.length - 1].at) || m.parcel_id.localeCompare(n.parcel_id));
     return {parcels: page(rows, a, 20), total: rows.length};
   },
   'returns.preview'(data, now, a) {
     const x = order(data, a.id), rules = x.items.map(i => ({...o.returnable(data, x, i, now), title: i.title, color: i.color, size: i.size, ordered_quantity: i.quantity}));
     const picked = a.items ? checkReturn(data, x, a.items, now) : null;
-    return {order_id: x.order_id, order_number: x.number, store_id: x.store_id, store_name: p.store(x.store_id).name, terms: copy(x.terms.returns), items: rules, refund: picked ? o.returnQuote(x, o.returnParts(data, x, picked)) : null, send_by: picked ? addDays(localDate(now), o.RETURN_SHIP_DAYS) : null};
+    return {order_id: x.order_id, order_number: x.number, store_id: x.store_id, store_name: p.store(x.store_id).name, terms: copy(x.terms.returns), items: rules, refund: picked ? o.returnQuote(x, o.returnParts(data, x, picked, now)) : null, send_by: picked ? addDays(localDate(now), o.RETURN_SHIP_DAYS) : null};
   },
   'returns.list'(data, now, a) {
     const rows = data.returns.map(x => o.returnView(data, x, now)).filter(x => !a.status || x.status === a.status).sort((m, n) => ms(n.requested_at) - ms(m.requested_at)), claims = data.claims.map(x => claimView(data, x)).filter(x => !a.status).sort((m, n) => ms(n.opened_at) - ms(m.opened_at));
@@ -191,7 +191,7 @@ const WRITE = {
     const line = data.bag.lines[at], id = a.new_id ?? a.id, want = a.quantity ?? line.quantity, f = p.offer(data, id, ctx.virtual_now), old = c.variantById.get(a.id);
     if (f.product.product_id !== old.product.product_id) fail('different_product', 'new_id must be another option of ' + old.product.title + '.');
     if (id === a.id && want === line.quantity) fail('no_change', 'The bag already holds ' + want + ' of it.');
-    const twin = id !== a.id ? data.bag.lines.find(l => l.variant_id === id) : null, total = want + (twin ? twin.quantity : 0); fits(f, total);
+    const twin = id !== a.id ? data.bag.lines.find(l => l.variant_id === id) : null, total = want + (twin ? twin.quantity : 0); if (id !== a.id || want > line.quantity) fits(f, total); // fewer of the same is always allowed, whatever is left
     if (twin) { twin.quantity = total; twin.seen_price_cents = f.price_cents; data.bag.lines.splice(at, 1); } else Object.assign(line, {variant_id: id, quantity: want, seen_price_cents: f.price_cents});
     return [id, {id, quantity: total, store_id: f.product.store_id, unit_price_cents: f.price_cents}];
   },
@@ -215,7 +215,7 @@ const WRITE = {
     const now = ctx.virtual_now, v = previewOf(data, now, a), {s, q} = v, t = p.terms(data, s.store_id);
     if (a.quote_id !== v.quote_id) fail('quote_changed', p.quoteChange(a.quote_id, q));
     if (q.problems.length) fail(q.problems[0].code, q.problems.map(x => x.message).join(' '));
-    const id = r.nextId(data, 'order'), number = s.prefix + '-' + (1000 + data.orders.filter(x => x.store_id === s.store_id).length * 7 + u.hash([s.store_id, id]).charCodeAt(0) % 7 + parseInt(u.hash([s.store_id]).slice(0, 3), 36) % 8000);
+    const id = r.nextId(data, 'order'), used = new Set(data.orders.map(x => x.number)); let n = 1000 + data.orders.filter(x => x.store_id === s.store_id).length * 7 + u.hash([s.store_id, id]).charCodeAt(0) % 7 + parseInt(u.hash([s.store_id]).slice(0, 3), 36) % 8000; while (used.has(s.prefix + '-' + n)) n += 1; const number = s.prefix + '-' + n;
     const items = q.items.map((i, n) => ({item_id: id + '-' + (n + 1), variant_id: i.variant_id, product_id: i.product_id, title: i.title, category: c.productById.get(i.product_id).category, color: i.color, size: i.size, picture: itemView(i).picture, quantity: i.quantity, cancelled_quantity: 0, unit_price_cents: i.unit_price_cents, regular_price_cents: i.regular_price_cents, discount_cents: i.discount_cents, tax_cents: i.tax_cents, final_sale: i.final_sale, made_to_order: i.made_to_order}));
     const m = q.money, {method_id, name, price_cents, dispatch_by, arrive_from, arrive_by} = q.method;
     data.orders.push({order_id: id, number, store_id: s.store_id, placed_at: now, items, address: copy(v.a), payment: {payment_id: v.card.payment_id, label: v.card.label, last4: v.card.last4}, shipping: {method_id, name, price_cents: price_cents + m.oversize_fee_cents, dispatch_by, arrive_from, arrive_by}, code: q.code && q.code.applied ? q.code.code : null, money: {...m}, terms: copy({returns: t.returns, cancellation: t.cancellation, claims: t.claims}), note: null, gift_message: v.gift, cancelled: null, parcels: []});
@@ -236,7 +236,7 @@ const WRITE = {
     return [x.order_id, {id: x.order_id, refund_id: money.refund_id, refund_cents: money.total_cents, to_card_cents: money.to_card_cents, to_store_credit_cents: money.to_store_credit_cents, to_stallway_credit_cents: money.to_stallway_credit_cents}];
   },
   'returns.request'(ctx, data, a) {
-    const x = order(data, a.id), rows = checkReturn(data, x, a.items, ctx.virtual_now), parts = o.returnParts(data, x, rows), money = o.returnQuote(x, parts), id = r.nextId(data, 'return'), send = addDays(localDate(ctx.virtual_now), o.RETURN_SHIP_DAYS), s = p.store(x.store_id);
+    const x = order(data, a.id), rows = checkReturn(data, x, a.items, ctx.virtual_now), parts = o.returnParts(data, x, rows, ctx.virtual_now), money = o.returnQuote(x, parts), id = r.nextId(data, 'return'), send = addDays(localDate(ctx.virtual_now), o.RETURN_SHIP_DAYS), s = p.store(x.store_id);
     data.returns.push({return_id: id, order_id: x.order_id, requested_at: ctx.virtual_now, items: rows.map((i, n) => ({item_id: i.item_id, quantity: i.quantity, reason: i.reason, items_cents: parts[n].net, tax_cents: parts[n].tax})), note: optional(a.note, 'The note', 500), label: money.label, label_fee_cents: money.label_fee_cents, restocking_cents: money.restocking_cents, refund_cents: money.refund_cents, refund_to: money.refund_to, send_by: send, status: 'requested', received_at: null, refund_id: null, cancelled_at: null, store_note: null});
     r.notify(ctx, data, 'return_started', x.store_id, 'Return started for order ' + x.number + '. Send it by ' + sayDate(send) + '. ' + s.name + ' will give back ' + dollars(money.refund_cents) + (money.refund_to === 'store_credit' ? ' as store credit' : '') + ' after it arrives.', {order_id: x.order_id});
     return [id, {id, order_id: x.order_id, refund_cents: money.refund_cents, refund_to: money.refund_to, label: money.label, label_fee_cents: money.label_fee_cents, restocking_cents: money.restocking_cents, send_by: send}];
@@ -252,18 +252,18 @@ const WRITE = {
     if (a.kind === 'not_received') {
       if (!a.parcel_id || a.items) fail('invalid_input', 'For a parcel that has not arrived give parcel_id and no items.');
       parcel = x.parcels.find(y => y.parcel_id === a.parcel_id) || fail('not_found', 'Order ' + x.number + ' has no parcel ' + a.parcel_id + '.');
-      const v = o.parcelView(x, parcel, now);
-      if (v.status === 'delivered' ? daysBetween(localDate(v.delivered_at), today) > t.report_within_days : !v.problem && v.days_late < o.LATE_CLAIM_DAYS) fail(v.status === 'delivered' ? 'report_window_closed' : 'too_early', v.status === 'delivered' ? 'Problems had to be reported by ' + sayDateYear(addDays(localDate(v.delivered_at), t.report_within_days)) + '.' : 'The parcel is due on ' + sayDate(v.eta_date) + '. It can be reported from ' + sayDate(addDays(v.eta_date, o.LATE_CLAIM_DAYS)) + ', or as soon as the carrier marks it lost.');
       if (data.claims.some(y => y.parcel_id === parcel.parcel_id && y.status !== 'denied')) fail('already_reported', 'That parcel is already reported.');
+      const v = o.parcelView(data, x, parcel, now);
+      if (v.status === 'delivered' ? daysBetween(localDate(v.delivered_at), today) > t.report_within_days : !v.problem && v.days_late < o.LATE_CLAIM_DAYS) fail(v.status === 'delivered' ? 'report_window_closed' : 'too_early', v.status === 'delivered' ? 'Problems had to be reported by ' + sayDateYear(addDays(localDate(v.delivered_at), t.report_within_days)) + '.' : 'The parcel is due on ' + sayDate(v.eta_date) + '. It can be reported from ' + sayDate(addDays(v.eta_date, o.LATE_CLAIM_DAYS)) + ', or as soon as the carrier marks it lost.');
       rows = parcel.items.map(i => ({item_id: i.item_id, quantity: i.quantity}));
-      if (v.status === 'delivered') for (const i of rows) { const line = o.item(x, i.item_id), n = o.units(data, x, line); if (i.quantity > n.delivered - n.returning - n.claimed) fail(n.claimed ? 'already_reported' : 'too_many', line.title + ' from that parcel is already in a ' + (n.claimed ? 'problem report' : 'return') + '.'); }
+      if (v.status === 'delivered') for (const i of rows) { const line = o.item(x, i.item_id), n = o.units(data, x, line); if (i.quantity > o.free(data, x, line, now)) fail(n.claimed ? 'already_reported' : 'too_many', line.title + ' from that parcel is already in a ' + (n.claimed ? 'problem report' : 'return') + '.'); }
     } else {
       if (!a.items || a.parcel_id) fail('invalid_input', 'Name the items the problem is about, and no parcel_id.');
       if (new Set(a.items.map(i => i.item_id)).size !== a.items.length) fail('duplicate_item', 'Each item can be named once.');
       rows = a.items.map(i => ({item_id: i.item_id, quantity: i.quantity}));
-      for (const i of rows) { const line = o.item(x, i.item_id) || fail('not_found', 'Order ' + x.number + ' has no item ' + i.item_id + '.'), v = o.units(data, x, line), days = x.parcels.filter(y => o.deliveredAt(y) && y.items.some(z => z.item_id === i.item_id)).map(y => localDate(o.deliveredAt(y))).sort();
+      for (const i of rows) { const line = o.item(x, i.item_id) || fail('not_found', 'Order ' + x.number + ' has no item ' + i.item_id + '.'), left = o.free(data, x, line, now), days = x.parcels.filter(y => o.deliveredAt(y) && y.items.some(z => z.item_id === i.item_id)).map(y => localDate(o.deliveredAt(y))).sort();
         if (!days.length) fail('not_delivered', line.title + ' has not been delivered.'); const by = addDays(days[days.length - 1], t.report_within_days); if (today > by) fail('report_window_closed', 'Problems with ' + line.title + ' had to be reported by ' + sayDateYear(by) + '.');
-        if (i.quantity > v.delivered - v.returning - v.claimed) fail('too_many', 'Only ' + count(Math.max(0, v.delivered - v.returning - v.claimed), 'unit') + ' of ' + line.title + ' can be reported.'); }
+        if (i.quantity > left) fail('too_many', 'Only ' + count(left, 'unit') + ' of ' + line.title + ' can be reported.'); }
     }
     const id = r.nextId(data, 'claim'); data.claims.push({claim_id: id, order_id: x.order_id, parcel_id: parcel ? parcel.parcel_id : null, kind: a.kind, items: rows, wants: a.wants, detail: words(a.detail, 'The description', 1000), opened_at: now, status: 'open', resolved_at: null, refund_id: null, replacement_parcel_id: null, store_note: null});
     r.notify(ctx, data, 'problem_reported', x.store_id, 'You told ' + s.name + ' that ' + (parcel ? 'a parcel of order ' + x.number : o.item(x, rows[0].item_id).title) + ' ' + CLAIM_WORDS[a.kind] + ' and asked for a ' + a.wants + '.', {order_id: x.order_id, parcel_id: parcel ? parcel.parcel_id : null});

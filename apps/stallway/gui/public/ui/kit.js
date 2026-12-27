@@ -11,7 +11,7 @@ export const session = {recent: [], viewed: new Map(), csrf: '', tools: new Set(
 export const older = (a, b) => a.epoch < b.epoch || a.epoch === b.epoch && a.revision < b.revision;
 export async function request(url, method = 'GET', value) {
   const r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': session.csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})}), out = await r.json();
-  if (!r.ok) throw Error(out.error || 'The page could not reach the App.'); return out;
+  if (!r.ok) throw /not permitted/.test(out.error) ? Object.assign(Error(SAY.permission_denied), {code: 'permission_denied'}) : Error(out.error || 'The page could not reach the App.'); return out;
 }
 const SAY = {stale_version: 'Something changed since this page was read. It has been read again; please check and repeat.', permission_denied: 'This account is not allowed to do that here.'};
 async function call(name, args) {
@@ -39,8 +39,66 @@ export const can = name => session.tools.has(APP + '.' + name);
 const pending = new Map();
 export async function write(name, args) {
   const key = name + JSON.stringify(args); if (!pending.has(key)) pending.set(key, 'web-' + crypto.randomUUID());
-  try { const out = await call(name, {...args, expected_version: session.shown.seen, request_id: pending.get(key)}); pending.delete(key); const now = {...session.shown, seen: out.version}; if (session.page === session.shown) session.page = now; session.shown = now; return out; }
-  catch (error) { if (error.code) pending.delete(key); throw error; }
+  const from = pressed, round = rounds, before = queue; let done; queue = new Promise(r => { done = r; }); await before; // One after the other: a second press never overtakes the first.
+  try { if (round !== rounds) throw Object.assign(Error(SAY.stale_version), {code: 'stale_version', told: true}); const out = await call(name, {...args, expected_version: session.shown.seen, request_id: pending.get(key)}); pending.delete(key); if (from) spent.add(from); const now = {...session.shown, seen: out.version}; if (session.page === session.shown) session.page = now; session.shown = now; return out; }
+  catch (error) { if (error.code) pending.delete(key); if (error.code === 'stale_version' && !error.told) await reread(error.message, from); throw error; }
+  finally { done(); }
+}
+
+// ---- what was typed stays ----
+// When a page is drawn again, what the reader typed, ticked or chose is put into the same controls of the new one. A control nobody touched follows the
+// new state. A control is known by the things around it that have an ID, its kind and its name. An <output data-keep> is kept like a control.
+const around = (x, root) => { const ids = []; for (let p = x.parentElement; p && p !== root; p = p.parentElement) for (const a of p.attributes) if (/^data-[a-z]+-id$/.test(a.name)) ids.push(a.name + a.value); return ids.join(' '); };
+const isTick = x => x.type === 'radio' || x.type === 'checkbox', nameOf = x => x.dataset.opens || x.dataset.keep || x.name || x.id || x.getAttribute('aria-label') || (x.matches('button,a') ? x.textContent.trim() : '');
+const named = (root, tags) => { const seen = new Map(); return [...root.querySelectorAll(tags)].map(x => { const k = [around(x, root), x.localName, x.type || '', nameOf(x), isTick(x) ? x.value : ''].join('|'), n = seen.get(k) || 0; seen.set(k, n + 1); return [k + '|' + n, x]; }); };
+const CONTROLS = 'input,textarea,select,output[data-keep]', find = (root, tags, key) => named(root, tags).find(([k]) => k === key)?.[1], keyOf = (root, tags, x) => named(root, tags).find(([, y]) => y === x)?.[0];
+const original = x => isTick(x) ? x.defaultChecked : x.localName === 'select' ? ([...x.options].find(o => o.defaultSelected) || x.options[0])?.value : x.defaultValue, current = x => isTick(x) ? x.checked : x.value;
+export const typed = root => named(root, CONTROLS).filter(([, x]) => current(x) !== original(x) && !(x.type === 'radio' && !x.checked)).map(([key, x]) => ({key, value: current(x), was: original(x), form: x.form, kind: x.type || x.localName}));
+// Gives back a sentence for every text that somebody else changed while it was being typed over.
+export function retype(root, values) {
+  const news = [];
+  for (const {key, value, was} of values) {
+    const x = find(root, CONTROLS, key); if (!x) continue; const now = original(x);
+    if (isTick(x)) { if (x.disabled || x.checked === value) continue; x.checked = value; }
+    else if (x.localName === 'select') { const all = [...x.options].map(o => o.value), most = all.at(-1); if (all.includes(value)) x.value = value; else if (Number(value) > Number(most)) x.value = most; else continue; }
+    else { x.value = value; if (x.localName !== 'output') { if (now !== was && now && now !== value) news.push('“' + (x.closest('label')?.querySelector('span')?.textContent || x.getAttribute('aria-label') || 'It') + '” was changed to “' + now + '” in the meantime.'); continue; } }
+    if (current(x) !== now) x.dispatchEvent(new Event('change', {bubbles: true}));
+  }
+  return news;
+}
+const FOCUS = CONTROLS + ',button,a[href]';
+// The control the keyboard is at. A browser lets go of a button as soon as it is disabled or taken away, so the last one in <main> is remembered: it
+// gets the focus back when it can be pressed again, when its dialog closes, and in the next drawing of the page.
+let held = null; const nowhere = () => !document.activeElement || document.activeElement === document.body;
+export const refocus = () => { if (nowhere() && held?.isConnected && !held.disabled) held.focus({preventScroll: true}); };
+addEventListener('focusin', e => { if (!e.target.closest('dialog')) held = e.target.closest('main') && e.target.id !== 'main' ? e.target : null; }, true);
+addEventListener('pointerdown', e => { if (!e.target.closest?.('dialog') && !held?.contains(e.target)) held = null; }, true);
+new MutationObserver(all => { if (all.some(m => m.target === held && !held.disabled)) refocus(); }).observe(document, {subtree: true, attributes: true, attributeFilter: ['disabled']});
+// Where the control itself is gone, as after removing something from a list, the next one of its kind takes its place; without one, the start of the page.
+export function focused(root) {
+  const x = nowhere() ? held : document.activeElement; if (!x || !root.contains(x) || x === root) return () => {}; const kind = x.localName + (x.classList[0] ? '.' + CSS.escape(x.classList[0]) : ''), place = [...root.querySelectorAll(kind)].indexOf(x), key = keyOf(root, FOCUS, x), at = 'selectionStart' in x ? [x.selectionStart, x.selectionEnd] : null; return () => { if (!nowhere() && !root.contains(document.activeElement)) return; const same = key && find(root, FOCUS, key), rest = same ? [] : [...root.querySelectorAll(kind)], y = same || rest[Math.min(place, rest.length - 1)] || root; y.focus({preventScroll: true}); if (!same) return; if (at && at[0] !== null) try { y.setSelectionRange(...at); } catch { /* not a text */ } }; }
+
+// ---- something changed since the page was read ----
+// The page is read again with everything typed still in it, and says so beside what was pressed. Nothing is sent until the reader presses again, so
+// a new price or refund is seen first. An open form is opened again by the same button, because what it says may have changed too.
+let pressed = null, rounds = 0, queue = Promise.resolve();
+// What was pressed and has been done cannot be pressed again before the page shows what came of it: a second press in between would do it twice.
+let spent = new WeakSet(); addEventListener('drawn', () => { spent = new WeakSet(); });
+const twice = (e, x) => { const main = document.querySelector('main'); if (!spent.has(x) || !main.contains(x) || main.dataset.shown === location.hash && main.getAttribute('aria-busy') !== 'true') return false; e.preventDefault(); e.stopImmediatePropagation(); return true; };
+addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !twice(e, b)) pressed = b; }, true); addEventListener('submit', e => { if (!twice(e, e.target)) pressed = e.target; }, true);
+export async function reread(message, from = pressed) {
+  rounds++; const main = document.querySelector('main'), form = from?.closest('dialog'), say = text => { const b = alertBox(text); b.classList.add('live'); return b; };
+  const host = x => x.closest('[data-errors]') || x.closest('[data-store-id]')?.querySelector('[data-errors]') || (acts.has(x) ? x.parentElement : null);
+  const home = !form && from && main.contains(from) && host(from), key = home && (home.matches('[data-errors]') ? keyOf(main, '[data-errors]', home) : keyOf(main, 'button', from)), same = home && home.matches('[data-errors]');
+  if (form) session.again = {form, message, typed: typed(form)};
+  if (!await session.redraw()) { session.again = null; return; }
+  if (form) {
+    const opener = form.opener && find(main, 'button', form.opener);
+    if (opener) { const open = new Promise(r => { session.again.open = r; }); opener.click(); await Promise.race([open, new Promise(r => setTimeout(r, 8000))]); }
+    if (session.again) { session.again = null; form.remove(); const b = say(message); main.prepend(b); b.scrollIntoView({block: 'nearest'}); } return;
+  }
+  if (from && !home) return toast(message);
+  const found = key && (same ? find(main, '[data-errors]', key) : find(main, 'button', key)?.parentElement), b = say(message); if (found) found.append(b); else main.prepend(b); b.scrollIntoView({block: 'nearest'});
 }
 
 export const money = cents => (cents < 0 ? '−' : '') + '$' + (Math.abs(cents) / 100).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -73,21 +131,24 @@ export function stars(x, words) {
 let toastTimer; export function toast(text, action) { document.querySelector('.toast')?.remove(); const t = el('div', {class: 'toast', role: 'status'}, el('span', {}, text), action); document.body.append(t); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 6000); }
 export function alertBox(text, action) { return el('div', {class: 'alert', role: 'alert'}, icon('alert'), el('div', {}, text), action); }
 // A button that runs a write: it cannot be pressed twice, and a refusal is shown in words next to it.
+const acts = new WeakSet();
 export function act(label, run, attributes = {}) {
-  const b = el('button', {type: 'button', class: 'button', ...attributes}, label);
+  const b = el('button', {type: 'button', class: 'button', ...attributes}, label); acts.add(b);
   b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; const host = b.closest('[data-errors]') || b.parentElement; host.querySelector(':scope > .alert.live')?.remove(); try { await run(); } catch (e) { const box = alertBox(e.message); box.classList.add('live'); host.append(box); box.scrollIntoView({block: 'nearest'}); } finally { b.disabled = false; } }); return b;
 }
 export const refresh = () => dispatchEvent(new HashChangeEvent('hashchange'));
 export function dialog(title, body, run, label = 'Save', danger = false) {
-  const d = el('dialog', {'aria-label': title}), form = el('form', {'data-errors': true}), submit = el('button', {type: 'submit', class: 'button primary' + (danger ? ' danger' : '')}, label), close = () => { d.close(); d.remove(); };
+  const again = session.again, main = document.querySelector('main'), d = el('dialog', {'aria-label': title}), form = el('form', {'data-errors': true}), submit = el('button', {type: 'submit', class: 'button primary' + (danger ? ' danger' : '')}, label), close = () => { d.close(); d.remove(); refocus(); };
   form.append(el('div', {class: 'dialog-head'}, el('h2', {}, title), el('button', {type: 'button', class: 'round', 'aria-label': 'Close', onclick: close}, icon('close'))), body, el('div', {class: 'dialog-foot'}, el('button', {type: 'button', class: 'button', onclick: close}, 'Cancel'), submit));
   form.addEventListener('submit', async e => { e.preventDefault(); submit.disabled = true; form.querySelector('.alert.live')?.remove(); try { await run(new FormData(form)); close(); } catch (error) { const box = alertBox(error.message); box.classList.add('live'); form.insertBefore(box, form.lastChild); } finally { submit.disabled = false; } });
-  d.append(form); d.addEventListener('cancel', () => d.remove()); document.body.append(d); d.showModal(); return d;
+  d.append(form); d.addEventListener('cancel', e => { e.preventDefault(); close(); }); d.opener = pressed && main.contains(pressed) ? keyOf(main, 'button', pressed) : null; document.body.append(d);
+  if (again) { session.again = null; const news = retype(d, again.typed), box = alertBox([again.message, ...news].join(' ')); box.classList.add('live'); form.insertBefore(box, form.lastChild); again.form.remove(); again.open?.(); }
+  d.showModal(); return d;
 }
 // A panel from the side of the window, as long as the window. It closes on Escape, the cross or a press beside it.
 export function drawer(title, side, ...body) {
   const d = el('dialog', {class: 'drawer at-' + side, 'aria-label': title}, el('button', {type: 'button', class: 'round', 'aria-label': 'Close', onclick: () => d.close()}, icon('close')), body);
-  d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); return d;
+  d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.addEventListener('close', () => { d.remove(); refocus(); }); document.body.append(d); d.showModal(); return d;
 }
 export const field = (label, input, hint) => el('label', {class: 'field'}, el('span', {}, label), input, hint && el('small', {}, hint));
 export const empty = (title, text, ...actions) => el('div', {class: 'empty'}, el('h2', {}, title), el('p', {}, text), el('div', {class: 'actions'}, actions));
@@ -109,9 +170,14 @@ export async function pages({q, at, load, key, id, size, param = 'show', total =
 
 // ---- products ----
 export async function toggleSave(p) { const saved = !p.saved; await write('saved.set', {id: p.product_id, saved}); toast(saved ? 'Saved' : 'Removed from saved', saved ? link('saved', {}, 'See saved') : null); return saved; }
+// The same product can stand on a page more than once; all its hearts show the same.
+const heartOf = (heart, saved) => { const title = heart.dataset.title; heart.classList.toggle('on', saved); heart.setAttribute('aria-pressed', String(saved)); heart.setAttribute('aria-label', (saved ? 'Remove from saved: ' : 'Save: ') + title); heart.replaceChildren(icon('heart', saved)); };
 export function productCard(p, note) {
-  const heart = el('button', {type: 'button', class: 'heart' + (p.saved ? ' on' : ''), 'aria-pressed': String(p.saved), 'aria-label': (p.saved ? 'Remove from saved: ' : 'Save: ') + p.title}, icon('heart', p.saved));
-  if (can('saved.set')) heart.addEventListener('click', async e => { e.preventDefault(); heart.disabled = true; try { p.saved = await toggleSave(p); heart.classList.toggle('on', p.saved); heart.setAttribute('aria-pressed', String(p.saved)); heart.setAttribute('aria-label', (p.saved ? 'Remove from saved: ' : 'Save: ') + p.title); heart.replaceChildren(icon('heart', p.saved)); } catch (error) { toast(error.message); if (error.code === 'stale_version') refresh(); } finally { heart.disabled = false; } }); else heart.hidden = true;
+  const heart = el('button', {type: 'button', class: 'heart', 'data-title': p.title, 'data-opens': 'heart'}); heartOf(heart, p.saved);
+  if (can('saved.set')) heart.addEventListener('click', async e => { e.preventDefault(); const all = () => [...document.querySelectorAll('.product[data-product-id="' + CSS.escape(p.product_id) + '"] > .heart')], busy = all();
+    for (const x of busy) x.disabled = true;
+    try { const saved = await toggleSave({...p, saved: heart.getAttribute('aria-pressed') === 'true'}); for (const x of all()) heartOf(x, saved); if (document.querySelector('main').dataset.route === 'saved') refresh(); } catch (error) { toast(error.message); } finally { for (const x of busy) x.disabled = false; }
+  }); else heart.hidden = true;
   const range = p.price_from_cents !== p.price_to_cents;
   return el('article', {class: 'product', 'data-product-id': p.product_id}, link('product/' + p.product_id, {class: 'product-link'}, el('div', {class: 'tile'}, pic(p.picture, ''), p.sale_percent && el('span', {class: 'badge sale'}, p.sale_percent + '% off'), !p.in_stock && el('span', {class: 'badge out'}, 'Sold out')),
     el('p', {class: 'by'}, p.store_name), el('h3', {title: p.title}, p.title), el('p', {class: 'price'}, el('strong', {class: p.sale_percent ? 'cut' : ''}, (range ? 'From ' : '') + price(p.price_from_cents)), p.sale_percent && el('s', {}, price(p.regular_from_cents)), gauge(p.rating), stars(p)), note && el('p', {class: 'card-note'}, note)), heart);
@@ -122,17 +188,17 @@ export const gauge = rating => { if (rating === null) return null; const five = 
 export const shade = name => 'hsl(' + [...name].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 360, 11) + ' 40% 25%)';
 export const mark = name => { const m = el('span', {class: 'store-mark', 'aria-hidden': 'true'}, name.split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0]).join('')); m.style.background = shade(name); return m; };
 export const grid = (rows, note) => el('div', {class: 'grid'}, rows.map(p => productCard(p, note && note(p))));
-export const shelf = (title, rows, more) => rows.length ? el('section', {class: 'shelf'}, el('div', {class: 'shelf-head'}, el('h2', {}, more ? link(decodeURI(more.hash.slice(2)), {title: more.textContent}, title, icon('next')) : title)), el('div', {class: 'row'}, rows)) : null;
+export const shelf = (title, rows, more) => rows.length ? el('section', {class: 'shelf'}, el('div', {class: 'shelf-head'}, el('h2', {}, more ? link(more.getAttribute('href').slice(2), {title: more.textContent}, title, icon('next')) : title)), el('div', {class: 'row'}, rows)) : null;
 export const STATUS = {in_transit: 'On its way', delayed: 'Delayed', out_for_delivery: 'Out for delivery', delivery_attempted: 'Delivery attempted', available_for_pickup: 'Ready to pick up', delivered: 'Delivered', returned_to_sender: 'Going back to the store', lost: 'Lost by the carrier', damaged: 'Damaged on the way'};
 export const ORDER = {preparing: 'Preparing', partly_shipped: 'Partly shipped', shipped: 'On its way', partly_delivered: 'Partly delivered', problem_reported: 'Problem reported', delivered: 'Delivered', refunded: 'Refunded', cancelled: 'Cancelled'};
-export function parcelLine(p) { if (p.status === 'delivered') return 'Delivered ' + when.day(p.delivered_at); if (p.problem) return STATUS[p.status]; if (p.late) return 'Late: expected ' + when.date(p.eta_date); if (p.status === 'out_for_delivery') return 'Arriving today'; if (p.status === 'delivery_attempted') return STATUS[p.status]; return STATUS[p.status] + ', expected ' + when.date(p.eta_date); }
+export function parcelLine(p) { if (p.status === 'delivered') return 'Delivered ' + when.day(p.delivered_at); if (p.problem) return STATUS[p.status]; if (p.settled) return 'Did not arrive: ' + p.settled; if (p.late) return 'Late: expected ' + when.date(p.eta_date); if (p.status === 'out_for_delivery') return 'Arriving today'; if (p.status === 'delivery_attempted') return STATUS[p.status]; return STATUS[p.status] + ', expected ' + when.date(p.eta_date); }
 export const tone = p => p.status === 'delivered' ? 'good' : p.problem || p.late || p.status === 'delayed' || p.status === 'delivery_attempted' ? 'warn' : 'move';
 export function track(p) { const step = {in_transit: 2, delayed: 2, out_for_delivery: 3, delivery_attempted: 3, available_for_pickup: 3, delivered: 4}[p.status] || 2, names = ['Shipped', 'In transit', 'Out for delivery', 'Delivered']; return el('div', {class: 'track ' + tone(p), role: 'img', 'aria-label': STATUS[p.status]}, names.map((n, i) => el('span', {class: i < step ? 'on' : '', title: n}))); }
 export const orderOf = new Map(); // which order a parcel belongs to, so that its page needs no search
 export function parcelCard(p) { orderOf.set(p.parcel_id, p.order_id); return link('parcel/' + p.parcel_id, {class: 'parcel-card', 'data-parcel-id': p.parcel_id}, el('div', {class: 'stack'}, p.items.slice(0, 2).map(i => pic(i.picture, ''))), el('div', {}, el('p', {class: 'parcel-line ' + tone(p)}, parcelLine(p)), el('h3', {}, p.items[0].title + (p.items.length > 1 ? ' + ' + (p.items.length - 1) + ' more' : '')), el('p', {class: 'soft'}, p.store_name + ' · for ' + p.recipient.split(' ')[0]), track(p))); }
-export const TERMS = {label: r => r.label === 'free' ? 'free return label' : r.label === 'flat_fee' ? money(r.label_fee_cents) + ' taken off for the label' : 'you pay the carrier', returns: r => r.window_days === 0 ? 'No returns' : r.window_days + ' days, ' + TERMS.label(r)};
+export const TERMS = {label: r => r.label === 'free' ? 'free return label' : r.label === 'flat_fee' ? money(r.label_fee_cents) + ' taken off for the label' : 'you pay the carrier', returns: r => r.window_days === 0 ? 'No returns' : count(r.window_days, 'day') + ', ' + TERMS.label(r)};
 export function returnWords(r, categories = {}) {
   if (r.window_days === 0) return ['This store does not take returns. Problems with an item can still be reported.'];
-  return [r.window_days + ' days from delivery: ' + TERMS.label(r) + '.', r.restocking_percent ? r.restocking_percent + '% restocking fee.' : null, r.refund_to === 'store_credit' ? 'Refunds are store credit, not money.' : 'Refunds go back to how you paid.', r.final_sale.on_sale ? 'Items bought on sale are final.' : null, r.final_sale.categories.length ? r.final_sale.categories.map(c => categories[c] || c.replace(/-/g, ' ')).join(' and ').replace(/^./, x => x.toUpperCase()) + ' cannot come back.' : null,
+  return [count(r.window_days, 'day') + ' from delivery: ' + TERMS.label(r) + '.', r.restocking_percent ? r.restocking_percent + '% restocking fee.' : null, r.refund_to === 'store_credit' ? 'Refunds are store credit, not money.' : 'Refunds go back to how you paid.', r.final_sale.on_sale ? 'Items bought on sale are final.' : null, r.final_sale.categories.length ? r.final_sale.categories.map(c => categories[c] || c.replace(/-/g, ' ')).join(' and ').replace(/^./, x => x.toUpperCase()) + ' cannot come back.' : null,
     r.holiday ? 'Orders from ' + when.date(r.holiday.placed_from) + ' to ' + when.date(r.holiday.placed_to) + ' can come back until ' + when.dateYear(r.holiday.return_until) + '.' : null].filter(Boolean);
 }

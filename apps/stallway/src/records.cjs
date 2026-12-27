@@ -15,9 +15,9 @@ function credit(ctx, data, wallet, amount, reason, orderId) { if (!amount) retur
 const balance = (data, wallet) => data.credits.reduce((n, e) => n + (e.wallet === wallet ? e.amount_cents : 0), 0);
 function restock(ctx, data, variantId, quantity) { setOffer(data, variantId, {stock: offer(data, variantId, ctx.virtual_now).stock + quantity}, ctx.virtual_now); }
 
-// Pays money back: to the card first, up to what the card paid and has not been given back; the rest returns to the credit it came from.
+// Pays money back, never more than what is left of a line: to the card first, up to what the card paid and has not been given back; the rest returns to the credit it came from.
 function refund(ctx, data, order, reason, rows, {shipping = 0, fees = 0, to = 'original', note = null, ownReturn = null} = {}) {
-  const items = rows.map(r => { const line = o.item(order, r.item_id), w = r.items_cents === undefined ? o.worth(data, order, line, r.quantity, ownReturn) : {net: r.items_cents, tax: r.tax_cents}; return {item_id: r.item_id, quantity: r.quantity, items_cents: w.net, tax_cents: w.tax}; });
+  const items = rows.map(r => { const line = o.item(order, r.item_id), worth = n => o.worth(data, order, line, n, ctx.virtual_now, ownReturn), most = worth(Infinity), w = r.items_cents === undefined ? worth(r.quantity) : {net: Math.min(r.items_cents, most.net), tax: Math.min(r.tax_cents, most.tax)}; return {item_id: r.item_id, quantity: r.quantity, items_cents: w.net, tax_cents: w.tax}; });
   const net = items.reduce((n, i) => n + i.items_cents, 0), total = Math.max(0, net + items.reduce((n, i) => n + i.tax_cents, 0) + shipping - fees), before = data.refunds.filter(r => r.order_id === order.order_id), given = k => before.reduce((n, r) => n + r[k], 0);
   const id = nextId(data, 'refund'), row = {refund_id: id, order_id: order.order_id, at: ctx.virtual_now, reason, items, shipping_cents: shipping, fees_cents: fees, total_cents: total, to_card_cents: 0, to_store_credit_cents: 0, to_stallway_credit_cents: 0, note};
   if (to === 'store_credit') row.to_store_credit_cents = total;

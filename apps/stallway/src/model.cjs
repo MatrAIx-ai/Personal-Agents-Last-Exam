@@ -1,6 +1,6 @@
 'use strict';
 const {fail, ms, FLOOR, OFFSET, localDate, fold} = require('./util.cjs');
-const c = require('./catalog.cjs'), p = require('./pricing.cjs'), o = require('./orders.cjs'), {balance} = require('./records.cjs'), {termsProblem} = require('./events.cjs');
+const c = require('./catalog.cjs'), p = require('./pricing.cjs'), o = require('./orders.cjs'), {balance} = require('./records.cjs'), {termsProblem, badDate} = require('./events.cjs');
 const bad = message => fail('invalid_seed', message);
 
 // The schema checks shapes; this checks that the records agree with each other, with the catalogue and with the clock.
@@ -15,6 +15,7 @@ function validateSeed(ctx, data) {
   if (!data.addresses.some(a => a.address_id === data.account.default_address_id)) bad('The default address does not exist.'); if (!data.payments.some(x => x.payment_id === data.account.default_payment_id)) bad('The default card does not exist.'); offset(data.account.joined_at, 'joined_at'); if (ms(data.account.joined_at) > now) bad('The account was opened after the current time.');
   unique(data.offers.map(x => x.variant_id), 'offer'); for (const x of data.offers) { variant(x.variant_id, 'An offer'); past(x.updated_at, 'Offer time'); }
   unique(data.sales.map(x => x.sale_id), 'sale ID'); for (const s of data.sales) { store(s.store_id, 'A sale'); offset(s.starts_at, 'Sale start'); offset(s.ends_at, 'Sale end'); if (s.ends_at !== null && ms(s.ends_at) <= ms(s.starts_at)) bad('A sale ends before it starts.'); if (s.product_ids && s.product_ids.some(id => c.productById.get(id)?.store_id !== s.store_id)) bad('A sale holds a product of another store.'); }
+  { const wrong = badDate({terms: data.terms, orders: data.orders, returns: data.returns}); if (wrong) bad(wrong + ' is not a day of the calendar.'); }
   unique(data.terms.map(x => x.store_id), 'store terms'); for (const t of data.terms) { store(t.store_id, 'A terms row'); past(t.changed_at, 'Terms time'); const wrong = termsProblem(t.terms); if (wrong) bad(wrong); }
   unique([...c.stores.flatMap(s => s.codes.map(x => s.store_id + ' ' + x.code)), ...data.codes.map(x => x.store_id + ' ' + x.code)], 'code'); for (const x of data.codes) { store(x.store_id, 'A code'); past(x.issued_at, 'Code time'); offset(x.starts_at, 'Code start'); offset(x.ends_at, 'Code end'); }
   unique(data.bag.lines.map(l => l.variant_id), 'bag line'); for (const l of data.bag.lines) { variant(l.variant_id, 'A bag line'); past(l.added_at, 'Bag time'); }
@@ -33,7 +34,7 @@ function validateSeed(ctx, data) {
       let last = y.shipped_at; for (const [n, s] of y.scans.entries()) { past(s.at, 'Scan time'); order(last, s.at, 'Parcel scans are out of order.'); last = s.at; if (n < y.scans.length - 1 && o.FINAL.has(s.status)) bad('A parcel moved after its last scan.'); }
       if (y.replacement_for !== null && !data.claims.some(k => k.claim_id === y.replacement_for && k.order_id === x.order_id)) bad('A replacement parcel belongs to no problem report.');
     }
-    for (const i of x.items) { const n = o.units(data, x, i); if (n.shipped + n.cancelled > n.ordered || n.returning + n.claimed + n.gone > n.shipped || n.refunded > n.ordered) bad('Order ' + x.number + ' has more units shipped, returned or refunded than were bought.'); }
+    for (const i of x.items) { const n = o.units(data, x, i); if (n.shipped + n.cancelled > n.ordered || o.returning(data, x, i, ctx.virtual_now) + n.claimed + n.gone > n.shipped || n.refunded > n.ordered) bad('Order ' + x.number + ' has more units shipped, returned or refunded than were bought.'); }
   }
   const linked = (row, label) => { const x = byId.get(row.order_id); if (!x) bad(label + ' names an unknown order.'); if (row.items.some(i => !o.item(x, i.item_id))) bad(label + ' names an unknown item.'); return x; };
   unique(data.returns.map(x => x.return_id), 'return ID'); unique(data.claims.map(x => x.claim_id), 'claim ID'); unique(data.refunds.map(x => x.refund_id), 'refund ID'); const refunds = new Map(data.refunds.map(x => [x.refund_id, x]));
