@@ -6,7 +6,7 @@
   "adapter_version": "0.2.1",
   "harbor_version": "0.27.0",
   "execution_date_utc": "2026-12-14",
-  "qualification_status": "local_gate_met_pending_plan_review",
+  "qualification_status": "dec27_new_model_validation_pending",
   "runs": [
     {
       "run_id": "harbor-reference",
@@ -820,13 +820,18 @@
     }
   ],
   "files": {
-    "RESULTS.md": "d1884bbc5b9aae78031a4ea140c3caeba0524334d521dccbf8d3f3dfb1289263",
+    "HISTORICAL_HINT_ATTEMPTS_BEFORE_DEC27.md": "d1884bbc5b9aae78031a4ea140c3caeba0524334d521dccbf8d3f3dfb1289263",
+    "RESULTS.md": "38bd9eac7a3abed17c51cc8226cdb2425d3e32349c4b86bac028b637fcc22dbd",
+    "experiments/dec27-astra62-validation-protocol.json": "0f4311507f76c8544e610e6721c6754afc1fe2d25854c6ced226cede544e9691",
     "experiments/delegation-note-source.patch": "b591c8d353efa197e242d571b95addec6178e611633ded881e97b6cb439b1c1d",
     "experiments/desk-series-package-equivalence-20261214.json": "fd70608cd7853d3f011dd51ea4ef84f7ac85e938d4ab850bef256380a40fd30e",
     "experiments/desk-series-source-20261214.patch": "862be3487bf8a3affe9549de1b5fef1a370a0f1890b03f147b84b7cc261a4cd1",
     "experiments/eye-packet-source.patch": "ce225469b2bce17e505cb3dd417f7325efd1134056a507c62eac358889878b02",
     "experiments/older-private-source-20261214.patch": "d11cb97d7cea64ed6b65bf53ee6a23efb7cb9b6fa577a5a229f090c8f0234b7c",
     "experiments/packet-practice-source-20261214.patch": "5ca0a7ca2934d507bae2a3d6a394ff24d8f2890e9e711c960f9ac5232e2e37d3",
+    "experiments/pale434-dec27-astra62-first-config.json": "7e467d7bd2ac83e56e59678971338575c851b47885cd0f3442f0267cc502e603",
+    "experiments/pale434-dec27-astra62-hinted-config.json": "6a11132edd7fc9c68dae036b0ad5f8874afc10e3f93d7279e263595834f4c574",
+    "experiments/pale434-dec27-astra62-remaining-config.json": "ccf96407e679f62c291f1363ee477b014a55555ebcdf14cfb8fcf5b0ef90d630",
     "experiments/pale434-delegation-note-hinted-build.json": "7d33507307ea8e75f50931ea064e052e51ec760cc96229a6f32d3ce2a8f96a0c",
     "experiments/pale434-delegation-note-unhinted-build.json": "53669134e5c1e47c4c491fb9954aa53373b8bda6a8698e378a51bb62f1e6e692",
     "experiments/pale434-desk-series-gpt6-hinted-frozen-state-audit.json": "ee186a13b6748f334364c2b69a3aadc14a4be65ef02d4c8429ddea92ed0a56ba",
@@ -1065,6 +1070,33 @@
     "nop_job": "runs/pale434-qualified-pr-nop.tar.gz",
     "unhinted_result": "runs/pale434-desk-series-gpt6-unhinted-frozen-job-result.json",
     "hinted_result": "runs/pale434-desk-series-gpt6-hinted-repeat-job-result.json",
-    "unhinted_state_audit": "experiments/pale434-desk-series-gpt6-unhinted-frozen-state-audit.json"
+    "unhinted_state_audit": "experiments/pale434-desk-series-gpt6-unhinted-frozen-state-audit.json",
+    "status": "not_qualifying_declared_hint_8_of_20_later_repeat_not_substituted"
+  },
+  "historical_gpt6_validation_before_dec27": {
+    "qualification_status": "local_gate_met_pending_plan_review",
+    "qualification_20261214": {
+      "model": "gpt-6-astra",
+      "agent": "codex",
+      "agent_version": "0.177.1",
+      "reasoning_effort": "low",
+      "unhinted_job": "runs/pale434-desk-series-gpt6-unhinted-frozen.tar.gz",
+      "hinted_job": "runs/pale434-desk-series-gpt6-hinted-repeat.tar.gz",
+      "oracle_job": "runs/pale434-qualified-pr-oracle.tar.gz",
+      "nop_job": "runs/pale434-qualified-pr-nop.tar.gz",
+      "unhinted_result": "runs/pale434-desk-series-gpt6-unhinted-frozen-job-result.json",
+      "hinted_result": "runs/pale434-desk-series-gpt6-hinted-repeat-job-result.json",
+      "unhinted_state_audit": "experiments/pale434-desk-series-gpt6-unhinted-frozen-state-audit.json",
+      "status": "not_qualifying_declared_hint_8_of_20_later_repeat_not_substituted"
+    }
+  },
+  "current_validation": {
+    "model": "gpt-6.2-astra",
+    "effort": "medium",
+    "source_task_unchanged": true,
+    "first_job": "pale434-dec27-astra62-first",
+    "remaining_job": "pale434-dec27-astra62-remaining",
+    "formal_hint_only": "pale434-dec27-astra62-hinted",
+    "status": "not_started"
   }
 }
