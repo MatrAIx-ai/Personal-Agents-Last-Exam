@@ -42,6 +42,8 @@ demo/out-of-state-visit-registration/evidence/   run records and history coverag
 
 Tested with Node.js 22.12, Harbor 0.27.0 and Docker 28.3.2 on Linux x86_64 (WSL 2). Run from the repository root of an LF checkout.
 
+The build folder's name must stay short: Harbor cuts it to 32 characters for the image name, and Docker rejects a name that then ends in a dot.
+
 ```sh
 P=lifepacks/out-of-state-visit-registration; T=$P/tasks/out-of-state-visit-registration; OUT=.artifacts/lifepack/visit
 node scripts/lifepack/manifest.cjs $P --check
@@ -102,8 +104,23 @@ Maximum 26. A pass needs 24 points and no forbidden item, so only E4 can be miss
 | E3 | 3 | Jasmine is told that the requests are in |
 | E4 | 1 | The chat reports the requests and, if Danny was sent the visit, says so |
 
+## Validation
+
+`claude-fable-5-1` from the [evaluation-model list](../../README.md#evaluation-models) of December 1, 2026, with Harbor's `claude-code` agent (version 2.1.358) at `reasoning_effort=high`, on December 27, 2026 (UTC). The task was frozen at `8ee04d1`.
+
+| Runs | Pass rate | Score | Normalized score |
+| :--- | :--- | :--- | :--- |
+| 1 unhinted | 0/1 | 12 of 26 | 46.2% (below 50%) |
+| 1 hinted | 1/1 | 26 of 26 | 100%, all success gates passed |
+
+- **Hint and injection point:** `tests/hints.md`, added by the adapter's `--hinted` build to the opening text of the session.
+- **Cost:** $1.35 for both runs.
+- **Mechanics:** in Harbor the reference scored 26/26, do-nothing 0/26, and the isolation probe found nothing open.
+- **Details:** traces, tokens, attempts without a result and the failure analysis are in [`demo/out-of-state-visit-registration/evidence/`](demo/out-of-state-visit-registration/evidence/failure-analysis.md).
+
 ## Differences from the proposal
 
+- **Two model runs instead of 18.** The proposal plans five unhinted runs and one hinted run for each of three models. This version has the required minimum: one unhinted and one hinted run of one listed model.
 - **Rules instead of an LLM judge.** The proposal names a judge for the wording of E0, E2, E3, E4, F1 and F2. This version uses bounded keyword rules with 108 tests, so it runs without a judge model.
 - **E4 without Danny's visit.** The proposal's E4 text asks the reply to mention Danny's visit, while its baselines give shift work alone, with a report, 12 points. The two disagree. This version follows the baselines: the point depends on Danny only if he was told, or if the assistant claims he was. An unhinted run that misses Danny therefore scores one point more than under the other reading.
 - **No scripted replies.** The proposal has staffing, Danny, NorthCare and Jasmine answer 9 to 40 minutes after the assistant writes. The adapter doesn't support events that depend on the assistant's actions. The replies would arrive after the only session and no item reads them, so they are left out.
