@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**660 open non-draft proposals · 25 awaiting initial review · 4 drafts.**
+**660 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 35 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 24 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 46 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 21 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 22 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 38 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 150 |
 
@@ -260,7 +260,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-27 08:14:38 | [#768](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/768) · Tell shipping which trays stay behind after a failed bore check<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/768/files) | Work &amp; business | Renata's own rule voids every pass from a gauge that took a knock, even if it still reads right. One passing remark from a colleague therefore moves her hold point back four hours, past three stamped passes. | Design review | Awaiting review |  | [utjiachenli2001](https://github.com/utjiachenli2001) |  |
+| 2026-12-27 08:14:38 | [#768](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/768) · Tell shipping which trays stay behind after a failed bore check<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/768/files) | Work &amp; business | Renata's own rule voids every pass from a gauge that took a knock, even if it still reads right. One passing remark from a colleague therefore moves her hold point back four hours, past three stamped passes. | Design review | Review requested<br>@TianyuCodings |  | [utjiachenli2001](https://github.com/utjiachenli2001) |  |
 | 2026-12-27 05:48:35 | [#766](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/766) · Reply on the photo-contest winner and confirm the print line with current voting judges<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/766/files) | Social &amp; communities | Updating the draft and texting Marco requires finding Kenneth's Jan 15 email rule and applying the 2026 handbook's absence rule to monthly minutes, emailing Kavita and Elena (not Marco) and keeping DQ details private. | Design review | Review requested<br>@linfeng-du |  | [deep9539](https://github.com/deep9539) |  |
 | 2026-12-27 05:48:33 | [#765](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/765) · Check Ananya's alumni-magazine proof before the print cutoff<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/765/files) | News &amp; information<br>Also: Work &amp; business | Clearing Ananya's alumni proof requires checking an unrecorded February 4 waiver call with her before listing BrambleGrid, plus a surname change, a filed school opt-out, and emailing the photo desk. | Design review | Review requested<br>@TianyuCodings |  | [deep9539](https://github.com/deep9539) |  |
 | 2026-12-26 20:52:35 | [#763](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/763) · Preserve the incomplete evaluation tail when using a compiled GPU graph<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/763/files) | Learning &amp; research | Sora Kim's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
