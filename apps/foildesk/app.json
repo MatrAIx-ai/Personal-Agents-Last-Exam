@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "app_id": "foildesk",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:foildesk"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "foildesk.agency.acknowledged",
+    "foildesk.agency.clarification_requested",
+    "foildesk.agency.fee_estimated",
+    "foildesk.agency.fee_waiver_decided",
+    "foildesk.agency.clock_updated",
+    "foildesk.agency.release_issued",
+    "foildesk.agency.determination_closed",
+    "foildesk.agency.appeal_decided"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "PALE Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Offline federal public-records and FOIA request simulation from one requester account across 18 federal agency components.",
+    "No live agency portal filing, payment-card settlement, OCR over rasterized scans, or district-court FOIA litigation."
+  ],
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

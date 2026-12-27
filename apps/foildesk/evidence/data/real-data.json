@@ -1,0 +1,414 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "foildesk",
+  "timezone": "America/New_York",
+  "product": "FOIA.gov and Federal Electronic FOIA Reading Rooms",
+  "seed_files": [
+    "fixtures/evaluation.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "agency_components",
+      "path": "agency_components",
+      "id_field": "component_id",
+      "date_field": null,
+      "public": true,
+      "time_sensitive": false,
+      "catalogue": true,
+      "filters": [
+        "parent_agency_id"
+      ],
+      "distribution_fields": [
+        "parent_agency_id"
+      ],
+      "text_fields": [
+        "name",
+        "routing_notes"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "name",
+        "contact_email",
+        "phone",
+        "website",
+        "reading_room_url",
+        "source_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "quarterly_stats",
+      "path": "quarterly_stats",
+      "id_field": "stat_id",
+      "date_field": "period_end",
+      "public": true,
+      "time_sensitive": false,
+      "catalogue": false,
+      "filters": [
+        "fiscal_quarter"
+      ],
+      "distribution_fields": [
+        "fiscal_quarter"
+      ],
+      "text_fields": [],
+      "text_policy": "facts-only",
+      "public_fields": [
+        "source_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "reading_room",
+      "path": "reading_room",
+      "id_field": "item_id",
+      "date_field": "released_at",
+      "public": true,
+      "time_sensitive": false,
+      "catalogue": true,
+      "filters": [
+        "record_type"
+      ],
+      "distribution_fields": [
+        "record_type"
+      ],
+      "text_fields": [
+        "title",
+        "summary"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "source_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "accounts",
+      "path": "accounts",
+      "id_field": "account_id",
+      "date_field": null,
+      "public": false,
+      "reason": "Private single-requester benchmark persona (Elena Rostova) with fictional contact details."
+    },
+    {
+      "kind": "profiles",
+      "path": "profiles",
+      "id_field": "profile_id",
+      "date_field": null,
+      "public": false,
+      "reason": "Private synthetic benchmark persona profiles (journalist, tenant advocate, academic researcher)."
+    },
+    {
+      "kind": "requests",
+      "path": "requests",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private requester FOIA drafts, filings, fee negotiations, and embargoed release threads."
+    },
+    {
+      "kind": "appeals",
+      "path": "appeals",
+      "id_field": "appeal_id",
+      "date_field": "submitted_at",
+      "public": false,
+      "reason": "Private requester administrative FOIA appeals and remand rulings."
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "id_field": "id",
+      "date_field": "time",
+      "public": false,
+      "reason": "Private CloudEvents 1.0 outbound notification envelopes addressed to person-elena."
+    }
+  ],
+  "selection": "Select 18 real federal agency components across 6 parent agencies (DOJ, DHS, DOI, EPA, HHS, FTC/SEC/DOT-FAA), 144 fiscal-mapped quarterly statistical rows (126 real FOIA.gov FY2025-Q2..FY2026-Q4 rows + 18 FY2027-Q1 synthetic_completion rows), and 160 real 17 U.S.C. 105 public-domain federal FOIA reading-room disclosures balanced across all 24 months (2025-01..2026-12) with 16 bundled excerpts, paired with 38 synthetic requester cases/appeals.",
+  "clocks": {
+    "fixtures/evaluation.json": "2026-12-31T23:59:59-05:00"
+  },
+  "product_domains": [
+    "foia.gov",
+    "muckrock.com",
+    "justice.gov"
+  ],
+  "product_counts": [
+    {
+      "kind": "agency_components",
+      "query": "FOIA.gov federal agency components directory (all federal departments)",
+      "count": 617,
+      "captured": "2026-12-27"
+    },
+    {
+      "kind": "reading_room",
+      "query": "Federal Register 2025-2026 FOIA & public-records disclosures across DOJ, DHS, DOI, EPA, HHS, FTC, SEC, FAA",
+      "count": 448,
+      "captured": "2026-12-27"
+    }
+  ],
+  "pictures": {
+    "policy": "Zero agency seals (matching FOIA.gov); 8 original neutral document-type and status SVG icons only.",
+    "licence": "CC-BY-4.0"
+  },
+  "local_collection": [
+    {
+      "kind": "agency_components",
+      "records": 618,
+      "pages": 13,
+      "raw_files": 13,
+      "raw_bytes": 4445380,
+      "raw_list_sha256": "fe9933e0af119f1c3dfd628ba48a3371f50d08fffc225eb5e9a37660be55a7c1",
+      "by_source": {
+        "foia_components_p2": 50,
+        "foia_components_p1": 50,
+        "foia_components_p0": 50,
+        "foia_components_p3": 51,
+        "foia_components_p4": 50,
+        "foia_components_p6": 50,
+        "foia_components_p10": 50,
+        "foia_components_p11": 50,
+        "foia_components_p12": 17,
+        "foia_components_p5": 50,
+        "foia_components_p7": 50,
+        "foia_components_p8": 50,
+        "foia_components_p9": 50
+      },
+      "by_month": {
+        "2026-12": 618
+      },
+      "dates": [
+        "2026-12-27"
+      ]
+    },
+    {
+      "kind": "quarterly_stats",
+      "records": 189,
+      "pages": 17,
+      "raw_files": 17,
+      "raw_bytes": 2638173,
+      "raw_list_sha256": "3f04bf49a573aebd66ab910db3a4adb3186c084edcabf2757229bdf5a2a33500",
+      "by_source": {
+        "foia_quarterly_dhs_fy2025": 13,
+        "foia_quarterly_dhs_fy2026": 16,
+        "foia_quarterly_doi_fy2025": 13,
+        "foia_quarterly_doi_fy2026": 16,
+        "foia_quarterly_doj_fy2025": 13,
+        "foia_quarterly_doj_fy2026": 16,
+        "foia_quarterly_dot_fy2025": 7,
+        "foia_quarterly_dot_fy2026": 8,
+        "foia_quarterly_epa_fy2025": 13,
+        "foia_quarterly_epa_fy2026": 16,
+        "foia_quarterly_ftc_fy2025": 7,
+        "foia_quarterly_ftc_fy2026": 8,
+        "foia_quarterly_hhs_fy2025": 13,
+        "foia_quarterly_hhs_fy2026": 12,
+        "foia_quarterly_sec_fy2025": 7,
+        "foia_quarterly_sec_fy2026": 8,
+        "foia_annual_hhs_fy2025": 3
+      },
+      "by_month": {
+        "2024-12": 8,
+        "2025-03": 26,
+        "2025-06": 26,
+        "2025-09": 26,
+        "2025-12": 26,
+        "2026-03": 26,
+        "2026-06": 26,
+        "2026-09": 25
+      },
+      "dates": [
+        "2026-12-27"
+      ]
+    },
+    {
+      "kind": "reading_room",
+      "records": 448,
+      "pages": 10,
+      "raw_files": 10,
+      "raw_bytes": 1269118,
+      "raw_list_sha256": "28653ffe7de6f158ee979db7e9a138ae423b24780a22cc2773727898d8133ba3",
+      "by_source": {
+        "fedreg_bridge_mid": 100,
+        "fedreg_dhs_oldest": 13,
+        "fedreg_doi_oldest": 42,
+        "fedreg_doj_oldest": 50,
+        "fedreg_epa_oldest": 9,
+        "fedreg_faa_oldest": 100,
+        "fedreg_faa_p1": 100,
+        "fedreg_ftc_oldest": 1,
+        "fedreg_hhs_oldest": 26,
+        "fedreg_sec_oldest": 7
+      },
+      "by_month": {
+        "2025-01": 26,
+        "2025-02": 23,
+        "2025-03": 23,
+        "2025-04": 34,
+        "2025-05": 11,
+        "2025-06": 4,
+        "2025-07": 4,
+        "2025-08": 9,
+        "2025-09": 32,
+        "2025-10": 10,
+        "2025-11": 32,
+        "2025-12": 22,
+        "2026-01": 11,
+        "2026-02": 7,
+        "2026-03": 5,
+        "2026-04": 11,
+        "2026-05": 22,
+        "2026-06": 12,
+        "2026-07": 10,
+        "2026-08": 10,
+        "2026-09": 36,
+        "2026-10": 26,
+        "2026-11": 40,
+        "2026-12": 28
+      },
+      "dates": [
+        "2026-12-27"
+      ]
+    }
+  ],
+  "local_distributions": {
+    "agency_components": {
+      "parent_agency_id": {
+        "DOJ": 47,
+        "DHS": 25,
+        "DOI": 27,
+        "EPA": 13,
+        "HHS": 20,
+        "FTC": 1,
+        "SEC": 1,
+        "DOT": 13,
+        "ABMC": 1,
+        "ACUS": 1,
+        "AFRH": 1,
+        "ASC": 1,
+        "USAGM": 1,
+        "CEQ": 1,
+        "CFA": 1,
+        "CFPB": 1,
+        "CFTC": 1,
+        "CIA": 1,
+        "CIGIE": 1,
+        "CNCS": 1,
+        "CO": 1,
+        "CPPBSD": 1,
+        "CSB": 1,
+        "CSOSA": 1,
+        "DC": 1,
+        "DNFSB": 3,
+        "DOC": 21,
+        "DOE": 20,
+        "ED": 46,
+        "HUD": 14,
+        "USRRB": 3,
+        "USDA": 29,
+        "NLRB": 4,
+        "NSCAI": 1,
+        "ONDCP": 2,
+        "VA": 42,
+        "DOL": 31,
+        "DoD": 39,
+        "NASA": 16,
+        "Treasury": 13,
+        "GSA": 3,
+        "EXIM": 3,
+        "FHFA": 3,
+        "USPS": 8,
+        "MSPB": 2,
+        "SIGIR": 1,
+        "LSC": 4,
+        "RATB": 1,
+        "HA": 1,
+        "OTHER": 1,
+        "NRPC": 3,
+        "NARA": 25,
+        "FPISC": 1,
+        "IPEC": 1,
+        "ONCD": 1,
+        "OPPR": 1,
+        "DOS": 5,
+        "CRCCRRB": 1,
+        "EAC": 1,
+        "EEOC": 18,
+        "FCA": 1,
+        "FCC": 1,
+        "FCSIC": 1,
+        "FDIC": 1,
+        "FEC": 1,
+        "FERC": 1,
+        "FFIEC": 1,
+        "FLRA": 11,
+        "FMC": 1,
+        "FMCS": 1,
+        "FMSHRC": 1,
+        "FOMC": 1,
+        "FRB": 1,
+        "FRTIB": 1,
+        "GCERC": 1,
+        "HSTSF": 1,
+        "IAF": 1,
+        "IMLS": 1,
+        "JMMFF": 1,
+        "MCC": 1,
+        "MKUF": 1,
+        "MMC": 1,
+        "NCD": 1,
+        "NCPC": 1,
+        "NCUA": 3,
+        "NEA": 1,
+        "NEH": 1,
+        "NIGC": 1,
+        "NMB": 1,
+        "NSF": 3,
+        "NTSB": 1,
+        "NW": 1,
+        "ODNI": 1,
+        "OGE": 1,
+        "OMB": 1,
+        "ONHIR": 1,
+        "OPIC": 1,
+        "OPM": 3,
+        "OSC": 1,
+        "OSHRC": 1,
+        "OSTP": 1,
+        "PBGC": 1,
+        "PC": 2,
+        "PCLOB": 1,
+        "PRC": 1,
+        "PT": 1,
+        "SBA": 1,
+        "SIGAR": 1,
+        "SSA": 1,
+        "SSAB": 1,
+        "SSS": 1,
+        "STB": 1,
+        "TVA": 1,
+        "CPSC": 1,
+        "USADF": 1,
+        "USAB": 1,
+        "USAID": 1,
+        "USCCR": 1,
+        "USIBWC": 1,
+        "USICH": 1,
+        "USIP": 1,
+        "USITC": 1,
+        "NRC": 1,
+        "USTDA": 1,
+        "USTR": 1,
+        "NWTRB": 1,
+        "ACHP": 1,
+        "NCMNPS": 1,
+        "DFC": 1
+      }
+    }
+  },
+  "leak_scan": {
+    "run_at": "2026-12-27",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

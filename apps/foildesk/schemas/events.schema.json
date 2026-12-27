@@ -1,0 +1,1096 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FoilDesk Incoming Infra Events Schema v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "foildesk.agency.acknowledged"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "component_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "enum": [
+                    "submitted",
+                    "acknowledged",
+                    "clarification_tolled",
+                    "fee_tolled",
+                    "partially_released",
+                    "completed_full",
+                    "completed_with_withholdings",
+                    "denied",
+                    "no_records",
+                    "withdrawn"
+                  ]
+                },
+                "requester_category": {
+                  "enum": [
+                    "news_media",
+                    "educational_scientific",
+                    "commercial",
+                    "other_individual"
+                  ]
+                },
+                "record_types_any": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "account_id",
+                "component_id",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "match_policy": {
+              "enum": [
+                "unique",
+                "latest_matching",
+                "oldest_matching"
+              ]
+            },
+            "agency_tracking_code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "track": {
+              "enum": [
+                "simple",
+                "complex",
+                "expedited"
+              ]
+            },
+            "statutory_due_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "agency_tracking_code",
+            "track",
+            "statutory_due_date"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "foildesk.agency.clarification_requested"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "component_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "enum": [
+                    "submitted",
+                    "acknowledged",
+                    "clarification_tolled",
+                    "fee_tolled",
+                    "partially_released",
+                    "completed_full",
+                    "completed_with_withholdings",
+                    "denied",
+                    "no_records",
+                    "withdrawn"
+                  ]
+                },
+                "requester_category": {
+                  "enum": [
+                    "news_media",
+                    "educational_scientific",
+                    "commercial",
+                    "other_individual"
+                  ]
+                },
+                "record_types_any": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "account_id",
+                "component_id",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "match_policy": {
+              "enum": [
+                "unique",
+                "latest_matching",
+                "oldest_matching"
+              ]
+            },
+            "prompt": {
+              "type": "string",
+              "minLength": 1
+            },
+            "response_due_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "prompt",
+            "response_due_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "foildesk.agency.fee_estimated"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "component_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "enum": [
+                    "submitted",
+                    "acknowledged",
+                    "clarification_tolled",
+                    "fee_tolled",
+                    "partially_released",
+                    "completed_full",
+                    "completed_with_withholdings",
+                    "denied",
+                    "no_records",
+                    "withdrawn"
+                  ]
+                },
+                "requester_category": {
+                  "enum": [
+                    "news_media",
+                    "educational_scientific",
+                    "commercial",
+                    "other_individual"
+                  ]
+                },
+                "record_types_any": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "account_id",
+                "component_id",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "match_policy": {
+              "enum": [
+                "unique",
+                "latest_matching",
+                "oldest_matching"
+              ]
+            },
+            "estimated_fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "search_hours": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duplication_pages": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fee_waiver_decision": {
+              "enum": [
+                "none",
+                "pending",
+                "approved",
+                "denied"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "estimated_fee_cents",
+            "search_hours",
+            "duplication_pages",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "foildesk.agency.fee_waiver_decided"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "component_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "enum": [
+                    "submitted",
+                    "acknowledged",
+                    "clarification_tolled",
+                    "fee_tolled",
+                    "partially_released",
+                    "completed_full",
+                    "completed_with_withholdings",
+                    "denied",
+                    "no_records",
+                    "withdrawn"
+                  ]
+                },
+                "requester_category": {
+                  "enum": [
+                    "news_media",
+                    "educational_scientific",
+                    "commercial",
+                    "other_individual"
+                  ]
+                },
+                "record_types_any": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "account_id",
+                "component_id",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "match_policy": {
+              "enum": [
+                "unique",
+                "latest_matching",
+                "oldest_matching"
+              ]
+            },
+            "decision": {
+              "enum": [
+                "approved",
+                "denied"
+              ]
+            },
+            "recalculated_fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "decision",
+            "recalculated_fee_cents",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "foildesk.agency.clock_updated"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "component_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "enum": [
+                    "submitted",
+                    "acknowledged",
+                    "clarification_tolled",
+                    "fee_tolled",
+                    "partially_released",
+                    "completed_full",
+                    "completed_with_withholdings",
+                    "denied",
+                    "no_records",
+                    "withdrawn"
+                  ]
+                },
+                "requester_category": {
+                  "enum": [
+                    "news_media",
+                    "educational_scientific",
+                    "commercial",
+                    "other_individual"
+                  ]
+                },
+                "record_types_any": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "account_id",
+                "component_id",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "match_policy": {
+              "enum": [
+                "unique",
+                "latest_matching",
+                "oldest_matching"
+              ]
+            },
+            "track": {
+              "enum": [
+                "simple",
+                "complex",
+                "expedited"
+              ]
+            },
+            "statutory_due_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "unusual_circumstances_extension_days": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "track",
+            "statutory_due_date",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "foildesk.agency.release_issued"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "component_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "enum": [
+                    "submitted",
+                    "acknowledged",
+                    "clarification_tolled",
+                    "fee_tolled",
+                    "partially_released",
+                    "completed_full",
+                    "completed_with_withholdings",
+                    "denied",
+                    "no_records",
+                    "withdrawn"
+                  ]
+                },
+                "requester_category": {
+                  "enum": [
+                    "news_media",
+                    "educational_scientific",
+                    "commercial",
+                    "other_individual"
+                  ]
+                },
+                "record_types_any": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "account_id",
+                "component_id",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "match_policy": {
+              "enum": [
+                "unique",
+                "latest_matching",
+                "oldest_matching"
+              ]
+            },
+            "batch_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "is_final": {
+              "type": "boolean"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "item_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "disposition": {
+                    "enum": [
+                      "released_full",
+                      "released_redacted",
+                      "withheld_full"
+                    ]
+                  },
+                  "exemptions": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "b1_national_security",
+                        "b2_internal_personnel",
+                        "b3_statutory",
+                        "b4_trade_secrets",
+                        "b5_deliberative",
+                        "b6_personal_privacy",
+                        "b7a_pending_enforcement",
+                        "b7c_law_enforcement",
+                        "b7e_techniques",
+                        "b8_financial_institutions",
+                        "b9_geological"
+                      ]
+                    },
+                    "uniqueItems": true
+                  },
+                  "pages_released": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "pages_withheld": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "filename": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160,
+                        "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+                      },
+                      "mime_type": {
+                        "enum": [
+                          "application/pdf",
+                          "text/plain"
+                        ]
+                      },
+                      "base64": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 1398104
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    },
+                    "required": [
+                      "filename",
+                      "mime_type",
+                      "base64",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "item_id",
+                  "title",
+                  "disposition",
+                  "exemptions",
+                  "pages_released",
+                  "pages_withheld"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "batch_id",
+            "is_final",
+            "items"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "foildesk.agency.determination_closed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "component_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "state": {
+                  "enum": [
+                    "submitted",
+                    "acknowledged",
+                    "clarification_tolled",
+                    "fee_tolled",
+                    "partially_released",
+                    "completed_full",
+                    "completed_with_withholdings",
+                    "denied",
+                    "no_records",
+                    "withdrawn"
+                  ]
+                },
+                "requester_category": {
+                  "enum": [
+                    "news_media",
+                    "educational_scientific",
+                    "commercial",
+                    "other_individual"
+                  ]
+                },
+                "record_types_any": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "account_id",
+                "component_id",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "match_policy": {
+              "enum": [
+                "unique",
+                "latest_matching",
+                "oldest_matching"
+              ]
+            },
+            "outcome": {
+              "enum": [
+                "completed_full",
+                "completed_with_withholdings",
+                "denied",
+                "no_records"
+              ]
+            },
+            "exemptions_cited": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "b1_national_security",
+                  "b2_internal_personnel",
+                  "b3_statutory",
+                  "b4_trade_secrets",
+                  "b5_deliberative",
+                  "b6_personal_privacy",
+                  "b7a_pending_enforcement",
+                  "b7c_law_enforcement",
+                  "b7e_techniques",
+                  "b8_financial_institutions",
+                  "b9_geological"
+                ]
+              },
+              "uniqueItems": true
+            },
+            "appeal_deadline_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "outcome",
+            "summary"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "foildesk.agency.appeal_decided"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "appeal_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "parent_request_match": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "component_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "request_state": {
+                  "enum": [
+                    "submitted",
+                    "acknowledged",
+                    "partially_released",
+                    "completed_with_withholdings",
+                    "denied",
+                    "no_records"
+                  ]
+                },
+                "appeal_state": {
+                  "enum": [
+                    "submitted",
+                    "under_review"
+                  ]
+                }
+              },
+              "required": [
+                "account_id",
+                "component_id",
+                "appeal_state"
+              ],
+              "additionalProperties": false
+            },
+            "match_policy": {
+              "enum": [
+                "unique",
+                "latest_matching",
+                "oldest_matching"
+              ]
+            },
+            "decision": {
+              "enum": [
+                "remanded_partial",
+                "upheld",
+                "reversed_released"
+              ]
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "items": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "item_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "disposition": {
+                    "enum": [
+                      "released_full",
+                      "released_redacted",
+                      "withheld_full"
+                    ]
+                  },
+                  "exemptions": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "b1_national_security",
+                        "b2_internal_personnel",
+                        "b3_statutory",
+                        "b4_trade_secrets",
+                        "b5_deliberative",
+                        "b6_personal_privacy",
+                        "b7a_pending_enforcement",
+                        "b7c_law_enforcement",
+                        "b7e_techniques",
+                        "b8_financial_institutions",
+                        "b9_geological"
+                      ]
+                    },
+                    "uniqueItems": true
+                  },
+                  "pages_released": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "pages_withheld": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "filename": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160,
+                        "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+                      },
+                      "mime_type": {
+                        "enum": [
+                          "application/pdf",
+                          "text/plain"
+                        ]
+                      },
+                      "base64": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 1398104
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    },
+                    "required": [
+                      "filename",
+                      "mime_type",
+                      "base64",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "item_id",
+                  "title",
+                  "disposition",
+                  "exemptions",
+                  "pages_released",
+                  "pages_withheld"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "decision",
+            "summary"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

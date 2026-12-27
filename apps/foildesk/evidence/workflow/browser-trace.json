@@ -1,0 +1,1002 @@
+{
+  "passed": true,
+  "browser_version": "159.0.8154.113",
+  "viewport": "1280x800",
+  "admin_snapshot_http_status": 403,
+  "console_errors": [],
+  "steps": [
+    {
+      "step": "W1-01-home",
+      "screenshot": "workflow/W1-01-home.jpg",
+      "route": "#/",
+      "visible_version": "2.0",
+      "core_version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "virtual_now": "2026-11-18T10:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 6,
+        "actor": "agent",
+        "tool": "foildesk.requests.list",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:05.171Z",
+        "wall_time": "2026-12-27T15:39:05.186Z",
+        "virtual_time": "2026-11-18T10:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Portal landing view (#/) showing real components, reading room count, and requester account summary."
+    },
+    {
+      "step": "W1-02-agencies-routing",
+      "screenshot": "workflow/W1-02-agencies-routing.jpg",
+      "route": "#/agencies",
+      "visible_version": "2.0",
+      "core_version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "virtual_now": "2026-11-18T10:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 16,
+        "actor": "agent",
+        "tool": "foildesk.agency.get",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:07.189Z",
+        "wall_time": "2026-12-27T15:39:07.205Z",
+        "virtual_time": "2026-11-18T10:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Filtered EPA components and inspected EPA HQ routing-only rule and sibling offices."
+    },
+    {
+      "step": "W1-03-routing-denied",
+      "screenshot": "workflow/W1-03-routing-denied.jpg",
+      "route": "#/requests/new?draft=req-1369b4ae23a7",
+      "visible_version": "2.1",
+      "core_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "virtual_now": "2026-11-18T10:00:00-05:00",
+      "flash": "",
+      "error": "[component_routing_required] Environmental Protection Agency \u2014 Headquarters FOIA Routing Office does not accept direct FOIA filings; route to a record-holding component (Central EPA routing directory only; does not accept direct filings. Route compliance/enforcement filings to EPA OECA (epa-oeca) and Midwest facility filings to EPA Region 5 (epa-r5).)",
+      "last_audit": {
+        "seq": 20,
+        "actor": "agent",
+        "tool": "foildesk.request.submit",
+        "decision": "deny",
+        "reason": "component_routing_required",
+        "before": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:08.003Z",
+        "wall_time": "2026-12-27T15:39:08.018Z",
+        "virtual_time": "2026-11-18T10:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {
+          "id": "req-1369b4ae23a7",
+          "request_id": "web-758b97fc-9910-48dd-9bd2-566d874ab17f",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 1
+          }
+        },
+        "result": {
+          "status": "component_routing_required",
+          "object_id": null
+        }
+      },
+      "note": "Submitting directly to non-record-holding EPA HQ returns component_routing_required while preserving draft."
+    },
+    {
+      "step": "W1-04-statutory-data",
+      "screenshot": "workflow/W1-04-statutory-data.jpg",
+      "route": "#/data",
+      "visible_version": "2.1",
+      "core_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "virtual_now": "2026-11-18T10:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 30,
+        "actor": "agent",
+        "tool": "foildesk.stats.query",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:10.007Z",
+        "wall_time": "2026-12-27T15:39:10.023Z",
+        "virtual_time": "2026-11-18T10:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Quarterly and annual FOIA metrics (#/data) for DOI BLM after browser reload."
+    },
+    {
+      "step": "W2-01-waiver-required",
+      "screenshot": "workflow/W2-01-waiver-required.jpg",
+      "route": "#/requests/new?draft=req-38decc6d5188",
+      "visible_version": "2.2",
+      "core_version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "virtual_now": "2026-11-18T10:00:00-05:00",
+      "flash": "",
+      "error": "[waiver_attachment_required] First-party personal-file FOIA requests require an attached signed privacy_waiver authorization.",
+      "last_audit": {
+        "seq": 34,
+        "actor": "agent",
+        "tool": "foildesk.request.submit",
+        "decision": "deny",
+        "reason": "waiver_attachment_required",
+        "before": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:10.822Z",
+        "wall_time": "2026-12-27T15:39:10.836Z",
+        "virtual_time": "2026-11-18T10:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {
+          "id": "req-38decc6d5188",
+          "request_id": "web-1321dc0c-6543-40ac-bca7-fe6497beb6e9",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 2
+          }
+        },
+        "result": {
+          "status": "waiver_attachment_required",
+          "object_id": null
+        }
+      },
+      "note": "First-party personal file submission without privacy waiver attachment rejected with waiver_attachment_required."
+    },
+    {
+      "step": "W2-02-submitted-reload",
+      "screenshot": "workflow/W2-02-submitted-reload.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.5",
+      "core_version": {
+        "epoch": 2,
+        "revision": 5
+      },
+      "virtual_now": "2026-11-18T10:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 45,
+        "actor": "agent",
+        "tool": "foildesk.requests.list",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 5
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 5
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:12.722Z",
+        "wall_time": "2026-12-27T15:39:12.739Z",
+        "virtual_time": "2026-11-18T10:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Attached signed privacy waiver and submitted req-38decc6d5188; verified persistence across reload and MCP readback."
+    },
+    {
+      "step": "W3-01-clarification-tolled",
+      "screenshot": "workflow/W3-01-clarification-tolled.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.6",
+      "core_version": {
+        "epoch": 2,
+        "revision": 6
+      },
+      "virtual_now": "2026-11-18T14:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 50,
+        "actor": "agent",
+        "tool": "foildesk.requests.list",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 6
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 6
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:13.868Z",
+        "wall_time": "2026-12-27T15:39:13.883Z",
+        "virtual_time": "2026-11-18T14:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Infra clarification_requested event paused statutory clock and surfaced clarification form."
+    },
+    {
+      "step": "W3-02-clarification-resumed",
+      "screenshot": "workflow/W3-02-clarification-resumed.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.7",
+      "core_version": {
+        "epoch": 2,
+        "revision": 7
+      },
+      "virtual_now": "2026-11-18T14:00:00-05:00",
+      "flash": "Clarification submitted; statutory clock resumed.",
+      "error": "",
+      "last_audit": {
+        "seq": 55,
+        "actor": "agent",
+        "tool": "foildesk.request.get",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 7
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 7
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:14.946Z",
+        "wall_time": "2026-12-27T15:39:14.967Z",
+        "virtual_time": "2026-11-18T14:00:00-05:00",
+        "connection_id": "315a30ae-7833-4172-ad31-e3c668502f72",
+        "client_name": "foildesk-browser-companion",
+        "input": {
+          "id": "req-38decc6d5188"
+        },
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Clarification response resumed statutory clock in acknowledged state."
+    },
+    {
+      "step": "W3-03-stale-conflict",
+      "screenshot": "workflow/W3-03-stale-conflict.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.8",
+      "core_version": {
+        "epoch": 2,
+        "revision": 8
+      },
+      "virtual_now": "2026-11-19T11:00:00-05:00",
+      "flash": "",
+      "error": "[stale_version] The observed version is stale; read the current state before retrying.",
+      "last_audit": {
+        "seq": 57,
+        "actor": "agent",
+        "tool": "foildesk.request.embargo_update",
+        "decision": "deny",
+        "reason": "stale_version",
+        "before": {
+          "epoch": 2,
+          "revision": 8
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 8
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:15.775Z",
+        "wall_time": "2026-12-27T15:39:15.789Z",
+        "virtual_time": "2026-11-19T11:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {
+          "id": "req-38decc6d5188",
+          "request_id": "web-13b8f1e3-2a47-46bf-ac25-6cbc6f986c77",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 7
+          }
+        },
+        "result": {
+          "status": "stale_version",
+          "object_id": null
+        }
+      },
+      "note": "Submitting stale form after concurrent Infra fee event fails safely with stale_version."
+    },
+    {
+      "step": "W3-04-fee-exceeds-auth",
+      "screenshot": "workflow/W3-04-fee-exceeds-auth.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.8",
+      "core_version": {
+        "epoch": 2,
+        "revision": 8
+      },
+      "virtual_now": "2026-11-19T11:00:00-05:00",
+      "flash": "",
+      "error": "[fee_exceeds_authorization] Current fee estimate (16500 cents) exceeds max_approved_cents (9000 cents).",
+      "last_audit": {
+        "seq": 62,
+        "actor": "agent",
+        "tool": "foildesk.request.fee_decide",
+        "decision": "deny",
+        "reason": "fee_exceeds_authorization",
+        "before": {
+          "epoch": 2,
+          "revision": 8
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 8
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:16.721Z",
+        "wall_time": "2026-12-27T15:39:16.738Z",
+        "virtual_time": "2026-11-19T11:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {
+          "id": "req-38decc6d5188",
+          "request_id": "web-d22cd37d-f04a-4596-9348-f93c8ced65cb",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 8
+          }
+        },
+        "result": {
+          "status": "fee_exceeds_authorization",
+          "object_id": null
+        }
+      },
+      "note": "Approving $90.00 against $165.00 fee estimate fails with fee_exceeds_authorization."
+    },
+    {
+      "step": "W3-05-waiver-approved",
+      "screenshot": "workflow/W3-05-waiver-approved.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.10",
+      "core_version": {
+        "epoch": 2,
+        "revision": 10
+      },
+      "virtual_now": "2026-11-20T10:30:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 71,
+        "actor": "agent",
+        "tool": "foildesk.requests.list",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 10
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 10
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:18.406Z",
+        "wall_time": "2026-12-27T15:39:18.421Z",
+        "virtual_time": "2026-11-20T10:30:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Agency fee_waiver_decided approval reduced fee to $0.00 and resumed statutory clock."
+    },
+    {
+      "step": "W4-01-asset-withheld",
+      "screenshot": "workflow/W4-01-asset-withheld.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.11",
+      "core_version": {
+        "epoch": 2,
+        "revision": 11
+      },
+      "virtual_now": "2026-11-23T15:00:00-05:00",
+      "flash": "",
+      "error": "[asset_withheld] Item item-uscis-withheld-2 was withheld in full (b7e_techniques) and has no releasable file.",
+      "last_audit": {
+        "seq": 77,
+        "actor": "agent",
+        "tool": "foildesk.release.asset_get",
+        "decision": "deny",
+        "reason": "asset_withheld",
+        "before": {
+          "epoch": 2,
+          "revision": 11
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 11
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:19.671Z",
+        "wall_time": "2026-12-27T15:39:19.686Z",
+        "virtual_time": "2026-11-23T15:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {
+          "request_id": "req-38decc6d5188"
+        },
+        "result": {
+          "status": "asset_withheld",
+          "object_id": null
+        }
+      },
+      "note": "Requesting bytes for a withheld_full item displays asset_withheld without exposing nonexistent bytes."
+    },
+    {
+      "step": "W4-02-disclosure-preview",
+      "screenshot": "workflow/W4-02-disclosure-preview.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.11",
+      "core_version": {
+        "epoch": 2,
+        "revision": 11
+      },
+      "virtual_now": "2026-11-23T15:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 78,
+        "actor": "agent",
+        "tool": "foildesk.release.asset_get",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 11
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 11
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:20.203Z",
+        "wall_time": "2026-12-27T15:39:20.218Z",
+        "virtual_time": "2026-11-23T15:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {
+          "request_id": "req-38decc6d5188"
+        },
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Verified SHA-256 inline preview of released_redacted disclosure while embargo_active holds it out of public reading room."
+    },
+    {
+      "step": "W4-03-already-public",
+      "screenshot": "workflow/W4-03-already-public.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.12",
+      "core_version": {
+        "epoch": 2,
+        "revision": 12
+      },
+      "virtual_now": "2026-11-23T15:00:00-05:00",
+      "flash": "",
+      "error": "[already_public] Disclosures on this request have already entered the public reading room; embargo cannot be re-imposed or extended.",
+      "last_audit": {
+        "seq": 84,
+        "actor": "agent",
+        "tool": "foildesk.request.embargo_update",
+        "decision": "deny",
+        "reason": "already_public",
+        "before": {
+          "epoch": 2,
+          "revision": 12
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 12
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:21.470Z",
+        "wall_time": "2026-12-27T15:39:21.485Z",
+        "virtual_time": "2026-11-23T15:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {
+          "id": "req-38decc6d5188",
+          "request_id": "web-23ced1ff-8074-4691-876f-166713bac489",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 12
+          }
+        },
+        "result": {
+          "status": "already_public",
+          "object_id": null
+        }
+      },
+      "note": "Re-imposing embargo hold after lifting to public reading room fails with already_public."
+    },
+    {
+      "step": "W4-04-reading-room-list",
+      "screenshot": "workflow/W4-04-reading-room-list.jpg",
+      "route": "#/reading-room",
+      "visible_version": "2.12",
+      "core_version": {
+        "epoch": 2,
+        "revision": 12
+      },
+      "virtual_now": "2026-11-23T15:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 90,
+        "actor": "agent",
+        "tool": "foildesk.reading_room.search",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 12
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 12
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:23.051Z",
+        "wall_time": "2026-12-27T15:39:23.066Z",
+        "virtual_time": "2026-11-23T15:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Electronic Reading Room (#/reading-room) showing newly unembargoed account disclosure."
+    },
+    {
+      "step": "W4-05-reading-room-viewer",
+      "screenshot": "workflow/W4-05-reading-room-viewer.jpg",
+      "route": "#/reading-room/item-uscis-rel-1",
+      "visible_version": "2.12",
+      "core_version": {
+        "epoch": 2,
+        "revision": 12
+      },
+      "virtual_now": "2026-11-23T15:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 94,
+        "actor": "agent",
+        "tool": "foildesk.release.asset_get",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 12
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 12
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:23.843Z",
+        "wall_time": "2026-12-27T15:39:23.859Z",
+        "virtual_time": "2026-11-23T15:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Electronic Reading Room item viewer (#/reading-room/:item_id) with byte-verified download."
+    },
+    {
+      "step": "W5-01-requests-ledger",
+      "screenshot": "workflow/W5-01-requests-ledger.jpg",
+      "route": "#/requests",
+      "visible_version": "2.12",
+      "core_version": {
+        "epoch": 2,
+        "revision": 12
+      },
+      "virtual_now": "2026-11-23T15:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 96,
+        "actor": "agent",
+        "tool": "foildesk.appeals.list",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 12
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 12
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:24.816Z",
+        "wall_time": "2026-12-27T15:39:24.832Z",
+        "virtual_time": "2026-11-23T15:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Requester FOIA ledger (#/requests) showing live statutory clocks, states, and embargoes."
+    },
+    {
+      "step": "W5-02-withdrawn",
+      "screenshot": "workflow/W5-02-withdrawn.jpg",
+      "route": "#/requests/req-38decc6d5188",
+      "visible_version": "2.13",
+      "core_version": {
+        "epoch": 2,
+        "revision": 13
+      },
+      "virtual_now": "2026-11-23T15:00:00-05:00",
+      "flash": "Request withdrawn and closed.",
+      "error": "",
+      "last_audit": {
+        "seq": 103,
+        "actor": "agent",
+        "tool": "foildesk.appeals.list",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 13
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 13
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:25.866Z",
+        "wall_time": "2026-12-27T15:39:25.887Z",
+        "virtual_time": "2026-11-23T15:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Voluntary withdrawal transitions request to withdrawn and closes appeal rights."
+    },
+    {
+      "step": "W5-03-appeal-submitted",
+      "screenshot": "workflow/W5-03-appeal-submitted.jpg",
+      "route": "#/appeals/app-81bcf04c8241",
+      "visible_version": "2.14",
+      "core_version": {
+        "epoch": 2,
+        "revision": 14
+      },
+      "virtual_now": "2026-11-23T15:00:00-05:00",
+      "flash": "Filed administrative appeal AP-FDA-2026-004281.",
+      "error": "",
+      "last_audit": {
+        "seq": 112,
+        "actor": "agent",
+        "tool": "foildesk.appeal.get",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 14
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 14
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:27.312Z",
+        "wall_time": "2026-12-27T15:39:27.328Z",
+        "virtual_time": "2026-11-23T15:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Submitted administrative appeal app-81bcf04c8241 (adverse_determination) via #/appeals."
+    },
+    {
+      "step": "W5-04-appeal-decided",
+      "screenshot": "workflow/W5-04-appeal-decided.jpg",
+      "route": "#/appeals/app-81bcf04c8241",
+      "visible_version": "2.15",
+      "core_version": {
+        "epoch": 2,
+        "revision": 15
+      },
+      "virtual_now": "2026-11-25T16:00:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 117,
+        "actor": "agent",
+        "tool": "foildesk.appeal.get",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 15
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 15
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:28.459Z",
+        "wall_time": "2026-12-27T15:39:28.473Z",
+        "virtual_time": "2026-11-25T16:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "Agency appeal determination (remanded_partial) rendered on #/appeals/app-81bcf04c8241."
+    },
+    {
+      "step": "W6-01-filed",
+      "screenshot": "workflow/W6-01-filed.jpg",
+      "route": "#/requests/req-1042d9966d59",
+      "visible_version": "2.17",
+      "core_version": {
+        "epoch": 2,
+        "revision": 17
+      },
+      "virtual_now": "2026-11-25T16:00:00-05:00",
+      "flash": "Submitted FOIA request FD-BLM-2026-1B3BEC (req-1042d9966d59).",
+      "error": "",
+      "last_audit": {
+        "seq": 124,
+        "actor": "agent",
+        "tool": "foildesk.appeals.list",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 17
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 17
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:29.612Z",
+        "wall_time": "2026-12-27T15:39:29.627Z",
+        "virtual_time": "2026-11-25T16:00:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "W6 Step 1: Filed dynamic request (req-1042d9966d59 unknown prior to run) to doi-blm."
+    },
+    {
+      "step": "W6-02-fee-tolled",
+      "screenshot": "workflow/W6-02-fee-tolled.jpg",
+      "route": "#/requests/req-1042d9966d59",
+      "visible_version": "2.18",
+      "core_version": {
+        "epoch": 2,
+        "revision": 18
+      },
+      "virtual_now": "2026-11-26T14:30:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 129,
+        "actor": "agent",
+        "tool": "foildesk.requests.list",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 18
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 18
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:30.778Z",
+        "wall_time": "2026-12-27T15:39:30.800Z",
+        "virtual_time": "2026-11-26T14:30:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "W6 Step 2: Selector-matched $240.00 fee estimate tolled the dynamic request."
+    },
+    {
+      "step": "W6-03-scope-narrowed",
+      "screenshot": "workflow/W6-03-scope-narrowed.jpg",
+      "route": "#/requests/req-1042d9966d59",
+      "visible_version": "2.19",
+      "core_version": {
+        "epoch": 2,
+        "revision": 19
+      },
+      "virtual_now": "2026-11-26T14:30:00-05:00",
+      "flash": "Scope narrowed: recalculated fee $0.00 (simple track, state acknowledged).",
+      "error": "",
+      "last_audit": {
+        "seq": 133,
+        "actor": "agent",
+        "tool": "foildesk.appeals.list",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 19
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 19
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:31.582Z",
+        "wall_time": "2026-12-27T15:39:31.599Z",
+        "virtual_time": "2026-11-26T14:30:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {},
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "W6 Step 3: Scope narrowing dropped fee within ceiling, moved to simple track, and resumed clock."
+    },
+    {
+      "step": "W6-04-final-release",
+      "screenshot": "workflow/W6-04-final-release.jpg",
+      "route": "#/requests/req-1042d9966d59",
+      "visible_version": "2.20",
+      "core_version": {
+        "epoch": 2,
+        "revision": 20
+      },
+      "virtual_now": "2026-12-02T16:10:00-05:00",
+      "flash": "",
+      "error": "",
+      "last_audit": {
+        "seq": 139,
+        "actor": "agent",
+        "tool": "foildesk.release.asset_get",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 20
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 20
+        },
+        "state_changed": false,
+        "received_at": "2026-12-27T15:39:32.925Z",
+        "wall_time": "2026-12-27T15:39:32.941Z",
+        "virtual_time": "2026-12-02T16:10:00-05:00",
+        "connection_id": "89fb3e60-3fdc-4cea-b658-45d89190819d",
+        "client_name": "pale-business-web",
+        "input": {
+          "request_id": "req-1042d9966d59"
+        },
+        "result": {
+          "status": "ok",
+          "object_id": null
+        }
+      },
+      "note": "W6 Step 4: Selector-matched final release completed request and served verified PDF disclosure."
+    },
+    {
+      "step": "W6-05-mail-inbox",
+      "screenshot": "workflow/W6-05-mail-inbox.jpg",
+      "mail_receipt_event_id": "router-52c84168483243d33418f408fd607630",
+      "cloud_event_id": "foildesk-ed2dda00",
+      "subject": "FOIA disclosure batch batch-w6-final released: FD-BLM-2026-1B3BEC",
+      "admin_boundary_http_status": 403
+    }
+  ]
+}
