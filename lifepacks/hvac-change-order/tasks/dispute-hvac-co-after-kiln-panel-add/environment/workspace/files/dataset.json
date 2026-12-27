@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "dispute-hvac-co-after-kiln-panel-add-files",
+  "version": "0.1.0",
+  "description": "Synthetic 14.5-month South Minneapolis duplex upgrade, seasonal receipt, and landscape architecture file workspace for Hannah Lindqvist.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic plain-text records authored deterministically in authoring/corpus-data.cjs and authoring/build-workspace.cjs. All identities, contractors, utilities, receipts, and projects are fictional.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic assembly of authored records",
+        "tool": "authoring/build-workspace.cjs",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Assign Central Time (America/Chicago) DST offsets (-05:00 CDT / -06:00 CST), derive 1:1 file history and version entries, encode UTF-8 text and compute SHA-256 digests."
+  ],
+  "expected_counts": {
+    "records": 28,
+    "assets": 23
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review."
+  }
+}
