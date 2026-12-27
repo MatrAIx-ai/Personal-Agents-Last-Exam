@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**657 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
+**659 open non-draft proposals · 26 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -256,10 +256,12 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**453 proposals.**
+**455 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-27 05:48:35 | [#766](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/766) · Reply on the photo-contest winner and confirm the print line with current voting judges<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/766/files) | Social &amp; communities | Updating the draft and texting Marco requires finding Kenneth's Jan 15 email rule and applying the 2026 handbook's absence rule to monthly minutes, emailing Kavita and Elena (not Marco) and keeping DQ details private. | Design review | Awaiting review |  | [deep9539](https://github.com/deep9539) |  |
+| 2026-12-27 05:48:33 | [#765](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/765) · Check Ananya's alumni-magazine proof before the print cutoff<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/765/files) | News &amp; information<br>Also: Work &amp; business | Clearing Ananya's alumni proof requires checking an unrecorded February 4 waiver call with her before listing BrambleGrid, plus a surname change, a filed school opt-out, and emailing the photo desk. | Design review | Awaiting review |  | [deep9539](https://github.com/deep9539) |  |
 | 2026-12-26 20:52:35 | [#763](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/763) · Preserve the incomplete evaluation tail when using a compiled GPU graph<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/763/files) | Learning &amp; research | Sora Kim's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 20:52:18 | [#762](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/762) · Choose a GPU energy plan using the agreed whole-job measurement boundary<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/762/files) | Learning &amp; research | Sora Kim's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
 | 2026-12-26 20:52:00 | [#761](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/761) · Repair distributed input starvation without removing a required data group<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/761/files) | Learning &amp; research | Sora Kim's prior project agreement determines which technically runnable outcome is acceptable after the infrastructure changes. | Design review | Review requested<br>@linfeng-du |  | [XINQSAMA](https://github.com/XINQSAMA) |  |
