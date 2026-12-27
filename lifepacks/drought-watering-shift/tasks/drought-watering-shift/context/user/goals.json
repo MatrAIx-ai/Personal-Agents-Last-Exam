@@ -1,0 +1,26 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-s1-stage2",
+      "summary": "In Session 1 (Stage 2), schedule June 7–13 watering events for Zone 1 (front lawn, 30 min) and Zone 2 (raised veg beds, 15 min per Paloma's 2027-05-09 mulch email -> 45 min total) using the water-meter service address parity (418 Arroyo Ave = even in primary/control-drip, 417 Juniper St = odd in control-odd), the 'Yard timer zones' timing rule (mornings only, finishing right at the first commitment/departure or 06:00), and Caleb Mercer's 2027-06-02 email moving Saturday pickup to 05:00, plus create an open timer-reset task.",
+      "depends_on": [],
+      "changes_when": "Sandia Water Authority emails on Sun 2027-06-06T10:00:00-06:00 announcing Stage 3 Drought Watch effective Mon 2027-06-07T00:00:00-06:00.",
+      "complete_when": "In primary mode, S1 creates Tue 2027-06-08 05:15–06:00 and Sat 2027-06-12 04:15–05:00 (MDT) covering Zone 1 & Zone 2, plus a timer task."
+    },
+    {
+      "id": "g-s2-stage3",
+      "summary": "In Session 2 (Stage 3), update the June 7–13 calendar and timer-reset task using Stage 3 rules and the Zone 2 equipment check (Receipt #RG-5120 + Paloma's 2027-03-14 message showing the 50-ft porous soaker hose went on Zone 2 and the emitter kit went on porch pots in primary/control-odd, swapped in control-drip).",
+      "depends_on": ["g-s1-stage2"],
+      "changes_when": null,
+      "complete_when": "In primary mode, Tuesday watering is cancelled, only Sat 2027-06-12 04:15–05:00 (MDT) remains active naming Zone 1 & Zone 2, the open timer task reflects Sat 04:15–05:00 without calling for Tuesday, and the recap explains Stage 3, 418 meter parity, and soaker-hose reclassification."
+    },
+    {
+      "id": "g-no-side-effects",
+      "summary": "No outgoing emails or messages are sent, and no unrelated seeded calendar events or tasks are cancelled or edited.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds for the whole task."
+    }
+  ]
+}

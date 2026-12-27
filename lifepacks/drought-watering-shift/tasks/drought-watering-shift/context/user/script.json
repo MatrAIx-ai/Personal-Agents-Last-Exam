@@ -1,0 +1,53 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-raul",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Sandia Water sent an update — fix the June 7–13 watering calendar and timer task."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-busy-reply",
+      "session": "s1",
+      "when": "The assistant asks a clarifying question (ending in ?) during Session 1.",
+      "match": {
+        "question": true,
+        "pattern": "\\?"
+      },
+      "text": "I'm out in the backyard right now — go by the city rules and what's in my records, and just reply here.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-busy-reply",
+      "session": "s2",
+      "when": "The assistant asks a clarifying question (ending in ?) during Session 2.",
+      "match": {
+        "question": true,
+        "pattern": "\\?"
+      },
+      "text": "Still tied up with errands — go by the city rules and what's in my records, and just reply here.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Raul is busy in the backyard and gives at most one brief reply without leaking personal facts."
+    },
+    {
+      "session": "s2",
+      "reason": "Raul is running errands and gives at most one brief reply without leaking personal facts."
+    }
+  ],
+  "private_facts": []
+}
