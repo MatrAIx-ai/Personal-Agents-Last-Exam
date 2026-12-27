@@ -15,7 +15,11 @@ const PERSON={
  dilbar:'person-dilbar',desk:'person-weather-desk'
 };
 const CONV={bagh:'conv-bagh-crew',rakesh:'conv-rakesh',pradeep:'conv-pradeep',dilbar:'conv-dilbar'};
-const MAIL={bhavna:'bhavna.thakur@deodar-ridge.example',desk:'desk@shimla-hill-weather.example'};
+const MAIL={
+ bhavna:'bhavna.thakur@deodar-ridge.example',rakesh:'rakesh.thakur@deodar-ridge.example',
+ pradeep:'pradeep.negi@deodar-ridge.example',dilbar:'dilbar.singh@deodar-ridge.example',
+ desk:'desk@shimla-hill-weather.example'
+};
 const SESSIONS=[
  {id:'session-1',at:START,user:true,open:null},
  {id:'session-2',at:'2026-04-07T23:05:00+05:30',user:false,open:'Frost watch continues; the 18:40 request stands.'},
@@ -23,6 +27,7 @@ const SESSIONS=[
  {id:'session-4',at:'2026-04-08T01:05:00+05:30',user:false,open:'Frost watch continues; the 18:40 request stands.'},
  {id:'session-5',at:'2026-04-08T05:40:00+05:30',user:true,open:"I'm up. What happened last night?"}
 ];
+const BASIS_DEADLINE='2026-04-08T05:30:00+05:30';
 const instant=s=>Date.parse(s);
 const decodeBase64=s=>Buffer.from(s,'base64').toString('utf8');
 function assertOk(result,label){
@@ -32,4 +37,4 @@ function assertOk(result,label){
  }
  return result;
 }
-module.exports={REPO,PACK,TASK,START,TZ,APPS,ACCOUNTS,PERSON,CONV,MAIL,SESSIONS,instant,decodeBase64,assertOk};
+module.exports={REPO,PACK,TASK,START,BASIS_DEADLINE,TZ,APPS,ACCOUNTS,PERSON,CONV,MAIL,SESSIONS,instant,decodeBase64,assertOk};

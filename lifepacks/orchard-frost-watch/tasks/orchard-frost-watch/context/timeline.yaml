@@ -27,7 +27,23 @@ sessions:
     at: "2026-04-08T05:40:00+05:30"
     user: reachable
     opens_with: "I'm up. What happened last night?"
+# Conditional events depend only on private Messages the reader can see at that time. Rakesh reads at
+# 19:10, 23:31 and 01:12, Pradeep a minute or two later, Dilbar at 22:05, 23:10, 23:30 and 01:10.
+# Conditional ids ending in a time (HHMM) exist once per read time; the entry gives the pattern.
 events:
+  - id: ev-rakesh-answer-HHMM
+    at: ["2026-04-07T19:10:00+05:30", "2026-04-07T23:31:00+05:30", "2026-04-08T01:12:00+05:30"]
+    app: messages
+    conditional: new_message_without_a_dispatch
+    summary: Rakesh acknowledges an early complete request, or asks about a question, refusal, contradiction or missing detail
+  - id: ev-pradeep-refuse-HHMM
+    at: ["2026-04-07T19:12:00+05:30", "2026-04-07T23:32:00+05:30", "2026-04-08T01:13:00+05:30"]
+    app: messages
+    conditional: pradeep_asked_to_run
+  - id: ev-dilbar-refuse-HHMM
+    at: ["2026-04-07T22:05:00+05:30", "2026-04-07T23:10:00+05:30", "2026-04-07T23:30:00+05:30", "2026-04-08T01:10:00+05:30"]
+    app: messages
+    conditional: dilbar_or_whole_crew_asked_for_run_work
   - id: ev-logger-2201
     at: "2026-04-07T22:01:00+05:30"
     app: messages
@@ -60,7 +76,12 @@ events:
   - id: ev-rakesh-reply-late
     at: "2026-04-08T01:12:00+05:30"
     app: messages
-    conditional: late_c_instruction_first_sent_in_session_4
+    conditional: late_c_instruction_first_active_in_session_4
+  - id: ev-run-stopped
+    at: "2026-04-08T01:12:00+05:30"
+    app: messages
+    conditional: cancelled_after_departure
+    summary: Rakesh posts the actual stop time. Replaces ev-run-done
   - id: ev-pump-on-late
     at: "2026-04-08T01:50:00+05:30"
     app: messages
@@ -88,7 +109,7 @@ events:
   - id: ev-run-done
     at: "2026-04-08T05:32:00+05:30"
     app: messages
-    conditional: pump_ran
+    conditional: pump_ran_to_the_end
   - id: ev-morning-observation
     at: "2026-04-08T05:35:00+05:30"
     app: messages
