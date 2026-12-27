@@ -1,10 +1,12 @@
 'use strict';
 // Settings, Subscription: the Premium membership, Go Premium, Payment details and
-// Billing history tabs. Payment is synthetic: only test card numbers that start
-// with 9 are accepted, and only their last four digits are kept.
+// Billing history tabs; and an organization's Billing pages in the Admin Console:
+// Subscription, Payment details and Billing history. Payment is synthetic: only test
+// card numbers that start with 9 are accepted, and only their last four digits are kept.
 const {fail, copy} = require('../domain-utils.cjs');
 const {nextId} = require('../core/ids.cjs');
-const {personalPremiumStatus, premiumSource} = require('../core/plans.cjs');
+const {PLANS, personalPremiumStatus, premiumSource} = require('../core/plans.cjs');
+const admin = require('../core/admin.cjs');
 const time = require('../time.cjs');
 
 const CANCEL_REASONS = {missing_features:'Missing features', moving_to_another_tool:'Moving to another tool',
@@ -37,15 +39,88 @@ function syntheticCard(card, now, zone) {
   return {type:'card', brand:null, last4:number.slice(-4), exp_month:card.exp_month, exp_year:card.exp_year};
 }
 // A year after 29 February renews on 28 February.
-function nextYear(date) {
-  const same = (Number(date.slice(0, 4)) + 1) + date.slice(4);
+function nextYear(date, years = 1) {
+  const same = (Number(date.slice(0, 4)) + years) + date.slice(4);
   return time.validDate(same) ? same : same.slice(0, 8) + '28';
 }
 const methodText = m => m.type === 'card' ? (m.brand ? m.brand + ', ' : '') + '*' + m.last4 : m.type === 'paypal' ? 'PayPal' : m.bank_name;
 
+// ---------- organization billing ----------
+// Plans in upgrade order. Prices come from the reference records of the public pricing
+// page, which gives annual prices only, so Keyhollow bills organizations annually.
+const PLAN_ORDER = ['free', 'families', 'teams', 'enterprise'];
+const STATUS_LABELS = {trialing:'Trial', active:'Active', past_due:'Past due', unpaid:'Unpaid', canceled:'Canceled', incomplete:'Update payment'};
+function planPrice(data, id) {
+  const plan = data.reference.plans.find(p => p.id === id);
+  if (!plan) fail('not_found', 'The ' + PLANS[id].name + ' plan is not in this dataset\'s reference records.');
+  return plan;
+}
+const perSeat = price => price.price_basis === 'per_user';
+const annualCost = (data, org) => { const price = planPrice(data, org.plan); return perSeat(price) ? price.annual_price_cents * org.seats : price.annual_price_cents; };
+// The share of the billing year still to run, in calendar days of the account's zone.
+function remainingShare(data, org, now) {
+  const day = date => Date.parse(date + 'T00:00:00Z') / 86400000, end = org.subscription.renews_on;
+  const left = day(end) - day(time.localDate(now, data.account.time_zone));
+  return Math.min(1, Math.max(0, left / (day(end) - day(nextYear(end, -1)))));
+}
+function invoice(data, billing, now, amount, description) {
+  const id = nextId(data, 'invoice'), paid = billing.payment_method !== null;
+  billing.invoices.push({id, number:'KH-' + id.split('-')[1].padStart(4, '0'), date:now, amount_cents:amount, status:paid ? 'paid' : 'unpaid', description});
+  if (paid) billing.transactions.push({id:nextId(data, 'transaction'), date:now, type:'charge', amount_cents:amount, method:methodText(billing.payment_method), refunded:false});
+}
+// A mid-year change is charged, or credited, for the rest of the billing year, as the
+// subscription page says; a trial is not charged until it ends.
+function prorate(data, org, now, delta, description) {
+  if (org.subscription.status === 'trialing') return;
+  const amount = Math.round(delta * remainingShare(data, org, now));
+  if (amount > 0) invoice(data, org.billing, now, amount, description);
+  if (amount < 0) {
+    org.billing.credit_cents += -amount;
+    org.billing.transactions.push({id:nextId(data, 'transaction'), date:now, type:'credit', amount_cents:-amount, method:'Account credit', refunded:false});
+  }
+}
+// Teams and Enterprise add seats on their own when members are invited or restored, up
+// to the seat limit the owner may set on the Subscription page.
+function addSeats(data, org, count, now) {
+  const limit = org.subscription?.seat_limit ?? null;
+  if (limit !== null && org.seats + count > limit) fail('not_allowed_for_status', 'Seat limit has been reached.');
+  org.seats += count;
+  prorate(data, org, now, planPrice(data, org.plan).annual_price_cents * count, 'Password Manager prorated charge');
+}
+function description(org) {
+  const s = org.subscription;
+  if (FIXED.includes(org.plan)) return `You cannot invite more than ${org.seats} members without upgrading your plan.`;
+  if (s.seat_limit === org.seats) return `You cannot invite more than ${org.seats} members without increasing your subscription seats.`;
+  return s.interval === 'monthly' ? 'Adjustments to your subscription will result in prorated charges to your billing totals on your next billing period.'
+    : 'Adjustments to your subscription will result in prorated charges on a monthly billing cycle.';
+}
+const FIXED = ['free', 'families'];
+function organizationBilling(data, org) {
+  const s = org.subscription, plan = PLANS[org.plan], price = planPrice(data, org.plan), pending = !!s?.canceled_at && ['active', 'trialing'].includes(s.status);
+  // Newest first; records made in one change keep the later one first.
+  const newest = list => copy(list).sort((x, y) => Date.parse(y.date) - Date.parse(x.date) || Number(y.id.split('-')[1]) - Number(x.id.split('-')[1]));
+  return {organization_id:org.id, plan:org.plan, plan_name:plan.name, seats:org.seats, occupied_seats:admin.seated(org),
+    subscription:s && {title:`${plan.name} ${s.interval === 'monthly' ? 'monthly' : 'annual'} subscription`, status:s.status,
+      status_label:pending ? 'Pending cancellation' : STATUS_LABELS[s.status] ?? null, interval:s.interval, started_at:s.started_at, renews_on:s.renews_on,
+      canceled_at:s.canceled_at, seat_limit:s.seat_limit, storage_gb:s.storage_gb,
+      price:{amount_cents:price.annual_price_cents, basis:perSeat(price) ? 'per_seat' : 'flat', interval:'year'},
+      next_charge:['active', 'trialing'].includes(s.status) && !pending && s.renews_on ? {amount_cents:annualCost(data, org), date:s.renews_on} : null},
+    description:description(org), payment_method:copy(org.billing.payment_method), credit_cents:org.billing.credit_cents,
+    invoices:newest(org.billing.invoices), transactions:newest(org.billing.transactions),
+    upgrade_options:PLAN_ORDER.slice(PLAN_ORDER.indexOf(org.plan) + 1).map(id => {
+      const p = planPrice(data, id);
+      return {plan:id, name:PLANS[id].name, annual_price_cents:p.annual_price_cents, basis:perSeat(p) ? 'per_seat' : 'flat',
+        monthly_price_cents:Math.round(p.annual_price_cents / 12)};
+    })};
+}
+const ownerBilling = (data, id) => admin.adminOrganization(data, id, 'billing');
+
 const READS = {
   'keyhollow.subscription.get'(ctx, data) {
     return {subscription:subscriptionView(data, ctx.virtual_now)};
+  },
+  'keyhollow.billing.get'(ctx, data, args) {
+    return {billing:organizationBilling(data, ownerBilling(data, args.organization_id))};
   }
 };
 
@@ -76,6 +151,50 @@ const WRITES = {
     if (!CANCEL_REASONS[args.reason]) fail('invalid_value', 'Select a reason for canceling: ' + Object.keys(CANCEL_REASONS).join(', ') + '.');
     Object.assign(a.premium, {status:'pending_cancellation', canceled_at:ctx.virtual_now, cancel_reason:args.reason});
     return {subscription:subscriptionView(data, ctx.virtual_now), message:'Subscription canceled'};
+  },
+  'keyhollow.billing.update_seats'(ctx, data, args) {
+    const org = ownerBilling(data, args.organization_id), s = org.subscription, now = ctx.virtual_now;
+    if (FIXED.includes(org.plan)) fail('plan_required', description(org));
+    if (!['active', 'trialing'].includes(s.status) || s.canceled_at) fail('not_allowed_for_status', 'Seats cannot change while the subscription is canceled or pending cancellation.');
+    const seats = args.seats ?? org.seats, limit = args.seat_limit === undefined ? s.seat_limit : args.seat_limit, occupied = admin.seated(org);
+    if (!Number.isInteger(seats) || seats < 0) fail('invalid_value', 'Input value must be at least 0.');
+    if (seats < occupied) fail('invalid_value', `Your organization currently has ${occupied} seats filled. Your new plan only has (${seats}) seats. Remove some users.`);
+    if (limit !== null && (!Number.isInteger(limit) || limit < seats)) fail('invalid_value', `Input value must be at least ${seats}.`);
+    if (seats === org.seats && limit === s.seat_limit) fail('invalid_value', 'The update changes nothing.');
+    const added = seats - org.seats;
+    Object.assign(org, {seats});
+    s.seat_limit = limit;
+    if (added) prorate(data, org, now, planPrice(data, org.plan).annual_price_cents * added, 'Password Manager prorated charge');
+    return {billing:organizationBilling(data, org), message:'Subscription updated'};
+  },
+  'keyhollow.billing.change_plan'(ctx, data, args) {
+    const org = ownerBilling(data, args.organization_id), now = ctx.virtual_now, from = PLAN_ORDER.indexOf(org.plan), to = PLAN_ORDER.indexOf(args.plan);
+    if (org.plan === 'enterprise') fail('not_allowed_for_status', 'Enterprise is the highest plan, so there is no plan to upgrade to.');
+    if (to < 1) fail('invalid_value', 'Plans are families, teams and enterprise.');
+    if (to <= from) fail('invalid_value', 'Choose a plan above ' + PLANS[org.plan].name + '.');
+    if (org.subscription && (org.subscription.status === 'canceled' || org.subscription.canceled_at)) {
+      fail('not_allowed_for_status', 'The subscription is canceled or pending cancellation, so the plan cannot change.');
+    }
+    if (args.payment_method) org.billing.payment_method = syntheticCard(args.payment_method, now, data.account.time_zone);
+    if (!org.billing.payment_method) fail('invalid_value', 'Add a payment method.');
+    // The dialog keeps the seat count, except that Families always has its six seats.
+    const before = org.subscription ? annualCost(data, org) : 0;
+    Object.assign(org, {plan:args.plan, seats:args.plan === 'families' ? PLANS.families.max_seats : Math.max(org.seats, admin.seated(org))});
+    if (!org.subscription) {
+      // A free organization starts the new plan's trial; the first charge comes when it ends.
+      const trial = planPrice(data, args.plan).trial_days ?? 0, today = time.localDate(now, data.account.time_zone);
+      org.subscription = {status:trial ? 'trialing' : 'active', started_at:now, renews_on:trial ? time.shiftDate(today, trial) : nextYear(today),
+        canceled_at:null, interval:'annually', storage_gb:1, seat_limit:null};
+      if (!trial) invoice(data, org.billing, now, annualCost(data, org), PLANS[args.plan].name + ' plan, annual');
+    } else {
+      prorate(data, org, now, annualCost(data, org) - before, 'Password Manager prorated charge');
+    }
+    return {billing:organizationBilling(data, org), message:'Organization upgraded'};
+  },
+  'keyhollow.billing.payment_method.update'(ctx, data, args) {
+    const org = ownerBilling(data, args.organization_id);
+    org.billing.payment_method = syntheticCard(args.payment_method ?? {}, ctx.virtual_now, data.account.time_zone);
+    return {billing:organizationBilling(data, org), message:'Your payment method has been updated.'};
   }
 };
 // Billing records shared by the account and by organizations.
@@ -93,4 +212,4 @@ function validate(data, bad) {
   if (p.renews_on !== null && !time.validDate(p.renews_on)) bad(where + '\'s Premium renewal date is not a calendar date.');
   checkBilling(data.account.billing, where, bad);
 }
-module.exports = {READS, WRITES, CANCEL_REASONS, checkBilling, validate};
+module.exports = {READS, WRITES, CANCEL_REASONS, PLAN_ORDER, checkBilling, addSeats, validate};

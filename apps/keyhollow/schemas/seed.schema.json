@@ -111,6 +111,10 @@
                 "type": "string",
                 "pattern": "^auth_request-[1-9][0-9]{0,8}$"
               },
+              "device_id": {
+                "type": "string",
+                "pattern": "^device-[1-9][0-9]{0,8}$"
+              },
               "requested_at": {
                 "type": "string",
                 "format": "date-time"
@@ -152,6 +156,7 @@
             },
             "required": [
               "id",
+              "device_id",
               "requested_at",
               "fingerprint_phrase",
               "status",
@@ -830,6 +835,9 @@
           },
           "maxItems": 200
         },
+        "new_device_login_protection": {
+          "type": "boolean"
+        },
         "security_stamp": {
           "type": "string",
           "minLength": 1,
@@ -896,6 +904,7 @@
         "two_step",
         "api_key",
         "devices",
+        "new_device_login_protection",
         "security_stamp",
         "pending_email_change",
         "deleted_at"
@@ -3885,6 +3894,47 @@
                     "type": "null"
                   }
                 ]
+              },
+              "takeover": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "master_password": {
+                        "type": "object",
+                        "properties": {
+                          "salt": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "hash": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "salt",
+                          "hash"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "master_password"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -3896,7 +3946,8 @@
               "created_at",
               "recovery_initiated_at",
               "last_notification_at",
-              "vault_snapshot"
+              "vault_snapshot",
+              "takeover"
             ],
             "additionalProperties": false
           },
@@ -4026,6 +4077,17 @@
                   "storage_gb": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "seat_limit": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4034,7 +4096,8 @@
                   "renews_on",
                   "canceled_at",
                   "interval",
-                  "storage_gb"
+                  "storage_gb",
+                  "seat_limit"
                 ],
                 "additionalProperties": false
               },
@@ -4382,6 +4445,16 @@
                 "two_step_enabled": {
                   "type": "boolean"
                 },
+                "in_other_organizations": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "invited_at": {
                   "type": "string",
                   "format": "date-time"
@@ -4431,6 +4504,7 @@
                 "revoked_from",
                 "revocation_reason",
                 "two_step_enabled",
+                "in_other_organizations",
                 "invited_at",
                 "accepted_at",
                 "confirmed_at",
@@ -5371,7 +5445,10 @@
               "master_password_hint",
               "two_step_code",
               "two_step_setup_code",
-              "email_change_code"
+              "email_change_code",
+              "emergency_invitation",
+              "emergency_recovery_initiated",
+              "breach_reported"
             ]
           },
           "at": {
@@ -5380,7 +5457,8 @@
           },
           "object_type": {
             "enum": [
-              "account"
+              "account",
+              "emergency"
             ]
           },
           "object_id": {

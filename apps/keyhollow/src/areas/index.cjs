@@ -3,4 +3,4 @@
 // EVENTS (Infra event handlers) and validate (record checks for its part of the
 // state). A later stage adds an area by adding its module here.
 module.exports = ['session', 'account', 'settings', 'billing', 'folders', 'items', 'generator', 'transfer', 'sends', 'emergency',
-  'organizations', 'reference', 'notices'].map(name => ({name, ...require('./' + name + '.cjs')}));
+  'organizations', 'reference', 'reports', 'notices'].map(name => ({name, ...require('./' + name + '.cjs')}));

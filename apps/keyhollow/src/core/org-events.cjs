@@ -31,9 +31,20 @@ const TYPES = {
   1504:['OrganizationUser_UpdatedGroups', 'Edited groups for user $ID$.'],
   1511:['OrganizationUser_Revoked', 'Revoked $ORGNAME$ vault access for $ID$.'],
   1512:['OrganizationUser_Restored', 'Restored $ORGNAME$ vault access for $ID$.'],
-  1516:['OrganizationUser_Left', 'User $ID$ left $ORGNAME$ vault'], 1528:['OrganizationUser_Reinvited', 'Resent invite to user $ID$.'],
+  1516:['OrganizationUser_Left', 'User $ID$ left $ORGNAME$ vault'],
+  1520:['OrganizationUser_Revoked_TwoFactorNonCompliance', 'Revoked $ORGNAME$ vault access for $ID$ for non-compliance with the two-factor login policy.'],
+  1521:['OrganizationUser_Revoked_SingleOrganizationNonCompliance', 'Revoked $ORGNAME$ vault access for $ID$ for non-compliance with the single organization membership policy.'],
+  1528:['OrganizationUser_Reinvited', 'Resent invite to user $ID$.'],
   1600:['Organization_Updated', 'Edited $ORGNAME$ vault settings.'], 1601:['Organization_PurgedVault', 'Purged $ORGNAME$ vault.'],
   1602:['Organization_ClientExportedVault', 'Exported $ORGNAME$ vault.'],
+  1610:['Organization_CollectionManagement_LimitCollectionCreationEnabled', 'Turned on Restrict shared folder creation setting $ID$.'],
+  1611:['Organization_CollectionManagement_LimitCollectionCreationDisabled', 'Turned off Restrict shared folder creation setting $ID$.'],
+  1612:['Organization_CollectionManagement_LimitCollectionDeletionEnabled', 'Turned on Restrict shared folder deletion setting $ID$.'],
+  1613:['Organization_CollectionManagement_LimitCollectionDeletionDisabled', 'Turned off Restrict shared folder deletion setting $ID$.'],
+  1614:['Organization_CollectionManagement_LimitItemDeletionEnabled', 'Turned on Restrict item deletion setting $ID$.'],
+  1615:['Organization_CollectionManagement_LimitItemDeletionDisabled', 'Turned off Restrict item deletion setting $ID$.'],
+  1616:['Organization_CollectionManagement_AllowAdminAccessToAllCollectionItemsEnabled', 'Turned on Allow owners and admins to manage all shared folders and items setting $ID$.'],
+  1617:['Organization_CollectionManagement_AllowAdminAccessToAllCollectionItemsDisabled', 'Turned off Allow owners and admins to manage all shared folders and items setting $ID$.'],
   1700:['Policy_Updated', 'Modified policy $ID$.'],
   2500:['Send_Created_Text', 'Created text Send$SENDID$'], 2502:['Send_Created_Text_WithPasswordProtection', 'Created text Send$SENDID$ with password'],
   2503:['Send_Created_File', 'Created file Send$SENDID$'], 2505:['Send_Created_File_WithPasswordProtection', 'Created file Send$SENDID$ with password'],
@@ -47,6 +58,7 @@ function subjectOf(type) {
   if (type >= 1700 && type < 1800) return 'policy_type';
   if (type >= 1400 && type < 1500) return 'group_id';
   if (type >= 1300 && type < 1400) return 'collection_id';
+  if (type >= 1609 && type <= 1617) return 'organization';
   return 'item_id';
 }
 
@@ -84,10 +96,12 @@ function recordItem(data, item, type, at) {
   if (item.organization_id === null) return null;
   return recordMine(data, data.organizations.find(o => o.id === item.organization_id), type, {item_id:item.id}, at);
 }
-// The description the Event logs page shows; $ID$ is the first 8 characters of the subject's ID.
+// The description the Event logs page shows. The web vault cuts $ID$ to the first 8
+// characters of a 36-character identifier, which stays unique; the App's IDs are short
+// counters such as member-12, where a cut would merge two records, so they are shown whole.
 function describe(event, org) {
-  const [, text] = TYPES[event.type], subject = event[subjectOf(event.type)];
-  return text.replace('$ID$', String(subject ?? '').slice(0, 8)).replace('$ORGNAME$', org.name)
-    .replace('$SENDID$', event.send_id ? ' ' + event.send_id.slice(0, 8) : '');
+  const [, text] = TYPES[event.type], field = subjectOf(event.type), subject = field === 'organization' ? org.id : event[field];
+  return text.replace('$ID$', String(subject ?? '')).replace('$ORGNAME$', org.name)
+    .replace('$SENDID$', event.send_id ? ' ' + event.send_id : '');
 }
 module.exports = {TYPES, DEVICES, deviceName, clientName, record, recordMine, recordUser, recordItem, describe};

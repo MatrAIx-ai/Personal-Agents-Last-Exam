@@ -27,4 +27,4 @@ const seed = {
   exposure:obj({breached_accounts:arr(obj({account:str(1, 256), breach_ids:arr(str(1, 200), {minItems:1, uniqueItems:true})}), {maxItems:1000}),
     password_exposures:arr(obj({sha1:{type:'string', pattern:'^[0-9A-F]{40}$'}, count:int(1)}), {maxItems:10000})})
 };
-module.exports = {seed, tools:[], events:[]};
+module.exports = {seed, tools:[], events:[], breach};

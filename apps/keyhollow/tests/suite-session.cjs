@@ -40,9 +40,9 @@ test('a log in records "Logged in" in organizations whose plan keeps event logs'
   const families = fixture();
   login(families);
   assert.deepEqual(families.data.organizations[0].events, []);
-  const teams = onPlan('teams');
+  const teams = onPlan('teams'), next = 'event-' + (teams.data.counters.event + 1);
   login(teams);
-  assert.deepEqual(teams.data.organizations[0].events.map(e => [e.id, e.type, e.acting_member_id, e.device_type]), [['event-1', 1000, 'member-1', 'web_chrome']]);
+  assert.deepEqual(teams.data.organizations[0].events.map(e => [e.id, e.type, e.acting_member_id, e.device_type]), [[next, 1000, 'member-1', 'web_chrome']]);
 });
 
 test('session.two_step: the authenticator app\'s code finishes a log in, and "remember" skips it for 30 days', () => {

@@ -1,6 +1,7 @@
 'use strict';
 // Settings, My account and Security: profile, email change, master password, two-step
-// login, encryption key settings, API key, sessions, purge and deletion.
+// login, other devices' log-in requests, encryption key settings and rotation, API key,
+// new device login protection, sessions, purge and deletion.
 const {fail} = require('../domain-utils.cjs');
 const {draw} = require('../core/random.cjs');
 const crypto = require('../core/crypto.cjs');
@@ -11,6 +12,8 @@ const {needMasterPassword, validEmail} = require('../core/user.cjs');
 const strength = require('../strength.cjs');
 const time = require('../time.cjs');
 const {sessionView} = require('./session.cjs');
+const {binding} = require('../core/policies.cjs');
+const {revokeForPolicy} = require('../core/admin.cjs');
 
 const ALPHANUMERIC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const RECOVERY = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -32,9 +35,13 @@ const KDF = {pbkdf2:{iterations:[600000, 2000000]}, argon2id:{iterations:[2, 10]
 
 const NO_SETUP = {key:null, otpauth_uri:null, email:null};
 const fingerprint = data => crypto.fingerprintPhrase('account:' + data.account.id + ':' + (data.account.key_rotated_at || data.account.created_at));
+// Another device's request that waits for an answer on the Devices tab.
+const pendingRequest = (data, device) => device.id === data.session.device_id ? undefined
+  : data.session.auth_requests.filter(r => r.device_id === device.id && r.status === 'pending').at(-1);
 // "Recently active" on the Devices tab counts calendar days in the account's zone.
 function recentlyActive(data, device, now) {
   if (device.id === data.session.device_id) return 'Current session';
+  if (pendingRequest(data, device)) return 'Request pending';
   const zone = data.account.time_zone, days = (Date.parse(time.localDate(now, zone)) - Date.parse(time.localDate(device.last_activity_at, zone))) / 86400000;
   return days < 1 ? 'Today' : days <= 7 ? 'Past 7 days' : days <= 14 ? 'Past 14 days' : days <= 30 ? 'Past 30 days' : 'Over 30 days ago';
 }
@@ -50,9 +57,25 @@ function accountView(data, now) {
     premium:{status:personalPremiumStatus(a.premium, now, a.time_zone), source:premiumSource(data, now)},
     pending_email_change:a.pending_email_change ? {new_email:a.pending_email_change.new_email, requested_at:a.pending_email_change.requested_at} : null,
     organizations:data.organizations.map(o => ({id:o.id, name:o.name, plan:o.plan, role:myMember(o).role, status:myMember(o).status, enabled:o.enabled})),
-    devices:a.devices.map(d => ({id:d.id, name:orgEvents.deviceName(d.type), type:d.type, trusted:d.trusted, current:d.id === data.session.device_id,
-      first_login:d.created_at, last_activity_at:d.last_activity_at, recently_active:recentlyActive(data, d, now)})),
-    deleted_at:a.deleted_at};
+    devices:devicesInOrder(data).map(d => {
+      const request = pendingRequest(data, d);
+      return {id:d.id, name:orgEvents.deviceName(d.type), type:d.type, trusted:d.trusted, current:d.id === data.session.device_id,
+        first_login:d.created_at, last_activity_at:d.last_activity_at, recently_active:recentlyActive(data, d, now),
+        pending_auth_request:request ? {id:request.id, fingerprint_phrase:request.fingerprint_phrase, requested_at:request.requested_at, ip_address:d.ip_address} : null};
+    }),
+    new_device_login_protection:a.new_device_login_protection, deleted_at:a.deleted_at};
+}
+// The Devices tab's default order: this session, then devices with a pending request,
+// then the most recently active, then the most recent first login.
+function devicesInOrder(data) {
+  const rank = d => d.id === data.session.device_id ? 0 : pendingRequest(data, d) ? 1 : 2;
+  return [...data.account.devices].sort((x, y) => rank(x) - rank(y) || Date.parse(y.last_activity_at) - Date.parse(x.last_activity_at) ||
+    Date.parse(y.created_at) - Date.parse(x.created_at));
+}
+// The Security dialogs' user verification, which answers a wrong password with "Incorrect password".
+function needVerification(data, password) {
+  if (typeof password !== 'string' || !password) fail('invalid_master_password', 'Master password is required.');
+  if (!crypto.verifySecret(password, data.account.master_password)) fail('invalid_master_password', 'Incorrect password');
 }
 // Changes that end every session: the current one logs out, others lose their security stamp.
 function endSessions(data, now) {
@@ -121,19 +144,26 @@ const WRITES = {
   'keyhollow.account.change_master_password'(ctx, data, args) {
     needMasterPassword(data, args.current_master_password);
     const next = args.new_master_password ?? '', hint = args.hint?.trim() || null;
-    if ([...next].length < MIN_MASTER_PASSWORD) fail('invalid_value', `Input must be at least ${MIN_MASTER_PASSWORD} characters long.`);
+    // Master password requirements bind owners and admins too; the strictest of them applies.
+    const rules = binding(data, 1).map(p => p.data), minimum = Math.max(MIN_MASTER_PASSWORD, ...rules.map(r => r.min_length ?? 0));
+    if ([...next].length < minimum) fail('invalid_value', `Input must be at least ${minimum} characters long.`);
     if (args.confirm_new_master_password !== undefined && args.confirm_new_master_password !== next) fail('invalid_value', 'Master password confirmation does not match.');
     if (next === args.current_master_password) fail('invalid_value', 'Your new password cannot be the same as your current password.');
     if (hint !== null && [...hint].length > 50) fail('invalid_value', 'Input must not exceed 50 characters in length.');
     if (hint === next) fail('invalid_value', 'Your password hint cannot be the same as your password.');
+    const inputs = [...data.account.email.split('@')[0].split(/[^a-z0-9]+/i), ...(data.account.name || '').split(/\s+/)];
+    const score = strength.estimate(next, inputs).score;
+    if (rules.some(r => (r.min_complexity ?? 0) > score || (r.require_upper && !/[A-Z]/.test(next)) || (r.require_lower && !/[a-z]/.test(next)) ||
+      (r.require_numbers && !/[0-9]/.test(next)) || (r.require_special && !/[!@#$%^&*]/.test(next)))) {
+      fail('invalid_value', 'Your new password does not meet the policy requirements.');
+    }
     const now = ctx.virtual_now;
     data.account.master_password = {...crypto.saltedHash(next, draw(data, 'master-password-salt')), hint, changed_at:now};
     if (args.rotate_key) data.account.key_rotated_at = now;
     orgEvents.recordUser(data, 1001, now);
     endSessions(data, now);
-    const inputs = [...data.account.email.split('@')[0].split(/[^a-z0-9]+/i), ...(data.account.name || '').split(/\s+/)];
     const exposure = data.exposure.password_exposures.find(e => e.sha1 === crypto.sha1Hex(next));
-    return {strength:strength.meter(strength.estimate(next, inputs).score), exposed_count:exposure ? exposure.count : 0,
+    return {strength:strength.meter(score), exposed_count:exposure ? exposure.count : 0,
       key_rotated:!!args.rotate_key, message:'Master password saved', session:sessionView(data)};
   },
   'keyhollow.account.two_step.set'(ctx, data, args) {
@@ -147,6 +177,10 @@ const WRITES = {
       if (!state.enabled) fail('not_allowed_for_status', 'This two-step login provider is already turned off.');
       Object.assign(state, {enabled:false, since:null}, args.provider === 'email' ? {email:null} : {key:null});
       orgEvents.recordUser(data, 1003, now);
+      // With no provider left, a "Require two-step login" policy revokes the account holder where it binds them.
+      if (!two.authenticator.enabled && !two.email.enabled) {
+        for (const p of binding(data, 0)) { const org = data.organizations.find(o => o.id === p.organization_id); revokeForPolicy(data, org, myMember(org), 0, now); }
+      }
       return {...NO_SETUP, provider:args.provider, setup:'disabled', message:'Two-step login provider turned off.'};
     }
     if (state.enabled) fail('not_allowed_for_status', 'This two-step login provider is already turned on.');
@@ -195,6 +229,33 @@ const WRITES = {
     needMasterPassword(data, args.master_password);
     data.account.api_key = {client_secret:crypto.randomText(draw(data, 'api-key'), 30, ALPHANUMERIC), rotated_at:ctx.virtual_now};
     return {api_key:apiKeyView(data)};
+  },
+  'keyhollow.account.auth_request.answer'(ctx, data, args) {
+    const request = data.session.auth_requests.find(r => r.id === args.id), now = ctx.virtual_now;
+    if (!request) fail('not_found', 'Login request ' + args.id + ' does not exist.');
+    if (request.device_id === data.session.device_id) fail('invalid_value', 'This browser made that request; another device answers it.');
+    if (request.status !== 'pending') fail('not_allowed_for_status', 'This request is no longer valid.');
+    const device = data.account.devices.find(d => d.id === request.device_id);
+    Object.assign(request, {status:args.approved ? 'approved' : 'denied', answered_at:now, approving_device_id:data.session.device_id});
+    // An approval logs the other device in.
+    if (args.approved) device.last_activity_at = now;
+    return {auth_request:{id:request.id, device_id:device.id, status:request.status, answered_at:now},
+      message:args.approved ? `Login request approved for ${data.account.email} on ${orgEvents.deviceName(device.type)}`
+        : 'You denied a login attempt from another device. If this was you, try to log in with the device again.'};
+  },
+  'keyhollow.account.rotate_key'(ctx, data, args) {
+    needVerification(data, args.master_password);
+    data.account.key_rotated_at = ctx.virtual_now;
+    endSessions(data, ctx.virtual_now);
+    return {key_rotated_at:ctx.virtual_now, message:'Account encryption key rotated', session:sessionView(data)};
+  },
+  'keyhollow.account.new_device_protection.set'(ctx, data, args) {
+    needVerification(data, args.master_password);
+    if (args.enabled === data.account.new_device_login_protection) fail('not_allowed_for_status', `New device login protection is already ${args.enabled ? 'on' : 'off'}.`);
+    data.account.new_device_login_protection = args.enabled;
+    const twoStep = data.account.two_step.authenticator.enabled || data.account.two_step.email.enabled;
+    return {new_device_login_protection:args.enabled, message:'New device login protection changes saved',
+      warning:args.enabled || twoStep ? null : 'With new device login protection turned off, anyone with your master password can access your account from any device. To protect your account without verification emails, set up two-step login.'};
   },
   'keyhollow.account.deauthorize_sessions'(ctx, data, args) {
     needMasterPassword(data, args.master_password);

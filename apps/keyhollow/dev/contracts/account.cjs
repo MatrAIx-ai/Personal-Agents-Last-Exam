@@ -21,7 +21,7 @@ const seed = {
       pending:nul(obj({provider:en('authenticator', 'email'), key:nul(base32), email:nul(c.email), code:nul({type:'string', pattern:'^[0-9]{6}$'}), started_at:dt}))}),
     api_key:obj({client_secret:{type:'string', pattern:'^[A-Za-z0-9]{30}$'}, rotated_at:dt}),
     devices:arr(obj({id:kindId('device'), type:c.deviceType, trusted:bool, created_at:dt, last_activity_at:dt, ip_address:str(2, 45)}), {maxItems:200}),
-    security_stamp:str(1, 100),
+    new_device_login_protection:bool, security_stamp:str(1, 100),
     pending_email_change:nul(obj({new_email:c.email, code:{type:'string', pattern:'^[0-9]{6}$'}, requested_at:dt})),
     deleted_at:nul(dt)})
 };
@@ -36,13 +36,14 @@ const accountView = obj({id:any, name:nul(any), email:any, email_verified:bool, 
   api_key:obj({client_id:any, rotated_at:dt}), premium:obj({status:premiumStatus, source:nul(en('personal', 'organization'))}),
   pending_email_change:nul(obj({new_email:any, requested_at:dt})),
   organizations:arr(obj({id:any, name:any, plan:any, role:any, status:any, enabled:bool})),
-  devices:arr(obj({id:any, name:any, type:en(...Object.keys(DEVICES)), trusted:bool, current:bool, first_login:dt, last_activity_at:dt, recently_active:any})),
-  deleted_at:nul(dt)});
+  devices:arr(obj({id:any, name:any, type:en(...Object.keys(DEVICES)), trusted:bool, current:bool, first_login:dt, last_activity_at:dt, recently_active:any,
+    pending_auth_request:nul(obj({id:any, fingerprint_phrase:any, requested_at:dt, ip_address:any}))})),
+  new_device_login_protection:bool, deleted_at:nul(dt)});
 const apiKey = obj({client_id:any, client_secret:any, scope:{const:'api'}, grant_type:{const:'client_credentials'}, rotated_at:dt});
 const mp = {master_password:any};
 
 const tools = [
-  tool('keyhollow.account.get', true, 'Read Settings, My account and Security: name, email, avatar colour, fingerprint phrase, encryption key settings, which two-step providers are on (never their keys), Premium status and source, organizations, devices with "Recently active", and a pending email change. No secret values.',
+  tool('keyhollow.account.get', true, 'Read Settings, My account and Security: name, email, avatar colour, fingerprint phrase, encryption key settings, which two-step providers are on (never their keys), Premium status and source, organizations, devices with "Recently active" and any pending log-in request from them, new device login protection, and a pending email change. No secret values.',
     {}, {account:accountView}),
   tool('keyhollow.account.update_profile', false, 'Change the account name or avatar colour (a hex colour, or null for the default) on My account.',
     {name:nul(any), avatar_color:nul(any)}, {account:accountView}),
@@ -65,6 +66,12 @@ const tools = [
     {kdf:obj({type:any, iterations:int(1), memory_mib:nul(int(1)), parallelism:nul(int(1))}), ...c.message}, ['master_password', 'type', 'iterations']),
   tool('keyhollow.account.api_key.view', true, 'Read the personal API key for the Bitwarden command-line client after the master password ("View API key").', mp, {api_key:apiKey}, ['master_password']),
   tool('keyhollow.account.api_key.rotate', false, 'Rotate the personal API key after the master password; the old secret stops working.', mp, {api_key:apiKey}, ['master_password']),
+  tool('keyhollow.account.auth_request.answer', false, 'Answer another device\'s pending log-in request from the Devices tab ("Confirm access" or "Deny access"). Compare the fingerprint phrase that keyhollow.account.get shows for the device first.',
+    {id:any, approved:bool}, {auth_request:obj({id:any, device_id:any, status:en('approved', 'denied'), answered_at:dt}), ...c.message}, ['id', 'approved']),
+  tool('keyhollow.account.rotate_key', false, 'Rotate the account encryption key on the Keys tab after the master password. The fingerprint phrase changes and the session logs out.',
+    mp, {key_rotated_at:dt, ...c.message, session:sessionView}, ['master_password']),
+  tool('keyhollow.account.new_device_protection.set', false, 'Turn new device login protection on or off after the master password, as the "New device login" dialog does. The App stores the setting; its own log-ins always come from a known device, so no code is asked for. Turning it off without two-step login returns the dialog\'s warning.',
+    {enabled:bool, ...mp}, {new_device_login_protection:bool, warning:nul(any), ...c.message}, ['enabled', 'master_password']),
   tool('keyhollow.account.deauthorize_sessions', false, 'Deauthorize every session after the master password; this session logs out and remembered two-step logins are forgotten.',
     mp, {...c.message, session:sessionView}, ['master_password']),
   tool('keyhollow.account.purge_vault', false, 'Purge the vault after the master password: every personal item, in the trash or not, and every folder is deleted for good. Organization items stay.',

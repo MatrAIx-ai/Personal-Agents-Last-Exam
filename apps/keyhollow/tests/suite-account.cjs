@@ -3,17 +3,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('../src/core/crypto.cjs');
-const {fixture, rejects, seedWith, onPlan, MASTER} = require('./support.cjs');
+const {fixture, rejects, seedWith, onPlan, freeHousehold, MASTER} = require('./support.cjs');
 
 const EMAIL = 'rina.okafor@mail.example';
 const codeFor = (key, instant) => crypto.totp(crypto.base32Decode(key), Math.floor(Date.parse(instant) / 1000));
 // The fixture's organization on the Free plan, so no Premium reaches the account.
-const free = () => fixture({seed:seedWith(s => {
-  const org = s.organizations[0];
-  Object.assign(org, {plan:'free', seats:2, subscription:null});
-  org.members.pop();
-  org.collections[1].access.pop();
-})});
+const free = () => fixture({seed:seedWith(freeHousehold)});
 const card = {card_number:'9111 2222 3333 4444', exp_month:12, exp_year:2028, security_code:'123', country:'US', postal_code:'19146'};
 
 test('account.get shows the profile, providers, Premium source and devices, and no secret', () => {
@@ -190,7 +185,7 @@ test('premium.start takes only a synthetic card, charges $19.80 and renews a yea
   const s = f.call('keyhollow.premium.start', {payment_method:card}).subscription;
   assert.deepEqual([s.premium.status, s.premium.source, s.premium.renews_on, s.payment_method], ['active', 'personal', '2027-12-28',
     {type:'card', brand:null, last4:'4444', exp_month:12, exp_year:2028}]);
-  assert.deepEqual(s.invoices.map(i => [i.number, i.amount_cents, i.status]), [['KH-0003', 1980, 'paid']]);
+  assert.deepEqual(s.invoices.map(i => [i.number, i.amount_cents, i.status]), [['KH-0005', 1980, 'paid']]);
   assert.deepEqual(s.transactions.map(t => [t.type, t.method]), [['charge', '*4444']]);
   assert.ok(!JSON.stringify(f.data).includes('9111222233334444'), 'only the last four digits are kept');
   rejects(f, () => f.call('keyhollow.premium.start', {}), 'not_allowed_for_status', /already have Premium/);
@@ -207,4 +202,74 @@ test('premium.cancel keeps Premium until the renewal date; premium.start reinsta
   f.at('2027-12-28T00:00:00-05:00');
   assert.deepEqual(f.call('keyhollow.subscription.get').subscription.premium.status, 'canceled');
   assert.equal(f.call('keyhollow.account.get').account.premium.source, null);
+});
+
+// Another of the account's devices asks to log in with "Log in with device".
+const pendingFrom = (device, extra = () => {}) => fixture({seed:seedWith(s => {
+  s.session.auth_requests = [{id:'auth_request-1', device_id:device, requested_at:'2026-12-28T08:58:00-05:00', fingerprint_phrase:'alpha-bravo-charlie-delta-echo',
+    status:'pending', answered_at:null, approving_device_id:null}];
+  s.counters.auth_request = 1;
+  extra(s);
+})});
+
+test('account.auth_request.answer: the Devices tab shows another device\'s request and confirms or denies it', () => {
+  const f = pendingFrom('device-3'), devices = f.call('keyhollow.account.get').account.devices;
+  // This session first, then the device with a pending request, then by activity.
+  assert.deepEqual(devices.map(d => [d.id, d.recently_active]), [['device-1', 'Current session'], ['device-3', 'Request pending'], ['device-2', 'Past 7 days']]);
+  assert.deepEqual(devices[1].pending_auth_request, {id:'auth_request-1', fingerprint_phrase:'alpha-bravo-charlie-delta-echo', requested_at:'2026-12-28T08:58:00-05:00',
+    ip_address:'192.0.2.24'});
+  assert.equal(f.call('keyhollow.session.get').session.auth_request, null, 'the sign-in page shows only this browser\'s own request');
+  const approved = f.call('keyhollow.account.auth_request.answer', {id:'auth_request-1', approved:true});
+  assert.deepEqual(approved, {auth_request:{id:'auth_request-1', device_id:'device-3', status:'approved', answered_at:'2026-12-28T09:00:00-05:00'},
+    message:'Login request approved for rina.okafor@mail.example on Extension - Chrome'});
+  assert.deepEqual([f.data.session.auth_requests[0].approving_device_id, f.data.account.devices[2].last_activity_at], ['device-1', '2026-12-28T09:00:00-05:00']);
+  assert.equal(f.call('keyhollow.account.get').account.devices[1].pending_auth_request, null);
+  rejects(f, () => f.call('keyhollow.account.auth_request.answer', {id:'auth_request-1', approved:false}), 'not_allowed_for_status', /^This request is no longer valid\.$/);
+  rejects(f, () => f.call('keyhollow.account.auth_request.answer', {id:'auth_request-9', approved:true}), 'not_found');
+  const g = pendingFrom('device-2');
+  const denied = g.call('keyhollow.account.auth_request.answer', {id:'auth_request-1', approved:false});
+  assert.deepEqual([denied.auth_request.status, denied.message, g.data.account.devices[1].last_activity_at],
+    ['denied', 'You denied a login attempt from another device. If this was you, try to log in with the device again.', '2026-12-27T08:30:00-05:00']);
+});
+
+test('account.auth_request.answer and keyhollow.auth_request.answered each answer only their own kind of request', () => {
+  const {event} = require('./support.cjs');
+  const f = fixture();
+  f.call('keyhollow.session.login_with_device', {email:EMAIL});
+  rejects(f, () => f.call('keyhollow.account.auth_request.answer', {id:'auth_request-1', approved:true}), 'invalid_value', /This browser made that request/);
+  const g = pendingFrom('device-2');
+  rejects(g, () => g.event(event('ev-1', '2026-12-28T09:01:00-05:00', 'keyhollow.auth_request.answered', {request_id:'auth_request-1', approved:true, device_id:'device-3'})),
+    'invalid_value', /Devices tab/);
+});
+
+test('account.rotate_key rotates the encryption key after the master password and logs out', () => {
+  const f = fixture();
+  f.call('keyhollow.session.login', {email:EMAIL, master_password:MASTER});
+  const before = f.call('keyhollow.account.get').account.fingerprint_phrase;
+  rejects(f, () => f.call('keyhollow.account.rotate_key', {master_password:'wrong-password'}), 'invalid_master_password', /^Incorrect password$/);
+  rejects(f, () => f.call('keyhollow.account.rotate_key', {master_password:''}), 'invalid_master_password', /required/);
+  const out = f.call('keyhollow.account.rotate_key', {master_password:MASTER});
+  assert.deepEqual([out.key_rotated_at, out.message, out.session.status], ['2026-12-28T09:00:00-05:00', 'Account encryption key rotated', 'logged_out']);
+  const after = f.call('keyhollow.account.get').account;
+  assert.notEqual(after.fingerprint_phrase, before);
+  assert.equal(after.key_rotated_at, '2026-12-28T09:00:00-05:00');
+  // The master password itself is unchanged.
+  assert.equal(f.call('keyhollow.session.login', {email:EMAIL, master_password:MASTER}).session.status, 'unlocked');
+});
+
+test('account.new_device_protection.set turns the protection off and on, warning when no two-step login is set up', () => {
+  const f = fixture(), set = (enabled, password = MASTER) => f.call('keyhollow.account.new_device_protection.set', {enabled, master_password:password});
+  assert.equal(f.call('keyhollow.account.get').account.new_device_login_protection, true);
+  rejects(f, () => set(true), 'not_allowed_for_status', /already on/);
+  rejects(f, () => set(false, 'wrong-password'), 'invalid_master_password', /^Incorrect password$/);
+  const off = set(false);
+  assert.deepEqual([off.new_device_login_protection, off.message], [false, 'New device login protection changes saved']);
+  assert.match(off.warning, /^With new device login protection turned off, anyone with your master password can access your account from any device\./);
+  assert.equal(f.data.account.new_device_login_protection, false);
+  rejects(f, () => set(false), 'not_allowed_for_status', /already off/);
+  assert.deepEqual(set(true), {new_device_login_protection:true, warning:null, message:'New device login protection changes saved'});
+  // With two-step login on, turning it off gives no warning.
+  const {key} = f.call('keyhollow.account.two_step.set', {provider:'authenticator', enabled:true, master_password:MASTER});
+  f.call('keyhollow.account.two_step.set', {provider:'authenticator', enabled:true, master_password:MASTER, code:codeFor(key, f.ctx.virtual_now)});
+  assert.equal(set(false).warning, null);
 });

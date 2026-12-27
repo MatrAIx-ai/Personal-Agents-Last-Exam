@@ -8,8 +8,10 @@ const seed = {
   session:obj({status:en('logged_out', 'locked', 'unlocked'), remembered_email:nul(c.email), since:dt, device_id:kindId('device'),
     challenge:nul(obj({started_at:dt, providers:arr(providers, {minItems:1, uniqueItems:true}), email_code:nul({type:'string', pattern:'^[0-9]{6}$'})})),
     two_step_remembered_until:nul(dt),
-    auth_requests:arr(obj({id:kindId('auth_request'), requested_at:dt, fingerprint_phrase:str(1, 200), status:en('pending', 'approved', 'denied'),
-      answered_at:nul(dt), approving_device_id:nul(kindId('device'))}), {maxItems:1000})})
+    // device_id is the device that asked: this browser for "Log in with device", or another
+    // device whose request the Devices tab answers.
+    auth_requests:arr(obj({id:kindId('auth_request'), device_id:kindId('device'), requested_at:dt, fingerprint_phrase:str(1, 200),
+      status:en('pending', 'approved', 'denied'), answered_at:nul(dt), approving_device_id:nul(kindId('device'))}), {maxItems:1000})})
 };
 
 const sessionView = obj({status:en('logged_out', 'locked', 'unlocked'), email:nul(any), since:dt,

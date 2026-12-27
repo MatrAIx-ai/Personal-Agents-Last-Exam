@@ -4,16 +4,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('../src/core/crypto.cjs');
-const {fixture, rejects, seedWith, onPlan, event, file, MASTER} = require('./support.cjs');
+const {fixture, rejects, seedWith, onPlan, freeHousehold, event, file, MASTER} = require('./support.cjs');
 
 const ids = list => list.map(i => i.id);
 const level = (collection, member, value) => s => { s.organizations[0].collections[collection].access.find(a => a.member_id === member).level = value; };
-const free = () => fixture({seed:seedWith(s => {
-  const org = s.organizations[0];
-  Object.assign(org, {plan:'free', seats:2, subscription:null});
-  org.members.pop();
-  org.collections[1].access.pop();
-})});
+const free = () => fixture({seed:seedWith(freeHousehold)});
 const events = f => f.data.organizations[0].events.map(e => [e.type, e.item_id]);
 
 test('folders.list shows paths, parents and item counts that include nested folders', () => {

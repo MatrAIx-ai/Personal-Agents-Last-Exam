@@ -26,7 +26,19 @@ const TEXTS = {
   two_step_setup_code:code => ({title:'Set up two-step login by email',
     text:`Your verification code is ${code}. Enter it to turn on two-step login by email.`}),
   email_change_code:(code, email) => ({title:'Verify your new email address',
-    text:`Your verification code is ${code}. Enter it to finish changing your account email to ${email}.`})
+    text:`Your verification code is ${code}. Enter it to finish changing your account email to ${email}.`}),
+  emergency_invitation:grantor => ({title:'Emergency access invitation',
+    text:`${grantor} has invited you to become an emergency contact. To accept the invitation, log in and open Settings, then Emergency access.`}),
+  emergency_recovery_initiated:(contact, action, days) => ({title:'Emergency access initiated',
+    text:`${contact} has initiated an emergency request to ${action} your account. You can log in to approve or reject this request. ` +
+      `If you do nothing, the request will be approved automatically after ${days} day(s).`}),
+  // Bitwarden sends no email about breaches; this notice is the App's own, in the same
+  // plain style, and points to the Data breach report, which shows the same breach.
+  breach_reported:(breach, accounts, addedOn) => ({title:`Your ${accounts.length === 1 ? 'account was' : 'accounts were'} found in the ${breach.title} data breach`,
+    text:`Have I Been Pwned added the ${breach.title} data breach${breach.domain ? ` (${breach.domain})` : ''} on ${addedOn}. ` +
+      `It includes ${accounts.length === 1 ? 'your account ' + accounts[0] : 'your accounts ' + accounts.slice(0, -1).join(', ') + ' and ' + accounts.at(-1)}. ` +
+      `The breach occurred on ${breach.breach_date}. Compromised data: ${breach.data_classes.join(', ')}. ` +
+      `Run the Data breach report to see the details, and change the password of every login that uses ${accounts.length === 1 ? 'this address' : 'these addresses'}.`})
 };
 
 // The CloudEvent is rebuilt from the stored record, so repeated reads are identical.

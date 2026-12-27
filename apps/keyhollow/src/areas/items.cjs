@@ -11,9 +11,12 @@ const {PLANS, premiumSource, needPremium, needOrganizationAbility} = require('..
 const {needReprompt} = require('../core/user.cjs');
 const model = require('../core/items.cjs');
 const domains = require('../domains.cjs');
+const {policyEnabled} = require('../core/policies.cjs');
 
 const UNKNOWN = 'Unknown item, you may need to request permission to access this item.';
 const MAX_SELECTION = 500;
+// The centralized organization ownership policy removes My vault as a place to save items.
+const OWNERSHIP = 'Due to an Enterprise Policy, you are restricted from saving items to your personal vault.';
 const MAX_FILE_BYTES = 524288000;
 const SCOPES = ['all', 'my_vault', 'organization', 'shared_folder', 'folder', 'archive', 'trash'];
 const SORTS = ['name', 'vault', 'shared_folders', 'my_folders'];
@@ -205,7 +208,7 @@ const READS = {
     // Archived and deleted items are left out of autofill suggestions.
     const items = data.items.filter(i => i.type === 'login' && !i.deleted_at && !i.archived_at && access.itemAccess(data, i).visible);
     const base = domains.baseDomain(url);
-    return {url, base_domain:base, equivalent_domains:[...domains.equivalentDomains(data, base)].sort(), default_match:data.preferences.default_uri_match,
+    return {url, base_domain:base, equivalent_domains:[...domains.equivalentDomains(data, base)].sort(), default_match:domains.defaultMatch(data),
       matches:domains.matchLogins(data, items, url).map(m => ({item:itemRow(data, m.item),
         uris:m.uris.map(u => ({index:u.index, uri:m.item.login.uris[u.index].uri, strategy:u.strategy}))}))};
   },
@@ -246,6 +249,7 @@ const WRITES = {
     let org = null;
     if (args.organization_id) org = checkCollections(data, args.organization_id, args.collection_ids);
     else if (args.collection_ids?.length) fail('invalid_value', 'Shared folders belong to an organization; choose the organization too.');
+    else if (policyEnabled(data, 5)) fail('organization_access_denied', OWNERSHIP);
     const item = createItem(data, ctx, args, {organization_id:org?.id ?? null, collection_ids:org ? args.collection_ids : []});
     return {item:itemView(data, item, true), message:'Item added'};
   },
@@ -281,6 +285,7 @@ const WRITES = {
     needActive(source);
     needReprompt(data, [source], args.master_password);
     if (!permissions(data, source).clone) fail('organization_access_denied', 'Only a manager of one of this item\'s shared folders can clone it.');
+    if (source.organization_id === null && policyEnabled(data, 5)) fail('organization_access_denied', OWNERSHIP);
     if (source.archived_at) needPremium(data, now);
     const content = model.contentOf(source), block = model.BLOCK[source.type];
     // The passkey is not copied to the clone, as the web vault warns, and neither is the password's history.

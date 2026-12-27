@@ -3,6 +3,7 @@
 // timeout tab, and Domain rules.
 const {fail, copy} = require('../domain-utils.cjs');
 const domains = require('../domains.cjs');
+const {binding} = require('../core/policies.cjs');
 
 // The Language select's 63 locales (apps/web/src/translation-constants.ts), after "Default".
 const LANGUAGES = ['en','af','ar','az','be','bg','bn','bs','ca','cs','cy','da','de','el','en-GB','en-IN','eo','es','et','eu','fa','fi','fil','fr',
@@ -20,6 +21,23 @@ function checkTimeout(t) {
   if (!Number.isInteger(hours) || hours < 0) fail('invalid_value', 'Input value must be at least 0.');
   if (!Number.isInteger(minutes) || minutes > 59) fail('invalid_value', 'Input value must not exceed 59.');
   if (minutes < (hours === 0 ? 1 : 0)) fail('invalid_value', `Input value must be at least ${hours === 0 ? 1 : 0}.`);
+}
+// Session timeout policies spare owners only. A custom maximum caps the timeout at its
+// minutes, the strictest one winning, and a set action fixes the timeout action.
+function checkTimeoutPolicy(data, next, given) {
+  const rules = binding(data, 9).map(p => p.data), caps = rules.filter(r => r.type === 'custom').map(r => r.minutes);
+  const action = rules.find(r => r.action)?.action;
+  if (action) {
+    if (given.action !== undefined && given.action !== action) fail('invalid_value', 'This setting is managed by your organization.');
+    next.action = action;
+  }
+  if (!caps.length) return;
+  const max = Math.min(...caps), t = next.timeout;
+  // "On browser refresh" is not offered under a maximum, as the page removes it.
+  const minutes = t === 'custom' ? next.custom.hours * 60 + next.custom.minutes : t === 'on_restart' ? Infinity : Number(t);
+  if (minutes <= max) return;
+  fail('invalid_value', given.timeout !== undefined || given.custom !== undefined
+    ? `Maximum timeout cannot exceed ${Math.floor(max / 60)} hour(s) and ${max % 60} minute(s)` : 'Your vault timeout exceeds the restrictions set by your organization.');
 }
 function rulesView(data) {
   return {custom:copy(data.domain_rules.custom), global:data.reference.equivalent_domains.map(g => ({type:g.type, name:g.id, domains:[...g.domains],
@@ -46,6 +64,7 @@ const WRITES = {
     if (!domains.MATCHES.includes(next.default_uri_match)) fail('invalid_value', 'Default match detection is one of ' + domains.MATCHES.join(', ') + '.');
     if (next.session_timeout.timeout !== 'custom' && args.session_timeout?.custom === undefined) next.session_timeout.custom = null;
     checkTimeout(next.session_timeout);
+    if (args.session_timeout !== undefined) checkTimeoutPolicy(data, next.session_timeout, args.session_timeout);
     data.preferences = next;
     return {preferences:copy(next)};
   },

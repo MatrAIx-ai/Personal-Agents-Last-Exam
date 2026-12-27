@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const formats = require('../src/formats.cjs');
-const {fixture, rejects, seedWith, onPlan, MASTER} = require('./support.cjs');
+const {fixture, rejects, seedWith, onPlan, freeHousehold, MASTER} = require('./support.cjs');
 
 const exportAs = (f, args) => f.call('keyhollow.vault.export', {master_password:MASTER, ...args});
 const importAs = (f, args) => f.call('keyhollow.vault.import', args);
@@ -84,13 +84,13 @@ test('vault.import into an organization puts every item in a shared folder', () 
   const result = importAs(f, {format:'bitwarden_json', contents:json, organization_id:'organization-1', collection_id:'collection-1'});
   assert.deepEqual([result.total, result.imported.collections], [2, 1]);
   const org = f.data.organizations[0];
-  assert.deepEqual(org.collections.at(-1), {id:'collection-3', name:'Household/Utilities', external_id:null, access:[{member_id:'member-1', group_id:null, level:'manage'}]});
-  assert.deepEqual(f.data.items.slice(-2).map(i => i.collection_ids), [['collection-3'], ['collection-1']]);
+  assert.deepEqual(org.collections.at(-1), {id:'collection-7', name:'Household/Utilities', external_id:null, access:[{member_id:'member-1', group_id:null, level:'manage'}]});
+  assert.deepEqual(f.data.items.slice(-2).map(i => i.collection_ids), [['collection-7'], ['collection-1']]);
   rejects(f, () => importAs(f, {format:'bitwarden_json', contents:json, organization_id:'organization-1', folder_id:'folder-1'}), 'invalid_value', /My folders/);
   rejects(f, () => importAs(f, {format:'bitwarden_json', contents:json, collection_id:'collection-1'}), 'invalid_value', /organization/);
   const member = fixture({seed:seedWith(s => { s.organizations[0].members[0].role = 'user'; s.organizations[0].members[1].role = 'owner'; })});
   rejects(member, () => importAs(member, {format:'bitwarden_json', contents:json, organization_id:'organization-1', collection_id:'collection-1'}), 'organization_access_denied');
   // A Free organization holds at most two shared folders.
-  const free = fixture({seed:seedWith(s => { const o = s.organizations[0]; Object.assign(o, {plan:'free', seats:2, subscription:null}); o.members.pop(); o.collections[1].access.pop(); })});
+  const free = fixture({seed:seedWith(freeHousehold)});
   rejects(free, () => importAs(free, {format:'bitwarden_json', contents:json, organization_id:'organization-1', collection_id:'collection-1'}), 'plan_required', /up to 2 shared folders/);
 });

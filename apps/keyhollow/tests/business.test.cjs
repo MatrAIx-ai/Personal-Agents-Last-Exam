@@ -62,7 +62,7 @@ test('package: the wire schema is a byte-identical copy of Mail\'s', {skip:!fs.e
 test('package: the smoke fixture is the documented household, with real sites and synthetic private records', () => {
   const f = fixture(), data = f.data;
   assert.deepEqual([data.account.time_zone, data.organizations[0].plan, data.organizations[0].members.length, data.organizations[0].collections.length,
-    data.items.length], ['America/New_York', 'families', 3, 2, 16]);
+    data.items.length], ['America/New_York', 'families', 5, 2, 16]);
   assert.deepEqual([...new Set(data.items.map(i => i.type))], ['login', 'card', 'identity', 'note', 'ssh_key']);
   // Every login's websites belong to a real site from the list, by base domain.
   const siteDomains = new Set(data.reference.sites.flatMap(s => [s.domain, ...s.other_domains.map(d => domains.baseDomain('https://' + d))]));
@@ -112,6 +112,12 @@ require('./suite-account.cjs');
 require('./suite-vault.cjs');
 require('./suite-generator.cjs');
 require('./suite-transfer.cjs');
+require('./suite-sends.cjs');
+require('./suite-emergency.cjs');
 require('./suite-records.cjs');
 require('./suite-notices.cjs');
 require('./suite-leak.cjs');
+require('./suite-reports.cjs');
+require('./suite-organizations.cjs');
+require('./suite-policies.cjs');
+require('./suite-billing.cjs');

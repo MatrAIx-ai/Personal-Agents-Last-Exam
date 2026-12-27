@@ -20,8 +20,10 @@ const sameEmail = (a, b) => String(a).trim().toLowerCase() === String(b).trim().
 const currentDevice = data => data.account.devices.find(d => d.id === data.session.device_id);
 const REMEMBER_DAYS = 30;
 
+// Requests this browser made with "Log in with device"; other devices' requests belong to the Devices tab.
+const ownRequests = data => data.session.auth_requests.filter(r => r.device_id === data.session.device_id);
 function sessionView(data) {
-  const s = data.session, pending = s.auth_requests.filter(r => r.status === 'pending').at(-1), device = currentDevice(data);
+  const s = data.session, pending = ownRequests(data).filter(r => r.status === 'pending').at(-1), device = currentDevice(data);
   return {status:s.status, email:s.status === 'logged_out' ? s.remembered_email : data.account.email, since:s.since,
     two_step:s.challenge ? {providers:[...s.challenge.providers], default_provider:s.challenge.providers[0], started_at:s.challenge.started_at,
       email_code_sent:s.challenge.email_code !== null} : null,
@@ -127,7 +129,7 @@ const WRITES = {
       fail('not_allowed_for_status', 'No other device has logged in to this account, so none can approve the request.');
     }
     const id = nextId(data, 'auth_request');
-    const request = {id, requested_at:ctx.virtual_now, fingerprint_phrase:crypto.fingerprintPhrase('auth-request:' + id + ':' + data.random_seed),
+    const request = {id, device_id:data.session.device_id, requested_at:ctx.virtual_now, fingerprint_phrase:crypto.fingerprintPhrase('auth-request:' + id + ':' + data.random_seed),
       status:'pending', answered_at:null, approving_device_id:null};
     data.session.auth_requests.push(request);
     return {auth_request:{id, fingerprint_phrase:request.fingerprint_phrase, requested_at:request.requested_at}, session:sessionView(data)};
@@ -139,12 +141,13 @@ const EVENTS = {
   'keyhollow.auth_request.answered'(ctx, data, p, at) {
     const request = data.session.auth_requests.find(r => r.id === p.request_id);
     if (!request) fail('not_found', 'Login request ' + p.request_id + ' does not exist.');
+    if (request.device_id !== data.session.device_id) fail('invalid_value', 'Login request ' + request.id + ' came from another device; the Devices tab answers it.');
     if (request.status !== 'pending') fail('not_allowed_for_status', 'This request is no longer valid.');
     const device = data.account.devices.find(d => d.id === p.device_id);
     if (!device || device.id === data.session.device_id) fail('invalid_value', 'The answer must come from another of the account\'s devices.');
     Object.assign(request, {status:p.approved ? 'approved' : 'denied', answered_at:at, approving_device_id:device.id});
     device.last_activity_at = at;
-    const newest = data.session.auth_requests.filter(r => r.status !== 'denied').at(-1) === request;
+    const newest = ownRequests(data).filter(r => r.status !== 'denied').at(-1) === request;
     if (p.approved && newest && data.session.status === 'logged_out' && !data.session.challenge) startSession(data, at);
   }
 };
@@ -159,7 +162,8 @@ function validate(data, bad, {unique}) {
   unique(s.auth_requests, 'login request');
   for (const r of s.auth_requests) {
     if ((r.status === 'pending') !== (r.answered_at === null) || (r.answered_at === null) !== (r.approving_device_id === null)) bad('Login request ' + r.id + ' has an answer that does not match its status.');
-    if (r.approving_device_id !== null && (!devices.has(r.approving_device_id) || r.approving_device_id === s.device_id)) bad('Login request ' + r.id + ' was answered by an unknown device or by itself.');
+    if (!devices.has(r.device_id)) bad('Login request ' + r.id + ' names a device the account does not have.');
+    if (r.approving_device_id !== null && (!devices.has(r.approving_device_id) || r.approving_device_id === r.device_id)) bad('Login request ' + r.id + ' was answered by an unknown device or by itself.');
     if (r.answered_at !== null && Date.parse(r.answered_at) < Date.parse(r.requested_at)) bad('Login request ' + r.id + ' was answered before it was made.');
   }
 }

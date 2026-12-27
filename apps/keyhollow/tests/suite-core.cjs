@@ -59,7 +59,7 @@ test('randomness is a fixed stream per label, uniform over the range asked for',
 test('Premium comes from a personal subscription or an organization plan that gives it', () => {
   const now = '2026-12-28T09:00:00-05:00', data = structuredClone(require('../fixtures/minimal.json'));
   assert.equal(plans.premiumSource(data, now), 'organization');
-  data.organizations[0].plan = 'free';
+  for (const org of data.organizations) org.plan = 'free';
   assert.equal(plans.premiumSource(data, now), null);
   data.account.premium = {status:'pending_cancellation', since:'2026-01-02T00:00:00-05:00', renews_on:'2027-01-02', canceled_at:now, cancel_reason:'other'};
   assert.equal(plans.premiumSource(data, now), 'personal');
@@ -93,9 +93,11 @@ test('organization events read as the Event logs page writes them', () => {
   assert.equal(e(1107, {item_id:'item-12'}), 'Viewed item item-12.');
   assert.equal(e(1105, {item_id:'item-3'}), 'Moved item item-3 to Okafor Family vault.');
   assert.equal(e(1511, {member_id:'member-3'}), 'Revoked Okafor Family vault access for member-3.');
-  assert.equal(e(1300, {collection_id:'collection-12'}), 'Created shared folder collecti.');
+  assert.equal(e(1300, {collection_id:'collection-12'}), 'Created shared folder collection-12.');
   assert.equal(e(1118, {item_id:'item-1'}), '');
   assert.equal(e(2510, {send_id:'send-1', member_id:'member-1'}), 'Accessed text Send send-1 created by member-1');
+  // Two-digit counters stay whole, so member-12 never reads as member-1.
+  assert.ok(e(2510, {send_id:'send-12', member_id:'member-12'}).endsWith('send-12 created by member-12'));
   assert.deepEqual([orgEvents.deviceName('mobile_ios'), orgEvents.clientName('web_chrome')], ['Mobile - iOS', 'Web vault - Chrome']);
 });
 

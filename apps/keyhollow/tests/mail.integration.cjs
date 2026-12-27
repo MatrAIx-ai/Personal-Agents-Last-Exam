@@ -17,11 +17,14 @@ const check = (name, ok) => { assert.ok(ok, name); report.checks.push(name); };
 
 const mailSeed = {account_id:'mail-rina', owner_person_id:'person-rina', address:'rina.okafor@mail.example', messages:[]};
 const mailBinding = {people:[{person_id:'person-rina', name:'Rina Okafor'}], accounts:[{app_id:'mail', account_id:'mail-rina', owner_person_id:'person-rina'}], objects:{}};
-// The default seed is the family dataset; these checks run on the smoke fixture at its own clock.
-const smoke = {data:require('../fixtures/minimal.json'), binding:require('../fixtures/binding.json'), virtual_now:require('../fixtures/minimal.clock.json').initial_time};
-const breach = {event_id:'evt-br-4', at:'2026-03-10T09:15:00-04:00', operation:'keyhollow.breach.reported', payload:{breach_id:'br-4',
-  domain:'shopmart.example', breach_date:'2026-02-28', exposed:['email_addresses', 'passwords'], exposed_as_published:['Email addresses', 'Passwords'],
-  source_label:'site notice'}};
+// The checks run on the smoke fixture at its own clock, without the DoorDash 2026 breach, which the event
+// then reports exactly as Have I Been Pwned publishes it, naming the account holder's address.
+const {HIBP_FIELDS, snake} = require('../src/areas/reference.cjs');
+const minimal = require('../fixtures/minimal.json'), doordash = minimal.reference.breaches.find(b => b.id === 'DoorDash2026');
+const smoke = {data:{...minimal, reference:{...minimal.reference, breaches:minimal.reference.breaches.filter(b => b !== doordash)}},
+  binding:require('../fixtures/binding.json'), virtual_now:require('../fixtures/minimal.clock.json').initial_time};
+const breach = {event_id:'evt-breach-doordash-2026', at:'2026-12-28T10:00:00-05:00', operation:'keyhollow.breach.reported',
+  payload:{breach:Object.fromEntries(HIBP_FIELDS.map(k => [k, doordash[snake(k)]])), accounts:[mailSeed.address]}};
 
 // One run: Keyhollow and Mail instances, the breach event, and a router with the given configuration.
 async function setup(dir, run, {config = 'router.config.json', rinaMail = true} = {}) {
@@ -49,12 +52,13 @@ test('Keyhollow notices reach the Mail inbox once, joined to the committed recei
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'keyhollow-mail-')), run = await setup(dir, 'kh-mail');
   try {
     const before = await run.state(), notices = (await run.agent.call('keyhollow.outbound')).notices;
-    check('Keyhollow exposes three notices in Mail\'s wire shape', notices.length === 3 && notices.every(wireValid));
+    check('Keyhollow exposes the breach notice in Mail\'s wire shape', notices.length === 1 && notices.every(wireValid) &&
+      notices[0].data.content.title === 'Your account was found in the DoorDash (2026) data breach');
     const sent = await deliver({agent:run.agent, router:run.router});
-    check('Every notice is committed by the router', sent.rows.length === 3 && sent.rows.every(r => r.status === 'committed'));
+    check('Every notice is committed by the router', sent.rows.length === 1 && sent.rows.every(r => r.status === 'committed'));
     const inbox = await run.inbox();
-    check('Mail has one inbox record per notice', inbox.length === 3);
-    const alert = notices[2], row = sent.rows[2], received = (await run.mail.call('mail.get', {id:row.event_id})).message;
+    check('Mail has one inbox record per notice', inbox.length === 1);
+    const alert = notices[0], row = sent.rows[0], received = (await run.mail.call('mail.get', {id:row.event_id})).message;
     check('The Mail record ID is the committed receipt\'s event ID', received.id === row.event_id);
     check('The Mail record carries the notice title, text and source', received.subject === alert.data.content.title &&
       received.body === alert.data.content.body.text && received.from === 'keyhollow@pale.example' && received.to[0] === mailSeed.address &&
@@ -64,7 +68,7 @@ test('Keyhollow notices reach the Mail inbox once, joined to the committed recei
     check('A duplicate publish returns the first receipt', status.status === 'committed' && status.duplicate === true && status.event_id === row.event_id);
     const again = await run.router.call('router.publish', {request_id:'retry-' + alert.id, message:alert});
     check('A retry under a new request ID is also recognised as the same notice', again.duplicate === true && again.event_id === row.event_id);
-    check('Mail still holds the notice once', (await run.inbox()).length === 3);
+    check('Mail still holds the notice once', (await run.inbox()).length === 1);
     const after = await run.state();
     check('Publishing changes nothing in Keyhollow', JSON.stringify(after.data) === JSON.stringify(before.data) &&
       after.revision === before.revision);
@@ -97,6 +101,6 @@ test.after(() => {
   if (!process.env.KEYHOLLOW_EVIDENCE || !report.checks.length) return;
   const file = path.join(app, 'evidence/reports/mail-integration.json');
   fs.mkdirSync(path.dirname(file), {recursive:true});
-  fs.writeFileSync(file, JSON.stringify({schema:'keyhollow.mail-integration.v1', keyhollow:'1.0.0', mail:'1.3.0', runtime:require(path.join(root, 'runtime/package.json')).version,
+  fs.writeFileSync(file, JSON.stringify({schema:'keyhollow.mail-integration.v1', keyhollow:require('../app.json').version, mail:'1.3.0', runtime:require(path.join(root, 'runtime/package.json')).version,
     node:process.version, checks:report.checks, delivered:report.delivered}, null, 2) + '\n');
 });

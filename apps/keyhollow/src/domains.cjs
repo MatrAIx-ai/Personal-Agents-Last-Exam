@@ -1,6 +1,7 @@
 'use strict';
 // Base domains, URI match detection and equivalent domains, following the web
 // vault's LoginUriView.matchesUri and its Utils.getDomain and getHost helpers.
+const {binding} = require('./core/policies.cjs');
 
 // A documented subset of the Public Suffix List, ICANN section only, which is also
 // how keyhollow-sources/sites/sites.json computed its `domain` field. Any last label
@@ -95,12 +96,14 @@ function uriMatches(saved, match, target, domains, fallback) {
     default: return false;
   }
 }
+// A "Default URI match detection" policy replaces the account's default where it binds the account holder.
+const defaultMatch = data => binding(data, 16)[0]?.data.uri_match_detection ?? data.preferences.default_uri_match;
 // Each login with at least one saved URI that matches `target`, with the matching URI indexes.
 function matchLogins(data, items, target) {
-  const domains = equivalentDomains(data, baseDomain(target)), fallback = data.preferences.default_uri_match;
+  const domains = equivalentDomains(data, baseDomain(target)), fallback = defaultMatch(data);
   return items.filter(i => i.type === 'login').map(item => ({item,
     uris:item.login.uris.map((u, index) => ({index, strategy:u.match ?? fallback, matched:uriMatches(u.uri, u.match, target, domains, fallback)}))
       .filter(u => u.matched).map(({index, strategy}) => ({index, strategy}))})).filter(row => row.uris.length);
 }
 module.exports = {MULTI_LABEL_SUFFIXES, parseUri, hostOf, baseDomain, baseDomainOfHost, GLOBAL_TYPES, equivalentDomains, MATCHES,
-  DOMAIN_MATCH_BLOCKLIST, uriMatches, matchLogins};
+  DOMAIN_MATCH_BLOCKLIST, uriMatches, defaultMatch, matchLogins};

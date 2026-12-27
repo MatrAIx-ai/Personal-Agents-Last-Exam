@@ -21,9 +21,9 @@ const cases = {
   session:[
     [s => { s.session.challenge = {started_at:'2026-12-27T00:00:00-05:00', providers:['email'], email_code:'123456'}; }, /turned off/],
     [s => { s.session.status = 'unlocked'; s.session.challenge = {started_at:'2026-12-27T00:00:00-05:00', providers:['email'], email_code:'123456'}; }, /not finished/],
-    [s => { s.session.device_id = 'device-3'; s.session.auth_requests = [{id:'auth_request-1', requested_at:'2026-12-27T00:00:00-05:00', fingerprint_phrase:'a-b-c-d-e',
+    [s => { s.session.device_id = 'device-3'; s.session.auth_requests = [{id:'auth_request-1', device_id:'device-3', requested_at:'2026-12-27T00:00:00-05:00', fingerprint_phrase:'a-b-c-d-e',
       status:'approved', answered_at:'2026-12-27T00:01:00-05:00', approving_device_id:'device-3'}]; s.counters.auth_request = 1; }, /by itself/],
-    [s => { s.session.auth_requests = [{id:'auth_request-1', requested_at:'2026-12-27T00:00:00-05:00', fingerprint_phrase:'a-b-c-d-e', status:'pending',
+    [s => { s.session.auth_requests = [{id:'auth_request-1', device_id:'device-1', requested_at:'2026-12-27T00:00:00-05:00', fingerprint_phrase:'a-b-c-d-e', status:'pending',
       answered_at:'2026-12-27T00:01:00-05:00', approving_device_id:null}]; s.counters.auth_request = 1; }, /does not match its status/]],
   settings:[
     [s => { s.preferences.session_timeout = {timeout:'custom', custom:{hours:0, minutes:0}, action:'lock'}; }, /Session timeout/],
@@ -49,22 +49,22 @@ const cases = {
     [s => { s.sends[0].text = null; }, /block of its type/],
     [s => { s.sends[0].access_count = 4; }, /more often than its limit/],
     [s => { s.sends[0].deletion_date = '2026-12-01T00:00:00-05:00'; }, /end after/],
-    [s => { s.sends.push({...s.sends[0], id:'send-2'}); s.counters.send = 2; }, /access ID/]],
+    [s => { s.sends.push({...s.sends[0], id:'send-5'}); s.counters.send = 5; }, /access ID/]],
   emergency:[
     [s => { s.emergency.trusted[0].recovery_initiated_at = '2026-12-20T00:00:00-05:00'; }, /recovery time/],
     [s => { s.emergency.granted[0].vault_snapshot = {taken_at:'2026-12-27T00:00:00-05:00', items:[]}; }, /holds a vault/],
     [s => { s.emergency.trusted[0].grantee.email = 'Rina.Okafor@mail.example'; }, /their own contact/],
-    [s => { s.emergency.trusted.push({...s.emergency.trusted[0], id:'emergency-3'}); s.counters.emergency = 3; }, /listed twice/]],
+    [s => { s.emergency.trusted.push({...s.emergency.trusted[0], id:'emergency-11'}); s.counters.emergency = 11; }, /listed twice/]],
   organizations:[
     [s => { org(s).my_member_id = 'member-9'; s.counters.member = 9; }, /does not list the account holder/],
     [s => { org(s).members[0].email = 'someone@mail.example'; }, /names someone else/],
     [s => { org(s).members[0].role = 'admin'; }, /no confirmed owner/],
     [s => { org(s).seats = 2; }, /more seats/],
-    [s => { org(s).groups = [{id:'group-1', name:'Kids', external_id:null, member_ids:[]}]; s.counters.group = 1; }, /no groups/],
+    [s => { org(s).groups = [{id:'group-3', name:'Kids', external_id:null, member_ids:[]}]; s.counters.group = 3; }, /no groups/],
     [s => { org(s).collections[0].access[1].group_id = 'group-1'; }, /one member or one group/],
     [s => { org(s).collections[0].access.push({member_id:'member-9', group_id:null, level:'view'}); s.counters.member = 9; }, /outside the organization/],
-    [s => { org(s).events = [{id:'event-1', type:1000, at:'2026-12-27T00:00:00-05:00', acting_member_id:'member-1', member_id:null, item_id:null, collection_id:null,
-      group_id:null, policy_type:null, send_id:null, device_type:null, ip_address:null}]; s.counters.event = 1; }, /no event logs/],
+    [s => { org(s).events = [{id:'event-' + (s.counters.event + 1), type:1000, at:'2026-12-27T00:00:00-05:00', acting_member_id:'member-1', member_id:null, item_id:null,
+      collection_id:null, group_id:null, policy_type:null, send_id:null, device_type:null, ip_address:null}]; s.counters.event += 1; }, /no event logs/],
     [s => { org(s).policies = [{type:0, enabled:true, data:{}, revision_date:'2026-01-01T00:00:00-05:00'}]; }, /no policies/],
     [s => { org(s).subscription = null; }, /subscription/],
     [s => { org(s).members[2].accepted_at = null; }, /do not match its status/],
@@ -87,5 +87,5 @@ for (const [area, variants] of Object.entries(cases)) {
 
 test('the packaged seed is consistent and its counters are tight', () => {
   const data = fixture().data;
-  assert.deepEqual([data.items.length, data.counters.item, data.counters.collection, data.organizations[0].members.length], [16, 16, 2, 3]);
+  assert.deepEqual([data.items.length, data.counters.item, data.counters.collection, data.organizations[0].members.length], [16, 16, 6, 5]);
 });

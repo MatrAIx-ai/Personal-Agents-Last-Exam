@@ -7,6 +7,7 @@ const {nextId} = require('../core/ids.cjs');
 const {draw} = require('../core/random.cjs');
 const {validEmail} = require('../core/user.cjs');
 const WORDS = require('../wordlist.cjs');
+const {binding} = require('../core/policies.cjs');
 
 // The character sets of Bitwarden's password generator. "Avoid ambiguous characters"
 // leaves out l, I, O, 0 and 1.
@@ -69,6 +70,22 @@ function checkOptions(o) {
   if (u.service !== null && !FORWARDERS.includes(u.service)) fail('invalid_value', 'Forwarding services are ' + FORWARDERS.join(', ') + '.');
 }
 const historyView = data => [...data.generator.history].reverse().map(h => ({...h}));
+// Password generator policies bind everyone, owners included. Several combine as the web
+// vault combines them: the largest minimums, every required character set, and the
+// first organization's password type. The saved options are raised to meet them.
+function policyOptions(data) {
+  const rules = binding(data, 2).map(p => p.data), options = copy(data.generator.options);
+  if (!rules.length) return {options, type:null};
+  const max = key => Math.max(0, ...rules.map(r => r[key] ?? 0)), any = key => rules.some(r => r[key]);
+  const p = options.password, q = options.passphrase;
+  Object.assign(p, {uppercase:p.uppercase || any('use_upper'), lowercase:p.lowercase || any('use_lower'), min_numbers:Math.max(p.min_numbers, max('min_numbers')),
+    min_special:Math.max(p.min_special, max('min_special'))});
+  Object.assign(p, {numbers:p.numbers || any('use_numbers') || p.min_numbers > 0, special:p.special || any('use_special') || p.min_special > 0});
+  const fit = (p.lowercase ? 1 : 0) + (p.uppercase ? 1 : 0) + (p.numbers ? p.min_numbers : 0) + (p.special ? p.min_special : 0);
+  p.length = Math.max(p.length, max('min_length'), fit);
+  Object.assign(q, {num_words:Math.max(q.num_words, max('min_number_words')), capitalize:q.capitalize || any('capitalize'), include_number:q.include_number || any('include_number')});
+  return {options, type:rules.find(r => r.override_password_type)?.override_password_type ?? null};
+}
 
 const READS = {
   'keyhollow.generator.history.list'(ctx, data) {
@@ -78,8 +95,10 @@ const READS = {
 
 const WRITES = {
   'keyhollow.generator.generate'(ctx, data, args) {
-    const options = data.generator.options, type = args.type ?? options.type;
-    if (!['password', 'passphrase', 'username'].includes(type)) fail('invalid_value', 'The generator type is password, passphrase or username.');
+    const {options, type:forced} = policyOptions(data), asked = args.type ?? options.type;
+    if (!['password', 'passphrase', 'username'].includes(asked)) fail('invalid_value', 'The generator type is password, passphrase or username.');
+    // A policy that sets the password type leaves only that type beside "Username".
+    const type = forced && asked !== 'username' ? forced : asked;
     const random = draw(data, 'generator');
     const value = type === 'password' ? password(options.password, random) : type === 'passphrase' ? passphrase(options.passphrase, random)
       : username(options.username, random, data);

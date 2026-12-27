@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "keyhollow-minimal",
   "version": "2.0.0",
-  "description": "The default seed for now and the smoke fixture: Rina Okafor's account in America/New_York with the Okafor Family organization on the Families plan, two other members, two shared folders and 16 items of all five types, built by scripts/minimal-fixture.cjs. The household's records are synthetic; the sites its logins are saved on, three breaches, Bitwarden's global equivalent domains, three two-step directory entries and the plans are public records, copied with every field. The evaluation datasets are rebuilt on this model in a later stage.",
+  "description": "The default seed for now and the smoke fixture: Rina Okafor's account in America/New_York with the Okafor Family organization on the Families plan, two other members, two shared folders and 16 items of all five types, built by scripts/minimal-fixture.cjs. The household's records are synthetic; the sites its logins are saved on, four breaches, Bitwarden's global equivalent domains, four two-step directory entries and the plans are public records, copied with every field. The evaluation datasets are rebuilt on this model in a later stage.",
   "record_source_ids": [
     "authored",
     "sites-philadelphia",
@@ -15,7 +15,7 @@
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "The household's account, session, items, secrets, folders, Send, emergency access records, organization members, shared folders and billing records, fixed in scripts/minimal-fixture.cjs. Every email address uses a .example domain, every card number starts with 9, telephone numbers are in the 555-01 range, and every indexed secret carries a canary core. Random parts, such as the SSH key and the API secret, come from a fixed seed.",
+      "description": "The household's account, session, items, secrets, folders, Sends with the file of the file Send, emergency access records, organization members, shared folders and billing records, and the exposure records (which household addresses are in which real breaches, and how often a password was exposed), fixed in scripts/minimal-fixture.cjs. Every email address uses a .example domain, every card number starts with 9, telephone numbers are in the 555-01 range, and every indexed secret carries a canary core. Random parts, such as the SSH key and the API secret, come from a fixed seed.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -44,7 +44,7 @@
     {
       "source_id": "hibp-breaches",
       "kind": "collected",
-      "description": "Have I Been Pwned's public list of 1,062 breaches, with every field kept. The fixture copies three: LinkedIn, Dropbox and DoorDash2026.",
+      "description": "Have I Been Pwned's public list of 1,062 breaches, with every field kept. The fixture copies four: LinkedIn, Dropbox, DoorDash2026 and Comcast.",
       "uri": "https://haveibeenpwned.com/api/v3/breaches",
       "license": "CC-BY-4.0",
       "usage": "permitted",
@@ -67,7 +67,7 @@
     {
       "source_id": "2fa-directory",
       "kind": "collected",
-      "description": "The 2fa.directory list of 1,295 services that support time-based one-time passwords, which the web vault's Inactive two-step login report reads. The fixture copies three entries, with every field.",
+      "description": "The 2fa.directory list of 1,295 services that support time-based one-time passwords, which the web vault's Inactive two-step login report reads. The fixture copies the four entries for its sites (Amazon, Dropbox, Gmail and LinkedIn), with every field.",
       "uri": "https://api.2fa.directory/v3/totp.json",
       "license": "MIT",
       "usage": "permitted",
@@ -94,11 +94,11 @@
   "transformations": [
     "Times carry the America/New_York offset in force on each date.",
     "Have I Been Pwned and 2fa.directory field names are written in snake case; values are unchanged.",
-    "Records and the empty asset catalog are declared separately; the fixture bundles no files."
+    "Records and the asset catalog are declared separately; the fixture bundles one file, the file of its file Send, which scripts/minimal-fixture.cjs writes with the catalog."
   ],
   "expected_counts": {
-    "records": 17,
-    "assets": 0
+    "records": 20,
+    "assets": 1
   },
   "quality_policy": {
     "duplicate_records": "reject",
