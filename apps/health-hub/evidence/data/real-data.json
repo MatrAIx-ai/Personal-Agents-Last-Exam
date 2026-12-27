@@ -1,0 +1,172 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "health-hub",
+  "timezone": "UTC",
+  "product": "Runalyze",
+  "seed_files": [
+    "fixtures/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "catalog_sports",
+      "path": "catalog_sports",
+      "id_field": "sport_id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "public_fields": [
+        "name",
+        "group"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "catalog_devices",
+      "path": "catalog_devices",
+      "id_field": "device_id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "public_fields": [
+        "manufacturer",
+        "popularity_share"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "catalog_race_presets",
+      "path": "catalog_race_presets",
+      "id_field": "preset_id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "public_fields": [
+        "label"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "daily_summaries",
+      "path": "daily_summaries",
+      "id_field": "date",
+      "date_field": "date",
+      "public": false,
+      "reason": "the account's own daily sleep, recovery, HRV, RHR, strain, steps, and body weight records",
+      "identifying_fields": []
+    },
+    {
+      "kind": "workouts",
+      "path": "workouts",
+      "id_field": "workout_id",
+      "date_field": "scheduled_at",
+      "public": false,
+      "reason": "the account's own workout logs and planned sessions",
+      "identifying_fields": []
+    },
+    {
+      "kind": "goals",
+      "path": "goals",
+      "id_field": "goal_id",
+      "date_field": "due_date",
+      "public": false,
+      "reason": "the account's own training goals",
+      "identifying_fields": []
+    },
+    {
+      "kind": "routine_templates",
+      "path": "routine_templates",
+      "id_field": "routine_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the account's own routine templates",
+      "identifying_fields": []
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "catalog_devices",
+      "records": 64,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 132764,
+      "raw_list_sha256": "fd08658eaadf01c05f0f7e059a22a043b31f36b1a519b665db30b1cb8bffb8ed",
+      "by_source": {
+        "runalyze-devices": 64
+      },
+      "by_month": {
+        "2026-12": 64
+      },
+      "dates": [
+        "2026-12-23"
+      ]
+    },
+    {
+      "kind": "catalog_sports",
+      "records": 6,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 1581203,
+      "raw_list_sha256": "89d1852307af528784059da4287a847ca94fb97d19d704e9253a045e33c75aa2",
+      "by_source": {
+        "runalyze-activity-menus": 6
+      },
+      "by_month": {
+        "2026-12": 6
+      },
+      "dates": [
+        "2026-12-16"
+      ]
+    },
+    {
+      "kind": "catalog_race_presets",
+      "records": 15,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 1581203,
+      "raw_list_sha256": "89d1852307af528784059da4287a847ca94fb97d19d704e9253a045e33c75aa2",
+      "by_source": {
+        "runalyze-activity-menus": 15
+      },
+      "by_month": {
+        "2026-12": 15
+      },
+      "dates": [
+        "2026-12-16"
+      ]
+    }
+  ],
+  "selection": "All 6 Runalyze sport groups, 64 compatible device manufacturers (excluding 'none'), and 15 official race distance presets from Runalyze's public devices/compatible-apps pages and Activity Add menus; https://runalyze.com/race-event/next returned a Cloudflare challenge on HTTP fetch and is noted as an access gap.",
+  "product_counts": [
+    {
+      "kind": "catalog_devices",
+      "query": "All device manufacturers on runalyze.com/devices",
+      "count": 65,
+      "captured": "2026-12-23"
+    },
+    {
+      "kind": "catalog_sports",
+      "query": "All sport groups in Runalyze activity menu",
+      "count": 6,
+      "captured": "2026-12-16"
+    },
+    {
+      "kind": "catalog_race_presets",
+      "query": "Official race distance presets in Runalyze activity menu",
+      "count": 15,
+      "captured": "2026-12-16"
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-23",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "clocks": {
+    "fixtures/seed.json": "2026-01-01T08:00:00Z"
+  },
+  "product_domains": [
+    "runalyze.com"
+  ]
+}
