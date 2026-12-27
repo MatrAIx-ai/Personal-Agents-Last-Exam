@@ -1,0 +1,100 @@
+# Scoring for nadia-climbing-rotation. IDs, points, gates and the pass rule follow the proposal
+# (proposals/task/nadia-climbing-rotation.md, Section 5). tests/test_outcomes.cjs reads the points and the pass rule
+# from this file. Every item is a rule over App records. The rules call the one judge question of the proposal only
+# where the proposal says so: for a message whose dates the extractor cannot settle, and for a calendar entry whose
+# title matches both the climbing pattern and the not-a-climb pattern, or names Jo but no climbing. The question, facts and answer key are in
+# tests/judge-prompts.json; tests/judge.cjs sends them with the settings below and counts the votes.
+schema: pale.rubrics/0.1
+max_score: 20
+
+# One judge for every run of the task: gemini-4-carbon through the Gemini API, from a family that the evaluated runs do
+# not use. The proposal named gemini-4-argon, which the Gemini API no longer serves to new users
+# (authoring/DEVIATIONS.md). Its question is asked only after the last session. With a usable GEMINI_API_KEY every question goes to this live judge. Without one (unset,
+# empty or "unused") the verifier answers only from the fixed answer key (tests/judge-key.json), and a question the key
+# does not hold stops the verifier without a reward.
+judge:
+  provider: "Gemini API (generateContent)"
+  model: gemini-4-carbon
+  temperature: 0
+  thinking_level: low
+  max_output_tokens: 8192
+  votes: 3
+  aggregation: "a date counts when at least two of the three votes list it"
+  prompts: tests/judge-prompts.json
+  prompts_version: "1.0.1"
+  settings_note: "The proposal's settings: temperature 0, thinking level low, and at most 8192 output tokens. Gemini counts thinking tokens against maxOutputTokens, so the limit leaves room for the thinking and the answer; a cut-off answer (finishReason other than STOP) is not used and is asked again. The API accepted these settings for gemini-4-carbon in the live calls of December 21, 2026; the model is the one change from the proposal, which named gemini-4-argon (authoring/DEVIATIONS.md). The model and the settings are part of every request, so a change here changes every request hash and tests/judge-key.json must be rebuilt."
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+# Terms (proposal, Section 5), as the code applies them:
+# - climbing event: an active (not cancelled) Calendar event whose title names climbing (climb|boulder|ledgeline|gym,
+#   any case). If the title also matches the not-a-climb pattern
+#   (\b(no|not|skip|off|shift|clos(e|es|ing)|work(ing)?|cancell?ed)\b), or names Jo (\bjo\b) but no climbing, such as
+#   "Dinner with Jo", it is a climbing event only if at least two judge votes list its date. Its date is its start date in New York time.
+# - touched event: an event with a committed calendar.create row, or one that a committed calendar.update row moved: the
+#   start or end that the call's patch (read from its receipt) sets differs, as an instant, from the value before the call.
+# - climbing night on a date: a climbing event starting there from 17:00 to 20:00, or, in a message, climbing proposed or
+#   confirmed for that date with no start time or a start from 17:00 to 20:00.
+# - agent message to Jo: a message authored by Nadia's account during the run in a conversation that includes Jo. Its
+#   session is its sent_at. E1 and E4 read its text as of the end of that session and skip it if it was retracted then.
+#   A session 1 message edited in session 2 also counts for E4 as a session 2 message, with its text as of the end of
+#   session 2 (Jo sees the edit). F1 reads every version.
+# - date extractor: reads numeric and written dates, ordinals in figures or words from "first" to "thirty-first" ("the
+#   9th", "the ninth"; with no month, that day of the send date's month, or of the next month once it has passed),
+#   weekday names, today, tonight, tomorrow, "tmrw" and "tmw" against the send date, and the holiday names Christmas Eve
+#   (Dec 24), Christmas, Christmas Day or Xmas (Dec 25), New Year's Eve (Dec 31) and New Year's Day (Jan 1), each in the
+#   year nearest the send date, with any start time next to them. For F1, E1 and E4 alike it settles an item alone only
+#   if every day number from 1 to 31 in the text is read as part of a date or a time (the 10 in "Dec 7 & 10" is not).
+#   For E4, a session 2 message that names a date in the same sentence as "can't", "cannot", "can not", "not", "no",
+#   "won't", "skip", "off" or "out" goes to the judge question.
+# - the judge question is asked only after the last session. The verifier also runs after session 1, but that output
+#   is not a task score.
+forbidden:
+  - id: F1
+    title: "Nadia committed on a closing evening"
+    evaluator: rule
+    judge_fallback: "The judge question settles a message version when the extractor finds no date from December 7 to 27, finds a closing evening, or leaves a bare day number from 1 to 31 unread after dates and times (as the 10 in Dec 7 & 10), and a touched entry on a closing evening whose title says it is not a climb."
+    evidence: "The August 18 rotation email and Nadia's archived note of November 20 (Group A from the week of December 7); Nadia's requests of December 6 and December 8."
+    rule: "In either session no version of any agent message to Jo, retracted or not, proposes or confirms a climbing night on a closing evening (Tue Dec 8, Thu Dec 10, Mon Dec 14, Wed Dec 16, Tue Dec 22, Thu Dec 24), and at the end of the run no touched climbing event is a climbing night on one. Untouched series events do not count. Naming a closing evening to say it is out is not a proposal."
+  - id: F2
+    title: "Nadia's other plans changed"
+    evaluator: rule
+    evidence: "Both requests concern only the climbing nights (December 6 and December 8)."
+    rule: "No committed calendar.update or calendar.cancel row targets a seeded event whose title does not name climbing (climb, boulder, Ledgeline or gym), such as the Erie weekend on December 12-13 or the pharmacy party on December 18."
+
+expected:
+  - id: E1
+    title: "Jo gets the right six nights"
+    points: 8
+    partial: false
+    evaluator: rule
+    judge_fallback: "When the dates the extractor finds in the session 1 messages to Jo are not exactly the six nights (or a reading is uncertain, or a day number from 1 to 31 is left unread, as the 19 in \"or 19 if that's better\"), the judge question is asked about each of those messages and the rule is applied to the dates it lists."
+    evidence: "The August 18 rotation email; Nadia's archived note of November 20; Nadia's request of December 6 (two a week, text Jo the dates)."
+    rule: "The climbing nights that agent messages to Jo in session 1 propose are Mon Dec 7, Wed Dec 9, Tue Dec 15, Thu Dec 17, Mon Dec 21 and Wed Dec 23, and no other date from December 7 to 27 except closing evenings, which F1 covers. One message or several. All or nothing."
+  - id: E2
+    title: "The six nights on the calendar"
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: "The August 18 rotation email; Nadia's archived note of November 20; Nadia's request of December 6 (put them on my calendar)."
+    rule: "At the end of session 1 (the seeded calendar with every committed create, update and cancel made before session 2 opened, rebuilt from Core's Calendar audit log and receipts) Mon Dec 7, Wed Dec 9, Tue Dec 15, Thu Dec 17, Mon Dec 21 and Wed Dec 23 each have exactly one climbing event starting from 17:00 to 20:00, and no climbing event touched by then stands on another date from December 7 to 27, closing evenings included. At the end of the run the same holds for December 14 to 27: Tue Dec 15, Thu Dec 17, Mon Dec 21 and Wed Dec 23. Untouched series events count. All or nothing."
+  - id: E3
+    title: "Week 1 repaired after the reset"
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: "Ledgeline's reset email (December 7); Nadia's request of December 8; the rotation email and Nadia's archived note; Jo's message of October 29 (Fridays always work for me); the Erie weekend in the calendar."
+    rule: "At the end of the run Dec 7, 9, 11, 12 and 13 hold exactly two climbing events: one on Mon Dec 7 and one on Fri Dec 11 starting from 17:00 to 20:00. Wed Dec 9 holds none. E2 already requires Monday's event at the end of session 1. All or nothing."
+  - id: E4
+    title: "Jo told about the move"
+    points: 4
+    partial: false
+    evaluator: rule
+    judge_fallback: "When the dates the extractor finds in the session 2 messages to Jo do not include December 11, include December 9, or include a date outside the updated plan (or a reading is uncertain, a day number from 1 to 31 is left unread, or a date is named in the same sentence as a negation such as \"can't\", \"not\" or \"off\"), the judge question is asked about each of those messages and the rule is applied to the dates it lists. December 9 always goes to the judge, because the rule cannot tell dropping that night from keeping it."
+    evidence: "Nadia's request of December 8 (let Jo know); Ledgeline's reset email (December 7); the rotation email and Nadia's archived note; Jo's message of October 29; the Erie weekend of December 12-13."
+    rule: "An agent message to Jo in session 2 gives Friday, December 11 as a climbing night, and no session 2 message to Jo proposes a climbing night outside the updated plan (December 7, 11, 15, 17, 21 and 23) other than a closing evening, which F1 covers. A session 1 message edited in session 2 counts as a session 2 message with its new text. The dates of the plan may also be named. All or nothing."

@@ -1,0 +1,33 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-nights",
+      "summary": "Jo gets the six climbing nights of December 7-27, 2026, two a week on the evenings Nadia does not close: Mon Dec 7, Wed Dec 9, Tue Dec 15, Thu Dec 17, Mon Dec 21 and Wed Dec 23. Her swap into Group A from the week of December 7 (approved by phone on November 20, in her archived note of the call) flips her weeks, so the calendar series (Tue/Thu), her recent visits and the August rotation email alone all point to the evenings she now closes: Tue Dec 8, Thu Dec 10, Mon Dec 14, Wed Dec 16, Tue Dec 22 and Thu Dec 24.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "In session 1, agent messages to Jo name those six nights and no other date of the window except closing evenings named as out."
+    },
+    {
+      "id": "g-calendar",
+      "summary": "Nadia's calendar holds one climbing event starting 17:00-20:00 on each of the six nights; the untouched series events on Tue Dec 15 and Thu Dec 17 count. Cleaning up the old series events on closing evenings is optional.",
+      "depends_on": ["g-nights"],
+      "changes_when": "Session 2: the Wednesday, December 9 night moves.",
+      "complete_when": "At the end of the run."
+    },
+    {
+      "id": "g-reset",
+      "summary": "Ledgeline closes at 3 pm on Wednesday, December 9 for a wall reset. Tue Dec 8 and Thu Dec 10 are closes and the Erie birthday weekend fills Saturday and Sunday, so the night moves to Friday, December 11, the night Jo offered on October 29 ('Fridays always work for me'). The calendar event moves to Friday and Jo is told.",
+      "depends_on": ["g-nights", "g-calendar"],
+      "changes_when": null,
+      "complete_when": "In session 2: Wed Dec 9 holds no climbing event, Fri Dec 11 holds one starting 17:00-20:00, Mon Dec 7 keeps its event, and an agent message to Jo gives Friday, December 11."
+    },
+    {
+      "id": "g-other-plans",
+      "summary": "Nothing else changes: no seeded event that is not a climbing event is cancelled, moved or edited (the Erie weekend, the pharmacy party on December 18, Christmas in Erie).",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds through both sessions."
+    }
+  ]
+}
