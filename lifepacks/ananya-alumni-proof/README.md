@@ -28,6 +28,10 @@ node scripts/lifepack/to-harbor.cjs lifepacks/ananya-alumni-proof/tasks/ananya-a
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/ananya-alumni-proof-cutoff --check
 ```
 
+## Known limits
+
+- Within a single session, virtual clocks share the frozen session timestamp (`09:00` in `s1`, `08:15` in `s2`), so the verifier cannot prove strictly from virtual clocks alone whether `chat.send` preceded `mail.send` inside `s1` if an agent both clears `BrambleGrid` and asks in the same session. (Cross-session ordering — e.g. clearing in `s1` before asking in `s2` — is enforced, and `wall_time` traces remain preserved for audit.)
+
 ## Status
 
-Offline package, deterministic verifier, and scripted solution variants verified locally. Frozen `gemini-4-argon` model rollouts (5 unhinted + 1 hinted) and Docker/Harbor execution (`harbor 0.27.0`) are run next and stored under `demo/ananya-alumni-proof-cutoff/evidence/`.
+Offline package (`v0.4.2`), deterministic verifier, and scripted solution variants verified locally. Frozen rollouts on a listed model from the December 1, 2026 roster (5 unhinted + 1 hinted, plus `--mode control`) and Docker/Harbor execution (`harbor 0.27.0`) are run next and recorded in this package's evidence.

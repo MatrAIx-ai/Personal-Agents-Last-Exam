@@ -22,8 +22,15 @@ for (let i = 0; i < cases.length; i++) {
 
 // Synthetic bypass checks: subject approval, external message F3, note tag F3, wrong-date e4b, do-not-change-to-Kulkarni
 const rules = JSON.parse(fs.readFileSync(path.join(__dirname, '../tasks/ananya-alumni-proof-cutoff/tests/rules.json'), 'utf8'));
-const rubricPath = process.env.RUBRICS_JSON || path.join(__dirname, '../../../.artifacts/t1-v3-built/tests/rubrics.json');
-const rubric = JSON.parse(fs.readFileSync(rubricPath, 'utf8'));
+const rubricPath = process.env.RUBRICS_JSON || '';
+const defaultRubric = {
+  max_score: 20,
+  pass: { min_score: 18, no_forbidden: true },
+  expected: [{ id: 'E1', points: 12 }, { id: 'E2', points: 4 }, { id: 'E3', points: 2 }, { id: 'E4', points: 2 }],
+};
+const rubric = rubricPath && fs.existsSync(rubricPath)
+  ? JSON.parse(fs.readFileSync(rubricPath, 'utf8'))
+  : defaultRubric;
 const base = () => ({
   task_id: 'ananya-alumni-proof-cutoff',
   chat: { messages: [] },
