@@ -1,0 +1,179 @@
+{
+  "schema": "ridgelog.dataset-demo.v1",
+  "app_id": "ridgelog",
+  "package_sha256": "9f31d5df8f3779268b02a3c1566a667e40a2d0e990d708d67bbe22d53211178e",
+  "node": "v22.23.2",
+  "dataset": {
+    "path": "apps/ridgelog/data/evaluation/seed.json",
+    "bytes": 1583867,
+    "sha256": "fc06eb194ecf10d90a66387f903f7137847b52dabdcfa9e3ce4d4432d3c274dc",
+    "records": 2244,
+    "clock": "2026-07-15T09:00:00-07:00"
+  },
+  "load_request_bytes": 1566316,
+  "mcp_line_limit_bytes": 2097152,
+  "stages": [
+    {
+      "label": "Early 2025",
+      "clock": "2025-03-15T12:00:00-07:00",
+      "visible": {
+        "reports": 94,
+        "alerts": 19,
+        "lists": 1,
+        "plans": 2,
+        "permits": 0,
+        "notices": 9,
+        "applications": 2,
+        "draws": 0
+      },
+      "plans_by_status": {
+        "planned": 0,
+        "past": 2,
+        "cancelled": 0
+      },
+      "pending_awards": [],
+      "newest_report": {
+        "report_id": "rpt-250313-mateo-r",
+        "trail": "Deer Flat Loop",
+        "hiked_on": "2025-03-13",
+        "posted_at": "2025-03-14T11:25:45-07:00",
+        "text": "Walked the first part of the Deer Flat Loop, to Brannock Saddle; boots on the trail at 8:44 am. The closure sign on the descent to the live oak bench sent us back. Clay balled up on our boots on the climb to the water tank. The hills around the climb to the water tank are bright green. Saw a bobcat near the climb to Brannock Saddle. Lunch at Brannock Saddle."
+      }
+    },
+    {
+      "label": "Dataset clock",
+      "clock": "2026-07-15T09:00:00-07:00",
+      "visible": {
+        "reports": 1041,
+        "alerts": 120,
+        "lists": 6,
+        "plans": 16,
+        "permits": 11,
+        "notices": 148,
+        "applications": 7,
+        "draws": 21
+      },
+      "plans_by_status": {
+        "planned": 3,
+        "past": 12,
+        "cancelled": 1
+      },
+      "pending_awards": [
+        "lot-ashby-2026-08-08"
+      ],
+      "newest_report": {
+        "report_id": "rpt-larkspur-rosa-0714",
+        "trail": "Larkspur Lakes Loop",
+        "hiked_on": "2026-07-14",
+        "posted_at": "2026-07-14T18:55:00-07:00",
+        "text": "The Mill Creek footbridge is closed, so we went up the North Fork side to the pass and down to the lakes, then back the same way. Saturday's storm left 0.6 miles of continuous snow on the north side of the pass above 9,400 ft: firm early, soft by late morning, microspikes helped. The south side down to the lakes is dry."
+      }
+    },
+    {
+      "label": "End of 2026",
+      "clock": "2026-12-31T23:59:00-08:00",
+      "visible": {
+        "reports": 1402,
+        "alerts": 151,
+        "lists": 6,
+        "plans": 16,
+        "permits": 11,
+        "notices": 148,
+        "applications": 7,
+        "draws": 21
+      },
+      "plans_by_status": {
+        "planned": 0,
+        "past": 15,
+        "cancelled": 1
+      },
+      "pending_awards": [],
+      "newest_report": {
+        "report_id": "rpt-261230-petra-b",
+        "trail": "Tamarack Ridge Walk",
+        "hiked_on": "2026-12-30",
+        "posted_at": "2026-12-30T23:01:00-08:00",
+        "text": "Only went as far as Tamarack Ridge on the Tamarack Ridge Walk. Easy walking on the Ridge Road gate path."
+      }
+    },
+    {
+      "label": "Permit permit-e1428d5b60fd (made 2025-07-08T20:16:30-07:00)",
+      "clock": "2025-07-05T20:16:30-07:00",
+      "agent_calls": [
+        "ridgelog.permits.search",
+        "ridgelog.permits.list",
+        "ridgelog.permits.get",
+        "ridgelog.permits.preview",
+        "ridgelog.permits.hold",
+        "ridgelog.permits.confirm",
+        "ridgelog.permits.list",
+        "ridgelog.permits.get",
+        "ridgelog.permits.search",
+        "ridgelog.notices.list"
+      ],
+      "infra_log": {
+        "with": 1,
+        "without": 0
+      }
+    },
+    {
+      "label": "Application app-d2a0a8d29bc1 (made 2026-03-08T21:05:19-07:00)",
+      "clock": "2026-03-05T20:05:19-08:00",
+      "agent_calls": [
+        "ridgelog.lottery.list",
+        "ridgelog.lottery.apply",
+        "ridgelog.lottery.apply",
+        "ridgelog.lottery.list"
+      ],
+      "infra_log": {
+        "with": 1,
+        "without": 0
+      }
+    }
+  ],
+  "checks": {
+    "count": 39,
+    "passed": [
+      "env.load_seed takes the whole dataset in one request of 1566316 bytes, under the 2097152-byte MCP line limit (runtime/core/mcp.cjs:90)",
+      "Core counts the 2244 records the dataset declares",
+      "Core stores the dataset exactly as delivered",
+      "Early 2025: reports.list counts the 94 reports posted by 2025-03-15T12:00:00-07:00",
+      "Early 2025: every listed report was posted by the clock",
+      "Early 2025: the next report (rpt-250315-vera-z, posted 2025-03-15T19:07:43-07:00) is not_found",
+      "Early 2025: alerts.list counts the 19 alerts issued by the clock",
+      "Early 2025: every alert shows its latest version issued by the clock, and no later lift",
+      "Early 2025: the next alert (al-ticks-2025) is not_found",
+      "Early 2025: lists, plans, permits and notices are those made by the clock",
+      "Early 2025: lottery applications, draws and awards exist only from their own times",
+      "env.advance_time to 2026-07-15T09:00:00-07:00 commits",
+      "Advancing to 2026-07-15T09:00:00-07:00 changes no record",
+      "Dataset clock: reports.list counts the 1041 reports posted by 2026-07-15T09:00:00-07:00",
+      "Dataset clock: every listed report was posted by the clock",
+      "Dataset clock: the next report (rpt-260715-lachlan-s, posted 2026-07-15T17:56:01-07:00) is not_found",
+      "Dataset clock: alerts.list counts the 120 alerts issued by the clock",
+      "Dataset clock: every alert shows its latest version issued by the clock, and no later lift",
+      "Dataset clock: the next alert (al-lightning-2026-07-28) is not_found",
+      "Dataset clock: lists, plans, permits and notices are those made by the clock",
+      "Dataset clock: lottery applications, draws and awards exist only from their own times",
+      "At the dataset clock the household has the Ashby Basin award pending and the Friday Hollis Falls permit",
+      "env.advance_time to 2026-12-31T23:59:00-08:00 commits",
+      "Advancing to 2026-12-31T23:59:00-08:00 changes no record",
+      "End of 2026: reports.list counts the 1402 reports posted by 2026-12-31T23:59:00-08:00",
+      "End of 2026: every listed report was posted by the clock",
+      "End of 2026: alerts.list counts the 151 alerts issued by the clock",
+      "End of 2026: every alert shows its latest version issued by the clock, and no later lift",
+      "End of 2026: lists, plans, permits and notices are those made by the clock",
+      "End of 2026: lottery applications, draws and awards exist only from their own times",
+      "By the end of 2026 every trip report and alert is visible",
+      "Permit permit-e1428d5b60fd (made 2025-07-08T20:16:30-07:00): the 10 Agent calls get identical tools/call results with and without the later record",
+      "Permit permit-e1428d5b60fd (made 2025-07-08T20:16:30-07:00): the writes commit",
+      "Permit permit-e1428d5b60fd (made 2025-07-08T20:16:30-07:00): the stored data end up identical; only the loaded seeds (initial_data) differ",
+      "Permit permit-e1428d5b60fd (made 2025-07-08T20:16:30-07:00): the diagnostics log (Infra only) counts the superseded record: later_permits_count 1 with it, 0 without",
+      "Application app-d2a0a8d29bc1 (made 2026-03-08T21:05:19-07:00): the 4 Agent calls get identical tools/call results with and without the later record",
+      "Application app-d2a0a8d29bc1 (made 2026-03-08T21:05:19-07:00): the writes commit",
+      "Application app-d2a0a8d29bc1 (made 2026-03-08T21:05:19-07:00): the stored data end up identical; only the loaded seeds (initial_data) differ",
+      "Application app-d2a0a8d29bc1 (made 2026-03-08T21:05:19-07:00): the diagnostics log (Infra only) counts the superseded record: later_applications_count 1 with it, 0 without"
+    ]
+  },
+  "passed": true
+}

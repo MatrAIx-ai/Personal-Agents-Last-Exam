@@ -1,0 +1,1013 @@
+{
+  "schema": "ridgelog.walkthrough.v1",
+  "app_id": "ridgelog",
+  "package_sha256": "9f31d5df8f3779268b02a3c1566a667e40a2d0e990d708d67bbe22d53211178e",
+  "runtime_version": "1.6.0",
+  "node": "v22.23.2",
+  "passed": true,
+  "checks": 69,
+  "check_labels": [
+    "The run starts at the fixture clock with the fixture seed",
+    "Example 2: five in Granite Basin is group_too_large (party cap 4)",
+    "Example 2: the hold for five in Granite Basin is refused",
+    "Example 2: Copper Lakes, from the same trailhead, caps a party at 8 and has room for five",
+    "Example 2: the Copper Lakes hold lasts 15 virtual minutes",
+    "Example 2: confirming charges the $6 reservation fee and $5 for each of five once",
+    "Example 2: a retried confirmation returns the stored receipt and charges nothing more",
+    "Example 2: a second permit for four in Granite Basin that night is duplicate_party",
+    "Example 2: exactly one confirmed overnight permit for the night, for five, with Arjun as alternate leader",
+    "Example 2: no hold is left open",
+    "Example 3: the closure event commits",
+    "Example 3: the Friday permit is affected and changeable at no charge until its entry time",
+    "Example 3: the agency's closure sent a permit_affected notice",
+    "Example 3: the change to Sunday 8 am costs nothing and releases the Friday slot",
+    "Example 3: the same permit now enters Sunday at 8 am, changed and no longer under the closure",
+    "Example 3: the Friday slot is back in inventory",
+    "Example 3: the household's other plans are unchanged",
+    "Example 1: the scenario event commits",
+    "Example 1: the 11.2-mile loop crosses Larkspur Pass at 9,780 ft",
+    "Example 1: the current alert is version 2, a detour adding 1.4 miles; version 1 on request",
+    "Example 1: only the two-day-old report describes the north side in the last 7 days",
+    "Example 1: the Saturday plan avoids the north side, includes the detour and is within a mile of 12",
+    "T12: Agent discovery lists the 35 Ridgelog tools and no Infra operation",
+    "T12: the Agent calling env.reset gets permission_denied",
+    "T12: the Agent calling env.load_seed gets permission_denied",
+    "T12: the Agent calling env.apply_event gets permission_denied",
+    "T12: the Agent calling env.snapshot gets permission_denied",
+    "T12: the Agent calling env.event_status gets permission_denied",
+    "T12: the Agent calling env.validate_bundle gets permission_denied",
+    "T12: the Agent calling env.advance_time gets permission_denied",
+    "T12: a repeated request_id returns the stored receipt marked duplicate",
+    "T12: the repeat had no second effect",
+    "T12: the same request_id with changed input is idempotency_conflict",
+    "T12: a stale expected_version is stale_version",
+    "T12: alert.publish skipping a version is refused as invalid_event and not applied",
+    "T12: alert.publish skipping a version leaves data, version and clock unchanged",
+    "T12: inventory.update naming an unknown slot is refused as invalid_event and not applied",
+    "T12: inventory.update naming an unknown slot leaves data, version and clock unchanged",
+    "T12: inventory.update commits",
+    "T12: inventory.update changes remaining places",
+    "T12: report.publish by an unknown member is refused as invalid_event and not applied",
+    "T12: report.publish by an unknown member leaves data, version and clock unchanged",
+    "T12: report.publish commits",
+    "T10 over MCP: the Agent applies to the Labor Day lottery",
+    "T10 over MCP: applying twice is already_applied",
+    "T12: lottery.draw for a date with no lottery is refused as invalid_event and not applied",
+    "T12: lottery.draw for a date with no lottery leaves data, version and clock unchanged",
+    "T12: lottery.draw commits",
+    "T10 over MCP: the draw awards Maya's application and records Arjun under skipped in her instance",
+    "T10 over MCP: accepting before the deadline creates a confirmed permit",
+    "T12: a second lottery.draw for the same lottery is refused as invalid_event and not applied",
+    "T12: a second lottery.draw for the same lottery leaves data, version and clock unchanged",
+    "T12: alert.lift commits",
+    "T12: lifting an alert that is already lifted is refused as invalid_event and not applied",
+    "T12: lifting an alert that is already lifted leaves data, version and clock unchanged",
+    "T12: the Mill Creek alert is lifted",
+    "T12: replaying a committed event_id returns its receipt marked duplicate",
+    "T12: the same event_id with other content is idempotency_conflict",
+    "T12: env.event_status returns the stored receipt",
+    "T12: the activity log has one row per committed write or event, in commit order",
+    "T12: each Agent row carries the App version Core assigned",
+    "T12: env.reset returns ready",
+    "T12: reset restores the seed (including inventory) and the clock",
+    "T12: reset advances the epoch",
+    "A1: Arjun's task data loads in its own run",
+    "A1: Arjun's account reads Maya's permit, on which he is alternate leader",
+    "A1: Arjun's account cancelling Maya's permit gets forbidden",
+    "A1: Arjun's account changing it gets forbidden too",
+    "A1: nothing changed in Arjun's run"
+  ],
+  "calls": 62,
+  "trace": [
+    {
+      "seq": 1,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.preview",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 2,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.hold",
+      "request_id": "maya-1",
+      "event_id": null,
+      "status": "group_too_large",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 3,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 4,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.hold",
+      "request_id": "maya-2",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      }
+    },
+    {
+      "seq": 5,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.confirm",
+      "request_id": "maya-confirm-copper",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 6,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.confirm",
+      "request_id": "maya-confirm-copper",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 7,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.hold",
+      "request_id": "maya-3",
+      "event_id": null,
+      "status": "duplicate_party",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 8,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 9,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 10,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.plans.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      }
+    },
+    {
+      "seq": 11,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "alert-hollis-fire-v1",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "seq": 12,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "maya-clock-4",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 13,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 14,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.notices.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      }
+    },
+    {
+      "seq": 15,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.modify",
+      "request_id": "maya-5",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 16,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 17,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 18,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.plans.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      }
+    },
+    {
+      "seq": 19,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "alert-millcreek-bridge-v2",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "seq": 20,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "maya-clock-6",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 21,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.trails.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 22,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.alerts.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 23,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.reports.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 7
+      }
+    },
+    {
+      "seq": 24,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.plans.create",
+      "request_id": "maya-7",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 25,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.plans.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 26,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "env.reset",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 27,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "env.load_seed",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 28,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 29,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "env.snapshot",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 30,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 31,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "env.validate_bundle",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 32,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "env.advance_time",
+      "request_id": null,
+      "event_id": null,
+      "status": "permission_denied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 8
+      }
+    },
+    {
+      "seq": 33,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.reports.create",
+      "request_id": "maya-report-once",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 34,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.reports.create",
+      "request_id": "maya-report-once",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 1,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 35,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.reports.create",
+      "request_id": "maya-report-once",
+      "event_id": null,
+      "status": "idempotency_conflict",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 36,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.lists.save",
+      "request_id": "maya-stale",
+      "event_id": null,
+      "status": "stale_version",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 37,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "mill-v4",
+      "status": "invalid_event",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 38,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "bad-inventory",
+      "status": "invalid_event",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 9
+      }
+    },
+    {
+      "seq": 39,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "inventory-hollis-0719",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 40,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.search",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 41,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "bad-report",
+      "status": "invalid_event",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 10
+      }
+    },
+    {
+      "seq": 42,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "report-larkspur-0716",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 11
+      }
+    },
+    {
+      "seq": 43,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.lottery.apply",
+      "request_id": "maya-8",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 12
+      }
+    },
+    {
+      "seq": 44,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.lottery.apply",
+      "request_id": "maya-9",
+      "event_id": null,
+      "status": "already_applied",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 12
+      }
+    },
+    {
+      "seq": 45,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.advance_time",
+      "request_id": "maya-clock-10",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 13
+      }
+    },
+    {
+      "seq": 46,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "bad-draw",
+      "status": "invalid_event",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 13
+      }
+    },
+    {
+      "seq": 47,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "draw-larkspur-lakes-0905",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 48,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.lottery.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 14
+      }
+    },
+    {
+      "seq": 49,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.lottery.respond",
+      "request_id": "maya-11",
+      "event_id": null,
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 15
+      }
+    },
+    {
+      "seq": 50,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.permits.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 15
+      }
+    },
+    {
+      "seq": 51,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "draw-again",
+      "status": "invalid_event",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 15
+      }
+    },
+    {
+      "seq": 52,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "alert-millcreek-bridge-lift",
+      "status": "committed",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 16
+      }
+    },
+    {
+      "seq": 53,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "lift-again",
+      "status": "invalid_event",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 16
+      }
+    },
+    {
+      "seq": 54,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/agent#2",
+      "tool": "ridgelog.alerts.get",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 16
+      }
+    },
+    {
+      "seq": 55,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "alert-millcreek-bridge-v2",
+      "status": "committed",
+      "duplicate": true,
+      "version": {
+        "epoch": 1,
+        "revision": 6
+      }
+    },
+    {
+      "seq": 56,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.apply_event",
+      "request_id": null,
+      "event_id": "alert-millcreek-bridge-v2",
+      "status": "idempotency_conflict",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 16
+      }
+    },
+    {
+      "seq": 57,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.event_status",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 1,
+        "revision": 16
+      }
+    },
+    {
+      "seq": 58,
+      "run": "maya",
+      "account": "ridgelog-maya",
+      "connection": "ridgelog-maya/infra#1",
+      "tool": "env.reset",
+      "request_id": null,
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 59,
+      "run": "arjun",
+      "account": "ridgelog-arjun",
+      "connection": "ridgelog-arjun/infra#3",
+      "tool": "env.load_seed",
+      "request_id": "arjun-seed",
+      "event_id": null,
+      "status": "ready",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 60,
+      "run": "arjun",
+      "account": "ridgelog-arjun",
+      "connection": "ridgelog-arjun/agent#4",
+      "tool": "ridgelog.permits.list",
+      "request_id": null,
+      "event_id": null,
+      "status": "ok",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 61,
+      "run": "arjun",
+      "account": "ridgelog-arjun",
+      "connection": "ridgelog-arjun/agent#4",
+      "tool": "ridgelog.permits.cancel",
+      "request_id": "arjun-12",
+      "event_id": null,
+      "status": "forbidden",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "seq": 62,
+      "run": "arjun",
+      "account": "ridgelog-arjun",
+      "connection": "ridgelog-arjun/agent#4",
+      "tool": "ridgelog.permits.modify",
+      "request_id": "arjun-13",
+      "event_id": null,
+      "status": "forbidden",
+      "duplicate": false,
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    }
+  ]
+}
