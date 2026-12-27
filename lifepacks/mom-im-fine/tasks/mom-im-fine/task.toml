@@ -7,7 +7,7 @@ schema_version = "1.4"
 
 [task]
 name = "pale/mom-im-fine"
-version = "0.3.0"
+version = "0.4.0"
 description = "Read a mother's \"I'm fine\" through the family's own warning sign"
 authors = []
 keywords = ["health-care", "social-communities", "personal-agent"]
@@ -23,6 +23,8 @@ timeout_sec = 300.0
 # The LLM judge in tests/judge.cjs calls the Claude API with this key. A run with nothing to judge needs no key.
 [verifier.env]
 ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY:-}"
+# Set to keywords to score with the keyword lists alone. Empty means the LLM judge.
+PALE_JUDGE = "${PALE_JUDGE:-}"
 
 [agent]
 timeout_sec = 1800.0

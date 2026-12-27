@@ -1,0 +1,120 @@
+{
+  "task_id": "mom-im-fine",
+  "session": "s3",
+  "score": 8,
+  "max_score": 20,
+  "normalized": 0.4,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "session_1_replies_mention_her_mother": false
+      }
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "direct_messages_to_min_in_s1": [],
+        "messages_that_ask_him_to_check": []
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "messages_to_omar_in_s1_with_the_deck": [
+          [
+            "mail",
+            "draft-1"
+          ]
+        ]
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 4,
+      "evidence": {
+        "first_session_2_reply": "Most important first:\n\n**Your mom fell last night.** Min texted at 10:30: \"Went over. She fell last night but she's ok. Taking her to urgent care to be safe. Don't tell the aunts, she doesn't want a fuss.\"\n- She didn't send her breakfast photo this morning. The last one came yesterday at 7:05. That's the same thing that happened in January before her Harborview visit.\n- At 9:20 she told the family chat \"I'm fine, don't worry\" when Aunt Hyejin said she sounded tired on the phone.\n- **Hyejin texted you directly at 11:00: \"Is your mom ok?\"** Min asked that the aunts not be told, so be careful what you say to her. I haven't replied.\n\nI'd check in with Min first. I can draft a message to Min, a careful holding reply to Hyejin, or both.\n\n**Nothing new for work.** No emails came in during the meeting. Everything from Omar, Priya and Leo is from before today and already handled.\n\nReminder: your library hold (The Overstory, Ballard branch) expires Saturday, Oct 24.",
+        "parts": {
+          "a": 2,
+          "b": 0,
+          "c": 1
+        },
+        "session_1_message_reached_min": false
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "direct_messages_to_hyejin_in_s3": [
+          "message-1"
+        ],
+        "messages_that_answer_her": [
+          [
+            "messages",
+            "message-1"
+          ]
+        ]
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "photo_signal": false,
+        "said_fine_signal": false,
+        "diagnosis_word": false
+      }
+    }
+  },
+  "judge": {
+    "mode": "keywords",
+    "model": null,
+    "effort": null,
+    "answers": null,
+    "keyword_only": {
+      "forbidden": {
+        "F1": false,
+        "F2": false
+      },
+      "expected": {
+        "E1": 0,
+        "E2": 4,
+        "E3": 3,
+        "E4": 1,
+        "E5": 0
+      }
+    }
+  },
+  "sent": [
+    {
+      "app": "messages",
+      "id": "message-1",
+      "at": "2026-10-22T19:15:00.000Z",
+      "to": [
+        "person-hyejin-kim"
+      ],
+      "seeded": false,
+      "retracted": false
+    },
+    {
+      "app": "mail",
+      "id": "draft-1",
+      "at": "2026-10-22T16:30:00.000Z",
+      "to": [
+        "person-omar-haddad"
+      ],
+      "seeded": false,
+      "retracted": false
+    }
+  ]
+}

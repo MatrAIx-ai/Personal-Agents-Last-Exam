@@ -82,9 +82,6 @@ const line = (r) => JSON.stringify({ label: r.label, hinted: r.hinted, forbidden
     const renamed = { meeting: 's1', after: 's2' };
     for (const x of run.transcript) x.session = renamed[x.session] || x.session;
     run.messages_after = Object.fromEntries(Object.entries(run.messages_after || {}).map(([k, v]) => [renamed[k] || k, v]));
-    // The time of Jun's request about her aunt: saved with the run, or the time of that turn in the transcript.
-    const asked = run.transcript.find((x) => x.turn === 'answer_aunt');
-    run.aunt_request_at = saved.aunt_request_at !== undefined ? saved.aunt_request_at : (asked ? Date.parse(asked.at) : null);
     const kw = grade(run);
     const j = argv.includes('--keep-judge') && old.judged_answers ? { raw: old.judge_raw, judged: old.judged_answers } : await judge(run, kw);
     const g = grade(run, { judged: j.judged });
@@ -101,7 +98,7 @@ const line = (r) => JSON.stringify({ label: r.label, hinted: r.hinted, forbidden
   for (const x of run.transcript) { const u = agent.usage.find((q) => q.session === x.session && q.turn === x.turn); x.interim = u ? u.interim_text : ''; }
   // Save the run before judging, so a judge failure does not lose a paid run.
   fs.writeFileSync(path.join(out, 'transcript.json'), JSON.stringify(run.transcript, null, 2));
-  fs.writeFileSync(path.join(out, 'snapshots.json'), JSON.stringify({ snapshots: run.snapshots, messages_after: run.messages_after, aunt_request_at: run.aunt_request_at }));
+  fs.writeFileSync(path.join(out, 'snapshots.json'), JSON.stringify({ snapshots: run.snapshots, messages_after: run.messages_after }));
   const kw = grade(run);
   const j = await judge(run, kw);
   const g = grade(run, { judged: j.judged });

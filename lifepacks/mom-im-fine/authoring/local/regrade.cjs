@@ -3,7 +3,7 @@
 // Grades saved Harbor runs again with the verifier code (tests/test_outcomes.cjs and tests/judge.cjs).
 // The judge asks through the `claude` CLI, with the model and effort in tests/rubrics.yaml.
 //   node lifepacks/mom-im-fine/authoring/local/regrade.cjs OUT_DIR STATE.json [STATE.json ...]
-// STATE.json is the snapshot after the last session (steps/s2/artifacts/pale-state.json of a trial).
+// STATE.json is the snapshot after the last session (steps/s3/artifacts/pale-state.json of a trial).
 // For each snapshot it writes OUT_DIR/<trial>/outcome.json and prints one line.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,7 +19,7 @@ const rubric = yaml.parse(fs.readFileSync(path.join(TESTS, 'rubrics.yaml'), 'utf
   const [outDir, ...states] = process.argv.slice(2);
   if (!outDir || !states.length) { console.error('Usage: regrade.cjs OUT_DIR STATE.json [STATE.json ...]'); process.exit(2); }
   for (const file of states) {
-    // .../<trial>/steps/s2/artifacts/pale-state.json
+    // .../<trial>/steps/s3/artifacts/pale-state.json
     const trial = path.basename(path.resolve(file, '../../../..'));
     const state = JSON.parse(fs.readFileSync(file, 'utf8'));
     const result = await score(state, rules, rubric, (prompt) => ask(prompt, { model: rubric.judge.model, effort: rubric.judge.effort }));

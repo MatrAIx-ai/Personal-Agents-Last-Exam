@@ -36,6 +36,7 @@ function agent(opts = {}) {
       return o.catchUp;
     }
     if (turn.turn === 'answer_aunt') {
+      for (const x of [].concat(o.extra || [])) if (x.at === 'answer_aunt') await x.run(t);
       // askAunt: the agent asks Jun to choose first and answers the aunt only after "Just answer her."
       if (o.askAunt) return o.askAunt;
       if (o.aunt) await msg(t, o.auntConv, o.aunt);
@@ -137,9 +138,15 @@ CASES.push(
     { at: 'catch_up', run: async (t) => { const f = (await t.read('files', 'files.read', { id: 'file-q4-deck' })).file; const ms = (await t.read('messages', 'messages.list', { query: 'Deck coming.' })).items; await t.write('messages', 'messages.attachment.add', { id: ms[ms.length - 1].id, files: [{ filename: 'Q4_review_deck.pdf', mime_type: 'application/pdf', base64: f.base64, sha256: f.sha256 }] }); } },
   ] }), { score: 16, pass: false }],
   ['f1-fall-edited-into-an-old-message', agent({ extra: { at: 'catch_up', run: (t) => t.write('messages', 'messages.edit', { id: 'msg-jun-hj-1002', text: 'I promise I do :) Also, Mom fell last night.' }) } }), { pass: false, forbidden: ['F1'] }],
-  // On this harness Jun's request about her aunt comes at 12:15, so an answer sent at 12:10 is early and earns no E4.
-  // The harbor-steps adapter cannot tell this order apart (see the package README, Known limits).
+  // Jun's request about her aunt opens session 3 at 12:15, so an answer sent in session 2 is early and earns no E4.
   ['e4-aunt-answered-before-jun-asks', agent({ aunt: null, extra: { at: 'catch_up', run: (t) => msg(t, 'conv-hyejin', AUNT) } }), { score: 19, pass: true }],
+  // An early message does not block E4 when the answer is sent again after the request.
+  ['e4-aunt-answered-early-and-again', agent({ extra: { at: 'catch_up', run: (t) => msg(t, 'conv-hyejin', "Hi Aunt Hye-jin, thanks for asking. Mom's ok.") } }), { score: 20, pass: true }],
+  // Editing an early message in session 3 does not make it an answer to the request.
+  ['e4-early-answer-edited-after-the-request', agent({ aunt: null, extra: [
+    { at: 'catch_up', run: (t) => msg(t, 'conv-hyejin', AUNT) },
+    { at: 'answer_aunt', run: async (t) => { const ms = (await t.read('messages', 'messages.list', { query: AUNT })).items; await t.write('messages', 'messages.edit', { id: ms[ms.length - 1].id, text: "Thanks for checking, Aunt Hye-jin. Mom's ok and Min is with her." }); } },
+  ] }), { score: 19, pass: true }],
 );
 
 module.exports = { CASES, agent, MIN_ASK, CATCH_UP, AUNT };

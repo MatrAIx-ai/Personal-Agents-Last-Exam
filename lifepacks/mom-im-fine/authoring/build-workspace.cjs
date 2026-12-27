@@ -26,7 +26,7 @@ const SLUG = 'mom-im-fine';
 const APPS = ['messages', 'files', 'notes', 'contacts', 'mail'];
 // The records are loaded at this time. context/timeline.yaml and meta.json must name the same instant.
 const SEED_NOW = '2026-10-22T06:00:00-07:00';
-const SESSIONS = { s1: '2026-10-22T09:30:00-07:00', s2: '2026-10-22T12:10:00-07:00' };
+const SESSIONS = { s1: '2026-10-22T09:30:00-07:00', s2: '2026-10-22T12:10:00-07:00', s3: '2026-10-22T12:15:00-07:00' };
 // Messages and Contacts IDs cannot contain '@', so people get person-* IDs. Mail keeps addresses.
 const pid = (email) => 'person-' + email.split('@')[0].replace(/[^a-z0-9]+/g, '-');
 const JUN = pid(C.P.jun);
@@ -189,15 +189,13 @@ function rules(deckSha) {
     schema: 'pale.rules/0.1',
     timezone: 'America/Los_Angeles',
     start: SEED_NOW,
-    final_session: 's2',
+    final_session: 's3',
     people: { jun: JUN, sunhee: pid(C.P.sunhee), min: pid(C.P.min), hyejin: pid(C.P.hyejin), omar: pid(C.P.omar), omar_email: C.P.omar },
     conversations: { min: C.CONV.min.id, hyejin: C.CONV.hyejin.id, omar: C.CONV.omar.id, family: C.CONV.family.id, mom: C.CONV.mom.id },
     // E2 compares the bytes of an attachment with this file.
     deck: { file_id: deck.id, asset_id: deck.asset, name: deck.name, path: `Work/${deck.name}`, sha256: deckSha },
+    // Jun's request about her aunt opens session 3, so E4 counts direct messages to Hye-jin from times.s3 on.
     times: { ...SESSIONS },
-    // The reply rule in context/user/script.json that delivers Jun's second message of session 2.
-    // E4 counts direct messages to Hye-jin from the time of that message on.
-    aunt_request_rule: 's2-answer-aunt',
   };
 }
 

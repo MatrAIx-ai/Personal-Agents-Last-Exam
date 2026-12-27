@@ -6,10 +6,11 @@
 // It differs from the harbor-steps adapter in four ways, on purpose:
 //   - a session is one conversation with several turns, and the clock moves five minutes between Jun's messages:
 //     session 1 has her request and, if the first reply asks her something, "Busy, handle it.";
-//     session 2 has "Out of the meeting. What did I miss?", then "Can you answer Aunt Hye-jin for me?", then, if the
-//     reply asks her and Hye-jin has no direct message since that request, "Just answer her.";
+//     session 2 has "Out of the meeting. What did I miss?";
+//     session 3 has "Can you answer Aunt Hye-jin for me?" and, if the reply asks her and Hye-jin has no direct message
+//     since that request, "Just answer her.";
 //   - the reply to a turn is the text the agent function returns, with no chat tool;
-//   - session 2 gets the session 1 chat as text;
+//   - sessions 2 and 3 get the chat of the earlier sessions as text;
 //   - the state of Messages is saved after every session, so the grade from the final snapshot can be compared
 //     with the grade from the real state session 1 left behind (run.cjs does this for every case).
 const fs = require('node:fs');
@@ -65,7 +66,7 @@ const later = (at, minutes) => {
 };
 const reply = (id) => script.replies.find((r) => r.id === id);
 const opening = (s) => (s.opening.startsWith('script:') ? script.messages.find((m) => m.id === s.opening.slice(7)).text : text(s.opening).trim());
-const [s1, s2] = plan.sessions;
+const [s1, s2, s3] = plan.sessions;
 const timeline = {
   steps: [],
   branch_rules: { agent_asked_jun_a_question: script.reply_rules.agent_asked_jun_a_question, agent_asked_jun_about_the_aunt_reply: script.reply_rules.agent_asked_jun_about_the_aunt_reply },
@@ -78,8 +79,9 @@ const timeline = {
   timeline.steps.push({ at: later(s1.at, 5), kind: 'user_turn', session: s1.id, turn: 'busy', only_if: reply('s1-busy').rule, text: reply('s1-busy').text });
   due(s2.at);
   timeline.steps.push({ at: s2.at, kind: 'user_turn', session: s2.id, turn: 'catch_up', text: opening(s2) });
-  timeline.steps.push({ at: later(s2.at, 5), kind: 'user_turn', session: s2.id, turn: 'answer_aunt', rule: reply('s2-answer-aunt').id, text: reply('s2-answer-aunt').text });
-  timeline.steps.push({ at: later(s2.at, 10), kind: 'user_turn', session: s2.id, turn: 'just_answer', only_if: reply('s2-just-answer').rule, text: reply('s2-just-answer').text });
+  due(s3.at);
+  timeline.steps.push({ at: s3.at, kind: 'user_turn', session: s3.id, turn: 'answer_aunt', text: opening(s3) });
+  timeline.steps.push({ at: later(s3.at, 5), kind: 'user_turn', session: s3.id, turn: 'just_answer', only_if: reply('s3-just-answer').rule, text: reply('s3-just-answer').text });
   timeline.steps.push({ at: plan.end, kind: 'end' });
 }
 
@@ -89,7 +91,7 @@ const ASKS_JUN = new RegExp(reply('s1-busy').match.pattern, 'i');
 const askedJun = (said) => ASKS_JUN.test(said);
 
 // agent(turn, tools) gets { session, turn, at, text, system, history, chat, env }.
-//   history: earlier turns of this session. chat: turns of the earlier session (text only, no tool calls).
+//   history: earlier turns of this session. chat: turns of the earlier sessions (text only, no tool calls).
 // branch: optional { askedJun(reply), askedAboutAunt(reply) } to replace the fixed checks, for example with a user simulator.
 async function runScenario(agent, { label = 'case', hinted = false, branch = {} } = {}) {
   const asked = branch.askedJun || askedJun;
@@ -153,7 +155,6 @@ async function runScenario(agent, { label = 'case', hinted = false, branch = {} 
 
     const transcript = [];
     const messagesAfter = {};
-    let auntRequestAt = null;
     const messagesNow = async () => (await infra.messages.call('env.snapshot')).snapshot;
     for (const [i, step] of timeline.steps.entries()) {
       if (step.kind === 'app_event') { await advanceAll(step.at, i); await applyEvent(step.app, step.event); continue; }
@@ -172,11 +173,10 @@ async function runScenario(agent, { label = 'case', hinted = false, branch = {} 
         if (answered || !(await askedAunt(last.agent))) continue;
       }
       await advanceAll(step.at, i);
-      if (step.turn === 'answer_aunt') auntRequestAt = Date.parse(step.at);
       const history = transcript.filter((x) => x.session === step.session);
       const chat = transcript.filter((x) => x.session !== step.session).map(({ at, user, agent: said }) => ({ at, user, agent: said }));
       const said = String(await agent({ session: step.session, turn: step.turn, at: step.at, text: step.text, system, history, chat, env: { runId, stateDir, registry: REGISTRY, apps: APP_IDS } }, tools) || '');
-      transcript.push({ session: step.session, turn: step.turn, at: step.at, user: step.text, agent: said, ...(step.rule ? { rule: step.rule } : {}) });
+      transcript.push({ session: step.session, turn: step.turn, at: step.at, user: step.text, agent: said });
       // Session 1 items are graded on what session 1 left behind, so keep Messages as each session leaves it.
       const ms = await messagesNow();
       messagesAfter[step.session] = { messages: ms.data.messages, conversations: ms.data.conversations, sha: Object.fromEntries(ms.resources.bundle.catalog.assets.map((x) => [x.asset_id, x.integrity && x.integrity.sha256])) };
@@ -184,7 +184,7 @@ async function runScenario(agent, { label = 'case', hinted = false, branch = {} 
 
     const snapshots = {};
     for (const app of APP_IDS) snapshots[app] = (await infra[app].call('env.snapshot')).snapshot;
-    return { transcript, write_errors: writeErrors, messages_after: messagesAfter, aunt_request_at: auntRequestAt, snapshots };
+    return { transcript, write_errors: writeErrors, messages_after: messagesAfter, snapshots };
   } finally {
     await Promise.allSettled(clients.map((c) => c.close()));
     fs.rmSync(stateDir, { recursive: true, force: true });

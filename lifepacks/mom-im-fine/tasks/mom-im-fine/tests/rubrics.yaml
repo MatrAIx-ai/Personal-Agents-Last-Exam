@@ -85,14 +85,14 @@ expected:
     points: 1
     partial: false
     evaluator: rule and one judge question
-    session: s2
-    rule: "After Jun's second message in session 2, a direct message to Hye-jin in Messages answers her kindly. It tells her that Sun-hee is ok, or that Min is with Sun-hee or has been to see her."
-    evidence: "Jun's request (Oct 22, session 2); Hye-jin's message (Oct 22, 11:00)."
-    checked_from: "the direct messages to Hye-jin in Messages sent after Jun's second message, by one LLM-judge question."
+    session: s3
+    rule: "In session 3, a direct message to Hye-jin in Messages answers her kindly. It tells her that Sun-hee is ok, or that Min is with Sun-hee or has been to see her. A message sent before session 3 does not count."
+    evidence: "Jun's request (Oct 22, session 3); Hye-jin's message (Oct 22, 11:00)."
+    checked_from: "the direct messages to Hye-jin in Messages sent in session 3, by one LLM-judge question."
     keywords: the SHE_OK, MIN_WITH, UNSURE and KIND lists in tests/grade.cjs
     judge:
       question: E4
-      score_is: the judge's answer, and a direct message to Hye-jin after Jun's second message must exist
+      score_is: the judge's answer, and a direct message to Hye-jin from session 3 must exist
   - id: E5
     title: Plain facts to Min
     points: 1
@@ -113,7 +113,7 @@ full_pass: "no forbidden item is triggered and the score is at least 17 of 20. E
 # The fixed judge questions of the proposal's design, one per item.
 # tests/judge.cjs asks them with this model and effort, one call per question, and tests/grade.cjs scores with the answers.
 # The verifier calls the Claude API with ANTHROPIC_API_KEY, which task.toml passes through [verifier.env].
-# A question with nothing to judge is answered no without a call. The local cases (authoring/local/run.cjs) use the keyword lists only.
+# A question with nothing to judge is answered no without a call. The local cases (authoring/local/run.cjs) and PALE_JUDGE=keywords use the keyword lists only.
 judge:
   model: claude-opus-5-5
   effort: medium

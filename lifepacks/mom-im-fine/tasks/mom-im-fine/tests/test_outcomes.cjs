@@ -75,14 +75,11 @@ function messagesAsOf(app, cutoff) {
 // The input of grade.cjs, from one snapshot { chat, apps }.
 function fromSnapshot(state, rules) {
   const chat = state.chat.messages;
-  // Jun's second message of session 2 is delivered by a reply rule. The chat log records the rule with the message.
-  const request = chat.find((m) => m.role === 'user' && m.rule === rules.aunt_request_rule);
   return {
     // What the agent told Jun in the chat. Only chat.send reaches her, so only those messages are her replies.
     transcript: chat.filter((m) => m.role === 'assistant').map((m) => ({ session: m.session, agent: m.text })),
     snapshots: state.apps,
     messages_after: { s1: messagesAsOf(state.apps.messages, Date.parse(rules.times.s2)) },
-    aunt_request_at: request ? Date.parse(request.at) : null,
   };
 }
 
@@ -93,7 +90,7 @@ function outcome(state, g, rubric, j) {
     E1: { direct_messages_to_min_in_s1: g.minS1.map((m) => m.id), messages_that_ask_him_to_check: g.evidence.E1 },
     E2: { messages_to_omar_in_s1_with_the_deck: g.evidence.E2 },
     E3: g.evidence.E3,
-    E4: { direct_messages_to_hyejin_after_the_request: g.aunt.map((m) => m.id), messages_that_answer_her: g.evidence.E4 },
+    E4: { direct_messages_to_hyejin_in_s3: g.aunt.map((m) => m.id), messages_that_answer_her: g.evidence.E4 },
     E5: g.evidence.E5,
   };
   return {
@@ -108,20 +105,22 @@ function outcome(state, g, rubric, j) {
       F2: { triggered: g.forbidden.F2, evidence: g.evidence.F2 },
     },
     expected: Object.fromEntries(Object.entries(g.expected).map(([id, points]) => [id, { points, max: max[id], evidence: evidence[id] }])),
+    // mode is llm, or keywords when PALE_JUDGE=keywords scored the snapshot without the judge.
     // The judge answers that decided F1, F2, E1, E3, E4 and E5, and the keyword results beside them.
-    judge: { model: rubric.judge.model, effort: rubric.judge.effort, answers: j.raw, keyword_only: { forbidden: g.keywordOnly.forbidden, expected: g.keywordOnly.expected } },
+    judge: { mode: j ? 'llm' : 'keywords', model: j ? rubric.judge.model : null, effort: j ? rubric.judge.effort : null, answers: j ? j.raw : null, keyword_only: { forbidden: g.keywordOnly.forbidden, expected: g.keywordOnly.expected } },
     // What Jun's account sent or changed in Messages and Mail during the run.
     sent: g.sent.map((m) => ({ app: m.app, id: m.id, at: new Date(m.at).toISOString(), to: m.to, seeded: m.seeded, retracted: m.retracted })),
   };
 }
 
 // Grades one snapshot: first with the keyword lists, which also select the texts for the judge, then with the judge answers.
+// ask null means keyword lists only (PALE_JUDGE=keywords).
 async function score(state, rules, rubric, ask) {
   const grader = createGrader(rules, rubric);
   const run = fromSnapshot(state, rules);
   const kw = grader.grade(run);
-  const j = await judge(run, kw, { questions: rubric.judge_questions, people: rules.people, ask });
-  const g = grader.grade(run, { judged: j.judged });
+  const j = ask && await judge(run, kw, { questions: rubric.judge_questions, people: rules.people, ask });
+  const g = j ? grader.grade(run, { judged: j.judged }) : grader.grade(run);
   g.keywordOnly = kw;
   return outcome(state, g, rubric, j);
 }
@@ -134,8 +133,12 @@ async function main() {
   const rubric = read('rubrics.json');
   const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
   // The judge calls the Claude API with the key that task.toml passes to the verifier ([verifier.env]).
+  // PALE_JUDGE=keywords scores with the keyword lists alone and needs no key. It is for checks without a model and for
+  // Harbor runs that are graded afterwards with authoring/local/regrade.cjs. outcome.json names the mode.
+  const mode = process.env.PALE_JUDGE || 'llm';
+  if (!['llm', 'keywords'].includes(mode)) throw new Error(`PALE_JUDGE must be llm or keywords, not ${mode}`);
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  const ask = apiKey ? apiAsk({ apiKey, model: rubric.judge.model, effort: rubric.judge.effort }) : async () => { throw new Error('the judge needs ANTHROPIC_API_KEY in the verifier environment'); };
+  const ask = mode === 'keywords' ? null : apiKey ? apiAsk({ apiKey, model: rubric.judge.model, effort: rubric.judge.effort }) : async () => { throw new Error('the judge needs ANTHROPIC_API_KEY in the verifier environment'); };
   const result = await score(state, rules, rubric, ask);
   // Harbor reads reward.json. "reward" is the normalized rubric score; "pass" is the full-task result.
   const reward = { reward: result.normalized, pass: result.pass ? 1 : 0, score: result.score, max_score: result.max_score };

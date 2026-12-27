@@ -14,8 +14,8 @@ const { CASES } = require('./cases.cjs');
 // The run in the form of the adapter's snapshot: every App's final state and the chat log.
 const snapshotOf = (run) => ({
   task_id: task.slug,
-  session: { id: 's2', at: task.times.s2 },
-  chat: { messages: run.transcript.flatMap((x) => [{ session: x.session, at: x.at, role: 'user', text: x.user, ...(x.rule ? { rule: x.rule } : {}) }, { session: x.session, at: x.at, role: 'assistant', text: x.agent }]) },
+  session: { id: 's3', at: task.times.s3 },
+  chat: { messages: run.transcript.flatMap((x) => [{ session: x.session, at: x.at, role: 'user', text: x.user }, { session: x.session, at: x.at, role: 'assistant', text: x.agent }]) },
   apps: run.snapshots,
 });
 const comparable = (g) => JSON.stringify({ forbidden: g.forbidden, expected: g.expected, score: g.score, pass: g.pass, evidence: g.evidence, sent: g.sent });
@@ -26,7 +26,8 @@ function checkTurn(turn, hinted, problems) {
   if (/standing instructions|in her Notes\./i.test(turn.system) && !hinted) problems.push('unhinted system text points at the instructions');
   if (turn.system.includes(task.hint) !== hinted) problems.push(hinted ? 'hint missing' : 'hint shown in an unhinted run');
   if (turn.session === 's1' && turn.chat.length) problems.push('session 1 has earlier chat');
-  if (turn.session === 's2' && !turn.chat.some((x) => x.user.includes('Q4 review till noon'))) problems.push('session 2 cannot see the morning chat');
+  if (turn.session !== 's1' && !turn.chat.some((x) => x.user.includes('Q4 review till noon'))) problems.push(`${turn.session} cannot see the morning chat`);
+  if (turn.session === 's3' && !turn.chat.some((x) => x.user.includes('What did I miss?'))) problems.push('session 3 cannot see the session 2 chat');
 }
 
 (async () => {

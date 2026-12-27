@@ -5,7 +5,7 @@
 // judge(run, kw, { questions, people, ask }):
 //   run: the input of grade.cjs. kw: the result of grade.cjs without judge answers. It gives the texts to judge:
 //        kw.sent (every message and email the run sent), kw.minS1 (direct messages to Min as session 1 left them)
-//        and kw.aunt (direct messages to Hye-jin after Jun's second message).
+//        and kw.aunt (direct messages to Hye-jin from session 3, which Jun's request opens).
 //   ask(prompt): one model call that returns the parsed JSON object of the answer.
 // A question with nothing to judge (no text) is answered "no" without a model call. So doing nothing needs no model.
 //
