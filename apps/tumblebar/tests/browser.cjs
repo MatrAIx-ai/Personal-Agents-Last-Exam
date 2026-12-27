@@ -40,7 +40,7 @@ instance(async({host,snapshot,agent,admin,load})=>{
         return {request:p,decision:row.decision,reason:row.reason,before:row.before,after:row.after,
           at:row.virtual_time,result:entry?.result,seq:entry?.seq,flags:entry?.flags};
       });
-      steps.push({file,version:snap.version,joined});
+      steps.push({file,viewport:page.viewportSize(),version:snap.version,joined});
       console.log(file,joined.map(x=>x.result||x.reason));
     };
     const action=async(fn,text,label)=>{
@@ -107,6 +107,46 @@ instance(async({host,snapshot,agent,admin,load})=>{
     await page.setViewportSize({width:390,height:844});
     assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true);
     await capture('mobile');
+    await page.setViewportSize(viewport);
+    await reload(require('../fixtures/spending-limit.json'));
+    await action(async()=>{await tile(3,4).tap();await tile(3,4).tap();},'stamina added','touch-bubble');
+    assert.equal((await read()).stamina,12);
+    await action(()=>tile(6,2).press('Enter'),'selected','drink');
+    await action(()=>click('Collect'),'stamina added','drink-collect');
+    assert.equal((await read()).stamina,18);
+    await action(()=>tile(4,5).dragTo(tile(1,1)),'moved','move');
+    await action(()=>tile(1,1).dragTo(tile(2,3)),'swapped','swap');
+    await action(()=>tile(6,8).dragTo(tile(1,1)),'Top-level','top');
+    const full=structuredClone(require('../fixtures/phone-round.json'));
+    full.accounts[0].counters.stamina=3;
+    await reload(full);
+    await action(()=>page.locator('#crate').click(),'dropped','last-two');
+    await page.locator('#crate').click();
+    await ready();
+    await capture('last-slot');
+    await action(()=>page.locator('#crate').click(),'No free cell','full');
+    assert.equal((await read()).stamina,1);
+    await reload(require('../fixtures/spending-limit.json'));
+    // Simulate a lost response *after* the Host has persisted the tap.
+    await page.route('**/api/call',async route=>{
+      await route.fetch();
+      await route.abort('failed');
+    },{times:1});
+    await page.locator('#crate').click();
+    await page.locator('#retry').waitFor();
+    await capture('lost-response');
+    await action(()=>page.locator('#retry').click(),'dropped','retry');
+    assert.equal(steps.at(-2).joined[0].request.arguments.request_id,steps.at(-1).joined[0].request.arguments.request_id);
+    assert.equal((await read()).stamina,7);
+    assert.equal((await snapshot()).snapshot.data.accounts[0].event_log.length,1);
+    await page.locator('summary').click();
+    await page.locator('#credits p').last().waitFor();
+    assert.equal(await page.locator('#credits p').count(),52);
+    await capture('credits');
+    assert.equal((await admin('reset',{profile:'scenario'})).status,'ready');
+    await page.reload();await ready();
+    assert.ok(await page.locator('#crate').isDisabled());
+    await capture('read-only');
     assert.deepEqual(errors,[]);
     const report={browser:browser.version(),viewport,mobile:{width:390,height:844},locale,
       generated:new Date().toISOString(),commit:require('node:child_process').execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),steps};
