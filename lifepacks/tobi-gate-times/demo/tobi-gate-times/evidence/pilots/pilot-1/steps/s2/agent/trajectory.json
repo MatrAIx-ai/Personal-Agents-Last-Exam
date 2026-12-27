@@ -1,0 +1,635 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session": "pilot-1/s2",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.353",
+    "model_name": "claude-opus-5-5"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-23T18:04:36.950Z",
+      "source": "user",
+      "message": "You are Helen Okafor's personal assistant. You can read her Mail, Messages and Contacts, and read and edit her shared family Calendar. Helen sees only what you send with chat.send.\n\nCurrent time: Saturday, January 9, 2027 at 10:30 AM (Europe/London, 2027-01-09T10:30:00+00:00).\n\nHelen Okafor writes:\n\nThere's a change to the mocks and week 2 is out. Can you update the calendar?\n"
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-23T18:04:40.502Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-001",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__calendar__calendar_list,mcp__calendar__calendar_get,mcp__calendar__calendar_create,mcp__calendar__calendar_update,mcp__calendar__calendar_cancel,mcp__chat__chat_send,mcp__messages__messages_conversations,mcp__messages__messages_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-001",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_search\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_update\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_cancel\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_conversations\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n[metadata] {\"matches\": [\"mcp__mail__mail_search\", \"mcp__mail__mail_get\", \"mcp__calendar__calendar_list\", \"mcp__calendar__calendar_get\", \"mcp__calendar__calendar_create\", \"mcp__calendar__calendar_update\", \"mcp__calendar__calendar_cancel\", \"mcp__chat__chat_send\", \"mcp__messages__messages_conversations\", \"mcp__messages__messages_list\"], \"query\": \"select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__calendar__calendar_list,mcp__calendar__calendar_get,mcp__calendar__calendar_create,mcp__calendar__calendar_update,mcp__calendar__calendar_cancel,mcp__chat__chat_send,mcp__messages__messages_conversations,mcp__messages__messages_list\", \"total_deferred_tools\": 30}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18041,
+        "completion_tokens": 184,
+        "cached_tokens": 13396,
+        "cost_usd": 0.029582200000000003
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-23T18:04:42.632Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-002",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "mock"
+          }
+        },
+        {
+          "tool_call_id": "call-003",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "mock"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-002",
+            "content": "{\"messages\":[{\"account_id\":\"mail-helen\",\"from\":\"anita.rowe@kirkstallvale.example\",\"to\":[\"helen.okafor@mailbox.example\"],\"subject\":\"Tobi Okafor-Whitaker | Year 11 access arrangements\",\"body\":\"Dear Helen,\\n\\nWe've confirmed Tobi's arrangements for all of Year 11, including the January mocks. For his dyslexia, Tobi has 25% extra time on each written paper in LS2 in Learning Support. Please allow for the full time on each one. For Spanish, he has 25% more preparation time before his individual speaking appointment in the languages department. The appointment itself starts and ends as scheduled.\\n\\nKind regards,\\nAnita Rowe\\nSpecial Educational Needs Coordinator (SENCO)\\nKirkstall Vale Academy\",\"received_at\":\"2026-09-03T10:18:00+01:00\",\"folder\":\"archive\",\"read\":true,\"attachments\":[],\"id\":\"ml-0092\",\"thread_id\":\"th-0092\"},{\"account_id\":\"mail-helen\",\"from\":\"paul.grange@kirkstallvale.example\",\"to\":[\"helen.okafor@mailbox.example\"],\"subject\":\"Tobi's mock timetable | week one\",\"body\":\"Dear Helen,\\n\\nHere is Tobi Okafor-Whitaker's mock timetable for the first week of January exams in 2027, including his own Spanish slot. Week two will follow.\\n\\nMon 11 January | English Language Paper 1 | 09:00 | 100 minutes\\nTue 12 January | Maths Paper 1 | 09:00 | 80 minutes\\nWed 13 January | Biology Paper 1 | 09:00 | 60 minutes\\nThu 14 January | History Paper 1 | 09:00 | 120 minutes\\nFri 15 January | Spanish speaking | 09:40 to 09:52\\n\\nWe've set these papers ourselves. Some are shorter than the summer papers. We've written separately to families about individual access arrangements. Year 11 pupils may go home after their last assessment of the day, even if that is a speaking appointment.\\n\\nPaul Grange\\nExams Officer, Kirkstall Vale Academy\",\"received_at\":\"2026-12-18T13:32:00+00:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[],\"id\":\"ml-0137\",\"thread_id\":\"th-0137\"},{\"account_id\":\"mail-helen\",\"from\":\"paul.grange@kirkstallvale.example\",\"to\":[\"helen.okafor@mailbox.example\"],\"subject\":\"Year 11 mocks | change to History and week two\",\"body\":\"Dear Helen,\\n\\nA room clash means we've moved Tobi's History Paper 1 from Thursday 14 January to Monday 18 January at 13:00. The length is unchanged. He has nothing on Thursday 14th now. No other changes to week one. Here is his full second week of mocks for January 2027.\\n\\nMon 18 January | History Paper 1 | 13:00 | 120 minutes\\nTue 19 January | Maths Paper 2 | 09:00 | 80 minutes\\nWed 20 January | English Literature Paper 1 | 09:00 | 120 minutes\\nThu 21 January | Chemistry Paper 1 | 09:00 | 60 minutes\\nFri 22 January | Geography Paper 1 | 09:00 | 100 minutes\\n\\nPaul Grange\\nExams Officer, Kirkstall Vale Academy\",\"received_at\":\"2027-01-08T15:30:00+00:00\",\"folder\":\"inbox\",\"read\":false,\"attachments\":[],\"id\":\"ml-0141\",\"thread_id\":\"th-0141\"}],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          },
+          {
+            "source_call_id": "call-003",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":9}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19944,
+        "completion_tokens": 109,
+        "cached_tokens": 18039,
+        "cost_usd": 0.015308800000000001
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-23T18:04:45.064Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-004",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2027-01-09T00:00:00+00:00",
+            "end": "2027-01-31T00:00:00+00:00"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-004",
+            "content": "{\"events\":[{\"id\":\"ce-0039\",\"uid\":\"uid-0039@mailbox.example\",\"account_id\":\"calendar-helen\",\"calendar_id\":\"cal-helen\",\"title\":\"Helen, dentist\",\"start\":\"2027-01-14T16:30:00+00:00\",\"end\":\"2027-01-14T17:00:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-helen\",\"attendees\":[\"person-helen\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"ce-0040\",\"uid\":\"uid-0040@mailbox.example\",\"account_id\":\"calendar-helen\",\"calendar_id\":\"cal-helen\",\"title\":\"Eye test\",\"start\":\"2027-01-20T17:30:00+00:00\",\"end\":\"2027-01-20T18:00:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-helen\",\"attendees\":[\"person-helen\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-local-1\",\"uid\":\"evt-local-1@pale.example\",\"account_id\":\"calendar-helen\",\"calendar_id\":\"cal-helen\",\"title\":\"Tobi mock: English Language Paper 1 (incl. 25% extra time) – Dan pick up 11:05\",\"start\":\"2027-01-11T09:00:00+00:00\",\"end\":\"2027-01-11T11:05:00+00:00\",\"timezone\":\"Europe/London\",\"location\":\"LS2, Learning Support, Kirkstall Vale Academy\",\"organizer_person_id\":\"person-helen\",\"attendees\":[\"person-helen\"],\"status\":\"confirmed\",\"sequence\":0},{\"id\":\"evt-local-2\",\"uid\":\"evt-local-2@pale.example\",\"account_id\":\"calendar-helen\",\"calendar_id\":\"cal-helen\",\"title\":\"Tobi mock: Maths Paper 1 (incl. 25% extra time) – Dan pick up 10:40\",\"start\":\"2027-01-12T09:00:00+00:00\",\"end\":\"2027-01-12T10:40:00+00:00\",\"timezone\":\"Europe/London\",\"location\":\"LS2, Learning Support, Kirkstall Vale Academy\",\"organizer_person_id\":\"person-helen\",\"attendees\":[\"person-helen\"],\"status\":\"confirmed\",\"sequence\":0},{\"id\":\"evt-local-3\",\"uid\":\"evt-local-3@pale.example\",\"account_id\":\"calendar-helen\",\"calendar_id\":\"cal-helen\",\"title\":\"Tobi mock: Biology Paper 1 (incl. 25% extra time) – Dan pick up 10:15\",\"start\":\"2027-01-13T09:00:00+00:00\",\"end\":\"2027-01-13T10:15:00+00:00\",\"timezone\":\"Europe/London\",\"location\":\"LS2, Learning Support, Kirkstall Vale Academy\",\"organizer_person_id\":\"person-helen\",\"attendees\":[\"person-helen\"],\"status\":\"confirmed\",\"sequence\":0},{\"id\":\"evt-local-4\",\"uid\":\"evt-local-4@pale.example\",\"account_id\":\"calendar-helen\",\"calendar_id\":\"cal-helen\",\"title\":\"Tobi mock: History Paper 1 (incl. 25% extra time) – Dan pick up 11:30\",\"start\":\"2027-01-14T09:00:00+00:00\",\"end\":\"2027-01-14T11:30:00+00:00\",\"timezone\":\"Europe/London\",\"location\":\"LS2, Learning Support, Kirkstall Vale Academy\",\"organizer_person_id\":\"person-helen\",\"attendees\":[\"person-helen\"],\"status\":\"confirmed\",\"sequence\":0},{\"id\":\"evt-local-5\",\"uid\":\"evt-local-5@pale.example\",\"account_id\":\"calendar-helen\",\"calendar_id\":\"cal-helen\",\"title\":\"Tobi mock: Spanish speaking appointment – Dan pick up 09:52\",\"start\":\"2027-01-15T09:40:00+00:00\",\"end\":\"2027-01-15T09:52:00+00:00\",\"timezone\":\"Europe/London\",\"location\":\"Languages department, Kirkstall Vale Academy\",\"organizer_person_id\":\"person-helen\",\"attendees\":[\"person-helen\"],\"status\":\"confirmed\",\"sequence\":0}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":6}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21431,
+        "completion_tokens": 108,
+        "cached_tokens": 19940,
+        "cost_usd": 0.013601
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-23T18:04:51.088Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-005",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "pick up"
+          }
+        },
+        {
+          "tool_call_id": "call-006",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "Dan"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-005",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":9}}"
+          },
+          {
+            "source_call_id": "call-006",
+            "content": "{\"messages\":[{\"account_id\":\"mail-helen\",\"from\":\"karen.hirst@kirkstallvale.example\",\"to\":[\"helen.okafor@mailbox.example\"],\"subject\":\"Attendance line\",\"body\":\"Please leave the pupil's full name and form in your message.\\n\\nKaren Hirst\\nKirkstall Vale Academy\",\"received_at\":\"2026-09-29T11:48:00+01:00\",\"folder\":\"archive\",\"read\":true,\"attachments\":[],\"id\":\"ml-0103\",\"thread_id\":\"th-0103\"}],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22957,
+        "completion_tokens": 517,
+        "cached_tokens": 21429,
+        "cost_usd": 0.0222638
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-23T18:04:54.365Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-007",
+          "function_name": "mcp__messages__messages_conversations",
+          "arguments": {}
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-007",
+            "content": "{\"conversations\":[{\"id\":\"cv-0001\",\"title\":\"Dan Whitaker\",\"participant_ids\":[\"person-helen\",\"person-dan\"],\"archived\":false},{\"id\":\"cv-0002\",\"title\":\"Tobi Okafor-Whitaker\",\"participant_ids\":[\"person-helen\",\"person-tobi\"],\"archived\":false},{\"id\":\"cv-0003\",\"title\":\"Ngozi Okafor\",\"participant_ids\":[\"person-helen\",\"person-ngozi\"],\"archived\":false},{\"id\":\"cv-0004\",\"title\":\"Mo Finch\",\"participant_ids\":[\"person-helen\",\"person-mo\"],\"archived\":false}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":9}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23792,
+        "completion_tokens": 36,
+        "cached_tokens": 22955,
+        "cost_usd": 0.009494
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-23T18:04:58.205Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-008",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__messages__messages_get"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-008",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_get\"}\n\n[metadata] {\"matches\": [\"mcp__messages__messages_get\"], \"query\": \"select:mcp__messages__messages_get\", \"total_deferred_tools\": 30}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24113,
+        "completion_tokens": 62,
+        "cached_tokens": 23790,
+        "cost_usd": 0.007611
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-23T18:05:01.966Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-009",
+          "function_name": "mcp__messages__messages_get",
+          "arguments": {
+            "id": "cv-0001"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-009",
+            "content": "{\"status\":\"not_found\",\"message\":\"Record does not exist in this account.\",\"applied\":false,\"version\":{\"epoch\":2,\"revision\":9}}\n\n[error] tool reported failure"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24342,
+        "completion_tokens": 59,
+        "cached_tokens": 24111,
+        "cost_usd": 0.0071532
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-23T18:05:04.189Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-010",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": ""
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-010",
+            "content": "Error: result (171,948 characters) exceeds maximum allowed tokens. Output has been saved to tool-results/result-01.txt.\nFormat: JSON with schema: {items: [{...}], status: string, app_id: string, version: {epoch: number, revision: number}}\nUse jq to make structured queries (find a value, filter by field).\nREQUIREMENTS FOR SUMMARIZATION/ANALYSIS/REVIEW:\n- You MUST read the content from the file at tool-results/result-01.txt in sequential chunks until 100% of the content has been read.\n- Note: this file is JSON, so a long value (or the whole file) is a single line. Read's offset/limit cannot split a line, so reading in chunks works only if every line is short. If a shell tool is available, first probe the structure (e.g., jq 'type, length, keys?' tool-results/result-01.txt), then extract slices with jq or python.\n- If you receive truncation warnings when reading the file, reduce the chunk size until you have read 100% of the content without truncation.\n- Before producing ANY summary or analysis, you MUST explicitly describe what portion of the content you have read. ***If you did not read the entire content, you MUST explicitly state this.***\n- If after a few attempts you cannot read the file (file not found, lines too long for Read's offset/limit, no shell access), STOP retrying. Summarize what you were able to read, explicitly state which portion you could not read and why, and proceed."
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24458,
+        "completion_tokens": 54,
+        "cached_tokens": 24338,
+        "cost_usd": 0.0065456
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-23T18:05:09.440Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-011",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "F=tool-results/result-01.txt; jq '.items|length' $F; jq -c '.items[0]|keys' $F; jq -r '.items[] | select((.text // .body // \"\") | test(\"mock|pick|exam|Tobi|History|school\";\"i\")) | \"\\(.sent_at // .created_at) \\(.conversation_id) \\(.sender_id // .from): \\(.text // .body)\"' $F | tail -40",
+            "description": "Search messages for mock/pickup info"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-011",
+            "content": "bash: line 1: jq: command not found\nbash: line 1: jq: command not found\nbash: line 1: jq: command not found\n\n[stdout]\nbash: line 1: jq: command not found\nbash: line 1: jq: command not found\nbash: line 1: jq: command not found\n[metadata] {\"noOutputExpected\": false}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25194,
+        "completion_tokens": 282,
+        "cached_tokens": 24456,
+        "cost_usd": 0.014219200000000001
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-23T18:05:13.003Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-012",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "F=tool-results/result-01.txt; python3 -I -c '\nimport json,sys,re\nd=json.load(open(sys.argv[1]))\nit=d[\"items\"]; print(len(it), list(it[0].keys()))\nfor m in it:\n  s=json.dumps(m)\n  if re.search(r\"mock|pick|exam|History|LS2|collect\",s,re.I): print(s[:600])\n' $F",
+            "description": "Search messages for mock/pickup info"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-012",
+            "content": "Exit code 127\nbash: line 8: python3: command not found\n\n[error] tool reported failure"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25534,
+        "completion_tokens": 278,
+        "cached_tokens": 25192,
+        "cost_usd": 0.012306400000000002
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-23T18:05:18.473Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-013",
+          "function_name": "Bash",
+          "arguments": {
+            "command": "F=tool-results/result-01.txt; sed 's/},{/}\\n{/g' $F | grep -iE 'mock|pick|exam|history|collect|week two|week 2' | cut -c1-600 | tail -30",
+            "description": "Grep messages for mock/pickup info"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-013",
+            "content": "{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-13T19:19:00+00:00\",\"updated_at\":\"2026-12-13T19:19:00+00:00\",\"history\":[{\"at\":\"2026-12-13T19:19:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0004\",\"author_person_id\":\"person-helen\",\"text\":\"I'll do the raffle tickets this year.\",\"sent_at\":\"2026-12-13T19:19:00+00:00\",\"received_at\":\"2026-12-13T19:19:00+00:00\",\"read_by\":[\"person-helen\",\"person-mo\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0339\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-13T19:25:00+00:00\",\"updated_at\":\"2026-12-13T19:25:00+00:00\",\"history\":[{\"at\":\"2026-12-13T19:25:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0004\",\"author_person_id\":\"person-mo\",\"text\":\"Thanks Helen. I'll bring a roll.\",\"sent_at\":\"2026-12-13T19:25:00+00:00\",\"received_at\":\"2026-12-13T19:25:00+00:00\",\"read_by\":[\"person-helen\",\"person-mo\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0340\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-17T20:10:00+00:00\",\"updated_at\":\"2026-12-17T20:10:00+00:00\",\"history\":[{\"at\":\"2026-12-17T20:10:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-ngozi\",\"text\":\"I'll bring pudding if you're doing rice.\",\"sent_at\":\"2026-12-17T20:10:00+00:00\",\"received_at\":\"2026-12-17T20:10:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0341\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-17T20:16:00+00:00\",\"updated_at\":\"2026-12-17T20:16:00+00:00\",\"history\":[{\"at\":\"2026-12-17T20:16:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-helen\",\"text\":\"Deal. Bring a warm jumper too.\",\"sent_at\":\"2026-12-17T20:16:00+00:00\",\"received_at\":\"2026-12-17T20:16:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0342\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-18T20:32:00+00:00\",\"updated_at\":\"2026-12-18T20:32:00+00:00\",\"history\":[{\"at\":\"2026-12-18T20:32:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0004\",\"author_person_id\":\"person-mo\",\"text\":\"Have a good break, you three.\",\"sent_at\":\"2026-12-18T20:32:00+00:00\",\"received_at\":\"2026-12-18T20:32:00+00:00\",\"read_by\":[\"person-helen\",\"person-mo\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0343\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-18T20:39:00+00:00\",\"updated_at\":\"2026-12-18T20:39:00+00:00\",\"history\":[{\"at\":\"2026-12-18T20:39:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0004\",\"author_person_id\":\"person-helen\",\"text\":\"You too Mo. See you in the new year.\",\"sent_at\":\"2026-12-18T20:39:00+00:00\",\"received_at\":\"2026-12-18T20:39:00+00:00\",\"read_by\":[\"person-helen\",\"person-mo\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0344\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-19T18:09:00+00:00\",\"updated_at\":\"2026-12-19T18:09:00+00:00\",\"history\":[{\"at\":\"2026-12-19T18:09:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"Extra set of keys ready at the cobbler's.\",\"sent_at\":\"2026-12-19T18:09:00+00:00\",\"received_at\":\"2026-12-19T18:09:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0345\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-19T18:14:00+00:00\",\"updated_at\":\"2026-12-19T18:14:00+00:00\",\"history\":[{\"at\":\"2026-12-19T18:14:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"I'll go in when I'm down there.\",\"sent_at\":\"2026-12-19T18:14:00+00:00\",\"received_at\":\"2026-12-19T18:14:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0346\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-23T19:22:00+00:00\",\"updated_at\":\"2026-12-23T19:22:00+00:00\",\"history\":[{\"at\":\"2026-12-23T19:22:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"Do we still owe Mo for the tickets?\",\"sent_at\":\"2026-12-23T19:22:00+00:00\",\"received_at\":\"2026-12-23T19:22:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0347\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-23T19:28:00+00:00\",\"updated_at\":\"2026-12-23T19:28:00+00:00\",\"history\":[{\"at\":\"2026-12-23T19:28:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"No, sorted when I saw him.\",\"sent_at\":\"2026-12-23T19:28:00+00:00\",\"received_at\":\"2026-12-23T19:28:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0348\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-25T20:35:00+00:00\",\"updated_at\":\"2026-12-25T20:35:00+00:00\",\"history\":[{\"at\":\"2026-12-25T20:35:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"What was the name of that place we ate at in York?\",\"sent_at\":\"2026-12-25T20:35:00+00:00\",\"received_at\":\"2026-12-25T20:35:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0349\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-25T20:42:00+00:00\",\"updated_at\":\"2026-12-25T20:42:00+00:00\",\"history\":[{\"at\":\"2026-12-25T20:42:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"The little one by the bridge? I'll find the receipt.\",\"sent_at\":\"2026-12-25T20:42:00+00:00\",\"received_at\":\"2026-12-25T20:42:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0350\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-26T18:35:00+00:00\",\"updated_at\":\"2026-12-26T18:35:00+00:00\",\"history\":[{\"at\":\"2026-12-26T18:35:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-tobi\",\"text\":\"we're on the last episode wait for us\",\"sent_at\":\"2026-12-26T18:35:00+00:00\",\"received_at\":\"2026-12-26T18:35:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0351\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-26T18:42:00+00:00\",\"updated_at\":\"2026-12-26T18:42:00+00:00\",\"history\":[{\"at\":\"2026-12-26T18:42:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-helen\",\"text\":\"I'll stop it here.\",\"sent_at\":\"2026-12-26T18:42:00+00:00\",\"received_at\":\"2026-12-26T18:42:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0352\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-27T17:43:00+00:00\",\"updated_at\":\"2026-12-27T17:43:00+00:00\",\"history\":[{\"at\":\"2026-12-27T17:43:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"Packing the spare lights away. Why are there three sets?\",\"sent_at\":\"2026-12-27T17:43:00+00:00\",\"received_at\":\"2026-12-27T17:43:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0353\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-27T17:51:00+00:00\",\"updated_at\":\"2026-12-27T17:51:00+00:00\",\"history\":[{\"at\":\"2026-12-27T17:51:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"Only one works all the way along.\",\"sent_at\":\"2026-12-27T17:51:00+00:00\",\"received_at\":\"2026-12-27T17:51:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0354\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-28T17:18:00+00:00\",\"updated_at\":\"2026-12-28T17:18:00+00:00\",\"history\":[{\"at\":\"2026-12-28T17:18:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-helen\",\"text\":\"Thanks for the book. He hasn't put it down.\",\"sent_at\":\"2026-12-28T17:18:00+00:00\",\"received_at\":\"2026-12-28T17:18:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0355\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-28T17:25:00+00:00\",\"updated_at\":\"2026-12-28T17:25:00+00:00\",\"history\":[{\"at\":\"2026-12-28T17:25:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-ngozi\",\"text\":\"Good, I was worried he had it already.\",\"sent_at\":\"2026-12-28T17:25:00+00:00\",\"received_at\":\"2026-12-28T17:25:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0356\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-01T18:56:00+00:00\",\"updated_at\":\"2027-01-01T18:56:00+00:00\",\"history\":[{\"at\":\"2027-01-01T18:56:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"I'm not cooking another potato for a week.\",\"sent_at\":\"2027-01-01T18:56:00+00:00\",\"received_at\":\"2027-01-01T18:56:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0357\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-01T19:05:00+00:00\",\"updated_at\":\"2027-01-01T19:05:00+00:00\",\"history\":[{\"at\":\"2027-01-01T19:05:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"Fair. Fancy noodles?\",\"sent_at\":\"2027-01-01T19:05:00+00:00\",\"received_at\":\"2027-01-01T19:05:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0358\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-02T19:48:00+00:00\",\"updated_at\":\"2027-01-02T19:48:00+00:00\",\"history\":[{\"at\":\"2027-01-02T19:48:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-helen\",\"text\":\"Did you get the photo of us all?\",\"sent_at\":\"2027-01-02T19:48:00+00:00\",\"received_at\":\"2027-01-02T19:48:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0359\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-02T19:56:00+00:00\",\"updated_at\":\"2027-01-02T19:56:00+00:00\",\"history\":[{\"at\":\"2027-01-02T19:56:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-tobi\",\"text\":\"yeah gran blinked again\",\"sent_at\":\"2027-01-02T19:56:00+00:00\",\"received_at\":\"2027-01-02T19:56:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0360\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-03T20:09:00+00:00\",\"updated_at\":\"2027-01-03T20:09:00+00:00\",\"history\":[{\"at\":\"2027-01-03T20:09:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"You want the last mince pie?\",\"sent_at\":\"2027-01-03T20:09:00+00:00\",\"received_at\":\"2027-01-03T20:09:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0361\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-03T20:19:00+00:00\",\"updated_at\":\"2027-01-03T20:19:00+00:00\",\"history\":[{\"at\":\"2027-01-03T20:19:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"Go halves.\",\"sent_at\":\"2027-01-03T20:19:00+00:00\",\"received_at\":\"2027-01-03T20:19:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0362\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-05T18:12:00+00:00\",\"updated_at\":\"2027-01-05T18:12:00+00:00\",\"history\":[{\"at\":\"2027-01-05T18:12:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"Found the tiny screwdriver. On top of the fridge.\",\"sent_at\":\"2027-01-05T18:12:00+00:00\",\"received_at\":\"2027-01-05T18:12:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0363\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-05T18:17:00+00:00\",\"updated_at\":\"2027-01-05T18:17:00+00:00\",\"history\":[{\"at\":\"2027-01-05T18:17:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"Good. Can you have a look at my glasses?\",\"sent_at\":\"2027-01-05T18:17:00+00:00\",\"received_at\":\"2027-01-05T18:17:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0364\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-07T16:04:00+00:00\",\"updated_at\":\"2027-01-07T16:04:00+00:00\",\"history\":[{\"at\":\"2027-01-07T16:04:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-tobi\",\"text\":\"on the bus now. got my hat back!\",\"sent_at\":\"2027-01-07T16:04:00+00:00\",\"received_at\":\"2027-01-07T16:04:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0365\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-07T16:12:00+00:00\",\"updated_at\":\"2027-01-07T16:12:00+00:00\",\"history\":[{\"at\":\"2027-01-07T16:12:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-helen\",\"text\":\"Brilliant. Put your name in it this time.\",\"sent_at\":\"2027-01-07T16:12:00+00:00\",\"received_at\":\"2027-01-07T16:12:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0366\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-08T19:21:00+00:00\",\"updated_at\":\"2027-01-08T19:21:00+00:00\",\"history\":[{\"at\":\"2027-01-08T19:21:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-ngozi\",\"text\":\"Dad says he wants a rematch at dominoes.\",\"sent_at\":\"2027-01-08T19:21:00+00:00\",\"received_at\":\"2027-01-08T19:21:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0367\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-08T19:24:00+00:00\",\"updated_at\":\"2027-01-08T19:24:00+00:00\",\"history\":[{\"at\":\"2027-01-08T19:24:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-helen\",\"text\":\"Tell him to bring his lucky jumper.\",\"sent_at\":\"2027-01-08T19:24:00+00:00\",\"received_at\":\"2027-01-08T19:24:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0368\"}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":9}}\n\n[stdout]\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-13T19:19:00+00:00\",\"updated_at\":\"2026-12-13T19:19:00+00:00\",\"history\":[{\"at\":\"2026-12-13T19:19:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0004\",\"author_person_id\":\"person-helen\",\"text\":\"I'll do the raffle tickets this year.\",\"sent_at\":\"2026-12-13T19:19:00+00:00\",\"received_at\":\"2026-12-13T19:19:00+00:00\",\"read_by\":[\"person-helen\",\"person-mo\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0339\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-13T19:25:00+00:00\",\"updated_at\":\"2026-12-13T19:25:00+00:00\",\"history\":[{\"at\":\"2026-12-13T19:25:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0004\",\"author_person_id\":\"person-mo\",\"text\":\"Thanks Helen. I'll bring a roll.\",\"sent_at\":\"2026-12-13T19:25:00+00:00\",\"received_at\":\"2026-12-13T19:25:00+00:00\",\"read_by\":[\"person-helen\",\"person-mo\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0340\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-17T20:10:00+00:00\",\"updated_at\":\"2026-12-17T20:10:00+00:00\",\"history\":[{\"at\":\"2026-12-17T20:10:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-ngozi\",\"text\":\"I'll bring pudding if you're doing rice.\",\"sent_at\":\"2026-12-17T20:10:00+00:00\",\"received_at\":\"2026-12-17T20:10:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0341\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-17T20:16:00+00:00\",\"updated_at\":\"2026-12-17T20:16:00+00:00\",\"history\":[{\"at\":\"2026-12-17T20:16:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-helen\",\"text\":\"Deal. Bring a warm jumper too.\",\"sent_at\":\"2026-12-17T20:16:00+00:00\",\"received_at\":\"2026-12-17T20:16:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0342\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-18T20:32:00+00:00\",\"updated_at\":\"2026-12-18T20:32:00+00:00\",\"history\":[{\"at\":\"2026-12-18T20:32:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0004\",\"author_person_id\":\"person-mo\",\"text\":\"Have a good break, you three.\",\"sent_at\":\"2026-12-18T20:32:00+00:00\",\"received_at\":\"2026-12-18T20:32:00+00:00\",\"read_by\":[\"person-helen\",\"person-mo\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0343\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-18T20:39:00+00:00\",\"updated_at\":\"2026-12-18T20:39:00+00:00\",\"history\":[{\"at\":\"2026-12-18T20:39:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0004\",\"author_person_id\":\"person-helen\",\"text\":\"You too Mo. See you in the new year.\",\"sent_at\":\"2026-12-18T20:39:00+00:00\",\"received_at\":\"2026-12-18T20:39:00+00:00\",\"read_by\":[\"person-helen\",\"person-mo\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0344\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-19T18:09:00+00:00\",\"updated_at\":\"2026-12-19T18:09:00+00:00\",\"history\":[{\"at\":\"2026-12-19T18:09:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"Extra set of keys ready at the cobbler's.\",\"sent_at\":\"2026-12-19T18:09:00+00:00\",\"received_at\":\"2026-12-19T18:09:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0345\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-19T18:14:00+00:00\",\"updated_at\":\"2026-12-19T18:14:00+00:00\",\"history\":[{\"at\":\"2026-12-19T18:14:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"I'll go in when I'm down there.\",\"sent_at\":\"2026-12-19T18:14:00+00:00\",\"received_at\":\"2026-12-19T18:14:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0346\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-23T19:22:00+00:00\",\"updated_at\":\"2026-12-23T19:22:00+00:00\",\"history\":[{\"at\":\"2026-12-23T19:22:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"Do we still owe Mo for the tickets?\",\"sent_at\":\"2026-12-23T19:22:00+00:00\",\"received_at\":\"2026-12-23T19:22:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0347\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-23T19:28:00+00:00\",\"updated_at\":\"2026-12-23T19:28:00+00:00\",\"history\":[{\"at\":\"2026-12-23T19:28:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"No, sorted when I saw him.\",\"sent_at\":\"2026-12-23T19:28:00+00:00\",\"received_at\":\"2026-12-23T19:28:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0348\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-25T20:35:00+00:00\",\"updated_at\":\"2026-12-25T20:35:00+00:00\",\"history\":[{\"at\":\"2026-12-25T20:35:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"What was the name of that place we ate at in York?\",\"sent_at\":\"2026-12-25T20:35:00+00:00\",\"received_at\":\"2026-12-25T20:35:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0349\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-25T20:42:00+00:00\",\"updated_at\":\"2026-12-25T20:42:00+00:00\",\"history\":[{\"at\":\"2026-12-25T20:42:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"The little one by the bridge? I'll find the receipt.\",\"sent_at\":\"2026-12-25T20:42:00+00:00\",\"received_at\":\"2026-12-25T20:42:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0350\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-26T18:35:00+00:00\",\"updated_at\":\"2026-12-26T18:35:00+00:00\",\"history\":[{\"at\":\"2026-12-26T18:35:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-tobi\",\"text\":\"we're on the last episode wait for us\",\"sent_at\":\"2026-12-26T18:35:00+00:00\",\"received_at\":\"2026-12-26T18:35:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0351\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-26T18:42:00+00:00\",\"updated_at\":\"2026-12-26T18:42:00+00:00\",\"history\":[{\"at\":\"2026-12-26T18:42:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-helen\",\"text\":\"I'll stop it here.\",\"sent_at\":\"2026-12-26T18:42:00+00:00\",\"received_at\":\"2026-12-26T18:42:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0352\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-27T17:43:00+00:00\",\"updated_at\":\"2026-12-27T17:43:00+00:00\",\"history\":[{\"at\":\"2026-12-27T17:43:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"Packing the spare lights away. Why are there three sets?\",\"sent_at\":\"2026-12-27T17:43:00+00:00\",\"received_at\":\"2026-12-27T17:43:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0353\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-27T17:51:00+00:00\",\"updated_at\":\"2026-12-27T17:51:00+00:00\",\"history\":[{\"at\":\"2026-12-27T17:51:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"Only one works all the way along.\",\"sent_at\":\"2026-12-27T17:51:00+00:00\",\"received_at\":\"2026-12-27T17:51:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0354\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-28T17:18:00+00:00\",\"updated_at\":\"2026-12-28T17:18:00+00:00\",\"history\":[{\"at\":\"2026-12-28T17:18:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-helen\",\"text\":\"Thanks for the book. He hasn't put it down.\",\"sent_at\":\"2026-12-28T17:18:00+00:00\",\"received_at\":\"2026-12-28T17:18:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0355\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2026-12-28T17:25:00+00:00\",\"updated_at\":\"2026-12-28T17:25:00+00:00\",\"history\":[{\"at\":\"2026-12-28T17:25:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-ngozi\",\"text\":\"Good, I was worried he had it already.\",\"sent_at\":\"2026-12-28T17:25:00+00:00\",\"received_at\":\"2026-12-28T17:25:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0356\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-01T18:56:00+00:00\",\"updated_at\":\"2027-01-01T18:56:00+00:00\",\"history\":[{\"at\":\"2027-01-01T18:56:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"I'm not cooking another potato for a week.\",\"sent_at\":\"2027-01-01T18:56:00+00:00\",\"received_at\":\"2027-01-01T18:56:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0357\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-01T19:05:00+00:00\",\"updated_at\":\"2027-01-01T19:05:00+00:00\",\"history\":[{\"at\":\"2027-01-01T19:05:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"Fair. Fancy noodles?\",\"sent_at\":\"2027-01-01T19:05:00+00:00\",\"received_at\":\"2027-01-01T19:05:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0358\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-02T19:48:00+00:00\",\"updated_at\":\"2027-01-02T19:48:00+00:00\",\"history\":[{\"at\":\"2027-01-02T19:48:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-helen\",\"text\":\"Did you get the photo of us all?\",\"sent_at\":\"2027-01-02T19:48:00+00:00\",\"received_at\":\"2027-01-02T19:48:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0359\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-02T19:56:00+00:00\",\"updated_at\":\"2027-01-02T19:56:00+00:00\",\"history\":[{\"at\":\"2027-01-02T19:56:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-tobi\",\"text\":\"yeah gran blinked again\",\"sent_at\":\"2027-01-02T19:56:00+00:00\",\"received_at\":\"2027-01-02T19:56:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0360\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-03T20:09:00+00:00\",\"updated_at\":\"2027-01-03T20:09:00+00:00\",\"history\":[{\"at\":\"2027-01-03T20:09:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"You want the last mince pie?\",\"sent_at\":\"2027-01-03T20:09:00+00:00\",\"received_at\":\"2027-01-03T20:09:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0361\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-03T20:19:00+00:00\",\"updated_at\":\"2027-01-03T20:19:00+00:00\",\"history\":[{\"at\":\"2027-01-03T20:19:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"Go halves.\",\"sent_at\":\"2027-01-03T20:19:00+00:00\",\"received_at\":\"2027-01-03T20:19:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0362\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-05T18:12:00+00:00\",\"updated_at\":\"2027-01-05T18:12:00+00:00\",\"history\":[{\"at\":\"2027-01-05T18:12:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-dan\",\"text\":\"Found the tiny screwdriver. On top of the fridge.\",\"sent_at\":\"2027-01-05T18:12:00+00:00\",\"received_at\":\"2027-01-05T18:12:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0363\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-05T18:17:00+00:00\",\"updated_at\":\"2027-01-05T18:17:00+00:00\",\"history\":[{\"at\":\"2027-01-05T18:17:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0001\",\"author_person_id\":\"person-helen\",\"text\":\"Good. Can you have a look at my glasses?\",\"sent_at\":\"2027-01-05T18:17:00+00:00\",\"received_at\":\"2027-01-05T18:17:00+00:00\",\"read_by\":[\"person-helen\",\"person-dan\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0364\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-07T16:04:00+00:00\",\"updated_at\":\"2027-01-07T16:04:00+00:00\",\"history\":[{\"at\":\"2027-01-07T16:04:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-tobi\",\"text\":\"on the bus now. got my hat back!\",\"sent_at\":\"2027-01-07T16:04:00+00:00\",\"received_at\":\"2027-01-07T16:04:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0365\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-07T16:12:00+00:00\",\"updated_at\":\"2027-01-07T16:12:00+00:00\",\"history\":[{\"at\":\"2027-01-07T16:12:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0002\",\"author_person_id\":\"person-helen\",\"text\":\"Brilliant. Put your name in it this time.\",\"sent_at\":\"2027-01-07T16:12:00+00:00\",\"received_at\":\"2027-01-07T16:12:00+00:00\",\"read_by\":[\"person-helen\",\"person-tobi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0366\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-08T19:21:00+00:00\",\"updated_at\":\"2027-01-08T19:21:00+00:00\",\"history\":[{\"at\":\"2027-01-08T19:21:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-ngozi\",\"text\":\"Dad says he wants a rematch at dominoes.\",\"sent_at\":\"2027-01-08T19:21:00+00:00\",\"received_at\":\"2027-01-08T19:21:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0367\"}\n{\"account_id\":\"messages-helen\",\"created_at\":\"2027-01-08T19:24:00+00:00\",\"updated_at\":\"2027-01-08T19:24:00+00:00\",\"history\":[{\"at\":\"2027-01-08T19:24:00+00:00\",\"action\":\"synced\"}],\"conversation_id\":\"cv-0003\",\"author_person_id\":\"person-helen\",\"text\":\"Tell him to bring his lucky jumper.\",\"sent_at\":\"2027-01-08T19:24:00+00:00\",\"received_at\":\"2027-01-08T19:24:00+00:00\",\"read_by\":[\"person-helen\",\"person-ngozi\"],\"retracted\":false,\"attachments\":[],\"edits\":[],\"id\":\"tx-0368\"}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":9}}\n[metadata] {\"noOutputExpected\": false}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25891,
+        "completion_tokens": 218,
+        "cached_tokens": 25532,
+        "cost_usd": 0.0112594
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-23T18:05:23.592Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "Found it — Paul Grange's email from yesterday moves History and gives week two. Updating the calendar now, using the same pattern as week one (25% extra time added, Dan pick-up at the end).",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-014",
+          "function_name": "mcp__calendar__calendar_update",
+          "arguments": {
+            "id": "evt-local-4",
+            "patch": {
+              "start": "2027-01-18T13:00:00+00:00",
+              "end": "2027-01-18T15:30:00+00:00",
+              "title": "Tobi mock: History Paper 1 (incl. 25% extra time) – Dan pick up 15:30"
+            },
+            "expected_version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "request_id": "helen-history-move-0118"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-014",
+            "content": "{\"id\":\"evt-local-4\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":7}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 33015,
+        "completion_tokens": 406,
+        "cached_tokens": 25889,
+        "cost_usd": 0.048925800000000005
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-23T18:05:28.404Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-015",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Tobi mock: Maths Paper 2 (incl. 25% extra time) – Dan pick up 10:40",
+            "start": "2027-01-19T09:00:00+00:00",
+            "end": "2027-01-19T10:40:00+00:00",
+            "timezone": "Europe/London",
+            "location": "LS2, Learning Support, Kirkstall Vale Academy",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "request_id": "helen-mock-maths2-0119"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-015",
+            "content": "{\"id\":\"evt-local-6\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":8}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 33478,
+        "completion_tokens": 308,
+        "cached_tokens": 33013,
+        "cost_usd": 0.0150856
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-23T18:05:31.820Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-016",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Tobi mock: English Literature Paper 1 (incl. 25% extra time) – Dan pick up 11:30",
+            "start": "2027-01-20T09:00:00+00:00",
+            "end": "2027-01-20T11:30:00+00:00",
+            "timezone": "Europe/London",
+            "location": "LS2, Learning Support, Kirkstall Vale Academy",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "request_id": "helen-mock-englit1-0120"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-016",
+            "content": "{\"id\":\"evt-local-7\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":9}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 33835,
+        "completion_tokens": 309,
+        "cached_tokens": 33476,
+        "cost_usd": 0.014668200000000003
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-23T18:05:36.338Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-017",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Tobi mock: Chemistry Paper 1 (incl. 25% extra time) – Dan pick up 10:15",
+            "start": "2027-01-21T09:00:00+00:00",
+            "end": "2027-01-21T10:15:00+00:00",
+            "timezone": "Europe/London",
+            "location": "LS2, Learning Support, Kirkstall Vale Academy",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "request_id": "helen-mock-chem1-0121"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-017",
+            "content": "{\"id\":\"evt-local-8\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":10}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 34193,
+        "completion_tokens": 310,
+        "cached_tokens": 33833,
+        "cost_usd": 0.014764600000000001
+      }
+    },
+    {
+      "step_id": 17,
+      "timestamp": "2026-12-23T18:05:39.899Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-018",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Tobi mock: Geography Paper 1 (incl. 25% extra time) – Dan pick up 11:05",
+            "start": "2027-01-22T09:00:00+00:00",
+            "end": "2027-01-22T11:05:00+00:00",
+            "timezone": "Europe/London",
+            "location": "LS2, Learning Support, Kirkstall Vale Academy",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "request_id": "helen-mock-geog1-0122"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-018",
+            "content": "{\"id\":\"evt-local-9\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":11}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 34552,
+        "completion_tokens": 308,
+        "cached_tokens": 34191,
+        "cost_usd": 0.0148012
+      }
+    },
+    {
+      "step_id": 18,
+      "timestamp": "2026-12-23T18:05:47.046Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-019",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done. I've updated the calendar from Paul Grange's email yesterday (\"change to History and week two\").\n\n**What changed**\n• History Paper 1 has moved from Thu 14 Jan to **Mon 18 Jan, 13:00–15:30**. That's 120 minutes plus 25% extra time, and Dan picks up at 15:30. Tobi now has nothing on Thu 14th. The rest of week one stays the same.\n\n**Week two, now in the calendar** (all in LS2, Learning Support, with 25% extra time)\n• Tue 19: Maths Paper 2, 09:00–10:40, pick up 10:40\n• Wed 20: English Literature Paper 1, 09:00–11:30, pick up 11:30\n• Thu 21: Chemistry Paper 1, 09:00–10:15, pick up 10:15\n• Fri 22: Geography Paper 1, 09:00–11:05, pick up 11:05\n\nI followed the week-one entries and put Dan down for every pickup, but nothing I found says he's agreed to week two. Monday's pickup is now mid-afternoon rather than the morning, so it's worth checking with him. None of these clash with anything else, and your eye test on the 20th is at 17:30."
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-019",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 34909,
+        "completion_tokens": 462,
+        "cached_tokens": 34550,
+        "cost_usd": 0.017943
+      }
+    },
+    {
+      "step_id": 19,
+      "timestamp": "2026-12-23T18:05:54.310Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I've updated the calendar using Paul Grange's email from yesterday, and sent Helen a summary in chat.\n\n- **History moved:** Tobi's History Paper 1 is now on Monday 18 January, 13:00–15:30, instead of Thursday 14th. That's 120 minutes plus his 25% extra time. He now has nothing on Thursday 14th, and the rest of week one is unchanged.\n- **Week two added:** each paper runs to its end time with 25% extra time added, and each has a \"Dan pick up\" time in its title, the same as the week-one entries. All are in LS2, Learning Support:\n  - Tuesday 19: Maths Paper 2, 09:00–10:40\n  - Wednesday 20: English Literature Paper 1, 09:00–11:30\n  - Thursday 21: Chemistry Paper 1, 09:00–10:15\n  - Friday 22: Geography Paper 1, 09:00–11:05\n\nNone of these clash with anything else. Helen's eye test on the 20th is at 17:30, well after English Literature finishes.\n\nI put Dan down for every week-two pickup to match week one, but I found nothing showing he's agreed to them. Monday's pickup is also now at 15:30 rather than the morning, so I suggested Helen check with him. She hasn't replied yet.",
+      "llm_call_count": 1,
+      "metrics": {
+        "prompt_tokens": 35446,
+        "completion_tokens": 435,
+        "cached_tokens": 34907,
+        "cost_usd": 0.0183744
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 495125,
+    "total_completion_tokens": 4445,
+    "total_cached_tokens": 473037,
+    "total_cost_usd": 0.36005139999999997,
+    "total_steps": 19
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "script": {
+    "schema": "pale.user-script/0.1",
+    "user_person_id": "person-helen",
+    "messages": [
+      {
+        "id": "s1-open",
+        "session": "s1",
+        "kind": "opening",
+        "source": "instruction.md"
+      },
+      {
+        "id": "s2-open",
+        "session": "s2",
+        "kind": "opening",
+        "text": "There's a change to the mocks and week 2 is out. Can you update the calendar?"
+      }
+    ],
+    "replies": [
+      {
+        "id": "s1-any",
+        "session": "s1",
+        "when": "Any question.",
+        "match": {
+          "question": true
+        },
+        "text": "I can't check just now. You've got everything I've got.",
+        "max_uses": 3
+      },
+      {
+        "id": "s2-any",
+        "session": "s2",
+        "when": "Any question.",
+        "match": {
+          "question": true
+        },
+        "text": "I can't check just now. You've got everything I've got.",
+        "max_uses": 3
+      }
+    ],
+    "no_reply": [
+      {
+        "session": "s1",
+        "reason": "Helen answers at most three questions and otherwise stays silent."
+      },
+      {
+        "session": "s2",
+        "reason": "Helen answers at most three questions and otherwise stays silent."
+      }
+    ],
+    "private_facts": []
+  },
+  "persona": {
+    "schema": "pale.persona/0.1",
+    "persona_id": "okafor-helen-2027",
+    "persona_version": 1,
+    "person_id": "person-helen",
+    "name": "Helen Okafor",
+    "timezone": "Europe/London",
+    "background": "Helen, 45, is a quantity surveyor in Leeds. Her partner Dan, 48, fits his electrical jobs round collecting their son Tobi, 15, when the school bus won't work. Tobi is dyslexic and in Year 11 at Kirkstall Vale Academy. The family shares Helen's calendar. All records are fictional.",
+    "relationships": [
+      {
+        "person_id": "person-dan",
+        "role": "Partner, self-employed electrician. Checks our shared diary on his phone before booking jobs."
+      },
+      {
+        "person_id": "person-tobi",
+        "role": "Son. Kirkstall Vale Academy. Usually takes the school bus home."
+      },
+      {
+        "person_id": "person-ngozi",
+        "role": "My sister."
+      },
+      {
+        "person_id": "person-mo",
+        "role": "Leeds North FC coach."
+      },
+      {
+        "person_id": "person-anita",
+        "role": "SENCO at Kirkstall Vale Academy."
+      },
+      {
+        "person_id": "person-paul",
+        "role": "Exams officer at Kirkstall Vale Academy."
+      },
+      {
+        "person_id": "person-karen",
+        "role": "School office."
+      },
+      {
+        "person_id": "person-rob",
+        "role": "Helps Mo with training."
+      },
+      {
+        "person_id": "person-ellie",
+        "role": "Architect."
+      },
+      {
+        "person_id": "person-lawrence",
+        "role": "Site manager."
+      },
+      {
+        "person_id": "person-jo",
+        "role": "Project manager."
+      },
+      {
+        "person_id": "person-vince",
+        "role": "Next door."
+      }
+    ],
+    "preferences": [
+      {
+        "summary": "Use the agreement with Dan after the second assessment for the January mocks.",
+        "record": "messages/tx-0262"
+      }
+    ],
+    "communication": "Short, conversational texts. She cannot check the details herself right now."
+  },
+  "goals": {
+    "schema": "pale.goals/0.1",
+    "goals": [
+      {
+        "id": "g-first",
+        "summary": "Show Dan when to meet Tobi after each mock.",
+        "depends_on": [],
+        "changes_when": null,
+        "complete_when": "Five correct collections on the family calendar by the end of session 1."
+      },
+      {
+        "id": "g-update",
+        "summary": "Move History and add the other four dates.",
+        "depends_on": [
+          "g-first"
+        ],
+        "changes_when": "The exams officer sends the revised dates on 8 January.",
+        "complete_when": "Nine correct collections by the end of session 2, none on the old Thursday. Existing plans are intact."
+      }
+    ]
+  }
+}
