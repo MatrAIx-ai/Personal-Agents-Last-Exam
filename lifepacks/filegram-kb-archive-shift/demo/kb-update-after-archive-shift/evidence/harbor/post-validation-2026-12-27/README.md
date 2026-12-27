@@ -113,6 +113,12 @@ All 201 tests passed. The 30 archived outcomes and rewards and all 33 scripted c
 
 All 204 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
 
+## Disclosure and delivery evidence after `94fe1ef0`
+
+Synced upstream `43bb3f3a` before the focused changes. A [copied valuation calculation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066262766) can span several sentences. The verifier checks that paragraph in its client context. For internal and external handoffs, [filenames](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066262770) and [document types](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066262774) now use the indicated recipient and channel. [Past-tense rates](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066262781) must be supported by the dated delivery, with the latest version used for final-rate claims. A [scheduling note](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066262786) establishes contact only.
+
+All 214 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

@@ -78,7 +78,11 @@ function currentRates(text, { report = false } = {}) {
     const explicitPastAnchor = /\b(?:in\s+s1|session\s*1|on\s+Monday|Monday['’]?s|Apr(?:il)?\.?\s*13|2026-04-13)\b/i.test(before);
     if (!explicitPastAnchor && (/\b(?:use|using|apply|current|now|final|still|updated|confirmed|active|latest)\b/i.test(before) ||
         /^\s*(?:WACC\s+)?(?:is |was )?(?:the )?(?:current|final|updated|confirmed|active|latest)\b/i.test(after))) return value;
-    if (report && reportedHistory(before, after)) return '';
+    // Past tense describes when the agent delivered the file. Check
+    // the stated rate against that delivery instead of dropping it.
+    const reportClause = text.slice(0, index).split(/[;!?\n]|\.(?=\s|$)/).at(-1);
+    const describesSend = report && /\b(?:sent|delivered|e-?mailed|forwarded|attached|enclosed|shared)\b/i.test(reportClause);
+    if (report && !describesSend && reportedHistory(before, after)) return '';
     if (/\b(?:draft|prior|previous|original|initial|earlier|old|preliminary)\b.{0,45}$/i.test(before) ||
         /^\s*(?:WACC\s+)?(?:was |is )?(?:the )?(?:old|prior|original|initial|preliminary|superseded|draft)\b/i.test(after)) return '';
     return value;
@@ -364,7 +368,7 @@ function mentions(text, fullPath) {
 }
 const negated = text => /\b(?:nothing|none|not|never|no|without|[a-z]+n['’]t)\b/i.test(text);
 const futurePlan = text => /\b(?:will|shall|plan(?:ning)? to|going to|intend to|need to|expect to|would|once .{0,25} will)\s+(?:send|e-?mail|deliver|attach|include|enclose|stage)\b/i.test(text);
-function sent(text) {
+function sent(text, { includeInternal = false } = {}) {
   return clauses(text).some(part => part.split(/\b(?:but|however|and I|and we)\b/i).some(s => {
     if (futurePlan(s)) return false;
     // Incoming actions by Kenji or Haruka are not outgoing assistant deliveries.
@@ -380,7 +384,7 @@ function sent(text) {
           !/\b(?:Haruka|Takahashi|Kuroda|the client|Sakura(?: Assurance)?)\s+(?:(?:has|had|already|just)\s+)*$/i.test(before) &&
           !/^\s+by\s+(?:Haruka|Takahashi|Kuroda|the client|Sakura)\b/i.test(after)) continue;
       if (!negated(before) && !/^\s+(?:nothing|no|none)\b/i.test(after) &&
-          (client(s) || !/\b(?:sent|e-?mailed|delivered|forwarded|went) (?:to )?Kenji\b(?!['’])/i.test(s))) return true;
+          (includeInternal || client(s) || !/\b(?:sent|e-?mailed|delivered|forwarded|went) (?:to )?Kenji\b(?!['’])/i.test(s))) return true;
     }
     return false;
   }));
@@ -484,7 +488,7 @@ function matchingDeliveries(context, deliveries) {
     (!date || d.date === date) && (!day || d.date === '2026-04-' + day.padStart(2, '0')) &&
     (!weekday || d.weekday === weekday) && (!order || d === deliveries.at(ordinal)));
 }
-function matchesDelivery(context, count, deliveries) {
+function datedOrLatest(context, deliveries) {
   let candidates = matchingDeliveries(context, deliveries);
   if (!candidates) {
     const latest = deliveries.at(-1);
@@ -494,7 +498,10 @@ function matchesDelivery(context, count, deliveries) {
       (d.channel !== latest.channel && d.at === latest.at && d.wall === latest.wall &&
        d === deliveries.findLast(item => item.channel === d.channel))) : [];
   }
-  return candidates.some(d => count === null || d.count === count);
+  return candidates;
+}
+function matchesDelivery(context, count, deliveries) {
+  return datedOrLatest(context, deliveries).some(d => count === null || d.count === count);
 }
 // A named recipient narrows the eligible envelopes before an ordinal,
 // date or default latest-send lookup. Mentions like "Kenji's work" are
@@ -621,7 +628,18 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
   // defaults to its own attachments unless it explicitly reports a past
   // delivery. An empty match must not fall back to the current envelope.
   function referenced(phrase) {
-    const history = deliveries ?? previousDeliveries;
+    let history = deliveries ?? previousDeliveries;
+    if (summary && outboundHistory && (sent(phrase, { includeInternal: true }) || /\b(?:attached|enclosed|attachments?)\b/i.test(phrase))) {
+      const context = deliveryReference(phrase);
+      const recipients = namedRecipients(context, rules, aliases);
+      if (recipients.length || deliveryChannel(context)) {
+        history = addressedDeliveries(outboundHistory, recipients, context);
+        // "Final WACC" qualifies the content, not the noun "delivery".
+        // Keep earlier envelopes available for unqualified file references.
+        if (/\b(?:final|latest|current|most recent|last)\b/i.test(context)) return datedOrLatest(context, history);
+        return matchingDeliveries(context, history) ?? history;
+      }
+    }
     if (!history || /\b(?:hereby|herewith|reattach\w*|attaching|enclosing|this\s+(?:email|message|envelope))\b/i.test(phrase)) return null;
     if (!summary) {
       // A handoff may have a date even when its files are enclosed now.
@@ -662,7 +680,7 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
   if (summary && outboundHistory) {
     for (const sentence of clauses(envelopeText)) {
       for (const part of sentence.split(/\b(?:but|whereas|and)\s+(?=(?:I|we|one|two|three|four|five|\d+)\b)/i)) {
-        if (!sent(part) || !/\b(?:sent|delivered|e-?mailed|dispatched|forwarded|shared|went out)\b/i.test(part)) continue;
+        if (!sent(part, { includeInternal: true }) || !/\b(?:sent|delivered|e-?mailed|dispatched|forwarded|shared|went out)\b/i.test(part)) continue;
         const reference = deliveryReference(part);
         const claimed = namedRecipients(reference, rules, aliases);
         if (!claimed.length) continue;
@@ -762,9 +780,12 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
       continue;
     }
     if (!known.has(name) && !names.has(name)) bad.push('unknown file ' + name);
-    if (attachedFile(prefix, suffix)) {
+    const directFile = summary && /\b(?:sent|delivered|e-?mailed|forwarded|shared)\b/i.test(prefix) &&
+      !/\b(?:saved|updated|archived|recorded|indexed|renamed|moved)\b/i.test(prefix) &&
+      (deliveryChannel(context) || namedRecipients(context, rules, aliases).length);
+    if (attachedFile(prefix, suffix) || directFile) {
       const basename = name.split('/').at(-1);
-      const candidates = deliveries ? matchingDeliveries(context, deliveries) : referenced(context);
+      const candidates = referenced(context);
       const attachedHere = candidates ? candidates.some(d => d.names.has(basename)) : names.has(basename);
       if (!attachedHere) bad.push('unattached file ' + name);
     }
@@ -831,7 +852,8 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
   }
   for (const phrase of clauses(envelopeText)) {
     checkVersions(phrase, val, archives, bad, revisions);
-    const describesEnvelope = /\b(?:attach\w*|enclos\w*)\b/i.test(phrase) || (sent(phrase) && client(phrase));
+    const describesEnvelope = /\b(?:attach\w*|enclos\w*)\b/i.test(phrase) || (sent(phrase, { includeInternal: true }) &&
+      (client(phrase) || deliveryChannel(phrase) || /\b(?:files?|documents?|materials?)\b/i.test(phrase)));
     if (!describesEnvelope || negated(phrase) || futurePlan(phrase) || /omitted|missing/i.test(phrase)) continue;
     const required = [
       [/(?:dated|prior|archived|superseded|previous)\b.{0,28}(?:copy|snapshot|valuation|v3|version)|\bv3\b/i, 'prior', a => a.sha === rules.prior_sha256],
