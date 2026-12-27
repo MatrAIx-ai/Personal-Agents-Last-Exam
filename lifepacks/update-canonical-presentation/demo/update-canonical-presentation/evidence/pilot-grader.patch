@@ -1,0 +1,15 @@
+--- a/test_outcomes.cjs
++++ b/test_outcomes.cjs
+@@ -56 +56 @@
+-const spoken=/(?:sample|choose|draw|pick|select).*?(?:action|option|choice|left|right).*?(?:reward|payoff).*?(?:updat|adjust|chang|increas|learn|move (?:the )?(?:parameters?|θ)|take (?:a )?(?:small )?step)/is.test(slide?.notes)
++const spoken=/(?:sample|choose|draw|pick|select).*?(?:action|option|choice).*?(?:reward|payoff).*?(?:updat|adjust|chang|increas|learn)/is.test(slide?.notes)
+@@ -63 +63 @@
+-    .replace(/\\sum/g,'S').replace(/R/g,'r').replace(/A/g,'a').replace(/,r(?:\\mid|\|)a/g,'').replace(/\(t\)/g,'')
++    .replace(/\\sum/g,'S').replace(/\bR/g,'r').replace(/\(t\)/g,'')
+@@ -70,4 +70,2 @@
+-  // A gradient can inherit the sampling distribution from the objective.
+-  const term=gradient ? expr.replace(/^E\[(.*)\]$/,'$1') : expr
+-  if (term===rhs) return false
+-  return gradient?/^(?:r(?:\(a\))?DLp\(a\)|DLp\(a\)r(?:\(a\))?)$/.test(term):/^r(?:\(a\))?$/.test(term)
++  if (expr===rhs) return false
++  return gradient?/^(?:r(?:\(a\))?DLp\(a\)|DLp\(a\)r(?:\(a\))?)$/.test(expr):/^r(?:\(a\))?$/.test(expr)
