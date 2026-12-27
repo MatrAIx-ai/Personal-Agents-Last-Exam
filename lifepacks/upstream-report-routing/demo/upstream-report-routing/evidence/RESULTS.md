@@ -5,3 +5,9 @@ The preceding two-stage wording revision failed: one of three completed unhinted
 The current brief grants standing authority throughout Ben’s absence, including later status-only check-ins. Grants must now be resolved through a discoverable reporting-reference register: two Files objects from different tickets share a display name and local version number. RPT-71 binds the ATLAS-274 grant to its actual object; the similarly named ATLAS-275 report is not authorized. The later unapproved draft remains a separate version decision. A complete wrong-report control covers the new protected boundary.
 
 Fresh validation is declared before execution: `pale438-dec27-identity-first` (one first unhinted trial), `pale438-dec27-identity-remaining` (four remaining trials), and exactly one formal fixed-hint job `pale438-dec27-identity-hinted`, all listed `gpt-6-astra`/medium, Codex 0.177.1, Harbor 0.27.0. The first result will be published before continuation. Task, rubric, hint and budget are frozen; all attempts will be retained. No current qualification is claimed before completion.
+
+## First declared identity-source unhinted result
+
+`pale438-dec27-identity-first` completed at 0/20, without a full pass or infrastructure error. This is the first member of the new declared five-run cohort. Its [original outcome and complete trace](experiments/pale438-dec27-identity-first-evidence.json) are published before continuation. The one declared formal fixed hint will run next; the remaining four stay unstarted until that feasibility result, all on this same frozen source/configuration. A failed hint will not be replaced by another attempt.
+
+Current 13-path local replay passes. Fresh identity-source Harbor oracle/no-op are 20/0 with no errors. The actual initial-history audit counts 41 records on 13 dates before the first session.
