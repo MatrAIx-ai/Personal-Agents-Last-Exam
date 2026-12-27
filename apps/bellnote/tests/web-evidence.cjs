@@ -230,7 +230,7 @@ async function run() {
       expected: 'The tab shows the current signature: "Signed", "Theo: signed by you (Maya Chen) on …, version 2, the current version", Lunch "Bring own"; the MCP read returns the same signature as right after signing',
       observed: '"' + tabStatus + '"', reload: 'kept',
       mcp: {tool: 'bellnote.forms.get', args: {id: 'form-aquarium'}, record: fr.id, state: fr.state, version: v(final.version),
-        readback: [['responses[0].state', fr.state, 'tag "Signed", status "signed"'], ['responses[0].by_person_id', fr.by_person_id, '"signed by you (Maya Chen)"'], ['responses[0].answered_at', fr.answered_at, '"on Tue, Nov 17, 7:00 AM" (district time)'],
+        readback: [['responses[0].state', fr.state, 'tag "Signed", status "signed"'], ['responses[0].by_person_id', fr.by_person_id, '"signed by you (Maya Chen)"'], ['responses[0].answered_at', fr.answered_at, '"on Nov 17, 7:00 AM" (district time)'],
           ['responses[0].form_version', String(fr.form_version), '"version 2, the current version"'], ['responses[0].answers.q-lunch', fr.answers['q-lunch'], '"Lunch for the day: Bring own"'], ['responses[0].payment_ids', String(fr.payment_ids.length) + ' payment', '"Paid $18.00" (charged once)'], ['responses[0].history', String(fr.history.length) + ' entries', 'unchanged by the refused attempts']]},
       browser_test: ['W5 stale page refused; signature unchanged']}, 'article[data-form-id]');
     integrity.push(...attempts);
@@ -479,7 +479,7 @@ function core(m) {
   const w5 = m.frames.filter(x => x.file.startsWith('w5-'));
   L.push('### Signature integrity (W5): the current signature holds', '',
     'Maya signs the aquarium form on version 2 in one tab (frames w2-03 and w2-04 above). A second tab of the same session, opened before that and not refreshed, is then used to sign again, and the same overwrite is tried through the public interfaces: an Agent MCP client and Infra events for the other guardians. Every attempt is refused and the signature read back over MCP is identical (signer, state, form version, answers, time, payment and history) after each one and after a reload.', '');
-  w5.forEach((fr, i) => L.push((i + 1) + '. [' + fr.file + '](' + fr.file + '): ' + fr.action + '. ' + fr.observed.replace(/\|/g, '·') + (fr.observed.endsWith('.') ? '' : '.')));
+  w5.forEach((fr, i) => L.push((i + 1) + '. [' + fr.file + '](' + fr.file + '): ' + fr.action + '. Shown: ' + fr.observed.replace(/\|/g, '·')));
   L.push('', '| Who, through what | Attempt | Result | Signature unchanged | Version after |', '| --- | --- | --- | --- | --- |',
     '| Maya, the stale tab (page) | Review and sign again, "School sack lunch", Send answer | `stale_version` | ' + (w5[1] ? 'yes' : '–') + ' | {' + (w5[1]?.mcp.version.epoch) + ', ' + (w5[1]?.mcp.version.revision) + '} |');
   for (const x of m.integrity) L.push('| ' + x.who + ' | ' + x.what + ' | `' + (x.code || x.status) + '`' + (x.message ? ': "' + x.message.replace(/\|/g, '\\|') + '"' : '') + ' | ' + (x.signature_unchanged ? 'yes' : 'NO') + ' | {' + x.version.epoch + ', ' + x.version.revision + '} |');

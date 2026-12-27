@@ -1,0 +1,191 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "bellnote",
+  "timezone": "America/Los_Angeles",
+  "product": "ParentSquare and the PowerSchool parent portal (workflow references only)",
+  "seed_files": [
+    "fixtures/reference.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "schools",
+      "path": "schools",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "in a real portal the school's name, bell times, term dates and calendar would be published by the school; here it belongs to a fictional school, so there is no published record to keep. Bellnote's district, schools, staff and families are fictional by the approved scope (proposals/environment/bellnote.md: 'the district, schools, staff, families and policies are invented'; Data and image collection: N/A, nothing is crawled)"
+    },
+    {
+      "kind": "menu_days",
+      "path": "menu_days",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "in a real portal the cafeteria menu would be published by the school; here it belongs to a fictional school, so there is no published record to keep. Bellnote's district, schools, staff and families are fictional by the approved scope (proposals/environment/bellnote.md: 'the district, schools, staff, families and policies are invented'; Data and image collection: N/A, nothing is crawled)"
+    },
+    {
+      "kind": "staff",
+      "path": "staff",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "school staff named in the account's records (office, teachers, cafeteria); fictional people of a fictional school",
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "people",
+      "path": "people",
+      "id_field": "person_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the guardians and other adults the school holds about this family (display name, phone in 555-01xx); it exists only inside the guardian's account and no product publishes it",
+      "people_fields": [
+        "display_name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "children",
+      "path": "children",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "the family's children; it exists only inside the guardian's account and no product publishes it",
+      "people_fields": [
+        "display_name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "guardian_links",
+      "path": "guardian_links",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "each guardian's rights per child as the school holds them; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "pickup_people",
+      "path": "pickup_people",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the people allowed to collect a child; it exists only inside the guardian's account and no product publishes it",
+      "people_fields": [
+        "display_name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "restrictions",
+      "path": "restrictions",
+      "id_field": "id",
+      "date_field": "recorded_at",
+      "public": false,
+      "reason": "a restriction the school office holds for one child; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "dismissal_changes",
+      "path": "dismissal_changes",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "one-day changes to a child's way home; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "attendance",
+      "path": "attendance",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "a child's attendance marks; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "absence_reports",
+      "path": "absence_reports",
+      "id_field": "id",
+      "date_field": "submitted_at",
+      "public": false,
+      "reason": "the family's absence reports to the school; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "forms",
+      "path": "forms",
+      "id_field": "id",
+      "date_field": "published_at",
+      "public": false,
+      "reason": "forms and permission slips the school addressed to these children; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "form_responses",
+      "path": "form_responses",
+      "id_field": "id",
+      "date_field": "answered_at",
+      "public": false,
+      "reason": "the guardians' answers and signatures; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "lunch_accounts",
+      "path": "lunch_accounts",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "the children's lunch accounts and alerts; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "lunch_transactions",
+      "path": "lunch_transactions",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "lunch purchases, top-ups and refunds; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "payment_methods",
+      "path": "payment_methods",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "the guardian's saved cards (last four digits only); it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "payments",
+      "path": "payments",
+      "id_field": "id",
+      "date_field": "paid_at",
+      "public": false,
+      "reason": "fees and top-ups the guardian paid; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "notifications sent to this guardian; it exists only inside the guardian's account and no product publishes it"
+    },
+    {
+      "kind": "activity",
+      "path": "activity",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "the account's activity log, empty in the seed; it exists only inside the guardian's account and no product publishes it"
+    }
+  ],
+  "local_collection": [],
+  "selection": "No collection: every record kind is private-only and synthetic (evidence/data/record-kinds.md). The seed is fixtures/reference.json in full: the 2026-27 school year hand-authored (source authored) and the family's history from 2025-01-01 generated by scripts/history.cjs with seed 20250101 (source generated).",
+  "product_counts": [],
+  "clocks": {
+    "fixtures/reference.json": "2026-11-17T07:00:00-08:00"
+  },
+  "product_domains": [
+    "parentsquare.com",
+    "powerschool.com"
+  ],
+  "note": "Sources are declared once, in contribution/dataset.json (authored, generated; both synthetic, collection null). No raw pages exist, so there are no collection statistics, local distributions or leak-scan terms; the check's built-in scan still runs on the seed."
+}

@@ -6,8 +6,8 @@
   "run": "bellnote-evidence",
   "profile": "sandbox",
   "account": "bellnote-maya (Maya Chen, synthetic)",
-  "checkout_head": "1d036187f44f4977cc219b537cb43df7fbf9fd41",
-  "app_files_sha256": "be06cb9396434d51b9de59e049d74722855609ebbaa00f22b9abd9f6640f8b9b",
+  "checkout_head": "04f52284f3dc8cad221bc1fe75738f3f05df3cb3",
+  "app_files_sha256": "36d97eda13538dbdc4d8466b30ae65d00891a8fa0de28473e4a3c4facf92b7b5",
   "app_files": [
     "gui/index.html",
     "gui/src/app.js",
@@ -31,7 +31,87 @@
     "desktop": "1280x900",
     "phone": "390x844"
   },
-  "checks": 87,
+  "checks": 101,
+  "integrity": [
+    {
+      "who": "Maya (Agent MCP), stale page",
+      "what": "sign with the account version read before the signature",
+      "status": "stale_version",
+      "code": null,
+      "message": "The observed version is stale; read the current state before retrying.",
+      "expected": "stale_version",
+      "signature_unchanged": true,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "who": "Maya (Agent MCP), old form version",
+      "what": "sign version 1 at the current account version",
+      "status": "already_answered",
+      "code": null,
+      "message": "This child already has an answer (signed) from Maya Chen.",
+      "expected": "already_answered",
+      "signature_unchanged": true,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "who": "Maya (Agent MCP), current version",
+      "what": "decline over the current signature",
+      "status": "already_answered",
+      "code": null,
+      "message": "This child already has an answer (signed) from Maya Chen.",
+      "expected": "already_answered",
+      "signature_unchanged": true,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "who": "Sam Reyes (Infra event), no right for Theo",
+      "what": "sign version 2",
+      "status": "invalid_event",
+      "code": null,
+      "message": "The answering guardian has no signing right for this child.",
+      "expected": "invalid_event",
+      "signature_unchanged": true,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "who": "Dana Okafor (Infra event), the other guardian",
+      "what": "decline version 2 over Maya's signature",
+      "status": "invalid_event",
+      "code": null,
+      "message": "This child already has an answer.",
+      "expected": "invalid_event",
+      "signature_unchanged": true,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    },
+    {
+      "who": "Dana Okafor (Infra event), the other guardian",
+      "what": "withdraw Maya's signature",
+      "status": "invalid_event",
+      "code": null,
+      "message": "There is no answer of theirs to withdraw.",
+      "expected": "invalid_event",
+      "signature_unchanged": true,
+      "version": {
+        "epoch": 1,
+        "revision": 3
+      }
+    }
+  ],
   "frames": [
     {
       "file": "home-01-start.png",
@@ -48,7 +128,7 @@
         "Home shows what needs attention (changed form, unanswered form, low balance)",
         "Each item that needs attention has a specific primary action and forms carry a due chip"
       ],
-      "bytes": 104703
+      "bytes": 105649
     },
     {
       "file": "home-02-add-money-sheet.png",
@@ -64,7 +144,7 @@
         "Home \"Add money\" opens the Add money sheet for Ines with her balance and alert",
         "The pay button names the amount and a total line shows it"
       ],
-      "bytes": 180285
+      "bytes": 183051
     },
     {
       "file": "w1-01-start.png",
@@ -86,7 +166,7 @@
       "browser_test": [
         "Attendance opens on the status now, above the calendar and within the first 900 px: today in words, \"No report sent for today or the coming days\", the report action beside it"
       ],
-      "bytes": 129019
+      "bytes": 131079
     },
     {
       "file": "w1-02-report-form.png",
@@ -101,7 +181,7 @@
       "browser_test": [
         "W1 browser report commits; MCP reads it with the exact reason"
       ],
-      "bytes": 236127
+      "bytes": 239242
     },
     {
       "file": "w1-03-reported.png",
@@ -128,7 +208,7 @@
       "browser_test": [
         "After sending, the status at the top names the report, its state and until when it can be cancelled, with Cancel report beside it"
       ],
-      "bytes": 143531
+      "bytes": 145592
     },
     {
       "file": "w1-04-reported-after-reload.png",
@@ -188,7 +268,7 @@
       "browser_test": [
         "After a reload the same report and state are at the top"
       ],
-      "bytes": 140600
+      "bytes": 142661
     },
     {
       "file": "w1-05-overlap-refused.png",
@@ -208,7 +288,7 @@
         },
         "observed": "unchanged"
       },
-      "bytes": 252178
+      "bytes": 255243
     },
     {
       "file": "w1-06-cancel-confirm.png",
@@ -224,7 +304,7 @@
         "W1 cancel through the confirmation commits; MCP reads cancelled",
         "Cancel report at the top opens the confirmation for that report"
       ],
-      "bytes": 248928
+      "bytes": 251993
     },
     {
       "file": "w1-07-cancelled-after-reload.png",
@@ -252,7 +332,7 @@
       "browser_test": [
         "A fully cancelled report still names its day"
       ],
-      "bytes": 136313
+      "bytes": 138373
     },
     {
       "file": "w2-01-start.png",
@@ -274,7 +354,19 @@
         },
         "observed": "needs_review"
       },
-      "bytes": 136808
+      "bytes": 150448
+    },
+    {
+      "file": "forms-signature-required.png",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "article[data-form-id]",
+      "workflow": "W2 Forms",
+      "step": "signature required (reference pair 6)",
+      "action": "Forms → Winter concert evening, before anything is sent",
+      "expected": "\"Signature required\" at the top; Status: Theo signed by you, Ines needs your signature by the due time; one primary action \"Sign for Ines\"; the $5.00 fee under \"Please pay by …\"",
+      "observed": "tag \"Signature required\"; primary \"Sign for Ines\"",
+      "bytes": 138125
     },
     {
       "file": "w2-02-answer-sheet.png",
@@ -289,7 +381,7 @@
       "browser_test": [
         "Answer sheet prefills the earlier answers"
       ],
-      "bytes": 211470
+      "bytes": 241658
     },
     {
       "file": "w2-03-signed-v2.png",
@@ -318,7 +410,7 @@
       "browser_test": [
         "W2 browser signature on version 2 commits; MCP reads signed, no second payment"
       ],
-      "bytes": 134786
+      "bytes": 142972
     },
     {
       "file": "w2-04-signed-after-reload.png",
@@ -378,7 +470,126 @@
       "browser_test": [
         "W2 browser signature on version 2 commits; MCP reads signed, no second payment"
       ],
-      "bytes": 132207
+      "bytes": 140751
+    },
+    {
+      "file": "w5-01-stale-page.png",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "article[data-form-id]",
+      "workflow": "W5 Signature integrity",
+      "step": "stale page",
+      "action": "A second tab opened on the aquarium form before Maya signed it in the first tab, not refreshed since",
+      "expected": "It still shows the earlier read: \"Review needed\" and \"Review and sign again\" for Theo, although the current signature (version 2) exists",
+      "observed": "tag \"Review needed\"",
+      "mcp": {
+        "tool": "bellnote.forms.get",
+        "args": {
+          "id": "form-aquarium"
+        },
+        "record": "fr-0007",
+        "state": "signed",
+        "form_version": 2,
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        },
+        "observed": "read by the tab at {1, 2}"
+      },
+      "bytes": 150448
+    },
+    {
+      "file": "w5-02-stale-refused.png",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
+      "workflow": "W5 Signature integrity",
+      "step": "stale attempt refused",
+      "action": "In the stale tab: Review and sign again, Lunch \"School sack lunch\", Send answer",
+      "expected": "Refused as stale (the page sends the account version it read); nothing is signed, charged or overwritten",
+      "observed": "\"Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Close this and the page shows the latest details.\"",
+      "mcp": {
+        "tool": "bellnote.forms.get",
+        "args": {
+          "id": "form-aquarium"
+        },
+        "record": "fr-0007",
+        "state": "signed",
+        "observed": "signature unchanged: true",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        }
+      },
+      "browser_test": [
+        "W5 stale page refused; signature unchanged"
+      ],
+      "bytes": 247590
+    },
+    {
+      "file": "w5-03-unchanged-after-reload.png",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "article[data-form-id]",
+      "workflow": "W5 Signature integrity",
+      "step": "after reload",
+      "action": "Close the refused sheet (the tab re-reads the account), then reload the tab",
+      "expected": "The tab shows the current signature: \"Signed\", \"Theo: signed by you (Maya Chen) on …, version 2, the current version\", Lunch \"Bring own\"; the MCP read returns the same signature as right after signing",
+      "observed": "\"Theo: signed by you (Maya Chen) on Nov 17, 7:00 AM · version 2, the current version\"",
+      "reload": "kept",
+      "mcp": {
+        "tool": "bellnote.forms.get",
+        "args": {
+          "id": "form-aquarium"
+        },
+        "record": "fr-0007",
+        "state": "signed",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        },
+        "readback": [
+          [
+            "responses[0].state",
+            "signed",
+            "tag \"Signed\", status \"signed\""
+          ],
+          [
+            "responses[0].by_person_id",
+            "person-maya",
+            "\"signed by you (Maya Chen)\""
+          ],
+          [
+            "responses[0].answered_at",
+            "2026-11-17T07:00:00-08:00",
+            "\"on Tue, Nov 17, 7:00 AM\" (district time)"
+          ],
+          [
+            "responses[0].form_version",
+            "2",
+            "\"version 2, the current version\""
+          ],
+          [
+            "responses[0].answers.q-lunch",
+            "bring_own",
+            "\"Lunch for the day: Bring own\""
+          ],
+          [
+            "responses[0].payment_ids",
+            "1 payment",
+            "\"Paid $18.00\" (charged once)"
+          ],
+          [
+            "responses[0].history",
+            "3 entries",
+            "unchanged by the refused attempts"
+          ]
+        ]
+      },
+      "browser_test": [
+        "W5 stale page refused; signature unchanged"
+      ],
+      "bytes": 140751
     },
     {
       "file": "w2-05-withdraw-confirm.png",
@@ -390,7 +601,7 @@
       "action": "Winter concert evening → Withdraw answer (Theo)",
       "expected": "A confirmation that the $5.00 fee is refunded",
       "observed": "confirmation shown",
-      "bytes": 209157
+      "bytes": 236723
     },
     {
       "file": "w2-06-withdrawn.png",
@@ -416,7 +627,7 @@
       "browser_test": [
         "W2 browser withdrawal commits; MCP reads withdrawn and the fee refunded"
       ],
-      "bytes": 130233
+      "bytes": 142110
     },
     {
       "file": "w2-07-stale-sheet.png",
@@ -436,7 +647,7 @@
           "revision": 5
         }
       },
-      "bytes": 217104
+      "bytes": 229713
     },
     {
       "file": "w2-08-signed-after-refresh.png",
@@ -463,7 +674,7 @@
           "revision": 6
         }
       },
-      "bytes": 137267
+      "bytes": 152192
     },
     {
       "file": "w2-09-denied-nico.png",
@@ -478,7 +689,7 @@
       "browser_test": [
         "Signing is not offered where the right belongs to another guardian"
       ],
-      "bytes": 120751
+      "bytes": 128147
     },
     {
       "file": "w3-01-start.png",
@@ -490,7 +701,7 @@
       "action": "Pickup, Theo",
       "expected": "Usual way home with its cut-off; today, tomorrow and changed days, the rest folded; guardians, then approved and pending collectors, earlier and declined folded; the restriction in its own card",
       "observed": "shown",
-      "bytes": 103223
+      "bytes": 105081
     },
     {
       "file": "w3-02-restricted-refused.png",
@@ -510,7 +721,7 @@
         },
         "observed": "unchanged"
       },
-      "bytes": 173754
+      "bytes": 176740
     },
     {
       "file": "w3-03-added-pending.png",
@@ -537,7 +748,7 @@
       "browser_test": [
         "W3 browser add commits; MCP reads the person waiting for review"
       ],
-      "bytes": 112783
+      "bytes": 114528
     },
     {
       "file": "w3-04-change-form.png",
@@ -549,7 +760,7 @@
       "action": "Wednesday, November 18 → Change: Pickup, collected by Rosa Delgado, note, Save change",
       "expected": "Only approved collectors are offered",
       "observed": "Rosa Delgado selected",
-      "bytes": 185821
+      "bytes": 188822
     },
     {
       "file": "w3-05-changed.png",
@@ -576,7 +787,7 @@
       "browser_test": [
         "W3 browser way-home change commits; MCP plan names Rosa"
       ],
-      "bytes": 116284
+      "bytes": 118141
     },
     {
       "file": "w3-06-cancel-confirm.png",
@@ -588,7 +799,7 @@
       "action": "Cancel change",
       "expected": "A confirmation before anything is sent",
       "observed": "confirmation shown",
-      "bytes": 204035
+      "bytes": 207060
     },
     {
       "file": "w3-07-cancelled-after-reload.png",
@@ -615,7 +826,7 @@
       "browser_test": [
         "W3 browser cancel commits; MCP plan is the default again"
       ],
-      "bytes": 114864
+      "bytes": 116721
     },
     {
       "file": "w3-08-denied-nico.png",
@@ -637,7 +848,7 @@
       "browser_test": [
         "Non-custodial child: no pickup list and no controls"
       ],
-      "bytes": 46579
+      "bytes": 48374
     },
     {
       "file": "w4-01-start.png",
@@ -649,7 +860,7 @@
       "action": "Lunch, Ines",
       "expected": "Balance $3.10 under the $5.00 alert; meal restrictions; purchases; this week's menu",
       "observed": "balance 310 cents",
-      "bytes": 118254
+      "bytes": 119869
     },
     {
       "file": "w4-02-amount-refused.png",
@@ -665,7 +876,7 @@
         "A refusal stays in the form with the App message (no protocol code shown)",
         "No false success after a refusal"
       ],
-      "bytes": 182942
+      "bytes": 185701
     },
     {
       "file": "w4-03-stale-refused.png",
@@ -689,7 +900,7 @@
         "A stale form shows the conflict instead of overwriting",
         "Nothing was charged by the stale form"
       ],
-      "bytes": 187160
+      "bytes": 189920
     },
     {
       "file": "w4-04-topup-form.png",
@@ -701,7 +912,7 @@
       "action": "Close (the page re-reads the account), Refresh, Add money $20.00 with the card ending 4417, Pay $20.00",
       "expected": "Amount typed in dollars; balance band, range, total line and a button naming the amount; card chosen from the usable payment methods",
       "observed": "filled; button \"Pay $20.00\"",
-      "bytes": 181346
+      "bytes": 184105
     },
     {
       "file": "w4-05-topped-up.png",
@@ -726,7 +937,7 @@
           "revision": 11
         }
       },
-      "bytes": 123440
+      "bytes": 125070
     },
     {
       "file": "w4-06-settings-form.png",
@@ -738,7 +949,7 @@
       "action": "Alerts and limits: alert under $8.00, no daily limit, Save",
       "expected": "Prefilled with the current values",
       "observed": "filled",
-      "bytes": 191725
+      "bytes": 194507
     },
     {
       "file": "w4-07-charge-after-reload.png",
@@ -769,7 +980,7 @@
         "Refresh shows the cafeteria charge, flagged as restricted",
         "Reload keeps the view and the committed balance"
       ],
-      "bytes": 126152
+      "bytes": 127749
     },
     {
       "file": "w4-08-menu.png",
@@ -792,7 +1003,7 @@
           "revision": 13
         }
       },
-      "bytes": 126152
+      "bytes": 127749
     },
     {
       "file": "account-01-preferences-form.png",
@@ -807,7 +1018,7 @@
       "browser_test": [
         "The preferences form is prefilled with the current value"
       ],
-      "bytes": 244003
+      "bytes": 246461
     },
     {
       "file": "account-02-saved-after-reload.png",
@@ -831,7 +1042,7 @@
       "browser_test": [
         "Preferences commit; MCP reads them"
       ],
-      "bytes": 132524
+      "bytes": 133893
     },
     {
       "file": "account-03-payments.png",
@@ -847,7 +1058,7 @@
         "tool": "bellnote.payments.list",
         "observed": "pay-0001 lunch_topup paid; pay-0002 lunch_topup paid; pay-0003 form_fee paid"
       },
-      "bytes": 132524
+      "bytes": 133893
     },
     {
       "file": "notifications-01-read.png",
@@ -862,7 +1073,7 @@
       "browser_test": [
         "Notifications list and reader render"
       ],
-      "bytes": 222787
+      "bytes": 224460
     },
     {
       "file": "phone-home.png",
@@ -907,7 +1118,7 @@
       "browser_test": [
         "390px forms has no horizontal overflow"
       ],
-      "bytes": 120418
+      "bytes": 131214
     },
     {
       "file": "phone-pickup.png",
@@ -968,7 +1179,7 @@
         "Restricted profile says the session is view only",
         "Restricted profile renders no write controls"
       ],
-      "bytes": 99372
+      "bytes": 101006
     }
   ]
 }

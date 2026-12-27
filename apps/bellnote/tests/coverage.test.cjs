@@ -13,3 +13,14 @@ test('the committed dataset coverage report matches the reference fixture', () =
   assert.equal(r.totals.authored + r.totals.generated, r.totals.records);
   assert.equal(r.monthly['2026-12'].records, 0, 'nothing after the dataset clock is reported as history');
 });
+
+test('the env-real-data labels match the reference fixture: one synthetic label per record of every kind', () => {
+  const real = require('../scripts/real-data-labels.cjs'), manifest = require('../evidence/data/real-data.json'), seed = require('../fixtures/reference.json');
+  assert.ok(real.matches(), 'evidence/data/labels.json is what scripts/real-data-labels.cjs writes');
+  const labels = real.labels(), n = manifest.kinds.reduce((t, k) => t + seed[k.path].length, 0);
+  assert.equal(Object.keys(labels).length, n);
+  assert.ok(Object.values(labels).every(l => l.label === 'synthetic' && ['authored', 'generated'].includes(l.source_id)));
+  assert.ok(manifest.kinds.every(k => k.public === false && k.reason), 'every kind is private-only with its reason');
+  const arrays = Object.keys(seed).filter(k => Array.isArray(seed[k])).sort();
+  assert.deepEqual(manifest.kinds.map(k => k.path).sort(), arrays, 'every record array of the seed is a declared kind');
+});
