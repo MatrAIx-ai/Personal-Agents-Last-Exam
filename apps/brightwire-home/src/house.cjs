@@ -367,6 +367,9 @@ function presentDevice(data, device, nowMs) {
     snapshot_asset_id: device.snapshot_asset_id,
     hearth_appliance_id: device.hearth_appliance_id
   };
+  if (device.brand) view.brand = device.brand;
+  if (device.model) view.model = device.model;
+  if (device.catalog_device_id) view.catalog_device_id = device.catalog_device_id;
   if (device.type === 'thermostat') {
     view.current_temperature = device.current_temperature;
     view.owner_min = device.owner_min;

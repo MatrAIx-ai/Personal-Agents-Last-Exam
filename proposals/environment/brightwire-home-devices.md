@@ -163,3 +163,11 @@ Specify how the environment will be built, what will be collected or synthesized
 - **License and external dependencies (required):** Code, schemas, fixtures and images under the repository's MIT license, redistributed in the repository; nothing is hosted. All households, people and images are original synthetic content. SmartThings is cited only as a public interaction reference; its name, logos and screens are not reproduced. The X posts above are cited by link only. No external service at run time.
 
 After approval, add implementation and validation links against these deliverables in the same PR. Reviewers use the approved plan as the acceptance baseline; substantial scope changes require another design review. See the [contribution guide](../../CONTRIBUTING.md#review-and-implementation).
+
+## Revised scope (2026-12-27)
+
+Per reviewer feedback on PR #86 (`docs/review/proposal-lifecycle.md:34`), the implementation expands on the original non-goals (`:140`, `:162`) to cover SmartThings' full web surface:
+
+- **Real room photographs**: camera dialogs load six distinct Wikimedia Commons residential room interior photographs (`assets/snapshots/*.jpg`, Public Domain / CC BY 2.0 / CC BY-SA 4.0) instead of a repeated SVG illustration.
+- **Real public device catalogue (#633 / #531)**: includes 315 real public Works with SmartThings compatible devices across 10 categories collected from `partners.smartthings.com` (recorded in `evidence/data/` and `contribution/dataset.json`), powering household device models and Add Device pairing.
+- **Security monitoring, device pairing, and multi-location surfaces**: adds Brightwire Home Monitor arming (Stay / Away / Disarm) on Dashboard, Add Device / Create Device Group in Advanced Devices, and multi-location summary / Add Location / Manage Modes on the Advanced Location page.

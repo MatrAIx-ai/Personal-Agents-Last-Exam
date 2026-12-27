@@ -203,31 +203,44 @@ async function main() {
     await page.waitForSelector('main[data-page="confirmations"]');
     await page.goForward();
     await page.waitForSelector('main[data-page="rooms"]');
+    // SmartThings Rooms 4-column charcoal cards, room ⋮ menu -> Floor plan modal, and drag-to-favorite zone
+    assert.equal(await page.locator('.st-room-card').count(), 6);
+    assert.equal(await page.locator('.st-fav-dropzone').count(), 6);
+    await page.getByRole('button', {name: 'Nursery menu'}).click();
+    await page.getByRole('button', {name: 'Open floor plan'}).click();
     for (const floor of ['Upper', 'All', 'Main']) {
       await page.getByRole('button', {name: floor, exact: true}).click();
       const planName = floor === 'All' ? 'Household' : floor + ' floor';
       await page.getByRole('img', {name: new RegExp('^' + planName + ' plan with')}).waitFor();
     }
-    assert.ok(await page.locator('.room-icon > svg').count());
-    assert.equal(await page.locator('.plan-legend a').count(), 4);
-    const planCard = await page.locator('.plan').boundingBox();
-    const picture = await page.locator('.plan-image > svg').boundingBox();
-    assert.ok(picture.width >= planCard.width / 2);
-    await page.locator('.chips').getByRole('link', {name: 'Nursery'}).click();
-    await page.locator('.chips a.chosen[href="/rooms?room=nursery"]').waitFor();
-    assert.equal(await page.locator('section[id^="room-"]').count(), 1);
-    assert.equal(new URL(page.url()).searchParams.get('room'), 'nursery');
-    await page.reload();
+    await page.getByRole('button', {name: 'Close dialog'}).click();
+    await page.goto(host.url + '/rooms?room=nursery');
     await page.locator('#room-nursery').waitFor();
+    assert.equal(await page.locator('.st-room-card').count(), 1);
     assert.equal(await page.title(), 'Nursery · Rooms · Brightwire');
-    await page.locator('.plan-legend').getByRole('link', {name: /Primary bedroom.*1 device/s}).click();
-    await page.locator('#room-primary').waitFor();
-    await page.goBack();
-    await page.locator('#room-nursery').waitFor();
-    await page.goForward();
-    await page.locator('#room-primary').waitFor();
-    await page.locator('.chips').getByRole('link', {name: 'All rooms'}).click();
+    await page.getByRole('link', {name: '← All rooms'}).click();
     await page.locator('#room-living').waitFor();
+
+    // Verify SmartThings Advanced 7-icon rail, Devices Add Device catalog, and Locations/Activity sections
+    await openSection('devices');
+    assert.equal(await page.locator('aside.adv-rail a').count(), 7);
+    await page.locator('[data-sort="room"]').click();
+    await page.locator('[data-action="add-device"]').click();
+    await page.getByPlaceholder(/Search 315 Works with SmartThings/).waitFor();
+    await page.getByRole('button', {name: 'Close dialog'}).click();
+    await openSection('activity');
+    assert.equal(await page.locator('aside.adv-rail a').count(), 7);
+    await page.locator('#loc-summary').waitFor();
+    await page.locator('#loc-modes').waitFor();
+    await page.locator('#loc-rooms').waitFor();
+    await page.locator('#loc-events').waitFor();
+    await page.locator('.jump-nav').waitFor();
+    await openSection('home');
+    await page.getByRole('button', {name: 'Arm (stay)'}).click();
+    await page.locator('[data-monitor-state="stay"]').waitFor();
+    await page.getByRole('button', {name: 'Disarm'}).click();
+    await page.locator('[data-monitor-state="disarmed"]').waitFor();
+    await openSection('rooms');
     await page.waitForFunction(() => Array.from(document.images).every(img => img.naturalWidth > 0));
     await page.screenshot({path: path.join(shots, 'gui-rooms.png')});
     await page.locator('a[data-device-id="speaker-kitchen"]').click();
@@ -268,7 +281,7 @@ async function main() {
       expected_version: version,
       request_id: 'mcp-brightness-55'
     });
-    assert.equal(await page.getByRole('button', {name: /refresh/i}).count(), 0);
+    assert.equal(await page.locator('#status [data-action="refresh"]').count(), 0);
     const dialog = await page.locator('.device-dialog').elementHandle();
     await until(
       () => page.locator('[data-device-state="light-living"]').innerText(),
@@ -289,7 +302,7 @@ async function main() {
     });
     await brightness(42);
     await settled(page, text => text.includes('Refresh to get the latest'), 'stale brightness');
-    await page.locator('[data-action="refresh"]').click();
+    await page.locator('#status [data-action="refresh"]').click();
     await until(
       () => page.locator('[data-device-state="light-living"]').innerText(),
       text => text.includes('63% brightness'),
@@ -465,7 +478,7 @@ async function main() {
     await loadSeed(infra, 'household-c');
     await page.reload();
     await page.locator('a[data-device-id="c-camera-porch"]').click();
-    await page.waitForFunction(() => document.querySelector('.snapshot img')?.naturalWidth > 0);
+    await page.waitForFunction(() => { const i = document.querySelector('.snapshot img'); return i && i.naturalWidth === 640 && i.src.includes('/snapshots/garage.jpg'); });
     await page.getByLabel('Share with').fill('guest@example.test');
     await page.locator('[data-action="share-camera"]').click();
     await settled(page, text => text.includes('Changes saved'), 'camera share');

@@ -721,6 +721,21 @@
           "energy_kwh_closed": {
             "type": "number",
             "minimum": 0
+          },
+          "brand": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "catalog_device_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "required": [
@@ -2801,6 +2816,76 @@
       "items": {
         "type": "string",
         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+      }
+    },
+    "catalog_devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "brand": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "model_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "smartthings_category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "device_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "picture": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "brand",
+          "model",
+          "category",
+          "device_type",
+          "capabilities"
+        ],
+        "additionalProperties": false
       }
     }
   },

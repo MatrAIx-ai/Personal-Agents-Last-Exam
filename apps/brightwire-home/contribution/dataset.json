@@ -2,11 +2,12 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "brightwire-home-fixtures",
   "version": "1.0.0",
-  "description": "Synthetic Chicago household fixtures for the Brightwire environment.",
+  "description": "Synthetic Chicago household fixtures paired with a real public Works with SmartThings compatible device catalogue (320 devices across 10 categories) and licensed Wikimedia Commons room camera photographs.",
   "record_source_ids": [
     "authored",
     "household-history",
-    "chicago-sun"
+    "chicago-sun",
+    "smartthings-wwst-catalog"
   ],
   "sources": [
     {
@@ -84,6 +85,32 @@
         "seed": null,
         "parameters": {}
       }
+    },
+    {
+      "source_id": "smartthings-wwst-catalog",
+      "kind": "collected",
+      "description": "Public Works with SmartThings supported device catalogue collected from partners.smartthings.com (110 partner pages, 9,662 total products, 3,240 mapped across 10 smart-home categories, 320 selected for the seed).",
+      "uri": "https://partners.smartthings.com/supported-devices",
+      "license": "Public factual device compatibility catalogue (Works with SmartThings)",
+      "usage": "permitted",
+      "collection": {
+        "method": "HTTP GET of public partners.smartthings.com sitemap and Gatsby page-data JSON endpoints (robots.txt Allow: /)",
+        "collected_at": "2026-12-27T13:30:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-room-photos",
+      "kind": "collected",
+      "description": "Six distinct residential room interior photographs for camera dialogs (nursery, living, hallway, kitchen, garage, entry) sourced from Wikimedia Commons under CC BY 2.0, CC BY-SA 4.0, and Public Domain.",
+      "uri": "https://commons.wikimedia.org",
+      "license": "CC BY 2.0 / CC BY-SA 4.0 / Public Domain (per-file attribution in contribution/assets.catalog.json)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons API imageinfo and thumbnail download, center-cropped to 640x360 JPEG",
+        "collected_at": "2026-12-27T13:35:00Z"
+      },
+      "generation": null
     }
   ],
   "transformations": [

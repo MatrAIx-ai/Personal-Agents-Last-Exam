@@ -15,7 +15,8 @@ import {
   readable
 } from './household.js';
 import {floorPlan} from './plan.js';
-import {roomImage} from './devices.js';
+import {roomImage, roomDeviceTile} from './devices.js';
+import {loadPrefs, savePrefs} from './prefs.js';
 import {timeline} from './records.js';
 import {sceneTile} from './scenes.js';
 
@@ -222,59 +223,51 @@ export function guestAccess(lockId) {
     )
   );
 }
-function modeHero() {
-  const s = state;
-  return box(
-    'home-hero',
-    box(
-      'hero-copy',
-      el('small', {class: 'eyebrow'}, icon('pin'), 'Your location'),
-      el('h2', {}, s.household_name + ' home'),
-      el('p', {}, count(s.rooms.length, 'room') + ' · ' + count(s.devices.length, 'device')),
-      box(
-        'segments mode-select',
-        ...['home', 'away', 'night'].map((mode, i) =>
-          btn([icon(['home', 'away', 'moon'][i]), cap(mode)], () => s.write('modes.set', {mode}), {
-            'data-mode': mode,
-            'aria-pressed': String(s.mode.home_mode === mode)
-          })
-        )
+function homeMonitorTile() {
+  const prefs = loadPrefs(state.household_name);
+  const armed = prefs.monitor || 'disarmed';
+  const statusText = armed === 'disarmed'
+    ? 'System ready to arm'
+    : (armed === 'stay' ? 'Armed (stay)' : 'Armed (away)');
+  const setMonitor = (next) => {
+    const p = loadPrefs(state.household_name);
+    p.monitor = next;
+    savePrefs(state.household_name, p);
+    state.refresh?.();
+  };
+  return el('section', {class: 'st-dash-card st-monitor-card', 'data-monitor-state': armed},
+    el('h2', {class: 'st-dash-title'}, 'Brightwire Home Monitor'),
+    box('st-monitor-body',
+      el('p', {class: 'st-monitor-status'}, statusText),
+      box('st-monitor-shield', icon('shield')),
+      box('st-monitor-actions',
+        btn('Arm (stay)', () => setMonitor('stay'), {class: 'st-mon-btn' + (armed === 'stay' ? ' active' : ''), 'aria-pressed': String(armed === 'stay')}),
+        btn('Arm (away)', () => setMonitor('away'), {class: 'st-mon-btn' + (armed === 'away' ? ' active' : ''), 'aria-pressed': String(armed === 'away')}),
+        armed !== 'disarmed'
+          ? btn('Disarm', () => setMonitor('disarmed'), {class: 'st-mon-btn disarm'})
+          : null
       )
-    ),
-    floorPlan()
+    )
   );
 }
+
+function roomFavoriteTile(r) {
+  const prefs = loadPrefs(state.household_name);
+  const favIds = new Set(prefs.favorites?.[r.room_id] || []);
+  const devs = roomDevices(r).filter(d => favIds.has(d.device_id));
+  return el('section', {class: 'st-dash-card', 'data-dash-room': r.room_id},
+    el('div', {class: 'st-dash-head'},
+      el('h2', {class: 'st-dash-title'}, el('a', {href: roomUrl(r)}, roomName(r)))
+    ),
+    devs.length
+      ? box('st-dash-favs', devs.map(d => roomDeviceTile(d, {isFav: true})))
+      : box('st-dash-empty', 'No favorite devices yet')
+  );
+}
+
 export function homePage() {
   const s = state;
-  const temps = s.devices.map((d) => d.current_temperature).filter(Number.isFinite);
-  const lights = s.devices.filter((d) => d.type === 'light');
-  const locks = s.devices.filter((d) => d.type === 'lock');
-  const cameras = s.devices.filter((d) => d.type === 'camera');
   const scenes = s.scenes.filter((x) => !x.deleted);
-  const metrics = [
-    [
-      'thermostat',
-      'Inside temperature',
-      temps.length ? Number((temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1)) : 'N/A',
-      temps.length ? ' °F' : '',
-      count(temps.length, 'thermostat')
-    ],
-    [
-      'light',
-      'Lights on',
-      lights.filter((d) => d.observed.power === 'on').length,
-      ' / ' + lights.length,
-      lights.filter((d) => d.observed.power === 'off').length + ' switched off'
-    ],
-    [
-      'lock',
-      'Doors locked',
-      locks.filter((d) => d.observed.lock === 'locked').length,
-      ' / ' + locks.length,
-      locks.filter((d) => d.observed.lock === 'unlocked').length + ' unlocked'
-    ],
-    ['camera', 'Cameras', cameras.length, '', cameras.filter((d) => d.online).length + ' online']
-  ];
   const alerts = s.alerts.map((a) =>
     box(
       'list-row',
@@ -300,6 +293,32 @@ export function homePage() {
         : null
     )
   );
+
+  const dashTiles = box('st-dash-grid',
+    homeMonitorTile(),
+    ...s.rooms.map(roomFavoriteTile)
+  );
+
+  const modeBar = el('section', {class: 'st-dash-card st-mode-card', 'data-panel': 'home'},
+    box('st-dash-head',
+      el('h2', {class: 'st-dash-title'}, s.household_name + ' home · Mode'),
+      el('small', {class: 'page-heading'}, [
+        count(s.rooms.length, 'room') + ' · ' + count(s.devices.length, 'device'),
+        s.sun?.sunrise ? 'Sunrise ' + clockText(s.sun.sunrise) : null,
+        s.sun?.sunset ? 'Sunset ' + clockText(s.sun.sunset) : null
+      ].filter(Boolean).join(' · '))
+    ),
+    box(
+      'segments mode-select',
+      ...['home', 'away', 'night'].map((mode, i) =>
+        btn([icon(['home', 'away', 'moon'][i]), cap(mode)], () => s.write('modes.set', {mode}), {
+          'data-mode': mode,
+          'aria-pressed': String(s.mode.home_mode === mode)
+        })
+      )
+    )
+  );
+
   return [
     s.mode.assistant_carried_modes.length
       ? box(
@@ -310,75 +329,22 @@ export function homePage() {
             ' mode.'
         )
       : null,
-    box(
-      'dashboard-grid',
-      el('section', {class: 'section location-card', 'data-panel': 'home'}, modeHero()),
-      section(
-        'At a glance',
-        box(
-          'metrics',
-          metrics.map(([sym, label, num, unit, hint]) =>
-            box(
-              'card stat',
-              box('stat-label', icon(sym), label),
-              el('strong', {class: 'metric'}, num, el('span', {}, unit)),
-              el('small', {}, hint)
-            )
+    dashTiles,
+    box('st-dash-secondary',
+      modeBar,
+      scenes.length
+        ? el('section', {class: 'st-dash-card'},
+            box('st-dash-head', el('h2', {class: 'st-dash-title'}, 'Quick scenes'), link('/scenes', 'Automations', icon('arrow'))),
+            box('scene-grid', scenes.map(sceneTile))
           )
-        )
-      ),
-      section(
-        'Quick scenes',
-        scenes.length
-          ? box(
-              'scene-grid',
-              scenes.map((scene) => sceneTile(scene))
-            )
-          : box('quiet-row', icon('scenes'), 'No scenes saved yet.'),
-        link('/scenes', 'Manage scenes', icon('arrow'))
-      ),
-      section(
-        'Rooms',
-        box(
-          'summary-grid',
-          s.rooms.map((r) =>
-            el(
-              'a',
-              {class: 'card summary-card', href: roomUrl(r)},
-              roomImage(r),
-              box('grow', el('h3', {}, roomName(r)), el('small', {}, roomSummary(r))),
-              el('small', {}, count(roomDevices(r).length, 'device'))
-            )
+        : null,
+      alerts.length
+        ? el('section', {class: 'st-dash-card'},
+            box('st-dash-head', el('h2', {class: 'st-dash-title'}, 'Alerts')),
+            box('st-alerts-list', alerts)
           )
-        ),
-        link('/rooms', 'View rooms', icon('arrow'))
-      ),
-      section(
-        'Alerts',
-        alerts.length ? box('card', alerts) : box('quiet-row', badge('check', 'mint'), 'No household alerts.')
-      ),
-      section(
-        'Members',
-        box(
-          'card member-grid',
-          s.members.map((m) =>
-            box(
-              'member',
-              box(
-                'avatar',
-                m.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('')
-              ),
-              box('', el('strong', {}, m.name), el('small', {}, cap(m.role) + ' · ' + cap(m.presence)))
-            )
-          )
-        )
-      ),
-      section('Recent activity', timeline([...s.entries].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 3), 3), link('/activity', 'View activity', icon('arrow'))),
-      guestAccess()
+        : null,
+      el('div', {class: 'st-dash-card st-guest-wrap'}, guestAccess())
     )
   ];
 }

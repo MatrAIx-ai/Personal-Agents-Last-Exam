@@ -4,15 +4,20 @@ import {roomsPage, devicesPage, detailPage, deviceBreadcrumb} from '/src/devices
 import {homePage, guestAccess} from '/src/home.js';
 import {scenesPage} from '/src/scenes.js';
 import {activityPage, confirmationsPage, receiptView} from '/src/records.js';
+import {ADVANCED_ROUTES, advancedRail, openAddDeviceModal, hubsPage, groupsPage, rulesPage, catalogPage} from '/src/advanced.js';
 
 const root = document.querySelector('#app');
 const pages = {
-  home: ['Home', 'Home overview', homePage],
+  home: ['Home', 'Dashboard', homePage],
   rooms: ['Rooms', 'Rooms', roomsPage],
   devices: ['Devices', 'Devices', devicesPage],
-  scenes: ['Scenes & routines', 'Scenes & routines', scenesPage],
-  activity: ['Activity', 'Activity', activityPage],
-  confirmations: ['Confirmations', 'Confirmations', confirmationsPage]
+  scenes: ['Scenes & routines', 'Automations', scenesPage],
+  activity: ['Activity', 'Locations', activityPage],
+  confirmations: ['Confirmations', 'Confirmations', confirmationsPage],
+  hubs: ['Hubs', 'Hubs', hubsPage],
+  groups: ['Device Groups', 'Device Groups', groupsPage],
+  rules: ['Rules', 'Rules', rulesPage],
+  catalog: ['Catalog', 'Works with SmartThings Catalog', catalogPage]
 };
 let journal;
 let writes = new Map();
@@ -59,29 +64,6 @@ async function call(name, args = {}) {
     throw Object.assign(Error(result.message || result.status), {code: result.status});
   return result;
 }
-function description(section) {
-  const s = state;
-  if (section === 'home') {
-    const parts = [dateText(s.local_now, 'day')];
-    for (const kind of ['sunrise', 'sunset']) {
-      if (s.sun?.[kind]) parts.push(cap(kind) + ' ' + clockText(s.sun[kind]));
-    }
-    return parts.join(' · ');
-  }
-  return {
-    rooms: count(s.rooms.length, 'room') + ' · ' + count(s.devices.length, 'device'),
-    devices: count(s.devices.length, 'device') + ' across ' + count(s.rooms.length, 'room'),
-    scenes:
-      count(s.scenes.filter((scene) => !scene.deleted).length, 'scene') +
-      ' · ' +
-      count(s.routines.filter((routine) => !routine.deleted).length, 'routine'),
-    activity: 'Household history through ' + dateText(s.local_now),
-    confirmations: count(
-      s.confirmations.filter((item) => item.status === 'pending').length,
-      'pending request'
-    )
-  }[section];
-}
 function setRouteTitle({section, id}, selectedDevice = id && device(id)) {
   let title = 'Page not found';
   if (Object.hasOwn(pages, section)) title = pages[section][0];
@@ -94,6 +76,7 @@ function setRouteTitle({section, id}, selectedDevice = id && device(id)) {
 }
 function pageNotFound() {
   setRouteTitle({section: 'missing'});
+  document.body.className = '';
   root.replaceChildren(el('main', {class: 'not-found', 'data-page': 'missing'},
     el('h1', {}, 'Page not found'),
     el('p', {}, 'This address does not match a page in Brightwire.'),
@@ -103,91 +86,122 @@ function pageNotFound() {
 function render() {
   const {section, id} = route();
   setRouteTitle({section, id});
-  const person = owner();
   const pending = state.confirmations.filter((c) => c.status === 'pending').length;
   const active = id ? 'rooms' : section;
-  const brand = el(
+  const isAdvanced = ADVANCED_ROUTES.has(active);
+  document.body.className = isAdvanced ? 'shell-advanced' : 'shell-webapp';
+
+  const navLink = (key, label, extra = null) => el(
     'a',
-    {class: 'brand', href: '/home'},
-    el('img', {src: '/ui/brand.png', alt: ''}),
-    'Brightwire'
+    {
+      href: '/' + key,
+      class: 'st-nav-link' + (active === key ? ' active' : ''),
+      'aria-label': key === 'confirmations' ? label + ', ' + count(pending, 'pending request') : label,
+      'data-section': key,
+      'aria-current': active === key ? 'page' : null
+    },
+    el('span', {class: 'nav-label'}, label),
+    extra
   );
-  const nav = el(
-    'nav',
-    {'aria-label': 'Household navigation'},
-    Object.entries(pages).map(([key, [title]]) => {
-      const label = {home: 'Dashboard', scenes: 'Automations'}[key] || title;
-      return el(
-        'a',
-        {
-          href: '/' + key,
-          'aria-label': key === 'confirmations' ? label + ', ' + count(pending, 'pending request') : label,
-          'data-section': key,
-          'aria-current': active === key ? 'page' : null
-        },
-        el('span', {class: 'nav-label'}, label),
-        key === 'confirmations' ? el('span', {class: 'nav-count'}, pending) : null
-      );
-    })
-  );
-  const header = el(
-    'header',
-    {class: ['devices', 'activity'].includes(active) ? 'topbar advanced' : 'topbar'},
-    brand,
-    nav,
-    box(
-      'location',
-      icon('pin'),
-      box('location-name',
-        el('b', {}, state.household_name + ' home'),
-        el('small', {}, state.devices.filter(d => d.online).length + ' of ' + count(state.devices.length, 'device') + ' online')
+
+  let header;
+  if (isAdvanced) {
+    header = el('header', {class: 'topbar advanced'},
+      el('a', {class: 'adv-brand', href: '/devices'},
+        el('img', {src: '/ui/brand.png', alt: ''}),
+        el('span', {}, 'Brightwire Advanced')
       ),
-      el('span', {class: 'mode-pill'}, cap(state.mode.home_mode))
-    ),
-    box(
-      'account',
-      el(
-        'a',
-        {class: 'notification', href: '/confirmations', 'aria-label': count(pending, 'pending confirmation')},
-        icon('bell'),
-        el('span', {}, pending)
+      el('nav', {'aria-label': 'Household navigation', class: 'adv-top-nav'},
+        navLink('home', 'Dashboard'),
+        navLink('rooms', 'Rooms'),
+        navLink('scenes', 'Automations'),
+        navLink('devices', 'Devices'),
+        navLink('activity', 'Activity'),
+        navLink('confirmations', 'Confirmations', el('span', {class: 'nav-count'}, pending))
       ),
-      box(
-        'avatar',
-        person?.name
-          .split(' ')
-          .slice(0, 2)
-          .map((x) => x[0])
-          .join('') || '?'
+      box('adv-top-right',
+        el('a', {class: 'notification', href: '/confirmations', 'aria-label': count(pending, 'pending confirmation')},
+          icon('bell'),
+          el('span', {}, pending)
+        )
+      )
+    );
+  } else {
+    header = el('header', {class: 'topbar'},
+      el('nav', {'aria-label': 'Household navigation', class: 'st-main-nav'},
+        navLink('home', 'Dashboard'),
+        navLink('rooms', 'Rooms'),
+        navLink('scenes', 'Automations'),
+        el('span', {class: 'st-beta-pill'}, 'Beta')
       ),
-      el('strong', {}, person?.name)
-    )
-  );
-  const heading = box('page-heading', box('', el('h1', {}, pages[active][1]), el('p', {}, description(active))));
-  const main = el(
+      box('st-header-right',
+        el('div', {class: 'st-util-links'},
+          navLink('devices', 'Devices'),
+          navLink('activity', 'Activity'),
+          navLink('confirmations', 'Confirmations', el('span', {class: 'nav-count'}, pending))
+        ),
+        btn(icon('plus'), () => openAddDeviceModal(() => state.refresh?.()), {class: 'st-hdr-icon', title: 'Add Device', 'aria-label': 'Add Device'}),
+        el('a', {class: 'notification st-hdr-bell', href: '/confirmations', 'aria-label': count(pending, 'pending confirmation')},
+          icon('bell'),
+          el('span', {}, pending)
+        ),
+        el('a', {class: 'st-home-pill', href: '/activity'}, (state.household_name || 'My') + ' home')
+      )
+    );
+  }
+
+  const srHeading = !isAdvanced ? el('h1', {class: 'sr-only'}, pages[active][1]) : null;
+  const mainContent = el(
     'main',
-    {id: 'main', tabindex: -1, 'data-page': id ? 'device' : section},
-    heading,
+    {id: 'main', tabindex: -1, class: isAdvanced ? 'adv-main' : 'st-main', 'data-page': id ? 'device' : section},
+    srHeading,
     id ? null : receiptView(state.receipt),
     ...pages[active][2]()
   );
-  root.replaceChildren(header, main);
+
+  const footer = isAdvanced
+    ? el('footer', {class: 'adv-footer'},
+        el('span', {}, '© 2026 Brightwire Home'),
+        box('footer-links',
+          el('a', {href: '/catalog'}, 'Compatible Devices'),
+          el('a', {href: '/activity#loc-summary'}, 'Privacy'),
+          el('a', {href: '/activity#loc-summary'}, 'Terms')
+        )
+      )
+    : el('footer', {class: 'st-footer'},
+        box('footer-links',
+          el('a', {href: '/activity#loc-summary'}, 'Terms of Service'),
+          el('a', {href: '/activity#loc-summary'}, 'Privacy Policy'),
+          el('a', {href: '/activity#loc-summary'}, 'Cookie Policy')
+        ),
+        el('span', {class: 'st-footer-clock'}, dateText(state.local_now, 'time'))
+      );
+
+  if (isAdvanced) {
+    root.replaceChildren(
+      header,
+      box('adv-shell-body', advancedRail(active), box('adv-content-col', mainContent, footer))
+    );
+  } else {
+    root.replaceChildren(header, mainContent, footer);
+  }
+
   if (id) {
     const close = () => {
       history.replaceState(null, '', '/rooms');
       navigate().then(() => document.querySelector('a[data-device-id="' + CSS.escape(id) + '"]')?.focus());
     };
     const dlg = el('dialog', {
-      class: 'device-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': deviceName(state.detail),
+      class: 'device-dialog st-device-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': deviceName(state.detail),
       oncancel: event => { event.preventDefault(); close(); }
     },
       box('detail-toolbar', deviceBreadcrumb(state.detail),
         btn(icon('close'), close, {'aria-label': 'Close device'})),
       receiptView(state.receipt),
-      ...detailPage(),
+      ...detailPage(close),
       state.detail.type === 'lock' ? guestAccess(id) : null
     );
-    main.append(dlg);
+    mainContent.append(dlg);
     dlg.showModal();
   }
   document.body.dataset.app = 'brightwire-home';
@@ -255,12 +269,10 @@ async function readRoute(serial, probe) {
     'confirmations.list': 'confirmations'
   };
   if (['home', 'scenes'].includes(section)) requests['scenes.list'] = 'scenes';
-  if (['scenes', 'activity'].includes(section) || id) requests['routines.list'] = 'routines';
+  if (['scenes', 'activity', 'rules'].includes(section) || id) requests['routines.list'] = 'routines';
   if (section === 'home') Object.assign(requests, {'access_codes.list': 'codes', 'alerts.list': 'alerts'});
   if (['home', 'activity'].includes(section)) requests['activity.list'] = 'entries';
   const next = {};
-  // The host serves this household through one MCP client. Let each read finish
-  // before starting the next one's deadline, and abandon superseded routes.
   for (const [tool, key] of Object.entries(requests)) {
     const result = probe && key === 'rooms' ? probe : await call(tool);
     if (serial !== generation) return;
@@ -303,10 +315,10 @@ async function readRoute(serial, probe) {
   Object.assign(state, next);
   const dlg = probe && id && root.querySelector('.device-dialog[open]');
   if (dlg) {
-    const [title, grid] = detailPage();
-    dlg.querySelector('.detail-title').replaceWith(title);
-    dlg.querySelector('.detail-grid').replaceWith(grid);
-    if (next.detail.type === 'lock') dlg.querySelector('.section').replaceWith(guestAccess(id));
+    const [title, settingsPanel, grid] = detailPage();
+    dlg.querySelector('.detail-title')?.replaceWith(title);
+    dlg.querySelector('.detail-grid')?.replaceWith(grid);
+    if (next.detail.type === 'lock') dlg.querySelector('.section')?.replaceWith(guestAccess(id));
     showReceipt();
     return;
   }

@@ -201,3 +201,11 @@ tests/mail-integration.test.cjs
 ```
 
 `node scripts/materialize.cjs` rewrites `tools.json`, the event schema, the seed schema, the fixtures and the reviewer images. Icons, floor plans and snapshots are drawn by `scripts/raster.cjs`. Snapshot labels use 16 pixel blocks so the JPEG stays readable. Run the script from this directory after a schema change.
+
+## Revised scope (2026-12-27)
+
+Following the 2026-12-27 implementation review on PR #86, Brightwire Home expands beyond the original single-household synthetic-only scope to match SmartThings' full web experience:
+
+- **SmartThings Web App & Advanced parity**: Dashboard, Rooms, Automations, and device dialogs follow `my.smartthings.com` (blue-violet gradient, translucent Dashboard tiles with Brightwire Home Monitor arming, 4-column charcoal Rooms cards with drag-to-favorite drop zones and room menus, two-column device dialogs with Gear settings, Refresh, °F/°C scale switch, and Done). Devices, Locations/Activity, Hubs, Device Groups, Rules, and Catalog follow SmartThings Advanced (blue gradient top bar, 7-icon left rail, column sorting, filters, Add Device, Create Device Group, paging, CSV export, Location summary, Modes, Rooms, Events, and Jump To Section).
+- **Real public Works with SmartThings catalogue (#633 / #531)**: 315 real Works with SmartThings compatible devices across 10 categories collected from `partners.smartthings.com` (2,151 deduplicated smart-home products across 110 partner pages), backing household device models and Add Device, with provenance and `check_real_data.py` evidence under `evidence/data/`.
+- **Real per-camera room photographs**: Six distinct Wikimedia Commons residential room interior photographs (`assets/snapshots/*.jpg`, 640×360 JPEG, Public Domain / CC BY 2.0 / CC BY-SA 4.0) displayed in camera dialogs, with per-file attribution and SHA-256 hashes in `contribution/assets.catalog.json` and `contribution/dataset.json`.

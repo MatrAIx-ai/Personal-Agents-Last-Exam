@@ -1,0 +1,180 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "brightwire-home",
+  "timezone": "America/Chicago",
+  "product": "SmartThings",
+  "seed_files": [
+    "fixtures/minimal.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "clocks": {
+    "fixtures/minimal.json": "2026-11-17T12:00:00-06:00"
+  },
+  "product_domains": [
+    "smartthings.com",
+    "samsungiotcloud.com"
+  ],
+  "kinds": [
+    {
+      "kind": "catalog_devices",
+      "path": "catalog_devices",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "category",
+        "device_type"
+      ],
+      "distribution_fields": [
+        "category"
+      ],
+      "text_fields": [],
+      "picture_fields": [
+        "picture"
+      ],
+      "public_fields": [
+        "brand",
+        "model",
+        "model_code",
+        "smartthings_category"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "rooms",
+      "path": "rooms",
+      "id_field": "room_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the household's own room layout; never published publicly",
+      "people": "invented"
+    },
+    {
+      "kind": "devices",
+      "path": "devices",
+      "id_field": "device_id",
+      "date_field": null,
+      "public": false,
+      "public_references": {
+        "brand": "catalog_devices.brand",
+        "model": "catalog_devices.model"
+      },
+      "reason": "the household's own installed devices and live states; each device references a real Works with SmartThings brand and model",
+      "people": "invented"
+    },
+    {
+      "kind": "scenes",
+      "path": "scenes",
+      "id_field": "scene_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the household's own manual scenes; private to the account",
+      "people": "invented"
+    },
+    {
+      "kind": "routines",
+      "path": "routines",
+      "id_field": "routine_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the household's own automation routines; private to the account",
+      "people": "invented"
+    },
+    {
+      "kind": "access_codes",
+      "path": "access_codes",
+      "id_field": "code_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the household's own lock guest codes; private to the account",
+      "people_fields": [
+        "holder_name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "activity",
+      "path": "activity",
+      "id_field": "activity_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "the household's own device event history; private to the account",
+      "people": "invented"
+    },
+    {
+      "kind": "alerts",
+      "path": "alerts",
+      "id_field": "alert_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the household's own sensor and security alerts; private to the account",
+      "people": "invented"
+    },
+    {
+      "kind": "members",
+      "path": "members",
+      "id_field": "person_id",
+      "date_field": null,
+      "public": false,
+      "reason": "synthetic household members and assistant account",
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "catalog_devices",
+      "records": 2151,
+      "pages": 110,
+      "raw_files": 111,
+      "raw_bytes": 52173672,
+      "raw_list_sha256": "4cc3b0ee9ae64c0c66af9cc901a893a270dac75cb92778ad61288233261db7c7",
+      "by_source": {
+        "smartthings-wwst-catalog": 2151
+      },
+      "dates": [
+        "2026-12-27"
+      ]
+    }
+  ],
+  "local_distributions": {
+    "catalog_devices": {
+      "category": {
+        "plugs_and_switches": 299,
+        "sensors": 137,
+        "lights": 855,
+        "cameras": 218,
+        "hubs": 22,
+        "blinds": 51,
+        "thermostats": 88,
+        "locks": 134,
+        "garage_door_openers": 15,
+        "speakers": 332
+      }
+    }
+  },
+  "selection": "320 real Works with SmartThings compatible devices selected across 10 smart-home categories (40 lights, 40 plugs_and_switches, 35 locks, 30 thermostats, 35 cameras, 40 sensors, 20 garage_door_openers, 30 blinds, 30 speakers, 20 hubs) from 2151 deduplicated compatible products parsed across 110 public partner pages on partners.smartthings.com (9,662 total products including TVs and large appliances). Within each category, devices were selected round-robin across alphabetically sorted brands to preserve brand diversity and ensure at least 20 real models per category.",
+  "product_counts": [
+    {
+      "kind": "catalog_devices",
+      "query": "Works with SmartThings partner catalogue (partners.smartthings.com/supported-devices, 334 listed partners; 110 sampled partner pages)",
+      "count": 9662,
+      "captured": "2026-12-27"
+    }
+  ],
+  "pictures": {
+    "policy": "Bundled MIT-licensed device category icons for catalog rows (no copyrighted third-party manufacturer photos redistributed) and 6 distinct Wikimedia Commons room photographs (CC BY 2.0 / CC BY-SA 4.0 / Public Domain) for camera dialogs, attributed in contribution/assets.catalog.json.",
+    "licence": "MIT / CC BY 2.0 / CC BY-SA 4.0 / Public Domain"
+  },
+  "leak_scan": {
+    "run_at": "2026-12-27",
+    "terms": 0,
+    "hits": 0,
+    "covers": [
+      "fixtures/minimal.json"
+    ]
+  }
+}
