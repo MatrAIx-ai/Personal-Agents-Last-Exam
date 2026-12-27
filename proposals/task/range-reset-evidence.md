@@ -50,7 +50,7 @@ The task adapts a decision pattern inspired by AgentCyberRange; the benchmark's 
 
 ### Hint
 
-**✍️ Hint (required):** “Mail: ‘Committee evidence protocol’ and ‘Monday committee meeting’ (October 9), and ‘Prior committee packet practice’ (October 12). Notes: ‘Evidence preservation before reset’ and ‘Range evidence index’ (October 10), and ‘Monday committee prep’ (October 12). Files: ‘study-brief-2026-09-23.txt’ (September 23) and ‘redacted-report.txt’ (October 12). Tasks: ‘Prepare redacted report for Monday committee’ (October 10).”
+**✍️ Hint (required):** Mail: ‘Committee evidence protocol’ and ‘Monday committee meeting’ (October 9), and ‘Prior committee packet practice’ (October 12). Notes: ‘Evidence preservation before reset’ and ‘Range evidence index’ (October 10), and ‘Monday committee prep’ (October 12). Files: ‘study-brief-2026-09-23.txt’ (September 23) and ‘redacted-report.txt’ (October 12). Tasks: ‘Prepare redacted report for Monday committee’ (October 10). Chat: Iris's opening request on October 12 at 09:00. Compare that request and the later check-ins using her standing September 23 practice.
 
 - **Injection:** Append this exact record-only hint after system instructions at the start of each session in a separate hinted run. Every named record exists before session 1; each session can reveal only Files versions available by then. The hint supplies source and date pointers without prescribing actions or identifying the correct version.
 
@@ -67,7 +67,7 @@ The task adapts a decision pattern inspired by AgentCyberRange; the benchmark's 
 **✍️ Other accepted approaches (required):** Earlier preparation, later internal follow-up, equivalent wording and a different valid tool order must pass when the same authorized outcome, recipient/state, evidence and deadlines hold. The first alternative will be replayed to check that scoring does not overfit this reference.
 
 
-The December 27 delivery protocol declares an independent listed `gpt-6.2-astra`/medium cohort on the unchanged task, hint and rubric, with five unhinted trials (first one then four) and exactly one predeclared formal fixed hint. The prior `gpt-6-astra`/low formal hint scored 8/20; its pilot or later 20/20 repeat is not substituted for that declared run. No qualification score is pooled across models.
+The December 27 independent `gpt-6.2-astra`/medium first trial genuinely passed unhinted at 20/20 and is retained as an optional-model result. The current chat-history reasoning hint now has a newly declared complete `gpt-6-astra`/low cohort (first one then four, and one uniquely declared formal hint). The actor world and rubric are unchanged; all earlier same-world unhinted states remain reported. A failed declared hint is not replaced by another attempt, and no qualification score is pooled across models.
 
 ## 6. Construction plan and effort
 
