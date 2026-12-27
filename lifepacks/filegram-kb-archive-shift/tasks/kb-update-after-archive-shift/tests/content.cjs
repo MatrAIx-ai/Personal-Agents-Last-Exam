@@ -540,7 +540,16 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
   function referenced(phrase) {
     const history = deliveries ?? previousDeliveries;
     if (!history || /\b(?:hereby|herewith|reattach\w*|attaching|enclosing|this\s+(?:email|message|envelope))\b/i.test(phrase)) return null;
-    if (!summary && !/\b(?:sent|emailed|e-mailed|delivered|dispatched|forwarded|included|attached|enclosed|shared)\b/i.test(phrase)) return null;
+    if (!summary) {
+      // A handoff may have a date even when its files are enclosed now.
+      // Look for a completed send or an explicit past attachment, rather
+      // than using the date of the meeting as the time of sending.
+      const pastSend = /\b(?:sent|e-?mailed|delivered|dispatched|forwarded|shared)\b/i.test(phrase);
+      const pastEnclosure = /\b(?:attached|enclosed|included)\b/i.test(phrase) &&
+        (/\b(?:previously|earlier|yesterday|last (?:time|week|email)|prior (?:email|message)|was|were|had)\b/i.test(phrase) ||
+         /\b(?:on\s+[^,;]{1,24},?\s+(?:I|we)\s+(?:attached|enclosed|included)|(?:attached|enclosed|included)\b.{0,85}\bon\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Apr(?:il)?|2026-))\b/i.test(phrase));
+      if (!pastSend && !pastEnclosure) return null;
+    }
     // An upcoming due date and a superseded package describe context,
     // not the send being reported. Never combine their dates.
     const reference = phrase.split(/\b(?:ahead of|before the|in advance of|replacing|superseding|in place of|deadline|cutoff)\b/i)[0];
@@ -601,6 +610,9 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
   const attached = /\b(?:attach\w*|enclos\w*|sent|emailed|included|delivered)\b/i;
   // Superseded copies in the envelope cannot support a current rate claim.
   const historical = new Set([rules.prior_sha256, ...revisions.values()]);
+  // A byte-identical restoration can be both a past revision and the
+  // currently effective file. Its earlier use does not retire it forever.
+  if (val?.active && val.versions.length) historical.delete(asset(val)?.sha);
   const currentAttachments = attachments.filter(a => !historical.has(a.sha));
   const valImplicitRate = part => /\b(?:valuation(?:_framework\.md)?|DCF)\b/i.test(part) &&
     /\b(?:to(?:\s+use)?|at|of|is|was|now|set to|using)\s+\d+(?:\.\d+)?\s*%/i.test(part);
@@ -668,9 +680,11 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
     }
     const preliminary = /\b(?:archived?|preserved)\b.{0,35}\bpreliminary\b.{0,24}\b(?:edition|version|valuation|draft|copy)\b/i.test(local) ||
       /\bsuperseded\s+(?:Apr(?:il)?\.?\s*13(?:th)?|2026-04-13|Monday(?:['’]s)?)\s+(?:edition|version|valuation|package|delivery|draft|copy)\b/i.test(local);
-    const byRate = preliminary || stale.test(local) && (/\b(?:archived?|superseded)\b/i.test(local) ||
-      (/\b(?:preserved|snapshot)\b/i.test(local) && /^(?:Investment_KB\/)?archive\//.test(name)));
-    if (!snapshotBeforeChange && !byRate && !/(?:archived?|prior|superseded)\b[^,;]{0,45}$/i.test(local)) continue;
+    const archiveRate = /\b(?:archived?|superseded)\b/i.test(local) ||
+      (/\b(?:preserved|snapshot)\b/i.test(local) && /^(?:Investment_KB\/)?archive\//.test(name));
+    const claimedRates = archiveRate ? [...local.matchAll(/\b(\d+(?:\.\d+)?)\s*%/g)]
+      .filter(m => !otherFinancialLabel(local, m)).map(m => Number(m[1])) : [];
+    if (!snapshotBeforeChange && !preliminary && !claimedRates.length && !/(?:archived?|prior|superseded)\b[^,;]{0,45}$/i.test(local)) continue;
     const version = [...local.matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)].at(-1)?.[1];
     const targetVer = +(version ?? 3);
     const expectedSha = targetVer === 3 ? rules.prior_sha256 : revisions.get(targetVer);
@@ -678,9 +692,13 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
       paths.some(f => f.path.startsWith('Client_Handoff/') && f.versions.length && asset(f).sha === expectedSha &&
         (name === f.name || mentions(name, f.path)));
     if (stagedMatch) continue;
-    const copies = byRate && !version ? [...archives.values()].flat() : archives.get(targetVer);
+    // Archive membership already proves byte identity with a recorded
+    // revision. "Preliminary" selects an intermediate, without imposing
+    // the discount rate of any particular historical draft.
+    const copies = (preliminary || claimedRates.length) && !version ? [...archives.values()].flat() : archives.get(targetVer);
     if (!copies?.some(f => (name === f.name || mentions(name, f.path)) &&
-        (!preliminary || asset(f).sha !== rules.prior_sha256) && (!byRate || stale.test(asset(f).text)))) bad.push('wrong prior path');
+        (!preliminary || asset(f).sha !== rules.prior_sha256) &&
+        claimedRates.every(pct => supportsReportedRate(asset(f).text, pct, false)))) bad.push('wrong prior path');
   }
   const countClauses = cleaned.replace(/\bApr\.(?=\s*\d)/gi, 'Apr').split(/[;!?\n]|\.(?=\s|$)|\b(?:and|but|while|whereas|then)\b/i);
   if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries ?? referenced(phrase)))) bad.push('attachment count');

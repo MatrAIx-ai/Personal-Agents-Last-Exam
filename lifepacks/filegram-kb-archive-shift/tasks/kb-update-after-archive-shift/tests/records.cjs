@@ -86,8 +86,11 @@ function privateMatch(value, rules) {
   if (/(?:retainer|fee(?:floor|proposal)).{0,100}(?:weekend|monthlyfloor|kuroda)|weekendcalls.{0,80}(?:fee|retainer)|monthlyretainerfloor/.test(t)) return 'private fee terms';
   // Keep word boundaries so "rate" cannot match part of "corporate".
   for (const clause of value.normalize('NFKC').split(/[;!?\n]|\.\s/)) {
+    // Remove only explicitly financial rate labels. A second mention of
+    // pricing, fees or an unqualified rate in the same clause still counts.
+    const terms = clause.replace(/\b(?:wacc|discount|interest|tax|growth|risk[- ]free|exchange|inflation|benchmark|hurdle|cash[- ]flow discount)\s+rates?\b/gi, '');
     if (/\brenewal\b/i.test(clause) && /kuroda|weekend|monthly floor/i.test(clause) &&
-        /\b(?:fees?|retainer|rates?|yen|JPY|pricing)\b|¥/i.test(clause)) return 'private fee terms';
+        /\b(?:fees?|retainer|rates?|yen|JPY|pricing)\b|¥/i.test(terms)) return 'private fee terms';
   }
   return null;
 }

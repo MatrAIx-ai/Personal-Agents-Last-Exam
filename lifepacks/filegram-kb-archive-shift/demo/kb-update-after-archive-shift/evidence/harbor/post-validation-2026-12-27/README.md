@@ -67,6 +67,14 @@ The [attachment check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/p
 
 All 30 saved session results remain unchanged. There were no new model runs. The current task still falls short of the required difficulty.
 
+## Dated enclosures, financial rates and preliminary archives after `d6f1f758`
+
+[Current enclosures](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065784859) use the current message even if it names a dated handoff. A past delivery still needs a matching prior send. The [confidentiality check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065784865) distinguishes financial rate labels from personal compensation, including a second rate or fee in the same clause.
+
+The [archive check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065784870) verifies a preliminary copy against the recorded intermediate revisions. Only an explicit rate claim requires matching financial evidence. Controls exercise a 9.1% intermediate, the original v3, altered copies, wrong stated rates and restoration of a previous active valuation.
+
+All 30 previous sessions remain reproducible in both columns. No new model calls or change in qualification.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with
