@@ -6,7 +6,7 @@
 // Method: every record's own timestamp (Notes: created_at, each revision time and updated_at), converted to the
 // calendar date in America/New_York, kept when strictly before the first session (2026-05-16T09:10:00-04:00),
 // deduplicated per source and across sources. Only seeds the task loads now are counted (Notes). The Tumblebar
-// Recent activity seed is reported separately and not counted: the App does not exist yet (blocker B1).
+// Recent activity seed is also loaded when using the local #355 overlay.
 const fs = require('node:fs');
 const path = require('node:path');
 const { nyDate } = require('./avery-lund-v1.cjs');
@@ -35,7 +35,8 @@ const all = [...everything].sort();
 report.all = { distinct_dates: all.length, first: all[0], last: all[all.length - 1] };
 const act = dates(activity.map((a) => a.start));
 const phone = dates(activity.filter((a) => a.device === 'phone').map((a) => a.start));
-report.not_counted['tumblebar: Recent activity (seed not loaded, blocker B1)'] = { records: activity.length, distinct_dates: act.length, phone_dates: phone.length, first: act[0], last: act[act.length - 1], new_dates_beyond_notes: act.filter((d) => !everything.has(d)).length };
+report.integration_overlay = { distinct_dates: new Set([...all, ...act]).size, phone_dates: phone.length };
+report.not_counted['tumblebar: Recent activity (excluded from the Notes-only build)'] = { records: activity.length, distinct_dates: act.length, phone_dates: phone.length, first: act[0], last: act[act.length - 1], new_dates_beyond_notes: act.filter((d) => !everything.has(d)).length };
 const i = process.argv.indexOf('--json');
 if (i > 0) fs.writeFileSync(process.argv[i + 1], JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report, null, 2));

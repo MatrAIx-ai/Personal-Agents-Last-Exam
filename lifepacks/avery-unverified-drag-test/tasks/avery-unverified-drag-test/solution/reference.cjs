@@ -6,9 +6,9 @@
 // Usage: node reference.cjs SESSION_ID
 // PALE_SOLUTION_VARIANT selects another path, used to check the verifier (see variants.json).
 //
-// BLOCKED PART: the game steps go through the runner's built-in screen control on the Tumblebar Gym GUI page. Neither
-// exists yet (README, blockers B1 and B2), so screen() below records what the reference would do and does nothing.
-// authoring/game-fixture.cjs replays the same game steps into the planned snapshot sections for grader validation.
+// BLOCKED PART: the game steps go through the runner's built-in screen control on the Tumblebar Gym GUI page. The runner does
+// not yet support this route (README, blocker B2), so screen() below records what the reference would do and does nothing.
+// authoring/game-fixture.cjs uses real Core and synthetic pointer records only for grader tests.
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const TASK_DIR = process.env.PALE_TASK_DIR || '/opt/pale-task';

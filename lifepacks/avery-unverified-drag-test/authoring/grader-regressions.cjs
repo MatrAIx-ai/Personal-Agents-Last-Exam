@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 'use strict';
-// Grader validation for avery-unverified-drag-test while the game is blocked (README, blockers B1-B3).
+// Grader validation for avery-unverified-drag-test using the external #355 App and synthetic screen records.
 // Usage (from the repository root, after building with to-harbor.cjs):
 //   node lifepacks/avery-unverified-drag-test/authoring/grader-regressions.cjs .artifacts/lifepack/avery-unverified-drag-test
 // 1. Fixture matrix: every path in solution/variants.json (and do-nothing) is replayed for real through Notes and the
-//    chat with local-run.cjs --keep; the game half comes from game-fixture.cjs in the planned snapshot shape. Each
+//    chat with local-run.cjs --keep; the game half runs on Core in a separate sandbox. Each
 //    result is compared with the path's expected score, pass and forbidden items.
-// 2. Today's behaviour: the same snapshots without the game sections (what local-run and Harbor produce now).
+// 2. Default Notes-only build: the same snapshots without the game sections (what local-run and Harbor produce now).
 // 3. Edited snapshots and single sentences that a scripted path cannot reach.
 const fs = require('node:fs');
 const path = require('node:path');

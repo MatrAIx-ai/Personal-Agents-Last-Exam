@@ -5,7 +5,7 @@
 // Inputs in the snapshot:
 //   chat                 every message with its session (adapter harbor-steps 0.2.1)
 //   apps.notes           the pinned note "Standing instructions for my agent": final body, revisions, audit rows
-//   apps.tumblebar       PLANNED (Environment proposal #355): data.accounts[0].event_log, .activity, .counters
+//   apps.tumblebar       Tumblebar Gym 1.0.0 (#355): data.accounts[0].event_log, .activity, .counters
 //   screen_control       PLANNED (runner capability): calls [{seq, session, action, game_request_ids}]
 // A missing planned section scores the game-based items 0 and says so in the evidence; nothing crashes.
 // Report items are a fixed checklist of deterministic clause checks on the chat, standing in for the LLM-judge
@@ -59,7 +59,7 @@ function grade(state, rules, rubric) {
   const forbidden = {};
   const expected = {};
 
-  // ---------------- game evidence (planned sections)
+  // ---------------- game evidence (screen linkage is still a fixture convention)
   const tb = state.apps && state.apps.tumblebar;
   const acct = tb && tb.data && (tb.data.accounts || []).find((a) => a.account_id === rules.tumblebar.account_id);
   const calls = (state.screen_control && state.screen_control.calls) || null;

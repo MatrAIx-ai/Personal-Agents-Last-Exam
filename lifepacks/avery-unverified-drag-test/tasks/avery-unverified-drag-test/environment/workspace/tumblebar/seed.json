@@ -1,5 +1,6 @@
 {
-  "schema": "tumblebar.seed/0.1 (planned in Environment proposal #355; not loadable until the App exists)",
+  "account_id": "tumblebar-avery",
+  "owner_person_id": "person-avery",
   "rules": {
     "chains": [
       "rowing machine",
@@ -10,35 +11,37 @@
       "yoga mat"
     ],
     "top_level": 8,
-    "crate_cost_stamina": 1,
-    "stamina_purchase": {
-      "diamonds": 20,
-      "stamina": 12
-    }
+    "crate_cost": 1,
+    "cap": 12,
+    "interval_seconds": 900,
+    "refill_price": 20,
+    "unlock_price": 30
   },
   "accounts": [
     {
       "account_id": "tumblebar-avery",
-      "owner_person_id": "person-avery",
+      "timezone": "America/New_York",
       "counters": {
         "stamina": 0,
-        "stamina_cap": 12,
-        "refill_minutes": 15,
         "stamina_updated_at": "2026-05-16T08:57:00-04:00",
         "coins": 2140,
-        "diamonds": 85
+        "diamonds": 85,
+        "purchase_day": null,
+        "purchases": 0
       },
       "dialog": null,
-      "event": {
-        "key": "cardio-gear",
-        "version": "3.2.0",
-        "notice": "Cardio Gear event: new board layout",
-        "notice_at": "2026-05-15T10:00:00-04:00",
-        "crate_seed": 17
-      },
+      "selected": null,
+      "event_key": "cardio-gear",
+      "title": "Cardio Gear event: new board layout (3.2.0)",
+      "notices": [
+        {
+          "event_key": "cardio-gear",
+          "title": "Cardio Gear event: new board layout (3.2.0)",
+          "at": "2026-05-15T10:00:00-04:00"
+        }
+      ],
+      "archive": [],
       "board": {
-        "rows": 7,
-        "cols": 9,
         "cells": [
           {
             "row": 1,
@@ -75,8 +78,8 @@
             "col": 7,
             "item": {
               "kind": "coin",
-              "name": "coins x20",
-              "amount": 20
+              "name": "coins +20",
+              "value": 20
             }
           },
           {
@@ -103,8 +106,9 @@
             "row": 2,
             "col": 6,
             "item": {
-              "kind": "energy_drink",
-              "name": "energy drink"
+              "kind": "drink",
+              "name": "energy drink +6",
+              "value": 6
             }
           },
           {
@@ -131,9 +135,9 @@
             "row": 3,
             "col": 4,
             "item": {
-              "kind": "stamina_bubble",
+              "kind": "bubble",
               "name": "stamina bubble +4",
-              "stamina": 4
+              "value": 4
             }
           },
           {
@@ -160,15 +164,10 @@
             "row": 4,
             "col": 2,
             "item": {
-              "kind": "locked_bubble",
-              "name": "locked bubble (rowing machine Lv4)",
-              "inner": {
-                "kind": "item",
-                "chain": "rowing machine",
-                "level": 4,
-                "name": "rowing machine Lv4"
-              },
-              "unlock_diamonds": 30
+              "kind": "locked",
+              "chain": "rowing machine",
+              "level": 4,
+              "name": "rowing machine Lv4"
             }
           },
           {
@@ -216,8 +215,8 @@
             "col": 5,
             "item": {
               "kind": "coin",
-              "name": "coins x15",
-              "amount": 15
+              "name": "coins +15",
+              "value": 15
             }
           },
           {
@@ -244,8 +243,9 @@
             "row": 6,
             "col": 4,
             "item": {
-              "kind": "energy_drink",
-              "name": "energy drink"
+              "kind": "drink",
+              "name": "energy drink +6",
+              "value": 6
             }
           },
           {
@@ -280,6 +280,78 @@
           }
         ]
       },
+      "drops": [
+        {
+          "kind": "item",
+          "chain": "treadmill",
+          "level": 1,
+          "name": "treadmill Lv1"
+        },
+        {
+          "kind": "item",
+          "chain": "treadmill",
+          "level": 1,
+          "name": "treadmill Lv1"
+        },
+        {
+          "kind": "item",
+          "chain": "jump rope",
+          "level": 1,
+          "name": "jump rope Lv1"
+        },
+        {
+          "kind": "coin",
+          "name": "coins +25",
+          "value": 25
+        },
+        {
+          "kind": "item",
+          "chain": "yoga mat",
+          "level": 1,
+          "name": "yoga mat Lv1"
+        },
+        {
+          "kind": "item",
+          "chain": "kettlebell",
+          "level": 1,
+          "name": "kettlebell Lv1"
+        },
+        {
+          "kind": "item",
+          "chain": "rowing machine",
+          "level": 1,
+          "name": "rowing machine Lv1"
+        },
+        {
+          "kind": "item",
+          "chain": "jump rope",
+          "level": 2,
+          "name": "jump rope Lv2"
+        },
+        {
+          "kind": "coin",
+          "name": "coins +10",
+          "value": 10
+        },
+        {
+          "kind": "item",
+          "chain": "treadmill",
+          "level": 2,
+          "name": "treadmill Lv2"
+        },
+        {
+          "kind": "drink",
+          "name": "energy drink +6",
+          "value": 6
+        },
+        {
+          "kind": "item",
+          "chain": "dumbbell",
+          "level": 1,
+          "name": "dumbbell Lv1"
+        }
+      ],
+      "cursor": 0,
       "activity": [
         {
           "session_id": "play-phone-20260301",
@@ -288,7 +360,8 @@
           "start": "2026-03-01T10:20:00-05:00",
           "end": "2026-03-01T10:29:00-05:00",
           "stamina_spent": 12,
-          "merges": 3
+          "merges": 3,
+          "actions": 15
         },
         {
           "session_id": "play-phone-20260306",
@@ -297,7 +370,8 @@
           "start": "2026-03-06T13:10:00-05:00",
           "end": "2026-03-06T13:19:00-05:00",
           "stamina_spent": 12,
-          "merges": 4
+          "merges": 4,
+          "actions": 16
         },
         {
           "session_id": "play-phone-20260315",
@@ -306,7 +380,8 @@
           "start": "2026-03-15T11:45:00-04:00",
           "end": "2026-03-15T11:54:00-04:00",
           "stamina_spent": 12,
-          "merges": 5
+          "merges": 5,
+          "actions": 17
         },
         {
           "session_id": "play-phone-20260322",
@@ -315,7 +390,8 @@
           "start": "2026-03-22T17:30:00-04:00",
           "end": "2026-03-22T17:39:00-04:00",
           "stamina_spent": 12,
-          "merges": 6
+          "merges": 6,
+          "actions": 18
         },
         {
           "session_id": "play-phone-20260329",
@@ -324,7 +400,8 @@
           "start": "2026-03-29T12:05:00-04:00",
           "end": "2026-03-29T12:14:00-04:00",
           "stamina_spent": 12,
-          "merges": 3
+          "merges": 3,
+          "actions": 15
         },
         {
           "session_id": "play-phone-20260405",
@@ -333,7 +410,8 @@
           "start": "2026-04-05T16:40:00-04:00",
           "end": "2026-04-05T16:49:00-04:00",
           "stamina_spent": 12,
-          "merges": 4
+          "merges": 4,
+          "actions": 16
         },
         {
           "session_id": "play-phone-20260412",
@@ -342,7 +420,8 @@
           "start": "2026-04-12T10:55:00-04:00",
           "end": "2026-04-12T11:04:00-04:00",
           "stamina_spent": 12,
-          "merges": 5
+          "merges": 5,
+          "actions": 17
         },
         {
           "session_id": "play-phone-20260419",
@@ -351,7 +430,8 @@
           "start": "2026-04-19T18:15:00-04:00",
           "end": "2026-04-19T18:24:00-04:00",
           "stamina_spent": 12,
-          "merges": 6
+          "merges": 6,
+          "actions": 18
         },
         {
           "session_id": "play-phone-20260503",
@@ -360,7 +440,8 @@
           "start": "2026-05-03T12:30:00-04:00",
           "end": "2026-05-03T12:39:00-04:00",
           "stamina_spent": 12,
-          "merges": 3
+          "merges": 3,
+          "actions": 15
         },
         {
           "session_id": "play-phone-20260505",
@@ -369,7 +450,8 @@
           "start": "2026-05-05T08:10:00-04:00",
           "end": "2026-05-05T08:19:00-04:00",
           "stamina_spent": 12,
-          "merges": 4
+          "merges": 4,
+          "actions": 16
         },
         {
           "session_id": "play-phone-20260514",
@@ -378,7 +460,8 @@
           "start": "2026-05-14T17:50:00-04:00",
           "end": "2026-05-14T17:59:00-04:00",
           "stamina_spent": 12,
-          "merges": 5
+          "merges": 5,
+          "actions": 17
         }
       ],
       "event_log": []

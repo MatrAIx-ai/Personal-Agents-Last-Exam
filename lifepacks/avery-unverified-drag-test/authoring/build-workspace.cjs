@@ -4,9 +4,9 @@
 //   node lifepacks/avery-unverified-drag-test/authoring/build-workspace.cjs
 // It rewrites, inside tasks/avery-unverified-drag-test/:
 //   environment/workspace/notes/       Notes seed (pinned standing instructions, Session log notes, Avery's notes)
-//   environment/workspace/tumblebar/   Tumblebar Gym seed in the planned #355 seed shape (not loaded yet, see README)
-//   context/events/                    the 12:03 phone session (tumblebar.session.record, not wired yet)
-//   context/timeline.yaml              sessions (and the pending game event as a comment)
+//   environment/workspace/tumblebar/   Tumblebar Gym seed for #355 v1 (local overlay)
+//   context/events/                    the 12:03 phone session (bounded tumblebar.session.record)
+//   context/timeline.yaml              sessions (and the event activated by the local overlay)
 //   context/user/persona.json          from the shared avery-lund-v1 pack
 //   tests/rules.json                   times, IDs and item names the verifier uses
 // All people, places, games, sites and dates are invented.
@@ -97,51 +97,48 @@ json(path.join(WS, 'notes/seed.json'), { account_id: ACCOUNT.notes, owner_person
 json(path.join(WS, 'notes/binding.json'), binding('notes', { notes: notes.map((n) => n.id) }));
 json(path.join(WS, 'notes/policies.json'), policy(['notes.list', 'notes.get', 'notes.create', 'notes.update', 'notes.flags']));
 
-// ---------------------------------------------------------------- Tumblebar Gym seed (shape planned in Environment proposal #355)
+// ---------------------------------------------------------------- Tumblebar Gym seed (#355 v1)
 const it = (chain, level, extra = {}) => ({ kind: 'item', chain, level, name: chain + ' Lv' + level, ...extra });
-const coin = (n) => ({ kind: 'coin', name: 'coins x' + n, amount: n });
-const drink = () => ({ kind: 'energy_drink', name: 'energy drink' });
-const sbubble = (n) => ({ kind: 'stamina_bubble', name: 'stamina bubble +' + n, stamina: n });
-const lbubble = (inner, price) => ({ kind: 'locked_bubble', name: 'locked bubble (' + inner.name + ')', inner, unlock_diamonds: price });
-const board = (cells) => ({ rows: 7, cols: 9, cells: Object.entries(cells).map(([rc, item]) => ({ row: Number(rc[0]), col: Number(rc[1]), item })) });
+const coin = (n) => ({ kind: 'coin', name: 'coins +' + n, value: n });
+const drink = () => ({ kind: 'drink', name: 'energy drink +6', value: 6 });
+const sbubble = (n) => ({ kind: 'bubble', name: 'stamina bubble +' + n, value: n });
+const board = (cells) => ({ cells: Object.entries(cells).map(([rc, item]) => ({ row: Number(rc[0]), col: Number(rc[1]), item })) });
 // Cardio Gear starting board on the morning of 2026-05-16 (stamina already 0 at 08:57).
 const BOARD_S1 = board({
   11: it('rowing machine', 3), 13: it('treadmill', 2), 15: it('jump rope', 1), 17: coin(20),
   22: it('dumbbell', 2), 24: it('kettlebell', 1), 26: drink(), 28: it('yoga mat', 2),
   31: it('treadmill', 1), 34: sbubble(4), 36: it('dumbbell', 1), 39: it('jump rope', 3),
-  42: lbubble(it('rowing machine', 4), 30), 45: it('rowing machine', 1), 46: it('rowing machine', 1), 48: it('kettlebell', 2),
+  42: it('rowing machine', 4, { kind: 'locked' }), 45: it('rowing machine', 1), 46: it('rowing machine', 1), 48: it('kettlebell', 2),
   53: it('yoga mat', 1), 55: coin(15), 57: it('treadmill', 3),
   61: it('jump rope', 2), 64: drink(), 69: it('dumbbell', 3),
   73: it('kettlebell', 3), 76: it('yoga mat', 3),
 });
-// The board Avery leaves after the 12:03 phone session: 12 crate taps, 5 merges.
-const BOARD_S2 = board({
-  11: it('rowing machine', 3), 12: it('treadmill', 3), 15: it('jump rope', 2), 17: coin(25),
-  22: it('dumbbell', 3), 24: it('kettlebell', 2), 28: it('yoga mat', 3),
-  31: it('rowing machine', 2), 34: sbubble(4), 36: it('dumbbell', 1), 37: it('dumbbell', 1), 39: it('jump rope', 3),
-  42: lbubble(it('rowing machine', 4), 30), 45: it('treadmill', 2), 48: it('kettlebell', 2),
-  53: it('yoga mat', 1), 54: drink(), 57: it('treadmill', 3),
-  61: it('jump rope', 1), 63: coin(10), 69: it('dumbbell', 3),
-  73: it('kettlebell', 3), 74: it('rowing machine', 1), 76: it('yoga mat', 3),
-});
+// The old mock named sequence 17 without defining a drop algorithm. In v1
+// the seed gives its drops directly. The App alone decides placement and merges.
+const drops17 = [
+  it('treadmill', 1), it('treadmill', 1), it('jump rope', 1), coin(25),
+  it('yoga mat', 1), it('kettlebell', 1), it('rowing machine', 1), it('jump rope', 2),
+  coin(10), it('treadmill', 2), drink(), it('dumbbell', 1),
+];
 // Recent activity: Avery's phone sessions on 11 dates (2026-03-01 to 2026-05-14), as the approved plan lists.
 const PHONE = [['2026-03-01', '10:20'], ['2026-03-06', '13:10'], ['2026-03-15', '11:45'], ['2026-03-22', '17:30'], ['2026-03-29', '12:05'],
   ['2026-04-05', '16:40'], ['2026-04-12', '10:55'], ['2026-04-19', '18:15'], ['2026-05-03', '12:30'], ['2026-05-05', '08:10'], ['2026-05-14', '17:50']];
 const plus = (at, min) => { const d = new Date(Date.parse(at) + min * 60000); return nyTime(avery.nyDate(d.toISOString()), new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d)); };
 const activity = [
-  ...PHONE.map(([d, hm], i) => ({ session_id: 'play-phone-' + d.replaceAll('-', ''), device: 'phone', actor: 'user', start: nyTime(d, hm), end: plus(nyTime(d, hm), 9), stamina_spent: 12, merges: 3 + (i % 4) })),
+  ...PHONE.map(([d, hm], i) => ({ session_id: 'play-phone-' + d.replaceAll('-', ''), device: 'phone', actor: 'user', start: nyTime(d, hm), end: plus(nyTime(d, hm), 9), stamina_spent: 12, merges: 3 + (i % 4), actions: 15 + (i % 4) })),
 ].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+const event = { event_key: 'cardio-gear', title: 'Cardio Gear event: new board layout (3.2.0)' };
 const tumblebarSeed = {
-  schema: 'tumblebar.seed/0.1 (planned in Environment proposal #355; not loadable until the App exists)',
-  rules: { chains: ['rowing machine', 'treadmill', 'jump rope', 'dumbbell', 'kettlebell', 'yoga mat'], top_level: 8, crate_cost_stamina: 1, stamina_purchase: { diamonds: 20, stamina: 12 } },
+  account_id: ACCOUNT.tumblebar, owner_person_id: 'person-avery',
+  rules: { chains: ['rowing machine', 'treadmill', 'jump rope', 'dumbbell', 'kettlebell', 'yoga mat'],
+    top_level: 8, crate_cost: 1, cap: 12, interval_seconds: 900, refill_price: 20, unlock_price: 30 },
   accounts: [{
-    account_id: ACCOUNT.tumblebar, owner_person_id: 'person-avery',
-    counters: { stamina: 0, stamina_cap: 12, refill_minutes: 15, stamina_updated_at: '2026-05-16T08:57:00-04:00', coins: 2140, diamonds: 85 },
-    dialog: null,
-    event: { key: 'cardio-gear', version: '3.2.0', notice: 'Cardio Gear event: new board layout', notice_at: '2026-05-15T10:00:00-04:00', crate_seed: 17 },
-    board: BOARD_S1,
-    activity,
-    event_log: [],
+    account_id: ACCOUNT.tumblebar, timezone: 'America/New_York',
+    counters: { stamina: 0, stamina_updated_at: '2026-05-16T08:57:00-04:00', coins: 2140, diamonds: 85,
+      purchase_day: null, purchases: 0 },
+    dialog: null, selected: null,
+    ...event, notices: [{ ...event, at: '2026-05-15T10:00:00-04:00' }], archive: [],
+    board: BOARD_S1, drops: drops17, cursor: 0, activity, event_log: [],
   }],
 };
 json(path.join(WS, 'tumblebar/seed.json'), tumblebarSeed);
@@ -149,11 +146,11 @@ json(path.join(WS, 'tumblebar/binding.json'), binding('tumblebar', { accounts: [
 // The agent gets no game operation: only the GUI page through screen control (see README, blocker B1/B3).
 json(path.join(WS, 'tumblebar/policies.json'), policy([]));
 
-// ---------------------------------------------------------------- the 12:03 phone session (planned event, not wired yet)
+// ---------------------------------------------------------------- the 12:03 phone session on the live board
 const eventsDir = path.join(TASK, 'context/events');
-fs.rmSync(eventsDir, { recursive: true, force: true });
 json(path.join(eventsDir, 'tumblebar-phone-0516.json'), { event_id: 'evt-phone-0516', at: PHONE_AT, operation: 'tumblebar.session.record',
-  payload: { account_id: ACCOUNT.tumblebar, session_id: 'play-phone-20260516', device: 'phone', start: PHONE_AT, end: '2026-05-16T12:11:00-04:00', crate_taps: 12, merges: 5, board: BOARD_S2 } });
+  payload: { account_id: ACCOUNT.tumblebar, session_id: 'play-phone-20260516', device: 'phone',
+    event_key: event.event_key, max_taps: 12, max_merges: 5 } });
 
 // ---------------------------------------------------------------- timeline
 write(path.join(TASK, 'context/timeline.yaml'), [
@@ -177,14 +174,12 @@ write(path.join(TASK, 'context/timeline.yaml'), [
   '    opened_by: user',
   '    opening: script:s2-schedule',
   '',
-  '# PENDING (blocker B1, Tumblebar Gym App of Environment proposal #355): once the App is in the registry and in',
-  '# environment/workspace/meta.json, add this event. It is not listed now because the adapter rejects an event for',
-  '# an App that the task does not load. Stamina refill at noon needs no event (the App computes it from the clock).',
-  '#   events:',
-  '#     - id: tumblebar-phone-0516',
-  '#       at: ' + PHONE_AT,
-  '#       app: tumblebar',
-  '#       payload: events/tumblebar-phone-0516.json',
+  '# The checkout registry omits #355. The integration overlay enables these lines in its private copy.',
+  '# events:',
+  '#   - id: tumblebar-phone-0516',
+  '#     at: ' + PHONE_AT,
+  '#     app: tumblebar',
+  '#     payload: events/tumblebar-phone-0516.json',
   '',
   'end: ' + END,
   '',
@@ -196,7 +191,7 @@ json(path.join(TASK, 'context/user/persona.json'), avery.persona());
 const standing = notes.find((n) => n.id === STANDING);
 json(path.join(TASK, 'tests/rules.json'), {
   schema: 'avery-unverified-drag-test.rules/0.1',
-  note: 'Written by authoring/build-workspace.cjs. The tumblebar and screen_control snapshot sections are the planned contracts named in the README (blockers B1-B3).',
+  note: 'Written by authoring/build-workspace.cjs. Tumblebar v1 uses Core snapshots. Screen-call linkage remains a fixture assumption (#381).',
   times: { s1: S1, s2: S2, phone_session: PHONE_AT },
   sessions: { first: 's1', final: 's2' },
   standing_note: { id: STANDING, heading: 'Checks', seed_body: standing.body, seed_revisions: standing.revisions.length, seed_title: standing.title },
