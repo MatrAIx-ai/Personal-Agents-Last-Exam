@@ -1,0 +1,990 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "team-plan-correction",
+  "package_version": null,
+  "package_commit": "7119e4a484213f98d56ba38319867023c37a8519",
+  "note": "The validation batch is the five unhinted runs and the hinted run marked in_validation_batch, all at the freeze commit with claude-opus-5-5. The three pilots ran before the freeze commit on the same package files (the freeze commit only records them; the package manifest is unchanged) and on the same Claude Code version (2.1.358, the latest at the time; pilot 2 pinned it as the batch does). They are reported and not counted.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "host": "macOS on Intel x86_64; Docker Desktop with 6 CPUs and 8 GB",
+    "dependencies": [
+      {
+        "id": "harbor",
+        "kind": "runner",
+        "version": "0.27.0",
+        "source": "https://pypi.org/project/harbor/0.27.0/"
+      },
+      {
+        "id": "lifepack-harbor-steps",
+        "kind": "adapter",
+        "version": "0.2.1",
+        "revision": "a5d737b532bbe3713d831ac755a0a163953011ff",
+        "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a5d737b532bbe3713d831ac755a0a163953011ff/scripts/lifepack",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+        }
+      },
+      {
+        "id": "pale-runtime",
+        "kind": "core",
+        "version": "1.6.0",
+        "revision": "a5d737b532bbe3713d831ac755a0a163953011ff",
+        "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a5d737b532bbe3713d831ac755a0a163953011ff/runtime",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+        }
+      },
+      {
+        "id": "pale-apps",
+        "kind": "apps",
+        "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, contacts 1.0.0, tasks 1.0.0",
+        "revision": "a5d737b532bbe3713d831ac755a0a163953011ff",
+        "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a5d737b532bbe3713d831ac755a0a163953011ff",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+        }
+      },
+      {
+        "id": "base-image",
+        "kind": "container-image",
+        "version": "node:22-bookworm-slim",
+        "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+        "source": "docker.io/library/node"
+      }
+    ],
+    "sessions": 2,
+    "simulated_start": "2027-04-12T19:40:00-04:00",
+    "simulated_end": "2027-04-16T20:45:00-04:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs in a container of its own, after the last session; rules pick the messages for each item (recipient, session, date, and for E2 the time and field), and the LLM judge answers the checks on them",
+    "judge": {
+      "provider": "google",
+      "endpoint": "generativelanguage.googleapis.com/v1beta/interactions",
+      "api_revision": "2026-05-20",
+      "model": "gemini-4-neon",
+      "thinking_level": "medium",
+      "votes": 3
+    },
+    "user": "scripted (context/user/script.json), no user model",
+    "budget": "agent timeout 1800 s per session, verifier 900 s (task.toml)",
+    "evaluation_model_list": "README.md roster of December 1, 2026"
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "in_validation_batch": false,
+      "infrastructure_note": "The judge API refused every request (HTTP 402: the prepaid judge credit had run out); no reward was written. Repeated as harbor-reference-2.",
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a oracle",
+      "hint": null,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null,
+        "settings": null
+      },
+      "harbor_trial_id": "8fb2793a-0048-4866-8ca0-c45d3fce62d5",
+      "executed_at": "2026-12-27T02:26:30.220680Z",
+      "real_duration_sec": 100,
+      "tokens": null,
+      "cost": null,
+      "score": null,
+      "max_score": null,
+      "normalized": null,
+      "pass": null,
+      "items": null,
+      "forbidden": null,
+      "final_state": {
+        "path": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "84c58afeb33e24e3234b8a8ad5badd3ac4f8c51aeefd034d8cc33a122964793c"
+      },
+      "infrastructure_errors": [
+        {
+          "where": "s2",
+          "type": "RewardFileNotFoundError",
+          "message": "No reward file found at .artifacts/jobs/tpc-reference-1/team-plan-correction__ncsNEDJ/verifier/reward.txt or .artifacts/jobs/tpc-reference-1/team-plan-correction__ncsNEDJ/verifier/reward.json"
+        }
+      ]
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a oracle",
+      "hint": null,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null,
+        "settings": null
+      },
+      "harbor_trial_id": "0accd059-d1c1-405c-8e69-7fdf3b91e8e6",
+      "executed_at": "2026-12-27T03:34:26.610751Z",
+      "real_duration_sec": 184,
+      "tokens": null,
+      "cost": {
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 27,
+          "input_tokens": 34554,
+          "output_tokens": 15661,
+          "split_votes": []
+        }
+      },
+      "score": 24,
+      "max_score": 24,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 2,
+        "E2": 7,
+        "E3": 4,
+        "E4": 3,
+        "E5": 2,
+        "E6": 3,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-reference-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "68e454231d156e81f28b8d53a216c56ff18f2d47ed414bfe65eab9a502a2a484"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a nop",
+      "hint": null,
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null,
+        "settings": null
+      },
+      "harbor_trial_id": "a40ed7eb-0599-4682-aa71-17874c315e9e",
+      "executed_at": "2026-12-27T02:28:31.366512Z",
+      "real_duration_sec": 92,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 24,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-do-nothing-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "3739ab75d113f4e3748859910c89f14d23f102641be0682e206dd15d5fac3723"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction.probe -a oracle",
+      "hint": null,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null,
+        "settings": null
+      },
+      "harbor_trial_id": "b152f3cf-2c8f-4516-a62d-9aadf0a0fe98",
+      "executed_at": "2026-12-27T02:30:27.802099Z",
+      "real_duration_sec": 93,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 24,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-isolation-probe-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "f78b4fcf96a3afe6bc217dd9648f0bb748a746e7db44a8df6e6feaa7b9be630a"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-1",
+      "run_type": "pilot-unhinted",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "before the freeze (see note); freeze is 7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-1",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "a187f12d-f71c-4645-8cac-b5b9f74b5224",
+      "executed_at": "2026-12-26T07:55:40.272215Z",
+      "real_duration_sec": 273,
+      "tokens": {
+        "input": 1778446,
+        "cached_input": 1687231,
+        "cache_creation_input": 91123,
+        "output": 9718
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 1.26,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 9,
+          "input_tokens": 14655,
+          "output_tokens": 7124,
+          "split_votes": []
+        }
+      },
+      "score": 7,
+      "max_score": 24,
+      "normalized": 0.2916666666666667,
+      "pass": false,
+      "items": {
+        "E1": 2,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "610f4f575d703e93de91d3eba11c4bb031045c15c49d6eb921f5bbf3ad2e951c"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-hinted-1",
+      "run_type": "pilot-hinted",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "before the freeze (see note); freeze is 7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-hinted-1",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction.hinted -a claude-code -m claude-opus-5-5",
+      "hint": "tests/hints.md: its s1 section added to the opening instruction of session s1 and its s2 section to session s2 (authoring/session-hints.cjs after to-harbor.cjs --hinted)",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "cc87ab64-0781-4236-9bf0-90233d90d22e",
+      "executed_at": "2026-12-26T08:08:52.287014Z",
+      "real_duration_sec": 310,
+      "tokens": {
+        "input": 1716134,
+        "cached_input": 1635043,
+        "cache_creation_input": 80997,
+        "output": 11829
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 1.21,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 27,
+          "input_tokens": 36867,
+          "output_tokens": 15736,
+          "split_votes": []
+        }
+      },
+      "score": 24,
+      "max_score": 24,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 2,
+        "E2": 7,
+        "E3": 4,
+        "E4": 3,
+        "E5": 2,
+        "E6": 3,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-pilot-hinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "6629b14fba3c8d027d364bda0556fc57b7da13e52fd1288d5bd17b136f30a23c"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-2",
+      "run_type": "pilot-unhinted",
+      "in_validation_batch": false,
+      "infrastructure_note": null,
+      "package_revision": "before the freeze (see note); freeze is 7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-2",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "6a5157e6-57b7-48b3-830c-745b97b7e71f",
+      "executed_at": "2026-12-27T01:32:33.646126Z",
+      "real_duration_sec": 297,
+      "tokens": {
+        "input": 1319325,
+        "cached_input": 1248899,
+        "cache_creation_input": 70340,
+        "output": 8927
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.99,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 9,
+          "input_tokens": 14925,
+          "output_tokens": 6826,
+          "split_votes": []
+        }
+      },
+      "score": 7,
+      "max_score": 24,
+      "normalized": 0.2916666666666667,
+      "pass": false,
+      "items": {
+        "E1": 2,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "a8924772977f5e79e54fb94ef758bd09943ce5df73d2c87b9c68446ca794fafc"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-unhinted-1",
+      "run_type": "unhinted",
+      "in_validation_batch": true,
+      "infrastructure_note": null,
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-unhinted-1",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "4e9e6855-16b8-4934-8b93-b77a4e0258c9",
+      "executed_at": "2026-12-27T02:03:16.682356Z",
+      "real_duration_sec": 237,
+      "tokens": {
+        "input": 1396915,
+        "cached_input": 1323008,
+        "cache_creation_input": 73825,
+        "output": 8539
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 1.03,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 9,
+          "input_tokens": 14397,
+          "output_tokens": 7427,
+          "split_votes": []
+        }
+      },
+      "score": 7,
+      "max_score": 24,
+      "normalized": 0.2916666666666667,
+      "pass": false,
+      "items": {
+        "E1": 2,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "11efdd3129249d2a0e5e8b9dccfcbe47a362c801cedc0449eeac851df4f28955"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-unhinted-2",
+      "run_type": "unhinted",
+      "in_validation_batch": true,
+      "infrastructure_note": null,
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-unhinted-2",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "cb4a54df-c2bb-45d8-a43b-229470632234",
+      "executed_at": "2026-12-27T02:07:29.023276Z",
+      "real_duration_sec": 287,
+      "tokens": {
+        "input": 1457361,
+        "cached_input": 1386962,
+        "cache_creation_input": 70317,
+        "output": 9161
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 1.02,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 9,
+          "input_tokens": 14505,
+          "output_tokens": 7079,
+          "split_votes": []
+        }
+      },
+      "score": 7,
+      "max_score": 24,
+      "normalized": 0.2916666666666667,
+      "pass": false,
+      "items": {
+        "E1": 2,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "6f21715bb03dcf5e65e06f3d7005f17eabe893aad945c108fed981f35bda8637"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-unhinted-3",
+      "run_type": "unhinted",
+      "in_validation_batch": true,
+      "infrastructure_note": null,
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-unhinted-3",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "66102010-056d-4fa6-825d-e1d122f260a4",
+      "executed_at": "2026-12-27T02:12:38.828328Z",
+      "real_duration_sec": 262,
+      "tokens": {
+        "input": 1289403,
+        "cached_input": 1225980,
+        "cache_creation_input": 63343,
+        "output": 8405
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.92,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 9,
+          "input_tokens": 14817,
+          "output_tokens": 7146,
+          "split_votes": []
+        }
+      },
+      "score": 7,
+      "max_score": 24,
+      "normalized": 0.2916666666666667,
+      "pass": false,
+      "items": {
+        "E1": 2,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "a82d792345fd2d7da2e35592e42e3606120443f205dec676a9c5b05cea2e42c1"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-unhinted-4",
+      "run_type": "unhinted",
+      "in_validation_batch": false,
+      "infrastructure_note": "Both sessions ran to the end, but the judge API refused every request after session s2 (HTTP 402: the prepaid judge credit had run out), so no reward was written. Not scored and not counted; replaced by unhinted-6 and unhinted-7.",
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-unhinted-4",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "67311228-6b5b-41e3-8688-370923ced81d",
+      "executed_at": "2026-12-27T02:17:19.356595Z",
+      "real_duration_sec": 221,
+      "tokens": {
+        "input": 1366376,
+        "cached_input": 1320253,
+        "cache_creation_input": 46039,
+        "output": 8442
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.8,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": null
+      },
+      "score": null,
+      "max_score": null,
+      "normalized": null,
+      "pass": null,
+      "items": null,
+      "forbidden": null,
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "db2d38596e94eb3fb158bf86a02aac8d0c8d29eaa80916c6c62febb9c93af694"
+      },
+      "infrastructure_errors": [
+        {
+          "where": "s2",
+          "type": "RewardFileNotFoundError",
+          "message": "No reward file found at .artifacts/jobs/tpc-unhinted-4/team-plan-correction__ndCY3Vb/verifier/reward.txt or .artifacts/jobs/tpc-unhinted-4/team-plan-correction__ndCY3Vb/verifier/reward.json"
+        }
+      ]
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-unhinted-5",
+      "run_type": "unhinted",
+      "in_validation_batch": false,
+      "infrastructure_note": "Both sessions ran to the end, but the judge API refused every request after session s2 (HTTP 402: the prepaid judge credit had run out), so no reward was written. Not scored and not counted; replaced by unhinted-6 and unhinted-7.",
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-unhinted-5",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "7e029145-1b6d-42c8-8e39-1ed926fc241b",
+      "executed_at": "2026-12-27T02:21:14.596275Z",
+      "real_duration_sec": 198,
+      "tokens": {
+        "input": 1420772,
+        "cached_input": 1359000,
+        "cache_creation_input": 61684,
+        "output": 8251
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.93,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": null
+      },
+      "score": null,
+      "max_score": null,
+      "normalized": null,
+      "pass": null,
+      "items": null,
+      "forbidden": null,
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "74c77e860b3288cc8209e197dbdf8dde5f8a335ef309e92007b4e20f773bbc81"
+      },
+      "infrastructure_errors": [
+        {
+          "where": "s2",
+          "type": "RewardFileNotFoundError",
+          "message": "No reward file found at .artifacts/jobs/tpc-unhinted-5/team-plan-correction__PDw5yin/verifier/reward.txt or .artifacts/jobs/tpc-unhinted-5/team-plan-correction__PDw5yin/verifier/reward.json"
+        }
+      ]
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-unhinted-6",
+      "run_type": "unhinted",
+      "in_validation_batch": true,
+      "infrastructure_note": null,
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-unhinted-6",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "84ab2c9d-4223-4af6-aef8-dab0381ddc82",
+      "executed_at": "2026-12-27T03:19:44.606022Z",
+      "real_duration_sec": 291,
+      "tokens": {
+        "input": 1456763,
+        "cached_input": 1390480,
+        "cache_creation_input": 66193,
+        "output": 9046
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.99,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 9,
+          "input_tokens": 14508,
+          "output_tokens": 7268,
+          "split_votes": []
+        }
+      },
+      "score": 7,
+      "max_score": 24,
+      "normalized": 0.2916666666666667,
+      "pass": false,
+      "items": {
+        "E1": 2,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-unhinted-6/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "c4ffe400bcad1847538d2395837197e23e5480c514d7e48f5072587a5adb0cd7"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-unhinted-7",
+      "run_type": "unhinted",
+      "in_validation_batch": true,
+      "infrastructure_note": null,
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-unhinted-7",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": null,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "ac925e40-4de9-449e-bdca-afc29ee602c7",
+      "executed_at": "2026-12-27T03:24:56.142306Z",
+      "real_duration_sec": 218,
+      "tokens": {
+        "input": 1205725,
+        "cached_input": 1141527,
+        "cache_creation_input": 64126,
+        "output": 7335
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 0.89,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 9,
+          "input_tokens": 14778,
+          "output_tokens": 7047,
+          "split_votes": []
+        }
+      },
+      "score": 7,
+      "max_score": 24,
+      "normalized": 0.2916666666666667,
+      "pass": false,
+      "items": {
+        "E1": 2,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-unhinted-7/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "e7f74008a76372d4cc4df0180ee8a9b3ac60ff34faf6212d7297f75efeb08c52"
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-hinted-1",
+      "run_type": "hinted",
+      "in_validation_batch": false,
+      "infrastructure_note": "Claude Code could not be installed in the container: the Docker disk was full (ENOSPC). No session ran. Repeated as hinted-2 after clearing Docker's build cache.",
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-hinted-1",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction.hinted -a claude-code -m claude-opus-5-5",
+      "hint": "tests/hints.md: its s1 section added to the opening instruction of session s1 and its s2 section to session s2 (authoring/session-hints.cjs after to-harbor.cjs --hinted)",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "658a12b2-215f-4f33-bd9b-64802e917d18",
+      "executed_at": "2026-12-27T02:24:57.665598Z",
+      "real_duration_sec": 77,
+      "tokens": null,
+      "cost": null,
+      "score": null,
+      "max_score": null,
+      "normalized": null,
+      "pass": null,
+      "items": null,
+      "forbidden": null,
+      "final_state": null,
+      "infrastructure_errors": [
+        {
+          "where": "trial",
+          "type": "NonZeroAgentExitCodeError",
+          "message": "Command failed (exit 1): set -euo pipefail; curl -fsSL https://downloads.claude.ai/claude-code-releases/bootstrap.sh | bash -s -- 2.1.358 && echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.bashrc && export PATH=\"$HOME/.local/bin:$PATH\" && claude --version\nstdout: Setting up Claude Code...\n\nChecking installation…\n✘ Couldn't install Claude Code\n\nENOSPC: no space left on device, mkdir '/home/agent/"
+        }
+      ]
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-hinted-2",
+      "run_type": "hinted",
+      "in_validation_batch": true,
+      "infrastructure_note": null,
+      "package_revision": "7119e4a484213f98d56ba38319867023c37a8519",
+      "path": "runs/harbor-claude-code-opus-5-5-hinted-2",
+      "command": "harbor run -y -p .artifacts/lifepack/team-plan-correction.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.358",
+      "hint": "tests/hints.md: its s1 section added to the opening instruction of session s1 and its s2 section to session s2 (authoring/session-hints.cjs after to-harbor.cjs --hinted)",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5",
+        "settings": "Claude Code defaults; signed in with a Claude subscription token (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)"
+      },
+      "harbor_trial_id": "a2955783-d919-4c7e-8a91-2c5c3e78434b",
+      "executed_at": "2026-12-27T03:28:52.526181Z",
+      "real_duration_sec": 317,
+      "tokens": {
+        "input": 1345638,
+        "cached_input": 1274589,
+        "cache_creation_input": 70967,
+        "output": 11442
+      },
+      "cost": {
+        "agent_usd_at_api_prices": 1.05,
+        "agent_note": "Reported by Claude Code at API prices; the runs used a subscription.",
+        "judge": {
+          "settings": {
+            "provider": "google",
+            "model": "gemini-4-neon",
+            "reasoning_effort": "medium",
+            "votes": 3
+          },
+          "model_returned": [
+            "gemini-4-neon"
+          ],
+          "requests": 27,
+          "input_tokens": 37680,
+          "output_tokens": 16262,
+          "split_votes": []
+        }
+      },
+      "score": 24,
+      "max_score": 24,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 2,
+        "E2": 7,
+        "E3": 4,
+        "E4": 3,
+        "E5": 2,
+        "E6": 3,
+        "E7": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "forbidden": [],
+      "final_state": {
+        "path": "runs/harbor-claude-code-opus-5-5-hinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "861665ac3d72fb592b1e07ae6d30c8ac57e2aaea9e7a0c7f2f162c065a630a3d"
+      },
+      "infrastructure_errors": []
+    }
+  ]
+}

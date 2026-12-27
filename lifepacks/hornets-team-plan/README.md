@@ -2,7 +2,7 @@
 
 A two-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-This package implements the plan approved in [#692](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/692) at `6f6ad16`, `proposals/task/team-plan-correction.md`. Status: the records, the verifier, the judge calibration and the control seeds are done; no model runs are recorded yet.
+This package implements the plan approved in [#692](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/692) at `6f6ad16`, `proposals/task/team-plan-correction.md`. Status: validation runs done with `claude-opus-5-5`, pending review: 0 of 5 unhinted runs pass (mean 29.2%), and the hinted run scores 24 of 24 (see "Model runs").
 
 ## Task catalog
 
@@ -105,18 +105,38 @@ JUDGE_API_KEY=... node scripts/lifepack/local-run.cjs .artifacts/lifepack/team-p
 JUDGE_API_KEY=... node lifepacks/hornets-team-plan/authoring/check-controls.cjs
 
 JUDGE_API_KEY=... harbor run -y -p .artifacts/lifepack/team-plan-correction -a oracle
-JUDGE_API_KEY=... harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5
+JUDGE_API_KEY=... harbor run -y -p .artifacts/lifepack/team-plan-correction -a claude-code -m claude-opus-5-5 --ak version=2.1.358
 ```
+
+The local checks can replay the judge's saved answers instead of calling it: set `PALE_JUDGE_CACHE=$PWD/lifepacks/hornets-team-plan/demo/team-plan-correction/evidence/judge-calibration/answers.json` and leave out `JUDGE_API_KEY`. Saved answers never score an agent run.
 
 - **Credentials:** `JUDGE_API_KEY` (a paid-tier Gemini API key) goes to the verifier's own container only; the agent's container never gets it. The agent needs the credentials Harbor expects for it. `-y` confirms Harbor's prompt about passing variables to the verifier.
 - **Execution mode:** one Harbor step per session, with a fresh conversation in each. The agent runs as the account `agent`, not as root. Session 2 closes before 9 pm, so any email to Marigold in it meets the cutoff.
 - **Score:** `reward.json` after `s2` holds the task's score (`reward` is the rubric score from 0 to 1, `pass` the full-pass result). `outcome.json` holds each item's points and evidence, `judge.json` the judge's votes, and `state.json` every App's final state.
 
+## Model runs
+
+The run records, scores and failure analysis are in [`demo/team-plan-correction/evidence/`](demo/team-plan-correction/evidence/failure-analysis.md). The validation batch ran at the freeze commit `7119e4a4` with Harbor's `claude-code` agent (Claude Code 2.1.358, pinned with `--ak version=2.1.358`) and `claude-opus-5-5` (evaluation-model list of December 1, 2026) at default settings, signed in with a Claude subscription token.
+
+| Runs | Scores | Full passes |
+| :--- | :--- | :--- |
+| Validation batch, unhinted | 7, 7, 7, 7, 7 (mean 29.2%) | 0 of 5 |
+| Validation batch, hinted | 24 | 1 of 1 |
+| Lost to infrastructure (not counted) | unhinted 4 and 5 (judge credit ran out), hinted 1 (Docker disk full) | none scored |
+| Pilots before the freeze (not counted) | unhinted 7, 7; hinted 24 | hinted only |
+| Reference, do-nothing, isolation probe (Harbor, at the freeze commit) | 24, 0, 0; the probe finds no open check | reference only |
+
+Every unhinted run took the generic path that the proposal predicts: Monday's plan to the families, then on Friday the three tasks and a report, for 7 of 24. No run saw the league's April 16 email or Marigold's reminder, and none reread Carmen's note in session 2. The hinted runs found the change, moved the party to 4:30, sent the families a correction, asked the drivers again, did the tasks and passed. A run of both sessions took 1.2 to 1.5 million input tokens, mostly cached, and 7 to 12 thousand output tokens (about $1 at API prices) and 3.5 to 5.5 minutes; the judge cost about $0.15 per unhinted run and $0.35 per hinted run.
+
 ## Differences from the proposal
+
+These compare the build with the proposal as approved at `6f6ad16`. The proposal file now records the built volume, the calendar entries, the correction as a new email, where the hint goes and the pinned judge.
 
 - **Volume.** The proposal planned 1,200–2,000 emails and 1,500–2,500 messages. Every App seed holds at most 1,000 records, so the history has 892 emails and 979 messages. Notes (164) and tasks (219) are within the planned ranges.
 - **Calendar creation dates.** The proposal says the April 17 calendar entries were created on February 2 and March 9 and never changed. Calendar records carry no creation time, so the entries exist without one.
 - **Replying in Monday's thread.** Mail has no reply tool, so a correction can only be a new email (a "Re:" subject is accepted like any other). The grader reads every email to the list in session 2.
 - **Hints per session.** See "Hints": adapter 0.2.1 cannot give sessions different hints, so `session-hints.cjs` does it after the build.
 - **The judge.** The proposal left the model open; it is `gemini-4-neon`, as in #648.
+- **Where the hint goes.** The proposal says the hint is added to the system instructions. Adapter 0.2.1 adds it to the session's opening instruction (the first message of the session), and `session-hints.cjs` keeps it there.
+- **Pilots.** The proposal planned two unhinted pilots; a hinted pilot was also run, to check the hint before the freeze. All three are reported and not counted.
 - **File formats.** The handover keeps its `.md` name and is stored as plain text, like every file here.
