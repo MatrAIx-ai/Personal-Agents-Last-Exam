@@ -1,0 +1,51 @@
+{
+  "schema": "pale.taxfile-interaction-evidence.v1",
+  "app": "taxfile",
+  "passed": true,
+  "steps": [
+    {
+      "name": "seed_loaded_through_core",
+      "seed": "dataset/seeds/filer-001.json",
+      "records": 7,
+      "validate_status": "ok",
+      "load_status": "ready"
+    },
+    {
+      "name": "representative_month_reads",
+      "documents_2025_04": [
+        "document-2"
+      ],
+      "returns_2025_07": [
+        "return-2"
+      ],
+      "note": "return-1 filed 2025-01-15 includes only document-1; document-2 (2025-04) and document-3 (2025-07) enter the amended return-2 filed 2025-07-20"
+    },
+    {
+      "name": "import_draft_file",
+      "document_id": "document-4",
+      "return_id": "return-3",
+      "income_cents": 7200000,
+      "file_status": "committed"
+    },
+    {
+      "name": "acceptance_event_retry_deduplicated",
+      "applied_status": "committed",
+      "retry_duplicate": true,
+      "notifications": 1
+    },
+    {
+      "name": "separate_connection_read_back",
+      "return_id": "return-3",
+      "status": "accepted",
+      "confirmation_id": "conf-interaction-1",
+      "filed_at": "2026-11-15T09:00:00-08:00"
+    },
+    {
+      "name": "mail_delivery_retry_deduplicated",
+      "subject": "TaxFile return accepted",
+      "receipt_status": "committed",
+      "retry_duplicate": true
+    }
+  ],
+  "note": "Synthetic records only. GUI and MCP tools share this Core state; see evidence/README.md for GUI captures."
+}
