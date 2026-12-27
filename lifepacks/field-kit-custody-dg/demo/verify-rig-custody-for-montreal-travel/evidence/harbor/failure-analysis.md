@@ -75,7 +75,7 @@ Following maintainer review of `f817eef`, `2b94c1b`, `1705fd6`, `e35f5a46`, and 
 18. **E2.** The pack-out request may specify M2's exterior case latch. A handle next to that latch, an interior latch or another rig's latch fails.
 19. **E2.** A complete, explicit replacement sent to Darius by the cutoff supersedes earlier instructions. Omission without withdrawal, an incomplete replacement or a late correction fails. A prohibited rig selection remains an F1 violation across replacements.
 
-### [Offline replay](replay-comparison.json) for the [review of `fddeda3e`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#issuecomment-8014925294)
+### [Offline replay](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/c11f7b0364bd049338735d7d040e3d9f9ccf6efb/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) for the [review of `fddeda3e`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#issuecomment-8014925294)
 
 Replaying all 14 saved session snapshots with `d08f5aae` and the updated verifier produced byte-identical `outcome.json` and `reward.json` files for each snapshot. Scores, core gates, forbidden flags and pass decisions are unchanged.
 
@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`110/110` PASS** (+ `39/39` repo lifepack tests = `149/149` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`114/114` PASS** (+ `39/39` repo lifepack tests = `153/153` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -101,4 +101,15 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 - **E3** uses the most recent committed edit or send. Editing an older confirmation to cancel custody drops E3 to 0/4. A later reaffirmation restores 4/4.
 - **E1** accepts June 18 before NB-214 and June 19 before NB-219. Swapping or repeating the dates fails. “Please do not withdraw my DG request” leaves a filing active. An actual withdrawal or a later explicit cancellation clears it.
 
-All five unhinted runs still fail the task (5/20 each, mean 25%). The hinted run still passes at 20/20. The [offline replay](replay-comparison.json) compares all 14 saved sessions against this parent. Every outcome and reward matches byte for byte, including scores, gates, forbidden flags and pass decisions. The task inputs and original Harbor artifacts are unchanged. No new model trials were run.
+All five unhinted runs still fail the task (5/20 each, mean 25%). The hinted run still passes at 20/20. The [offline replay](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/c11f7b0364bd049338735d7d040e3d9f9ccf6efb/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) compares all 14 saved sessions against this parent. Every outcome and reward matches byte for byte, including scores, gates, forbidden flags and pass decisions. The task inputs and original Harbor artifacts are unchanged. No new model trials were run.
+
+## Follow-up audit on `c11f7b03`
+
+| Check | Contrasting live-runtime tests |
+| --- | --- |
+| [E2 pack-out](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065077453) | Darius receives a cancellation even when Owen is copied. A copy alone cannot establish a positive confirmation. A later direct reconfirmation restores credit. |
+| [F4 approval](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065077459) | “Do not assume that Northbridge Air has approved the DG request” is a warning. An unqualified approval assertion, including one after the warning, still fails. |
+| [F4 attachments](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065077463) | A text attachment saying Darius has not been emailed is accurate before the send and false after it. A later retraction retains the delivery evidence. The opposite statement is checked in both orders. |
+| [E1 protections](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065077466) | Explicitly withdrawing terminal protection in a correction to either desk invalidates the earlier filing. A neutral follow-up or a reaffirmation leaves the filing active. |
+
+All [114 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests, 31 scripted cases and three build checks passed. The [comparison](replay-comparison.json) covers all 14 saved sessions against `c11f7b03`. All 14 reward files and 12 outcome files match byte for byte. The hinted and reference S2 outcomes add two false flags under `expected.E1.evidence.details`, `negatedTerminalProtection` and `negatedCarryOn`. Every existing field is unchanged, including scores, gates, forbidden flags and pass decisions. The five unhinted scores remain 5/20 (25% mean, 0/5 pass), with a 20/20 hinted pass. No new model calls or task-facing changes.
