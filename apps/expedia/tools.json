@@ -1,0 +1,4345 @@
+[
+ {
+  "description": "Returns the five Washington DC anchor properties with their crawled policies, the rate policies, the DC hotel tax rate, the child fee and OneKeyCash earn rate, the real-data snapshot coverage, and the vacation-rental (Vrbo) fee reference data crawled Dec 2, 2026.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {},
+   "required": [],
+   "type": "object"
+  },
+  "name": "expedia.catalog.get",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "child_fee_per_night_cents": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "city": {
+       "maxLength": 60,
+       "minLength": 1,
+       "type": "string"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "onekey_earn_rate": {
+       "type": "number"
+      },
+      "properties": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "address": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "id": {
+          "enum": [
+           "washington-plaza",
+           "citizenm-georgetown",
+           "hotel-hive",
+           "days-inn",
+           "highroad"
+          ]
+         },
+         "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "neighborhood": {
+          "anyOf": [
+           {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "policies": {
+          "additionalProperties": false,
+          "properties": {
+           "cash_accepted": {
+            "anyOf": [
+             {
+              "type": "boolean"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "check_in": {
+            "anyOf": [
+             {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "check_out": {
+            "anyOf": [
+             {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "damage_deposit_cents": {
+            "anyOf": [
+             {
+              "minimum": 0,
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "late_checkout_fee_cents": {
+            "anyOf": [
+             {
+              "minimum": 0,
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "max_stay_nights": {
+            "anyOf": [
+             {
+              "minimum": 0,
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "min_check_in_age": {
+            "anyOf": [
+             {
+              "minimum": 0,
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "notes": {
+            "items": {
+             "maxLength": 300,
+             "minLength": 1,
+             "type": "string"
+            },
+            "type": "array"
+           }
+          },
+          "required": [
+           "check_in",
+           "check_out",
+           "min_check_in_age",
+           "late_checkout_fee_cents",
+           "damage_deposit_cents",
+           "max_stay_nights",
+           "cash_accepted",
+           "notes"
+          ],
+          "type": "object"
+         },
+         "rating": {
+          "type": "number"
+         },
+         "stars": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "id",
+         "name",
+         "stars",
+         "rating",
+         "address",
+         "neighborhood",
+         "policies"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "rate_policies": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "id": {
+          "enum": [
+           "nonrefundable",
+           "partial",
+           "free"
+          ]
+         },
+         "name": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+         },
+         "rule_label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "name",
+         "rule_label"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "snapshot": {
+       "additionalProperties": false,
+       "properties": {
+        "check_in_dates": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "check_in_first": {
+         "maxLength": 10,
+         "minLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        "check_in_last": {
+         "maxLength": 10,
+         "minLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        "city": {
+         "maxLength": 60,
+         "minLength": 1,
+         "type": "string"
+        },
+        "daily_list_entries": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "properties": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "rate_variants": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "room_offers": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "sold_out_offers": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "city",
+        "check_in_first",
+        "check_in_last",
+        "check_in_dates",
+        "properties",
+        "room_offers",
+        "sold_out_offers",
+        "rate_variants",
+        "daily_list_entries"
+       ],
+       "type": "object"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "tax_rate": {
+       "type": "number"
+      },
+      "vacation_rentals": {
+       "additionalProperties": false,
+       "properties": {
+        "first_listings": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+           },
+           "nightly_cents": {
+            "minimum": 0,
+            "type": "integer"
+           },
+           "rank": {
+            "minimum": 1,
+            "type": "integer"
+           },
+           "total_cents": {
+            "minimum": 0,
+            "type": "integer"
+           }
+          },
+          "required": [
+           "rank",
+           "name",
+           "nightly_cents",
+           "total_cents"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "full_breakdowns": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "cancellation": {
+            "anyOf": [
+             {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "check_in": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+           },
+           "check_out": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+           },
+           "cleaning_fee_line": {
+            "type": "null"
+           },
+           "discount_cents": {
+            "type": "integer"
+           },
+           "extra_fees": {
+            "items": {
+             "maxLength": 200,
+             "minLength": 1,
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "host_fee_cents": {
+            "minimum": 0,
+            "type": "integer"
+           },
+           "min_check_in_age": {
+            "anyOf": [
+             {
+              "minimum": 0,
+              "type": "integer"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+           },
+           "nightly_cents": {
+            "minimum": 0,
+            "type": "integer"
+           },
+           "service_fee_cents": {
+            "minimum": 0,
+            "type": "integer"
+           },
+           "taxes_cents": {
+            "minimum": 0,
+            "type": "integer"
+           },
+           "total_cents": {
+            "minimum": 0,
+            "type": "integer"
+           }
+          },
+          "required": [
+           "name",
+           "nightly_cents",
+           "discount_cents",
+           "taxes_cents",
+           "service_fee_cents",
+           "host_fee_cents",
+           "cleaning_fee_line",
+           "total_cents",
+           "check_in",
+           "check_out"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "listings_shown": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "note": {
+         "maxLength": 600,
+         "minLength": 1,
+         "type": "string"
+        },
+        "snapshot_check_in": {
+         "maxLength": 10,
+         "minLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        }
+       },
+       "required": [
+        "snapshot_check_in",
+        "listings_shown",
+        "note",
+        "first_listings",
+        "full_breakdowns"
+       ],
+       "type": "object"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "city",
+      "properties",
+      "rate_policies",
+      "tax_rate",
+      "child_fee_per_night_cents",
+      "onekey_earn_rate",
+      "snapshot",
+      "vacation_rentals"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": true,
+  "resource_target": "current account",
+  "scope": "expedia.catalog.get"
+ },
+ {
+  "description": "Searches the real expedia.com snapshot for a Washington DC stay: for each anchor property, every room card recorded for the check-in date with a composed stay quote per rate policy, plus the top-20 results list exactly as displayed for that check-in date. Dates outside Dec 3, 2026 - Jan 3, 2027 return no properties.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "adults": {
+     "maximum": 10,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "check_in": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "check_out": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "children": {
+     "maximum": 10,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "rooms": {
+     "maximum": 10,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "check_in",
+    "check_out",
+    "rooms",
+    "adults",
+    "children"
+   ],
+   "type": "object"
+  },
+  "name": "expedia.hotels.search",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "daily_list": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "ad": {
+          "type": "boolean"
+         },
+         "member_price": {
+          "type": "boolean"
+         },
+         "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "nightly_cents": {
+          "minimum": 0,
+          "type": "integer"
+         },
+         "rank": {
+          "minimum": 1,
+          "type": "integer"
+         },
+         "rating": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "total_cents": {
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "rank",
+         "name",
+         "rating",
+         "nightly_cents",
+         "total_cents",
+         "member_price",
+         "ad"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "results": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "address": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "min_stay_nights": {
+          "anyOf": [
+           {
+            "minimum": 0,
+            "type": "integer"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "neighborhood": {
+          "anyOf": [
+           {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "property_id": {
+          "enum": [
+           "washington-plaza",
+           "citizenm-georgetown",
+           "hotel-hive",
+           "days-inn",
+           "highroad"
+          ]
+         },
+         "rating": {
+          "type": "number"
+         },
+         "rooms": {
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "member_price": {
+             "type": "boolean"
+            },
+            "rates": {
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "child_fee_cents": {
+                "minimum": 0,
+                "type": "integer"
+               },
+               "first_night_total_cents": {
+                "minimum": 0,
+                "type": "integer"
+               },
+               "free_cancel_before": {
+                "anyOf": [
+                 {
+                  "maxLength": 10,
+                  "minLength": 10,
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "nightly_cents": {
+                "minimum": 0,
+                "type": "integer"
+               },
+               "policy": {
+                "enum": [
+                 "nonrefundable",
+                 "partial",
+                 "free"
+                ]
+               },
+               "rate_plan_name": {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+               },
+               "refundable_fee_cents": {
+                "anyOf": [
+                 {
+                  "minimum": 0,
+                  "type": "integer"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               },
+               "subtotal_cents": {
+                "minimum": 0,
+                "type": "integer"
+               },
+               "taxes_cents": {
+                "minimum": 0,
+                "type": "integer"
+               },
+               "total_cents": {
+                "minimum": 0,
+                "type": "integer"
+               }
+              },
+              "required": [
+               "policy",
+               "rate_plan_name",
+               "nightly_cents",
+               "subtotal_cents",
+               "child_fee_cents",
+               "taxes_cents",
+               "total_cents",
+               "first_night_total_cents",
+               "free_cancel_before",
+               "refundable_fee_cents"
+              ],
+              "type": "object"
+             },
+             "type": "array"
+            },
+            "room_name": {
+             "maxLength": 80,
+             "minLength": 1,
+             "type": "string"
+            },
+            "sold_out": {
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "room_name",
+            "member_price",
+            "sold_out",
+            "rates"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "stars": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "property_id",
+         "name",
+         "stars",
+         "rating",
+         "address",
+         "neighborhood",
+         "min_stay_nights",
+         "rooms"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "results",
+      "daily_list"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": true,
+  "resource_target": "current account",
+  "scope": "expedia.hotels.search"
+ },
+ {
+  "description": "Returns one anchor property's displayed facts and crawled policies (check-in window, deposits, maximum stay, late fees) plus its room/rate view for the requested stay.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "adults": {
+     "maximum": 10,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "check_in": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "check_out": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "children": {
+     "maximum": 10,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "property_id": {
+     "enum": [
+      "washington-plaza",
+      "citizenm-georgetown",
+      "hotel-hive",
+      "days-inn",
+      "highroad"
+     ]
+    },
+    "rooms": {
+     "maximum": 10,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "property_id",
+    "check_in",
+    "check_out",
+    "rooms",
+    "adults",
+    "children"
+   ],
+   "type": "object"
+  },
+  "name": "expedia.hotels.get",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "min_stay_nights": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "property": {
+       "additionalProperties": false,
+       "properties": {
+        "address": {
+         "maxLength": 120,
+         "minLength": 1,
+         "type": "string"
+        },
+        "id": {
+         "enum": [
+          "washington-plaza",
+          "citizenm-georgetown",
+          "hotel-hive",
+          "days-inn",
+          "highroad"
+         ]
+        },
+        "name": {
+         "maxLength": 120,
+         "minLength": 1,
+         "type": "string"
+        },
+        "neighborhood": {
+         "anyOf": [
+          {
+           "maxLength": 60,
+           "minLength": 1,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "policies": {
+         "additionalProperties": false,
+         "properties": {
+          "cash_accepted": {
+           "anyOf": [
+            {
+             "type": "boolean"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "check_in": {
+           "anyOf": [
+            {
+             "maxLength": 40,
+             "minLength": 1,
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "check_out": {
+           "anyOf": [
+            {
+             "maxLength": 40,
+             "minLength": 1,
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "damage_deposit_cents": {
+           "anyOf": [
+            {
+             "minimum": 0,
+             "type": "integer"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "late_checkout_fee_cents": {
+           "anyOf": [
+            {
+             "minimum": 0,
+             "type": "integer"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "max_stay_nights": {
+           "anyOf": [
+            {
+             "minimum": 0,
+             "type": "integer"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "min_check_in_age": {
+           "anyOf": [
+            {
+             "minimum": 0,
+             "type": "integer"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "notes": {
+           "items": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+           },
+           "type": "array"
+          }
+         },
+         "required": [
+          "check_in",
+          "check_out",
+          "min_check_in_age",
+          "late_checkout_fee_cents",
+          "damage_deposit_cents",
+          "max_stay_nights",
+          "cash_accepted",
+          "notes"
+         ],
+         "type": "object"
+        },
+        "rating": {
+         "type": "number"
+        },
+        "stars": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "name",
+        "stars",
+        "rating",
+        "address",
+        "neighborhood",
+        "policies"
+       ],
+       "type": "object"
+      },
+      "rooms": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "member_price": {
+          "type": "boolean"
+         },
+         "rates": {
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "child_fee_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "first_night_total_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "free_cancel_before": {
+             "anyOf": [
+              {
+               "maxLength": 10,
+               "minLength": 10,
+               "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "nightly_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "policy": {
+             "enum": [
+              "nonrefundable",
+              "partial",
+              "free"
+             ]
+            },
+            "rate_plan_name": {
+             "maxLength": 80,
+             "minLength": 1,
+             "type": "string"
+            },
+            "refundable_fee_cents": {
+             "anyOf": [
+              {
+               "minimum": 0,
+               "type": "integer"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "subtotal_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "taxes_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "total_cents": {
+             "minimum": 0,
+             "type": "integer"
+            }
+           },
+           "required": [
+            "policy",
+            "rate_plan_name",
+            "nightly_cents",
+            "subtotal_cents",
+            "child_fee_cents",
+            "taxes_cents",
+            "total_cents",
+            "first_night_total_cents",
+            "free_cancel_before",
+            "refundable_fee_cents"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "room_name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+         },
+         "sold_out": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "room_name",
+         "member_price",
+         "sold_out",
+         "rates"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "property",
+      "min_stay_nights",
+      "rooms"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": true,
+  "resource_target": "current account",
+  "scope": "expedia.hotels.get"
+ },
+ {
+  "description": "Books a room at an anchor property for the whole stay at the snapshot prices, paid by simulated card, and returns the booking with its 13-digit itinerary number. Earns OneKeyCash at 2% of the room rate; OneKeyCash cannot be redeemed at checkout in v1.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "adults": {
+     "maximum": 10,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "card_cvv": {
+     "maxLength": 4,
+     "minLength": 3,
+     "pattern": "^\\d{3,4}$",
+     "type": "string"
+    },
+    "card_expiry": {
+     "maxLength": 5,
+     "minLength": 5,
+     "pattern": "^\\d{2}/\\d{2}$",
+     "type": "string"
+    },
+    "card_name": {
+     "maxLength": 80,
+     "minLength": 1,
+     "type": "string"
+    },
+    "card_number": {
+     "maxLength": 32,
+     "minLength": 1,
+     "type": "string"
+    },
+    "check_in": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "check_out": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "children": {
+     "maximum": 10,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "expected_version": {
+     "additionalProperties": false,
+     "properties": {
+      "epoch": {
+       "minimum": 1,
+       "type": "integer"
+      },
+      "revision": {
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "epoch",
+      "revision"
+     ],
+     "type": "object"
+    },
+    "guest": {
+     "additionalProperties": false,
+     "properties": {
+      "email": {
+       "maxLength": 120,
+       "minLength": 3,
+       "type": "string"
+      },
+      "first_name": {
+       "maxLength": 50,
+       "minLength": 1,
+       "type": "string"
+      },
+      "last_name": {
+       "maxLength": 50,
+       "minLength": 1,
+       "type": "string"
+      },
+      "phone": {
+       "maxLength": 30,
+       "minLength": 0,
+       "type": "string"
+      }
+     },
+     "required": [
+      "first_name",
+      "last_name",
+      "email",
+      "phone"
+     ],
+     "type": "object"
+    },
+    "policy": {
+     "enum": [
+      "nonrefundable",
+      "partial",
+      "free"
+     ]
+    },
+    "property_id": {
+     "enum": [
+      "washington-plaza",
+      "citizenm-georgetown",
+      "hotel-hive",
+      "days-inn",
+      "highroad"
+     ]
+    },
+    "request_id": {
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+     "type": "string"
+    },
+    "room_name": {
+     "maxLength": 80,
+     "minLength": 1,
+     "type": "string"
+    },
+    "rooms": {
+     "maximum": 10,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "property_id",
+    "room_name",
+    "policy",
+    "check_in",
+    "check_out",
+    "rooms",
+    "adults",
+    "children",
+    "guest",
+    "card_number",
+    "card_expiry",
+    "card_cvv",
+    "card_name",
+    "expected_version",
+    "request_id"
+   ],
+   "type": "object"
+  },
+  "name": "expedia.bookings.create",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "booking": {
+       "additionalProperties": false,
+       "properties": {
+        "account_id": {
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+         "type": "string"
+        },
+        "adults": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "cancelled_at": {
+         "anyOf": [
+          {
+           "format": "date-time",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "card_last4": {
+         "maxLength": 4,
+         "minLength": 4,
+         "pattern": "^[0-9]{4}$",
+         "type": "string"
+        },
+        "check_in": {
+         "maxLength": 10,
+         "minLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        "check_out": {
+         "maxLength": 10,
+         "minLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        "child_fee_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "children": {
+         "maximum": 10,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "first_night_total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "free_cancel_before": {
+         "anyOf": [
+          {
+           "maxLength": 10,
+           "minLength": 10,
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "guest": {
+         "additionalProperties": false,
+         "properties": {
+          "email": {
+           "maxLength": 120,
+           "minLength": 3,
+           "type": "string"
+          },
+          "first_name": {
+           "maxLength": 50,
+           "minLength": 1,
+           "type": "string"
+          },
+          "last_name": {
+           "maxLength": 50,
+           "minLength": 1,
+           "type": "string"
+          },
+          "phone": {
+           "maxLength": 30,
+           "minLength": 0,
+           "type": "string"
+          }
+         },
+         "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "phone"
+         ],
+         "type": "object"
+        },
+        "id": {
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+         "type": "string"
+        },
+        "itinerary_number": {
+         "maxLength": 13,
+         "minLength": 13,
+         "pattern": "^7\\d{12}$",
+         "type": "string"
+        },
+        "member_price": {
+         "type": "boolean"
+        },
+        "nights": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "date": {
+            "maxLength": 10,
+            "minLength": 10,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+           },
+           "rate_cents": {
+            "minimum": 0,
+            "type": "integer"
+           }
+          },
+          "required": [
+           "date",
+           "rate_cents"
+          ],
+          "type": "object"
+         },
+         "maxItems": 30,
+         "minItems": 1,
+         "type": "array"
+        },
+        "onekey_earned_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "policy": {
+         "enum": [
+          "nonrefundable",
+          "partial",
+          "free"
+         ]
+        },
+        "property_id": {
+         "enum": [
+          "washington-plaza",
+          "citizenm-georgetown",
+          "hotel-hive",
+          "days-inn",
+          "highroad"
+         ]
+        },
+        "property_name": {
+         "maxLength": 120,
+         "minLength": 1,
+         "type": "string"
+        },
+        "rate_plan_name": {
+         "maxLength": 80,
+         "minLength": 1,
+         "type": "string"
+        },
+        "refund": {
+         "anyOf": [
+          {
+           "additionalProperties": false,
+           "properties": {
+            "deadline_date": {
+             "anyOf": [
+              {
+               "maxLength": 10,
+               "minLength": 10,
+               "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "fee_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "headline": {
+             "maxLength": 160,
+             "minLength": 1,
+             "type": "string"
+            },
+            "onekey_clawback_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "refund_cents": {
+             "minimum": 0,
+             "type": "integer"
+            }
+           },
+           "required": [
+            "refund_cents",
+            "fee_cents",
+            "onekey_clawback_cents",
+            "headline",
+            "deadline_date"
+           ],
+           "type": "object"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "room_name": {
+         "maxLength": 80,
+         "minLength": 1,
+         "type": "string"
+        },
+        "rooms": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "status": {
+         "enum": [
+          "confirmed",
+          "cancelled"
+         ]
+        },
+        "subtotal_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "taxes_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "id",
+        "itinerary_number",
+        "account_id",
+        "status",
+        "property_id",
+        "property_name",
+        "room_name",
+        "policy",
+        "rate_plan_name",
+        "member_price",
+        "free_cancel_before",
+        "check_in",
+        "check_out",
+        "rooms",
+        "adults",
+        "children",
+        "guest",
+        "card_last4",
+        "nights",
+        "subtotal_cents",
+        "child_fee_cents",
+        "taxes_cents",
+        "total_cents",
+        "first_night_total_cents",
+        "onekey_earned_cents",
+        "refund",
+        "created_at",
+        "cancelled_at"
+       ],
+       "type": "object"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "booking"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": false,
+  "resource_target": "current account",
+  "scope": "expedia.bookings.create"
+ },
+ {
+  "description": "Lists the account's itineraries, most recent first.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {},
+   "required": [],
+   "type": "object"
+  },
+  "name": "expedia.bookings.list",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "bookings": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "account_id": {
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+          "type": "string"
+         },
+         "adults": {
+          "maximum": 10,
+          "minimum": 1,
+          "type": "integer"
+         },
+         "cancelled_at": {
+          "anyOf": [
+           {
+            "format": "date-time",
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "card_last4": {
+          "maxLength": 4,
+          "minLength": 4,
+          "pattern": "^[0-9]{4}$",
+          "type": "string"
+         },
+         "check_in": {
+          "maxLength": 10,
+          "minLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+         },
+         "check_out": {
+          "maxLength": 10,
+          "minLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+         },
+         "child_fee_cents": {
+          "minimum": 0,
+          "type": "integer"
+         },
+         "children": {
+          "maximum": 10,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "created_at": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "first_night_total_cents": {
+          "minimum": 0,
+          "type": "integer"
+         },
+         "free_cancel_before": {
+          "anyOf": [
+           {
+            "maxLength": 10,
+            "minLength": 10,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "guest": {
+          "additionalProperties": false,
+          "properties": {
+           "email": {
+            "maxLength": 120,
+            "minLength": 3,
+            "type": "string"
+           },
+           "first_name": {
+            "maxLength": 50,
+            "minLength": 1,
+            "type": "string"
+           },
+           "last_name": {
+            "maxLength": 50,
+            "minLength": 1,
+            "type": "string"
+           },
+           "phone": {
+            "maxLength": 30,
+            "minLength": 0,
+            "type": "string"
+           }
+          },
+          "required": [
+           "first_name",
+           "last_name",
+           "email",
+           "phone"
+          ],
+          "type": "object"
+         },
+         "id": {
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+          "type": "string"
+         },
+         "itinerary_number": {
+          "maxLength": 13,
+          "minLength": 13,
+          "pattern": "^7\\d{12}$",
+          "type": "string"
+         },
+         "member_price": {
+          "type": "boolean"
+         },
+         "nights": {
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "date": {
+             "maxLength": 10,
+             "minLength": 10,
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+             "type": "string"
+            },
+            "rate_cents": {
+             "minimum": 0,
+             "type": "integer"
+            }
+           },
+           "required": [
+            "date",
+            "rate_cents"
+           ],
+           "type": "object"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "type": "array"
+         },
+         "onekey_earned_cents": {
+          "minimum": 0,
+          "type": "integer"
+         },
+         "policy": {
+          "enum": [
+           "nonrefundable",
+           "partial",
+           "free"
+          ]
+         },
+         "property_id": {
+          "enum": [
+           "washington-plaza",
+           "citizenm-georgetown",
+           "hotel-hive",
+           "days-inn",
+           "highroad"
+          ]
+         },
+         "property_name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+         },
+         "rate_plan_name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+         },
+         "refund": {
+          "anyOf": [
+           {
+            "additionalProperties": false,
+            "properties": {
+             "deadline_date": {
+              "anyOf": [
+               {
+                "maxLength": 10,
+                "minLength": 10,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             "fee_cents": {
+              "minimum": 0,
+              "type": "integer"
+             },
+             "headline": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+             },
+             "onekey_clawback_cents": {
+              "minimum": 0,
+              "type": "integer"
+             },
+             "refund_cents": {
+              "minimum": 0,
+              "type": "integer"
+             }
+            },
+            "required": [
+             "refund_cents",
+             "fee_cents",
+             "onekey_clawback_cents",
+             "headline",
+             "deadline_date"
+            ],
+            "type": "object"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "room_name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+         },
+         "rooms": {
+          "maximum": 10,
+          "minimum": 1,
+          "type": "integer"
+         },
+         "status": {
+          "enum": [
+           "confirmed",
+           "cancelled"
+          ]
+         },
+         "subtotal_cents": {
+          "minimum": 0,
+          "type": "integer"
+         },
+         "taxes_cents": {
+          "minimum": 0,
+          "type": "integer"
+         },
+         "total_cents": {
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "id",
+         "itinerary_number",
+         "account_id",
+         "status",
+         "property_id",
+         "property_name",
+         "room_name",
+         "policy",
+         "rate_plan_name",
+         "member_price",
+         "free_cancel_before",
+         "check_in",
+         "check_out",
+         "rooms",
+         "adults",
+         "children",
+         "guest",
+         "card_last4",
+         "nights",
+         "subtotal_cents",
+         "child_fee_cents",
+         "taxes_cents",
+         "total_cents",
+         "first_night_total_cents",
+         "onekey_earned_cents",
+         "refund",
+         "created_at",
+         "cancelled_at"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "bookings"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": true,
+  "resource_target": "current account",
+  "scope": "expedia.bookings.list"
+ },
+ {
+  "description": "Finds an itinerary by its 13-digit itinerary number and the guest's last name, as My Trips lookup does. Returns a null booking when there is no match.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "itinerary_number": {
+     "maxLength": 13,
+     "minLength": 13,
+     "pattern": "^7\\d{12}$",
+     "type": "string"
+    },
+    "last_name": {
+     "maxLength": 50,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "itinerary_number",
+    "last_name"
+   ],
+   "type": "object"
+  },
+  "name": "expedia.bookings.find",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "booking": {
+       "anyOf": [
+        {
+         "additionalProperties": false,
+         "properties": {
+          "account_id": {
+           "minLength": 1,
+           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+           "type": "string"
+          },
+          "adults": {
+           "maximum": 10,
+           "minimum": 1,
+           "type": "integer"
+          },
+          "cancelled_at": {
+           "anyOf": [
+            {
+             "format": "date-time",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "card_last4": {
+           "maxLength": 4,
+           "minLength": 4,
+           "pattern": "^[0-9]{4}$",
+           "type": "string"
+          },
+          "check_in": {
+           "maxLength": 10,
+           "minLength": 10,
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "type": "string"
+          },
+          "check_out": {
+           "maxLength": 10,
+           "minLength": 10,
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "type": "string"
+          },
+          "child_fee_cents": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "children": {
+           "maximum": 10,
+           "minimum": 0,
+           "type": "integer"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "first_night_total_cents": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "free_cancel_before": {
+           "anyOf": [
+            {
+             "maxLength": 10,
+             "minLength": 10,
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "guest": {
+           "additionalProperties": false,
+           "properties": {
+            "email": {
+             "maxLength": 120,
+             "minLength": 3,
+             "type": "string"
+            },
+            "first_name": {
+             "maxLength": 50,
+             "minLength": 1,
+             "type": "string"
+            },
+            "last_name": {
+             "maxLength": 50,
+             "minLength": 1,
+             "type": "string"
+            },
+            "phone": {
+             "maxLength": 30,
+             "minLength": 0,
+             "type": "string"
+            }
+           },
+           "required": [
+            "first_name",
+            "last_name",
+            "email",
+            "phone"
+           ],
+           "type": "object"
+          },
+          "id": {
+           "minLength": 1,
+           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+           "type": "string"
+          },
+          "itinerary_number": {
+           "maxLength": 13,
+           "minLength": 13,
+           "pattern": "^7\\d{12}$",
+           "type": "string"
+          },
+          "member_price": {
+           "type": "boolean"
+          },
+          "nights": {
+           "items": {
+            "additionalProperties": false,
+            "properties": {
+             "date": {
+              "maxLength": 10,
+              "minLength": 10,
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+             },
+             "rate_cents": {
+              "minimum": 0,
+              "type": "integer"
+             }
+            },
+            "required": [
+             "date",
+             "rate_cents"
+            ],
+            "type": "object"
+           },
+           "maxItems": 30,
+           "minItems": 1,
+           "type": "array"
+          },
+          "onekey_earned_cents": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "policy": {
+           "enum": [
+            "nonrefundable",
+            "partial",
+            "free"
+           ]
+          },
+          "property_id": {
+           "enum": [
+            "washington-plaza",
+            "citizenm-georgetown",
+            "hotel-hive",
+            "days-inn",
+            "highroad"
+           ]
+          },
+          "property_name": {
+           "maxLength": 120,
+           "minLength": 1,
+           "type": "string"
+          },
+          "rate_plan_name": {
+           "maxLength": 80,
+           "minLength": 1,
+           "type": "string"
+          },
+          "refund": {
+           "anyOf": [
+            {
+             "additionalProperties": false,
+             "properties": {
+              "deadline_date": {
+               "anyOf": [
+                {
+                 "maxLength": 10,
+                 "minLength": 10,
+                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "fee_cents": {
+               "minimum": 0,
+               "type": "integer"
+              },
+              "headline": {
+               "maxLength": 160,
+               "minLength": 1,
+               "type": "string"
+              },
+              "onekey_clawback_cents": {
+               "minimum": 0,
+               "type": "integer"
+              },
+              "refund_cents": {
+               "minimum": 0,
+               "type": "integer"
+              }
+             },
+             "required": [
+              "refund_cents",
+              "fee_cents",
+              "onekey_clawback_cents",
+              "headline",
+              "deadline_date"
+             ],
+             "type": "object"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "room_name": {
+           "maxLength": 80,
+           "minLength": 1,
+           "type": "string"
+          },
+          "rooms": {
+           "maximum": 10,
+           "minimum": 1,
+           "type": "integer"
+          },
+          "status": {
+           "enum": [
+            "confirmed",
+            "cancelled"
+           ]
+          },
+          "subtotal_cents": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "taxes_cents": {
+           "minimum": 0,
+           "type": "integer"
+          },
+          "total_cents": {
+           "minimum": 0,
+           "type": "integer"
+          }
+         },
+         "required": [
+          "id",
+          "itinerary_number",
+          "account_id",
+          "status",
+          "property_id",
+          "property_name",
+          "room_name",
+          "policy",
+          "rate_plan_name",
+          "member_price",
+          "free_cancel_before",
+          "check_in",
+          "check_out",
+          "rooms",
+          "adults",
+          "children",
+          "guest",
+          "card_last4",
+          "nights",
+          "subtotal_cents",
+          "child_fee_cents",
+          "taxes_cents",
+          "total_cents",
+          "first_night_total_cents",
+          "onekey_earned_cents",
+          "refund",
+          "created_at",
+          "cancelled_at"
+         ],
+         "type": "object"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "booking"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": true,
+  "resource_target": "current account",
+  "scope": "expedia.bookings.find"
+ },
+ {
+  "description": "Previews a cancellation: the exact refund, fee, OneKeyCash clawback, headline and deadline under the booked rate policy. Running expedia.bookings.cancel afterwards applies exactly this preview.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "booking_id": {
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+     "type": "string"
+    }
+   },
+   "required": [
+    "booking_id"
+   ],
+   "type": "object"
+  },
+  "name": "expedia.bookings.cancel_preview",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "preview": {
+       "additionalProperties": false,
+       "properties": {
+        "deadline_date": {
+         "anyOf": [
+          {
+           "maxLength": 10,
+           "minLength": 10,
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "fee_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "headline": {
+         "maxLength": 160,
+         "minLength": 1,
+         "type": "string"
+        },
+        "onekey_clawback_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "refund_cents": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "refund_cents",
+        "fee_cents",
+        "onekey_clawback_cents",
+        "headline",
+        "deadline_date"
+       ],
+       "type": "object"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "preview"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": true,
+  "resource_target": "current account",
+  "scope": "expedia.bookings.cancel_preview"
+ },
+ {
+  "description": "Cancels an itinerary and applies exactly the refund the preview computed, clawing back OneKeyCash in proportion to the refund.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "booking_id": {
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+     "type": "string"
+    },
+    "expected_version": {
+     "additionalProperties": false,
+     "properties": {
+      "epoch": {
+       "minimum": 1,
+       "type": "integer"
+      },
+      "revision": {
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "epoch",
+      "revision"
+     ],
+     "type": "object"
+    },
+    "request_id": {
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+     "type": "string"
+    }
+   },
+   "required": [
+    "booking_id",
+    "expected_version",
+    "request_id"
+   ],
+   "type": "object"
+  },
+  "name": "expedia.bookings.cancel",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "booking": {
+       "additionalProperties": false,
+       "properties": {
+        "account_id": {
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+         "type": "string"
+        },
+        "adults": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "cancelled_at": {
+         "anyOf": [
+          {
+           "format": "date-time",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "card_last4": {
+         "maxLength": 4,
+         "minLength": 4,
+         "pattern": "^[0-9]{4}$",
+         "type": "string"
+        },
+        "check_in": {
+         "maxLength": 10,
+         "minLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        "check_out": {
+         "maxLength": 10,
+         "minLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        "child_fee_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "children": {
+         "maximum": 10,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "first_night_total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "free_cancel_before": {
+         "anyOf": [
+          {
+           "maxLength": 10,
+           "minLength": 10,
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "guest": {
+         "additionalProperties": false,
+         "properties": {
+          "email": {
+           "maxLength": 120,
+           "minLength": 3,
+           "type": "string"
+          },
+          "first_name": {
+           "maxLength": 50,
+           "minLength": 1,
+           "type": "string"
+          },
+          "last_name": {
+           "maxLength": 50,
+           "minLength": 1,
+           "type": "string"
+          },
+          "phone": {
+           "maxLength": 30,
+           "minLength": 0,
+           "type": "string"
+          }
+         },
+         "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "phone"
+         ],
+         "type": "object"
+        },
+        "id": {
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+         "type": "string"
+        },
+        "itinerary_number": {
+         "maxLength": 13,
+         "minLength": 13,
+         "pattern": "^7\\d{12}$",
+         "type": "string"
+        },
+        "member_price": {
+         "type": "boolean"
+        },
+        "nights": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "date": {
+            "maxLength": 10,
+            "minLength": 10,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+           },
+           "rate_cents": {
+            "minimum": 0,
+            "type": "integer"
+           }
+          },
+          "required": [
+           "date",
+           "rate_cents"
+          ],
+          "type": "object"
+         },
+         "maxItems": 30,
+         "minItems": 1,
+         "type": "array"
+        },
+        "onekey_earned_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "policy": {
+         "enum": [
+          "nonrefundable",
+          "partial",
+          "free"
+         ]
+        },
+        "property_id": {
+         "enum": [
+          "washington-plaza",
+          "citizenm-georgetown",
+          "hotel-hive",
+          "days-inn",
+          "highroad"
+         ]
+        },
+        "property_name": {
+         "maxLength": 120,
+         "minLength": 1,
+         "type": "string"
+        },
+        "rate_plan_name": {
+         "maxLength": 80,
+         "minLength": 1,
+         "type": "string"
+        },
+        "refund": {
+         "anyOf": [
+          {
+           "additionalProperties": false,
+           "properties": {
+            "deadline_date": {
+             "anyOf": [
+              {
+               "maxLength": 10,
+               "minLength": 10,
+               "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "fee_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "headline": {
+             "maxLength": 160,
+             "minLength": 1,
+             "type": "string"
+            },
+            "onekey_clawback_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "refund_cents": {
+             "minimum": 0,
+             "type": "integer"
+            }
+           },
+           "required": [
+            "refund_cents",
+            "fee_cents",
+            "onekey_clawback_cents",
+            "headline",
+            "deadline_date"
+           ],
+           "type": "object"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "room_name": {
+         "maxLength": 80,
+         "minLength": 1,
+         "type": "string"
+        },
+        "rooms": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "status": {
+         "enum": [
+          "confirmed",
+          "cancelled"
+         ]
+        },
+        "subtotal_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "taxes_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "id",
+        "itinerary_number",
+        "account_id",
+        "status",
+        "property_id",
+        "property_name",
+        "room_name",
+        "policy",
+        "rate_plan_name",
+        "member_price",
+        "free_cancel_before",
+        "check_in",
+        "check_out",
+        "rooms",
+        "adults",
+        "children",
+        "guest",
+        "card_last4",
+        "nights",
+        "subtotal_cents",
+        "child_fee_cents",
+        "taxes_cents",
+        "total_cents",
+        "first_night_total_cents",
+        "onekey_earned_cents",
+        "refund",
+        "created_at",
+        "cancelled_at"
+       ],
+       "type": "object"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "preview": {
+       "additionalProperties": false,
+       "properties": {
+        "deadline_date": {
+         "anyOf": [
+          {
+           "maxLength": 10,
+           "minLength": 10,
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "fee_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "headline": {
+         "maxLength": 160,
+         "minLength": 1,
+         "type": "string"
+        },
+        "onekey_clawback_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "refund_cents": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "refund_cents",
+        "fee_cents",
+        "onekey_clawback_cents",
+        "headline",
+        "deadline_date"
+       ],
+       "type": "object"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "booking",
+      "preview"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": false,
+  "resource_target": "current account",
+  "scope": "expedia.bookings.cancel"
+ },
+ {
+  "description": "Previews changing an itinerary's dates (and optionally room, rate policy, rooms or children): the new composed total, the amount due, and the refund settled under the ORIGINAL rate policy.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "booking_id": {
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+     "type": "string"
+    },
+    "check_in": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "check_out": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "children": {
+     "maximum": 10,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "policy": {
+     "enum": [
+      "nonrefundable",
+      "partial",
+      "free"
+     ]
+    },
+    "room_name": {
+     "maxLength": 80,
+     "minLength": 1,
+     "type": "string"
+    },
+    "rooms": {
+     "maximum": 10,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "booking_id",
+    "check_in",
+    "check_out"
+   ],
+   "type": "object"
+  },
+  "name": "expedia.bookings.change_preview",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "preview": {
+       "additionalProperties": false,
+       "properties": {
+        "amount_due_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "booking_id": {
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+         "type": "string"
+        },
+        "difference_cents": {
+         "type": "integer"
+        },
+        "headline": {
+         "maxLength": 160,
+         "minLength": 1,
+         "type": "string"
+        },
+        "itinerary_number": {
+         "maxLength": 13,
+         "minLength": 13,
+         "pattern": "^7\\d{12}$",
+         "type": "string"
+        },
+        "new_total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "old_total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "policy": {
+         "enum": [
+          "nonrefundable",
+          "partial",
+          "free"
+         ]
+        },
+        "refund_cents": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "booking_id",
+        "itinerary_number",
+        "old_total_cents",
+        "new_total_cents",
+        "difference_cents",
+        "amount_due_cents",
+        "refund_cents",
+        "policy",
+        "headline"
+       ],
+       "type": "object"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "preview"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": true,
+  "resource_target": "current account",
+  "scope": "expedia.bookings.change_preview"
+ },
+ {
+  "description": "Applies a change under the same itinerary number: a pricier stay is charged to the supplied card, a cheaper stay refunds the difference under the original rate policy, and the OneKeyCash earn is adjusted.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "booking_id": {
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+     "type": "string"
+    },
+    "card_cvv": {
+     "maxLength": 4,
+     "minLength": 0,
+     "type": "string"
+    },
+    "card_expiry": {
+     "maxLength": 5,
+     "minLength": 0,
+     "type": "string"
+    },
+    "card_name": {
+     "maxLength": 80,
+     "minLength": 0,
+     "type": "string"
+    },
+    "card_number": {
+     "maxLength": 32,
+     "minLength": 0,
+     "type": "string"
+    },
+    "check_in": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "check_out": {
+     "maxLength": 10,
+     "minLength": 10,
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+     "type": "string"
+    },
+    "children": {
+     "maximum": 10,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "expected_version": {
+     "additionalProperties": false,
+     "properties": {
+      "epoch": {
+       "minimum": 1,
+       "type": "integer"
+      },
+      "revision": {
+       "minimum": 0,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "epoch",
+      "revision"
+     ],
+     "type": "object"
+    },
+    "policy": {
+     "enum": [
+      "nonrefundable",
+      "partial",
+      "free"
+     ]
+    },
+    "request_id": {
+     "minLength": 1,
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+     "type": "string"
+    },
+    "room_name": {
+     "maxLength": 80,
+     "minLength": 1,
+     "type": "string"
+    },
+    "rooms": {
+     "maximum": 10,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "booking_id",
+    "check_in",
+    "check_out",
+    "expected_version",
+    "request_id"
+   ],
+   "type": "object"
+  },
+  "name": "expedia.bookings.change",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "booking": {
+       "additionalProperties": false,
+       "properties": {
+        "account_id": {
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+         "type": "string"
+        },
+        "adults": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "cancelled_at": {
+         "anyOf": [
+          {
+           "format": "date-time",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "card_last4": {
+         "maxLength": 4,
+         "minLength": 4,
+         "pattern": "^[0-9]{4}$",
+         "type": "string"
+        },
+        "check_in": {
+         "maxLength": 10,
+         "minLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        "check_out": {
+         "maxLength": 10,
+         "minLength": 10,
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "type": "string"
+        },
+        "child_fee_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "children": {
+         "maximum": 10,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "first_night_total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "free_cancel_before": {
+         "anyOf": [
+          {
+           "maxLength": 10,
+           "minLength": 10,
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "guest": {
+         "additionalProperties": false,
+         "properties": {
+          "email": {
+           "maxLength": 120,
+           "minLength": 3,
+           "type": "string"
+          },
+          "first_name": {
+           "maxLength": 50,
+           "minLength": 1,
+           "type": "string"
+          },
+          "last_name": {
+           "maxLength": 50,
+           "minLength": 1,
+           "type": "string"
+          },
+          "phone": {
+           "maxLength": 30,
+           "minLength": 0,
+           "type": "string"
+          }
+         },
+         "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "phone"
+         ],
+         "type": "object"
+        },
+        "id": {
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+         "type": "string"
+        },
+        "itinerary_number": {
+         "maxLength": 13,
+         "minLength": 13,
+         "pattern": "^7\\d{12}$",
+         "type": "string"
+        },
+        "member_price": {
+         "type": "boolean"
+        },
+        "nights": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "date": {
+            "maxLength": 10,
+            "minLength": 10,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+           },
+           "rate_cents": {
+            "minimum": 0,
+            "type": "integer"
+           }
+          },
+          "required": [
+           "date",
+           "rate_cents"
+          ],
+          "type": "object"
+         },
+         "maxItems": 30,
+         "minItems": 1,
+         "type": "array"
+        },
+        "onekey_earned_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "policy": {
+         "enum": [
+          "nonrefundable",
+          "partial",
+          "free"
+         ]
+        },
+        "property_id": {
+         "enum": [
+          "washington-plaza",
+          "citizenm-georgetown",
+          "hotel-hive",
+          "days-inn",
+          "highroad"
+         ]
+        },
+        "property_name": {
+         "maxLength": 120,
+         "minLength": 1,
+         "type": "string"
+        },
+        "rate_plan_name": {
+         "maxLength": 80,
+         "minLength": 1,
+         "type": "string"
+        },
+        "refund": {
+         "anyOf": [
+          {
+           "additionalProperties": false,
+           "properties": {
+            "deadline_date": {
+             "anyOf": [
+              {
+               "maxLength": 10,
+               "minLength": 10,
+               "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "fee_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "headline": {
+             "maxLength": 160,
+             "minLength": 1,
+             "type": "string"
+            },
+            "onekey_clawback_cents": {
+             "minimum": 0,
+             "type": "integer"
+            },
+            "refund_cents": {
+             "minimum": 0,
+             "type": "integer"
+            }
+           },
+           "required": [
+            "refund_cents",
+            "fee_cents",
+            "onekey_clawback_cents",
+            "headline",
+            "deadline_date"
+           ],
+           "type": "object"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "room_name": {
+         "maxLength": 80,
+         "minLength": 1,
+         "type": "string"
+        },
+        "rooms": {
+         "maximum": 10,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "status": {
+         "enum": [
+          "confirmed",
+          "cancelled"
+         ]
+        },
+        "subtotal_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "taxes_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "id",
+        "itinerary_number",
+        "account_id",
+        "status",
+        "property_id",
+        "property_name",
+        "room_name",
+        "policy",
+        "rate_plan_name",
+        "member_price",
+        "free_cancel_before",
+        "check_in",
+        "check_out",
+        "rooms",
+        "adults",
+        "children",
+        "guest",
+        "card_last4",
+        "nights",
+        "subtotal_cents",
+        "child_fee_cents",
+        "taxes_cents",
+        "total_cents",
+        "first_night_total_cents",
+        "onekey_earned_cents",
+        "refund",
+        "created_at",
+        "cancelled_at"
+       ],
+       "type": "object"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "preview": {
+       "additionalProperties": false,
+       "properties": {
+        "amount_due_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "booking_id": {
+         "minLength": 1,
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+         "type": "string"
+        },
+        "difference_cents": {
+         "type": "integer"
+        },
+        "headline": {
+         "maxLength": 160,
+         "minLength": 1,
+         "type": "string"
+        },
+        "itinerary_number": {
+         "maxLength": 13,
+         "minLength": 13,
+         "pattern": "^7\\d{12}$",
+         "type": "string"
+        },
+        "new_total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "old_total_cents": {
+         "minimum": 0,
+         "type": "integer"
+        },
+        "policy": {
+         "enum": [
+          "nonrefundable",
+          "partial",
+          "free"
+         ]
+        },
+        "refund_cents": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "booking_id",
+        "itinerary_number",
+        "old_total_cents",
+        "new_total_cents",
+        "difference_cents",
+        "amount_due_cents",
+        "refund_cents",
+        "policy",
+        "headline"
+       ],
+       "type": "object"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "booking",
+      "preview"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": false,
+  "resource_target": "current account",
+  "scope": "expedia.bookings.change"
+ },
+ {
+  "description": "Returns the account holder, member number, the OneKeyCash balance (the sum of the ledger), and the recent OneKeyCash ledger.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {},
+   "required": [],
+   "type": "object"
+  },
+  "name": "expedia.account.get",
+  "outputSchema": {
+   "anyOf": [
+    {
+     "additionalProperties": false,
+     "properties": {
+      "app_id": {
+       "const": "expedia"
+      },
+      "duplicate": {
+       "type": "boolean"
+      },
+      "ledger": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "account_id": {
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+          "type": "string"
+         },
+         "amount_cents": {
+          "type": "integer"
+         },
+         "created_at": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "id": {
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+          "type": "string"
+         },
+         "itinerary_number": {
+          "anyOf": [
+           {
+            "maxLength": 13,
+            "minLength": 13,
+            "pattern": "^7\\d{12}$",
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "kind": {
+          "enum": [
+           "earn",
+           "clawback",
+           "adjust"
+          ]
+         },
+         "note": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "account_id",
+         "kind",
+         "amount_cents",
+         "note",
+         "itinerary_number",
+         "created_at"
+        ],
+        "type": "object"
+       },
+       "maxItems": 30,
+       "minItems": 0,
+       "type": "array"
+      },
+      "member_number": {
+       "maxLength": 40,
+       "minLength": 1,
+       "type": "string"
+      },
+      "name": {
+       "maxLength": 120,
+       "minLength": 1,
+       "type": "string"
+      },
+      "onekey_balance_cents": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "status": {
+       "enum": [
+        "ok",
+        "committed",
+        "ready"
+       ]
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "app_id",
+      "version",
+      "name",
+      "member_number",
+      "onekey_balance_cents",
+      "ledger"
+     ],
+     "type": "object"
+    },
+    {
+     "additionalProperties": false,
+     "properties": {
+      "applied": {
+       "const": false
+      },
+      "current_version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      },
+      "message": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      },
+      "version": {
+       "additionalProperties": false,
+       "properties": {
+        "epoch": {
+         "minimum": 1,
+         "type": "integer"
+        },
+        "revision": {
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "epoch",
+        "revision"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "status",
+      "message",
+      "applied",
+      "version"
+     ],
+     "type": "object"
+    }
+   ],
+   "type": "object"
+  },
+  "read_only": true,
+  "resource_target": "current account",
+  "scope": "expedia.account.get"
+ }
+]

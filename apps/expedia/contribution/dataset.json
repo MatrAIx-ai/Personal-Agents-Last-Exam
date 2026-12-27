@@ -1,0 +1,58 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "expedia-snapshot",
+  "version": "1.0.0",
+  "description": "Real Expedia data snapshot for the Expedia App, which mimics expedia.com. Bookable inventory is the full room/rate detail of five Washington DC anchor properties - Washington Plaza Hotel, citizenM Washington DC Georgetown, Hotel Hive, Days Inn by Wyndham Washington DC/Connecticut Avenue, and HighRoad Washington DC - crawled from expedia.com hotel searches for every check-in date from Dec 3, 2026 to Jan 3, 2027 (32 dates; 1,238 bookable room offers and 1,469 rate variants, plus 139 sold-out room cards recorded without prices). Each offer is stored per check-in date exactly as displayed for a 1-night / 1-room / 2-adult search: nightly rate and total including taxes and fees, rate policy (non-refundable or free cancellation, with the displayed free-cancellation deadline and any displayed refundable upgrade fee), Member Price flag where the displayed price was a member price, and recorded minimum stays (HighRoad 2 nights on Dec 3, 2026; citizenM Georgetown 5 nights on Dec 8, 2026). Reference data: the top-20 results list for each check-in date (639 entries, as displayed, including ads and member-price flags) in src/data/daily-lists.json - those properties are NOT bookable in v1; the five anchors' property policies (check-in windows, deposits, maximum stays, late fees) in src/data/properties.json; and the Expedia/Vrbo vacation-rental fee structure in src/data/vrbo.json (reference only, not a bookable category in v1). The hosted mirror's eleven generated properties are deliberately EXCLUDED - everything bookable here is real crawled data. The seed fixture itself is synthetic: one Expedia account with no bookings, so expected record count is 0. Coverage is the Dec 2026 - Jan 2027 snapshot only and says so plainly.",
+  "record_source_ids": [
+    "expedia-com"
+  ],
+  "sources": [
+    {
+      "source_id": "expedia-com",
+      "kind": "collected",
+      "description": "Expedia hotel search results and property pages for Washington DC: the top-20 results list per check-in date, full room/rate detail for the five anchor properties, property policies (check-in windows, deposits, stay rules), and the Vrbo vacation-rental fee breakdowns, collected from the public Expedia website on Dec 2-3, 2026 for non-commercial academic benchmarking (Personal Agent Last Exam).",
+      "uri": "https://www.expedia.com",
+      "license": "Expedia published prices, property facts and fee schedules, reproduced for academic research use; Expedia, Vrbo and OneKeyCash are trademarks of Expedia Group.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Manual browser crawl of expedia.com Washington DC hotel searches, one check-in date at a time from Dec 3, 2026 to Jan 3, 2027, 1 night / 1 room / 2 adults, sort Recommended, recording the first 20 properties in results order plus the complete room/rate detail of the same five anchor properties every day; property policy pages and one day of Vrbo vacation-rental results (Dec 9, 2026 check-in) were crawled as detail backfills. No booking or payment was ever made.",
+        "collected_at": "2026-12-03T09:00:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "mirror-hero-photo",
+      "kind": "reused",
+      "description": "Hero photograph used by the standalone Expedia mirror's reference client, which mimics expedia.com (the URI given), carried into this package unchanged as the search-page hero image. No crawl-time original-resolution variant exists in the source materials.",
+      "uri": "https://www.expedia.com",
+      "license": "Stock photograph carried over from the standalone mirror package for academic research use.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Carried over from the standalone mirror package; not collected from expedia.com during this crawl.",
+        "collected_at": "2026-12-02T09:00:00-05:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Crawl notes were transcribed into a JSON snapshot (src/data/offers.json) with no price, policy or availability changes: per check-in date and anchor property, every room card shown, its nightly rate and 1-night total (taxes and fees included, exactly as displayed), and its rate variants. Where a property sold both a non-refundable base rate and a refundable upgrade, both variants are stored; where the refundable price was displayed explicitly it is stored as displayed, otherwise it is the base price plus the displayed per-stay upgrade fee. Dec 3-8, 2026 were searched only 1-6 days before check-in and therefore show last-minute pricing (including two recorded minimum stays); this is recorded as shown, not smoothed.",
+    "Thirteen Washington Plaza check-in dates whose crawl notes record the room ladder as identical to Dec 13, 2026 carry Dec 13's offers with the date's own free-cancellation deadline substituted, exactly as the crawl recorded them.",
+    "Stay prices are composed from the atomic per-night snapshot rates through the single composeStay entry point: nightly rates and their included taxes/fees are summed per night and multiplied by the room count, so the canonical crawl shape (1 night, 1 room, 2 adults) always totals exactly the total expedia.com displayed. Combination-only real-world pricing (length-of-stay discounts, multi-night promotions) is not in the atomic data, is not implemented, and is documented as a reserved composition hook in src/catalog.cjs.",
+    "The crawl searches were 2-adult searches, so the environment's per-child nightly fee (USD 25, taxed at DC's 15.95%) is an environment rule carried from the verified standalone mirror and composed on top of the crawled prices; it never appears inside a crawled total. Member Price offers are bookable at the displayed member price because the environment account is a member; the non-member prices the crawl occasionally showed were not recorded as bookable rates.",
+    "Duplicate room cards shown on one date (e.g. Hotel Hive lists some rooms twice) are kept as separate offers in crawl order; booking resolves a room name and policy to the first listed match. No crawled offer carried the partially refundable policy in v1; the booking engine supports it (7-day first-night rule from the verified mirror) and the catalog declares it, but no snapshot rate uses it."
+  ],
+  "expected_counts": {
+    "records": 0,
+    "assets": 1
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions. Coverage is one city and five properties with a fully real 32-date window by design; expansion is tracked in the proposal."
+  }
+}

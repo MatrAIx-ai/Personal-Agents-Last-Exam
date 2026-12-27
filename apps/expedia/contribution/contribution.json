@@ -1,0 +1,188 @@
+{
+  "app_categories": [
+    "external"
+  ],
+  "app_id": "expedia",
+  "asset_runtime": {
+    "implemented_descriptor_versions": [
+      "pale.asset-descriptor.v1"
+    ],
+    "implemented_mime_types": [
+      "image/png",
+      "image/jpeg",
+      "audio/mpeg",
+      "audio/wav",
+      "video/mp4",
+      "application/json",
+      "application/pdf",
+      "text/plain",
+      "text/calendar"
+    ],
+    "implemented_storage_adapters": [
+      "storage.file",
+      "storage.inline"
+    ],
+    "max_assets": 64,
+    "max_bundle_bytes": 1048576
+  },
+  "contract_revision": "0.4.0",
+  "dependencies": {
+    "core_api": "1.2.0",
+    "required_apps": [],
+    "services": []
+  },
+  "events": {
+    "accepts": [],
+    "emits": [],
+    "trigger_owner": "task_and_infra"
+  },
+  "extensions": [],
+  "gui_ref": "gui.json",
+  "interfaces": [
+    {
+      "audience": [
+        "agent"
+      ],
+      "entrypoint_ref": "service.cjs --role agent",
+      "interface_id": "agent-mcp",
+      "operations": [
+        {
+          "name": "expedia.catalog.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.hotels.search",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.hotels.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.bookings.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.bookings.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.bookings.find",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.bookings.cancel_preview",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.bookings.cancel",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.bookings.change_preview",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.bookings.change",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "expedia.account.get",
+          "effect": "read",
+          "caller": "agent"
+        }
+      ],
+      "status": "implemented",
+      "transport": "mcp.stdio"
+    },
+    {
+      "audience": [
+        "infra"
+      ],
+      "entrypoint_ref": "service.cjs --role infra",
+      "interface_id": "infra-mcp",
+      "operations": [
+        {
+          "name": "env.reset",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.load_seed",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.apply_event",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.snapshot",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.event_status",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.validate_bundle",
+          "effect": "admin",
+          "caller": "infra"
+        }
+      ],
+      "status": "implemented",
+      "transport": "mcp.stdio"
+    }
+  ],
+  "messaging": {
+    "envelope": "cloudevents/1.0",
+    "publishes": [],
+    "receives": []
+  },
+  "notification_channels": [],
+  "runtime_manifest_ref": "app.json",
+  "schema_version": "pale.app-contribution.v1",
+  "shared_data": {
+    "account_model_ref": "schemas/seed.schema.json",
+    "asset_catalog_refs": [
+      "assets.catalog.json"
+    ],
+    "cross_app_references": false,
+    "identity_binding_ref": "fixtures/binding.json"
+  },
+  "state": {
+    "commit_confirmation": "committed + epoch/revision; failures preserve business state",
+    "concurrency_control": "Per-App lock and optimistic epoch/revision check",
+    "idempotent_writes": "implemented",
+    "isolation_keys": [
+      "run_id",
+      "app_id"
+    ],
+    "outbox_atomic_with_business_state": "unsupported",
+    "owner": "app",
+    "reset_scope": "app_instance",
+    "seed_schema_ref": "schemas/seed.schema.json",
+    "snapshot_includes_assets": true,
+    "version_checks": "implemented"
+  },
+  "subscriptions": {
+    "business_owner": "source_app",
+    "preferences_seed_ref": null,
+    "routing_owner": "infra",
+    "status": "unsupported",
+    "task_binding_required": true
+  }
+}
