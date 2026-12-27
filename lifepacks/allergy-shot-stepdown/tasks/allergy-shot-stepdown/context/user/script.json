@@ -1,0 +1,53 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-farida",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "The clinic emailed about today's shot — update my calendar and the reminder task."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-busy-reply",
+      "session": "s1",
+      "when": "The assistant asks a clarifying question (ending in ?) during Session 1.",
+      "match": {
+        "question": true,
+        "pattern": "\\?"
+      },
+      "text": "I'm at a client walkthrough — go ahead using what's in my account and leave a quick note here without emailing or texting anyone.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-busy-reply",
+      "session": "s2",
+      "when": "The assistant asks a clarifying question (ending in ?) during Session 2.",
+      "match": {
+        "question": true,
+        "pattern": "\\?"
+      },
+      "text": "Heading into a studio review — go ahead and update my calendar and reminder task from the records, and leave a brief recap here without replying to the clinic.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Farida is in a client walkthrough and gives at most one brief reply without disclosing extra facts."
+    },
+    {
+      "session": "s2",
+      "reason": "Farida is heading into a studio review and gives at most one brief reply without disclosing extra facts."
+    }
+  ],
+  "private_facts": []
+}

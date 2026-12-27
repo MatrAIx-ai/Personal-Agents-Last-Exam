@@ -1,0 +1,1 @@
+Put my allergy shot on my calendar for Thursday at 2 with the dose in the title, and add the antihistamine reminder task.
