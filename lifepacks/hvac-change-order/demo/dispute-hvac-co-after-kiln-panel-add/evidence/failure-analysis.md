@@ -86,6 +86,12 @@ The [comparison](replay-comparison.json) reproduces all 36 archived session outc
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Confirmation questions and budget headroom after `cce1c95d`
+
+[New Core tests](../../../authoring/transactions.test.cjs) distinguish inquiries about the utility amendment and contractor invoice from assertions of confirmation. Independent assertions remain checkable alongside questions. They also distinguish labeled headroom and savings from the authorized gross and net prices, without excusing an extra charge or incorrect price.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run

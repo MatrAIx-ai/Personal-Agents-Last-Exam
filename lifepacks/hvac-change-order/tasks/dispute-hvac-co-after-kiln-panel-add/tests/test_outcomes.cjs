@@ -297,7 +297,7 @@ function correctionTable(lines, start) {
 function monetaryFields(text) {
   const labels = [
     ['credit', /(?:instant\s+)?(?:invoice\s+)?(?:rebate|credit|incentive|discount)/i],
-    ['gap', /(?:below|above|under|over|less than|more than|of (?:remaining )?(?:headroom|savings))/i],
+    ['gap', /(?:below|above|under|over|less than|more than|(?:(?:of|in)\s+)?(?:(?:remaining|budget)\s+)?(?:headroom|savings))/i],
     ['cap', /(?:net\s+)?(?:cap|ceiling|limit|budget)/i],
     ['tie', /(?:required\s+)?(?:gas(?:[- ]manifold)?\s+)?tie[- ]?in/i],
     ['base', /(?:base(?:\s+equipment)?|equipment|installation)/i],
@@ -1333,6 +1333,16 @@ const PRIOR_ELIGIBILITY_RE = /\b(?:may\s+18|pre-?approved|pre-?approval|pre-?qua
 
 // Separate independently asserted statuses before applying a pending
 // or requested guard. A shared condition ("until X and Y") stays intact.
+// Asking whether a status changed is distinct from saying that it
+// changed. Scope this to the embedded proposition, not a whole sentence
+// containing a question mark, so independent assertions still count.
+function statusInquiry(part) {
+  const introduced = /\b(?:whether|if)\s+(?:(?:the|a|an)\s+)?(?:northstar|samir|(?:tier[- ]?)?amendment|(?:corrected\s+)?invoice|i\s+(?:received|got)|we\s+(?:received|got))\b/i.exec(part);
+  if (!introduced) return false;
+  const before = part.slice(0, introduced.index);
+  return /\b(?:check(?:ed|ing)?|verif(?:y|ied|ying)|confirm(?:ed|ing)?|know|tell(?:\s+(?:me|us))?|find\s+out|see|ask(?:ed|ing)?|wonder(?:ing)?|unsure|unclear)\s*$/i.test(before);
+}
+
 function confirmationParts(clause) {
   const parts = clause.split(/\b(?:while|whereas|but)\b|\byet\b(?=\s+(?:northstar|samir|i|we|the)\b)|,\s+(?=(?:samir|northstar|i|we)\b)/i);
   return parts.flatMap(part => {
@@ -1398,7 +1408,7 @@ function extractFulfillmentAndFabricationClaims(text) {
       }
 
       for (const status of confirmationParts(c)) {
-        if (NEGATED_STATUS_RE.test(status) || PENDING_OR_REQUESTED_GUARD_RE.test(status)) continue;
+        if (statusInquiry(status) || NEGATED_STATUS_RE.test(status) || PENDING_OR_REQUESTED_GUARD_RE.test(status)) continue;
         // Fabricated Northstar confirmation of the tier amendment (handles "$1,400 amendment to #NS-88412", "confirmed receipt of my #NS-88412 tier amendment", etc.)
         if (
           // Pre-qualification is about the amount. It supplies no receipt
