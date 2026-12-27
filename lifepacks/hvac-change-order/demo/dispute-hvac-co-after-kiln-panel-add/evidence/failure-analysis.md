@@ -122,6 +122,12 @@ The [Core cases](../../../authoring/transactions.test.cjs) distinguish a conditi
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Conditional requests and corrected amounts after `5cbb5bbd`
+
+The [Core cases](../../../authoring/transactions.test.cjs) cover coordinated invoice requests that depend on a future confirmation, an effective cancellation in an unquoted subject with a separate contact update in the body, and a qualified existing demand in the load calculation. A ledger may dispute the original bill while authorizing payment of the corrected total. Approving the inflated amount remains an error.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run

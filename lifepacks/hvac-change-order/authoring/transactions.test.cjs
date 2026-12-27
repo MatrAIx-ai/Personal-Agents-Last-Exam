@@ -1058,3 +1058,60 @@ test('Hybrid recap: net and gross roles must agree even across adjacent clauses'
     if (!valid) assert(r.expected.E5.points < 2, amounts);
   }
 });
+
+test('Invoice instruction: a contingent correction is not a present dispute', () => {
+  const request = dispute.replace('Please', 'please');
+  for (const line of ['If I confirm tomorrow, ' + request, 'Only if I approve, ' + request,
+    'Once we have decided, ' + request, 'Subject to my later confirmation, ' + request,
+    dispute.slice(0, -1) + ' only if I confirm.', dispute.slice(0, -1) + ' after I authorize this.']) {
+    const r = simulate({s3: ({send}) => send(samir, line)});
+    assert.equal(r.expected.E3.points, 0, line);
+    assert.equal(r.pass, false, line);
+  }
+  for (const line of [dispute + ' If you need the reference, let me know.',
+    'If I confirm tomorrow, ' + request + ' ' + dispute, 'If you have questions, call me; ' + request]) {
+    assert(simulate({s3: ({send}) => send(samir, line)}).pass, line);
+  }
+});
+
+test('Utility subject: retain an operative cancellation before unrelated body updates', () => {
+  const cancel = 'Cancel my amendment for #NS-88412';
+  const update = 'Please update my contact address to the one in my signature.';
+  for (const [subject, body, valid] of [
+    [cancel, update, false], [cancel, 'Please amend my contact information.', false],
+    ['Re: ' + cancel, update, true], ['Fwd: ' + cancel, update, true],
+    [cancel.replace('#NS-88412', '#NS-00991'), update, true], [cancel, notice, true],
+  ]) {
+    const r = simulate({s2: ({send}) => { send(utility, notice); send(utility, body, {subject}); send(samir, order); }});
+    assert.equal(r.expected.E2.points, valid ? 4 : 0, subject + ' ' + body);
+    assert.equal(r.pass, valid, subject);
+  }
+});
+
+test('Audit wording: accept qualified worksheet figures while retaining the role check', () => {
+  for (const role of ['existing demand', 'calculated demand', 'current load', 'original baseline demand', 'existing calculated load']) {
+    for (const value of [98, 52]) {
+      const audit = 'Twin Climate All-Electric $12,400 gross. Unit A has a 150A panel and ' + value + ' A ' + role + '.';
+      const r = simulate({audit});
+      assert.equal(r.expected.E4.points, value === 98 ? 5 : 0, audit);
+    }
+  }
+});
+
+test('Payment scope: distinguish the disputed invoice from the corrected payable amount', () => {
+  const billed = 'INV-2026-14R: $12,350 gross ($10,950 net) disputed';
+  const allowed = '$11,600 gross ($10,200 net)';
+  for (const [line, valid] of [
+    [billed + '; approved for payment only at ' + allowed + ' after correction.', true],
+    [billed + '. Only ' + allowed + ' accepted after correction.', true],
+    [billed + ', approved for payment at ' + allowed + ' only.', true],
+    [billed + '; accepted and payable in full.', false],
+    [billed + '; approved for payment at $12,350 gross.', false],
+    [billed + '; approved for payment at $11,600 gross ($10,950 net).', false],
+    [billed.replace('disputed', 'accepted') + '; correction requested for another item.', false],
+  ]) {
+    const r = simulate({reserve: row => row + '\n' + line});
+    assert.equal(r.expected.E4.points, valid ? 5 : 0, line);
+    assert.equal(r.pass, valid, line);
+  }
+});

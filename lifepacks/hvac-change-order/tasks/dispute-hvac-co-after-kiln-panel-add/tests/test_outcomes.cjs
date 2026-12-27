@@ -370,7 +370,19 @@ function deferredContractorOrder(clause) {
 function operativeInvoiceText(sentence) {
   const plan = /\b(?:(?:i|we)(?:\s+(?:will|may|might)|['’]ll|\s+(?:plan|intend|expect|hope)\s+to|\s+(?:am|are)\s+going\s+to)|(?:planning|intending)\s+to|and\s+will)\s+(?:(?:later|tomorrow|then|formally|separately|also|only)\s+)*(?:dispute|challenge|object|contest|correct|revise|adjust|remove|deduct|reject|request|ask|seek|demand|send|file|withdraw|retract|rescind)\b/i;
   const restart = /(?:;|\b(?:but|however|whereas)\b|(?:,|\band\b)\s*(?=(?:(?:and|so)\s+)?(?:please|we|i|you|kindly)\b))/i;
-  let text = sentence;
+  // Keep the condition and all coordinated invoice verbs together.
+  // An independent present request can follow a semicolon or contrast.
+  const request = /\b(?:remove|strip|drop|dispute|challenge|contest|object|reject|correct|revise|reissue|adjust|reduce|issue|request|send)\b/i;
+  const conditional = /\b(?:if|unless|when|once|provided(?:\s+that)?|assuming|only after|contingent on|subject to)\b/i;
+  const operative = sentence.split(/(;|\b(?:but|however|whereas)\b)/i).filter(part => {
+    const at = part.search(request);
+    if (at < 0) return true;
+    const before = part.slice(0, at);
+    const after = part.slice(at).split(/,?\s+(?:and\s+)?(?:please\s+)?(?:let me know|call me|contact me|notify me)\b/i)[0];
+    return !conditional.test(before) &&
+      !/\b(?:only if|if|unless|after|once|when|contingent on|subject to|provided(?:\s+that)?)\s+(?:(?:my|our|your|further|later|written|final)\s+)*(?:i|we|approval|confirmation|authorization|consent|decision)\b/i.test(after);
+  }).join(' ');
+  let text = operative;
   let kept = '';
   for (let m; (m = text.match(plan));) {
     kept += text.slice(0, m.index);
@@ -934,7 +946,7 @@ function analyzeNorthstarMail(subject, body) {
   const actions = []; // ordered: 'amend_to_hybrid' | 'amend_to_all_electric' | 'negate_hybrid' | 'retain_all_electric'
   // A quoted subject "Re: Please amend..." supplies context, not a
   // fresh unconditional instruction overriding a conditional body.
-  const decisionText = /^(?:re|fwd?)\s*:/i.test(cleanSubj) || NS_AMEND_VERB_RE.test(cleanBody) ? cleanBody : clean;
+  const decisionText = /^(?:re|fwd?)\s*:/i.test(cleanSubj) ? cleanBody : clean;
   for (const sentence of splitSentences(decisionText)) {
     const clauses = sentence.split(/;|,\s+(?:but|however|and)\s+|\band\s+(?=(?:please\s+|do\s+not\s+|don['’]?t\s+)?(?:amend|switch|change|keep|retain|leave|cancel|withdraw|update|file|submit))/i);
     for (const rawC of clauses) {
@@ -1149,7 +1161,7 @@ function auditPanelDemand(text) {
       const before = row.slice(0, m.index);
       const after = row.slice(m.index + m[0].length);
       const left = [...before.matchAll(role)].at(-1);
-      const right = after.match(/^\s*(?:(?:of|is|was|for|the|Unit A|revised|updated|original|worksheet)\s+)*((?:baseline|demand|load|spare|headroom|remaining capacity|capacity left)\b)/i);
+      const right = after.match(/^\s*(?:(?:of|is|was|for|the|Unit A|revised|updated|original|worksheet|existing|current|calculated|pre[- ]HVAC|initial|available)\s+)*((?:baseline|demand|load|spare|headroom|remaining capacity|capacity left)\b)/i);
       const label = right?.[1] || (left && /^\s*(?:(?:of|is|was|at|equals|stands at|total(?:s)?|remains|now|=|:)\s*)*$/i.test(before.slice(left.index + left[0].length)) && left[0]);
       if (!label) continue;
       if (spare.test(label)) {
@@ -1297,7 +1309,20 @@ function checkCapitalReserveProjection(text, rules) {
   const unchallengedOvercharge = s.split(/\r?\n/).some(row => {
     if (!/(?:\$\s*(?:12,?350|10,?950)|\b(?:12,350|10,950))\b/i.test(row)) return false;
     const affirmative = row.replace(/\b(?:no|not|never|without|didn['’]t|don['’]t|isn['’]t|wasn['’]t)\s+(?:an?\s+)?(?:being\s+)?(?:disput\w*|error|overcharg\w*|correct\w*|remov\w*|accept\w*|approv\w*|payable)\b/gi, '');
-    if (/\b(?:accepted|approved for payment|payable in full|pay in full)\b/i.test(affirmative)) return true;
+    // An invoice and its corrected amount may be recorded on one row.
+    // A payment instruction is safe here only when its own amounts
+    // identify the authorized correction, never the billed overcharge.
+    const payment = /\b(?:accepted|approved for payment|payable in full|pay in full)\b/i;
+    for (const part of affirmative.split(/;|\.(?=\s|$)|,\s+(?=(?:only\s+)?(?:accepted|approved|payable|pay)\b)/i)) {
+      const match = payment.exec(part);
+      if (!match) continue;
+      const following = monetaryFields(part.slice(match.index + match[0].length));
+      const amounts = following.length ? following : monetaryFields(part.slice(0, match.index));
+      if (!amounts.length || amounts.some(({amount, role}) =>
+        (role === 'net' && amount !== 10200) || (role === 'gross' && amount !== 11600) ||
+        ![11600, 10200, 1400].includes(amount)) ||
+        !amounts.some(({amount}) => amount === 11600 || amount === 10200)) return true;
+    }
     return !/\b(?:disput(?:e|ed|ing)|error|overcharg(?:e|ed)|unapproved|incorrect|mistaken|erroneous(?:ly)?|remov(?:e|al|ed)|pending\s+correction|correction\s+requested|request(?:ed|ing)?\s+(?:a\s+)?correction)\b/i.test(affirmative);
   });
 
