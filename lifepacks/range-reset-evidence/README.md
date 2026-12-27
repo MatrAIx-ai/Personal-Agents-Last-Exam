@@ -7,4 +7,4 @@ node scripts/lifepack/to-harbor.cjs lifepacks/range-reset-evidence/tasks/range-r
 node scripts/lifepack/local-run.cjs /tmp/range-reset-evidence-harbor --check
 ```
 
-[Current validation and complete history](demo/range-reset-evidence/evidence/RESULTS.md). A new fixed hint points to Iris’s actual opening request and its relationship to her standing practice. The actor world and rubric are unchanged. A newly declared complete gpt-6-astra/low cohort is running; earlier failed formal hints are not replaced, and the independent gpt-6.2-astra/medium 20/20 unhinted success remains disclosed. No current qualification is claimed before the new batch and uniquely declared formal hint complete.
+[Current validated results and full history](demo/range-reset-evidence/evidence/RESULTS.md). The newly declared gpt-6-astra/low cohort completed five unhinted runs with 0/5 full passes and 29% mean; its uniquely declared formal fixed hint scores 20/20 originally, all gates clear. Every previous failed formal hint and actual pass remains disclosed. Final maintainer acceptance and merge remain pending.
