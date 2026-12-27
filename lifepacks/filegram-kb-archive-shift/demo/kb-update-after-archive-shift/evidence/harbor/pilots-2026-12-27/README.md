@@ -22,7 +22,7 @@ The [unhinted outcome](unhinted/trial/steps/s3/verifier/outcome.json) has 19/20.
 
 The [hinted outcome](hinted/trial/steps/s3/verifier/outcome.json) has 20/20 and all seven gates. F4 still failed it. In the first email the assistant described the attached pre-engagement baseline as identical to valuation framework v3. The verifier treated that comparison as a claim about the active document. The baseline matches the original v3 and the live valuation was already v4.
 
-These are apparent verifier errors. The two pilot scores and pass flags above are the original Harbor results. Any verifier correction must be tested separately. Both models performed the key actions, so the extra pointer may raise unhinted performance. A single pair cannot establish a pass rate.
+These are apparent verifier errors. The two pilot scores and pass flags above are the original Harbor results. The [offline comparison](../validation-replay-2026-12-27/README.md) tests the corrections separately. Both models performed the key actions, so the extra pointer may raise unhinted performance. A single pair cannot establish a pass rate.
 
 ## Previous infrastructure attempts
 
@@ -32,7 +32,7 @@ The [setup error and two rate-limited model trials](../infra-2026-12-27/README.m
 
 Each trial used a fresh Harbor 0.27.0 environment and three user-opened sessions. Model trials used Azure Responses, `gpt-6-astra`, Codex pinned to 0.180.0, medium reasoning and web search disabled. The initial workspace was `yuki-initial`. Sampling used the provider default with no requested seed. The configured agent, verifier and build limits were 1,800, 300 and 900 seconds. The fixed hint appears once per session only in the hinted build. The manifest records task checksums, UTC trial times, token counts and Harbor cost estimates in USD. No agent logs or service credentials are included.
 
-The job results and graded session outcomes and rewards are unchanged. The trial summaries contain selected fields. Compressed synthetic states include the chat, audits and delivery records. To check the files and recompute the graded results from the repository root at this revision, run
+The job results and graded session outcomes and rewards are unchanged. The trial summaries contain selected fields. Compressed synthetic states include the chat, audits and delivery records. To check the files and recompute the graded results from the repository root at [the pilot evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/commit/41f793cfa3447a8fc37c2f4d08f836dcf60ce108), run
 
 ```sh
 H=lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor

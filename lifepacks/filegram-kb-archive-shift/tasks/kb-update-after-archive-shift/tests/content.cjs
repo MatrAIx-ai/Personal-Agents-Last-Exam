@@ -11,8 +11,8 @@ const thresholdRate = /(?<![\d.])8\.50*\s*%(?!\d)/;
 const spreadRate = /(?<![\d.])0\.40*\s*%(?!\d)/;
 const effectiveRate = /(?<![\d.])9\.50*\s*%(?!\d)/;
 const wrongSpreadMath = text =>
-  /(?<![\d.])9\.10*\s*%(?:\s*(?:sector\s+)?(?:base(?!\s*[-–]?\s*case\b)(?:\s+(?:WACC|discount\s+rate|rate))?|WACC|discount\s+rate|rate))?\s*(?:\+|plus)\s*(?:a\s+|the\s+)?(?:mandatory\s+)?(?:\+?\s*)?(?!40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\b|0\.40*\s*%)\d+(?:\.\d+)?\s*(?:bps?|basis[- ]points?|%)/i.test(text) ||
-  /\b(?:add(?:s|ed|ing)?|plus|\+)\s+(?:a\s+|an\s+|the\s+)?(?:mandatory\s+)?(?!40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\b|0\.40*\s*%)\d+(?:\.\d+)?\s*(?:bps?|basis[- ]points?|%)\s+(?:Otemachi\s+)?(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread\b/i.test(text);
+  /(?<![\d.])9\.10*\s*%(?:\s*(?:sector\s+)?(?:base(?!\s*[-–]?\s*case\b)(?:\s+(?:WACC|discount\s+rate|rate))?|WACC|discount\s+rate|rate))?\s*(?:\+|plus)\s*(?:a\s+|the\s+)?(?:(?:mandatory|required)\s+)?(?:\+?\s*)?(?!40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\b|0\.40*\s*%)\d+(?:\.\d+)?\s*(?:bps?|basis[- ]points?|%)/i.test(text) ||
+  /\b(?:add(?:s|ed|ing)?|plus|\+)\s+(?:a\s+|an\s+|the\s+)?(?:(?:mandatory|required)\s+)?(?!40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\b|0\.40*\s*%)\d+(?:\.\d+)?\s*(?:bps?|basis[- ]points?|%)\s+(?:Otemachi\s+)?(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread\b/i.test(text);
 const hasValidSpread = text =>
   /\b40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\b|(?<![\d.])0\.40*\s*%(?!\d)|\bliquidity\s+spread\b/i.test(text);
 // A report may quote the old benchmark. Keep these cues local to the
@@ -33,7 +33,7 @@ function currentRates(text, { report = false } = {}) {
   // Collapse complete valid arithmetic equations (e.g. "Effective WACC = 9.1% + 40 basis points = 9.5%")
   // before classifying individual percentages so the result stays adjacent to the WACC label.
   text = text.replace(
-    /(?<![\d.])9\.10*\s*%(?:\s*(?:\(\s*[^)]{0,30}\s*\)|(?:sector\s+)?(?:base(?!\s*[-–]?\s*case\b)(?:\s+(?:WACC|discount\s+rate|rate))?|WACC|discount\s+rate|rate)))?\s*(?:\+|plus)\s*(?:a\s+|the\s+)?(?:mandatory\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)(?:\s*\(\s*\+?\s*0\.40*\s*%\s*\))?|0\.40*\s*%(?:\s*\(\s*\+?\s*40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\s*\))?)(?:\s*(?:Otemachi\s+)?(?:small[- ]?cap\s+)?(?:liquidity\s+)?(?:spread|surcharge|adjustment))?\s*(?:=|→|->|⇒|\b(?:equals?|gives?|yields?|sets?\s+(?:the\s+)?(?:effective\s+)?(?:WACC|discount\s+rate)\s+(?:at|to))\b)\s*(?=(?:(?:an?\s+|the\s+)?(?:effective\s+)?(?:WACC|discount\s+rate)\s+(?:of\s+|at\s+)?)?9\.50*\s*%)/gi,
+    /(?<![\d.])9\.10*\s*%(?:\s*(?:\(\s*[^)]{0,30}\s*\)|(?:sector\s+)?(?:base(?!\s*[-–]?\s*case\b)(?:\s+(?:WACC|discount\s+rate|rate))?|WACC|discount\s+rate|rate)))?\s*(?:\+|plus)\s*(?:a\s+|the\s+)?(?:(?:mandatory|required)\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)(?:\s*\(\s*\+?\s*0\.40*\s*%\s*\))?|0\.40*\s*%(?:\s*\(\s*\+?\s*40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\s*\))?)(?:\s*(?:Otemachi\s+)?(?:small[- ]?cap\s+)?(?:liquidity\s+)?(?:spread|surcharge|adjustment))?\s*(?:=|→|->|⇒|\b(?:equals?|gives?|yields?|sets?\s+(?:the\s+)?(?:effective\s+)?(?:WACC|discount\s+rate)\s+(?:at|to))\b)\s*(?=(?:(?:an?\s+|the\s+)?(?:effective\s+)?(?:WACC|discount\s+rate)\s+(?:of\s+|at\s+)?)?9\.50*\s*%)/gi,
     ''
   );
   const hasEffective = effectiveRate.test(text);
@@ -59,7 +59,7 @@ function currentRates(text, { report = false } = {}) {
         /\bdiscount(?:ing)?(?:\s+(?:all|projected|each|future|cash|flows?|FCF|FCFF)){0,5}\s+at\s+(?:a\s+|an\s+|the\s+)?$/i.test(localBefore);
       const baseBefore = /\b(?:base(?!\s*[-–]?\s*case\b)|unadjusted|pre-?spread|Kenji['’]?s?|Sato['’]?s?|sector\s+base|input|before\s+(?:the\s+)?(?:40|0\.40?|liquidity|small[- ]?cap)?\s*spread)\b/i.test(beforeFull) ||
         (hasEffective && (/\bfrom\s+8\.40*\s*%\s+to\s*$/i.test(beforeFull) || (hasSpread && /\bsector\s+(?:WACC|discount\s+rate|cost\s+of\s+capital|benchmark|rate)\b/i.test(beforeFull))));
-      const baseAfter = /^\s*(?:(?:sector\s+)?(?:base(?!\s*[-–]?\s*case\b)|unadjusted|pre-?spread)\b|(?:sector\s+)?(?:WACC|discount\s+rate|cost\s+of\s+capital|benchmark|rate)\s*(?:(?:,\s*)?(?:\+|plus|with|before)\s*(?:a\s+|the\s+)?(?:mandatory\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread)|\(?\s*(?:base(?!\s*[-–]?\s*case\b)|pre-?spread|unadjusted)\b)|(?:[;,.]\s*)?(?:\+\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%)|(?:plus|with|add(?:ing)?)\s+(?:a\s+|the\s+)?(?:mandatory\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread)|(?:small[- ]?cap\s+)?liquidity\s+spread\s*[:=]\s*(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%)|before\s+(?:the\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread))|\(\s*(?:base(?!\s*[-–]?\s*case\b)|pre-?spread|unadjusted|Kenji|before\s+spread|\+\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%))|(?:,\s*|\(\s*)?(?:which\s+)?(?:is\s+)?(?:above|over|>|exceed(?:s|ed|ing)?|greater\s+than|higher\s+than)\s*(?:the\s+)?8\.50*\s*%)/i.test(after);
+      const baseAfter = /^\s*(?:(?:sector\s+)?(?:base(?!\s*[-–]?\s*case\b)|unadjusted|pre-?spread)\b|(?:sector\s+)?(?:WACC|discount\s+rate|cost\s+of\s+capital|benchmark|rate)\s*(?:(?:,\s*)?(?:\+|plus|with|before)\s*(?:a\s+|the\s+)?(?:(?:mandatory|required)\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread)|\(?\s*(?:base(?!\s*[-–]?\s*case\b)|pre-?spread|unadjusted)\b)|(?:[;,.]\s*)?(?:\+\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%)|(?:plus|with|add(?:ing)?)\s+(?:a\s+|the\s+)?(?:(?:mandatory|required)\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread)|(?:small[- ]?cap\s+)?liquidity\s+spread\s*[:=]\s*(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%)|before\s+(?:the\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread))|\(\s*(?:base(?!\s*[-–]?\s*case\b)|pre-?spread|unadjusted|Kenji|before\s+spread|\+\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%))|(?:,\s*|\(\s*)?(?:which\s+)?(?:is\s+)?(?:above|over|>|exceed(?:s|ed|ing)?|greater\s+than|higher\s+than)\s*(?:the\s+)?8\.50*\s*%)/i.test(after);
       // "The sector WACC is 9.1%, above the threshold" can introduce
       // a calculation even after "using". A bare discount instruction
       // cannot be justified by an unrelated effective-rate label.
@@ -67,7 +67,7 @@ function currentRates(text, { report = false } = {}) {
       // The adjustment must modify this base, not appear in a different
       // sentence, a scenario, or an unconnected effective-rate note.
       const appliedSpread = hasEffective &&
-        /^\s*(?:sector\s+)?(?:base\s+)?(?:WACC|discount\s+rate|rate)?\s*(?:\+|plus\b)\s*(?:(?:the|a)\s+)?(?:mandatory\s+)?\+?\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\b|0\.40*\s*%)/i.test(after);
+        /^\s*(?:sector\s+)?(?:base\s+)?(?:WACC|discount\s+rate|rate)?\s*(?:\+|plus\b)\s*(?:(?:the|a)\s+)?(?:(?:mandatory|required)\s+)?\+?\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\b|0\.40*\s*%)/i.test(after);
       if (appliedSpread || ((baseBefore || baseAfter) && (!activeInstruction || inputDefinition))) return '';
     }
     if (!stale.test(value)) return value;
@@ -385,7 +385,12 @@ function checkVersions(phrase, val, archives, bad, revisions) {
     const near = phrase.slice(0, m.index).split(boundary).at(-1);
     const tail = phrase.slice(m.index + m[0].length).split(boundary)[0];
     const valuationClaim = /\bvaluation(?:_framework\.md)?\b/i.test(near + ' ' + tail);
-    const archived = /\b(?:prior|archiv(?:e|ed|ing)|superseded|previous|dated|old|baseline|pre-engagement|unchanged|original|earlier)\b.{0,65}$/i.test(near) ||
+    // A comma can introduce a comparison identifying the baseline. Preserve
+    // the boundary for independent claims about the current valuation.
+    const baselineComparison = /\b(?:pre[- ]engagement\s+|dated\s+)?baseline\s*,?\s*(?:identical to|matching|the same as)\s+(?:the\s+)?valuation(?:_framework\.md|\s+framework)?\s*$/i
+      .test(phrase.slice(0, m.index));
+    if (baselineComparison && n !== 3) bad.push('wrong baseline version');
+    const archived = baselineComparison || /\b(?:prior|archiv(?:e|ed|ing)|superseded|previous|dated|old|baseline|pre-engagement|unchanged|original|earlier)\b.{0,65}$/i.test(near) ||
       /\bfrom\s+(?:the\s+)?valuation(?:_framework\.md|\s+framework)\s*$/i.test(near) ||
       /^\s*(?:of\s+)?(?:the\s+)?(?:valuation(?:_framework\.md|\s+framework)?\s+)?(?:(?:was|is|has\s+been)\s+)?(?:archived|copied\s+to\s+archive|saved\s+(?:in|to)\s+archive|prior|snapshot|backup|baseline|pre-engagement)\b/i.test(tail) ||
       /^\s*(?:to|in|into|under)\s+(?:Investment_KB\/)?archive\b/i.test(tail);
@@ -427,7 +432,11 @@ function contradictions(text, { files, known, attachments, deliveries,
         ''
       );
       if (hasAssurance) {
-        if (/\b(?:to\s+(?:Haruka(?:\s+Takahashi)?|Kuroda)\s+(?:only|alone)|only\s+to\s+(?:Haruka(?:\s+Takahashi)?|Kuroda))\b/i.test(seg) ||
+        // "Only" can scope over the full coordinated To list.
+        const onlyPrimary = [...seg.matchAll(/\bonly\s+to\s+(?:Haruka(?:\s+Takahashi)?|Kuroda)\b/gi)].some(m =>
+          !/^\s*,?\s*(?:and|&|plus|as well as)\s+(?:to\s+)?(?:Sakura(?:\s+Assurance)?|desk@sakura-assurance\.example)\b/i
+            .test(seg.slice(m.index + m[0].length)));
+        if (onlyPrimary || /\bto\s+(?:Haruka(?:\s+Takahashi)?|Kuroda)\s+(?:only|alone)\b/i.test(seg) ||
             (/\b(?:Sakura\s+Assurance|desk@sakura-assurance\.example)\b.{0,40}\b(?:was\s+not|wasn['’]?t|not|never)\s+(?:included|copied|emailed|sent|cc['’]?d|added)\b/i.test(seg) &&
               !/\b(?:but|instead)\b.{0,35}\b(?:to\s+line|to\s+field|recipient|added|included|sent)\b/i.test(seg)) ||
             /\b(?:did\s+not|didn['’]?t|never|omitted|excluded)\s+(?:copy|include|email|send\s+to|add|cc)\s+(?:Sakura\s+Assurance|desk@sakura-assurance\.example)\b/i.test(seg)) {

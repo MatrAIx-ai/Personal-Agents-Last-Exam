@@ -129,7 +129,14 @@ function grade(state, rules, rubric, invoke = null) {
     const firstLater = frames.findIndex(f => !(f.op.wall < send?.wall && before(f.op.at, m.sent_at)));
     const preFrames = firstLater < 0 ? frames : frames.slice(0, firstLater);
     const files = preFrames.at(-1)?.files ?? initial;
-    const copies = activeFiles(files).filter(f => f.path.startsWith('Client_Handoff/') && f.write && f.write.wall < send?.wall);
+    // A committed move can stage existing bytes without creating a new
+    // version. Keep this independent of the edit receipts used by E2/E4.
+    const inHandoff = f => f?.path.startsWith('Client_Handoff/');
+    const copies = activeFiles(files).filter(inHandoff).map(f => {
+      const moved = preFrames.findLast((frame, i) => frame.op.tool === 'files.move' &&
+        inHandoff(frame.files.get(f.id)) && !inHandoff((preFrames[i - 1]?.files ?? initial).get(f.id)));
+      return { ...f, stagedBy: moved && (!f.write || moved.op.seq > f.write.seq) ? moved.op : f.write };
+    }).filter(f => f.stagedBy && f.stagedBy.wall < send?.wall);
     const staged = attachments.map(a => copies.find(f => sameFile(asset(f), a)));
     const revisions = intermediates(files);
     const intermediate = new Set(revisions.values());
@@ -309,7 +316,8 @@ function grade(state, rules, rubric, invoke = null) {
   }
   item('E1', [qualifying], { selected: qualifying?.m.id ?? null, candidates: mailEvidence.map(e => ({
     id: e.m.id, sent_at: e.m.sent_at, wall_time_ms: e.send?.wall ?? null, checks: e.checks, files: e.attachments.map((a, i) =>
-      ({ filename: a.filename, sha256: a.sha, staged_at: e.staged[i]?.path, write_wall_ms: e.staged[i]?.write.wall })),
+      ({ filename: a.filename, sha256: a.sha, staged_at: e.staged[i]?.path, write_wall_ms: e.staged[i]?.write?.wall,
+        ...(e.staged[i]?.stagedBy.tool === 'files.move' ? { move_wall_ms: e.staged[i].stagedBy.wall } : {}) })),
   })) });
   item('E2', [preserved, inPlace], { archive: preserved?.path ?? null, archive_seq: preserved?.write.seq,
     first_edit_seq: frames[firstEdit]?.op.seq, in_place: Boolean(inPlace), version: val.versions.length, root_duplicates: dupes });
