@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "app_id": "gustline",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:gustline (@Oshikaka)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/default.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "weather.forecast_issued",
+    "weather.observation_recorded",
+    "alert.published",
+    "notification.delivery_recorded"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "web app (shared Web Host) and reviewer renderer",
+    "real_delivery": false
+  },
+  "limitations": [
+    "No live feeds: the seeds hold archived real NWS and IEM records up to their clocks, and the package ships the public NWS product texts and reference tables they name (data/archive); capabilities.modes is Core's only value, \"synthetic\": the App runs offline on virtual time.",
+    "One reference product, weather.gov. No radar or satellite loops, no river hydrographs (water.noaa.gov is a separate NWS product), no NDFD fire-weather grids; the hazards map shows the national hazards from archived snapshots at the seeds' instants plus the account's own alerts.",
+    "No global scheduler: time moves through events and Infra's env.advance_time, which runs no App code.",
+    "The outbound Mail adapter is invoked explicitly by the example and tests; automatic invocation belongs to the planned runner.",
+    "Web pages are served by the shared loopback Web Host; no production remote deployment."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

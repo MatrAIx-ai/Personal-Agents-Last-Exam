@@ -1,0 +1,224 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "gustline",
+  "timezone": "America/Chicago",
+  "product": "weather.gov (National Weather Service)",
+  "seed_files": [
+    "fixtures/default.json",
+    "examples/packs/desert-storm/seed.json",
+    "examples/packs/smoke-week/seed.json",
+    "examples/packs/commuter-week/seed.json",
+    "evidence/data/scenario-records.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "observations",
+      "path": "observations",
+      "id_field": "observation_id",
+      "date_field": "observed_at",
+      "public": true
+    },
+    {
+      "kind": "issuances",
+      "path": "issuances",
+      "id_field": "issuance_id",
+      "date_field": "issued_at",
+      "public": true,
+      "text_fields": [
+        "products",
+        "daily"
+      ],
+      "text_policy": "licensed"
+    },
+    {
+      "kind": "alerts",
+      "path": "alerts",
+      "id_field": "alert_id",
+      "date_field": null,
+      "public": true,
+      "text_fields": [
+        "versions"
+      ],
+      "text_policy": "licensed"
+    },
+    {
+      "kind": "places",
+      "path": "places",
+      "id_field": "place_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the person's own points (home, work, school): their coordinates are the account's; each is named as weather.gov labels that point, and its zone and station are the real NWS ones"
+    },
+    {
+      "kind": "saved_places",
+      "path": "saved_places",
+      "id_field": "saved_place_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the person's own saved places and labels; the product never publishes them"
+    },
+    {
+      "kind": "rules",
+      "path": "rules",
+      "id_field": "rule_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the person's own alert rules"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "notification_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "notices Gustline made for this account by replaying the real records through its own handlers"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "observations",
+      "records": 176092,
+      "pages": 7,
+      "raw_files": 7,
+      "raw_bytes": 21394832,
+      "raw_list_sha256": "fa6bc5a2f976f2006faec3aca9387a5ec887c11b0976199356ec14859d8c6fe7",
+      "by_source": {
+        "nws-asos": 176092
+      },
+      "by_month": {
+        "2024-12": 58,
+        "2025-01": 7965,
+        "2025-02": 7415,
+        "2025-03": 7902,
+        "2025-04": 7292,
+        "2025-05": 7702,
+        "2025-06": 7283,
+        "2025-07": 7715,
+        "2025-08": 7150,
+        "2025-09": 7266,
+        "2025-10": 7192,
+        "2025-11": 7337,
+        "2025-12": 8026,
+        "2026-01": 8508,
+        "2026-02": 6737,
+        "2026-03": 7588,
+        "2026-04": 7413,
+        "2026-05": 7364,
+        "2026-06": 7554,
+        "2026-07": 7571,
+        "2026-08": 7413,
+        "2026-09": 7440,
+        "2026-10": 7576,
+        "2026-11": 7387,
+        "2026-12": 3238
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "issuances",
+      "records": 70606,
+      "pages": 48,
+      "raw_files": 48,
+      "raw_bytes": 1425451331,
+      "raw_list_sha256": "cd8690c94e687fb8ae62cd729da35a3b7d6c0ee02e46b65392449b95c426a36b",
+      "by_source": {
+        "nws-mos-gfs": 19943,
+        "nws-pfm": 50663
+      },
+      "by_month": {
+        "2024-12": 22,
+        "2025-01": 3006,
+        "2025-02": 2798,
+        "2025-03": 3106,
+        "2025-04": 2862,
+        "2025-05": 3169,
+        "2025-06": 3252,
+        "2025-07": 3326,
+        "2025-08": 3304,
+        "2025-09": 3141,
+        "2025-10": 3085,
+        "2025-11": 2427,
+        "2025-12": 2585,
+        "2026-01": 2548,
+        "2026-02": 2394,
+        "2026-03": 2672,
+        "2026-04": 2699,
+        "2026-05": 2751,
+        "2026-06": 2678,
+        "2026-07": 3065,
+        "2026-08": 3522,
+        "2026-09": 3389,
+        "2026-10": 3569,
+        "2026-11": 3475,
+        "2026-12": 1761
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "alerts",
+      "records": 879,
+      "pages": 726,
+      "raw_files": 726,
+      "raw_bytes": 13365506,
+      "raw_list_sha256": "f577af458cc22f7b3f4acf680f76e47d7cd7ea7dda4b3e29d7662290197645c7",
+      "by_source": {
+        "nws-vtec": 723,
+        "nws-aqa": 156
+      },
+      "by_month": {
+        "2025-01": 41,
+        "2025-02": 47,
+        "2025-03": 65,
+        "2025-04": 19,
+        "2025-05": 28,
+        "2025-06": 13,
+        "2025-07": 28,
+        "2025-08": 18,
+        "2025-09": 16,
+        "2025-10": 17,
+        "2025-11": 37,
+        "2025-12": 40,
+        "2026-01": 56,
+        "2026-02": 29,
+        "2026-03": 31,
+        "2026-04": 43,
+        "2026-05": 23,
+        "2026-06": 29,
+        "2026-07": 22,
+        "2026-08": 19,
+        "2026-09": 39,
+        "2026-10": 26,
+        "2026-11": 23,
+        "2026-12": 170
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "selection": "Per seed and per real NWS zone: the ASOS report nearest 3 pm local each day from 2025-01-01, every report of the four days before the clock; every VTEC event for the zone and every Air Quality Alert message naming it; the office forecast (PFM, ZFP, AFD, FWF, NSH) of one afternoon a day and the 12 UTC GFS MOS run of the 30 days before the clock, and every issuance of the last three days, replayed through Gustline. Public product texts are stored once in data/archive/texts.json and named by text_id. The scenario weeks carry the same kinds as events; their records are gathered in evidence/data/scenario-records.json.",
+  "product_counts": [],
+  "leak_scan": {
+    "run_at": "2026-12-23",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "public_names": "Stations, NWS forecast zones, alert areas and NWS offices keep their real public names and codes (reviews of 2026-12-17 and 2026-12-21, rule 7 of env-real-data): they are public facts, not businesses or people, so their codes are not identifying_fields and the leak scan does not search for them. Only the account's own records are synthetic: its points (named as weather.gov labels them), saved places, rules, notifications and settings.",
+  "note": "Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json and examples/packs/dataset.json; this file refers to them by source_id. local_collection and leak_scan are written by collect_stats.py from the raw folder (kept on the contributor's machine).",
+  "clocks": {
+    "fixtures/default.json": "2026-11-18T09:00:00-08:00",
+    "examples/packs/desert-storm/seed.json": "2026-09-20T18:00:00-06:00",
+    "examples/packs/smoke-week/seed.json": "2026-07-13T06:00:00-05:00",
+    "examples/packs/commuter-week/seed.json": "2026-12-06T18:00:00-08:00",
+    "evidence/data/scenario-records.json": "2026-12-13T11:58:00-08:00"
+  },
+  "product_domains": [
+    "weather.gov"
+  ]
+}

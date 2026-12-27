@@ -1,0 +1,1985 @@
+{
+  "scope": "Environment dataset coverage: the delivered evaluation data (examples/packs/dataset.json, gustline-scenario-packs 4.0.0)",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+  },
+  "time_zone": "America/Chicago",
+  "collections": {
+    "alert_versions": {
+      "field": "issued_at",
+      "tool": "gustline.alerts.list / gustline.alerts.get (chain)",
+      "business": true
+    },
+    "notifications": {
+      "field": "created_at",
+      "tool": "gustline.notifications.list",
+      "business": true
+    },
+    "saved_places": {
+      "field": "created_at",
+      "tool": "gustline.saved_places.list",
+      "business": true
+    },
+    "rule_revisions": {
+      "field": "history[].at",
+      "tool": "gustline.rules.get (history)",
+      "business": true
+    },
+    "issuances": {
+      "field": "issued_at",
+      "tool": "gustline.forecast.history; gustline.forecast.get for the current one",
+      "business": false
+    },
+    "observations": {
+      "field": "observed_at",
+      "tool": "gustline.observations.get",
+      "business": false
+    }
+  },
+  "excluded": {
+    "places": "the account's points, with no occurrence date",
+    "zones": "NWS reference data",
+    "stations": "NWS reference data",
+    "settings": "account preferences with no date",
+    "data/archive": "public NWS texts and reference tables the seed records name (no records of their own)"
+  },
+  "invalid_or_missing_dates": "none (a record without a valid date fails the count)",
+  "dataset": {
+    "file": "examples/packs/dataset.json",
+    "sha256": "1bc91c4008e836e263f6f7404c81cec6f92734b9898a7063b9b362ab4948ab5e",
+    "expected_business_records": 961,
+    "loaded_business_records": 961
+  },
+  "sources": [
+    {
+      "source": "default",
+      "role": "default seed (app.json)",
+      "real": true,
+      "provenance": "real records, invented account",
+      "file": "fixtures/default.json",
+      "sha256": "9815d93ab5eb6b56dcbe4abf44daa239ce48cc9e7ea9f73b7125d6780b168dbd",
+      "bytes": 2021597,
+      "account_id": "gustline-ana",
+      "virtual_now": "2026-11-18T09:00:00-08:00",
+      "loaded_business_records": 551,
+      "dated_records": 4915,
+      "records": 4915,
+      "out_of_window": 0,
+      "distinct_dates": 687,
+      "earliest": "2025-01-01",
+      "latest": "2026-11-18",
+      "distinct_dates_without_daily_observations": 367,
+      "history_records": 4915,
+      "scenario_records": 0,
+      "after_virtual_now": 0,
+      "by_collection": {
+        "alert_versions": 1332,
+        "notifications": 239,
+        "saved_places": 4,
+        "rule_revisions": 4,
+        "issuances": 19,
+        "observations": 3317
+      },
+      "distinct_dates_by_collection": {
+        "alert_versions": 361,
+        "notifications": 110,
+        "saved_places": 4,
+        "rule_revisions": 4,
+        "issuances": 4,
+        "observations": 687
+      },
+      "empty_months": [
+        "2026-12"
+      ],
+      "longest_gap_days": {
+        "days": 0,
+        "from": null,
+        "to": null
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 240,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-02": {
+          "records": 223,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2025-03": {
+          "records": 254,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-04": {
+          "records": 167,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-05": {
+          "records": 177,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-06": {
+          "records": 160,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-07": {
+          "records": 214,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-08": {
+          "records": 170,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-09": {
+          "records": 127,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-10": {
+          "records": 127,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-11": {
+          "records": 235,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-12": {
+          "records": 226,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-01": {
+          "records": 297,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-02": {
+          "records": 171,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2026-03": {
+          "records": 155,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-04": {
+          "records": 177,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-05": {
+          "records": 174,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-06": {
+          "records": 182,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-07": {
+          "records": 197,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-08": {
+          "records": 161,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-09": {
+          "records": 214,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-10": {
+          "records": 155,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-11": {
+          "records": 712,
+          "dates": 18,
+          "scenario": 0
+        },
+        "2026-12": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        }
+      },
+      "samples": {
+        "notifications": [
+          {
+            "created_at": "2025-01-06T12:44:00-08:00",
+            "status": "delivered",
+            "title": "WIND ADVISORY IN EFFECT FROM 10 PM THIS EVENING TO 7 AM PST WEDNESDAY"
+          },
+          {
+            "created_at": "2025-02-10T08:35:00-08:00",
+            "status": "delivered",
+            "title": "FREEZE WARNING IN EFFECT FROM 10 PM THIS EVENING TO 7 AM PST TUESDAY"
+          },
+          {
+            "created_at": "2025-11-03T02:29:00-08:00",
+            "status": "delivered",
+            "title": "WIND ADVISORY IN EFFECT FROM 10 PM TUESDAY TO 4 PM PST WEDNESDAY"
+          },
+          {
+            "created_at": "2025-11-29T00:43:00-08:00",
+            "status": "in_app",
+            "title": "Updated: WINTER STORM WARNING REMAINS IN EFFECT UNTIL 6 AM CST SUNDAY"
+          },
+          {
+            "created_at": "2026-01-13T05:26:00-08:00",
+            "status": "delivered",
+            "title": "DENSE FOG ADVISORY IN EFFECT UNTIL 10 AM PST THIS MORNING"
+          },
+          {
+            "created_at": "2026-01-26T10:58:00-08:00",
+            "status": "delivered",
+            "title": "Updated: DENSE FOG ADVISORY WILL EXPIRE AT 11 AM PST THIS MORNING"
+          }
+        ],
+        "alerts": [
+          {
+            "alert_id": "al-h-epz-2025-cwy-1",
+            "chain": [
+              "v1 alert 2025-01-06T01:20:00-07:00: COLD WEATHER ADVISORY IN EFFECT FROM MIDNIGHT TUESDAY NIGHT TO 11 AM MST WEDNESDAY",
+              "v2 update 2025-01-06T13:27:00-07:00: COLD WEATHER ADVISORY REMAINS IN EFFECT FROM MIDNIGHT TUESDAY NIGHT TO 11 AM MST WEDNESDAY",
+              "v3 update 2025-01-07T04:52:00-07:00: COLD WEATHER ADVISORY REMAINS IN EFFECT FROM MIDNIGHT TONIGHT TO 11 AM MST WEDNESDAY",
+              "v4 update 2025-01-07T14:39:00-07:00: COLD WEATHER ADVISORY REMAINS IN EFFECT FROM MIDNIGHT TONIGHT TO 11 AM MST WEDNESDAY",
+              "v5 update 2025-01-08T03:18:00-07:00: COLD WEATHER ADVISORY REMAINS IN EFFECT UNTIL 11 AM MST THIS MORNING"
+            ]
+          },
+          {
+            "alert_id": "al-h-lot-2025-bhs-4",
+            "chain": [
+              "v1 alert 2025-07-09T10:02:00-05:00: BEACH HAZARDS STATEMENT IN EFFECT FROM 1 PM CDT THIS AFTERNOON THROUGH THURSDAY MORNING",
+              "v2 update 2025-07-09T15:43:00-05:00: BEACH HAZARDS STATEMENT REMAINS IN EFFECT THROUGH THURSDAY MORNING",
+              "v3 update 2025-07-09T21:00:00-05:00: BEACH HAZARDS STATEMENT REMAINS IN EFFECT THROUGH THURSDAY MORNING",
+              "v4 cancel 2025-07-10T02:56:00-05:00: BEACH HAZARDS STATEMENT IS CANCELLED"
+            ]
+          },
+          {
+            "alert_id": "al-h-epz-2026-hww-2",
+            "chain": [
+              "v1 alert 2026-02-17T20:46:00-07:00: HIGH WIND WARNING IN EFFECT FROM 11 AM TO 8 PM MST WEDNESDAY",
+              "v2 update 2026-02-18T06:33:00-07:00: BLOWING DUST ADVISORY IN EFFECT FROM 11 AM THIS MORNING TO 6 PM MST THIS EVENING... ...HIGH WIND WARNING REMAINS IN EFFECT FROM 11 AM THIS MORNING TO 8 PM MST THIS EVENING",
+              "v3 update 2026-02-18T14:29:00-07:00: HIGH WIND WARNING REMAINS IN EFFECT UNTIL 8 PM MST THIS EVENING... ...BLOWING DUST ADVISORY REMAINS IN EFFECT UNTIL 6 PM MST THIS EVENING",
+              "v4 update 2026-02-18T19:54:00-07:00: HIGH WIND WARNING WILL EXPIRE AT 8 PM MST THIS EVENING"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "h-ob-kmdw-202501011453",
+            "observed_at": "2025-01-01T14:53:00-06:00",
+            "temp_c": -1.1,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-khmn-202507301455",
+            "observed_at": "2025-07-30T14:55:00-06:00",
+            "temp_c": 33.2,
+            "gust_kph": 29.6,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-kedu-202602261455",
+            "observed_at": "2026-02-26T14:55:00-08:00",
+            "temp_c": 22,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-kedu-202609241455",
+            "observed_at": "2026-09-24T14:55:00-07:00",
+            "temp_c": 33,
+            "precip_mm": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": "desert-storm",
+      "role": "evaluation",
+      "real": true,
+      "provenance": "real records, invented account",
+      "file": "examples/packs/desert-storm/seed.json",
+      "sha256": "12254bdeaf48cab3d8d38d8b0ac595ae394cea9027a1eba5a983f1475a0066b1",
+      "bytes": 1018243,
+      "account_id": "gustline-kai",
+      "virtual_now": "2026-09-20T18:00:00-06:00",
+      "loaded_business_records": 326,
+      "dated_records": 2231,
+      "records": 2231,
+      "out_of_window": 0,
+      "distinct_dates": 628,
+      "earliest": "2025-01-01",
+      "latest": "2026-09-20",
+      "distinct_dates_without_daily_observations": 198,
+      "history_records": 2231,
+      "scenario_records": 0,
+      "after_virtual_now": 0,
+      "by_collection": {
+        "alert_versions": 556,
+        "notifications": 159,
+        "saved_places": 2,
+        "rule_revisions": 5,
+        "issuances": 30,
+        "observations": 1479
+      },
+      "distinct_dates_by_collection": {
+        "alert_versions": 183,
+        "notifications": 75,
+        "saved_places": 2,
+        "rule_revisions": 5,
+        "issuances": 23,
+        "observations": 628
+      },
+      "empty_months": [
+        "2026-10",
+        "2026-11",
+        "2026-12"
+      ],
+      "longest_gap_days": {
+        "days": 0,
+        "from": null,
+        "to": null
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 129,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-02": {
+          "records": 85,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2025-03": {
+          "records": 154,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-04": {
+          "records": 115,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-05": {
+          "records": 106,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-06": {
+          "records": 94,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-07": {
+          "records": 123,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-08": {
+          "records": 62,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-09": {
+          "records": 61,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-10": {
+          "records": 81,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-11": {
+          "records": 85,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-12": {
+          "records": 72,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-01": {
+          "records": 95,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-02": {
+          "records": 74,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2026-03": {
+          "records": 74,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-04": {
+          "records": 76,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-05": {
+          "records": 80,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-06": {
+          "records": 92,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-07": {
+          "records": 105,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-08": {
+          "records": 130,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-09": {
+          "records": 338,
+          "dates": 20,
+          "scenario": 0
+        },
+        "2026-10": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-11": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-12": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        }
+      },
+      "samples": {
+        "notifications": [
+          {
+            "created_at": "2025-05-12T13:27:00-05:00",
+            "status": "delivered",
+            "title": "HEAT ADVISORY IN EFFECT FROM 1 PM TUESDAY TO 9 PM CDT WEDNESDAY"
+          },
+          {
+            "created_at": "2025-07-05T14:13:00-05:00",
+            "status": "delivered",
+            "title": "Updated: FLOOD WATCH NOW IN EFFECT UNTIL 10 PM CDT THIS EVENING"
+          },
+          {
+            "created_at": "2025-08-31T00:56:00-05:00",
+            "status": "delivered",
+            "title": "FLOOD WATCH IN EFFECT FROM NOON CDT TODAY THROUGH NOON MONDAY"
+          },
+          {
+            "created_at": "2026-06-17T00:06:00-05:00",
+            "status": "delivered",
+            "title": "EXTREME HEAT WARNING IN EFFECT FROM NOON TO 8 PM CDT THURSDAY"
+          },
+          {
+            "created_at": "2026-08-20T01:34:00-05:00",
+            "status": "delivered",
+            "title": "Updated: HEAT ADVISORY REMAINS IN EFFECT FROM 2 PM THIS AFTERNOON TO 7 PM CDT SUNDAY"
+          },
+          {
+            "created_at": "2026-08-27T11:02:00-05:00",
+            "status": "delivered",
+            "title": "Chance of thunder 46% forecast at White Sands camp"
+          }
+        ],
+        "alerts": [
+          {
+            "alert_id": "al-h-ewx-2025-fgy-1",
+            "chain": [
+              "v1 alert 2025-01-03T06:21:00-06:00: DENSE FOG ADVISORY IN EFFECT UNTIL 9 AM CST THIS MORNING",
+              "v2 update 2025-01-03T08:54:00-06:00: DENSE FOG ADVISORY NOW IN EFFECT UNTIL 10 AM CST THIS MORNING",
+              "v3 update 2025-01-03T09:56:00-06:00: DENSE FOG ADVISORY WILL EXPIRE AT 10 AM CST THIS MORNING"
+            ]
+          },
+          {
+            "alert_id": "al-h-epz-2025-hwa-5",
+            "chain": [
+              "v1 alert 2025-03-30T03:42:00-06:00: HIGH WIND WATCH IN EFFECT FROM TUESDAY AFTERNOON THROUGH TUESDAY EVENING",
+              "v2 update 2025-03-30T14:19:00-06:00: HIGH WIND WATCH IN EFFECT FROM TUESDAY AFTERNOON THROUGH TUESDAY EVENING",
+              "v3 update 2025-03-31T04:56:00-06:00: HIGH WIND WATCH NOW IN EFFECT FROM TUESDAY MORNING THROUGH TUESDAY EVENING",
+              "v4 cancel 2025-03-31T13:12:00-06:00: HIGH WIND WARNING IN EFFECT FROM 6 AM TUESDAY TO MIDNIGHT MDT TUESDAY NIGHT... ...BLOWING DUST ADVISORY IN EFFECT FROM 9 AM TO 9 PM MDT TUESDAY"
+            ]
+          },
+          {
+            "alert_id": "al-h-ewx-2025-fgy-11",
+            "chain": [
+              "v1 alert 2025-12-12T22:06:00-06:00: DENSE FOG ADVISORY IN EFFECT FROM 3 AM TO 9 AM CST SATURDAY",
+              "v2 update 2025-12-13T08:54:00-06:00: DENSE FOG ADVISORY NOW IN EFFECT UNTIL 10 AM CST THIS MORNING"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "h-ob-kaus-202501011451",
+            "observed_at": "2025-01-01T14:51:00-06:00",
+            "temp_c": 15.6,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-kaus-202507071451",
+            "observed_at": "2025-07-07T14:51:00-05:00",
+            "temp_c": 31.7,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-kaus-202601111451",
+            "observed_at": "2026-01-11T14:51:00-06:00",
+            "temp_c": 16.1,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-kaus-202607161451",
+            "observed_at": "2026-07-16T14:51:00-05:00",
+            "temp_c": 30,
+            "precip_mm": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": "smoke-week",
+      "role": "evaluation",
+      "real": true,
+      "provenance": "real records, invented account",
+      "file": "examples/packs/smoke-week/seed.json",
+      "sha256": "de8adf2333f481b456a5be6bd8abde4f7ad2d0970aec5919b036e0c77534fa1b",
+      "bytes": 1466238,
+      "account_id": "gustline-marcus",
+      "virtual_now": "2026-07-13T06:00:00-05:00",
+      "loaded_business_records": 314,
+      "dated_records": 3451,
+      "records": 3451,
+      "out_of_window": 0,
+      "distinct_dates": 559,
+      "earliest": "2025-01-01",
+      "latest": "2026-07-13",
+      "distinct_dates_without_daily_observations": 258,
+      "history_records": 3451,
+      "scenario_records": 0,
+      "after_virtual_now": 0,
+      "by_collection": {
+        "alert_versions": 1378,
+        "notifications": 46,
+        "saved_places": 2,
+        "rule_revisions": 4,
+        "issuances": 27,
+        "observations": 1994
+      },
+      "distinct_dates_by_collection": {
+        "alert_versions": 250,
+        "notifications": 32,
+        "saved_places": 2,
+        "rule_revisions": 4,
+        "issuances": 14,
+        "observations": 559
+      },
+      "empty_months": [
+        "2026-08",
+        "2026-09",
+        "2026-10",
+        "2026-11",
+        "2026-12"
+      ],
+      "longest_gap_days": {
+        "days": 0,
+        "from": null,
+        "to": null
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 160,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-02": {
+          "records": 188,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2025-03": {
+          "records": 166,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-04": {
+          "records": 90,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-05": {
+          "records": 121,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-06": {
+          "records": 169,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-07": {
+          "records": 244,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-08": {
+          "records": 216,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-09": {
+          "records": 135,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-10": {
+          "records": 112,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-11": {
+          "records": 168,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-12": {
+          "records": 176,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-01": {
+          "records": 244,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-02": {
+          "records": 107,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2026-03": {
+          "records": 179,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-04": {
+          "records": 170,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-05": {
+          "records": 182,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-06": {
+          "records": 209,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-07": {
+          "records": 415,
+          "dates": 13,
+          "scenario": 0
+        },
+        "2026-08": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-09": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-10": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-11": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-12": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        }
+      },
+      "samples": {
+        "notifications": [
+          {
+            "created_at": "2025-03-14T10:17:00-05:00",
+            "status": "delivered",
+            "title": "RED FLAG WARNING IN EFFECT UNTIL MIDNIGHT CDT /1 AM EDT/ TONIGHT"
+          },
+          {
+            "created_at": "2025-07-14T12:07:00-05:00",
+            "status": "delivered",
+            "title": "Updated: AIR QUALITY ALERT IN EFFECT FOR TUESDAY JULY 15, 2025"
+          },
+          {
+            "created_at": "2025-08-01T08:36:00-05:00",
+            "status": "delivered",
+            "title": "Updated: AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT"
+          },
+          {
+            "created_at": "2025-08-04T10:49:00-05:00",
+            "status": "delivered",
+            "title": "Updated: AIR QUALITY ALERT IN EFFECT FROM MIDNIGHT TONIGHT TO MIDNIGHT CDT TUESDAY NIGHT"
+          },
+          {
+            "created_at": "2026-06-04T10:01:00-05:00",
+            "status": "delivered",
+            "title": "AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT"
+          },
+          {
+            "created_at": "2026-06-29T11:02:00-05:00",
+            "status": "in_app",
+            "title": "High temperature 93 °F forecast at Home"
+          }
+        ],
+        "alerts": [
+          {
+            "alert_id": "al-h-lot-2025-wwy-1",
+            "chain": [
+              "v1 alert 2025-01-06T04:20:00-06:00: WINTER WEATHER ADVISORY IN EFFECT UNTIL 4 PM CST THIS AFTERNOON",
+              "v2 update 2025-01-06T10:43:00-06:00: WINTER WEATHER ADVISORY NOW IN EFFECT UNTIL 9 PM CST THIS EVENING",
+              "v3 cancel 2025-01-06T15:28:00-06:00: WINTER WEATHER ADVISORY IS CANCELLED"
+            ]
+          },
+          {
+            "alert_id": "al-h-aq-lot-20250731",
+            "chain": [
+              "v1 alert 2025-07-31T10:26:00-05:00: AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT",
+              "v2 update 2025-07-31T14:25:00-05:00: AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT",
+              "v3 update 2025-08-01T08:31:00-05:00: AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT",
+              "v4 update 2025-08-01T13:02:00-05:00: AIR QUALITY ALERT NOW IN EFFECT UNTIL MIDNIGHT CDT SATURDAY NIGHT",
+              "v5 update 2025-08-01T13:53:00-05:00: AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT",
+              "v6 update 2025-08-02T00:05:00-05:00: AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT",
+              "v7 update 2025-08-02T12:43:00-05:00: AIR QUALITY ALERT NOW IN EFFECT UNTIL MIDNIGHT CDT SUNDAY NIGHT",
+              "v8 update 2025-08-02T13:12:00-05:00: AIR QUALITY ALERT NOW IN EFFECT UNTIL MIDNIGHT CDT SUNDAY NIGHT",
+              "v9 update 2025-08-03T00:05:00-05:00: AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT",
+              "v10 update 2025-08-04T10:44:00-05:00: AIR QUALITY ALERT IN EFFECT FROM MIDNIGHT TONIGHT TO MIDNIGHT CDT TUESDAY NIGHT",
+              "v11 update 2025-08-05T00:16:00-05:00: AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT",
+              "v12 update 2025-08-05T11:56:00-05:00: AIR QUALITY ALERT IN EFFECT UNTIL MIDNIGHT CDT TONIGHT"
+            ]
+          },
+          {
+            "alert_id": "al-h-lot-2026-fgy-4",
+            "chain": [
+              "v1 alert 2026-02-27T05:58:00-06:00: DENSE FOG ADVISORY IN EFFECT UNTIL 9 AM CST THIS MORNING",
+              "v2 update 2026-02-27T06:37:00-06:00: DENSE FOG ADVISORY REMAINS IN EFFECT UNTIL 9 AM CST THIS MORNING",
+              "v3 cancel 2026-02-27T08:16:00-06:00: DENSE FOG ADVISORY IS CANCELLED"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "h-ob-kgyy-202501011445",
+            "observed_at": "2025-01-01T14:45:00-06:00",
+            "temp_c": -1,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-kgyy-202506171445",
+            "observed_at": "2025-06-17T14:45:00-05:00",
+            "temp_c": 34,
+            "gust_kph": 20.4,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-kgyy-202512021450",
+            "observed_at": "2025-12-02T14:50:00-06:00",
+            "temp_c": -7,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-kgyy-202605171450",
+            "observed_at": "2026-05-17T14:50:00-05:00",
+            "temp_c": 31,
+            "gust_kph": 57.4,
+            "precip_mm": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": "commuter-week",
+      "role": "evaluation",
+      "real": true,
+      "provenance": "real records, invented account",
+      "file": "examples/packs/commuter-week/seed.json",
+      "sha256": "043f75eb794ad530e37d0e48d518358cfd7a96c32942c0cec9ab5deced6c08a3",
+      "bytes": 922667,
+      "account_id": "gustline-priya",
+      "virtual_now": "2026-12-06T18:00:00-08:00",
+      "loaded_business_records": 321,
+      "dated_records": 2308,
+      "records": 2308,
+      "out_of_window": 0,
+      "distinct_dates": 705,
+      "earliest": "2025-01-01",
+      "latest": "2026-12-06",
+      "distinct_dates_without_daily_observations": 168,
+      "history_records": 2308,
+      "scenario_records": 0,
+      "after_virtual_now": 0,
+      "by_collection": {
+        "alert_versions": 311,
+        "notifications": 217,
+        "saved_places": 4,
+        "rule_revisions": 6,
+        "issuances": 8,
+        "observations": 1762
+      },
+      "distinct_dates_by_collection": {
+        "alert_versions": 163,
+        "notifications": 128,
+        "saved_places": 4,
+        "rule_revisions": 5,
+        "issuances": 1,
+        "observations": 705
+      },
+      "empty_months": [],
+      "longest_gap_days": {
+        "days": 0,
+        "from": null,
+        "to": null
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 111,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-02": {
+          "records": 107,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2025-03": {
+          "records": 92,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-04": {
+          "records": 58,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-05": {
+          "records": 87,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-06": {
+          "records": 61,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-07": {
+          "records": 61,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-08": {
+          "records": 72,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-09": {
+          "records": 62,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-10": {
+          "records": 60,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-11": {
+          "records": 119,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-12": {
+          "records": 121,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-01": {
+          "records": 137,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-02": {
+          "records": 85,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2026-03": {
+          "records": 60,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-04": {
+          "records": 74,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-05": {
+          "records": 80,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-06": {
+          "records": 64,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-07": {
+          "records": 62,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-08": {
+          "records": 80,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-09": {
+          "records": 70,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-10": {
+          "records": 82,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-11": {
+          "records": 99,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-12": {
+          "records": 404,
+          "dates": 6,
+          "scenario": 0
+        }
+      },
+      "samples": {
+        "notifications": [
+          {
+            "created_at": "2025-01-06T12:44:00-08:00",
+            "status": "delivered",
+            "title": "WIND ADVISORY IN EFFECT FROM 10 PM THIS EVENING TO 7 AM PST WEDNESDAY"
+          },
+          {
+            "created_at": "2025-03-15T02:03:00-07:00",
+            "status": "delivered",
+            "title": "Updated: WIND ADVISORY REMAINS IN EFFECT FROM 11 PM THIS EVENING TO 11 PM PDT SUNDAY"
+          },
+          {
+            "created_at": "2025-11-13T09:57:00-08:00",
+            "status": "delivered",
+            "title": "Updated: WIND ADVISORY NOW IN EFFECT UNTIL 6 PM PST THIS EVENING"
+          },
+          {
+            "created_at": "2025-12-29T10:14:00-08:00",
+            "status": "delivered",
+            "title": "Updated: DENSE FOG ADVISORY NOW IN EFFECT UNTIL 1 PM PST THIS AFTERNOON"
+          },
+          {
+            "created_at": "2026-01-28T12:15:00-08:00",
+            "status": "delivered",
+            "title": "DENSE FOG ADVISORY IN EFFECT FROM MIDNIGHT TONIGHT TO NOON PST THURSDAY"
+          },
+          {
+            "created_at": "2026-08-09T00:29:00-07:00",
+            "status": "delivered",
+            "title": "Updated: HEAT ADVISORY REMAINS IN EFFECT UNTIL 10 PM PDT THIS EVENING"
+          }
+        ],
+        "alerts": [
+          {
+            "alert_id": "al-h-sto-2025-wiy-1",
+            "chain": [
+              "v1 alert 2025-01-06T12:39:00-08:00: WIND ADVISORY IN EFFECT FROM 10 PM THIS EVENING TO 7 AM PST WEDNESDAY",
+              "v2 update 2025-01-07T03:05:00-08:00: WIND ADVISORY REMAINS IN EFFECT UNTIL 7 AM PST WEDNESDAY",
+              "v3 update 2025-01-07T14:05:00-08:00: WIND ADVISORY REMAINS IN EFFECT UNTIL 7 AM PST WEDNESDAY",
+              "v4 update 2025-01-08T03:22:00-08:00: WIND ADVISORY REMAINS IN EFFECT UNTIL 7 AM PST THIS MORNING",
+              "v5 cancel 2025-01-08T05:50:00-08:00: WIND ADVISORY IS CANCELLED"
+            ]
+          },
+          {
+            "alert_id": "al-h-sto-2025-fgy-11",
+            "chain": [
+              "v1 alert 2025-11-26T13:35:00-08:00: DENSE FOG ADVISORY IN EFFECT FROM MIDNIGHT TONIGHT TO 11 AM PST THURSDAY",
+              "v2 update 2025-11-27T10:49:00-08:00: DENSE FOG ADVISORY WILL EXPIRE AT 11 AM PST THIS MORNING"
+            ]
+          },
+          {
+            "alert_id": "al-h-sto-2026-fgy-16",
+            "chain": [
+              "v1 alert 2026-01-30T12:45:00-08:00: DENSE FOG ADVISORY IN EFFECT FROM MIDNIGHT TONIGHT TO NOON PST SATURDAY",
+              "v2 cancel 2026-01-31T11:12:00-08:00: DENSE FOG ADVISORY IS CANCELLED"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "h-ob-ksac-202501011453",
+            "observed_at": "2025-01-01T14:53:00-08:00",
+            "temp_c": 11.1,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-ksac-202508121453",
+            "observed_at": "2025-08-12T14:53:00-07:00",
+            "temp_c": 31.1,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-ksac-202603261453",
+            "observed_at": "2026-03-26T14:53:00-07:00",
+            "temp_c": 24.4,
+            "gust_kph": 38.9,
+            "precip_mm": 0
+          },
+          {
+            "observation_id": "h-ob-kedu-202611041500",
+            "observed_at": "2026-11-04T15:00:00-08:00",
+            "temp_c": 20,
+            "precip_mm": 0
+          }
+        ]
+      }
+    },
+    {
+      "source": "minimal",
+      "role": "smoke fixture (reported separately, not in the evaluation totals)",
+      "real": false,
+      "provenance": "synthetic",
+      "file": "fixtures/minimal.json",
+      "sha256": "b0af0abd618bf45e9c5f8926ccadaf61aaa1c1d6e96035c060b5bc285890f38a",
+      "bytes": 454082,
+      "account_id": "gustline-ana",
+      "virtual_now": "2026-10-09T09:30:00-07:00",
+      "loaded_business_records": 59,
+      "dated_records": 741,
+      "records": 741,
+      "out_of_window": 0,
+      "distinct_dates": 644,
+      "earliest": "2025-01-01",
+      "latest": "2026-10-09",
+      "distinct_dates_without_daily_observations": 61,
+      "history_records": 733,
+      "scenario_records": 8,
+      "after_virtual_now": 0,
+      "by_collection": {
+        "alert_versions": 42,
+        "notifications": 23,
+        "saved_places": 2,
+        "rule_revisions": 2,
+        "issuances": 6,
+        "observations": 666
+      },
+      "distinct_dates_by_collection": {
+        "alert_versions": 37,
+        "notifications": 23,
+        "saved_places": 2,
+        "rule_revisions": 2,
+        "issuances": 4,
+        "observations": 643
+      },
+      "empty_months": [
+        "2026-11",
+        "2026-12"
+      ],
+      "longest_gap_days": {
+        "days": 2,
+        "from": "2026-10-04",
+        "to": "2026-10-07"
+      },
+      "by_month": {
+        "2025-01": {
+          "records": 35,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-02": {
+          "records": 31,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2025-03": {
+          "records": 36,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-04": {
+          "records": 37,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-05": {
+          "records": 37,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-06": {
+          "records": 32,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-07": {
+          "records": 36,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-08": {
+          "records": 37,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-09": {
+          "records": 32,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-10": {
+          "records": 35,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2025-11": {
+          "records": 36,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2025-12": {
+          "records": 33,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-01": {
+          "records": 40,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-02": {
+          "records": 36,
+          "dates": 28,
+          "scenario": 0
+        },
+        "2026-03": {
+          "records": 36,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-04": {
+          "records": 33,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-05": {
+          "records": 36,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-06": {
+          "records": 30,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-07": {
+          "records": 34,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-08": {
+          "records": 35,
+          "dates": 31,
+          "scenario": 0
+        },
+        "2026-09": {
+          "records": 31,
+          "dates": 30,
+          "scenario": 0
+        },
+        "2026-10": {
+          "records": 13,
+          "dates": 6,
+          "scenario": 8
+        },
+        "2026-11": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        },
+        "2026-12": {
+          "records": 0,
+          "dates": 0,
+          "scenario": 0
+        }
+      },
+      "samples": null
+    }
+  ],
+  "global": {
+    "records": 12905,
+    "out_of_window": 0,
+    "distinct_dates": 705,
+    "earliest": "2025-01-01",
+    "latest": "2026-12-06",
+    "distinct_dates_without_daily_observations": 486,
+    "history_records": 12905,
+    "scenario_records": 0,
+    "after_virtual_now": 0,
+    "by_collection": {
+      "alert_versions": 3577,
+      "notifications": 661,
+      "saved_places": 12,
+      "rule_revisions": 19,
+      "issuances": 84,
+      "observations": 8552
+    },
+    "distinct_dates_by_collection": {
+      "alert_versions": 475,
+      "notifications": 250,
+      "saved_places": 4,
+      "rule_revisions": 5,
+      "issuances": 42,
+      "observations": 705
+    },
+    "empty_months": [],
+    "longest_gap_days": {
+      "days": 0,
+      "from": null,
+      "to": null
+    },
+    "by_month": {
+      "2025-01": {
+        "records": 640,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-02": {
+        "records": 603,
+        "dates": 28,
+        "scenario": 0
+      },
+      "2025-03": {
+        "records": 666,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-04": {
+        "records": 430,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2025-05": {
+        "records": 491,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-06": {
+        "records": 484,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2025-07": {
+        "records": 642,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-08": {
+        "records": 520,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-09": {
+        "records": 385,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2025-10": {
+        "records": 380,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2025-11": {
+        "records": 607,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2025-12": {
+        "records": 595,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-01": {
+        "records": 773,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-02": {
+        "records": 437,
+        "dates": 28,
+        "scenario": 0
+      },
+      "2026-03": {
+        "records": 468,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-04": {
+        "records": 497,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2026-05": {
+        "records": 516,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-06": {
+        "records": 547,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2026-07": {
+        "records": 779,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-08": {
+        "records": 371,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-09": {
+        "records": 622,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2026-10": {
+        "records": 237,
+        "dates": 31,
+        "scenario": 0
+      },
+      "2026-11": {
+        "records": 811,
+        "dates": 30,
+        "scenario": 0
+      },
+      "2026-12": {
+        "records": 404,
+        "dates": 6,
+        "scenario": 0
+      }
+    }
+  },
+  "real_share": {
+    "alert_versions": {
+      "2025-01": {
+        "real": 0,
+        "mixed": 234,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-02": {
+        "real": 0,
+        "mixed": 252,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-03": {
+        "real": 0,
+        "mixed": 300,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-04": {
+        "real": 0,
+        "mixed": 104,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-05": {
+        "real": 0,
+        "mixed": 125,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-06": {
+        "real": 0,
+        "mixed": 141,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-07": {
+        "real": 0,
+        "mixed": 269,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-08": {
+        "real": 0,
+        "mixed": 175,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-09": {
+        "real": 0,
+        "mixed": 59,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-10": {
+        "real": 0,
+        "mixed": 39,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-11": {
+        "real": 0,
+        "mixed": 204,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-12": {
+        "real": 0,
+        "mixed": 201,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-01": {
+        "real": 0,
+        "mixed": 349,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-02": {
+        "real": 0,
+        "mixed": 106,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-03": {
+        "real": 0,
+        "mixed": 135,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-04": {
+        "real": 0,
+        "mixed": 152,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-05": {
+        "real": 0,
+        "mixed": 157,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-06": {
+        "real": 0,
+        "mixed": 193,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-07": {
+        "real": 0,
+        "mixed": 123,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-08": {
+        "real": 0,
+        "mixed": 76,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-09": {
+        "real": 0,
+        "mixed": 111,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-10": {
+        "real": 0,
+        "mixed": 41,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-11": {
+        "real": 0,
+        "mixed": 27,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-12": {
+        "real": 0,
+        "mixed": 4,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      }
+    },
+    "notifications": {
+      "2025-01": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 36,
+        "unlabelled": 0
+      },
+      "2025-02": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 49,
+        "unlabelled": 0
+      },
+      "2025-03": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 30,
+        "unlabelled": 0
+      },
+      "2025-05": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 31,
+        "unlabelled": 0
+      },
+      "2025-11": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 78,
+        "unlabelled": 0
+      },
+      "2025-12": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 53,
+        "unlabelled": 0
+      },
+      "2026-01": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 85,
+        "unlabelled": 0
+      },
+      "2026-02": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 25,
+        "unlabelled": 0
+      },
+      "2026-03": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 2,
+        "unlabelled": 0
+      },
+      "2026-04": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 17,
+        "unlabelled": 0
+      },
+      "2026-05": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 20,
+        "unlabelled": 0
+      },
+      "2026-11": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 24,
+        "unlabelled": 0
+      },
+      "2025-06": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 18,
+        "unlabelled": 0
+      },
+      "2025-07": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 36,
+        "unlabelled": 0
+      },
+      "2025-08": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 18,
+        "unlabelled": 0
+      },
+      "2025-09": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 4,
+        "unlabelled": 0
+      },
+      "2025-10": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 4,
+        "unlabelled": 0
+      },
+      "2026-06": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 20,
+        "unlabelled": 0
+      },
+      "2026-07": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 24,
+        "unlabelled": 0
+      },
+      "2026-08": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 43,
+        "unlabelled": 0
+      },
+      "2026-09": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 31,
+        "unlabelled": 0
+      },
+      "2026-10": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 10,
+        "unlabelled": 0
+      },
+      "2026-12": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 3,
+        "unlabelled": 0
+      }
+    },
+    "saved_places": {
+      "2025-01": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 12,
+        "unlabelled": 0
+      }
+    },
+    "rule_revisions": {
+      "2025-01": {
+        "real": 0,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 19,
+        "unlabelled": 0
+      }
+    },
+    "issuances": {
+      "2026-11": {
+        "real": 0,
+        "mixed": 19,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-08": {
+        "real": 0,
+        "mixed": 9,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-09": {
+        "real": 0,
+        "mixed": 21,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-06": {
+        "real": 0,
+        "mixed": 8,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-07": {
+        "real": 0,
+        "mixed": 19,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-12": {
+        "real": 0,
+        "mixed": 8,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      }
+    },
+    "observations": {
+      "2025-01": {
+        "real": 339,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-02": {
+        "real": 302,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-03": {
+        "real": 336,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-04": {
+        "real": 326,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-05": {
+        "real": 335,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-06": {
+        "real": 325,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-07": {
+        "real": 337,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-08": {
+        "real": 327,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-09": {
+        "real": 322,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-10": {
+        "real": 337,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-11": {
+        "real": 325,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2025-12": {
+        "real": 341,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-01": {
+        "real": 339,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-02": {
+        "real": 306,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-03": {
+        "real": 331,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-04": {
+        "real": 328,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-05": {
+        "real": 339,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-06": {
+        "real": 326,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-07": {
+        "real": 613,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-08": {
+        "real": 243,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-09": {
+        "real": 459,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-10": {
+        "real": 186,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-11": {
+        "real": 741,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      },
+      "2026-12": {
+        "real": 389,
+        "mixed": 0,
+        "filled": 0,
+        "synthetic": 0,
+        "unlabelled": 0
+      }
+    }
+  }
+}
