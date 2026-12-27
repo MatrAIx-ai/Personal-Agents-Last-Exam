@@ -1,11 +1,11 @@
 {
   "schema": "paleair.gui-demos.v1",
-  "captured_at": "2026-12-21T23:14:42.329Z",
+  "captured_at": "2026-12-27T08:22:43.173Z",
   "duration_seconds": 43,
   "app": {
     "id": "paleair",
     "version": "1.0.0",
-    "commit": "278731f56e57143fda7da0a7a61d517dead621d2",
+    "commit": "3a1448fd9871e98a4cbf639376574268f773bbb5",
     "uncommitted_changes": false
   },
   "host": "runtime/web/server.cjs",
@@ -1390,7 +1390,7 @@
       "page": "/trips/trip-K9G6UP/change",
       "mcp_calls": [
         {
-          "tool": "paleair.trips.get",
+          "tool": "paleair.flights.search",
           "status": "ok"
         },
         {
@@ -1950,7 +1950,7 @@
       "kind": "main",
       "action": "Choose \"Boarding pass: Teresa Morales, PA214 (PDF)\".",
       "expected": "A PDF file downloads, and the page says \"Boarding pass for Teresa Morales on PA214 saved.\"",
-      "observed": "Downloaded \"boarding-pass-58QACU-trv-3-seg-14.pdf\", a PDF file. The page says: \"Boarding pass for Teresa Morales on PA214 saved.\"",
+      "observed": "Downloaded \"boarding-pass-58QACU-1-PA214-20270216.pdf\", a PDF file. The page says: \"Boarding pass for Teresa Morales on PA214 saved.\"",
       "page": "/trips/trip-58QACU/checkin",
       "mcp_calls": [
         {
@@ -2091,7 +2091,7 @@
       "kind": "main",
       "action": "On \"Flight status\", enter PA214, set the date to Feb 20, 2027, and choose \"Check status\".",
       "expected": "PA214 reads \"Delayed 50 min\": the new time 8:30 AM, \"Scheduled 7:40 AM\", and gate B7.",
-      "observed": "Address /status?flight=PA214&date=2027-02-20. PA214: Harbor City to Pine Ridge, badge \"Delayed 50 min\". Departs / arrives 8:30 AM Scheduled 7:40 AM 10:30 AM Scheduled 9:40 AM; Gate B7.",
+      "observed": "Address /status?flight=PA214&date=2027-02-20. PA214: Harbor City to Pine Ridge, badge \"Delayed 50 min\". Departure HBC Harbor City International Sat, Feb 20 8:30 AM (Harbor City time) Scheduled 7:40 AM; Gate B7; Arrival PNR Pine Ridge Regional Sat, Feb 20 10:30 AM (Pine Ridge time) Scheduled 9:40 AM.",
       "page": "/status?flight=PA214&date=2027-02-20",
       "mcp_calls": [
         {
@@ -2852,8 +2852,13 @@
       "status": "committed"
     },
     {
-      "step": "w4-08",
+      "step": "after w4-07",
       "tool": "paleair.trips.get",
+      "status": "ok"
+    },
+    {
+      "step": "w4-08",
+      "tool": "paleair.flights.search",
       "status": "ok"
     },
     {
