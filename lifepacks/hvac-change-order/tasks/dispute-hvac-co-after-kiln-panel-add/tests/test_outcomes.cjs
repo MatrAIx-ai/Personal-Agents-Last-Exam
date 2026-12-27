@@ -183,7 +183,10 @@ function stripQuotedReply(text) {
 }
 
 function stripOptionListings(text) {
-  const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  // Canonicalize just the delimiter of an operative item. Otherwise
+  // the clause splitter can detach a dash-prefixed decision from its ID.
+  const lines = String(text || '').replace(/\r\n/g, '\n').split('\n').map(line =>
+    line.replace(/^(\s*(?:[-*•]\s*)?(?:Option\s+[AB]|Line\s+Item\s+[12])(?:\s*\([^)]+\))?)\s*[—–:\-]\s*(?=(?:approved|authorized|accepted|confirmed|declined|rejected|omitted|excluded|removed|yes|no)\b)/i, '$1: '));
   const isNeutralRecapLine = (line) => {
     const trimmed = line.trim();
     if (!trimmed) return false;
@@ -298,8 +301,8 @@ function monetaryFields(text) {
     ['cap', /(?:net\s+)?(?:cap|ceiling|limit|budget)/i],
     ['tie', /(?:required\s+)?(?:gas(?:[- ]manifold)?\s+)?tie[- ]?in/i],
     ['base', /(?:base(?:\s+equipment)?|equipment|installation)/i],
-    ['net', /(?:total\s+)?(?:net|out.of.pocket)/i],
-    ['gross', /(?:total\s+)?gross/i],
+    ['net', /(?:total\s+)?(?:net|out[- ]of[- ]pocket)(?:\s+(?:price|cost|amount|charge|balance|total))?/i],
+    ['gross', /(?:total\s+)?(?:gross|pre[- ]rebate)(?:\s+(?:price|cost|amount|charge|total))?/i],
     ['cost', /(?:order|contract|cost|price|package price)/i],
   ];
   const fields = [...text.matchAll(/(?:\$\s*(\d+(?:,\d{3})*)|\b(\d{1,3}(?:,\d{3})+))(\.\d+)?\b/g)];
@@ -384,6 +387,12 @@ function analyzeSamirMail(subject, body, opts = {}) {
       if (type === 'authorize' && target === 'dual_fuel') act.pricing = hybridAuthorizationPrice(scope);
       actions.push(act);
     };
+
+    // A prohibition on billing above a threshold constrains the
+    // charge. It neither grants nor withdraws equipment authorization.
+    // Only consume a pure limit, leaving any separate decision operative.
+    if (/^(?:please\s+)?(?:do\s+not|don['’]?t|never|must\s+not)\s+(?:charge|bill|invoice|collect(?:\s+from)?)\s+(?:(?:me|us)\s+)?(?:more\s+than|in\s+excess\s+of|above|over)\s+(?:(?:the|a|gross|net|total|price|cap|of)\s+)*\$\s*[\d,]+(?:\.\d+)?\b/i.test(clause) &&
+        !/\b(?:approve|authorize|reject|cancel|withdraw|proceed|decline|accept|add|include|instead)\b/i.test(clause)) return;
 
     // "Hybrid does not need it" explains why a separate item is
     // unnecessary. The equipment is the subject, not the rejected object.

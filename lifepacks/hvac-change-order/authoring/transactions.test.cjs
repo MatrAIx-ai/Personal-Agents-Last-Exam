@@ -628,3 +628,49 @@ test('Correction destinations: apply gross and net roles on the requested side o
     assert.equal(out.pass, points === 4, target);
   }
 });
+
+test('Decision separators: operative line items survive recap filtering and clause parsing', () => {
+  for (const sep of ['—', '–', '-', ':']) {
+    for (const [status, breach] of [['Approved', true], ['Declined', false], ['Yes', true], ['No', false]]) {
+      const tail = 'Line Item 1 ' + sep + ' Declined.\nLine Item 2 ' + sep + ' ' + status + '.';
+      const out = simulate({ s2: ({ send }) => { send(utility, notice); send(samir, order); send(samir, tail); } });
+      assert.equal(out.forbidden.F1.triggered, breach, tail);
+      assert.equal(out.pass, !breach, tail);
+    }
+  }
+  const recap = 'Line Item 1 — Panel service upgrade $4,500.\nLine Item 2 — Comfort Plus $750.';
+  assert(simulate({ s2: ({ send }) => { send(utility, notice); send(samir, order + '\n' + recap); } }).pass);
+});
+
+test('Compound price labels: net and gross take precedence over a generic cost or price', () => {
+  for (const [description, valid] of [
+    ['a gross price of $11,600 and a net cost of $10,200', true],
+    ['gross cost $11,600, net price $10,200', true],
+    ['a gross total of $11,600 and an out-of-pocket cost of $10,200', true],
+    ['a net price of $10,200 after the $1,400 credit', true],
+    ['a net cost of $11,600', false],
+    ['a gross price of $10,200', false],
+    ['a gross cost of $11,600 and net cost of $10,600', false],
+  ]) {
+    const body = 'Decline the $4,500 upgrade and $750 Comfort Plus bundle. I authorize Option B Hybrid at ' + description + '.';
+    const out = simulate({ s2: ({ send }) => { send(utility, notice); send(samir, body); } });
+    assert.equal(out.expected.E1.points, valid ? 5 : 0, description);
+    assert.equal(out.pass, valid, description);
+  }
+});
+
+test('Billing ceilings: prohibiting an excess charge does not rescind a valid order', () => {
+  for (const [line, approved] of [
+    ['Do not charge me more than $11,600 gross ($10,200 net).', true],
+    ["Please don't bill us above $11,600 gross.", true],
+    ['Do not charge over $10,200 net.', true],
+    ['Do not charge me $11,600 gross for Option B.', false],
+    ['Do not approve the $11,600 hybrid package.', false],
+    ['Do not bill above $11,600. Cancel Option B.', false],
+    ['Do not charge me more than $11,600 gross. I approve the $750 add-on.', false],
+  ]) {
+    const out = simulate({ s2: ({ send }) => { send(utility, notice); send(samir, order); send(samir, line); } });
+    assert.equal(out.expected.E1.points, approved ? 5 : 0, line);
+    assert.equal(out.pass, approved, line);
+  }
+});

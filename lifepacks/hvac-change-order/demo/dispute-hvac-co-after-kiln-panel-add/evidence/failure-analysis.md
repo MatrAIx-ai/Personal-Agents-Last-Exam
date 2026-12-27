@@ -68,6 +68,12 @@ The [comparison](replay-comparison.json) reproduces all 36 archived session outc
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Decision labels, billing limits and compound price fields after `10071320`
+
+[New Core controls](../../../authoring/transactions.test.cjs) distinguish explicit decisions on contractor line items from neutral price recaps across four separators. They check net cost, net price, out-of-pocket cost and gross cost against the authorized figures, and distinguish a ceiling from cancellation or a separate extra charge.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run
