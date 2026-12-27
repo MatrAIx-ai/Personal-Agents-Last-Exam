@@ -103,6 +103,16 @@ Implementation review, as handled:
 3. **Reproducing at the head.** The minimum runtime revision is stated under Run it.
 4. **Shops.** Each item's shop is drawn from the shops of its kind (`KIND` and `SHOPS` in the generator); a test named the four pairs the reviewer found. Replaced in the third review: the shop is now the real retailer of the product.
 
+Re-review of 27 December, as handled (page only; no tool, rule or record changed):
+
+1. **One refresh at a time.** A refresh asked for while one is running is done once, right after it, so the page drawn is the one asked for last: pressing Wish lists while My shopping is loading ends on the wish list.
+2. **Groups listed once.** The groups are read into a local list and stored only when complete, and two refreshes no longer run at the same time, so a fast double click cannot add them twice.
+3. **The chosen record in view on a phone.** Below 900 px, where the side column comes first, opening a wish list, an exchange or another page (other than Groups) scrolls to its content instead of the top of the page.
+4. **A date without its time is refused.** A field the browser cannot read (a date with no time, a number with letters) is refused in words, for example "Enter both a date and a time for “Hold until”, or leave it empty.", and nothing is sent.
+5. **New records after an unrelated change.** Forms that add a new record (Add item, New exchange, Reserve, Join) are sent with the version read when Save is pressed, so an unrelated change no longer refuses them; a retry of the same values reuses its request ID and version, so a lost answer still gives one write. Every edit form keeps the version the page was read at. The New exchange page keeps what was typed through Refresh until it is saved.
+6. **"Show removed items" on your own lists only.** The box is on lists you can edit, and it now applies only there; another member's list shows its listed items only.
+7. **Checks.** Browser 100 checks (eleven new, one or more per point). With the previous page the first new check fails (the page drawn while My shopping loads), and so does the phone check. The double-click check passes on the previous page too: the test harness did not reproduce the doubled groups, so it guards the result rather than the cause. `w3-07-shopping-narrow.png` is new; `w1-06-width-800.png` and `w4-07-exchange-narrow.png` are retaken, since a narrow page now opens at its content.
+
 Re-review of 26 December, as handled:
 
 1. **An edit from an older page.** Every form now sends the version the page was read at, not one read when the form opens. A form whose values came from a page read before another change (an event, a change over MCP) is refused with "This changed since the form opened. Nothing was saved. Close the form, refresh and try again.", so it cannot put the older price, quantity or note back. After Refresh the form shows the newer values (`gui/src/app.js`, `buildForm`). This covers the item, claim and occasion forms and every other form.
