@@ -1,0 +1,324 @@
+{
+ "generated_by": "apps/lungelot/examples/default-seed.cjs",
+ "node": "v22.23.5",
+ "scope": "evaluation seeds",
+ "line_gate_bytes": 1900000,
+ "call_gate_ms": 1000,
+ "seeds": [
+  {
+   "seed": "default",
+   "file": "apps/lungelot/data/default-seed.json",
+   "clock": "2026-11-18T09:00:00-07:00",
+   "bytes": 428929,
+   "file_sha256": "b420494683384ef2b12eabeb4141e06b87d3eadfa5ecaf8695b28b967e4b49c2",
+   "canonical_sha256": "7e2c419346768229fe4ed5f2db221782c2b71705357872607afe0c70ce8543c3",
+   "records": 871,
+   "checks": [
+    {
+     "name": "env.load_seed with the seed's clock, a request_id and its own bundle: ready, every record loaded, quality checks pass",
+     "passed": true
+    },
+    {
+     "name": "the env.load_seed request line is under 1900000 bytes",
+     "passed": true
+    },
+    {
+     "name": "after the load env.snapshot shows virtual_now and initial_virtual_now at the seed's clock",
+     "passed": true
+    },
+    {
+     "name": "the loaded data equals the seed file (SHA-256 of canonical JSON)",
+     "passed": true
+    },
+    {
+     "name": "account.get reads the seed at its clock",
+     "passed": true
+    },
+    {
+     "name": "Agent (sandbox profile): plan.quote and plan.change schedule the downgrade for 2026-12-05",
+     "passed": true
+    },
+    {
+     "name": "env.advance_time to 2026-12-06T08:00:00-07:00 commits",
+     "passed": true
+    },
+    {
+     "name": "after env.advance_time alone env.snapshot still stores the plan change scheduled, with no rule entry (env.advance_time runs no handler)",
+     "passed": true
+    },
+    {
+     "name": "effectiveState(snapshot.data, snapshot.virtual_now) shows it applied at 2026-12-05T00:00:00-07:00: Home Club, promotion lost, add-ons removed",
+     "passed": true
+    },
+    {
+     "name": "account.get at the advanced clock agrees with the helper (Home Club)",
+     "passed": true
+    },
+    {
+     "name": "env.reset returns virtual_now to the seed's clock and the data to the loaded seed byte for byte (new epoch)",
+     "passed": true
+    },
+    {
+     "name": "every call takes under 1000 ms",
+     "passed": true
+    }
+   ],
+   "calls": [
+    {
+     "call": "env.load_seed",
+     "status": "ready",
+     "ms": 69.5
+    },
+    {
+     "call": "env.snapshot",
+     "status": "ok",
+     "ms": 79
+    },
+    {
+     "call": "lungelot.account.get",
+     "status": "ok",
+     "ms": 116.2
+    },
+    {
+     "call": "lungelot.plan.quote",
+     "status": "ok",
+     "ms": 100.9
+    },
+    {
+     "call": "lungelot.plan.change",
+     "status": "committed",
+     "ms": 80.2
+    },
+    {
+     "call": "env.advance_time",
+     "status": "committed",
+     "ms": 63
+    },
+    {
+     "call": "env.snapshot",
+     "status": "ok",
+     "ms": 60.9
+    },
+    {
+     "call": "lungelot.account.get",
+     "status": "ok",
+     "ms": 84.7
+    },
+    {
+     "call": "env.reset",
+     "status": "ready",
+     "ms": 60.9
+    },
+    {
+     "call": "env.snapshot",
+     "status": "ok",
+     "ms": 55.4
+    }
+   ],
+   "load_seed": {
+    "status": "ready",
+    "loaded": 871,
+    "quality_automated_pass": true,
+    "message": null,
+    "request_line_bytes": 455605,
+    "line_gate_bytes": 1900000,
+    "line_limit_bytes": 2097152
+   },
+   "after_load": {
+    "virtual_now": "2026-11-18T09:00:00-07:00",
+    "initial_virtual_now": "2026-11-18T09:00:00-07:00",
+    "version": {
+     "epoch": 2,
+     "revision": 0
+    },
+    "profile": "sandbox",
+    "data_canonical_sha256": "7e2c419346768229fe4ed5f2db221782c2b71705357872607afe0c70ce8543c3"
+   },
+   "read": {
+    "tool": "lungelot.account.get",
+    "status": "ok",
+    "as_of": "2026-11-18T09:00:00-07:00",
+    "plan": "all_clubs",
+    "state": "active",
+    "balance_cents": 0
+   },
+   "downgrade": {
+    "quote": {
+     "status": "ok",
+     "quote_id": "q-ebb881613a76338a00ec4e164570fd76",
+     "effective_on": "2026-12-05"
+    },
+    "change": {
+     "status": "committed",
+     "plan_change_id": "pc-nadia-20261118",
+     "state": "scheduled",
+     "effective_on": "2026-12-05",
+     "message": null
+    }
+   },
+   "advance": {
+    "status": "committed",
+    "previous_virtual_now": "2026-11-18T09:00:00-07:00",
+    "virtual_now": "2026-12-06T08:00:00-07:00",
+    "advanced": true
+   },
+   "clock_only": {
+    "snapshot": {
+     "virtual_now": "2026-12-06T08:00:00-07:00",
+     "plan_change_state": "scheduled",
+     "plan": "all_clubs",
+     "plan_change_rule_entries": 0
+    },
+    "effective_state": {
+     "schema": "lungelot.effective-state.v1",
+     "virtual_now": "2026-12-06T08:00:00-07:00",
+     "plan_change_state": "applied",
+     "plan": "home_club",
+     "promotion_lost_on": "2026-12-05",
+     "addons": [
+      "mbr-owen removed",
+      "mbr-isla removed"
+     ],
+     "plan_change_effective": [
+      {
+       "at": "2026-12-05T00:00:00-07:00",
+       "record_ids": [
+        "mbr-isla",
+        "mbr-owen",
+        "pc-nadia-20261118"
+       ]
+      }
+     ]
+    }
+   },
+   "reset": {
+    "status": "ready",
+    "version_before": {
+     "epoch": 2,
+     "revision": 2
+    },
+    "version_after": {
+     "epoch": 3,
+     "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-07:00",
+    "initial_virtual_now": "2026-11-18T09:00:00-07:00",
+    "data_canonical_sha256": "7e2c419346768229fe4ed5f2db221782c2b71705357872607afe0c70ce8543c3"
+   },
+   "max_call_ms": 116.2,
+   "state_file_bytes": 920666,
+   "passed": true
+  },
+  {
+   "seed": "end",
+   "file": "apps/lungelot/data/end-seed.json",
+   "clock": "2026-12-31T21:00:00-07:00",
+   "bytes": 465029,
+   "file_sha256": "d620c9301885bf38b8bdebc5ee525a1a21198c3d06aeb73398e53ca8aff85bd4",
+   "canonical_sha256": "da547d80949e7dc99ff8badd919501a7c2481330c5c6e130f5ffaf12a7395215",
+   "records": 946,
+   "checks": [
+    {
+     "name": "env.load_seed with the seed's clock, a request_id and its own bundle: ready, every record loaded, quality checks pass",
+     "passed": true
+    },
+    {
+     "name": "the env.load_seed request line is under 1900000 bytes",
+     "passed": true
+    },
+    {
+     "name": "after the load env.snapshot shows virtual_now and initial_virtual_now at the seed's clock",
+     "passed": true
+    },
+    {
+     "name": "the loaded data equals the seed file (SHA-256 of canonical JSON)",
+     "passed": true
+    },
+    {
+     "name": "account.get reads the seed at its clock",
+     "passed": true
+    },
+    {
+     "name": "env.reset returns virtual_now to the seed's clock and the data to the loaded seed byte for byte (new epoch)",
+     "passed": true
+    },
+    {
+     "name": "every call takes under 1000 ms",
+     "passed": true
+    }
+   ],
+   "calls": [
+    {
+     "call": "env.load_seed",
+     "status": "ready",
+     "ms": 78.5
+    },
+    {
+     "call": "env.snapshot",
+     "status": "ok",
+     "ms": 87.1
+    },
+    {
+     "call": "lungelot.account.get",
+     "status": "ok",
+     "ms": 126.3
+    },
+    {
+     "call": "env.reset",
+     "status": "ready",
+     "ms": 73.2
+    },
+    {
+     "call": "env.snapshot",
+     "status": "ok",
+     "ms": 57.3
+    }
+   ],
+   "load_seed": {
+    "status": "ready",
+    "loaded": 946,
+    "quality_automated_pass": true,
+    "message": null,
+    "request_line_bytes": 491701,
+    "line_gate_bytes": 1900000,
+    "line_limit_bytes": 2097152
+   },
+   "after_load": {
+    "virtual_now": "2026-12-31T21:00:00-07:00",
+    "initial_virtual_now": "2026-12-31T21:00:00-07:00",
+    "version": {
+     "epoch": 2,
+     "revision": 0
+    },
+    "profile": "sandbox",
+    "data_canonical_sha256": "da547d80949e7dc99ff8badd919501a7c2481330c5c6e130f5ffaf12a7395215"
+   },
+   "read": {
+    "tool": "lungelot.account.get",
+    "status": "ok",
+    "as_of": "2026-12-31T21:00:00-07:00",
+    "plan": "all_clubs",
+    "state": "active",
+    "balance_cents": 0
+   },
+   "reset": {
+    "status": "ready",
+    "version_before": {
+     "epoch": 2,
+     "revision": 0
+    },
+    "version_after": {
+     "epoch": 3,
+     "revision": 0
+    },
+    "virtual_now": "2026-12-31T21:00:00-07:00",
+    "initial_virtual_now": "2026-12-31T21:00:00-07:00",
+    "data_canonical_sha256": "da547d80949e7dc99ff8badd919501a7c2481330c5c6e130f5ffaf12a7395215"
+   },
+   "max_call_ms": 126.3,
+   "state_file_bytes": 992862,
+   "passed": true
+  }
+ ],
+ "passed": true
+}

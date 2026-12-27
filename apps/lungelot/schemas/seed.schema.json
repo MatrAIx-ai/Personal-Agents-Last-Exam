@@ -1,0 +1,3061 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:lungelot:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "schedule_horizon": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "person_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "member_id": {
+          "type": "string",
+          "pattern": "^mbr-[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "birth_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "home_club_id": {
+          "type": "string",
+          "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "time_zone": {
+          "const": "America/Denver"
+        }
+      },
+      "required": [
+        "person_id",
+        "member_id",
+        "name",
+        "email",
+        "phone",
+        "birth_date",
+        "home_club_id",
+        "time_zone"
+      ],
+      "additionalProperties": false
+    },
+    "agreement": {
+      "type": "object",
+      "properties": {
+        "agreement_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "signed_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "member_since": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "enrollment": {
+          "type": "object",
+          "properties": {
+            "fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "paid_on": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          },
+          "required": [
+            "fee_cents",
+            "paid_on"
+          ],
+          "additionalProperties": false
+        },
+        "terms": {
+          "type": "object",
+          "properties": {
+            "billing_day": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 28
+            },
+            "annual_fee_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "annual_fee_date": {
+              "type": "string",
+              "pattern": "^[0-9]{2}-[0-9]{2}$"
+            },
+            "price_notice_days": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "freeze": {
+              "type": "object",
+              "properties": {
+                "min_cycles": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "max_cycles": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "yearly_cap_cycles": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "lead_days": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "medical_waiver": {
+                  "type": "boolean"
+                },
+                "note_max_bytes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "note_max_count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "note_mime_types": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "application/pdf",
+                      "image/png",
+                      "image/jpeg"
+                    ]
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "min_cycles",
+                "max_cycles",
+                "yearly_cap_cycles",
+                "lead_days",
+                "fee_cents",
+                "medical_waiver",
+                "note_max_bytes",
+                "note_max_count",
+                "note_mime_types"
+              ],
+              "additionalProperties": false
+            },
+            "past_due_grace_days": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "guests": {
+              "type": "object",
+              "properties": {
+                "min_age": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "window_days": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "min_age",
+                "window_days"
+              ],
+              "additionalProperties": false
+            },
+            "household": {
+              "type": "object",
+              "properties": {
+                "max_addons": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "adult_min_age": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "teen_min_age": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "teen_max_age": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "teen_hours": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "max_addons",
+                "adult_min_age",
+                "teen_min_age",
+                "teen_max_age",
+                "teen_hours"
+              ],
+              "additionalProperties": false
+            },
+            "pt": {
+              "type": "object",
+              "properties": {
+                "cancel_hours": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "book_min_hours": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "book_max_days": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "session_minutes": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "cancel_hours",
+                "book_min_hours",
+                "book_max_days",
+                "session_minutes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "billing_day",
+            "annual_fee_cents",
+            "annual_fee_date",
+            "price_notice_days",
+            "freeze",
+            "past_due_grace_days",
+            "guests",
+            "household",
+            "pt"
+          ],
+          "additionalProperties": false
+        },
+        "cancellation": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "enum": [
+                "online",
+                "in_club_or_mail"
+              ]
+            },
+            "notice_days": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "clause": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "club_id": {
+              "type": "string",
+              "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
+          "required": [
+            "method",
+            "notice_days",
+            "clause",
+            "club_id"
+          ],
+          "additionalProperties": false
+        },
+        "promotion": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "promotion_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "plan_id": {
+                  "enum": [
+                    "home_club",
+                    "all_clubs"
+                  ]
+                },
+                "monthly_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "from": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "through": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "lost_on": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "ended_on": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "promotion_id",
+                "plan_id",
+                "monthly_cents",
+                "from",
+                "through",
+                "lost_on",
+                "ended_on"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "agreement_id",
+        "signed_on",
+        "member_since",
+        "enrollment",
+        "terms",
+        "cancellation",
+        "promotion",
+        "text_ids"
+      ],
+      "additionalProperties": false
+    },
+    "membership": {
+      "type": "object",
+      "properties": {
+        "plan_id": {
+          "enum": [
+            "home_club",
+            "all_clubs"
+          ]
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "plan_id": {
+                "enum": [
+                  "home_club",
+                  "all_clubs"
+                ]
+              },
+              "since": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "until": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "plan_id",
+              "since",
+              "until"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "started_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "ended_on": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "suspended_since": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan_id",
+        "periods",
+        "started_on",
+        "ended_on",
+        "suspended_since"
+      ],
+      "additionalProperties": false
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "plan_id": {
+            "enum": [
+              "home_club",
+              "all_clubs"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "clubs": {
+            "enum": [
+              "home",
+              "all"
+            ]
+          },
+          "passes_per_cycle": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "addons_allowed": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "plan_id",
+          "name",
+          "clubs",
+          "passes_per_cycle",
+          "addons_allowed",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "price_book": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "price_id": {
+            "type": "string",
+            "pattern": "^price-(?:home_club|all_clubs|addon)-[0-9]{8}$"
+          },
+          "plan_id": {
+            "enum": [
+              "home_club",
+              "all_clubs",
+              "addon"
+            ]
+          },
+          "monthly_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "effective_from": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "notice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^pcn-[a-z0-9-]{1,60}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "price_id",
+          "plan_id",
+          "monthly_cents",
+          "effective_from",
+          "notice_id"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "price_notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notice_id": {
+            "type": "string",
+            "pattern": "^pcn-[a-z0-9-]{1,60}$"
+          },
+          "plan_id": {
+            "enum": [
+              "home_club",
+              "all_clubs",
+              "addon"
+            ]
+          },
+          "new_monthly_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "effective_from": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "noticed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "enum": [
+              "noticed",
+              "in_force"
+            ]
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "source_id": {
+                    "const": "bls-cpi-serf01"
+                  },
+                  "series_id": {
+                    "const": "CUUR0000SERF01"
+                  },
+                  "period": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}$"
+                  },
+                  "base_period": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}$"
+                  },
+                  "index_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^cpi-serf01-[0-9]{6}$"
+                    },
+                    "minItems": 2,
+                    "uniqueItems": true
+                  },
+                  "change_tenths_pct": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "source_id",
+                  "series_id",
+                  "period",
+                  "base_period",
+                  "index_ids",
+                  "change_tenths_pct"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "notice_id",
+          "plan_id",
+          "new_monthly_cents",
+          "effective_from",
+          "noticed_at",
+          "state",
+          "basis",
+          "event_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "price_index": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index_id": {
+            "type": "string",
+            "pattern": "^cpi-serf01-[0-9]{6}$"
+          },
+          "source_id": {
+            "const": "bls-cpi-serf01"
+          },
+          "series_id": {
+            "const": "CUUR0000SERF01"
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$"
+          },
+          "value_milli": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "released_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        },
+        "required": [
+          "index_id",
+          "source_id",
+          "series_id",
+          "period",
+          "value_milli",
+          "released_on"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "market_facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "fact_id": {
+            "type": "string",
+            "pattern": "^mkt-(?:median_monthly_dues|average_monthly_dues)-[0-9]{4}$"
+          },
+          "source_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "measure": {
+            "enum": [
+              "median_monthly_dues",
+              "average_monthly_dues"
+            ]
+          },
+          "data_year": {
+            "type": "integer",
+            "minimum": 1900,
+            "maximum": 2100
+          },
+          "cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "published_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        },
+        "required": [
+          "fact_id",
+          "source_id",
+          "measure",
+          "data_year",
+          "cents",
+          "published_on"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "clubs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "club_id": {
+            "type": "string",
+            "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "address": {
+            "type": "object",
+            "properties": {
+              "line1": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "region": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "postal": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              }
+            },
+            "required": [
+              "line1",
+              "city",
+              "region",
+              "postal"
+            ],
+            "additionalProperties": false
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "weekly": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "mon": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "open": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          },
+                          "close": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          }
+                        },
+                        "required": [
+                          "open",
+                          "close"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tue": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "open": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          },
+                          "close": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          }
+                        },
+                        "required": [
+                          "open",
+                          "close"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "wed": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "open": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          },
+                          "close": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          }
+                        },
+                        "required": [
+                          "open",
+                          "close"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "thu": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "open": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          },
+                          "close": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          }
+                        },
+                        "required": [
+                          "open",
+                          "close"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fri": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "open": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          },
+                          "close": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          }
+                        },
+                        "required": [
+                          "open",
+                          "close"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sat": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "open": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          },
+                          "close": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          }
+                        },
+                        "required": [
+                          "open",
+                          "close"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sun": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "open": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          },
+                          "close": {
+                            "type": "string",
+                            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                          }
+                        },
+                        "required": [
+                          "open",
+                          "close"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "mon",
+                  "tue",
+                  "wed",
+                  "thu",
+                  "fri",
+                  "sat",
+                  "sun"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "opened_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          }
+        },
+        "required": [
+          "club_id",
+          "name",
+          "address",
+          "phone",
+          "weekly",
+          "opened_on",
+          "description",
+          "amenities"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "hours_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "change_id": {
+            "type": "string",
+            "pattern": "^hrs-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "club_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "hours",
+              "closure"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "close": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "holiday": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "source_id": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "opm-federal-holidays"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "source_id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "change_id",
+          "club_id",
+          "kind",
+          "from",
+          "to",
+          "open",
+          "close",
+          "reason",
+          "holiday",
+          "event_id",
+          "created_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "announcements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "announcement_id": {
+            "type": "string",
+            "pattern": "^ann-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "club_id": {
+            "type": "string",
+            "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "posted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "announcement_id",
+          "club_id",
+          "posted_at",
+          "title",
+          "body"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "trainers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "trainer_id": {
+            "type": "string",
+            "pattern": "^trn-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "club_id": {
+            "type": "string",
+            "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "bio": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 2000
+          },
+          "specialties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "weekly": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekday": {
+                  "enum": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri",
+                    "sat",
+                    "sun"
+                  ]
+                },
+                "times": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "weekday",
+                "times"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "blocked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "time": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "enum": [
+                    "booked",
+                    "time_off"
+                  ]
+                }
+              },
+              "required": [
+                "date",
+                "time",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "trainer_id",
+          "name",
+          "club_id",
+          "since",
+          "bio",
+          "specialties",
+          "weekly",
+          "blocked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "household": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "pattern": "^mbr-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "birth_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "kind": {
+            "enum": [
+              "adult",
+              "teen"
+            ]
+          },
+          "access": {
+            "enum": [
+              "all_clubs",
+              "home_club"
+            ]
+          },
+          "home_club_id": {
+            "type": "string",
+            "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "removal_scheduled",
+              "removed"
+            ]
+          },
+          "added_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "removal_effective": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "removed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_change_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^pc-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "member_id",
+          "person_id",
+          "name",
+          "birth_date",
+          "kind",
+          "access",
+          "home_club_id",
+          "state",
+          "added_on",
+          "added_at",
+          "removal_effective",
+          "removed_on",
+          "plan_change_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "plan_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "plan_change_id": {
+            "type": "string",
+            "pattern": "^pc-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "kind": {
+            "enum": [
+              "upgrade",
+              "downgrade",
+              "add_member",
+              "remove_member"
+            ]
+          },
+          "state": {
+            "enum": [
+              "scheduled",
+              "applied",
+              "withdrawn"
+            ]
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "from_plan_id": {
+            "anyOf": [
+              {
+                "enum": [
+                  "home_club",
+                  "all_clubs"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to_plan_id": {
+            "anyOf": [
+              {
+                "enum": [
+                  "home_club",
+                  "all_clubs"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "member_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^mbr-[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^q-[0-9a-f]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "charge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^chg-[0-9]{8}(?:-(?:annual|upgrade|addon|freeze-end))?(?:-[0-9]+)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "applied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "plan_change_id",
+          "kind",
+          "state",
+          "requested_at",
+          "effective_on",
+          "from_plan_id",
+          "to_plan_id",
+          "member_id",
+          "quote_id",
+          "change_sha256",
+          "charge_id",
+          "applied_at",
+          "withdrawn_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "method_id": {
+            "type": "string",
+            "pattern": "^pm-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "brand": {
+            "enum": [
+              "credit",
+              "debit"
+            ]
+          },
+          "last4": {
+            "type": "string",
+            "pattern": "^[0-9]{4}$"
+          },
+          "expires": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}$"
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "declines": {
+            "type": "boolean"
+          },
+          "added_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        },
+        "required": [
+          "method_id",
+          "brand",
+          "last4",
+          "expires",
+          "is_default",
+          "declines",
+          "added_on"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "charges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "charge_id": {
+            "type": "string",
+            "pattern": "^chg-[0-9]{8}(?:-(?:annual|upgrade|addon|freeze-end))?(?:-[0-9]+)?$"
+          },
+          "kind": {
+            "enum": [
+              "dues",
+              "freeze_fee",
+              "annual_fee",
+              "upgrade",
+              "addon",
+              "freeze_end"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "enum": [
+                    "plan",
+                    "promotion",
+                    "addon",
+                    "freeze_fee",
+                    "freeze_fee_waived",
+                    "annual_fee",
+                    "upgrade_proration",
+                    "addon_proration",
+                    "freeze_end_proration",
+                    "freeze_fee_credit"
+                  ]
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "member_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^mbr-[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cents": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code",
+                "label",
+                "member_id",
+                "cents"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "enum": [
+              "paid",
+              "declined",
+              "collected"
+            ]
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "attempt": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        1,
+                        2
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "outcome": {
+                  "enum": [
+                    "paid",
+                    "declined"
+                  ]
+                },
+                "method_id": {
+                  "type": "string",
+                  "pattern": "^pm-[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "event_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "request_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "attempt",
+                "at",
+                "outcome",
+                "method_id",
+                "event_id",
+                "request_id"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "declined_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^pay-[0-9]{8}(?:-[0-9]+)?$"
+            },
+            "uniqueItems": true
+          },
+          "receipt_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^rcp-[0-9]{8}(?:-[0-9]+)?$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "posted_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "charge_id",
+          "kind",
+          "date",
+          "lines",
+          "amount_cents",
+          "state",
+          "attempts",
+          "declined_since",
+          "payment_ids",
+          "receipt_id",
+          "posted_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "payments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "pattern": "^pay-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "method_id": {
+            "type": "string",
+            "pattern": "^pm-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "charge_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^chg-[0-9]{8}(?:-(?:annual|upgrade|addon|freeze-end))?(?:-[0-9]+)?$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "kind": {
+            "enum": [
+              "posting",
+              "retry",
+              "agent"
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "payment_id",
+          "at",
+          "method_id",
+          "amount_cents",
+          "charge_ids",
+          "kind",
+          "request_id",
+          "event_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "receipts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string",
+            "pattern": "^rcp-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "payment_id": {
+            "type": "string",
+            "pattern": "^pay-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "charge_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^chg-[0-9]{8}(?:-(?:annual|upgrade|addon|freeze-end))?(?:-[0-9]+)?$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "number": {
+            "type": "string",
+            "pattern": "^RCP-[0-9]{8}(?:-[0-9]+)?$"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "payment_id",
+          "charge_ids",
+          "issued_at",
+          "number"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "freezes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "freeze_id": {
+            "type": "string",
+            "pattern": "^frz-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "kind": {
+            "enum": [
+              "standard",
+              "medical"
+            ]
+          },
+          "state": {
+            "enum": [
+              "scheduled",
+              "active",
+              "completed",
+              "cancelled",
+              "ended_early"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "cycles": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "resume_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "quote_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^q-[0-9a-f]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fee_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ended_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "asset_id": {
+                    "type": "string",
+                    "pattern": "^att-[0-9a-f]{40}$"
+                  },
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "mime_type": {
+                    "enum": [
+                      "application/pdf",
+                      "image/png",
+                      "image/jpeg"
+                    ]
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "attached_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "state": {
+                    "enum": [
+                      "on_file",
+                      "approved",
+                      "rejected"
+                    ]
+                  },
+                  "decided_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "decision_event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "asset_id",
+                  "filename",
+                  "mime_type",
+                  "bytes",
+                  "sha256",
+                  "attached_at",
+                  "state",
+                  "decided_at",
+                  "decision_event_id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affected": {
+            "type": "object",
+            "properties": {
+              "session_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^pts-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+                },
+                "uniqueItems": true
+              },
+              "pass_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^gp-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "session_ids",
+              "pass_ids"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "freeze_id",
+          "kind",
+          "state",
+          "start",
+          "cycles",
+          "resume_on",
+          "requested_at",
+          "quote_id",
+          "change_sha256",
+          "fee_cents",
+          "ended_on",
+          "cancelled_at",
+          "note",
+          "affected"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cancellations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cancellation_id": {
+            "type": "string",
+            "pattern": "^cxl-[a-z0-9-]{1,60}$"
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "effective",
+              "reversed"
+            ]
+          },
+          "channel": {
+            "enum": [
+              "online",
+              "mail",
+              "in_club"
+            ]
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "received_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "effective_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "confirmation": {
+            "type": "string",
+            "pattern": "^LGC-[0-9A-HJKMNP-TV-Z]{6}$"
+          },
+          "reversal_confirmation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^LGR-[0-9A-HJKMNP-TV-Z]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reversed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quote_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^q-[0-9a-f]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "cancellation_id",
+          "state",
+          "channel",
+          "requested_at",
+          "received_on",
+          "effective_on",
+          "confirmation",
+          "reversal_confirmation",
+          "reversed_at",
+          "quote_id",
+          "change_sha256",
+          "event_id",
+          "request_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "guests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "guest_id": {
+            "type": "string",
+            "pattern": "^gst-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "birth_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiver": {
+            "enum": [
+              "none",
+              "on_file"
+            ]
+          },
+          "waiver_signed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "guest_id",
+          "name",
+          "birth_date",
+          "person_id",
+          "waiver",
+          "waiver_signed_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "passes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pass_id": {
+            "type": "string",
+            "pattern": "^gp-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "guest_id": {
+            "type": "string",
+            "pattern": "^gst-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "host_member_id": {
+            "type": "string",
+            "pattern": "^mbr-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "club_id": {
+            "type": "string",
+            "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "visit_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "state": {
+            "enum": [
+              "issued",
+              "used",
+              "expired",
+              "cancelled",
+              "void"
+            ]
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plan_id_at_issue": {
+            "enum": [
+              "home_club",
+              "all_clubs"
+            ]
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "member",
+                  "plan_changed",
+                  "freeze",
+                  "membership_ended"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "void_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "closure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                },
+                "outcome": {
+                  "enum": [
+                    "used",
+                    "refused"
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "pass_not_valid",
+                        "wrong_club_or_date",
+                        "host_not_checked_in",
+                        "waiver_missing"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "event_id",
+                "outcome",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "pass_id",
+          "guest_id",
+          "host_member_id",
+          "club_id",
+          "visit_date",
+          "state",
+          "issued_at",
+          "plan_id_at_issue",
+          "cancelled_at",
+          "cancel_reason",
+          "used_at",
+          "void_reason",
+          "attempts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "checkins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "checkin_id": {
+            "type": "string",
+            "pattern": "^chk-[a-z0-9-]{1,60}$"
+          },
+          "member_id": {
+            "type": "string",
+            "pattern": "^mbr-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "club_id": {
+            "type": "string",
+            "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "enum": [
+              "admitted",
+              "refused"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "membership_ended",
+                  "frozen",
+                  "suspended_past_due",
+                  "club_closed",
+                  "club_not_on_plan",
+                  "outside_access_hours"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "method": {
+            "enum": [
+              "desk",
+              "digital_key"
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "checkin_id",
+          "member_id",
+          "club_id",
+          "at",
+          "outcome",
+          "reason",
+          "method",
+          "event_id",
+          "request_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pt_packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "package_id": {
+            "type": "string",
+            "pattern": "^ptp-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "size": {
+            "enum": [
+              8,
+              12
+            ]
+          },
+          "valid_days": {
+            "enum": [
+              120,
+              180
+            ]
+          },
+          "purchased_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "expires_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "exhausted",
+              "expired",
+              "forfeited"
+            ]
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forfeited_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "package_id",
+          "size",
+          "valid_days",
+          "purchased_on",
+          "expires_on",
+          "state",
+          "closed_at",
+          "forfeited_count"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pt_sessions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^pts-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "package_id": {
+            "type": "string",
+            "pattern": "^ptp-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}(?:-[0-9]+)?$"
+          },
+          "trainer_id": {
+            "type": "string",
+            "pattern": "^trn-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "club_id": {
+            "type": "string",
+            "pattern": "^club-[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "enum": [
+              "booked",
+              "completed",
+              "late_cancelled",
+              "cancelled",
+              "cancelled_by_trainer",
+              "cancelled_by_club"
+            ]
+          },
+          "booked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "member",
+                  "trainer",
+                  "closure",
+                  "freeze",
+                  "membership_ended"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ics_sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "session_id",
+          "package_id",
+          "trainer_id",
+          "club_id",
+          "start",
+          "end",
+          "state",
+          "booked_at",
+          "changed_at",
+          "cancelled_at",
+          "cancel_reason",
+          "ics_sequence",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notice_id": {
+            "type": "string",
+            "pattern": "^ntc-(?:pay|prc|cxl|frz|pts)-[0-9a-f]{16}$"
+          },
+          "kind": {
+            "enum": [
+              "payment_failed",
+              "price_change",
+              "cancellation_update",
+              "freeze_update",
+              "pt_session_update"
+            ]
+          },
+          "subkind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "online_received",
+                  "club_processed",
+                  "reversed",
+                  "scheduled",
+                  "note_rejected",
+                  "ended_early",
+                  "trainer",
+                  "club"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "object_type": {
+            "enum": [
+              "charge",
+              "price_notice",
+              "cancellation",
+              "freeze",
+              "pt_session"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "deep_link": {
+            "type": "object",
+            "properties": {
+              "route_id": {
+                "enum": [
+                  "billing",
+                  "membership",
+                  "cancel",
+                  "freeze",
+                  "pt"
+                ]
+              },
+              "object_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "required": [
+              "route_id",
+              "object_id"
+            ],
+            "additionalProperties": false
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "notice_id",
+          "kind",
+          "subkind",
+          "sent_at",
+          "object_type",
+          "object_id",
+          "title",
+          "body",
+          "deep_link",
+          "request_id",
+          "event_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "enum": [
+              "agent",
+              "infra",
+              "rule"
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "party": {
+            "anyOf": [
+              {
+                "enum": [
+                  "member",
+                  "household_member",
+                  "processor",
+                  "club",
+                  "trainer",
+                  "guest"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "enum": [
+                  "price_effective",
+                  "promotion_end",
+                  "plan_change_effective",
+                  "addon_removal_effective",
+                  "freeze_complete",
+                  "freeze_start",
+                  "cancellation_effective",
+                  "past_due_suspension",
+                  "pass_expire",
+                  "pt_session_complete",
+                  "pt_package_expire"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seeded": {
+            "type": "boolean"
+          },
+          "record_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "uniqueItems": true
+          },
+          "change": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*\\.[a-z][a-z_]*$"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "actor",
+          "request_id",
+          "event_id",
+          "party",
+          "rule",
+          "seeded",
+          "record_ids",
+          "change",
+          "detail"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "schedule_horizon",
+    "profile",
+    "agreement",
+    "membership",
+    "plans",
+    "price_book",
+    "price_notices",
+    "price_index",
+    "market_facts",
+    "clubs",
+    "hours_changes",
+    "announcements",
+    "trainers",
+    "household",
+    "plan_changes",
+    "cards",
+    "charges",
+    "payments",
+    "receipts",
+    "freezes",
+    "cancellations",
+    "guests",
+    "passes",
+    "checkins",
+    "pt_packages",
+    "pt_sessions",
+    "notices",
+    "activity"
+  ],
+  "additionalProperties": false
+}

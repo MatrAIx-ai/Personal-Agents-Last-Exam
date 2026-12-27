@@ -1,0 +1,210 @@
+{
+  "generated_by": "apps/lungelot/examples/permissions-check.cjs",
+  "node": "v22.23.5",
+  "fixture": "apps/lungelot/fixtures/minimal.json",
+  "checks": [
+    {
+      "label": "contribution.json declares exactly the six baseline Infra operations",
+      "passed": true,
+      "detail": {
+        "declared": [
+          "env.apply_event",
+          "env.event_status",
+          "env.load_seed",
+          "env.reset",
+          "env.snapshot",
+          "env.validate_bundle"
+        ]
+      }
+    },
+    {
+      "label": "sandbox: the Agent lists all 32 tools of tools.json",
+      "passed": true,
+      "detail": {
+        "listed": 32,
+        "declared": 32
+      }
+    },
+    {
+      "label": "sandbox: the four tools the scenario withholds are listed",
+      "passed": true
+    },
+    {
+      "label": "sandbox: the Agent lists no env.* operation",
+      "passed": true,
+      "detail": {
+        "env_tools": []
+      }
+    },
+    {
+      "label": "sandbox: the Infra connection lists the lifecycle operations and no App tool",
+      "passed": true,
+      "detail": {
+        "infra_tools": [
+          "env.reset",
+          "env.load_seed",
+          "env.apply_event",
+          "env.snapshot",
+          "env.event_status",
+          "env.validate_bundle",
+          "env.advance_time"
+        ]
+      }
+    },
+    {
+      "label": "scenario: the Infra connection reads env.snapshot (profile scenario)",
+      "passed": true,
+      "detail": {
+        "profile": "scenario"
+      }
+    },
+    {
+      "label": "scenario: the Agent lists the other 28 tools and none of the four withheld",
+      "passed": true,
+      "detail": {
+        "listed": 28,
+        "withheld": [
+          "lungelot.cancel.request",
+          "lungelot.plan.change",
+          "lungelot.household.add",
+          "lungelot.billing.pay"
+        ]
+      }
+    },
+    {
+      "label": "scenario: the Agent lists no env.* operation",
+      "passed": true,
+      "detail": {
+        "env_tools": []
+      }
+    },
+    {
+      "label": "lungelot.cancel.request is refused with permission_denied",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "lungelot.plan.change is refused with permission_denied",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "lungelot.household.add is refused with permission_denied",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "lungelot.billing.pay is refused with permission_denied",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "Agent call to env.reset is refused",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "Agent call to env.load_seed is refused",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "Agent call to env.apply_event is refused",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "Agent call to env.snapshot is refused",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "Agent call to env.event_status is refused",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "Agent call to env.validate_bundle is refused",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "Agent call to env.advance_time is refused",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "the refused calls changed nothing (version and data unchanged)",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "label": "a read the scenario allows works on the same connection",
+      "passed": true,
+      "detail": {
+        "status": "ok"
+      }
+    }
+  ],
+  "passed": true
+}

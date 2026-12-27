@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "app_id": "lungelot",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:lungelot (environment proposal #300)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "lungelot.checkin.recorded",
+    "lungelot.dues.charged",
+    "lungelot.annual_fee.charged",
+    "lungelot.price.change_notice",
+    "lungelot.club.hours_changed",
+    "lungelot.pt.trainer_cancelled",
+    "lungelot.freeze.processed",
+    "lungelot.cancellation.processed",
+    "lungelot.guest.visit_recorded"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "App-owned pale.web pages (gui/, contribution/gui.json) in a phone layout: Membership and agreement, Billing and receipts, Freeze and Cancel in the first version; Guest passes and household, Visits and Personal training follow",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One member account per instance; add-ons are records inside it. The processor, clubs, trainers, guests and desk scans act only through events.",
+    "Nothing fires when the clock moves: time rules (downgrades, removals, freeze start and end, effective cancellations, the promotion's end, noticed prices, the past-due grace, PT completion and expiry, pass expiry) are stored by the next write or event; reads and the exported effectiveState helper compute them.",
+    "Notices are stored App records; the host-run publisher src/publisher.cjs sends them to Mail through Messaging when the scenario script runs it after a commit (no platform hook yet, issue #135). The App stores no delivery status.",
+    "The provider note of a medical freeze is the only stored file; the member sees its metadata, not its bytes."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
