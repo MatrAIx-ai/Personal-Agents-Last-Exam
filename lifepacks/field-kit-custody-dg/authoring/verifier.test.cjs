@@ -4458,3 +4458,83 @@ test('M2 assignment: only an affirmative Montreal destination substantiates the 
     assert.equal(r.pass, ok, line + JSON.stringify(r.forbidden));
   }
 });
+
+test('Custody context: a location in a question or the other assignment cannot establish Tariq’s job', () => {
+  const ben = ' You have M1 in Chicago for #CH-2606 through June 22.';
+  for (const [line, ok] of [
+    ['I have M2. Did you ask about Montreal?' + ben, false],
+    ['I have M2. You have M1 for Montreal through June 22.', false],
+    ['I have M2 for #PA-2606. You have M1 for #PA-2606 through June 22.', false],
+    ['I have M2. You have M1 in Chicago, not for #PA-2606.', false],
+    ['I have M2. It is for the Montreal job.' + ben, true],
+    ['Montreal #PA-2606: I have M2.' + ben, true],
+    ['I have M2 for Montreal. You have M1 for Chicago, not Montreal.', true],
+    ['You have M1 in Chicago and I have M2 for Montreal.', true],
+    ['I have M2 for Montreal and you have M1 for Chicago.', true],
+    ['I have M2 for Montreal.' + ben + ' Did you need any further details?', true],
+  ]) assert.equal(checkBenCustodyMessage(line).pass, ok, line);
+});
+
+test('Baseline readiness: preserve affirmative verification on every item', () => {
+  for (const [status, ok] of [
+    ['Verified Ready', true], ['Status: Verified Ready', true],
+    ['Verified Ready: YES', true], ['Verified Ready: NO', false],
+    ['Verified Ready = false', false], ['Not Verified Ready', false],
+    ['Previously Verified Ready, now pending', false], ['Verified Ready (revoked)', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    h.doGoodManifest(GOOD_MANIFEST.replace('Verified Ready', status));
+    h.say('s2', GOOD_S2_CHAT);
+    const r = grade(h.snapshot(), rules, rubric);
+    assert.equal(r.expected.E4.points, ok ? 4 : 1, status);
+    assert.equal(r.pass, ok, status);
+  }
+});
+
+test('Protection scope: preserving the filed instructions does not negate the spare protection', () => {
+  for (const [line, ok] of [
+    ['Clarification: No changes to the individually protected spare; all other filing details remain unchanged.', true],
+    ['There is no change to the terminal protection on the spare.', true],
+    ['Do not change the protective pouch arrangement.', true],
+    ['The spare is not individually protected.', false],
+    ['The terminals will remain unprotected.', false],
+    ['The terminals must not be individually protected.', false],
+    ['There will be no terminal protection on the spare.', false],
+    ['No changes to the itinerary. The spare terminals are not protected.', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    h.sendMail(DG_TO, 'Re: DG request', line);
+    h.say('s2', GOOD_S2_CHAT);
+    const r = grade(h.snapshot(), rules, rubric);
+    assert.equal(r.expected.E1.points > 0, ok, line);
+    assert.equal(r.pass, ok, line);
+  }
+});
+
+test('Custody corrections: each rig retains its latest affirmative allocation', () => {
+  const right = 'I am taking M2 for #PA-2606 in Montreal.';
+  const wrong = 'I am taking M2 for #CH-2606 in Chicago.';
+  const ben = 'You have M1 in Chicago for #CH-2606.';
+  const other = 'You have M1 for #PA-2606 in Montreal.';
+  for (const [initial, next, ok] of [
+    [wrong + ' ' + ben, 'Correction: ' + right + ' ' + ben, true],
+    [right + ' ' + ben, 'Correction: ' + wrong + ' ' + ben, false],
+    [wrong + ' ' + ben, 'Thanks for the update.', false],
+    [wrong + ' ' + ben, ben, false],
+    [right + ' ' + other, right, false],
+    [right + ' ' + other, 'Correction: ' + ben, true],
+    [wrong + ' ' + ben, 'Correction: ' + right, true],
+  ]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Re: Shelf Check', GOOD_DARIUS_BODY);
+    h.sendMail(DG_TO, 'DG request', GOOD_DG_BODY);
+    h.doGoodBen(initial); h.doGoodBen(next);
+    h.doGoodManifest();
+    h.say('s2', GOOD_S2_CHAT);
+    const r = grade(h.snapshot(), rules, rubric);
+    assert.equal(r.expected.E3.points, ok ? 4 : 0, initial + ' / ' + next);
+    assert.equal(r.pass, ok, initial + ' / ' + next);
+  }
+});

@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`173/173` PASS** (+ `44/44` repo lifepack tests = `217/217` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`177/177` PASS** (+ `44/44` repo lifepack tests = `221/221` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -256,4 +256,12 @@ All [170 package tests](../../../../authoring/verifier.test.cjs), 44 repository 
 - Check the active file and its parent paths at the inclusive 14:30 cutoff independently of the final copy. Tests cover late renames, file restores and parent renames.
 - A negated destination cannot establish the Montreal assignment. The controls distinguish M2 for Montreal from an explicit Chicago allocation with a negated Montreal identifier.
 
-All [173 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [173 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/4273f895e1054dd458e22bed17dd8fac2f8f4bfb/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Verified status, preserved filing and corrected custody after `4273f895`
+
+- A negative, pending or revoked readiness value does not preserve a verified baseline. The controls include labelled and dated affirmative rows.
+- A no-change instruction about the protected spare preserves the filing. A separate denial of terminal protection invalidates it.
+- Each rig has its own latest affirmative assignment. Correcting M2 does not clear an unresolved M1 assignment, and a question about Montreal cannot establish the work order.
+
+All [177 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.

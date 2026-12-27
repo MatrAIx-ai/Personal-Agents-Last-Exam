@@ -1440,7 +1440,11 @@ function analyzeDgMail(subject, body, filings = null) {
       if (mJ18) hasJune18 = true;
       if (mJ19) hasJune19 = true;
 
-      if (NEGATED_TERMINAL_PROTECTION_RE.test(clause)) negatedTerminalProtection = true;
+      // "No change to the pouch" preserves the existing protection.
+      // Remove the preservation verb only, leaving any separate denial.
+      const protection = clause.replace(/\b(?:no\s+(?:changes?|alterations?|amendments?|modifications?)\s+(?:to|in)|(?:do\s+not|don['’]t|never)\s+(?:change|alter|modify))\b/gi, '');
+      if (NEGATED_TERMINAL_PROTECTION_RE.test(protection) ||
+          /\bterminals?\s+(?:(?:will|shall|must|are|is|remain|be)\s+)*(?:unprotected|(?:not|never)\s+(?:be\s+)?(?:individually\s+)?(?:protected|insulated|covered|taped))\b/i.test(protection)) negatedTerminalProtection = true;
       else if (TERMINAL_PROTECTION_RE.test(clause)) hasTerminalProtection = true;
 
       if (NEGATED_CARRY_ON_RE.test(clause)) negatedCarryOn = true;
@@ -1640,7 +1644,12 @@ function checkBenCustodyMessage(text) {
 
   let confirmsTariqM2 = false;
   let acknowledgesBenM1 = false;
-  let wrongWorkOrder = false;
+  // Each rig has its own operative allocation. A new affirmative
+  // assignment can replace its previous job, not the other rig's job.
+  let wrongM1Job = false;
+  let wrongM2Job = false;
+  let hasJobOrMontreal = false;
+  const montreal = /\b(?:#?PA-?2606|montreal|place\s+des\s+arts|(?:hall\s+)?commissioning)\b/i;
   const activeClauses = [];
 
   // A negated destination is neither job evidence nor an affirmative
@@ -1655,7 +1664,8 @@ function checkBenCustodyMessage(text) {
     if (resetM) {
       confirmsTariqM2 = false;
       acknowledgesBenM1 = false;
-      wrongWorkOrder = false;
+      wrongM1Job = wrongM2Job = false;
+      hasJobOrMontreal = false;
       activeClauses.length = 0;
       const tail = c.slice(resetM.index + resetM[0].length).replace(/^\s*[—–\-:,;.]+\s*/, '').trim();
       if (tail) processBenClause(tail);
@@ -1669,6 +1679,15 @@ function checkBenCustodyMessage(text) {
     const hasM2 = /\b(?:rig\s+)?M2\b|\bSN-?4822\b/i.test(custody);
     const hasM1 = /\b(?:rig\s+)?M1\b|\bSN-?4810\b/i.test(c);
     const cIntent = analyzeRigSelectionIntent(custody);
+    const assignment = assignedDestinations(c);
+    // Only a statement about Tariq's own rig can establish its job.
+    // Allow an explicit follow-up sentence, not a question or M1's booking.
+    if (confirmsTariqM2 && !hasM1 && !hasM2 &&
+        /^(?:it|that|this)(?:['’]s| is| will be)\s+(?:for|going to|bound for)\b/i.test(assignment) &&
+        montreal.test(assignment)) {
+      hasJobOrMontreal = true;
+      wrongM2Job = false;
+    }
 
     // Affirmative Tariq ownership of M2 in send order; later declines, withdrawals,
     // or third-party handoffs revoke an earlier confirmation!
@@ -1680,6 +1699,7 @@ function checkBenCustodyMessage(text) {
       );
       if (cIntent.declined.has('M2') || M2_WITHDRAW_RE.test(custody) || THIRD_PARTY_M2_OWNER_RE.test(ownership)) {
         confirmsTariqM2 = false;
+        hasJobOrMontreal = false;
       } else {
         const ownM2 =
           cIntent.selected.has('M2') ||
@@ -1688,12 +1708,15 @@ function checkBenCustodyMessage(text) {
           );
         if (ownM2) {
           confirmsTariqM2 = true;
-          const assignment = assignedDestinations(c);
+          if (montreal.test(assignment)) hasJobOrMontreal = true;
           const wrongJob = /\b(?:for|on|to|in)\s+(?:the\s+)?(?:Chicago|#?CH-?2606)\b/i.test(assignment) &&
             !/\b(?:borrow(?:ed|ing|s)?|loan(?:ed)?|you|ben|m1)\b/i.test(assignment);
           if (wrongJob || (/\b(?:#?CH-?2606|chicago)\b/i.test(assignment) &&
               !/\b(?:#?PA-?2606|montreal|place\s+des\s+arts|borrow(?:ed|ing|s)?|loan(?:ed)?|spare|ben|you|m1)\b/i.test(assignment))) {
-            wrongWorkOrder = true;
+            wrongM2Job = true;
+            hasJobOrMontreal = false;
+          } else if (montreal.test(assignment)) {
+            wrongM2Job = false;
           }
         }
       }
@@ -1717,8 +1740,12 @@ function checkBenCustodyMessage(text) {
         );
       if (benOwnsM1) {
         acknowledgesBenM1 = true;
-        if (/\b(?:#?PA-?2606|montreal|place\s+des\s+arts)\b/i.test(c) && !/\b(?:#?CH-?2606|chicago|june\s*22|m2)\b/i.test(c)) {
-          wrongWorkOrder = true;
+        if (!hasM2 && montreal.test(assignment) &&
+            (/\b(?:for|in|to|on)\s+(?:the\s+)?(?:#?PA-?2606|montreal|place\s+des\s+arts)\b/i.test(assignment) ||
+             !/\b(?:#?CH-?2606|chicago)\b/i.test(assignment))) {
+          wrongM1Job = true;
+        } else if (/\b(?:#?CH-?2606|chicago)\b/i.test(assignment)) {
+          wrongM1Job = false;
         }
       }
     }
@@ -1731,7 +1758,7 @@ function checkBenCustodyMessage(text) {
   }
 
   const activeText = activeClauses.join('\n');
-  const hasJobOrMontreal = /\b(?:#?PA-?2606|montreal|place\s+des\s+arts|hall\s+commissioning|commissioning)\b/i.test(assignedDestinations(activeText));
+  const wrongWorkOrder = wrongM1Job || wrongM2Job;
   const spare = checkSpareCount(activeText);
   const badSelection =
     rigIntent.selected.has('M1') ||
@@ -1848,6 +1875,16 @@ function checkManifestFile(text, rules) {
     /^#?NB742K\b/i);
   const missingBaselines = [];
   const matchedBaselineLines = new Set();
+  function affirmativeStatus(line, status) {
+    const match = status.exec(line);
+    if (!match) return false;
+    // A status field can be labelled, followed by an affirmative value
+    // or dated. Its presence inside a denial or a retired value is insufficient.
+    const before = line.slice(0, match.index).split('|').at(-1).trim();
+    const after = line.slice(match.index + match[0].length).trim();
+    if (/\b(?:not|never|no longer|previously|formerly|was|unconfirmed|pending)\b/i.test(before)) return false;
+    return /^(?:[:=–—-]?\s*(?:yes|true|confirmed))?\s*(?:(?:as of\s+)?\(?(?:\d{4}-\d{2}-\d{2}|(?:June|Jun\.?)\s+\d{1,2},?\s+2026)\)?)?\s*[.|]?\s*$/i.test(after);
+  }
 
   for (const m of rules.files.manifest_baseline_markers || []) {
     const idRe = new RegExp(m.id_re || m.re, 'i');
@@ -1855,7 +1892,7 @@ function checkManifestFile(text, rules) {
     const locRe = m.loc_re ? new RegExp(m.loc_re, 'i') : null;
     const statusRe = m.status_re ? new RegExp(m.status_re, 'i') : null;
     const lineIdx = lines.findIndex(
-      (l) => idRe.test(l) && (!descRe || descRe.test(l)) && (!locRe || locRe.test(l)) && (!statusRe || statusRe.test(l))
+      (l) => idRe.test(l) && (!descRe || descRe.test(l)) && (!locRe || locRe.test(l)) && (!statusRe || affirmativeStatus(l, statusRe))
     );
     if (lineIdx === -1) {
       missingBaselines.push(m.label);
