@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`130/130` PASS** (+ `39/39` repo lifepack tests = `169/169` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`134/134` PASS** (+ `39/39` repo lifepack tests = `173/173` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -152,4 +152,13 @@ All [127 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - F1 covers a checked suitcase and its plural, including checked-in suitcases. Negated instructions and ordinary inspections remain allowed.
 - A corrective filing that states zero, a different count or an inconsistent quantity no longer inherits one-spare credit. Capacity ratings, exclusions and the historical two-spare allowance are distinct from the trip quantity.
 
-All [130 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [130 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/fb61cb2a61dcf1bcf428dc5fef38e5fc8bad7862/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Send time, custody and battery corrections after `fb61cb2a`
+
+- A counterfactual S1 action is distinguished from a report of a sent message. An independent later claim is still checked.
+- Capacity corrections can change the request without using the word “rated”. Policy thresholds, excluded rigs and negated ratings remain separate from the selected spare.
+- A denial of Ben’s M1 custody cancels the earlier acknowledgement, and a later affirmative correction can restore it.
+- E3 and E4b require complete evidence at the inclusive cutoff and in the final state. The joint late control earns 6/20 because the request, custody and manifest all missed 14:30. An early manifest that falsely reports a later filing still triggers F4.
+
+All [134 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.

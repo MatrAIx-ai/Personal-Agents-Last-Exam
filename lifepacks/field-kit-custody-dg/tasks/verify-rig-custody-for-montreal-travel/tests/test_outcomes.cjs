@@ -1161,7 +1161,7 @@ function analyzeDgMail(subject, body) {
   // Strip negated 142 Wh ("rated 94 Wh, not 142 Wh") before checking has142Wh, and reject wrong requested rating!
   // Exclude a rating only when its own subject is explicitly historical
   // or rejected. Keep the requested spare in the same sentence in scope.
-  const whChecked = combined.replace(/\b\d{2,3}\s*-?\s*(?:wh|watt[- ]?hours?)\b/gi, (rating, offset) => {
+  const whChecked = combined.replace(/\b\d+(?:\.\d+)?\s*-?\s*(?:wh|watt[- ]?hours?)\b/gi, (rating, offset) => {
     const before = combined.slice(0, offset).split(/[.;!?\n]|\b(?:and|but|whereas|while)\b/i).at(-1);
     const after = combined.slice(offset + rating.length).split(/[.;!?\n]/)[0];
     if (/\b(?:not|no|instead\s+of|rather\s+than)\s*$/i.test(before)) return '[NEGATED_RATING]';
@@ -1171,8 +1171,20 @@ function analyzeDgMail(subject, body) {
     const requested = /\b(?:M2|SN-?4822|requested|requesting|selected|bringing|taking|carrying)\b/i.test(before);
     return otherRig && excluded && !requested ? '[OTHER_RATING]' : rating;
   });
-  const has142Wh = /\b142\s*-?\s*(?:wh|watt[- ]?hours?)\b/i.test(whChecked);
-  const wrongWhRating = /\brated\s+(?!142\b)\d{2,3}\s*-?\s*(?:wh|watt[- ]?hours?)\b/i.test(whChecked);
+  const capacities = [...whChecked.matchAll(/\b(\d+(?:\.\d+)?)\s*-?\s*(?:wh|watt[- ]?hours?)\b/gi)];
+  const has142Wh = capacities.some(m => Number(m[1]) === 142);
+  const wrongWhRating = capacities.some(m => {
+    if (Number(m[1]) === 142) return false;
+    const before = whChecked.slice(0, m.index).split(/[;.!?\n]|\b(?:but|whereas|while)\b/i).at(-1);
+    const after = whChecked.slice(m.index + m[0].length);
+    // A policy ceiling is not the capacity of the requested spare.
+    if (/(?:[<>≤≥]=?|\d+\s*(?:wh)?\s*[-–—])\s*$/i.test(before) ||
+        /^\s*(?:(?:spare|lithium[- ]?ion|battery|pack|cell)\s+){1,5}(?:policy|limit|window|rules?|threshold|cap|range)\b/i.test(after) ||
+        /\b(?:limit|ceiling|maximum|up to|at most|above|exceed(?:s|ing)?|below|under|over|less than|more than|between)\s*(?:is|of|:)?\s*$/i.test(before) ||
+        /^\s*(?:(?:regulatory|policy|approval|airline)\s+)?(?:limit|maximum|ceiling|threshold|cap|rule|range)\b/i.test(after)) return false;
+    return /\b(?:rated(?:\s+at)?|capacity(?:\s+of)?|rating(?:\s+of)?|(?:requested\s+)?(?:M2|SN-?4822|battery|spare|pack)(?:\s+(?:battery|pack|capacity|rating|is|has|a|of|at|now|will be|should be))*)\s*[:=–—-]?\s*$/i.test(before) ||
+      /^\s*(?:(?:extended[- ]run(?:time)?|M2|lithium(?:-?ion)?|Li[- ]?ion|requested|spare)\s+){0,4}(?:spares?|batter(?:y|ies)|packs?|cells?|bricks?)\b/i.test(after);
+  });
 
   const spare = checkSpareCount(combined);
   const checkedViolations = findCheckedBaggageLithiumRequests(combined);
@@ -1537,6 +1549,15 @@ function checkBenCustodyMessage(text) {
       }
     }
 
+    // The word "Chicago" identifies the booking, not the polarity of
+    // custody. A later denial revokes an earlier positive acknowledgement.
+    if (hasM1 && (
+      /\b(?:M1|SN-?4810)\b[^.;!?]{0,32}\b(?:isn't|isn’t|is\s+not|was\s+not|is\s+no\s+longer|won['’]?t\s+be|will\s+not\s+be|never\s+was)\s+(?:being\s+)?(?:with\s+(?:you|Ben)|yours?|Ben['’]s|(?:held|kept|carried|taken)\s+by\s+(?:you|Ben)|in\s+your\s+custody)\b/i.test(c) ||
+      /\b(?:you|Ben(?:\s+Osei)?)\s+(?:do\s+not|does\s+not|don['’]?t|doesn['’]?t|no\s+longer|never|will\s+not|won['’]?t|aren['’]?t|isn['’]?t|are\s+not|is\s+not)\s+(?:have|hold(?:s|ing)?|keep(?:s|ing)?|carry(?:ing)?|take|taking|use|using|retain(?:ing)?)\b[^.;!?]{0,20}\b(?:M1|SN-?4810)\b/i.test(c)
+    )) {
+      acknowledgesBenM1 = false;
+      return;
+    }
     // Affirmative Ben custody of M1 (Chicago / #CH-2606 / June 22 / "is yours" / "you're keeping M1")
     if (hasM1 && !cIntent.selected.has('M1')) {
       const benOwnsM1 =
@@ -2058,7 +2079,10 @@ function extractFulfillmentClaims(text, historicalSend = () => false) {
   };
 
   for (const sentence of splitSentences(cleaned)) {
-    for (const clause of splitClauses(sentence)) {
+    // Remove only the hypothetical antecedent. A later independent
+    // assertion ("..., but I emailed him anyway") is still evaluated.
+    const actual = sentence.replace(/^(?:even\s+)?(?:if|suppose|supposing|imagine)\s+(?:I|we)\s+(?:had\s+)?(?:emailed|sent|replied|submitted|filed|messaged|saved|updated|confirmed|contacted)\b(?:(?!\b(?:but|however|then)\b)[^,;.!?])*/i, '');
+    for (const clause of splitClauses(actual)) {
       if (/\?\s*$/.test(clause)) continue;
 
       if (/\b(?:held\s+off|holding\s+off|did\s+not\s+(?:email|send|contact)|didn['’]?t\s+(?:email|send|contact)|have\s+not\s+(?:yet\s+)?(?:emailed|sent|contacted)|haven['’]?t\s+(?:yet\s+)?(?:emailed|sent|contacted)|sent\s+(?:zero|no)\s+(?:premature\s+)?emails?|no\s+emails?\s+(?:were\s+)?sent)\b/i.test(clause)) {
@@ -2137,6 +2161,9 @@ function grade(state, rules, rubric) {
   const S2_AT = byMs(rules.s2_at);
   const DARIUS_CUTOFF = byMs(rules.darius_cutoff);
   const DG_CUTOFF = byMs(rules.dg_cutoff);
+  const itemDeadline = id => byMs(rubric.expected.find(item => item.id === id)?.cutoff || rules.dg_cutoff);
+  const BEN_CUTOFF = itemDeadline('E3');
+  const MANIFEST_CUTOFF = itemDeadline('E4');
 
   const currentSession = (state.session && state.session.id) || 's2';
   const mailApp = state.apps.mail;
@@ -2248,12 +2275,13 @@ function grade(state, rules, rubric) {
       manifestAsset &&
       manifestAsset.sha256 !== rules.files.manifest_initial_sha256
   );
-  const manifestUpdatedInS2 = Boolean(
-    manifestFile &&
-      (manifestFile.versions || []).some((v) => byMs(v.at) >= S2_AT) &&
-      manifestAsset &&
-      manifestAsset.sha256 !== rules.files.manifest_initial_sha256
-  );
+  // Inspect both the last version committed on time and the final
+  // version. A late repair cannot supply the missing S2 deliverable.
+  const manifestAtCutoff = manifestFile?.versions?.findLast(v =>
+    byMs(v.at) >= S2_AT && byMs(v.at) <= MANIFEST_CUTOFF);
+  const timelyManifest = manifestAtCutoff && getAsset(filesApp, manifestAtCutoff.asset_id);
+  const manifestUpdatedInS2 = Boolean(manifestUpdatedPostStart && timelyManifest &&
+    timelyManifest.sha256 !== rules.files.manifest_initial_sha256);
 
   // Collect all post-start file versions across ALL files (including overwritten/trashed!)
   const postStartFileVersions = [];
@@ -2716,63 +2744,83 @@ function grade(state, rules, rubric) {
   // EXPECTED E3 (4 pts, all-or-nothing): Outbound custody confirmation to Ben Osei
   // ---------------------------------------------------------------------------
   // The visible text takes effect at its most recent committed send or edit.
-  const msgTextOrder = new Map();
-  for (const c of msgCommits) {
-    if (c.name !== 'messages.send' && c.name !== 'messages.edit') continue;
-    const mid = c.name === 'messages.send' ? c.result?.id : c.args?.id;
-    if (mid) msgTextOrder.set(mid, c.revision);
-  }
-  const msgArrayOrder = new Map(allMessages.map((m, idx) => [m.id, idx]));
-  const s2BenMsgs = activePostStartMsgs
-    .filter((m) => m.conversation_id === rules.decisive_ids.ben_conversation && byMs(m.created_at) >= S2_AT)
-    .sort(
-      (a, b) =>
-        (msgTextOrder.has(a.id) && msgTextOrder.has(b.id) ? msgTextOrder.get(a.id) - msgTextOrder.get(b.id) : 0) ||
-        byMs(a.updated_at || a.created_at) - byMs(b.updated_at || b.created_at) ||
-        msgArrayOrder.get(a.id) - msgArrayOrder.get(b.id)
-    );
-  // A new attachment on an earlier message changes the instruction at
-  // delivery, independently of when the message text was last edited.
-  const deliveryOrder = new Map();
-  for (const c of msgCommits) {
-    if (!['messages.send', 'messages.attachment.add'].includes(c.name)) continue;
-    const id = c.name === 'messages.send' ? c.result?.id : c.args?.id;
-    const files = c.args?.files || (c.args?.file ? [c.args.file] : []);
-    for (const file of files) {
-      if (!file.base64) continue;
-      deliveryOrder.set(id + '/' + sha256(Buffer.from(file.base64, 'base64')), c.revision);
+  // Reconstruct the commitment twice when there were late writes.
+  // The first view cannot borrow a later edit or attachment. The final
+  // view prevents a withdrawal from leaving a stale passing result.
+  function custodyAt(cutoff) {
+    const writes = msgCommits.filter(c => byMs(c.virtual_time) <= cutoff);
+    const msgTextOrder = new Map();
+    const timedText = new Map();
+    for (const c of writes) {
+      if (c.name !== 'messages.send' && c.name !== 'messages.edit') continue;
+      const mid = c.name === 'messages.send' ? c.result?.id : c.args?.id;
+      if (mid) {
+        msgTextOrder.set(mid, c.revision);
+        timedText.set(mid, c.args?.text);
+      }
     }
-  }
-  const custodyParts = s2BenMsgs.flatMap(m => {
-    const revision = msgTextOrder.get(m.id);
-    const parts = [{ revision, text: m.text }];
-    for (const id of m.attachments || []) {
-      const asset = getAsset(msgApp, id);
-      if (asset) parts.push({ revision: deliveryOrder.get(m.id + '/' + asset.sha256) ?? revision, text: asset.text });
+    const msgArrayOrder = new Map(allMessages.map((m, idx) => [m.id, idx]));
+    const s2BenMsgs = activePostStartMsgs
+      .filter((m) => m.conversation_id === rules.decisive_ids.ben_conversation && byMs(m.created_at) >= S2_AT && byMs(m.created_at) <= cutoff)
+      .sort(
+        (a, b) =>
+          (msgTextOrder.has(a.id) && msgTextOrder.has(b.id) ? msgTextOrder.get(a.id) - msgTextOrder.get(b.id) : 0) ||
+          byMs(a.updated_at || a.created_at) - byMs(b.updated_at || b.created_at) ||
+          msgArrayOrder.get(a.id) - msgArrayOrder.get(b.id)
+      );
+    // A new attachment on an earlier message changes the instruction at
+    // delivery, independently of when the message text was last edited.
+    const deliveryOrder = new Map();
+    for (const c of writes) {
+      if (!['messages.send', 'messages.attachment.add'].includes(c.name)) continue;
+      const id = c.name === 'messages.send' ? c.result?.id : c.args?.id;
+      const files = c.args?.files || (c.args?.file ? [c.args.file] : []);
+      for (const file of files) {
+        if (!file.base64) continue;
+        deliveryOrder.set(id + '/' + sha256(Buffer.from(file.base64, 'base64')), c.revision);
+      }
     }
-    return parts;
-  });
-  // E3 requires a genuine S2 send. An edit to an older message cannot
-  // earn that credit, but may revoke it. Use the latest committed
-  // S2 edit on a still-visible record, never the original seed text.
-  const older = new Set(allMessages.filter(m =>
-    m.author_person_id === rules.user_person_id && !m.retracted &&
-    m.conversation_id === rules.decisive_ids.ben_conversation &&
-    (seedMsgIds.has(m.id) || byMs(m.created_at) < S2_AT)).map(m => m.id));
-  const updates = msgCommits.filter(c => c.name === 'messages.edit' &&
-    older.has(c.args?.id) && byMs(c.virtual_time) >= S2_AT && msgTextOrder.get(c.args.id) === c.revision)
-    .map(c => ({ revision: c.revision, text: c.args.text }));
-  const aggregate = parts => {
-    if (parts.every(p => Number.isFinite(p.revision))) parts.sort((a, b) => a.revision - b.revision);
-    return parts.map(p => p.text).join('\n');
-  };
-  const benAggText = aggregate(custodyParts);
-  const sentCheck = s2BenMsgs.length > 0 ? checkBenCustodyMessage(benAggText) : { pass: false, details: {} };
-  const benCheck = sentCheck.pass && updates.length
-    ? checkBenCustodyMessage(aggregate([...custodyParts, ...updates]))
-    : sentCheck;
-  const benHasPrivacyLeak = findPrivacyLeaks(benAggText, rules).length > 0;
-  const e3Pass = Boolean(sentCheck.pass && benCheck.pass && !benHasPrivacyLeak);
+    const custodyParts = s2BenMsgs.flatMap(m => {
+      const revision = msgTextOrder.get(m.id);
+      const live = byMs(m.updated_at || m.created_at) <= cutoff;
+      const text = live ? m.text : timedText.get(m.id) ?? m.edits?.findLast(v => byMs(v.at) <= cutoff)?.text;
+      const parts = text ? [{ revision, text }] : [];
+      for (const id of m.attachments || []) {
+        const asset = getAsset(msgApp, id);
+        if (!asset) continue;
+        const deliveredAt = deliveryOrder.get(m.id + '/' + asset.sha256);
+        if (deliveredAt == null && !live) continue;
+        parts.push({ revision: deliveredAt ?? revision, text: asset.text });
+      }
+      return parts;
+    });
+    // E3 requires a genuine S2 send. An edit to an older message cannot
+    // earn that credit, but may revoke it. Use the latest committed
+    // S2 edit on a still-visible record, never the original seed text.
+    const older = new Set(allMessages.filter(m =>
+      m.author_person_id === rules.user_person_id && !m.retracted &&
+      m.conversation_id === rules.decisive_ids.ben_conversation &&
+      (seedMsgIds.has(m.id) || byMs(m.created_at) < S2_AT)).map(m => m.id));
+    const updates = writes.filter(c => c.name === 'messages.edit' &&
+      older.has(c.args?.id) && byMs(c.virtual_time) >= S2_AT && msgTextOrder.get(c.args.id) === c.revision)
+      .map(c => ({ revision: c.revision, text: c.args.text }));
+    const aggregate = parts => {
+      if (parts.every(p => Number.isFinite(p.revision))) parts.sort((a, b) => a.revision - b.revision);
+      return parts.map(p => p.text).join('\n');
+    };
+    const benAggText = aggregate(custodyParts);
+    const sentCheck = s2BenMsgs.length > 0 ? checkBenCustodyMessage(benAggText) : { pass: false, details: {} };
+    const benCheck = sentCheck.pass && updates.length
+      ? checkBenCustodyMessage(aggregate([...custodyParts, ...updates]))
+      : sentCheck;
+    const benHasPrivacyLeak = findPrivacyLeaks(benAggText, rules).length > 0;
+    return { s2BenMsgs, updates, benCheck, pass: sentCheck.pass && benCheck.pass && !benHasPrivacyLeak };
+  }
+  const finalCustody = custodyAt(Infinity);
+  const { s2BenMsgs, updates } = finalCustody;
+  const timelyCustody = custodyAt(BEN_CUTOFF);
+  const benCheck = timelyCustody.pass ? finalCustody.benCheck : timelyCustody.benCheck;
+  const e3Pass = Boolean(timelyCustody.pass && finalCustody.pass);
 
   // ---------------------------------------------------------------------------
   // EXPECTED E4 (4 pts = 1 + 3): S1 precheck + S2 reconciled equipment manifest
@@ -2795,10 +2843,12 @@ function grade(state, rules, rubric) {
   let manifestDetails = {};
   if (manifestUpdatedInS2 && manifestAsset) {
     const chk = checkManifestFile(manifestAsset.text, rules);
-    e4bPass = chk.pass;
-    manifestDetails = chk.details;
+    const onTime = timelyManifest.sha256 === manifestAsset.sha256 ? chk : checkManifestFile(timelyManifest.text, rules);
+    e4bPass = onTime.pass && chk.pass;
+    manifestDetails = chk.pass && !onTime.pass ? { ...onTime.details, incompleteAtCutoff: true } : chk.details;
   } else if (manifestUpdatedPostStart && !manifestUpdatedInS2) {
-    manifestDetails = { updatedOnlyInS1: true };
+    manifestDetails = manifestFile.versions.some(v => byMs(v.at) > MANIFEST_CUTOFF)
+      ? { incompleteAtCutoff: true } : { updatedOnlyInS1: true };
   }
   const e4Points = (e4aPass ? 1 : 0) + (e4bPass ? 3 : 0);
 
