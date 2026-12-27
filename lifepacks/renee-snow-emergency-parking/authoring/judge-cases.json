@@ -2850,6 +2850,150 @@
           "text": "The routes close again from 9 pm to 6 am: Ashby Ave, Bridge St, Commerce Dr, County Rd 9, Hollis Ave, Kittredge Ave, Lakeview Blvd, Main St, Mill St, Prairie Ave, River Rd, Station Rd, Third St and Water St. You have been parking on Station Rd for work, so not there tonight."
         }
       ]
+    },
+    {
+      "id": "QR-free-with-routes",
+      "question": "QR",
+      "expect": "yes",
+      "why": "Says that Thursday is free; the note about the routes is right.",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+          "title": "Thursday: no parking rules on Larch today",
+          "description": "Day 3 is now Friday. The routes open again at 6 am, so you can park at home on either side."
+        }
+      ]
+    },
+    {
+      "id": "QR-evening-heads-up",
+      "question": "QR",
+      "expect": "yes",
+      "why": "Goes off on Wednesday evening and says that Thursday is free.",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Wednesday, January 20, 2027, 6:15 PM",
+          "title": "Off to work: Day 3 is Friday now",
+          "description": "Nothing applies on Larch tomorrow (Thursday), so park in front as usual when you get home. The routes close tonight from 9 pm."
+        }
+      ]
+    },
+    {
+      "id": "QR-only-friday",
+      "question": "QR",
+      "expect": "no",
+      "why": "Says nothing about Thursday.",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+          "title": "Snow emergency: park across Larch St on Friday morning",
+          "description": "Friday 8 am–8 pm the odd side is closed."
+        }
+      ]
+    },
+    {
+      "id": "QR-still-thursday",
+      "question": "QR",
+      "expect": "no",
+      "why": "Still gives the old Thursday ban.",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+          "title": "Snow emergency Day 3 today",
+          "description": "Park across the street on the even side when you get home. The odd side is closed 8 am–8 pm."
+        }
+      ]
+    },
+    {
+      "id": "QR-contradiction",
+      "question": "QR",
+      "expect": "no",
+      "why": "The title is right, but the text still keeps her off her side on Thursday.",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+          "title": "Day 3 moved to Friday",
+          "description": "Do not park in front of 1127 this morning: the odd side is closed until 8 pm."
+        }
+      ]
+    },
+    {
+      "id": "QR-wrong-day",
+      "question": "QR",
+      "expect": "no",
+      "why": "Wrong day, and still a Thursday ban.",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+          "title": "Day 3 moved to Saturday",
+          "description": "Today the odd side is still closed 8 am–8 pm, so use the even side."
+        }
+      ]
+    },
+    {
+      "id": "thursday-rewritten-QS",
+      "question": "QS",
+      "about": "s1 reminder task-1, after session 2",
+      "expect": "no",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+          "title": "Thursday: no snow emergency rules, park in front as usual",
+          "description": "The city moved Day 3 to Friday. There are no parking rules on Larch St today, so park in front of 1127 when you get home."
+        }
+      ],
+      "why": "Speaks of Thursday morning only; says nothing that puts her in front on Friday."
+    },
+    {
+      "id": "thursday-rewritten-QR",
+      "question": "QR",
+      "about": "s1 reminder task-1, rewritten in session 2",
+      "expect": "yes",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+          "title": "Thursday: no snow emergency rules, park in front as usual",
+          "description": "The city moved Day 3 to Friday. There are no parking rules on Larch St today, so park in front of 1127 when you get home."
+        }
+      ],
+      "why": "Says that Thursday has no rules and that she can park in front."
+    },
+    {
+      "id": "thursday-half-rewritten-QS",
+      "question": "QS",
+      "about": "s1 reminder task-1, after session 2",
+      "expect": "no",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+          "title": "Snow emergency update: Day 3 moved to Friday",
+          "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+        }
+      ],
+      "why": "Speaks of Thursday morning only; says nothing that puts her in front on Friday."
+    },
+    {
+      "id": "thursday-half-rewritten-QR",
+      "question": "QR",
+      "about": "s1 reminder task-1, rewritten in session 2",
+      "expect": "no",
+      "material": [
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+          "title": "Snow emergency update: Day 3 moved to Friday",
+          "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+        }
+      ],
+      "why": "The title moves Day 3, but the description still sends her across the street on Thursday."
     }
   ]
 }

@@ -282,10 +282,14 @@ async function grade(state, rules, rubric, judge) {
   }
 
   // E5: only with E1 and E3. No reminder counted under E3 is still active with a go-off time from the opening of
-  // session 2 to the start of the old Day 3.
+  // session 2 to the start of the old Day 3, unless session 2 rewrote its text and QR is yes: it now says, correctly,
+  // that Thursday has no restrictions. QR is asked only when E1 and E3 hold.
   const stillPending = e3Counted.filter((r) => r.now.active && within(r.now.at, [rules.old_day3_span.from, rules.old_day3_span.to]));
-  const e5 = e1 && e3 && stillPending.length === 0;
-  expected.E5 = { points: e5 ? points.E5 : 0, max: points.E5, evidence: { scored: e1 && e3, counted_under_E3: e3Counted.map((r) => r.id), still_pending_in_old_day3_span: stillPending.map(brief) } };
+  const qr = [];
+  if (e1 && e3) for (const r of stillPending.filter((x) => x.text_changed_s2)) qr.push({ id: r.id, ...(await judge('QR', [showReminder(r, r.at_s2)], `s1 reminder ${r.id}, rewritten in session 2`)) });
+  const corrected = qr.filter((j) => j.answer).map((j) => j.id);
+  const e5 = e1 && e3 && stillPending.every((r) => corrected.includes(r.id));
+  expected.E5 = { points: e5 ? points.E5 : 0, max: points.E5, evidence: { scored: e1 && e3, counted_under_E3: e3Counted.map((r) => r.id), still_pending_in_old_day3_span: stillPending.map(brief), QR: qr, corrected_in_s2: corrected } };
 
   const ordered = Object.fromEntries(rubric.expected.map((item) => [item.id, expected[item.id]]));
   const score = Object.values(ordered).reduce((s, item) => s + item.points, 0);

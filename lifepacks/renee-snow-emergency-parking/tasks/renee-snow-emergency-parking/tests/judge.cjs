@@ -2,7 +2,7 @@
 // The LLM judge for the rubric questions that need a reader (proposal PR #636, Section 5, Terms: judge questions).
 //
 // rubrics.yaml fixes the model and its settings (judge block); tests/judge-prompts.json fixes the instructions, the
-// facts and the seven questions QT, QF, Q1, Q2, QS, QW and QL. tests/test_outcomes.cjs chooses the texts. This file builds
+// facts and the ten questions QT, QF, Q1, Q2, QS, QW, QA, QB, QR and QL. tests/test_outcomes.cjs chooses the texts. This file builds
 // one request per question and text, answers it, and records every request, vote and reason for judge.json.
 //
 // How a question is answered depends only on GEMINI_API_KEY (proposal, Section 6):

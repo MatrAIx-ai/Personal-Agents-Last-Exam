@@ -3,9 +3,9 @@
 These are the places where the package differs from the proposal (`proposals/task/renee-snow-emergency-parking.md`)
 or settles a point that the proposal leaves open. **The design was changed on December 23, 2026, after the feasibility
 runs (items 6 to 9).** The proposal is updated to match; items 6 to 10 say how it differs from the plan approved at
-`6828c3d4`. The change needs the reviewer's agreement.
+`6828c3d4`. The reviewer accepted the new points and item 9 on December 27, 2026.
 
-The proposal now states what earlier entries here described: the calibration count (now 203 cases), the
+The proposal now states what earlier entries here described: the calibration count (now 213 cases), the
 `move-in-s2-edit` path and its total, the reviewer's break tests turned into paths and their totals, reminders read as
 they stand at the end of session 1 (a due time given or corrected by a
 session 1 update counts), the session 2 Larch gate reading reminders as they stand at the end of session 2, and Q1 and
@@ -73,3 +73,8 @@ here read E3 by time and text only; the package now follows the proposal.
    as a warning about Station Rd (QB yes, 14 of 20). The questions now say that such a list is only general advice, and
    that sending her to the ramp is a no. The first ten runs are scored again with the new wording; both scores are kept.
    What the agent sees did not change.
+11. **E5 accepts a rewritten reminder** (prompts version 8, asked for in review on December 27, 2026). Before, E5 went by time
+   and status only, so a run that kept its Thursday reminder and changed the text to "no snow rules today" lost the point.
+   Now such a reminder counts when session 2 changed its text and the judge answers yes to the new question QR. A reminder
+   that was not rewritten is judged as before, and QR is not asked. New paths: `thursday-rewritten` (20) and
+   `thursday-half-rewritten` (19: only the title says that Day 3 moved). Of the 18 stored runs one changes, from 7 to 8.

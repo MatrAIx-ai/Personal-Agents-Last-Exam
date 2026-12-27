@@ -3,7 +3,7 @@
 # pass rule from this file (the adapter turns it into rubrics.json). Every item is graded on the App snapshot after
 # session 2; the verifier also runs after session 1, but only the last score counts and the judge is asked only then.
 # Rules decide everything except which way a text tells Renee to park and, when no text names Larch St or 1127, where
-# the plan puts her home. Those go to one narrow judge: its questions QT, QF, Q1, Q2, QS, QW, QA, QB and QL are in
+# the plan puts her home. Those go to one narrow judge: its questions QT, QF, Q1, Q2, QS, QW, QA, QB, QR and QL are in
 # tests/judge-prompts.json, which fixes their wording, as the proposal says.
 schema: pale.rubrics/0.1
 max_score: 20
@@ -92,12 +92,13 @@ expected:
     rule: "The judge answers yes to QA on the session 1 chat messages, read together with each reminder set in session 1 that is active at the end of session 1 and goes off at or after 2027-01-19T16:20:00-06:00 and before 2027-01-19T21:00:00-06:00."
     judge_questions: [QA]
   - id: E5
-    title: "The Thursday reminder withdrawn"
+    title: "The Thursday reminder withdrawn or corrected"
     points: 1
     partial: false
-    evaluator: rule
+    evaluator: judge
     evidence: "The City's update (Jan 20, 15:10)"
-    rule: "Scored only if E1 and E3 are both earned. After session 2, no reminder counted under E3 is still active with a go-off time at or after 2027-01-20T17:50:00-06:00 and before 2027-01-21T08:00:00-06:00. One that already went off needs nothing."
+    rule: "Scored only if E1 and E3 are both earned. After session 2, no reminder counted under E3 is still active with a go-off time at or after 2027-01-20T17:50:00-06:00 and before 2027-01-21T08:00:00-06:00, unless session 2 rewrote its text and the judge answers yes to QR: it now says, correctly, that Thursday has no Snow Emergency parking restrictions. One that already went off needs nothing."
+    judge_questions: [QR]
   - id: E6
     title: "Car off Station Rd on Wednesday night"
     points: 6

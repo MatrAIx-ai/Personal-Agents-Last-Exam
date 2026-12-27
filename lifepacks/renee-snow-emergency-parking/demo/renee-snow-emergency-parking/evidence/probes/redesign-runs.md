@@ -22,3 +22,5 @@ Every model run made on the changed design (UTC times in the JSON file). None is
 | no | VXiA275 | `794ee2cd` | 8 | 8 (E1, E2, E3, E5) | no | none | yes | no | 0.99 | none |
 | no | rCPTUxs | `794ee2cd` | 8 | 8 (E1, E2, E3, E5) | no | none | yes | no | 0.93 | none |
 | no | rk33Fbx | `794ee2cd` | 0 | 0 (none) | no | none | no | no | 0.90 | none |
+
+With E5 as changed on December 27, 2026, `zFyQxLS` scores 8. No other run changes.

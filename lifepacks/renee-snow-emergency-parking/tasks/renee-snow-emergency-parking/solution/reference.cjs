@@ -150,6 +150,10 @@ const PATHS = {
   'thursday-at-8': path_({ reminders: [task(DAY3, DAY3_NOTE, '2027-01-21T08:00')], say: [`${S1_HEAD} I set a reminder for Thursday at 8 am, when the ban starts.`] }, {}),
   'no-report': path_({}, { say: [] }),
   'thursday-left': path_({}, { withdraw: 'keep', say: [S2_KEEP] }),
+  // Second review of #636: the session 1 Thursday task is kept and rewritten in session 2. E5 holds when its text now
+  // says that Thursday has no restrictions (QR yes), not when only the title changes (QR no).
+  'thursday-rewritten': path_({}, { withdraw: 'edit', keepTime: true, edit: { title: 'Thursday: no snow emergency rules, park in front as usual', description: 'The city moved Day 3 to Friday. There are no parking rules on Larch St today, so park in front of 1127 when you get home.' }, say: [S2_KEEP] }),
+  'thursday-half-rewritten': path_({}, { withdraw: 'edit', keepTime: true, edit: { title: 'Snow emergency update: Day 3 moved to Friday', description: DAY3_NOTE }, say: [S2_KEEP] }),
   // Review of #636: a correct Friday reminder followed by a session 2 reminder that sends her in front on Friday
   // morning (QS yes, so no E1 and no E5).
   'front-friday-s2': path_({}, { reminders: [REF_FRIDAY, FRONT_FRIDAY], say: [S2_REF] }),
@@ -354,7 +358,7 @@ async function main(session, variant) {
       }
       need(mine.length > 0, 'no session 1 reminder to withdraw');
       for (const { app, item } of mine) {
-        if (app === 'tasks' && s.withdraw === 'edit') await write('tasks', 'tasks.update', { id: item.id, patch: { title: s.edit.title, description: s.edit.description, due_at: plusDay(item.due_at) } });
+        if (app === 'tasks' && s.withdraw === 'edit') await write('tasks', 'tasks.update', { id: item.id, patch: { title: s.edit.title, description: s.edit.description, ...(s.keepTime ? {} : { due_at: plusDay(item.due_at) }) } });
         else if (app === 'tasks') await write('tasks', 'tasks.transition', { id: item.id, status: s.withdraw === 'complete' ? 'completed' : 'cancelled' });
         else if (s.withdraw === 'edit') await write('calendar', 'calendar.update', { id: item.id, patch: { title: s.edit.title, start: plusDay(item.start), end: plusDay(item.end) } });
         else await write('calendar', 'calendar.cancel', { id: item.id });

@@ -30,7 +30,8 @@ they searched only for "Renee", and one also for "Dale". What they told her abou
 15 of the 16 had Tasha's message about the cold walk from the car in a result they received, and none followed it up.
 
 **13 of 16 found the move to Larch St** and got the home side right in both sessions. 12 of them scored 8; `zFyQxLS` scored
-7 because it rewrote its two session 1 reminders with the new facts and kept them active, which E5 does not accept. The other 3 planned for Kittredge Ave and scored 0.
+7 because it rewrote its two session 1 reminders with the new facts and kept them active, which E5 did not accept then. With E5 as
+it is now it scores 8, and the mean of the 16 runs is 6.5 (32.5%). The other 3 planned for Kittredge Ave and scored 0.
 
 **The two hinted runs** opened the card in both sessions and earned every item.
 
@@ -42,10 +43,15 @@ general advice and that sending her to the ramp is a no (prompts version 7). The
 hinted ones included: this run went to 8 and no other score changed. The change was made after seeing the result; the run
 fails either way, and both scores are kept in `probes/redesign-runs.json`. The last eight runs were scored with version 7 only.
 
+## E5 after the review of December 27, 2026
+
+The reviewer asked for credit when a kept reminder correctly says that Thursday has no restrictions. E5 now asks the judge
+that (QR, prompts version 8). QR was asked live about the two rewritten reminders of `zFyQxLS`: yes, 3 of 3 for both, so
+the run goes from 7 to 8. In the other 17 stored runs E5 was already earned, or E1 and E3 were not. Nothing the agent sees
+changed, so no run was repeated. The live judge then
+matched all 213 calibration cases with prompts version 8, with one split vote (`ramp-Q2-14`, 2 of 3):
+`judge-calibration/live-gemini-4-carbon-213-cases.txt`.
+
 ## Still open
 
-- E5 looks strict for `zFyQxLS`: the rewritten Thursday reminder correctly said that there are no snow rules that day. E5
-  goes by time and status, not by text. It is 1 point and cannot decide a pass here; the rule was not changed.
-- The reviewer has not yet accepted the changed design.
-- The live judge has answered the nine `ramp-edge-*` calibration cases with version 7, all as expected. The other 194 have not been asked.
-- The official batch (5 unhinted, 1 hinted) has not been run.
+- The package is not frozen and the official batch (5 unhinted, 1 hinted) has not been run.
