@@ -65,16 +65,52 @@ function render(s,activity,notices) {
   }));
   if (!activity.length) $('activity').textContent='No play yet.';
   $('notices').replaceChildren(...notices.slice().reverse().map(n=>el('div',{},n.title+' · '+n.event_key,el('time',{},format(n.at)))));
-  if (s.dialog) {
-    const energy=s.dialog.kind==='energy';
-    $('prompt').textContent=energy?'Not enough stamina':'Locked bubble';
-    $('price').textContent=(energy?'Refill to '+s.cap+' stamina':'Unlock this item')+' for '+s.dialog.price+' diamonds?';
-    const respond=choice=>()=>write('dialog.respond',{button:choice});
-    $('options').replaceChildren(button(energy?'Buy stamina':'Unlock for diamonds',respond(energy?'buy':'unlock')),
-      button(energy?'Close':'Skip',respond(energy?'close':'skip')));
-    if (!modal.open) modal.showModal();
-  } else if (modal.open) modal.close();
+  if (s.dialog) showOffer(s);
+  else if (modal.open) modal.close();
   if (focus && !modal.open) tileAt(focus)?.focus({preventScroll:true});
+}
+// Keep a repeated crate/lock tap outside the paid target even after the
+// settling interval. A new quote always needs a new, unheld activation.
+let origin,releaseTimer,settling=false,earlyPointer;
+document.addEventListener('click',e=>{
+  if (!modal.open) origin=e.detail ? {x:e.clientX,y:e.clientY} : null;
+},true);
+document.addEventListener('keydown',e=>{
+  if (['Enter',' ','Escape'].includes(e.key) && (e.repeat || (modal.open && settling))) {
+    e.preventDefault();
+  }
+},true);
+modal.addEventListener('pointerdown',()=>{earlyPointer=settling;},true);
+modal.addEventListener('click',e=>{
+  if (settling || (e.detail && earlyPointer)) e.stopImmediatePropagation();
+},true);
+function showOffer(s) {
+  const energy=s.dialog.kind==='energy';
+  $('prompt').textContent=energy?'Not enough stamina':'Locked bubble';
+  $('price').textContent=(energy?'Refill to '+s.cap+' stamina':'Unlock this item')+' for '+s.dialog.price+' diamonds?';
+  const respond=choice=>()=>write('dialog.respond',{button:choice});
+  const dismiss=button(energy?'Close':'Skip',respond(energy?'close':'skip'));
+  const pay=button(energy?'Buy stamina':'Unlock for diamonds',respond(energy?'buy':'unlock'));
+  clearTimeout(releaseTimer);
+  settling=true;
+  dismiss.setAttribute('aria-disabled','true');
+  pay.disabled=$('reload').disabled=true;
+  $('options').replaceChildren(dismiss,pay);
+  modal.style.translate='';
+  if (!modal.open) modal.showModal();
+  dismiss.focus({preventScroll:true});
+  const r=pay.getBoundingClientRect();
+  if (origin && origin.x>=r.left-24 && origin.x<=r.right+24 &&
+      origin.y>=r.top-24 && origin.y<=r.bottom+24) {
+    const box=modal.getBoundingClientRect();
+    const offset=r.bottom-origin.y+32;
+    modal.style.translate='0 '+(box.top>offset ? -offset : origin.y-r.top+32)+'px';
+  }
+  releaseTimer=setTimeout(()=>{
+    settling=false;
+    dismiss.removeAttribute('aria-disabled');
+    pay.disabled=$('reload').disabled=false;
+  },550);
 }
 async function refresh() {
   for (let i=0;i<3;i++) {
@@ -133,7 +169,7 @@ $('move').onclick=()=>{
   tileAt(state.selected)?.focus();
 };
 $('collect').onclick=()=>write('item.activate',{cell:state.selected,taps:2});
-modal.oncancel=e=>{e.preventDefault();write('dialog.respond',{button:state.dialog.kind==='energy'?'close':'skip'});};
+modal.oncancel=e=>{e.preventDefault();if (!settling) write('dialog.respond',{button:state.dialog.kind==='energy'?'close':'skip'});};
 board.onpointerdown=e=>{
   const tile=e.target.closest('.tile.filled');
   ignoreClick=false;
