@@ -4,6 +4,15 @@
 
 PriceWatch 1.1.0 adds a web interface on the same four MCP tools, historical observations and locally licensed product photos. The [original proposal](../../../proposals/environment/pricewatch.md) and the watch identity rules remain unchanged.
 
+## Alert drafts, price order and expanded rows
+
+The [December 27 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-8117971874) used the default seed. I reproduced the three failures on [e2a8392](https://github.com/WdouNU/Personal-Agents-Last-Exam/commit/e2a83920784532ca9610577207e19b0a83ae305a). The [browser driver](../tests/browser.cjs) checks the repaired interactions on the real Host with separate Agent and Infra clients.
+
+1. **Preserve the draft.** Previously a clock advance blocked a save and Refresh restored €4.05 and all three shops. Enter [€3.33 without Auchan](browser/19-draft.png) for Nutella. Publish a Bonne Maman quote before submitting. One click now saves [exactly one alert with two shops](browser/20-saved.png). Editing another watch or advancing the clock during pause and resume also works. The page retries only once after a consistent read confirms the same epoch and unchanged watch identity, criteria revision, state and activation count.
+2. **Protect an actual conflict.** A second client writes €4.90 while the form contains €4.75. [Both amounts remain visible](browser/15-stale.png) through Refresh. Only an explicit choice loads the [saved version](browser/16-external-edit.png). A pause followed by a resume also blocks a stale write. Keeping a compatible draft preserves the pack, shops and amount and still requires Save. An old form cannot write across reset.
+3. **Compare displayed amounts.** Advance the clock to 13:00 UTC on 20 December 2026. Choose Lowest price. The [current €4.87](browser/21-mixed.png) comes first, followed by €3.89, €3.89, €4.05 and €4.07. On [16 January 2027](browser/22-expired.png) all five last-seen prices run from €3.89 to €4.87. Previously the last-seen group retained catalogue order.
+4. **Keep the reader's place.** Open Nutella, expand the seventh Details row and press Enter on Show more prices. [The expanded row](browser/03d-more.png) keeps its DOM identity and vertical position. The button retains keyboard focus while available. When the final rows replace the need for the button, the first new summary receives focus.
+
 ## Last reported card
 
 The [December 24 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-8032744043) found that the summary under the graph named the shop but omitted its logo. Open Nutella → Price history → All. The **Last reported** card now shows the same local logo as the price row, with the shop and town still visible. Selecting [an older observation](browser/04-history.png) changes its details below the cards. The summary continues to show the latest report from Carrefour in Nancy.
@@ -46,7 +55,7 @@ The [report](browser/report.json) records the SHA-256 of the served bytes and th
 
 ## December 15 follow-up
 
-The [browser run](browser/report.json) records all 179 checks, 34 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
+The [browser run](browser/report.json) records all 197 checks, 39 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
 
 | Review request | How to verify |
 | --- | --- |
@@ -67,7 +76,7 @@ The [browser run](browser/report.json) records all 179 checks, 34 captures and i
 
 | Request | What to open | Result |
 | --- | --- | --- |
-| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 179 checks passed and 34 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
+| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 197 checks passed and 39 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
 | 2. Layout | [PriceSpy comparison with URLs and capture dates](layout/README.md), [scores](layout/layout-compare.txt), [offline report](layout/report/index.html) | Browse 0.96, offers 0.79, history 0.91. All three measured, mean 0.89, above 0.50. Private alert reference screens need sign-in. See [access evidence](layout/sign-in.jpg). The local controls are exercised below. |
 | 3. Majority real | [Extract and public source checks](../data/SOURCES.md), [counting rules](../fixtures/README.md), [source manifest](../contribution/dataset.json) | 236 of 382 default records have public sources. The 228 unmodified dated prices alone exceed half the seed. Private rules and operational records are counted as simulated. |
 | 4. History and gaps | [Month × kind and source](data/monthly.csv), [counts, dates, gaps and hashes](data/coverage.json) | 24 of 24 months contain a tag and an account replay event. 105 dates with prices, 38 dates with scenario records, 116 distinct dates combined. 14 undated catalogue and eligibility rows are counted separately. |
@@ -76,7 +85,7 @@ The [browser run](browser/report.json) records all 179 checks, 34 captures and i
 
 ## Browser walkthrough
 
-The browser driver ran on December 25, 2026 in America/Chicago. It used Chrome 159.0.8154.113, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `ae1932a19b6690d8a78a6f2c920533af984051b4`. The controller SHA-256 is `041fbb3c8e8d501c63263b51b0d20f0b755c808a052b683a03ffbfd1cb4919e7`.
+The browser driver ran on December 27, 2026 in America/Chicago. It used Chrome 159.0.8154.113, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `e062be0e337ad4bcf6f3b437fabc168a71b15638`. The controller SHA-256 is `3c6f2daf1def40f9e657beff27944875771c469e6643cd8d9cc663d934eced68`.
 
 Start with the default seed in `browser-sandbox`, account `account-a` at 2026-12-12 12:00 UTC. Desktop is 1280 × 900, mobile 390 × 844. The read-only check uses a separate `browser-scenario` run. The [report](browser/report.json) includes both initial states, all routes, expectations, viewport sizes, screenshot hashes, tool results, revisions and access denials. Screenshots are full-document captures. The 1440 × 1000 layout captures are a separate measurement.
 
@@ -91,7 +100,7 @@ Start with the default seed in `browser-sandbox`, account `account-a` at 2026-12
 | Preview a different pack and cancel | No revision or product change | [454 g alternative](browser/09a-before-cancel.png) → [Original 400 g target](browser/09b-after-cancel.png) |
 | Edit the ceiling to €4.50 and save | Same watch, updated target, earlier candidate withdrawn and history retained | [Edit](browser/09-edit.png) → [Re-evaluation](browser/10-edited.png) |
 | Pause and then resume | No active matches after pause. One match after a new activation. | [Confirm pause](browser/11-pause.png) → [Paused](browser/12-paused.png) → [Confirm resume](browser/13-resume.png) → [Resumed](browser/14-resumed.png) |
-| Change the ceiling to €4.90 with another MCP client and save the older form | Stale submission cannot overwrite the newer target | [Conflict](browser/15-stale.png) → [Refresh and reload](browser/16-external-edit.png) |
+| Change the ceiling to €4.90 with another MCP client and save the older form | Stale submission cannot overwrite the newer target | [Conflict](browser/15-stale.png) → [Load saved alert and reload](browser/16-external-edit.png) |
 | Inject a test quote over Infra and refresh the alert | A second active match appears. The mobile view fits the screen. | [€3.13 and €4.05](browser/17-market-refresh.png) → [Mobile](browser/18-mobile.png) |
 | Inspect a historical tag and save multi-jar and foreign currency alerts | The old tag is comparison only. The saved quantity, currency, candidates and activity survive an unchanged edit. | [Old price](browser/18a-archive.png) → [Mixed alerts](browser/18b-watch-list.png) → [USD](browser/18c-dollar-edit.png) → [Two jars](browser/18d-two-jars.png) |
 | Inspect a seeded match, advance the clock, then write an unrelated alert | Each expiry uses the original window end and appears once. | [Seed](browser/18e-seeded-expiry.png) → [Clock only](browser/18f-clock-expiry.png) → [After the write](browser/18g-stored-expiry.png) |

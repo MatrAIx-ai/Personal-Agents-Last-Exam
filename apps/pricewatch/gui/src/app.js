@@ -60,7 +60,7 @@ function bindList(ids,draw,rangeButtons=[]){
   };
   draw(range);
 }
-let csrf,catalog,canWrite,view,sequence=0,pending=false;
+let csrf,catalog,canWrite,view,refreshEditor,sequence=0,pending=false;
 const product=id=>catalog.products.find(p=>p.gtin===id);
 const shop=id=>catalog.sellers.find(s=>s.id===id);
 const name=p=>p?(p.brand.includes('Nutella')?'':p.brand+' ')+p.display_name_en:'Other product';
@@ -123,13 +123,17 @@ function crumbs(extra=''){
 function browse(q=''){
   search.value=q;
   const rows=catalog.products.filter(p=>forItem(p).length&&(name(p)+' '+p.name+' '+p.grams+' g').toLowerCase().includes(q.toLowerCase()));
-  const card=p=>{
-    const best=available(p)[0],latest=forItem(p).sort(byDate)[0];
+  // Keep current offers first, then compare the amounts actually shown on the cards.
+  const cards=rows.map(p=>{
+    const best=available(p)[0];
+    return {p,live:!!best,price:(best||forItem(p).sort(byDate)[0]).total_minor};
+  });
+  const card=({p,live,price})=>{
     return `<article class="tile">
       <a href="#/product/${p.gtin}" data-testid="product-${p.gtin}">
         ${image(p)}<h2>${escape(name(p))} · ${p.grams} g</h2>
         <p>${countLabel(forItem(p).length,'price observation')}</p>
-        <div class="from">${best?'From':'Last seen'} <strong>${money((best||latest).total_minor)}</strong></div>
+        <div class="from">${live?'From':'Last seen'} <strong>${money(price)}</strong></div>
         <span class="btn dark">Compare prices</span>
       </a></article>`;
   };
@@ -140,8 +144,10 @@ function browse(q=''){
     <section class="grid"></section>`;
   const update=()=>{
     const sort=$('#order').selectedIndex;
-    const best=p=>available(p)[0]?.total_minor??Infinity;
-    $('.grid').innerHTML=[...rows].sort((a,b)=>sort===1?best(a)-best(b):sort===2?name(a).localeCompare(name(b)):0).map(card).join('')||
+    const ordered=[...cards];
+    if(sort===1)ordered.sort((a,b)=>Number(b.live)-Number(a.live)||a.price-b.price);
+    if(sort===2)ordered.sort((a,b)=>name(a.p).localeCompare(name(b.p)));
+    $('.grid').innerHTML=ordered.map(card).join('')||
       '<p>No matching products. <a href="#/browse">Browse all spreads</a></p>';
   };
   bindList(['order'],update);
@@ -176,17 +182,25 @@ function productPage(p,on){
     <select aria-label="Which prices" id="scope"><option value="all">All observations</option><option value="eligible">Eligible now</option><option value="conditional">Conditional prices</option></select>
     <select id="sort" aria-label="Order prices"><option value="recent">Recent first</option><option value="lowest">Lowest first</option></select></div>
     <section id="offers"></section>`;
-  let limit=8;
   function draw(){
     const selection=$('#scope').selectedIndex;
     const filtered=quotes.filter(q=>(!$('#shop').value||q.seller_id===$('#shop').value)&&
       (!selection||(selection===1?isMatch(q):q.eligibility!=='eligible')));
     if($('#sort').selectedIndex)filtered.sort((a,b)=>a.total_minor-b.total_minor);
-    $('#offers').innerHTML=filtered.slice(0,limit).map(offerRow).join('')+(filtered.length>limit?'<button class="btn light" id="more">Show more prices</button>':'')||
+    const size=8,offers=$('#offers');
+    offers.innerHTML=filtered.slice(0,size).map(offerRow).join('')+(filtered.length>size?'<button class="btn light" id="more">Show more prices</button>':'')||
       '<p>No matching prices. Try a different shop or price filter.</p>';
-    if($('#more'))$('#more').onclick=()=>{limit+=8;draw();};
+    const more=$('#more');
+    if(more)more.onclick=()=>{
+      const first=offers.children.length-1;
+      more.insertAdjacentHTML('beforebegin',filtered.slice(first,first+size).map(offerRow).join(''));
+      if(first+size>=filtered.length){
+        if(document.activeElement===more)offers.children[first].querySelector('summary').focus({preventScroll:true});
+        more.remove();
+      }
+    };
   }
-  bindList(['shop','scope','sort'],()=>{limit=8;draw();});
+  bindList(['shop','scope','sort'],draw);
 }
 function shops(rows){
   return '<option value="">All shops</option>'+catalog.sellers.filter(s=>rows.some(q=>q.seller_id===s.id))
@@ -357,12 +371,59 @@ function changePage(p,w,mode){
       <div class="filters"><button class="btn blue" data-testid="${confirm?'confirm':'save'}">${confirm?verb+' alert':w?'Save changes':'Save alert'}</button>
       ${link(cancel,'Cancel','','btn light')}</div></form></section>`;
   if($('#variant'))$('#variant').onchange=e=>{$('#itemHeading').innerHTML=heading(product(e.target.value),quantity);};
-  $('#editor').oninput=()=>notice.replaceChildren();
-  const version=view.version;
-  let retry=null;
-  $('#editor').onsubmit=async e=>{
+  const form=$('#editor'),button=form.querySelector('button'),path=location.hash,seq=sequence;
+  const here=()=>seq===sequence&&path===location.hash;
+  let version=view.version,retry=null,conflict=false;
+  form.oninput=()=>{if(!conflict)notice.replaceChildren();};
+  // A Core revision also advances for clock ticks, offers and other alerts.
+  // Never replay a draft across resets, criteria edits or a pause/resume cycle.
+  async function reconcile(){
+    const latest=await readState();
+    if(!here())return false;
+    const saved=latest.watches.find(row=>row.watch_key===key);
+    const sameEpoch=version.epoch===latest.version.epoch;
+    const sameWatch=w?saved&&saved.id===w.id&&saved.watch_revision===w.watch_revision&&
+      saved.activation_count===w.activation_count&&saved.state===w.state:!saved;
+    if(sameEpoch&&sameWatch){
+      version=latest.version;
+      return true;
+    }
+    conflict=true;
+    if(!sameEpoch||!saved||!w||saved.id!==w.id){
+      showError(!sameEpoch?'This session was reset. Reopen the alert before making changes.':
+        'Check My alerts before continuing. This form can no longer save safely.');
+      return false;
+    }
+    const c=saved.criteria,shops=c.allowed_seller_ids.map(id=>shop(id)?.name||'Other shop').join(', ');
+    const desc=name(product(c.product_family_id))+' · '+packLabel(product(c.product_family_id),c.quantity);
+    showError('This alert changed elsewhere. Saved: '+desc+' · '+current(saved)+' · '+
+      money(c.ceiling_minor,c.currency)+' · '+shops+'. '+(confirm?'Review the saved alert before confirming.':'Your draft is still below.'));
+    const actions=document.createElement('p');
+    const action=(label,id,fn)=>{
+      const btn=document.createElement('button');
+      btn.type='button';btn.className='btn light';btn.textContent=label;btn.dataset.testid=id;
+      btn.onclick=()=>{if(here()&&!pending)fn();};
+      actions.append(btn);
+    };
+    action('Load saved alert','load-saved',render);
+    if(!confirm&&saved.state===w.state&&c.currency===currency&&c.quantity===quantity){
+      action('Keep my draft','keep-draft',()=>{
+        w=saved;version=latest.version;retry=null;conflict=false;
+        notice.replaceChildren();button.disabled=false;button.focus();
+      });
+    }
+    notice.firstElementChild.append(actions);
+    return false;
+  }
+  if(!confirm)refreshEditor=async()=>{
+    pending=true;button.disabled=true;
+    try{if(await reconcile())notice.replaceChildren();}
+    catch{if(here()&&!conflict)showError('Refresh failed. Your draft is still here. Try again.');}
+    finally{pending=false;button.disabled=conflict;}
+  };
+  form.onsubmit=async e=>{
     e.preventDefault();
-    if(pending)return;
+    if(pending||conflict||!here())return;
     let criteria=w?.criteria;
     if(!confirm){
       const amount=$('#amount'),sellers=[...document.querySelectorAll('input[name=merchant]:checked')].map(el=>el.value);
@@ -380,14 +441,22 @@ function changePage(p,w,mode){
       criteria={product_family_id:choice.gtin,variant_revision:'standard',pack_amount:choice.grams,pack_unit:'g',
         quantity,currency,allowed_seller_ids:sellers,ceiling_minor:ceiling};
     }
-    const body={watch_key:key,criteria,state:confirm?(mode==='pause'?'paused':'active'):w?.state||'active',expected_version:version};
-    const encoded=JSON.stringify(body);
-    if(retry?.encoded!==encoded)retry={encoded,request_id:crypto.randomUUID()};
-    const form=e.target,button=form.querySelector('button');button.disabled=true;pending=true;
-    const currentPath=location.hash;
+    const save=()=>{
+      const body={watch_key:key,criteria,state:confirm?(mode==='pause'?'paused':'active'):w?.state||'active',expected_version:version};
+      const encoded=JSON.stringify(body);
+      if(retry?.encoded!==encoded)retry={encoded,request_id:crypto.randomUUID()};
+      return call('watch.upsert',{...body,request_id:retry.request_id});
+    };
+    button.disabled=true;pending=true;
     try{
-      const r=await call('watch.upsert',{...body,request_id:retry.request_id});
-      if(currentPath!==location.hash)return;
+      let r=await save();
+      if(!here())return;
+      if(r.status==='stale_version'){
+        if(!await reconcile())return;
+        // Retry once with a fresh expected_version. Another race must still fail closed.
+        r=await save();
+        if(!here())return;
+      }
       if(r.status==='committed'){
         const destination='watch/'+encodeURIComponent(r.watch_id);
         // Revisiting the create form would generate a fresh watch key for the same save.
@@ -395,13 +464,14 @@ function changePage(p,w,mode){
         else location.replace('#/'+destination);
         return;
       }
-      showError(r.status==='stale_version'?'This alert changed elsewhere. Refresh to load the latest version before saving.':'Your alert was not saved. Check your selection and refresh.');
-    }catch{showError('Could not confirm this change. Retry with the same settings or refresh to check your alerts.');}
-    finally{button.disabled=false;pending=false;}
+      showError(r.status==='stale_version'?'Prices or alerts changed again. Your input is intact. Try again.':'Your alert was not saved. Check your selection and refresh.');
+    }catch{if(here())showError('Could not confirm this change. Retry with the same settings or refresh to check your alerts.');}
+    finally{button.disabled=conflict;pending=false;}
   };
 }
 async function render(){
   const seq=++sequence;
+  refreshEditor=null;
   main.dataset.ready='false';notice.replaceChildren();window.onresize=null;
   main.setAttribute('inert','');main.setAttribute('aria-busy','true');
   try{
@@ -453,7 +523,7 @@ async function start(){
   const [tools,labels]=await Promise.all([request('/api/tools'),request('/catalog.json')]);
   catalog=labels;canWrite=tools.tools.some(t=>t.name==='pricewatch.watch.upsert');
   $('#search').onsubmit=e=>{e.preventDefault();navigate('browse/'+encodeURIComponent(search.value.trim()));};
-  $('.refresh').onclick=()=>{if(!pending)render();};
+  $('.refresh').onclick=()=>{if(!pending)(refreshEditor||render)();};
   window.addEventListener('hashchange',render);
   await render();
 }

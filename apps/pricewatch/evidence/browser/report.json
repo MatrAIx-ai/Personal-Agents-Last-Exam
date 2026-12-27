@@ -29,6 +29,8 @@
     "First offer keeps the chain, branch, city, tax, discount and shop conditions",
     "Offer breakdown keeps listings and shop terms local",
     "Load more adds historical observations",
+    "More appends rows without replacing the open seventh offer or losing keyboard focus",
+    "The last batch moves focus to its first summary and preserves earlier details",
     "Merchant filter restricts rows to Carrefour",
     "Current-price filter returns eligible Nutella",
     "Merchant quotes sort by price",
@@ -117,6 +119,9 @@
     "Independent MCP client updates the same watch",
     "save returns stale_version",
     "Stale form cannot overwrite the MCP update",
+    "A genuine conflict shows saved and typed amounts together",
+    "Refresh preserves the conflict and draft until a choice is made",
+    "Explicitly choosing the saved version replaces the draft without a write",
     "The independent Infra connection publishes the test quote",
     "A refreshed offer matches the independently committed candidate",
     "The mobile detail view fits the viewport",
@@ -166,6 +171,19 @@
     "January 20 still displays one January 12 expiry while the ledger is unchanged",
     "Direct link and reload open watch/pw-watch-74",
     "An unrelated January 20 write records one January 12 expiry without moving the clock",
+    "A separate product quote cannot discard the target or shops or create a duplicate",
+    "Editing a different alert preserves both writes",
+    "A clock advance permits the intended pause",
+    "Resume after another clock tick creates exactly one new activation",
+    "save returns stale_version",
+    "Pause then resume on the same watch is detected even at the same criteria revision",
+    "Keep my draft preserves selected product, target and shops without writing",
+    "save returns committed",
+    "Only an explicit save after review applies the full draft",
+    "save returns stale_version",
+    "A reset blocks replay across epochs even on an unsaved alert",
+    "Lowest price sorts current and last seen groups on 2026-12-20",
+    "Lowest price sorts current and last seen groups on 2027-01-16",
     "Reset restores the initial business data and clock",
     "scenario profile selected on an isolated instance",
     "scenario loads a local, decodable 32 × 32 favicon (HTTP 200)",
@@ -244,6 +262,18 @@
     },
     {
       "profile": "sandbox",
+      "route": "#/product/3017620422003",
+      "action": "Expand row seven and press Enter on Show more prices",
+      "expected": "The same row remains open while new observations appear after row eight",
+      "file": "03d-more.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "65cf11d3473dcb4c14a6545ef3d1332d7b71e69dc3b9f3dce893ac0362773a52"
+    },
+    {
+      "profile": "sandbox",
       "route": "#/product/3017620422003?shop=carrefour&scope=eligible&sort=lowest",
       "action": "Reopen a filtered product link",
       "expected": "Carrefour, eligible only and lowest first still show the €4.05 jar",
@@ -252,7 +282,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "9129efe3a991b305fe4f04ca1d27a74695619d5e67768eb6c3e1ca82f39c566b"
+      "sha256": "e067df65bf861940d1d8befe39c3d9717b57fc6568fb46cc0bb816ecf4b71a4d"
     },
     {
       "profile": "sandbox",
@@ -348,7 +378,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "2b61241c025c4128f48d6c372b750b41a2d3080111535ae045e9792d7a082a0f"
+      "sha256": "d6099b66dc8b1b6e83be7f064fd214fa2c98846f106de2bc23d64c6e3b025098"
     },
     {
       "profile": "sandbox",
@@ -372,7 +402,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "4f8fe5c1192b96641a486b5deafd8fcd2c724f2536235b408f295fe2ce841d41"
+      "sha256": "eead3e02223bc2d818ad2b2f6e5c9b3ab5c748415cd755c141575a6a5ffe297c"
     },
     {
       "profile": "sandbox",
@@ -384,7 +414,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "b078ddff971550af3caec21e67d9f857984e1d4ee5a97e33b4f1f3cac642d4a5"
+      "sha256": "9e0579a50491183594b49cff5c31d6db80a3db5e919991d2953a4d485e24f8bd"
     },
     {
       "profile": "sandbox",
@@ -450,18 +480,18 @@
       "profile": "sandbox",
       "route": "#/edit/pw-watch-44",
       "action": "Save the old form after an independent update",
-      "expected": "Conflict visible. The €4.90 target is preserved",
+      "expected": "The €4.90 saved target and €4.75 draft are both visible",
       "file": "15-stale.png",
       "viewport": {
         "width": 1280,
         "height": 900
       },
-      "sha256": "26eed7e1c117e9620cca7831aa568ea2e2d4775afc0b2596ad61dab807dbcfe5"
+      "sha256": "c371681dfc95462572ed0da9c8186fc5385d673808676d1afa49d4026fd73353"
     },
     {
       "profile": "sandbox",
       "route": "#/watch/pw-watch-44",
-      "action": "Refresh the conflict and reload the watch",
+      "action": "Load the saved version and reload the watch",
       "expected": "The independently saved €4.90 target is visible",
       "file": "16-external-edit.png",
       "viewport": {
@@ -577,6 +607,54 @@
         "height": 900
       },
       "sha256": "030819a8b586d722489728a1901a3106002e764f52b339f28a1f54eb6c65f9a9"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/alert/3017620422003",
+      "action": "Enter €3.33 for Nutella and uncheck Auchan",
+      "expected": "An unrelated Bonne Maman quote has arrived while this form is open",
+      "file": "19-draft.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "3e083aee6845705918395ae47afbe324fba7b425eeab970a6ba95a1e45e95122"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-46",
+      "action": "Save the draft once",
+      "expected": "One €3.33 Nutella alert with the two selected shops",
+      "file": "20-saved.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "e1966af156f89dccafd155f47606a7fc5f547d77af205f2122d027b2f3211cf2"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/browse?order=price",
+      "action": "Sort by lowest price on 2026-12-20",
+      "expected": "Each group follows the displayed amounts",
+      "file": "21-mixed.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "0a66cca95974a3dea9ae707ed904b42ea100ee7fb390568ee752d04f4a84eb2a"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/browse?order=price",
+      "action": "Sort by lowest price on 2027-01-16",
+      "expected": "Each group follows the displayed amounts",
+      "file": "22-expired.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "0aae8c1c8f4dbf0a7898b4648782de4948d1db0218f1fc19e37845244fa88362"
     },
     {
       "profile": "scenario",
@@ -1040,6 +1118,33 @@
     },
     {
       "profile": "sandbox",
+      "action": "pricewatch.watch.get",
+      "version": {
+        "epoch": 1,
+        "revision": 5
+      },
+      "watch_id": "pw-watch-44",
+      "watch_revision": 3,
+      "state": "active",
+      "criteria": {
+        "product_family_id": "3017620422003",
+        "variant_revision": "standard",
+        "pack_amount": 400,
+        "pack_unit": "g",
+        "quantity": 1,
+        "currency": "EUR",
+        "allowed_seller_ids": [
+          "auchan",
+          "carrefour",
+          "leclerc"
+        ],
+        "ceiling_minor": 490
+      },
+      "active_candidates": 1,
+      "history_entries": 12
+    },
+    {
+      "profile": "sandbox",
       "action": "env.apply_event",
       "id": "test-browser-price",
       "version": {
@@ -1190,6 +1295,59 @@
       ]
     },
     {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.upsert",
+      "status": "stale_version",
+      "version": {
+        "epoch": 2,
+        "revision": 10
+      }
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.upsert",
+      "status": "committed",
+      "version": {
+        "epoch": 2,
+        "revision": 11
+      },
+      "watch_id": "pw-watch-46",
+      "watch_revision": 3
+    },
+    {
+      "profile": "sandbox",
+      "action": "pricewatch.watch.upsert",
+      "status": "stale_version",
+      "version": {
+        "epoch": 4,
+        "revision": 0
+      }
+    },
+    {
+      "profile": "sandbox",
+      "action": "sort visible prices",
+      "day": "2026-12-20",
+      "values": [
+        "From €4.87",
+        "Last seen €3.89",
+        "Last seen €3.89",
+        "Last seen €4.05",
+        "Last seen €4.07"
+      ]
+    },
+    {
+      "profile": "sandbox",
+      "action": "sort visible prices",
+      "day": "2027-01-16",
+      "values": [
+        "Last seen €3.89",
+        "Last seen €3.89",
+        "Last seen €4.05",
+        "Last seen €4.07",
+        "Last seen €4.87"
+      ]
+    },
+    {
       "profile": "scenario",
       "action": "env.snapshot",
       "http": 403,
@@ -1260,7 +1418,7 @@
       "sha256": "c4b88c8628e4edaa74c546f9e8773b0bda17b287b2661018b7ff37b23d1b8af9"
     }
   ],
-  "tested_at_utc": "2026-12-26T04:33:39.228Z",
+  "tested_at_utc": "2026-12-27T22:11:54.837Z",
   "app_version": "1.1.0",
   "runtime_version": "1.6.0",
   "node": "v22.16.0",

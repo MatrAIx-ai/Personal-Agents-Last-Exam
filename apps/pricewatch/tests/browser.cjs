@@ -399,8 +399,23 @@ async function exercise(browser, prepared, profile) {
     await shot('03-prices','Open the offer breakdown', 'Shop prices, terms and valid dates');
     await first.locator('summary').click();
     const n = await offers.count();
-    await page.locator('#more').click();
+    const seventh=offers.nth(6),more=page.locator('#more');
+    await seventh.locator('summary').click();
+    await more.focus();
+    const row=await seventh.elementHandle(),position=await row.evaluate(el=>el.getBoundingClientRect().top);
+    await page.keyboard.press('Enter');
     check('Load more adds historical observations', await offers.count()>n);
+    check('More appends rows without replacing the open seventh offer or losing keyboard focus',
+      await row.evaluate((el,y)=>el.isConnected&&el.open&&document.activeElement.id==='more'&&
+        Math.abs(el.getBoundingClientRect().top-y)<1,position));
+    await shot('03d-more','Expand row seven and press Enter on Show more prices',
+      'The same row remains open while new observations appear after row eight');
+    while(await more.count()){
+      await more.focus();
+      await page.keyboard.press('Enter');
+    }
+    check('The last batch moves focus to its first summary and preserves earlier details',
+      await row.evaluate(el=>el.open&&el.isConnected&&document.activeElement.matches('details.offer > summary')));
     await page.locator('#shop').selectOption('carrefour');
     check('Merchant filter restricts rows to Carrefour', (await offers.count())>0 &&
       (await page.locator('#offers .merchant b').allTextContents()).every(name=>name==='Carrefour'));
@@ -755,16 +770,23 @@ async function exercise(browser, prepared, profile) {
     await submit('save','stale_version');
     await by('error').waitFor();
     check('Stale form cannot overwrite the MCP update',(await readWatch()).watch.criteria.ceiling_minor===490);
-    await shot('15-stale','Save the old form after an independent update','Conflict visible. The €4.90 target is preserved');
+    check('A genuine conflict shows saved and typed amounts together',
+      (await by('error').innerText()).includes('€4.90')&&await by('ceiling').inputValue()==='4.75'&&await by('save').isDisabled());
+    await shot('15-stale','Save the old form after an independent update','The €4.90 saved target and €4.75 draft are both visible');
+    const oldWarning=await by('error').elementHandle();
     await by('refresh').click();
-    await page.waitForFunction(()=>!document.querySelector('[data-testid="error"]')?.getClientRects().length &&
-      (Number(document.querySelector('[data-testid="ceiling"]')?.value)===4.9 ||
-       document.querySelector('[data-testid="target"]')?.textContent.replace(/\s/g,'').includes('€4.90')));
+    await oldWarning.waitForElementState('hidden');
+    check('Refresh preserves the conflict and draft until a choice is made',
+      await by('ceiling').inputValue()==='4.75'&&await by('keep-draft').isVisible()&&await by('save').isDisabled());
+    await by('load-saved').click();
+    await page.waitForFunction(()=>document.querySelector('#amount')?.value==='4.90');
+    check('Explicitly choosing the saved version replaces the draft without a write',
+      (await readWatch()).version.revision===outside.version.revision);
     await page.goto(host.url+'/#/'+detail);
     await target('€4.90');
     await page.reload();
     await target('€4.90');
-    await shot('16-external-edit','Refresh the conflict and reload the watch','The independently saved €4.90 target is visible');
+    await shot('16-external-edit','Load the saved version and reload the watch','The independently saved €4.90 target is visible');
 
     // This deliberately new quotation is test input, separate from the observed price dataset.
     const prior=await snapshot();
@@ -1001,6 +1023,106 @@ async function exercise(browser, prepared, profile) {
       await page.setViewportSize(desktop);
       await shot('18g-stored-expiry','Create another alert on 20 January and reopen the first alert',
         'The €4.87 match still has one expiry at 13:00 Paris time on 12 January');
+    }
+    // Replay the default household from scratch. A Core revision is not an alert revision.
+    {
+      const restore=async()=>assert.equal((await infra.call('env.reset',{
+        expected_version:(await snapshot()).version,profile})).status,'ready');
+      await restore();
+      const move=async day=>assert.equal((await infra.call('env.advance_time',{
+        expected_version:(await snapshot()).version,request_id:'advance-'+day,virtual_now:day+'T13:00:00.000Z'})).status,'committed');
+      const get=async watch_id=>(await agent.call('pricewatch.watch.get',{watch_id,limit:100})).watch;
+      const write=async (w,price,state,request_id)=>{
+        const change=await agent.call('pricewatch.watch.upsert',{watch_key:w.watch_key,
+          criteria:{...w.criteria,ceiling_minor:price},state,request_id,expected_version:(await snapshot()).version});
+        assert.equal(change.status,'committed');
+      };
+      const makeDraft=async()=>{
+        await page.goto(host.url+'/#/alert/'+product);
+        await ready('alert/'+product,'ceiling');
+        await by('ceiling').fill('3.33');
+        await page.locator('input[value=auchan]').uncheck();
+      };
+      await makeDraft();
+      const baseline=await snapshot(),when=baseline.snapshot.virtual_now;
+      const otherQuote={...event,event_id:'unrelated-quote',at:when,payload:{...event.payload,
+        offer_episode_id:'other-product',product_family_id:'3608580065340',pack_amount:360,
+        valid_from:when,valid_until:new Date(Date.parse(when)+86400000).toISOString()}};
+      const delivery=await infra.call('env.apply_event',{event:otherQuote,expected_version:baseline.version});
+      assert.equal(delivery.status,'committed');
+      await shot('19-draft','Enter €3.33 for Nutella and uncheck Auchan',
+        'An unrelated Bonne Maman quote has arrived while this form is open');
+      await by('save').click();
+      await by('target').waitFor();
+      const createdId=decodeURIComponent(new URL(page.url()).hash.split('/').pop());
+      const saved=await get(createdId),watchPath='watch/'+createdId;
+      const twoShops=['carrefour','leclerc'];
+      assert.deepEqual(saved.criteria.allowed_seller_ids,twoShops);
+      check('A separate product quote cannot discard the target or shops or create a duplicate',
+        saved.criteria.ceiling_minor===333&&saved.criteria.product_family_id===product&&
+        (await snapshot()).snapshot.data.watches.length===baseline.snapshot.data.watches.length+1);
+      await shot('20-saved','Save the draft once','One €3.33 Nutella alert with the two selected shops');
+      await click('edit','edit/'+createdId,'ceiling');
+      await by('ceiling').fill('3.42');
+      await write(await get('pw-watch-1'),433,'active','other-alert');
+      await by('save').click();
+      await ready(watchPath,'pause');
+      check('Editing a different alert preserves both writes',
+        (await get(createdId)).criteria.ceiling_minor===342&&(await get('pw-watch-1')).criteria.ceiling_minor===433);
+      await click('pause','pause/'+createdId,'confirm');
+      await move('2026-12-13');
+      await by('confirm').click();
+      await ready(watchPath,'resume');
+      check('A clock advance permits the intended pause',(await get(createdId)).state==='paused');
+      await click('resume','resume/'+createdId,'confirm');
+      await move('2026-12-14');
+      await by('confirm').click();
+      await ready(watchPath,'pause');
+      check('Resume after another clock tick creates exactly one new activation',
+        (await get(createdId)).activation_count===3);
+      await click('edit','edit/'+createdId,'ceiling');
+      await by('ceiling').fill('3.57');
+      await page.locator('input[value=auchan]').check();
+      await page.locator('#variant').selectOption('3608580065340');
+      const currentAlert=await get(createdId);
+      await write(currentAlert,342,'paused','pause-elsewhere');
+      await write(currentAlert,342,'active','resume-elsewhere');
+      await submit('save','stale_version');
+      await by('keep-draft').waitFor();
+      check('Pause then resume on the same watch is detected even at the same criteria revision',
+        (await get(createdId)).activation_count===4&&await by('save').isDisabled());
+      await by('keep-draft').click();
+      check('Keep my draft preserves selected product, target and shops without writing',
+        await by('ceiling').inputValue()==='3.57'&&await page.locator('#variant').inputValue()==='3608580065340'&&
+        await page.locator('input[value=auchan]').isChecked()&&(await get(createdId)).criteria.ceiling_minor===342);
+      await submit('save','committed');
+      await ready(watchPath,'pause');
+      const kept=await get(createdId);
+      check('Only an explicit save after review applies the full draft',
+        kept.criteria.ceiling_minor===357&&kept.criteria.product_family_id==='3608580065340'&&kept.criteria.allowed_seller_ids.length===3);
+      await restore();
+      await makeDraft();
+      await restore();
+      await submit('save','stale_version');
+      await by('error').waitFor();
+      check('A reset blocks replay across epochs even on an unsaved alert',
+        await by('save').isDisabled()&&await by('ceiling').inputValue()==='3.33'&&
+        (await snapshot()).snapshot.data.watches.length===baseline.snapshot.data.watches.length);
+      for(const [day,expected,photo] of [
+        ['2026-12-20',['From €4.87','Last seen €3.89','Last seen €3.89','Last seen €4.05','Last seen €4.07'],'21-mixed'],
+        ['2027-01-16',['Last seen €3.89','Last seen €3.89','Last seen €4.05','Last seen €4.07','Last seen €4.87'],'22-expired']
+      ]){
+        await move(day);
+        await page.goto(host.url+'/#/browse');
+        await ready('browse',card);
+        await page.locator('#order').selectOption('price');
+        await ready('browse?order=price',card);
+        const values=await page.locator('.grid .from').allTextContents();
+        assert.deepEqual(values,expected);
+        report.receipts.push({profile,action:'sort visible prices',day,values});
+        check('Lowest price sorts current and last seen groups on '+day,true);
+        await shot(photo,'Sort by lowest price on '+day,'Each group follows the displayed amounts');
+      }
     }
     const reset=await infra.call('env.reset',{expected_version:(await snapshot()).version,profile});
     assert.equal(reset.status,'ready');
