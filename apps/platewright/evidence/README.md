@@ -5,7 +5,7 @@ This directory is the delivery evidence index for the repository's [submission e
 | Item | Value |
 | --- | --- |
 | App | `platewright` 1.0.0 at App code commit `a69a64e` (the commit named in `gui/sequences.md`; later commits change only scripts, documents and evidence) |
-| Runtime and Host | public Core/Messaging runtime at repository commit `40393ae` (upstream `main`, merged into this branch); the shared Web Host `runtime/web/server.cjs` started with `--registry apps/platewright/web.registry.json` |
+| Runtime and Host | public Core/Messaging runtime at repository commit `43bb3f3` (upstream `main`, merged into this branch); the shared Web Host `runtime/web/server.cjs` started with `--registry apps/platewright/web.registry.json` |
 | Browser | Chromium 141.0.7390.37 headless (the repository's pinned Playwright 1.56.1) for the frames and browser test; the layout measurement used Chromium 147.0.7727.15 (Python Playwright 1.59.0), see [layout/README.md](layout/README.md) |
 | Node.js | 22.23.1 for the captures; every script below also passes on 18.20.8 |
 | Viewports | 1280 × 800 for the sequences and 390 × 844 for the phone frames; every frame is a full-page capture (the viewport is made as tall as the page or the open form, up to 6,000 px; the captured size is listed per frame), JPEG at quality 70 |
@@ -75,4 +75,4 @@ The transcript [notes-calendar-walkthrough.json](notes-calendar-walkthrough.json
 - **Real data.** None: the plan's data are synthetic by design (no website to collect from), so there is no real November 2026 anchor.
 - **Reference images** are committed only as the side-by-side composites in [reference/](reference/) (see its NOTICE); the raw captures are not. Mealie has no screen for per-person checks, dated household needs, pantry amounts, substitution variants, cooked and leftover marking, a stale list or a household change log; each is built from the nearest Mealie screen, listed as a gap in [reference-pairs.md](reference-pairs.md#gaps).
 - **Generated regularities.** `npm run patterns` measures them; what stays regular by construction (Saturday planning, a recipe every ten days in 2025, shops every 12 to 16 days, guests from a pool of five, 32 short notes, no flag on a generated meal, on-the-minute times in the hand-written weeks) is listed in [dataset-coverage.md](dataset-coverage.md#generated-regularities).
-- **Not run:** a model-agent or user-simulator session against the page; the verifier against a newer `main` than `40393ae`.
+- **Not run:** a model-agent or user-simulator session against the page; the verifier against a newer `main` than `43bb3f3`.
