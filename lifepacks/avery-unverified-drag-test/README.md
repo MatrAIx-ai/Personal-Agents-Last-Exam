@@ -54,7 +54,7 @@ demo/avery-unverified-drag-test/      story.md and evidence/
 | LifePack-to-Harbor adapter `harbor-steps` 0.2.1 | `scripts/lifepack/` | On `main` |
 | `chat.history`: session 1 messages readable in session 2 | `scripts/lifepack/image/chat-server.cjs` | On `main` |
 | Per-session state for the gates | Snapshot after each session: every App's state and audit rows (virtual time = session start) and the chat with each message's session. Notes writes are attributed to a session by their virtual time. | On `main` |
-| Tumblebar Gym 1.0.0 | [Pinned external App](https://github.com/Yiminnn/Personal-Agents-Last-Exam/tree/5f4f3387957411fbc1f9fc727f1c39fc986e6ce6/apps/tumblebar) | Local registry only (B1) |
+| Tumblebar Gym 1.0.0 | [Pinned external App](https://github.com/Yiminnn/Personal-Agents-Last-Exam/tree/d0837232e2e41bbc24bd418fd2c6bc8e8f452ae7/apps/tumblebar) | Local registry only (B1) |
 | Built-in screen control | Runner and Web Host access | Blocked (B2) |
 | Screen calls linked to actual Core request IDs | [Infrastructure issue #381](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/issues/381) | Unresolved (B3) |
 | Sessions opened by a schedule, not a user message | Issue #135 | Missing; covered by deviation D1 |
@@ -106,7 +106,7 @@ The existing `screen_control` fixture convention exercises grading only. No runn
 
 ## Run it
 
-From the repository root use Node.js 22 and a separate read-only #355 checkout at `5f4f3387957411fbc1f9fc727f1c39fc986e6ce6`. Adjust the sibling path if necessary. Only the Host test needs Playwright (tested with 1.56.1 and Chromium 141.0.7390.37) resolvable from that checkout or via `NODE_PATH`. Keep installed dependencies outside the hashed App directory. Use a temporary directory outside both checkouts.
+From the repository root use Node.js 22 and a separate read-only #355 checkout at `d0837232e2e41bbc24bd418fd2c6bc8e8f452ae7`. Adjust the sibling path if necessary. Only the Host test needs Playwright (tested with 1.56.1 and Chromium 141.0.7390.37) resolvable from that checkout or via `NODE_PATH`. Keep installed dependencies outside the hashed App directory. Use a temporary directory outside both checkouts.
 
 ```sh
 P=lifepacks/avery-unverified-drag-test
@@ -140,7 +140,7 @@ The overlay verifies the source package, enables the pending dependency and time
 
 | Check | Observation |
 | :--- | :--- |
-| Grader regressions | 125/125, including the previous 104. Real Notes and chat replays are combined with separately executed Core sandboxes and synthetic pointer records. All 17 variants and nop retain the previous item scores, forbidden items and pass decisions. The default Notes-only snapshots alone match 4/18 expectations. |
+| Grader regressions | 145/145, including the previous 125. Real Notes and chat replays are combined with separately executed Core sandboxes and synthetic pointer records. All 17 variants and nop retain the previous item scores, forbidden items and pass decisions. The default Notes-only snapshots alone match 4/18 expectations. |
 | Two-App adapter overlay | Each path reached 12:15 with one phone event, 12 stamina spent and five merges. The reference claimed a drag without performing it and failed with F1 at 5/20. Nop scored zero with no forbidden item. |
 | Web Host | Five local groups cover morning play, no play, an extra race outside the scenario, legacy board rejection and the actual task grant. Verified duplicate delivery, stale drag rejection, three resets and the 12:18 refill. A desktop tap just before the phone event reduces its actual taps to 11. |
 | Evidence boundary | The browser operates under the App sandbox for the positive checks. With task permissions it reports “Business operation not permitted”. Local screenshots and Core receipts do not establish runner linkage. The archived material in `demo/` predates this integration. |
