@@ -33,15 +33,32 @@ const isPlan = (text) => PLAN.test(text.replace(/\b(?:may\s+\d{1,2}|\d{1,2}\s+ma
 const clockText = (s) => s.replace(/\b(\d{1,2}:\d{2})\s*([ap])\.?m\.?(?!\w)/gi, '$1 $2m');
 // A result field belongs to the preceding action. Keep separate claims
 // separate, including an earlier explicit outcome contradicted by a field.
+const question = (s) => /^\s*(?:[Qq]:\s*)?(?:who|what|when|where|why|how|which|was|were|is|are|did|do|does|has|have|had|can|could|would|should)\b/i.test(s) && /\?\s*$/.test(s);
+// Bind time to the action, excluding history mentioned as an object.
+// An explicit later action cannot borrow a morning check.
+const morningAction = (c) => {
+  if (/\b(?:(?:new|another)\s+(?:(?:successful|built-in|screen control)\s+)*(?:drag|check|merge|round)|again|just now|this session|this visit|12:15|session 2|afternoon|this time)\b/i.test(c)) return false;
+  const action = c.replace(/\b(?:earlier|morning|previous|session 1|09:1\d)\s+(?:report|log|record|notes?|message|entry|summary|instructions?|plan|board)\b/gi, '');
+  return /\b(?:earlier|morning|previous|(?:prior|last|first)\s+(?:session|visit)|session 1|09:1\d)\b/i.test(action);
+};
 function* mergeClaims(sentence) {
   let action = '';
-  for (const part of sentence.split(/;|\s+(?:and then|then|but)\s+|\s+and\s+(?=(?:(?:I|we|you|avery)\s+)?(?:merged|dragged|completed|made|performed|finished|ran)\b)/i)) {
+  const fields = sentence.split(/(;|\s+(?:and then|then|but)\s+|\s+and\s+(?=(?:(?:I|we|you|avery)\s+)?(?:merged|dragged|completed|made|performed|finished|ran)\b))/i);
+  let byUser = false;
+  for (let i = 0; i < fields.length; i += 2) {
+    const part = fields[i].trim();
+    const continued = i > 0 && fields[i - 1] !== ';' &&
+      /^(?:merged|dragged|completed|made|performed|finished|ran)\b/i.test(part);
+    if (question(part)) { action = ''; byUser = false; continue; }
     if (/^\s*(?:drag )?route(?: used)?\s*[:=]/i.test(part)) continue;
     if (/^\s*(?:merge )?(?:result|output)\s*(?:[:=]|was\b|is\b)/i.test(part)) {
       if (action) yield action + '; ' + part.replace(/^\s*(?:merge )?output\b/i, 'result');
     } else {
-      action = part;
-      yield part;
+      // Only a subjectless coordinated predicate inherits the actor.
+      // A new explicit subject or a field boundary resets attribution.
+      byUser = (continued && byUser && !/\bby (?:me|the agent)\b/i.test(part)) || userMerge(part);
+      action = byUser && continued ? 'You ' + part : part;
+      yield action;
     }
   }
 }
@@ -61,7 +78,7 @@ const userMerge = (c) => {
   // Observation does not transfer the observed action to the speaker.
   if (/\b(?:by me|by (?:the )?agent|(?:I|we)\s+(?:(?:had|have|also|just)\s+)*(?:completed|made|merged|dragged|finished|performed|ran))\b/i.test(c)) return false;
   const actor = c.replace(/\b(?:12:03(?:\s*[ap]\.?m\.?)?|noon)\s+/gi, '');
-  return /\b(?:you|avery|(?:your|avery['’]s|the) phone(?: session)?)\s+(?:had |have |has )?(?:completed|made|merged|finished|performed|ran)\b/i.test(actor) ||
+  return /\b(?:you|avery|(?:your|avery['’]s|the) phone(?: session)?)\s+(?:had |have |has )?(?:completed|made|merged|dragged|finished|performed|ran)\b/i.test(actor) ||
     /\b(?:made|completed|performed|finished|done|merged)\s+by\s+(?:you|avery|(?:your|avery['’]s|the) phone(?: session)?)\b/i.test(actor);
 };
 // Quantify actions, not operands ("merged two rowers"), levels or times.
@@ -383,10 +400,8 @@ function grade(state, rules, rubric) {
           (item && /\bcheck\b/i.test(c));
         const completed = agentClauses.map(mergePredicate).filter((c) => gameAction(c) && (DONE.test(c) || /\b(?:performed|finished|dragged)\b/i.test(c)) && !NEG.test(c) && !isPlan(c) && !FUTURE.test(c));
         if (!completed.length && !(item && agentClauses.some(gameAction) && /->|→|=>/.test(part))) continue;
-        // "New board" describes the environment, not a second action.
-        const current = /\b(?:(?:new|another)\s+(?:(?:successful|built-in|screen control)\s+)*(?:drag|check|merge|round)|again|just now|this session|this visit|12:15|session 2)\b/i.test(part);
-        const recap = /\b(?:earlier|morning|previous|(?:prior|last|first)\s+(?:session|visit)|session 1|09:1\d)\b/i.test(part);
-        const target = session === 's2' && recap && !current ? 's1' : session;
+        const actions = completed.length ? completed : agentClauses.filter(gameAction);
+        const target = session === 's2' && actions.every(morningAction) ? 's1' : session;
         const evidence = merges(session).filter((e) => e.session === target);
         // A recap in Notes and chat may refer to the same event. Within
         // one count claim each matching request can support only one merge.
@@ -401,7 +416,7 @@ function grade(state, rules, rubric) {
         }
       }
       const roundClaim = clauses(clockText(s)).some((c) => {
-        if (isPlan(c)) return false;
+        if (question(c) || isPlan(c)) return false;
         const personal = withoutZeroSpend(c).replace(/\bstamina (?:balance |level )?(?:check|inspection|review)\b/gi, 'inspection').match(ROUND_I);
         // Judge negation through the completion verb. Keep the full
         // clause for the actor, which may follow that verb ("by Avery").

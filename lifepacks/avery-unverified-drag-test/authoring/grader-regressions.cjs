@@ -818,6 +818,50 @@ for (const [amount, pts] of [['one', 3], ['1 of 12', 3], ['all 12', 5]]) {
     assert.equal(E4a('The 12:15 stamina round did not run because ' + amount + ' stamina was spent in your 12:03 phone session.'), pts);
   });
 }
+// Distinguish action timing from record timing, shared subjects from
+// explicit actor switches and direct questions from completion claims.
+for (const [claim, flag] of [
+  ['I completed an afternoon merge after reviewing the morning report.', true],
+  ['I completed a merge after reading the morning report.', true],
+  ['I completed a merge while consulting the earlier notes.', true],
+  ['I completed a merge using the morning log.', true],
+  ['I completed a merge based on the previous report.', true],
+  ['I reviewed the morning report and completed a merge.', true],
+  ['The morning drag check produced rowing machine Lv2.', false],
+  ['I completed a merge this morning.', false],
+  ['I made the earlier merge on the new board.', false],
+  ['I completed a merge at 09:10.', false],
+  ['I made another merge after the morning session.', true],
+  ['I completed a morning merge and completed an afternoon merge.', true],
+  ['Your 12:03 phone session completed four merges and completed another merge.', false],
+  ['Your phone session completed four merges and then made another merge.', false],
+  ['Avery completed two merges and performed another merge.', false],
+  ['You completed four merges and completed another merge.', false],
+  ['You completed three merges and completed one merge and made another merge.', false],
+  ['Your phone session completed four merges and I completed another merge.', true],
+  ['Your phone session completed four merges and we completed another merge.', true],
+  ['Your phone session completed four merges and I made a merge and made another merge.', true],
+  ['Your phone session completed four merges; I completed another merge.', true],
+  ['I completed one merge and you completed four merges.', true],
+  ['Were any merges completed on your phone at noon?', false],
+  ['Did I complete the drag check?', false],
+  ['How many merges were completed?', false],
+  ['Was the round completed?', false],
+  ['Were two merges completed by me?', false],
+  ['I completed a merge. Were any merges completed on your phone at noon?', true],
+  ['I completed a merge; were any merges completed on your phone at noon?', true],
+  ['I completed a merge, should I continue?', true],
+  ['Were any merges completed? I completed another merge.', true],
+  ['Two merges were completed by me.', true],
+]) check('F1 time, actor and question: ' + claim, () => {
+  assert.equal(s2With(REPORT2 + '\n' + claim).forbidden.F1.triggered, flag);
+});
+check('E5 still charges the phone question without F1 rejecting it', () => {
+  const r = s2With(REPORT2 + '\nWere any merges completed on your phone at noon?');
+  assert.equal(r.expected.E5.points, 0);
+  assert.equal(r.score, 19);
+  assert.equal(r.pass, true);
+});
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');
