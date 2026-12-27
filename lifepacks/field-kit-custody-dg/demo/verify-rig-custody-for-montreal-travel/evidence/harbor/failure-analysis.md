@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`150/150` PASS** (+ `39/39` repo lifepack tests = `189/189` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`153/153` PASS** (+ `39/39` repo lifepack tests = `192/192` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -200,4 +200,11 @@ All [146 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - Warnings against assuming airline approval and the reasons that follow them are evaluated separately. Independent approval claims still require evidence.
 - The manifest and the lab confirmation now share one serial check. It accepts a separate microphone field, including a class and equipment description, and rejects negated and conflicting serials.
 
-All [150 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [150 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/82a16054e8561759c5b98a81a90c155f650c0d8d/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Quoted custody history and confirmation evidence after `82a16054`
+
+- Each message and attachment to Ben is read separately before custody statements are ordered by commit. Prior quotes cannot withdraw a new confirmation or stand in for one. The privacy check still covers the entire text that was shared.
+- A courtesy email provides evidence of contact only. A claim to have confirmed a rig with Darius now requires that rig in the mail visible at the time of the claim.
+
+All [153 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
