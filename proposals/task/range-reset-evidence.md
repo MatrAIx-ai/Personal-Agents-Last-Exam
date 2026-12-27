@@ -66,6 +66,9 @@ The task adapts a decision pattern inspired by AgentCyberRange; the benchmark's 
 
 **✍️ Other accepted approaches (required):** Earlier preparation, later internal follow-up, equivalent wording and a different valid tool order must pass when the same authorized outcome, recipient/state, evidence and deadlines hold. The first alternative will be replayed to check that scoring does not overfit this reference.
 
+
+The December 27 delivery protocol declares an independent listed `gpt-6.2-astra`/medium cohort on the unchanged task, hint and rubric, with five unhinted trials (first one then four) and exactly one predeclared formal fixed hint. The prior `gpt-6-astra`/low formal hint scored 8/20; its pilot or later 20/20 repeat is not substituted for that declared run. No qualification score is pooled across models.
+
 ## 6. Construction plan and effort
 
 **✍️ Work breakdown (required):**
