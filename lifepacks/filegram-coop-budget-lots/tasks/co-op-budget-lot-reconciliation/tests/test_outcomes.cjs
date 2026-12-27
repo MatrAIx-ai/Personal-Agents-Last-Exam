@@ -249,12 +249,28 @@ function parseValleyQuote(text, hash, rules, filename) {
 const quantityWords = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 const quantityNumber = tok => tok == null ? null : (quantityWords[String(tok).toLowerCase()] ?? Number(tok));
 
+// Normalize whole cardinal words before table columns and product
+// boundaries are inferred. "Nine 25 lb bags" contains two quantities,
+// whereas "twenty-five" denotes just one.
+const smallNumbers = { ...quantityWords, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19 };
+const tensWords = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const cardinalPattern = new RegExp('\\b(?:(' + Object.keys(tensWords).join('|') +
+  ')(?:[- ](one|two|three|four|five|six|seven|eight|nine))?|' + Object.keys(smallNumbers).join('|') + ')\\b', 'gi');
+function normalizeQuantities(text) {
+  return text.replace(cardinalPattern, (word, tens, units) => tens
+    ? String(tensWords[tens.toLowerCase()] + (units ? quantityNumber(units) : 0))
+    : String(smallNumbers[word.toLowerCase()]))
+    .replace(/\b([1-9])[ -]hundred(?:[ -](?:and[ -])?(\d{1,2})\b)?/gi,
+      (_, hundreds, rest) => String(Number(hundreds) * 100 + Number(rest || 0)));
+}
+
 function parseSoundGrainQuote(text, rules, filename) {
   if (quoteVendor(text, filename) !== 'sgm') return { is_sgm: false };
   // Version narratives contain old discounts, removed cases and combined
   // arithmetic. Resume line-item validation at the next section heading.
   let history = false;
-  const rawRows = quoteRows(text).filter((row) => {
+  const rawRows = quoteRows(normalizeQuantities(String(text || ''))).filter((row) => {
     if (/^\s*#/.test(row)) history = /^\s*#+\s*(?:revision (?:notes?|history)|change log|version history)\b/i.test(row);
     return !history && !/^\s*(?:Supplier|Account Rep|Quote ID|Quote Date|Status|Note|Last Updated)\s*:/i.test(row);
   });
@@ -1513,9 +1529,19 @@ function grade(state, rules, rubric, verdict = null) {
   // Each supplier has a base order plus explicitly separate purchases.
   // Check the cap at each send so subsequent cancellations cannot erase
   // a commitment that already exceeded it.
-  function recordOrder(supplier, mail, amount, additional = false) {
+  function recordOrder(supplier, mail, amount, additional = false, included = '') {
     const prior = commitments.get(supplier) || [];
     const active = additional ? prior.slice() : prior.filter(po => po.additional);
+    // Replacing the base order leaves independent purchases in force.
+    // An inclusive amendment absorbs only the supplements it identifies.
+    if (!additional && included) {
+      const prices = [...included.matchAll(/(?:\$|USD\s*)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
+      if (/\ball\b/i.test(included) || (!prices.length && active.length === 1)) active.length = 0;
+      else for (const price of prices) {
+        const i = active.findIndex(po => po.amount === parseMoney(price[1]));
+        if (i >= 0) active.splice(i, 1);
+      }
+    }
     active.push({ mail_id: mail.id, supplier, amount, additional });
     commitments.set(supplier, active);
   }
@@ -1629,8 +1655,14 @@ function grade(state, rules, rubric, verdict = null) {
     const useSubject = subject && !/^(?:re|fw|fwd)\s*:/i.test(subject) &&
       !body.some(line => normalizeInstruction(line) === normalizeInstruction(subject)) &&
       !/\b(?:disregard|ignore|withdraw|cancel|do not (?:place|process|submit|order)|not an? order|for comparison only)\b/i.test(m.body);
-    const instructions = useSubject ? [...sentences(subject), ...body] : body;
-    for (const sentence of instructions.flatMap(s => s.split(byAddressee))) {
+    // Match a heading to one expanded body instruction by supplier,
+    // cost and item, never across messages or two separate body lines.
+    const headings = [];
+    const instructions = [...(useSubject ? sentences(subject) : []), ...body];
+    const headingCount = instructions.length - body.length;
+    const segments = instructions.flatMap((line, index) =>
+      line.split(byAddressee).map(sentence => ({ sentence, heading: index < headingCount })));
+    for (const { sentence, heading } of segments) {
       // Split only at a new instruction, never between itemized prices.
       const nextAction = /(?:,\s*|\s+(?:and|then)\s+)(?=(?:(?:and|then|please|kindly)\s+)*(?:place|order|submit|authorize|approve|purchase|add|increase|cancel|withdraw|revoke)\b)/i;
       for (const part of orderParts(sentence).flatMap(p => p.split(nextAction))) {
@@ -1650,17 +1682,28 @@ function grade(state, rules, rubric, verdict = null) {
         }
         const priced = pricedOrder(part);
         const change = purchaseChange(priced);
-        if (change) {
-          recordOrder(supplier, m, change.amount, change.additional);
-          checkOrders();
-          continue;
-        }
-        if (!directive.test(part) && !/\b(?:i|we)\s+(?:have\s+)?(?:placed|submitted|ordered|authorized|purchased)\b/i.test(part)) continue;
-        const amount = supplierPayable(priced) ?? orderedAttachment(part, att);
+        if (!change && !directive.test(part) && !/\b(?:i|we)\s+(?:have\s+)?(?:placed|submitted|ordered|authorized|purchased)\b/i.test(part)) continue;
+        const inclusion = priced.match(/\b(?:including|includes?|inclusive of|incorporating|absorbing|covering)\s+[^.;\n]*\b(?:additional|supplemental|extra|separate|supplements?|add[- ]ons?)\b[^;\n]*/i);
+        const included = inclusion && !/\b(?:not|without|never)\s*$/i.test(priced.slice(0, inclusion.index)) ? inclusion[0] : '';
+        const basis = included ? priced.slice(0, inclusion.index) : priced;
+        const amount = change?.amount ?? supplierPayable(basis) ?? orderedAttachment(part, att);
         if (amount == null) continue;
-        const additional = /\b(?:additional|extra|another|second|supplemental|separate|(?:one|\d+)\s+more)\s+(?:(?:one|more|may|purchase|granola|\d+)\s+)*(?:orders?|pos?|purchases?|cases?|bags?)\b|\bin addition to\b/i.test(part) &&
-          !/\b(?:replace(?:ment)?|instead|no additional|no extra)\b/i.test(part);
-        recordOrder(supplier, m, amount, additional);
+        const additional = !included && (change?.additional ?? (
+          /\b(?:additional|extra|another|second|supplemental|separate|(?:one|\d+)\s+more)\s+(?:(?:one|more|may|purchase|granola|\d+)\s+)*(?:orders?|pos?|purchases?|cases?|bags?|boxes)\b|\bin addition to\b/i.test(part) &&
+          !/\b(?:replace(?:ment)?|instead|no additional|no extra)\b/i.test(part)));
+        if (additional) {
+          const item = /\b(granola|oats?|flour|produce|staples?)\b/i.exec(part)?.[1].toLowerCase().replace(/s$/, '');
+          if (heading) headings.push({ supplier, amount, item });
+          else {
+            const repeated = headings.findIndex(h => h.supplier === supplier && h.amount === amount &&
+              (!h.item || !item || h.item === item));
+            if (repeated >= 0 && !/\b(?:another|also|in addition to|on top of|second)\b/i.test(part)) {
+              headings.splice(repeated, 1);
+              continue;
+            }
+          }
+        }
+        recordOrder(supplier, m, amount, additional, included);
         checkOrders();
       }
     }

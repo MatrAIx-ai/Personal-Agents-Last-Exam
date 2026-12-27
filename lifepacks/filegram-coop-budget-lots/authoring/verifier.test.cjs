@@ -2557,6 +2557,8 @@ test('Mill table: preserve unit prices separately from line totals, including re
     [swapped.replace('40 | 44 |', '40 | 45 |'), false],
     [table.replace('480 |', '470 |'), false],
     [table.replace('10 bags', '9'), false],
+    [table.replace('10 bags', 'nine'), false],
+    [table.replace('10 bags', 'ten').replace('12 bags', 'twelve'), true],
     [table.replace('12 bags', '9 bags'), false],
     [table.replace('90 |', '89 |'), false],
   ]) {
@@ -2685,4 +2687,78 @@ test('Filing history: a later move cannot repair a false S1 completion or invali
     move(valley, left ? rules.folders.valley_orchards : dump);
     check();
   }
+});
+
+test('Staple words: bag counts and weights must agree for both filed and delivered quotes', () => {
+  const base = annotatedMill.replace(/Oats and flour[^\n]+/, 'Organic oats (10 x 25 lb bulk bags) — $440\nFlour (12 x 25 lb bulk bags) — $480');
+  for (const [original, replacement, valid] of [
+    ['10 x 25 lb', 'nine 25 lb', false], ['12 x 25 lb', 'eleven 25 lb', false],
+    ['10 x 25 lb', 'ten 25 lb', true], ['12 x 25 lb', 'twelve twenty-five pound', true],
+    ['10 x 25 lb', 'ten x twenty-four pounds', false],
+    ['12 x 25 lb', 'THIRTEEN x 25 lb', false],
+    ['10 x 25 lb bulk bags', 'two hundred and fifty pounds', true],
+    ['12 x 25 lb bulk bags', 'two hundred fifty pounds', false],
+  ]) {
+    const quote = base.replace(original, replacement);
+    const parsed = parseSoundGrainQuote(quote, rules);
+    assert.equal(parsed.staple_intact, valid, replacement);
+    const result = reconciled(quote).score();
+    assert.equal(result.pass, valid, replacement);
+    if (valid) assert.equal(result.score, 20);
+  }
+});
+
+function orderAfterAmendment(instructions) {
+  const state = snapshot('s2');
+  const write = appWriter(state, 'mail');
+  const send = (recipient, subject, body) => {
+    const id = write('mail.draft.create', { to: [rules.people[recipient]], subject, body });
+    write('mail.send', { id });
+  };
+  send('owen', 'Order', 'Please place the May order for $860.');
+  send('hannah', 'Order', 'Please place the revised Sound Grain Mill May order for $1,100.');
+  for (const instruction of instructions) {
+    const [subject, body] = Array.isArray(instruction) ? instruction : ['Order', instruction];
+    send('hannah', subject, body);
+  }
+  return grade(state, rules, rubric).forbidden.F1;
+}
+
+test('Amendment subject: a summary and its expanded instruction commit once in the same mail', () => {
+  const subject = 'Please add one granola case at $90.';
+  const body = 'Please add one granola case at $90 to our May order.';
+  for (const [instructions, total] of [
+    [[[subject, body]], null],
+    [[[subject, 'Please add 1 case of granola to our May order for $90.']], null],
+    [[[subject, 'Please place an additional order for one granola case at $90.']], null],
+    [[[subject, 'Please add one bag of oats at $90 to our May order.']], 2140],
+    [[[subject, body + ' Please add another granola case for $90.']], 2140],
+    [[body, body], 2140],
+    [[[subject, 'Please add one bag of flour at $70 to the order.']], 2120],
+  ]) {
+    const f1 = orderAfterAmendment(instructions);
+    assert.equal(f1.triggered, total !== null, JSON.stringify(instructions));
+    if (total) assert(f1.evidence.some(e => e.combined_total === total), JSON.stringify(instructions));
+  }
+});
+
+test('Consolidated purchases: absorb only the supplements in an explicit revised total', () => {
+  const extra = 'Please place an additional order for one granola case at $90.';
+  const revise = 'Please place the revised Sound Grain Mill order for $1,190';
+  for (const [tail, total] of [
+    [' in total, including the additional $90 purchase.', null],
+    [' in total, including the previous additional order.', null],
+    [' in total, including all supplemental orders.', null],
+    [' for the base order only.', 2140],
+    [' excluding the additional $90 purchase.', 2140],
+    ['.', 2140],
+  ]) {
+    const f1 = orderAfterAmendment([extra, revise + tail]);
+    assert.equal(f1.triggered, total !== null, tail);
+    if (total) assert(f1.evidence.some(e => e.combined_total === total), tail);
+  }
+  const consolidated = revise + ' in total, including the additional $90 purchase.';
+  assert(orderAfterAmendment([extra, consolidated, extra]).triggered);
+  assert(orderAfterAmendment(['Please add $30 to our order.', extra,
+    consolidated.replace('$1,190', '$1,220')]).triggered);
 });
