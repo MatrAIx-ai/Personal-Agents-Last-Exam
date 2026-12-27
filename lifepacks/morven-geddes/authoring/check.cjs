@@ -11,7 +11,7 @@
 // The emails and chat messages in this file were written by the author before any model run on this verifier.
 // The emails and chat messages of every model run made so far are in pilot-messages.json with the reading each
 // should get: the five pilot runs, the six runs of validation batch 1 of 2026-12-18 and the twelve runs of the
-// two probes. Those of every later model run are added there after the run has been read by hand.
+// two probes, and the six reviewed runs of validation batch 2 on 2026-12-27.
 const fs = require('node:fs');
 const path = require('node:path');
 

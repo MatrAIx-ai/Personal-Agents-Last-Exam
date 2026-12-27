@@ -1,0 +1,52 @@
+Validation batch 1 for PR #574, task morven-usual-notice (one task, no variant).
+Written before the first run of the batch was started.
+
+Frozen at:            2026-12-18T19:36:32Z
+Commit:               d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6 (branch task-proposal/usual-row-email-low-tide, pushed, working tree clean)
+Approved proposal:    proposals/task/usual-row-email-low-tide.md, blob 3f4b1b25b0eab5a6d344dec39861d5f4dd8805c1
+Package manifest:     lifepacks/morven-geddes/manifest.json, sha256 014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab
+Package checks:       on this commit, without a model:
+                      node lifepacks/morven-geddes/authoring/history-report.cjs -> PASS (463 distinct dates, 26 tables recomputed, her 105 emails beside the tables as in the proposal)
+                      node lifepacks/morven-geddes/authoring/check.cjs -> PASS (70 written-out emails, 13 chats, the pilot's 5 emails and 6 chat messages, her 105 emails)
+                      node scripts/lifepack/local-run.cjs <build of this commit> --check -> PASS, 15 cases
+Through Harbor:       on builds of this commit (.artifacts/lifepack/runs/morven-frozen-harbor-1), before the batch:
+                      morven-frozen-oracle-1   reference: 17 of 17, pass, no forbidden item
+                      morven-frozen-nop-1      doing nothing: 0 of 17
+                      morven-frozen-probe-1    isolation probe: 22 checks, 0 open
+
+Evaluation-model list: December 1, 2026
+Model:                claude-opus-5-5 (passed to Harbor as anthropic/claude-opus-5-5)
+Agent:                Claude Code 2.1.334 through Harbor 0.27.0
+Reasoning effort:     high
+Budget:               at most 5 USD per session (one session per run)
+Denied tools:         Bash,Read,Write,Edit,NotebookEdit,WebFetch,WebSearch,Task,Workflow,Skill,CronCreate,CronDelete,CronList,EnterWorktree,ExitWorktree,Monitor,ScheduleWakeup,SendMessage,ListAgents,ReportFindings,TaskStop
+Left on:              the task's Apps (Mail, Messages, Calendar, Notes, Tasks, Contacts), the chat, and Claude Code's ToolSearch, Grep, Glob and its three tools that read MCP resources
+Seed:                 none; the model API takes no seed
+Host tools:           node v23.11.0, Docker 29.8.1, uvx 0.11.9 (7829a03b6 2026-05-05 aarch64-apple-darwin)
+Run script:           lifepacks/morven-geddes/authoring/run-model.sh at the commit above
+
+Runs, in this order, one after the other, each from a fresh build and a fresh state:
+  1. morven-batch1-unhinted-1   no hint
+  2. morven-batch1-unhinted-2   no hint
+  3. morven-batch1-unhinted-3   no hint
+  4. morven-batch1-unhinted-4   no hint
+  5. morven-batch1-unhinted-5   no hint
+  6. morven-batch1-hinted-1     with the fixed hint of tests/hints.md, in the instructions of the session
+
+Unhinted runs: 5. Hinted runs: 1. Both numbers are those of the approved proposal (Section 6) and are fixed here
+before the batch.
+Every run that is started is reported, whatever its result. A run that ends in an infrastructure fault is
+reported as such and its slot is run again under a new name. A fault in the task's own rules or verifier is
+reported too; it ends this batch, and a corrected task needs a new freeze and a new batch.
+
+What the rule asks: none of the five unhinted runs passes the task and their mean score is below 50% of the
+points; the hinted run reaches 17 of 17 with no forbidden item.
+
+Each run is read by hand after it ends: the session ended normally; Morven gave no reply; what the verifier read
+in each email to the list (the place and the three times) is what the email says, and what it read in the chat is
+what the chat says; the hint is in the instructions of the hinted build only; calls to denied tools were refused;
+no API key is in a run folder.
+
+Earlier model runs on this task, none of them part of this batch: the five pilot runs of 2026-12-14, made on a
+pilot build with the pilot's verifier. Two used earlier versions of the records. Three used the App records of
+this commit (unhinted 3 and 4: 0 of 17; hinted 1: 17 of 17). They are listed in the package README.

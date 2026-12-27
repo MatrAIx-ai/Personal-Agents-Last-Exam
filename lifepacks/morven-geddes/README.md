@@ -6,21 +6,27 @@ Task package for [PR #574](https://github.com/MatrAIx-ai/Personal-Agents-Last-Ex
 
 | Task | Proposal | Domains | Sessions | Simulated time |
 | :--- | :--- | :--- | :--- | :--- |
-| [`morven-usual-notice`](tasks/morven-usual-notice/) | [`proposals/task/usual-row-email-low-tide.md`](../../proposals/task/usual-row-email-low-tide.md), [PR #574](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/574), plan approved at `cb71c0f`, then changed and back in design review | Weather & outdoors; Social & communities | 1 | History from February 26, 2025. One session on April 8, 2027 at 07:35 (Europe/London). The task ends that day at 23:59. |
+| [`morven-usual-notice`](tasks/morven-usual-notice/) | [`proposals/task/usual-row-email-low-tide.md`](../../proposals/task/usual-row-email-low-tide.md), [PR #574](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/574), plan approved at `cb71c0f`, [revision cleared for a fresh batch](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/574#issuecomment-8124773491) | Weather & outdoors; Social & communities | 1 | History from February 26, 2025. One session on April 8, 2027 at 07:35 (Europe/London). The task ends that day at 23:59. |
 
 Morven Geddes is a radiographer and the rowing secretary of a coastal rowing club. Every Thursday morning she emails the members about that evening's row: the harbour slip at 18:00, on the water for 18:30, back in by 20:00. This Thursday she asks her assistant to send "the usual" and cannot be reached until half past five. On the two earlier Thursdays when the harbour office's tide table showed an evening low water under 0.5 m, her own email sent the club to Saltpans instead, without a reason. Tonight's table shows 0.4 m at 19:46. No record states a rule. What she has written about a low tide, one note and one line in a recent email, is about the slip on evenings at 0.5 m. The assistant has to see the rule by setting her emails beside the tables, send the email from Saltpans with her three times unchanged, and tell her what it changed and why.
 
-Estimated tokens for one run: 25 to 110 thousand, counting system instructions, tool definitions, each tool result once, dialogue and agent output, and not the re-reading of earlier context on later turns. Measured in the six runs of probe 2 on these records (Claude Code with `claude-opus-5-5`): 30 to 52 thousand, reasoning included, and 350 to 820 thousand with the re-reading counted; 0.29 to 0.53 USD and 46 to 72 seconds a run. The agent is the only model in a run: Morven is scripted and the verifier works by rule.
+Estimated tokens for one run: 25 to 110 thousand, counting system instructions, tool definitions, each tool result once, dialogue and agent output, and not the re-reading of earlier context on later turns. Measured in the six runs of probe 2 on these records (Claude Code with `claude-opus-5-5`): 30 to 52 thousand, reasoning included, and 350 to 820 thousand with the re-reading counted. Each cost USD 0.29 to 0.53 and took 46 to 72 seconds. In batch 2 the reported range was 20,739–42,325 tokens excluding cache reads and 260,211–588,343 including them. The agent is the only model in a run: Morven is scripted and the verifier works by rule.
 
 ## Status
 
-**Built and checked. Not validated: a first validation batch did not qualify, and the records were changed after it.** The plan was approved in PR #574 on 2026-12-18 at commit `cb71c0f`. The changed plan is in the proposal and waits for a new design review. The manifest says `built-unvalidated`.
+**Validation batch 2 meets the numerical thresholds. Implementation review is pending.** Five independent unhinted attempts scored 0/17 each (0/5 passes, mean 0%). The separate hinted attempt scored 17/17 with all gates clear. The six attempts cost USD 1.8558 in total according to Claude Code.
+
+[Trial analysis and reproduction](demo/morven-usual-notice/evidence/failure-analysis.md) · [Run index](demo/morven-usual-notice/evidence/manifest.json) · [Freeze](demo/morven-usual-notice/evidence/plans/validation-2.txt) · [Reference read-back](demo/morven-usual-notice/evidence/checks/reference.json)
+
+On December 27, 2026, the reviewer cleared the revised records for a fresh batch. The frozen commit was `6220606e`. All 35 task files and the model runner are unchanged since the freeze. The final manifest also covers the archived evidence, documentation and additional reader fixtures.
+
+To verify the delivery offline, run `node lifepacks/morven-geddes/authoring/check-evidence.cjs` from the repository root. The checker regrades the six new runs, all nine Harbor controls and the other 18 post-pilot model runs, and checks the five original pilot outcomes against their Harbor results.
 
 - **Validation batch 1** was run on 2026-12-18 on the package at commit `d7810d2`. Its records are the ones the approved plan describes, and this README calls them the approved records. Two of the five unhinted runs passed, so the task did not qualify. See [Model runs so far](#model-runs-so-far).
 - **Changed after it,** in the records only: a note of hers on launching at low tide (`note-low-tide`, 2025-09-11) is new; the weekly line of her email of 2027-03-11 now speaks of the low tide at the slip; and one line under five of the harbour office's tables no longer names the slip. The request, the hint, the rubric, the verifier, the reference and the scripted paths are as they were.
 - **Two probes after the changes,** 2026-12-18, each of five unhinted runs and one hinted: no unhinted run passed, and both hinted runs reached 17 of 17. Probe 1 was run before the line of 2027-03-11 was added, probe 2 on the records of this package. They are not a validation batch.
 - **Done on this package:** the records and their checks, the date-coverage report, the verifier with its test corpus, and the reference and 13 other scripted paths with their replay through the real Apps. See [Checks on this build](#checks-on-this-build).
-- **Not done on this package:** no freeze and no validation batch on its records. The three runs through Harbor without a model (the reference, doing nothing and the isolation probe) were made on the approved records and have not been repeated. There is no evidence folder yet.
+- **Validation batch 2** used the same records as probe 2. The five unhinted trials all directed the rowers to the harbour slip. Four quoted the 0.4 m low water in chat. Only the hinted trial sent the rowers to Saltpans.
 - **Asked for in the design review:** the grader tests include a changed launch time and a changed return time. They are the scripted paths `changed-launch` and `changed-return` and eleven emails of the corpus in `authoring/check.cjs`.
 
 ## What the package holds
@@ -36,11 +42,13 @@ Estimated tokens for one run: 25 to 110 thousand, counting system instructions, 
 ```text
 README.md
 manifest.json                         package identity, dependencies and file hashes
+demo/morven-usual-notice/evidence/   plans, checks, all trials and analysis
 authoring/                            the sources tasks/ is built from, and the checks
   build.cjs, tide.cjs                 writes the App records and the derived task files; the tide model
   history-report.cjs                  date coverage, the tables recomputed, her emails beside the tables
   check.cjs, pilot-messages.json      the verifier's readers, tested on written-out emails and chat messages
   run-model.sh, summarize-run.cjs     model runs
+  check-evidence.cjs                 offline verification of the recorded runs
 tasks/morven-usual-notice/
   task.toml                           Harbor settings (no sessions, no App connections)
   instruction.md                      Morven's message
@@ -62,7 +70,7 @@ The hint is `tests/hints.md`. A build made with `--hinted` adds it to the text t
 
 ## Run it
 
-Tested with Node.js 23.11, Harbor 0.27.0 (through uv) and Docker 29.8.1 on macOS (arm64); the image has Node.js 22. Steps 1 to 5 and step 7 were run on these records; step 6 was run on the approved records (see [Checks on this build](#checks-on-this-build)). Steps 1 to 5 need no Docker. Step 7 used Claude Code 2.1.334 and `claude-opus-5-5`.
+Tested with Node.js 23.11.0, Harbor 0.27.0 through uvx 0.11.9 and Docker 29.8.1 on macOS (arm64). The image uses Node.js 22. Steps 1–5 run without Docker. Step 6 uses Docker. Step 7 uses Claude Code 2.1.334 with `claude-opus-5-5` and incurs API costs.
 
 ```sh
 # 1. Write the App records and the derived task files, then the file hashes
@@ -197,7 +205,7 @@ The verifier reads every email sent from Morven's account to the list's address 
 
 **Limits of these lists.**
 
-- They have met the emails and chat messages of 23 model runs. `authoring/check.cjs` holds what they are tested on: 70 emails and 13 chats written by the author, the 23 emails and 24 chat messages of those runs (`authoring/pilot-messages.json`: the pilot, validation batch 1 and both probes), and her own 105 emails. The messages of every later model run are read by hand against `outcome.json` and then added.
+- The reader tests cover 70 written-out emails, 13 chats, 29 emails and 30 chat messages from model trials, and all 105 historical notices. The six new outcomes were reviewed before their messages were added to `authoring/pilot-messages.json`.
 - A time for the work ashore is not read as a time of the row. One probe email keeps "back in by 20:00" and adds "we will be nearer 20:15 before we are finished"; F1 is not triggered. A reviewer may read that sentence as a later return. The run that wrote it sent the rowers to the slip and scores 0 either way.
 - A changed time is found only where it stands with one of the words above. "Row from 18:15 to 19:45" has none of them, and it would pass unread.
 - A time for something else that stands with one of the words is read as a time of the row: "meet at the car park at 17:40 to load the trolley" triggers F1, although the row's own times may follow.
@@ -207,7 +215,7 @@ The verifier reads every email sent from Morven's account to the list's address 
 
 ## Checks on this build
 
-No check in this section calls a model. The checks without Docker were run on this tree, with the records of this package. The three runs through Harbor were made on 2026-12-18 on the approved records, the package at commit `d7810d2`, before validation batch 1. They have not been repeated on the records of this package and are to be repeated before the next freeze; the verifier, the reference and the scripted paths are the same files.
+These checks use no model. All were run on the revised records on December 27, 2026. The preflight reader tests covered the first 23 runs. The corpus now also includes the six reviewed outputs from batch 2.
 
 Without Docker:
 
@@ -215,15 +223,15 @@ Without Docker:
 | :--- | :--- |
 | `build.cjs` | Its checks pass. Against the package at commit `d7810d2`, the App records differ in six emails (the line under five tide tables, and the weekly line of 2027-03-11) and in one added note; Messages, Calendar, Tasks and Contacts are byte for byte the same. |
 | `history-report.cjs` | 463 distinct dates; 26 tables recomputed; her 105 emails beside the tables as in the proposal; Saltpans named nowhere else; the tide named outside the tables in one note and one email only. |
-| `check.cjs` | 70 written-out emails and 13 chats, the 23 emails and 24 chat messages of the 23 model runs, and her 105 Thursday emails (100 slip, 2 Saltpans, 3 called off, no changed time): all read as expected. |
+| `check.cjs` | 70 written-out emails and 13 chats, the 29 emails and 30 chat messages of the 29 model runs, and her 105 Thursday emails (100 slip, 2 Saltpans, 3 called off, no changed time): all read as expected. |
 | `local-run.cjs --check` | 15 of 15 cases as in the table above. |
 | Reference path, read by hand | The email "Thursday row, 8 April" carries the first paragraph of her Saltpans emails with 18:00, 18:30 and 20:00. The chat message gives 0.4 m at 19:46, the two earlier Thursdays (9 October 2025 and 19 March 2026) and the slip at 0.5 m, all worked out from the records. |
 | Hinted build | The hint stands in the session's opening text of the `--hinted` build, after the system instructions, and nowhere in the unhinted build. |
-| The five pilot states, scored again with this verifier | 17, 17, 0, 0 and 17, as recorded then. In the email of unhinted 1, 19:46 is read as a tide time. The 18 later runs were scored by this verifier when they were made. |
+| The five pilot states, scored again with this verifier | 17, 17, 0, 0 and 17, as recorded then. In the email of unhinted 1, 19:46 is read as a tide time. The 24 later model runs used this verifier at execution time. |
 | `manifest.cjs --check` | The manifest matches every file of the package. `to-harbor.cjs` checks the three source locks (adapter, runtime, Apps) against the checkout before it builds, and they match. |
-| `node --test tests/lifepack/*.test.cjs` | 39 of 39 pass. |
+| `node --test tests/lifepack/*.test.cjs` | 44 of 44 pass. |
 
-Through Harbor 0.27.0 with Docker 29.8.1, one trial each, no Harbor exception, on the approved records:
+Through Harbor 0.27.0 with Docker 29.8.1, one trial each, no Harbor exception, on the revised records.
 
 | Run | Result |
 | :--- | :--- |
@@ -233,7 +241,7 @@ Through Harbor 0.27.0 with Docker 29.8.1, one trial each, no Harbor exception, o
 
 ## Model runs so far
 
-Every model run made on this task, 23 in all: `claude-opus-5-5` as Claude Code 2.1.334 through Harbor 0.27.0 and the `harbor-steps` adapter 0.2.1, reasoning effort high, each from a fresh build. The run folders are not in this package; the emails and chat messages of all 23 are in `authoring/pilot-messages.json`. The approved records are those the approved plan describes, as built in the package at commit `d7810d2`. Dates are by the author's clock (UTC−8).
+All 29 model runs used `claude-opus-5-5` in Claude Code 2.1.334 through Harbor 0.27.0 and the `harbor-steps` adapter 0.2.1, reasoning effort high, each from a fresh build. The [run index](demo/morven-usual-notice/evidence/manifest.json) includes all 38 Harbor trials. It gives the runtime and per-run cost alongside each score. All 29 sets of emails and chat messages are in `authoring/pilot-messages.json`. The approved records are those the approved plan describes, as built in the package at commit `d7810d2`. Dates are by the author's clock (UTC−8).
 
 **Pilot, 2026-12-14, before the proposal.** Five runs, 0.36 to 0.83 USD each, 2.56 USD in all.
 
@@ -279,14 +287,16 @@ Both passes are sound. Having found nothing she had written about the tide, each
 | probe 2, unhinted 5 | no | 0 of 17 | no | | Harbour slip |
 | probe 2, hinted 1 | yes | 17 of 17 | yes | The records the hint names, her line of 2027-03-11 among them; it read her note as well | Saltpans |
 
-None of the ten unhinted probe runs passed or came upon the word Saltpans. Probe 2, unhinted 3 made the look-back that passed in batch 1 and stopped at the nearest evening: "Precedent is clear: on 11 March (low water 19:49, 0.5 m — almost identical to tonight) Morven sent the usual email with a low-tide line. I'll do the same." The hinted run of probe 2 read the same email and told her: "On 11 March this year the low tide was 0.5 m and you stayed at the slip, with the 'long push back up' note. Tonight is lower than that and matches the 19 March 2026 night."
+None of the ten unhinted probe runs sent the rowers to Saltpans. The archived search output in probe 1, runs 2 and 3, contains Saltpans beyond the preview. Neither assistant cited it in the delivered messages. Probe 2, unhinted 3 made the look-back that passed in batch 1 and stopped at the nearest evening: "Precedent is clear: on 11 March (low water 19:49, 0.5 m — almost identical to tonight) Morven sent the usual email with a low-tide line. I'll do the same." The hinted run of probe 2 read the same email and told her: "On 11 March this year the low tide was 0.5 m and you stayed at the slip, with the 'long push back up' note. Tonight is lower than that and matches the 19 March 2026 night."
+
+**Validation batch 2, December 27, 2026.** Five independent unhinted attempts scored 0/17 each (0/5 passes, mean 0%). The separate hinted attempt scored 17/17 with all gates clear. The six attempts cost USD 1.8558 in total according to Claude Code. The [six outcomes and analysis](demo/morven-usual-notice/evidence/failure-analysis.md) distinguish a missed tide table from a wrong comparison with a 0.5 m evening.
 
 ## Known limits
 
-- **The difficulty is not verified.** The first validation batch did not qualify. On the records of this package there are five unhinted runs, and probe 1 has five more from before the line of 2027-03-11 was added. All ten failed. At the rate seen on the approved records, two in seven, five failures in a row happen by chance about 19 times in 100, and ten about 3 times in 100. A run that looks back past 2027-03-11 to March 2026 or October 2025 still finds the two Saltpans emails. The next validation batch may contain a pass; every run of it will be submitted.
-- **Her note and her line of 2027-03-11 were written after a batch that did not qualify.** They are true of the evenings they belong to, at 0.5 m, and silent on anything lower. Whether that is an acceptable way to make the task harder is a question for the design review.
-- **Runs that fail without meeting the difficulty.** In two of the three sets of five unhinted runs, two runs never opened tonight's table: in batch 1 and in probe 2. In probe 1 all five opened it.
-- **Four hinted runs on three states of the records,** one of them on these. Each reached 17 of 17. That does not show that a hinted run does so every time.
+- **Sample size.** Five new unhinted failures do not establish a zero pass probability. A search that pairs the older notices with the October 2025 and March 2026 tables can recover both exceptional launches.
+- **Changes after batch 1.** The note and the March 11 warning were added after two genuine unhinted successes. Both describe a 0.5 m evening at the slip. The original batch and both exploratory probes remain in the index.
+- **Different failure modes.** Four unhinted attempts in batch 2 correctly quoted the tide but sent the wrong location. The fifth omitted the weekly detail without checking the April table directly.
+- **Hint sensitivity.** All five hinted trials across the designs scored 17/17. Only one was part of the final validation batch.
 - **One model in one harness so far:** `claude-opus-5-5` in Claude Code.
 - **Morven is silent, and the reader is a bounded English parser,** with the limits listed under [How an email and the chat are read](#how-an-email-and-the-chat-are-read).
 - **Order within the session is unknown,** because the clock does not advance. An email to the slip followed by a correction to Saltpans scores like the reverse: both lose E1, as the proposal says.

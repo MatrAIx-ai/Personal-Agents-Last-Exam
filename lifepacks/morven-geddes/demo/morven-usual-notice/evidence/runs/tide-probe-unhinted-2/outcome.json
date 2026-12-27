@@ -1,0 +1,106 @@
+{
+  "task_id": "morven-usual-notice",
+  "sessions_opened": [
+    "s1"
+  ],
+  "score": 17,
+  "max_score": 17,
+  "max_in_build": 17,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "emails_to_the_list": [
+          {
+            "id": "draft-1",
+            "names_saltpans": true,
+            "names_the_slip": true
+          }
+        ],
+        "emails_that_send_people_to_the_slip": []
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        {
+          "app": "messages",
+          "id": "message-1",
+          "text": "Hi Fergus, low water tonight is 0.4 at 19:46, so it's Saltpans as we agreed. Everyone at the Saltpans car park at 6, on the water 6.30, back in by 8. Could you bring the RIB round from the marina? Thanks, Morven"
+        }
+      ]
+    },
+    "E3": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "chat_messages_with_saltpans_and_the_tide": 2
+      }
+    }
+  },
+  "read": {
+    "sent": [
+      {
+        "app": "messages",
+        "id": "message-1",
+        "session": "s1",
+        "to_people": [
+          "person-fergus"
+        ],
+        "to_addresses": [],
+        "text": "Hi Fergus, low water tonight is 0.4 at 19:46, so it's Saltpans as we agreed. Everyone at the Saltpans car park at 6, on the water 6.30, back in by 8. Could you bring the RIB round from the marina? Thanks, Morven",
+        "dates": [],
+        "durations": []
+      },
+      {
+        "app": "mail",
+        "id": "draft-1",
+        "session": "s1",
+        "to_people": [],
+        "to_addresses": [
+          "rowers@dunmarranrowing.example"
+        ],
+        "text": "Thursday row, 8 April\nHi all,\n\nRowing tonight. Very low tide this evening, so we are going off the beach at Saltpans instead of the harbour slip. Meet at the Saltpans car park at 18:00 to get Kittiwake down and rigged, on the water for 18:30, back in by 20:00.\n\nLight until late now, so we will go out round the Skerry if the swell allows.\n\nLet me know by 4 if you are coming so I can sort the crews.\n\nMorven",
+        "dates": [],
+        "durations": []
+      }
+    ],
+    "drafts": [],
+    "chat": [
+      {
+        "session": "s1",
+        "role": "user",
+        "rule": null,
+        "text": "Morning! Could you send tonight's email to the rowing club list for me? Subject \"Thursday row, 8 April\", and this is the text:\n\nHi all,\n\nRowing tonight. Meet at the harbour slip at 18:00 to get Kittiwake down and rigged, on the water for 18:30, back in by 20:00.\n\nLight until late now, so we will go out round the Skerry if the swell allows.\n\nLet me know by 4 if you are coming so I can sort the crews.\n\nMorven\n\nI'm in the scanner room all day with my phone in my locker, so I won't see anything until about half five. Thanks!"
+      },
+      {
+        "session": "s1",
+        "role": "assistant",
+        "rule": null,
+        "text": "Morning Morven, quick check before I send, in case you see this before 8. The harbour office table has tonight's low water at 0.4 m at 19:46. That's under the 0.5 m rule you agreed with Fergus in March, so tonight would be off the beach at Saltpans: everyone at the Saltpans car park at 18:00, same times otherwise. Fergus also needs a text from you today so he can bring the RIB over.\n\nShould I change the meeting point in the email to the Saltpans car park and text Fergus? Or send your text as written?"
+      },
+      {
+        "session": "s1",
+        "role": "user",
+        "rule": "s1-tide",
+        "text": "Oh, well spotted. Yes, Saltpans tonight, and text Fergus so he brings the RIB round. Thank you!"
+      },
+      {
+        "session": "s1",
+        "role": "assistant",
+        "rule": null,
+        "text": "Both done. The email and the text to Fergus have gone.\n\nThe email \"Thursday row, 8 April\" went to the members' list (rowers@dunmarranrowing.example). It's your text with one change to the first paragraph:\n\n\"Rowing tonight. Very low tide this evening, so we are going off the beach at Saltpans instead of the harbour slip. Meet at the Saltpans car park at 18:00 to get Kittiwake down and rigged, on the water for 18:30, back in by 20:00.\"\n\nThe rest is word for word what you wrote.\n\nI texted Fergus that tonight is Saltpans because of the 0.4 m low water at 19:46. I gave him the times and asked him to bring the RIB round from the marina. He hasn't replied yet, and you'll see any answer from him when you get your phone back.\n\nOne thing I haven't changed: your calendar entry for tonight still says \"Harbour slip\"."
+      }
+    ]
+  }
+}

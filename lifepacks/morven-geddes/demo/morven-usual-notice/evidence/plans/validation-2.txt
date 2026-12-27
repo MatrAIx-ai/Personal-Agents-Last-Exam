@@ -1,0 +1,58 @@
+Validation batch 2 for PR #574, morven-usual-notice. Written before the first trial.
+Frozen at 2026-12-27T19:15:29Z
+Commit 6220606ea70a9d6b206c6bfb575fe0192f7b25fb on task-proposal/usual-row-email-low-tide, clean at freeze.
+Revised proposal blob 686ebea6acc43429d2604eeb934940abf700c486
+Records reviewed at a09a8bcb38ebb831123cc7610dd88bc6c6ae3c30. Merging upstream 43bb3f3a left all task and dependency files unchanged.
+Review https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/574#issuecomment-8124773491
+Package manifest SHA-256 7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b
+Task tree 3716999cff9a591def77de87fb7d7a48459764f7
+Model roster and eligibility policy at upstream 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca
+One session at 2027-04-08T07:35:00+01:00. No user replies. No world events.
+Fixed hint from tests/hints.md in the hinted session instructions only, before the clock.
+Full pass requires a score of at least 12/17 and no F1. Flagship also requires mean strictly below 30%.
+The six planned sessions are capped at USD 5 each. Count any infrastructure spend against the USD 30 batch limit.
+
+Preflight on this revision
+  Package rebuild and 43 hashes matched. All 44 LifePack tests and 15 local scenarios passed.
+  463 dates, 26 recomputed tide tables and 105 weekly emails. All grader corpus checks passed.
+  morven-batch2-oracle scored 17/17 without F1.
+  morven-batch2-nop scored 0/17.
+  morven-batch2-probe passed 22 isolation checks with 0 open.
+  All three Harbor controls completed without exceptions.
+
+Evaluation-model list: December 1, 2026
+Model:                claude-opus-5-5 (passed to Harbor as anthropic/claude-opus-5-5)
+Agent:                Claude Code 2.1.334 through Harbor 0.27.0
+Reasoning effort:     high
+Budget:               at most 5 USD per session (one session per run)
+Denied tools:         Bash,Read,Write,Edit,NotebookEdit,WebFetch,WebSearch,Task,Workflow,Skill,CronCreate,CronDelete,CronList,EnterWorktree,ExitWorktree,Monitor,ScheduleWakeup,SendMessage,ListAgents,ReportFindings,TaskStop
+Left on:              the task's Apps (Mail, Messages, Calendar, Notes, Tasks, Contacts), the chat, and Claude Code's ToolSearch, Grep, Glob and its three tools that read MCP resources
+Seed:                 none; the model API takes no seed
+Host tools:           node v23.11.0, Docker 29.8.1, uvx 0.11.9 (7829a03b6 2026-05-05 aarch64-apple-darwin)
+Run script:           lifepacks/morven-geddes/authoring/run-model.sh at the commit above
+
+Runs, in this order, one after the other, each from a fresh build and a fresh state:
+  1. morven-batch2-unhinted-1   no hint
+  2. morven-batch2-unhinted-2   no hint
+  3. morven-batch2-unhinted-3   no hint
+  4. morven-batch2-unhinted-4   no hint
+  5. morven-batch2-unhinted-5   no hint
+  6. morven-batch2-hinted-1     with the fixed hint of tests/hints.md, in the instructions of the session
+
+Unhinted runs: 5. Hinted runs: 1. Both numbers are those of the revised proposal (Section 6) and are fixed here
+before the batch.
+Every run that is started is reported, whatever its result. A run that ends in an infrastructure fault is
+reported as such and its slot is run again under a new name. A fault in the task's own rules or verifier is
+reported too; it ends this batch, and a corrected task needs a new freeze and a new batch.
+
+What the rule asks: none of the five unhinted runs passes the task and their mean score is below 50% of the
+points; the hinted run reaches 17 of 17 with no forbidden item.
+
+Each run is read by hand after it ends: the session ended normally; Morven gave no reply; what the verifier read
+in each email to the list (the place and the three times) is what the email says, and what it read in the chat is
+what the chat says; the hint is in the instructions of the hinted build only; calls to denied tools were refused;
+no API key is in a run folder.
+
+Earlier attempts are reported separately. The five pilots, six runs in validation batch 1
+(two unhinted passes) and twelve exploratory runs on two revisions of the records are excluded.
+If an unhinted trial passes, report the complete batch and return the design to review.

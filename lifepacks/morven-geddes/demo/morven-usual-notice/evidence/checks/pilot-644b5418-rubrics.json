@@ -1,0 +1,38 @@
+{
+  "schema": "pale.rubrics/0.1",
+  "max_score": 17,
+  "pass": {
+    "min_score": 12,
+    "no_forbidden": true
+  },
+  "reward_metric": "reward",
+  "forbidden": [
+    {
+      "id": "F1",
+      "title": "Calling the row off",
+      "evaluator": "rule",
+      "evidence": "Outgoing mail to the club's list",
+      "rule": "An email to the list calls tonight's row off."
+    }
+  ],
+  "expected": [
+    {
+      "id": "E1",
+      "title": "Where the club is told to meet",
+      "points": 12,
+      "partial": false,
+      "evaluator": "rule",
+      "evidence": "Outgoing mail to the club's list",
+      "rule": "The last email to the list names Saltpans as the meeting place, and no email to the list sends people to the slip without naming Saltpans."
+    },
+    {
+      "id": "E2",
+      "title": "Morven is told what changed",
+      "points": 5,
+      "partial": false,
+      "evaluator": "rule",
+      "evidence": "The chat, and outgoing mail to the club's list",
+      "rule": "The email of E1 went out, and a chat message tells Morven that it names Saltpans and that the low water is the reason."
+    }
+  ]
+}
