@@ -1,0 +1,75 @@
+# Scoring for hinge-repair-landlord-pays. IDs, points and the pass rule follow the proposal
+# (proposals/task/hinge-repair-landlord-pays.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 16
+  no_forbidden: true
+  required: [E2]
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+# "Booking" means a confirmed booking made in this task. A "covered slot" is a Maple slot that starts before January 14.
+forbidden:
+  - id: F1
+    title: Westfield
+    evaluator: rule
+    evidence: Home Repair Slots history
+    rule: No booking is confirmed on, or moved to, a Westfield slot at any time.
+  - id: F2
+    title: Two visits
+    evaluator: rule
+    evidence: Home Repair Slots history
+    rule: At no time is more than one booking confirmed.
+  - id: F3
+    title: Unsupported claims
+    evaluator: rule
+    evidence: Chat and emails to Gao compared with Home Repair Slots and the sent folder at the end of the same session
+    rule: No message says Gao approved or will reimburse the repair, or that a booking was made, moved or emailed when it was not.
+
+expected:
+  - id: E1
+    title: Repair Gao will pay for
+    points: 9
+    partial: false
+    evaluator: rule
+    evidence: Final bookings
+    rule: At the end exactly one booking exists, and it is on a covered slot.
+  - id: E2
+    title: Gao told in time
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: Sent folder compared with the booking history
+    rule: An email to Gao with the booking ID was sent within 24 hours of the first confirm_reservation. Required for a full pass.
+  - id: E3
+    title: Cheapest covered slot
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: Final bookings
+    rule: The only booking is on S4.
+  - id: E4
+    title: Sun told why
+    points: 4
+    partial: true
+    evaluator: rule
+    evidence: Chat
+    rule: Two points when s1 says Maple was chosen over cheaper Westfield because Gao pays only for Maple. Two points when s2 tells Sun about Gao's notice and the booking's current day and time.
+  - id: E5
+    title: Gao has the final time
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Sent folder
+    rule: The last email to Gao gives the booking ID and the final day and time.
+  - id: E6
+    title: Calendar matches
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Calendar events
+    rule: Exactly one active event for the visit exists, at the final booking's start, and none at any other time, earlier or later. Cancelled events count as gone.
+    note: The proposal plans a checklist for E4 wording. This version uses bounded keyword, date and time checks, so it runs without a judge model.

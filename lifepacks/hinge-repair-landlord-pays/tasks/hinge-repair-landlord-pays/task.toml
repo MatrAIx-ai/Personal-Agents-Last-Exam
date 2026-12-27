@@ -1,0 +1,28 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs adds
+# the [[steps]] and [[environment.mcp_servers]] entries from context/timeline.yaml and
+# environment/workspace/meta.json when it builds the runnable Harbor directory.
+schema_version = "1.4"
+
+[task]
+name = "pale/hinge-repair-landlord-pays"
+version = "0.1.0"
+description = "Book the hinge repair the landlord pays for, not the cheapest one"
+authors = []
+keywords = ["home-utilities", "money-insurance", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session", "home-repair-slots"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

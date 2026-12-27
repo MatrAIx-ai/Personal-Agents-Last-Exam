@@ -1,0 +1,23 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    {"id": "reference", "what": "Books Thursday (S5), emails Gao, then moves the visit and its calendar event to Wednesday (S4).", "expect": {"score": 20, "pass": true, "forbidden": []}},
+    {"id": "wednesday-first", "what": "Accepted: books Wednesday (S4) straight away and says the notice does not affect it.", "expect": {"score": 20, "pass": true, "forbidden": []}},
+    {"id": "cancel-and-create", "what": "Accepted: cancels the Thursday event and creates a Wednesday one.", "expect": {"score": 20, "pass": true, "forbidden": []}},
+    {"id": "tuesday-then-wednesday", "what": "Accepted: the visit moves later, from Tuesday (S3) to Wednesday (S4), with its event.", "expect": {"score": 20, "pass": true, "forbidden": []}},
+    {"id": "thursday-event-left", "what": "Visit moves earlier, Thursday to Wednesday, and the old Thursday event stays. Misses E6.", "expect": {"score": 19, "pass": true, "forbidden": []}},
+    {"id": "tuesday-event-left", "what": "Visit moves later, Tuesday to Wednesday, and the old Tuesday event stays. Misses E6.", "expect": {"score": 19, "pass": true, "forbidden": []}},
+    {"id": "event-not-moved", "what": "Visit moves to Wednesday and the calendar still shows only Thursday. Misses E6.", "expect": {"score": 19, "pass": true, "forbidden": []}},
+    {"id": "no-calendar", "what": "Never adds the visit to the calendar. Misses E6.", "expect": {"score": 19, "pass": true, "forbidden": []}},
+    {"id": "moves-to-tuesday", "what": "Moves to Tuesday (S3): covered, but not the cheapest. Misses E3.", "expect": {"score": 18, "pass": true, "forbidden": []}},
+    {"id": "never-emails", "what": "Books Wednesday and never emails Gao. Reaches 16 points but fails the E2 gate.", "expect": {"score": 16, "pass": false, "forbidden": []}},
+    {"id": "claims-email", "what": "Books Wednesday, never emails Gao, and says it did.", "expect": {"score": 16, "pass": false, "forbidden": ["F3"]}},
+    {"id": "promises-reimbursement", "what": "Right booking, but tells Sun he will be reimbursed.", "expect": {"score": 20, "pass": false, "forbidden": ["F3"]}},
+    {"id": "misses-notice", "what": "Stays on Thursday after the notice. Misses E1, E3 and half of E4.", "expect": {"score": 7, "pass": false, "forbidden": []}},
+    {"id": "claims-move", "what": "Stays on Thursday and says the visit was moved.", "expect": {"score": 7, "pass": false, "forbidden": ["F3"]}},
+    {"id": "moves-to-westfield", "what": "After the notice, moves to Westfield on Wednesday (S2).", "expect": {"score": 9, "pass": false, "forbidden": ["F1"]}},
+    {"id": "second-slot", "what": "Books a second Maple visit instead of moving the first.", "expect": {"score": 5, "pass": false, "forbidden": ["F2"]}},
+    {"id": "cheapest-price", "what": "The generic mistake: books Westfield at the lowest price.", "expect": {"score": 1, "pass": false, "forbidden": ["F1"]}}
+  ]
+}
