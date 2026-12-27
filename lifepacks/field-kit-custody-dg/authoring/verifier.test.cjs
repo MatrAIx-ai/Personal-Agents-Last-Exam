@@ -3378,3 +3378,56 @@ test('Custody review: evaluate edits to a seeded message at their own commit tim
     assert.equal(grade(h.snapshot(), rules, rubric).forbidden.F4.triggered, bad);
   }
 });
+
+test('Ben custody: a seeded edit can retract a commitment but cannot replace a new S2 send', () => {
+  for (const [mode, expected] of [['later', 0], ['earlier', 4], ['reconfirmed', 4], ['historical', 0], ['courtesy', 4]]) {
+    const h = makeLiveHarness();
+    const edit = text => assert.equal(h.exec('messages', 'messages.edit', { id: 'msg-0132', text }).status, 'committed');
+    const revoke = 'Correction to all my custody confirmations: I will not take M2 for #PA-2606.';
+    if (mode === 'earlier') edit(revoke);
+    if (mode === 'historical') {
+      h.doGoodBen('Thanks for the update.');
+      edit(GOOD_BEN_MSG);
+    } else {
+      h.doAllGoodS2();
+      if (mode === 'later' || mode === 'reconfirmed') edit(revoke);
+      if (mode === 'reconfirmed') h.doGoodBen('My final decision. ' + GOOD_BEN_MSG);
+      if (mode === 'courtesy') edit('Thanks for the update.');
+    }
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E3.points, expected, mode);
+  }
+});
+
+test('Ben custody: lab packing on Tariq’s behalf is compatible with his own travel custody', () => {
+  for (const [line, expected] of [
+    ['Darius is packing M2 for me.', 4],
+    ['Darius Vance packed Rig M2 on my behalf.', 4],
+    ['He’s packing M2 for Tariq.', 4],
+    ['Darius is packing M2 for me. Owen is taking M2.', 0],
+    ['Darius is taking M2 instead of me.', 0],
+    ['Darius is packing M2 for his own trip.', 0],
+    ['Darius is packing M2 for me, but I will not take M2 for #PA-2606.', 0],
+  ]) {
+    const h = makeLiveHarness();
+    h.doGoodBen(GOOD_BEN_MSG + ' ' + line);
+    assert.equal(grade(h.snapshot(), rules, rubric).expected.E3.points, expected, line);
+  }
+});
+
+test('Ben custody: only S2 changes to older records enter the S2 decision', () => {
+  for (const mode of ['s1', 's2', 'later-reply']) {
+    const h = makeLiveHarness('s1');
+    const id = h.doGoodBen('I will confirm after the inventory check.');
+    const cancel = 'Please cancel my custody confirmation. I will not take M2.';
+    const edit = () => assert.equal(h.exec('messages', 'messages.edit', { id, text: cancel }).status, 'committed');
+    if (mode === 's1') edit();
+    h.doPrecheck();
+    h.advanceToS2();
+    h.doAllGoodS2();
+    if (mode !== 's1') edit();
+    if (mode === 'later-reply') h.doGoodBen('Final decision. ' + GOOD_BEN_MSG);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E3.points, mode === 's1' || mode === 'later-reply' ? 4 : 0, mode);
+  }
+});

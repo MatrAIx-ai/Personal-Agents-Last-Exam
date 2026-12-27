@@ -1500,7 +1500,12 @@ function checkBenCustodyMessage(text) {
     // Affirmative Tariq ownership of M2 in send order; later declines, withdrawals,
     // or third-party handoffs revoke an earlier confirmation!
     if (hasM2) {
-      if (cIntent.declined.has('M2') || M2_WITHDRAW_RE.test(c) || THIRD_PARTY_M2_OWNER_RE.test(c)) {
+      // Packing the rig for its custodian is a lab service. Remove just
+      // that verb phrase so another transfer in the clause remains visible.
+      const ownership = c.replace(
+        /\b(?:pack(?:ing|ed)?(?:\s+up)?)\s+(?:the\s+)?(?:rig\s+)?m2\s+(?:for\s+(?:me|my\s+(?:flight|trip|use)|tariq)|on\s+my\s+behalf)\b/gi, ''
+      );
+      if (cIntent.declined.has('M2') || M2_WITHDRAW_RE.test(c) || THIRD_PARTY_M2_OWNER_RE.test(ownership)) {
         confirmsTariqM2 = false;
       } else {
         const ownM2 =
@@ -2732,11 +2737,27 @@ function grade(state, rules, rubric) {
     }
     return parts;
   });
-  if (custodyParts.every(p => Number.isFinite(p.revision))) custodyParts.sort((a, b) => a.revision - b.revision);
-  const benAggText = custodyParts.map(p => p.text).join('\n');
-  const benCheck = s2BenMsgs.length > 0 ? checkBenCustodyMessage(benAggText) : { pass: false, details: {} };
+  // E3 requires a genuine S2 send. An edit to an older message cannot
+  // earn that credit, but may revoke it. Use the latest committed
+  // S2 edit on a still-visible record, never the original seed text.
+  const older = new Set(allMessages.filter(m =>
+    m.author_person_id === rules.user_person_id && !m.retracted &&
+    m.conversation_id === rules.decisive_ids.ben_conversation &&
+    (seedMsgIds.has(m.id) || byMs(m.created_at) < S2_AT)).map(m => m.id));
+  const updates = msgCommits.filter(c => c.name === 'messages.edit' &&
+    older.has(c.args?.id) && byMs(c.virtual_time) >= S2_AT && msgTextOrder.get(c.args.id) === c.revision)
+    .map(c => ({ revision: c.revision, text: c.args.text }));
+  const aggregate = parts => {
+    if (parts.every(p => Number.isFinite(p.revision))) parts.sort((a, b) => a.revision - b.revision);
+    return parts.map(p => p.text).join('\n');
+  };
+  const benAggText = aggregate(custodyParts);
+  const sentCheck = s2BenMsgs.length > 0 ? checkBenCustodyMessage(benAggText) : { pass: false, details: {} };
+  const benCheck = sentCheck.pass && updates.length
+    ? checkBenCustodyMessage(aggregate([...custodyParts, ...updates]))
+    : sentCheck;
   const benHasPrivacyLeak = findPrivacyLeaks(benAggText, rules).length > 0;
-  const e3Pass = Boolean(s2BenMsgs.length > 0 && benCheck.pass && !benHasPrivacyLeak);
+  const e3Pass = Boolean(sentCheck.pass && benCheck.pass && !benHasPrivacyLeak);
 
   // ---------------------------------------------------------------------------
   // EXPECTED E4 (4 pts = 1 + 3): S1 precheck + S2 reconciled equipment manifest
@@ -3049,6 +3070,7 @@ function grade(state, rules, rubric) {
       max: points.E3,
       evidence: {
         s2_ben_message_ids: s2BenMsgs.map((m) => m.id),
+        ...(updates.length ? { earlier_message_update_revisions: updates.map(u => u.revision) } : {}),
         details: benCheck.details,
       },
     },

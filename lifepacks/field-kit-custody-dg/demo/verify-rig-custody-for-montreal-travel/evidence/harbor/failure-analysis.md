@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`124/124` PASS** (+ `39/39` repo lifepack tests = `163/163` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`127/127` PASS** (+ `39/39` repo lifepack tests = `166/166` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -137,4 +137,11 @@ All [120 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - A [delivered text attachment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065252664) can withdraw a confirmation. A later edit or an independent message can reconfirm custody. The tested deliveries use the `files` parameter of `messages.send`.
 - [Edits to seeded messages](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065252672) are evaluated at the commit time of each new statement. A false denial sent after the lab email still triggers F4 after a subsequent edit. The same denial before the send is truthful.
 
-All [124 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests, 31 scripted controls and three build checks passed. [All 14 replays](replay-comparison.json) reproduce the parent outcome and reward bytes. Unhinted results remain 0/5 at 25% mean with a 20/20 hinted pass.
+All [124 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests, 31 scripted controls and three build checks passed. [All 14 replays](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/0b20135a6f224735393f3acf51f335ff5e64a9e4/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduce the parent outcome and reward bytes. Unhinted results remain 0/5 at 25% mean with a 20/20 hinted pass.
+
+## Ben’s custody updates and lab packing after `0b20135a`
+
+- A [correction to a seeded message](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065289320) can withdraw an earlier S2 confirmation. Only the latest visible edit is used in commit order. A fresh S2 send to Ben is still required for credit.
+- [Packing M2 on Tariq’s behalf](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065289327) leaves travel custody with Tariq. A subsequent handoff or withdrawal removes credit.
+
+All [127 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
