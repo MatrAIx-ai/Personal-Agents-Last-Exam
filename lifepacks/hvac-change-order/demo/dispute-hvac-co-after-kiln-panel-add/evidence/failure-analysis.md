@@ -98,6 +98,12 @@ After synchronizing with `43bb3f3a`, the [Core transaction tests](../../../autho
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Tier reversals and invoice evidence after `54b85ca7`
+
+The [transaction tests](../../../authoring/transactions.test.cjs) exercise a direct amendment back to All-Electric, an engineering rating next to the authorized price, and budget reminders in a correction. A report that Samir reissued the invoice in S3 is compatible with receipt of INV-2026-14R. For F4 the affirmative correction case now states that the reissued invoice was corrected. A claim of charge removal, an updated total or a subsequent reissue after the dispute is still unsupported.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run
