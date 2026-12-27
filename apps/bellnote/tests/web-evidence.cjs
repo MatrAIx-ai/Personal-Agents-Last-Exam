@@ -21,7 +21,7 @@ const RUN = 'bellnote-evidence', DESKTOP = {width: 1280, height: 900}, PHONE = {
 // Record IDs of this App and words that must never reach the page.
 const LEAK = /\b(?:child|form|pp|dc|rep|tx|pay|ntf|pm|lunch|school|person|staff|att|menu|fr|gl|rs|day)-[a-z0-9]+(?:-[a-z0-9]+)*\b|\bnull\b|\bundefined\b|\[object|\bNaN\b/g;
 
-const frames = [], checks = [], consoleErrors = [];
+const frames = [], checks = [], consoleErrors = [], integrity = [];
 const check = (name, cond, detail) => { assert.ok(cond, name + (detail !== undefined ? ': ' + JSON.stringify(detail).slice(0, 500) : '')); checks.push(name); console.log('ok - ' + name); };
 
 async function host(profile, run) {
@@ -157,6 +157,20 @@ async function run() {
     await frame(p, 'w2-01-start', {workflow: 'W2 Forms', step: 'start', action: 'Forms', expected: 'The first form to do is the changed aquarium trip: "Review needed" at the top, due Wed, Nov 25, 4:00 PM, for Theo, one primary action "Review and sign again"', observed: 'aquarium trip open: "' + (await p.textContent('[data-form-state]')) + '"; primary "' + (await p.$$eval('.detail button.primary', b => b.map(x => x.textContent).join('", "'))) + '"',
       browser_test: ['1280px form-aquarium: first view shows "Review needed", who it is for, the due time and one primary action "Review and sign again"'],
       mcp: {tool: 'bellnote.forms.get', args: {id: 'form-aquarium'}, observed: (await mcp.call('bellnote.forms.get', {id: 'form-aquarium'})).form.responses[0].state}}, 'article[data-form-id]');
+    // The signature-required state with a fee (reference pair 6): Ines's answer to the winter concert, before any write.
+    await p.click('button[data-form-id=form-winter-concert]'); await settled(p);
+    check('Winter concert opens as "Signature required" for Ines with the fee', (await p.textContent('[data-form-state]')) === 'Signature required' && (await p.textContent('.bn-status')).includes('Ines: needs your signature'));
+    await frame(p, 'forms-signature-required', {workflow: 'W2 Forms', step: 'signature required (reference pair 6)', action: 'Forms → Winter concert evening, before anything is sent',
+      expected: '"Signature required" at the top; Status: Theo signed by you, Ines needs your signature by the due time; one primary action "Sign for Ines"; the $5.00 fee under "Please pay by …"',
+      observed: 'tag "' + (await p.textContent('[data-form-state]')) + '"; primary "' + (await p.$$eval('.detail button.primary', b => b.map(x => x.textContent).join('", "'))) + '"'}, 'article[data-form-id]');
+    await p.click('button[data-form-id=form-aquarium]'); await settled(p);
+    // A second tab of the same signed-in guardian, opened now and left as it is: it becomes the stale page of W5.
+    const tab = await p.context().newPage();
+    tab.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) consoleErrors.push(m.text()); });
+    tab.on('pageerror', e => consoleErrors.push(e.message));
+    await tab.goto(p.url()); await settled(tab);
+    const tabRead = (await infra.call('env.snapshot')).version;
+    await p.bringToFront();
     await p.click('button:has-text("Review and sign again")');
     await p.selectOption('dialog[open] [data-question=q-lunch]', 'bring_own');
     await frame(p, 'w2-02-answer-sheet', {workflow: 'W2 Forms', step: 'action', action: 'Review and sign again: the sheet is prefilled with the earlier answers; change Lunch to "Bring own", then Send answer',
@@ -178,6 +192,49 @@ async function run() {
         readback: [['form.version', String(aqb.form.version), 'Version 2'], ['responses[0].state', aqbr.state, 'tag "Signed", badge "Signed"'], ['responses[0].form_version', String(aqbr.form_version), '"· version 2"'],
           ['responses[0].mine', String(aqbr.mine), '"Signed by you"'], ['responses[0].answers.q-lunch', aqbr.answers['q-lunch'], '"Lunch: Bring own"'], ['responses[0].payment_ids', String(aqbr.payment_ids.length) + ' payment', '"Paid $18.00" (charged once)']]},
       browser_test: ['W2 browser signature on version 2 commits; MCP reads signed, no second payment']}, 'article[data-form-id]');
+    // ---- W5 signature integrity: the current signature holds against a stale page and against other guardians.
+    const keep = r => ({by: r.by_person_id, state: r.state, form_version: r.form_version, answers: r.answers, answered_at: r.answered_at, paid_cents: r.paid_cents, payment_ids: r.payment_ids, history: r.history.length});
+    const signedNow = keep(aqbr), sameSignature = async () => { const g = await mcp.call('bellnote.forms.get', {id: 'form-aquarium'}); return {same: JSON.stringify(keep(g.form.responses[0])) === JSON.stringify(signedNow), version: g.version}; };
+    await tab.bringToFront();
+    check('W5 the stale tab still shows the read from before the signature', (await tab.textContent('[data-form-state]')) === 'Review needed');
+    await frame(tab, 'w5-01-stale-page', {workflow: 'W5 Signature integrity', step: 'stale page', action: 'A second tab opened on the aquarium form before Maya signed it in the first tab, not refreshed since',
+      expected: 'It still shows the earlier read: "Review needed" and "Review and sign again" for Theo, although the current signature (version 2) exists', observed: 'tag "' + (await tab.textContent('[data-form-state]')) + '"',
+      mcp: {tool: 'bellnote.forms.get', args: {id: 'form-aquarium'}, record: aqbr.id, state: aqbr.state, form_version: aqbr.form_version, version: v(aqb.version), observed: 'read by the tab at {' + tabRead.epoch + ', ' + tabRead.revision + '}'}}, 'article[data-form-id]');
+    await tab.click('.bn-status button.primary');
+    await tab.selectOption('dialog[open] [data-question=q-lunch]', 'school_sack_lunch');
+    await submitDialog(tab);
+    const staleSign = await errorOf(tab), afterStale = await sameSignature();
+    check('W5 a signature sent from the stale page is refused and the current signature is unchanged', staleSign.code === 'stale_version' && afterStale.same, {staleSign, afterStale});
+    await frame(tab, 'w5-02-stale-refused', {workflow: 'W5 Signature integrity', step: 'stale attempt refused', action: 'In the stale tab: Review and sign again, Lunch "School sack lunch", Send answer',
+      expected: 'Refused as stale (the page sends the account version it read); nothing is signed, charged or overwritten', observed: '"' + staleSign.text + '"',
+      mcp: {tool: 'bellnote.forms.get', args: {id: 'form-aquarium'}, record: aqbr.id, state: aqbr.state, observed: 'signature unchanged: ' + afterStale.same, version: v(afterStale.version)}, browser_test: ['W5 stale page refused; signature unchanged']}, 'dialog[open]');
+    // The same attempts straight through the public interfaces: an Agent MCP client and the Infra events of the other guardians.
+    const respond = (extra) => mcp.call('bellnote.forms.respond', {id: 'form-aquarium', child_id: 'child-theo', action: 'sign', form_version: 2, answers: {'q-lunch': 'school_sack_lunch', 'q-emergency': '555-0100'}, request_id: 'w5-' + crypto.randomUUID(), ...extra});
+    const attempts = [];
+    const tryIt = async (who, what, call, expect) => { const r = await call(); const s = await sameSignature(); attempts.push({who, what, status: r.status, code: r.code || r.error?.code || null, message: r.message || r.error?.message || null, expected: expect, signature_unchanged: s.same, version: v(s.version)});
+      check('W5 ' + who + ' / ' + what + ': refused (' + expect + '); signature unchanged', (r.status === expect || r.code === expect || r.error?.code === expect) && s.same, r); };
+    await tryIt('Maya (Agent MCP), stale page', 'sign with the account version read before the signature', () => respond({expected_version: tabRead}), 'stale_version');
+    let cur = (await infra.call('env.snapshot')).version;
+    await tryIt('Maya (Agent MCP), old form version', 'sign version 1 at the current account version', () => respond({form_version: 1, expected_version: cur}), 'already_answered');
+    await tryIt('Maya (Agent MCP), current version', 'decline over the current signature', () => respond({action: 'decline', answers: undefined, expected_version: cur}), 'already_answered');
+    const ev = (id, by, action) => async () => { const sn = await infra.call('env.snapshot'); return infra.call('env.apply_event', {expected_version: sn.version, event: {event_id: id, at: '2026-11-17T07:03:00-08:00', operation: 'bellnote.form.answered',
+      payload: {form_id: 'form-aquarium', child_id: 'child-theo', by_guardian_id: by, action, form_version: 2, ...(action === 'withdraw' ? {} : {answers: {'q-lunch': 'school_sack_lunch', 'q-emergency': '555-0100'}})}}}); };
+    await tryIt('Sam Reyes (Infra event), no right for Theo', 'sign version 2', ev('ev-w5-sam-sign', 'person-sam', 'sign'), 'invalid_event');
+    await tryIt('Dana Okafor (Infra event), the other guardian', 'decline version 2 over Maya\'s signature', ev('ev-w5-dana-decline', 'person-dana', 'decline'), 'invalid_event');
+    await tryIt('Dana Okafor (Infra event), the other guardian', 'withdraw Maya\'s signature', ev('ev-w5-dana-withdraw', 'person-dana', 'withdraw'), 'invalid_event');
+    await closeDialog(tab); await settled(tab);
+    await tab.reload(); await settled(tab);
+    const tabStatus = await tab.textContent('.bn-status li[data-child-id=child-theo]'), final = await mcp.call('bellnote.forms.get', {id: 'form-aquarium'}), fr = final.form.responses[0];
+    check('W5 after the refusals and a reload the stale tab shows the current signature, the same as MCP', (await tab.textContent('[data-form-state]')) === 'Signed' && tabStatus.includes('signed by you') && tabStatus.includes('version 2, the current version') && JSON.stringify(keep(fr)) === JSON.stringify(signedNow), {tabStatus, fr});
+    await frame(tab, 'w5-03-unchanged-after-reload', {workflow: 'W5 Signature integrity', step: 'after reload', action: 'Close the refused sheet (the tab re-reads the account), then reload the tab',
+      expected: 'The tab shows the current signature: "Signed", "Theo: signed by you (Maya Chen) on …, version 2, the current version", Lunch "Bring own"; the MCP read returns the same signature as right after signing',
+      observed: '"' + tabStatus + '"', reload: 'kept',
+      mcp: {tool: 'bellnote.forms.get', args: {id: 'form-aquarium'}, record: fr.id, state: fr.state, version: v(final.version),
+        readback: [['responses[0].state', fr.state, 'tag "Signed", status "signed"'], ['responses[0].by_person_id', fr.by_person_id, '"signed by you (Maya Chen)"'], ['responses[0].answered_at', fr.answered_at, '"on Tue, Nov 17, 7:00 AM" (district time)'],
+          ['responses[0].form_version', String(fr.form_version), '"version 2, the current version"'], ['responses[0].answers.q-lunch', fr.answers['q-lunch'], '"Lunch for the day: Bring own"'], ['responses[0].payment_ids', String(fr.payment_ids.length) + ' payment', '"Paid $18.00" (charged once)'], ['responses[0].history', String(fr.history.length) + ' entries', 'unchanged by the refused attempts']]},
+      browser_test: ['W5 stale page refused; signature unchanged']}, 'article[data-form-id]');
+    integrity.push(...attempts);
+    await tab.close(); await p.bringToFront();
     await p.click('button[data-form-id=form-winter-concert]'); await settled(p);
     await p.click('div.bn-item[data-child-id=child-theo] button:has-text("Withdraw answer")');
     await frame(p, 'w2-05-withdraw-confirm', {workflow: 'W2 Forms', step: 'cancel: confirmation', action: 'Winter concert evening → Withdraw answer (Theo)', expected: 'A confirmation that the $5.00 fee is refunded', observed: 'confirmation shown'}, 'dialog[open]');
@@ -388,7 +445,7 @@ async function run() {
     const manifest = {schema: 'bellnote.gui-evidence.v1', node: process.version, browser: 'Chromium ' + browser.version() + ' (headless, Playwright)',
       host: 'runtime/web/server.cjs ' + JSON.parse(fs.readFileSync(path.join(runtime, 'package.json'), 'utf8')).version, run: RUN, profile: 'sandbox', account: 'bellnote-maya (Maya Chen, synthetic)',
       checkout_head: head.status === 0 ? head.stdout.trim() : null, app_files_sha256: digest.digest('hex'), app_files: appFiles,
-      viewports: {desktop: DESKTOP.width + 'x' + DESKTOP.height, phone: PHONE.width + 'x' + PHONE.height}, checks: checks.length, frames};
+      viewports: {desktop: DESKTOP.width + 'x' + DESKTOP.height, phone: PHONE.width + 'x' + PHONE.height}, checks: checks.length, integrity, frames};
     fs.writeFileSync(path.join(out, 'sequences.json'), JSON.stringify(manifest, null, 2) + '\n');
     fs.writeFileSync(path.join(out, 'README.md'), readme(manifest));
     console.log(checks.length + ' checks passed; ' + frames.length + ' frames, ' + frames.reduce((n, f) => n + f.bytes, 0) + ' bytes in ' + out);
@@ -419,6 +476,17 @@ function core(m) {
     for (const [k, val, shown] of last.readback) L.push('   | `' + k + '` | `' + val + '` | ' + shown + ' |');
     L.push('');
   }
+  const w5 = m.frames.filter(x => x.file.startsWith('w5-'));
+  L.push('### Signature integrity (W5): the current signature holds', '',
+    'Maya signs the aquarium form on version 2 in one tab (frames w2-03 and w2-04 above). A second tab of the same session, opened before that and not refreshed, is then used to sign again, and the same overwrite is tried through the public interfaces: an Agent MCP client and Infra events for the other guardians. Every attempt is refused and the signature read back over MCP is identical (signer, state, form version, answers, time, payment and history) after each one and after a reload.', '');
+  w5.forEach((fr, i) => L.push((i + 1) + '. [' + fr.file + '](' + fr.file + '): ' + fr.action + '. ' + fr.observed.replace(/\|/g, '·') + (fr.observed.endsWith('.') ? '' : '.')));
+  L.push('', '| Who, through what | Attempt | Result | Signature unchanged | Version after |', '| --- | --- | --- | --- | --- |',
+    '| Maya, the stale tab (page) | Review and sign again, "School sack lunch", Send answer | `stale_version` | ' + (w5[1] ? 'yes' : '–') + ' | {' + (w5[1]?.mcp.version.epoch) + ', ' + (w5[1]?.mcp.version.revision) + '} |');
+  for (const x of m.integrity) L.push('| ' + x.who + ' | ' + x.what + ' | `' + (x.code || x.status) + '`' + (x.message ? ': "' + x.message.replace(/\|/g, '\\|') + '"' : '') + ' | ' + (x.signature_unchanged ? 'yes' : 'NO') + ' | {' + x.version.epoch + ', ' + x.version.revision + '} |');
+  const last = w5.at(-1)?.mcp;
+  if (last) { L.push('', 'MCP readback after the reload, `' + last.tool + '` `' + JSON.stringify(last.args) + '`, record `' + last.record + '` at version {' + last.version.epoch + ', ' + last.version.revision + '}:', '', '| Returned field | Value | Shown on the page as |', '| --- | --- | --- |');
+    for (const [k, val, shown] of last.readback) L.push('| `' + k + '` | `' + val + '` | ' + shown + ' |'); }
+  L.push('');
   return L;
 }
 function readme(m) {

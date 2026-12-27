@@ -29,14 +29,14 @@ R = 'https://www.rosariosis.org/demonstration/'
 M = R + 'Modules.php?modname='
 REF_SETTLE = 1500
 
-# The pairs measured. b03, b05, b06, b09, b10, b13, b15, b18 and b19 are N/A (see evidence/reference-pairs.md).
+# The pairs measured. b03, b05, b06, b07, b09, b13, b15, b18 and b19 are qualitative references and b10 is N/A
+# (see evidence/reference-pairs.md); none of them is measured.
 REF = {
     'b01-home': M + 'misc/Portal.php',
     'b02-attendance': M + 'School_Setup/Calendar.php',
     # the password tab as it opens (nothing typed or submitted); Bellnote's side is its report form, opened and
     # filled in but not sent
     'b04-report-form': M + 'Users/Preferences.php&tab=password',
-    'b07-forms-denied': M + 'Users/User.php',
     'b08-pickup': M + 'Students/Student.php&category_id=3&student_id=1',
     'b11-way-home': M + 'Students/Student.php&category_id=3&address_id=1',
     'b12-lunch': M + 'Food_Service/Accounts.php',
@@ -151,9 +151,6 @@ async def desktop_flow(p, measure):
     await p.fill('dialog[open] [data-field=reason]', 'Dentist appointment')
     await measure('b04-report-form')          # filled in, not sent (the reference's form is not submitted either)
     await submit(p); await closed(p)
-    await section(p, 'Forms')
-    await p.click('button[data-form-id=form-k-band]'); await settled(p)
-    await measure('b07-forms-denied')
     await section(p, 'Pickup')
     await measure('b08-pickup')
     await p.click('button:has-text("Add pickup person")')

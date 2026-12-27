@@ -57,21 +57,27 @@ const nowCard = p => p.evaluate(() => { window.scrollTo(0, 0); const n = documen
 async function visit(p, hash) { await p.evaluate(x => { location.hash = x; }, hash); await p.waitForTimeout(150); await settled(p); await p.waitForTimeout(100); }
 // Forms: every state opens with the state in words, who it is for, the due time and one primary next
 // action, or says that nothing is to be done; at 1280x900 and 390x844, each form opened by its address.
-const FORM_STATES = [['form-aquarium', 'Review needed', ['Review and sign again'], null], ['form-winter-concert', 'Signature required', ['Sign for Ines'], null],
-  ['form-inhaler', 'Signed', [], 'Nothing for you to do: Ines signed by you.'], ['form-fluclinic', 'Answered', [], 'Nothing for you to do: Theo signed by Dana Okafor and Ines declined by you.'],
-  ['form-library', 'Closed', [], 'Nothing to do: this form is closed.'], ['form-k-band', 'View only', [], 'Nothing for you to do: signing for Nico is with Sam Reyes.']];
+// The Status block names, per child, whether it is signed, by whom, when and on which version.
+const FORM_STATES = [['form-aquarium', 'Review needed', ['Review and sign again'], null, ['Theo: signed by you (Maya Chen) on version 1, which no longer counts; version 2 needs your signature by Wed, Nov 25, 4:00 PM']],
+  ['form-winter-concert', 'Signature required', ['Sign for Ines'], null, ['Theo: signed by you (Maya Chen) on ', 'Ines: needs your signature by Thu, Dec 10, 4:00 PM']],
+  ['form-inhaler', 'Signed', [], 'Nothing for you to do: Ines signed by you.', ['Ines: signed by you (Maya Chen) on ', 'version 1, the current version']],
+  ['form-fluclinic', 'Answered', [], 'Nothing for you to do: Theo signed by Dana Okafor and Ines declined by you.', ['Theo: signed by Dana Okafor on ', 'Ines: declined by you (Maya Chen) on ']],
+  ['form-library', 'Closed', [], 'Nothing to do: this form is closed.', ['Theo: not signed; the form closed on ', 'Ines: signed by you (Maya Chen) on ']],
+  ['form-k-band', 'View only', [], 'Nothing for you to do: signing for Nico is with Sam Reyes.', ['Nico: signed by Sam Reyes on ']]];
 async function formStates(browser, h) {
   for (const width of [1280, 390]) {
     const p = await page(browser, h, width);
-    for (const [id, tag, primary, nothing] of FORM_STATES) {
+    for (const [id, tag, primary, nothing, status] of FORM_STATES) {
       await visit(p, 'view=forms&form=' + id);
       const m = await p.evaluate(() => { const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight; };
         const t = document.querySelector('[data-form-state]'), f = document.querySelector('.bn-facts-row'), nx = document.querySelector('[data-form-next], .bn-actionbar');
         return {id: document.querySelector('article[data-form-id]')?.dataset.formId, tag: t?.textContent, tagVisible: t && vis(t), facts: f?.innerText.replace(/\s*\n\s*/g, ' '), factsVisible: f && vis(f),
-          primary: [...document.querySelectorAll('.detail button.primary')].filter(vis).map(b => b.textContent), next: document.querySelector('[data-form-next]')?.textContent || null, nextVisible: nx && vis(nx)}; });
-      check(width + 'px ' + id + ': first view shows "' + tag + '", who it is for, the due time and ' + (primary.length ? 'one primary action "' + primary[0] + '"' : 'that nothing is to be done'),
+          primary: [...document.querySelectorAll('.detail button.primary')].filter(vis).map(b => b.textContent), next: document.querySelector('[data-form-next]')?.textContent || null, nextVisible: nx && vis(nx),
+          trail: document.querySelector('.bn-trail')?.innerText.replace(/\s+/g, ' ') || '', title: document.querySelector('article[data-form-id] h2')?.textContent, status: document.querySelector('[data-form-status] ul')?.innerText || '', statusVisible: Boolean(document.querySelector('[data-form-status] li')) && vis(document.querySelector('[data-form-status] li'))}; });
+      check(width + 'px ' + id + ': first view shows "' + tag + '", who it is for, the due time and ' + (primary.length ? 'one primary action "' + primary[0] + '"' : 'that nothing is to be done') + ', who signed when' + (width < 760 ? '' : ', and where it is (Home › Forms › form)'),
         m.id === id && m.tag === tag && m.tagVisible && m.factsVisible && /^(Due|Closed) \w{3}, \w{3} \d+, \d+:\d\d [AP]M/.test(m.facts) && / For \S/.test(m.facts) && m.nextVisible &&
-        JSON.stringify(m.primary) === JSON.stringify(primary) && m.next === nothing, m);
+        JSON.stringify(m.primary) === JSON.stringify(primary) && m.next === nothing && m.statusVisible && status.every(x => m.status.includes(x)) &&
+        (width < 760 || m.trail.startsWith('Home › Forms › ' + m.title + ' · ')), m);
     }
     await p.context().close();
   }

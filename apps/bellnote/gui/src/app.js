@@ -24,6 +24,7 @@ body[data-app=bellnote] .nav-symbol{display:inline-grid;place-items:center}
 body[data-app=bellnote] .sidebar-foot{padding:14px 4px 0}
 .bn-me{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:6px;text-align:left;border-radius:10px}
 .bn-me strong{display:block;font-size:12px}.bn-me small{font-size:11px}
+.bn-trail{display:flex;align-items:center;gap:8px;font-size:13px;color:#5b6b7c;min-width:0;margin-left:28px;padding-left:20px;border-left:1px solid var(--line);white-space:nowrap;overflow:hidden}.bn-trail a{color:#24493d;text-decoration:none}.bn-trail a:hover{text-decoration:underline}.bn-trail [aria-current]{color:#1d2733;font-weight:600;overflow:hidden;text-overflow:ellipsis}.bn-trail .sep{color:#aab4bf}
 .bn-today{display:flex;flex-direction:column;min-width:0}.bn-today strong{font-size:15px;letter-spacing:-.01em}.bn-today small{font-size:11px}
 .bn-list{padding:0 14px 18px;display:grid;gap:8px}.bn-earlier>summary{cursor:pointer;list-style-position:inside}.bn-earlier[open]>summary{margin-bottom:8px}.bn-card .bn-earlier>summary{font-size:13px;color:#4f5d71;margin-top:10px;font-weight:600}.bn-list>h3,.bn-group{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 8px 2px}
 .bn-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 12px}
@@ -83,7 +84,8 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 .bn-total{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;font-size:15px;font-weight:700}
 .bn-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.bn-table th,.bn-table td{overflow-wrap:normal;word-break:normal}.bn-table th{font-size:11px;text-align:left;color:var(--muted);font-weight:600;background:#f6f7fa;padding:8px 10px}.bn-table td{padding:9px 10px;border-bottom:1px solid #f0f2f6}
 .bn-actionbar{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 18px}.bn-actionbar button{font-weight:600;padding:10px 16px}
-.bn-nextline{font-size:13px;color:#344257;background:#f6f8fa;border-radius:10px;padding:10px 14px;margin:-6px 0 18px}
+.bn-nextline{font-size:13px;color:#344257;background:#f6f8fa;border-radius:10px;padding:10px 14px;margin:0}
+.bn-status{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:-6px 0 18px}.bn-status>h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#5b6b7c;margin:0 0 6px}.bn-status ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}.bn-status li{font-size:13px;padding-left:14px;position:relative}.bn-status li:before{content:'';position:absolute;left:0;top:6px;width:7px;height:7px;border-radius:50%;background:#aab4bf}.bn-status li.good:before{background:#2f7d5b}.bn-status li.todo:before{background:#d98e04}.bn-status .bn-actionbar{margin:0;align-items:center}.bn-next{font-size:13px;font-weight:600;color:#24493d;margin-right:6px;flex-basis:100%}.bn-band.paid{background:#e6f3ec;color:#1f5a40}
 .bn-cal{display:grid;gap:14px}.bn-month h4{font-size:13px;margin:0 0 6px}
 .bn-month{width:100%;border-collapse:collapse;table-layout:fixed}.bn-month caption{text-align:left;font-size:13px;font-weight:650;padding:0 0 6px}
 .bn-month th.bn-wd{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#3b4656;text-align:center;padding:5px 0;border:1px solid #3b4656}
@@ -124,7 +126,7 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
  .bn-attention .bn-item{grid-template-columns:auto minmax(0,1fr)}.bn-attention .bn-item .bn-buttons{grid-column:1/-1}.bn-attention .bn-item .bn-buttons button{flex:1}
  .bn-item.lead{grid-template-columns:auto minmax(0,1fr)}.bn-item.lead .bn-buttons,.bn-item.lead>.bn-badge{grid-column:2/-1}
  .bn-table{font-size:12px}.bn-table th,.bn-table td{padding:7px 6px}
- .bn-today small{display:none}.bn-month td.bn-cell{height:44px;padding:3px 4px}.bn-cell span{font-size:9px}.bn-nrow .bn-act{margin-left:0}
+ .bn-today small{display:none}.bn-trail{display:none}.bn-month td.bn-cell{height:44px;padding:3px 4px}.bn-cell span{font-size:9px}.bn-nrow .bn-act{margin-left:0}
  .bn-actionbar button{flex:1 1 100%}
  .bn-now>div{grid-template-columns:minmax(0,1fr);padding:12px 0}.bn-now .bn-buttons{justify-content:flex-start}.bn-now .bn-buttons button{flex:1 1 auto}.bn-now>.bn-note{margin:0 0 10px}
  .bn-kids thead{display:none}.bn-kids,.bn-kids tbody,.bn-kids tr,.bn-kids td,.bn-kids th[scope=row]{display:block;border:0;padding:0}.bn-kids tr{padding:10px 0;border-bottom:1px solid var(--line)}.bn-kids td{padding:2px 0 0 40px}.bn-kids td.bn-links{text-align:left;padding-left:34px}.bn-kids td[data-label]::before{content:attr(data-label) ": ";color:var(--muted)}
@@ -699,16 +701,33 @@ function formView(ui){
     canWithdraw?button('Withdraw answer',()=>confirmWrite(ui,{title:'Withdraw your answer?',lead:'Your answer for '+k.display_name+' on “'+f.title+'” will no longer count'+(r.paid_cents?' and the '+money(r.paid_cents)+' fee is refunded':'')+'. You can answer again while the form is open.',tool:'bellnote.forms.withdraw',args:{id:r.id},submit:'Withdraw answer',done:'Answer withdrawn'+(r.paid_cents?'; the '+money(r.paid_cents)+' fee is refunded.':'.')})):null),
    shown||r?.paid_cents?el('div',{class:'bn-sub'},[shown,r?.paid_cents&&state!=='withdrawn'?'Paid '+money(r.paid_cents):null].filter(Boolean).join(' · ')):null,note);
  }));
- const fee=f.fee_cents>0?el('section',{class:'bn-sec'},el('h3',{},'Payment'),el('div',{class:'bn-band due'},f.accepting_answers?'Please pay by '+when(f.due_at,{weekday:'long',month:'long'}):'Closed '+when(f.due_at,{weekday:'long',month:'long'})),
+ // The status of every addressed child at the top: whether it is signed, by whom, when and on which version.
+ const byWho=r=>r.mine?'you'+(a.me?.display_name?' ('+a.me.display_name+')':''):r.by_display_name;
+ const due=when(f.due_at,{weekday:'short'});
+ const statusLine=({k,r,state})=>{
+  const n=first(k.display_name),signer=can(k,'can_sign');
+  if(!f.accepting_answers&&(!r||!['signed','declined'].includes(state)))return n+': not signed; the form closed on '+due;
+  if(!r||state==='withdrawn')return n+': '+(signer?'needs your signature by '+due:'not answered yet; signing is with '+list(holders(k,'can_sign')));
+  if(state==='signed')return n+': signed by '+byWho(r)+' on '+when(r.answered_at)+' · version '+r.form_version+(r.form_version===f.version?', the current version':'');
+  if(state==='declined')return n+': declined by '+byWho(r)+' on '+when(r.answered_at)+' · version '+r.form_version;
+  if(state==='needs_review')return n+': signed by '+byWho(r)+' on version '+r.form_version+', which no longer counts; version '+f.version+' needs '+(r.mine?'your':'a')+' signature by '+due;
+  return n+': '+words(state).toLowerCase();};
+ const status=el('section',{class:'bn-status','data-form-status':'','aria-label':'Status'},el('h3',{},'Status'),
+  el('ul',{},rows.map(x=>el('li',{'data-child-id':x.k.id,class:x.state==='signed'&&x.r.form_version===f.version?'good':x.canAnswer?'todo':''},statusLine(x)))),
+  mineToDo.length?el('div',{class:'bn-actionbar'},el('span',{class:'bn-next'},'Next: '+(mineToDo[0].state==='needs_review'?'review version '+f.version+' and sign again for '+first(mineToDo[0].k.display_name):'sign for '+first(mineToDo[0].k.display_name))+', due '+due),
+   mineToDo.map((x,i)=>button(x.label,()=>answerSheet(ui,a,f,x.k,x.r),i===0))):el('p',{class:'bn-nextline','data-form-next':''},nothing));
+ const owed=rows.filter(x=>x.state==='signed'||x.canAnswer),paidAll=owed.length>0&&owed.every(x=>x.state==='signed'&&x.r.paid_cents>=f.fee_cents);
+ const fee=f.fee_cents>0?el('section',{class:'bn-sec'},el('h3',{},'Payment'),el('div',{class:'bn-band '+(paidAll?'paid':'due')},paidAll?'Paid: '+money(f.fee_cents)+' for '+list(owed.map(x=>first(x.k.display_name)))+'. Nothing more to pay.':f.accepting_answers?'Please pay by '+when(f.due_at,{weekday:'long',month:'long'}):'Closed '+when(f.due_at,{weekday:'long',month:'long'})),
   el('table',{class:'bn-table'},el('thead',{},el('tr',{},el('th',{},'Item'),el('th',{},'Price'),el('th',{},'Child'),el('th',{},'Status'))),
    el('tbody',{},rows.map(({k,r,state})=>el('tr',{},el('td',{},f.title+' fee'),el('td',{},money(f.fee_cents)),el('td',{},first(k.display_name)),el('td',{},r?.paid_cents&&state!=='withdrawn'?'Paid '+money(r.paid_cents):state==='withdrawn'&&r?.payment_ids?.length?'Refunded':'Charged when signed')))))):null;
  return el('article',{class:'bn-page','data-form-id':f.id},el('header',{class:'bn-head'},el('div',{},el('span',{class:'kicker'},FORM_KIND[f.kind]+' · '+(a.kids.find(k=>k.school_id===f.school_id)?.school_name||'School')),el('h2',{},f.title),
    ),el('span',{class:'bn-badge '+tag[1],'data-form-state':''},tag[0])),
   el('dl',{class:'bn-facts bn-facts-row'},el('dt',{},f.accepting_answers?'Due':'Closed'),el('dd',{},when(f.due_at,{weekday:'short'})),f.event_date?el('dt',{},'Event'):null,f.event_date?el('dd',{},longDay(f.event_date)):null,
    el('dt',{},'Version'),el('dd',{},String(f.version)),el('dt',{},'Fee'),el('dd',{},f.fee_cents?money(f.fee_cents):'None'),el('dt',{},'For'),el('dd',{},list(kids.map(k=>first(k.display_name))))),
-  mineToDo.length?el('div',{class:'bn-actionbar'},mineToDo.map((x,i)=>button(x.label,()=>answerSheet(ui,a,f,x.k,x.r),i===0))):el('p',{class:'bn-nextline','data-form-next':''},nothing),
+  status,
   !f.accepting_answers?panel('','lock','This form closed on '+when(f.due_at,{weekday:'long',month:'long'})+'. Answers can no longer be given or withdrawn.'):null,
-  f.versions.length>1?panel('warn','alert','Changed by the school on '+when(last.at)+(last.reason?': '+last.reason:'')+'. A signature on an earlier version no longer counts.'):null,
+  f.versions.length>1?(rows.some(x=>x.state==='needs_review')?panel('warn','alert','Changed by the school on '+when(last.at)+(last.reason?': '+last.reason:'')+'. A signature on an earlier version no longer counts.')
+   :panel('','info','Changed by the school on '+when(last.at)+(last.reason?': '+last.reason:'')+'. This form is now at version '+f.version+'; a signature on an earlier version no longer counts.')):null,
   fee,
   el('section',{class:'bn-sec'},el('h3',{},'From the school'),textBlock(f.text),f.questions.length?el('div',{},f.questions.map(q=>el('div',{class:'bn-question'},el('strong',{},q.label),' ',el('small',{},words(q.type)+(q.options?': '+q.options.map(words).join(', '):'')+(q.required?' · required':' · optional'))))):null),
   el('section',{class:'bn-sec'},el('h3',{},'Answers'),answers),
@@ -883,6 +902,13 @@ function frameContext(ui){
  const a=ui.aux,box=document.querySelector('.bn-today')||el('div',{class:'bn-today'});
  if(!box.isConnected)document.querySelector('.toolbar')?.prepend(box);
  box.replaceChildren(el('strong',{},a.today?longDay(a.today):'Bellnote'),el('small',{},(a.writes?.length?'':'View only: this session cannot change anything · ')+'Times in '+zoneName()));
+ // Where the guardian is, as the reference portals show it above the page: the section, then the child or the form.
+ const trail=document.querySelector('.bn-trail')||el('nav',{class:'bn-trail','aria-label':'You are here'});
+ if(!trail.isConnected)box.after(trail);
+ const sec=config.sections().find(x=>x.id===ui.section),leaf=ui.section==='forms'?a.form&&a.form.title+' · '+list(a.form.child_ids.map(id=>first(kidName(a,id)))):CHILD_VIEWS.includes(ui.section)&&a.child?a.child.display_name:null;
+ trail.replaceChildren(ui.section==='home'?el('span',{'aria-current':'page'},'Home'):el('a',{href:'#view=home',onclick:e=>{e.preventDefault();go(ui,'home');}},'Home'),
+  ui.section==='home'?null:el('span',{class:'sep','aria-hidden':'true'},'›'),ui.section==='home'?null:leaf?el('a',{href:'#view='+ui.section,onclick:e=>{e.preventDefault();go(ui,ui.section);}},sec.label):el('span',{'aria-current':'page'},sec.label),
+  leaf?el('span',{class:'sep','aria-hidden':'true'},'›'):null,leaf?el('span',{'aria-current':'page'},leaf):null);
  const foot=document.querySelector('.sidebar-foot');
  if(foot&&a.me?.display_name)foot.replaceChildren(el('button',{type:'button',class:'bn-me',onclick:()=>go(ui,'account'),'aria-label':'Account of '+a.me.display_name},
   el('span',{class:'bn-avatar','aria-hidden':'true'},initials(a.me.display_name)),el('span',{},el('strong',{},a.me.display_name),el('small',{},'Guardian · '+plural(a.kids.length,'child','children')))));
