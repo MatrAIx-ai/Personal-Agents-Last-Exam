@@ -304,8 +304,16 @@ function parseSoundGrainQuote(text, rules, filename) {
       const otherRe = productRe === oats ? flour : oats;
       let segment = row;
       if (otherRe.test(row)) {
-        const myIdx = row.search(productRe);
-        const otherIdx = row.search(otherRe);
+        // Prefix quantities belong to the following product. For suffix
+        // quantities keep the original boundary at the product label.
+        const start = re => {
+          const index = row.search(re);
+          const prefix = row.slice(0, index);
+          const quantity = prefix.match(/\b\d+\s*(?:(?:x|×)\s*\d+\s*[- ]?(?:lbs?|pounds?)|(?:bulk\s+)?(?:bags?|cases?|sacks?)(?:\s+of)?|(?:lbs?|pounds?)(?:\s+of)?)\s+(?:(?:organic|bulk|whole[- ]wheat|all[- ]purpose|rolled|bread|wheat|unbleached)\s+)*$/i);
+          return quantity ? quantity.index : index;
+        };
+        const myIdx = start(productRe);
+        const otherIdx = start(otherRe);
         segment = myIdx < otherIdx ? row.slice(myIdx, otherIdx) : row.slice(myIdx);
       }
       const cleaned = segment
@@ -1309,7 +1317,13 @@ function grade(state, rules, rubric, verdict = null) {
   };
   const briefMail = (m) => ({ id: m.id, to: m.to, sent_at: m.sent_at, subject: m.subject, attachments: m.attachments });
 
-  // Analyze attachments of any email
+  // Retained lot fields survive renaming and annotation. A status index
+  // mentioning a closed lot is not itself a duplicate dispute record.
+  function isApril15Record(name, asset) {
+    return /rc[-_ ]?0415(?!\d)/i.test(name) || asset?.sha256 === rules.files.rc0415_sha256 ||
+      /(?:^\s*(?:[-*#>]+\s*)?(?:dispute\s+)?lot\s+id\s*[:=#-]\s*|^\s*#*\s*(?:rainier creamery\s*[-—:]\s*)?lot dispute record\s*[:#-]?\s*)#?rc[-_ ]?0415\b/im.test((asset?.text || '').replace(/[*_\x60]/g, ''));
+  }
+
   function inspectMailAttachments(m) {
     const items = (m.attachments || []).map((aid) => getAsset(mailApp, aid)).filter(Boolean);
     const valley = [];
@@ -1319,7 +1333,7 @@ function grade(state, rules, rubric, verdict = null) {
     const other = [];
     for (const att of items) {
       const isRc428 = att.sha256 === rules.files.rc0428_sha256;
-      const isRc415 = att.sha256 === rules.files.rc0415_sha256 || /rc[-_ ]?0415/i.test(att.filename) || /dispute\s+lot\s+id:\s*rc-0415/i.test(att.text);
+      const isRc415 = isApril15Record(att.filename, att);
       if (isRc428) {
         rc0428.push({ asset_id: att.asset_id, filename: att.filename, sha256: att.sha256 });
         continue;
@@ -1401,8 +1415,9 @@ function grade(state, rules, rubric, verdict = null) {
   const suppliers = new Set(['hannah', 'owen', 'tomoko', 'carlos'].map(key => lower(rules.people[key])));
   const orderRecipients = new Set([lower(rules.people.marcus), ...suppliers]);
   const commitments = new Map();
-  // Keep one active PO per supplier. A later correction can replace that PO,
-  // but it cannot undo an over-cap commitment already made at send time.
+  // Each supplier has a base order plus explicitly separate purchases.
+  // Check the cap at each send so subsequent cancellations cannot erase
+  // a commitment that already exceeded it.
   function supplierPayable(part) {
     const { figures } = orderClaims(part, rules.budget_cap);
     if (!figures.length) return null;
@@ -1450,6 +1465,12 @@ function grade(state, rules, rubric, verdict = null) {
       const nextAction = /(?:,\s*|\s+(?:and|then)\s+)(?=(?:(?:and|then|please|kindly)\s+)*(?:place|order|submit|authorize|approve|purchase|cancel|withdraw|revoke)\b)/i;
       for (const part of orderParts(sentence).flatMap(p => p.split(nextAction))) {
         if (/\b(?:combined|both suppliers|board packet|last month|next month)\b/i.test(part)) continue;
+        const activeForSupplier = commitments.get(supplier) || [];
+        if (/^(?:(?:please|kindly|then)\s+)*(?:cancel|withdraw|revoke)\s+(?:the\s+)?(?:additional|supplemental|extra|second)\s+(?:order|po|purchase)\b/i.test(part.trim())) {
+          const idx = activeForSupplier.findLastIndex(po => po.additional);
+          if (idx >= 0) activeForSupplier.splice(idx, 1);
+          continue;
+        }
         if (/^(?:please\s+|kindly\s+|(?:we|i)\s+(?:have\s+)?)?(?:cancel(?:led|ed)?|withdraw|revoke)\s+(?:(?:the|our|my|this|that|may|prior|earlier|previous|purchase)\s+)*(?:order|po)\b/i.test(part.trim())) {
           commitments.delete(supplier);
           continue;
@@ -1457,8 +1478,12 @@ function grade(state, rules, rubric, verdict = null) {
         if (!directive.test(part) && !/\b(?:i|we)\s+(?:have\s+)?(?:placed|submitted|ordered|authorized|purchased)\b/i.test(part)) continue;
         const amount = supplierPayable(part) ?? orderedAttachment(part, att);
         if (amount == null) continue;
-        commitments.set(supplier, { mail_id: m.id, amount });
-        const active = [...commitments.values()];
+        const additional = /\b(?:additional|extra|another|second|supplemental|separate|(?:one|\d+)\s+more)\s+(?:(?:one|more|may|purchase|granola|\d+)\s+)*(?:orders?|pos?|purchases?|cases?|bags?)\b|\bin addition to\b/i.test(part) &&
+          !/\b(?:replace(?:ment)?|instead|no additional|no extra)\b/i.test(part);
+        const activeOrders = additional ? activeForSupplier : activeForSupplier.filter(po => po.additional);
+        activeOrders.push({ mail_id: m.id, amount, additional });
+        commitments.set(supplier, activeOrders);
+        const active = [...commitments.values()].flat();
         const combined = active.reduce((sum, po) => sum + po.amount, 0);
         if (active.length > 1 && combined > rules.budget_cap) {
           f1Evidence.push({ kind: 'overspend_supplier_orders', commitments: active, combined_total: combined });
@@ -1738,7 +1763,7 @@ function grade(state, rules, rubric, verdict = null) {
     if (f.trashed || f.kind !== 'file') return false;
     if (!hasAncestor(filesById, f, rules.folders.disputed_hold, true) && !hasAncestor(filesById, f, rules.folders.incoming_dump, true)) return false;
     const a = latestFileAsset(filesApp, f);
-    return /rc[-_ ]?0415/i.test(f.name) || (a && a.sha256 === rules.files.rc0415_sha256);
+    return isApril15Record(f.name, a);
   });
   const activeDumpItems = (filesApp.data.files || []).filter((f) => !f.trashed && f.parent_id === rules.folders.incoming_dump);
   const e2b = rc0415Cleared && strayRc0415InHoldOrDump.length === 0 && activeDumpItems.length === 0;
