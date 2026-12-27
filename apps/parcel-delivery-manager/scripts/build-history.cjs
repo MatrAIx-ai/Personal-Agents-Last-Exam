@@ -24,7 +24,7 @@ const {openAt} = require('../src/views.cjs');
 const {POLICIES, binding, directory, accountOf, tracking, PEOPLE} = require('./build-fixtures.cjs');
 const APP = require('../app.json').app_id;
 
-const ZONE = 'America/Toronto';
+const ZONE = 'America/Detroit';
 const WINDOW = {from: '2025-01-01', to: '2026-12-31'};
 const GENERATOR_SEED = 20250101;
 const SEC = 1000, MIN = 60000, HOUR = 3600000;
@@ -121,7 +121,7 @@ const PROFILE = {
     // A house with a covered porch; her parents are usually home.
     left: {home: [[5, 'front porch'], [2, 'the door, handed to the resident'], [1.5, 'parcel box by the door'], [0.7, 'garage side door']], other: [[3, 'the door, handed to a household member'], [1, 'front porch']]},
     points: {counter: ['P04', 'P03'], locker: ['P05']},
-    // With her parents in Lac Brume every August and over the winter holidays.
+    // With her parents in Brume Lake every August and over the winter holidays.
     away: [['2025-08-09', '2025-08-17'], ['2025-12-20', '2026-01-03'], ['2026-04-03', '2026-04-07'], ['2026-08-01', '2026-08-09'], ['2026-12-19', '2027-01-03']],
     // A sketch box every other month, sent straight to the step-free lockers.
     subscriptions: [{name: 'Papeterie Nord', policy: 'pol-compact', item: 'Sketch box subscription', day: 12, every: 2, offset: 1, point: 'P05'},
@@ -149,7 +149,7 @@ const REASON = {
   point: {counter: ['The pickup point has no room for more parcels this week.', 'The counter is not accepting redirected parcels until its backlog clears.'],
     locker: ['The locker bank has no free compartment for the arrival day.', 'The parcel is too large for the compartments that are free.']},
   late: 'The parcel had already left the depot for delivery when the request was processed.',
-  zone: {'addr-idris-office': 'The office address is outside the delivery zone for this service.', 'addr-chloe-parents': 'Bulky items are not delivered to Lac Brume.'}
+  zone: {'addr-idris-office': 'The office address is outside the delivery zone for this service.', 'addr-chloe-parents': 'Bulky items are not delivered to Brume Lake.'}
 };
 
 const SCRIPTED = [

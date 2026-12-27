@@ -1,6 +1,6 @@
 'use strict';
 // W1 — Change home delivery: reschedule, address change and temporary hold, with the
-// carrier's asynchronous decision. Fixture clock: 2026-03-02T14:00Z (09:00 in Toronto).
+// carrier's asynchronous decision. Fixture clock: 2026-03-02T14:00Z (09:00 in Detroit).
 // S001: home delivery planned for 2026-03-04, standard policy (12 h cutoff = 03-03T17:00Z).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -216,7 +216,7 @@ test('W1 hold: ending it resumes delivery but never delivers the parcel', () => 
   decide(f, '2026-03-02T16:00:00Z', 'S001', id, 1);
   let s = get(f, 'S001');
   assert.deepEqual(s.plan, {revision: 2, mode: 'hold', address_id: 'addr-maya-home', point_id: null, delivery_date: null, hold_until: '2026-03-08'});
-  // Hold ends at the start of 03-08 in the carrier's zone (Toronto, UTC-5 before DST starts that day).
+  // Hold ends at the start of 03-08 in the carrier's zone (Detroit, UTC-5 before DST starts that day).
   assert.deepEqual(s.deadlines, [{kind: 'hold_end', at: '2026-03-08T05:00:00.000Z', passed: false}]);
   rejects(f, () => f.event(ev('delivered', '2026-03-05T15:00:00Z', {shipment_id: 'S001', plan_revision: 2})), 'invalid_event');
   rejects(f, () => f.event(ev('transit_update', '2026-03-05T15:00:00Z', {shipment_id: 'S001', plan_revision: 2, status: 'out_for_delivery', estimated_delivery: null})), 'invalid_event');

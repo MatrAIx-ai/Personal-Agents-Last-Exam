@@ -31,34 +31,35 @@ const binding = {
   // Parcels of the package's default seed (fixtures/minimal.json).
   objects: {shipments: ['S001', 'S002', 'S003']}
 };
-// Harlow Bay and Lac Brume do not exist, and no address here is deliverable. The coordinates place the
-// invented addresses on the map picture the pages show (gui/site/art/town.png, a real topographic map;
-// see PROVENANCE.md), so that pins fall on streets: the town is about four kilometres across and the
-// lake is half an hour north.
+// Harlow Bay and Brume Lake do not exist, and no address here is deliverable. The coordinates place the
+// invented addresses on the map picture the pages show (gui/site/art/town.png, a real topographic map
+// of a town in Michigan; see PROVENANCE.md), so that pins fall among its streets: the town is about
+// four kilometres across and the lake is half an hour north. The state and the ZIP codes follow the
+// map; the two ZIP codes are not in use.
 const address = (id, person, label, recipient, line1, line2, city, postal, [lat, lon], flags = {}) => ({id, person_id: person, label, recipient_name: recipient, line1, line2, city,
-  region: 'QC', postal_code: postal, country: 'CA', location: {lat, lon}, verified: true, delivery_restricted: false, ...flags});
+  region: 'MI', postal_code: postal, country: 'US', location: {lat, lon}, verified: true, delivery_restricted: false, ...flags});
 const ADDRESSES = [
-  address('addr-maya-home', 'person-maya', 'Home', 'Maya Chen', '418 Larchmere Row', 'Apt 3', 'Harlow Bay', 'H0H 0A1', [45.8748, -72.5001]),
-  address('addr-maya-work', 'person-maya', 'Studio', 'Maya Chen', '77 Foundry Lane', null, 'Harlow Bay', 'H0H 0B2', [45.8834, -72.486]),
-  address('addr-maya-pobox', 'person-maya', 'Mail box', 'Maya Chen', 'Box 219, 12 Quay Street', null, 'Harlow Bay', 'H0H 0C3', [45.8687, -72.4938], {delivery_restricted: true}),
-  address('addr-maya-cottage', 'person-maya', 'Cottage', 'Maya Chen', '3 Tamarack Trail', null, 'Lac Brume', 'J0J 0D4', [46.094, -72.5392], {verified: false}),
-  address('addr-idris-home', 'person-idris', 'Home', 'Idris Bello', '9 Wexcombe Terrace', null, 'Harlow Bay', 'H0H 0E5', [45.8629, -72.5097]),
-  address('addr-idris-office', 'person-idris', 'Office', 'Idris Bello', '240 Tide Street', 'Suite 5', 'Harlow Bay', 'H0H 0F6', [45.877, -72.4781]),
-  address('addr-chloe-home', 'person-chloe', 'Home', 'Chloé Tremblay', '61 Old Mill Road', null, 'Harlow Bay', 'H0H 0G7', [45.8877, -72.5153]),
-  address('addr-chloe-parents', 'person-chloe', 'Parents', 'Chloé Tremblay', '15 Chemin des Bouleaux', null, 'Lac Brume', 'J0J 0H8', [46.0915, -72.5358]),
-  address('addr-alex-home', 'person-alex', 'Home', 'Alex Rivera', '420 Larchmere Row', null, 'Harlow Bay', 'H0H 0A1', [45.8749, -72.5003]),
-  address('addr-noor-home', 'person-noor', 'Home', 'Noor Haddad', '33 Quay Street', 'Apt 8', 'Harlow Bay', 'H0H 0C3', [45.8685, -72.4931])
+  address('addr-maya-home', 'person-maya', 'Home', 'Maya Chen', '418 Larchmere Row', 'Apt 3', 'Harlow Bay', '49990', [45.7407, -87.0729]),
+  address('addr-maya-work', 'person-maya', 'Studio', 'Maya Chen', '77 Foundry Lane', null, 'Harlow Bay', '49990', [45.7493, -87.0588]),
+  address('addr-maya-pobox', 'person-maya', 'Mail box', 'Maya Chen', 'Box 219, 12 Quay Street', null, 'Harlow Bay', '49990', [45.7346, -87.0666], {delivery_restricted: true}),
+  address('addr-maya-cottage', 'person-maya', 'Cottage', 'Maya Chen', '3 Tamarack Trail', null, 'Brume Lake', '49992', [45.9599, -87.112], {verified: false}),
+  address('addr-idris-home', 'person-idris', 'Home', 'Idris Bello', '9 Wexcombe Terrace', null, 'Harlow Bay', '49990', [45.7288, -87.0825]),
+  address('addr-idris-office', 'person-idris', 'Office', 'Idris Bello', '240 Tide Street', 'Suite 5', 'Harlow Bay', '49990', [45.7429, -87.0509]),
+  address('addr-chloe-home', 'person-chloe', 'Home', 'Chloé Tremblay', '61 Old Mill Road', null, 'Harlow Bay', '49990', [45.7536, -87.0881]),
+  address('addr-chloe-parents', 'person-chloe', 'Parents', 'Chloé Tremblay', '15 Birch Hollow Road', null, 'Brume Lake', '49992', [45.9574, -87.1086]),
+  address('addr-alex-home', 'person-alex', 'Home', 'Alex Rivera', '420 Larchmere Row', null, 'Harlow Bay', '49990', [45.7408, -87.0731]),
+  address('addr-noor-home', 'person-noor', 'Home', 'Noor Haddad', '33 Quay Street', 'Apt 8', 'Harlow Bay', '49990', [45.7344, -87.0659])
 ];
 const hours = (opens, closes, days = [0, 1, 2, 3, 4, 5, 6]) => days.map(weekday => ({weekday, opens, closes}));
-const point = (id, name, kind, address_text, [lat, lon], opening, flags = {}) => ({id, name, kind, address_text, location: {lat, lon}, time_zone: 'America/Toronto', hours: opening, status: 'open',
+const point = (id, name, kind, address_text, [lat, lon], opening, flags = {}) => ({id, name, kind, address_text, location: {lat, lon}, time_zone: 'America/Detroit', hours: opening, status: 'open',
   accessible: true, accepts_redirects: true, status_note: null, updated_at: '2026-01-05T14:00:00Z', ...flags});
 const POINTS = [
-  point('P01', 'Larchmere Pharmacy counter', 'counter', '402 Larchmere Row, Harlow Bay', [45.8742, -72.4979], hours('09:00', '21:00')),
-  point('P02', 'Foundry Lane parcel locker', 'locker', '80 Foundry Lane, Harlow Bay', [45.8835, -72.4857], hours('00:00', '24:00'), {accessible: false, status_note: 'Upper lockers only; no step-free access.'}),
-  point('P03', 'Quay Street depot counter', 'counter', '30 Quay Street, Harlow Bay', [45.8686, -72.4932], hours('08:00', '18:00', [1, 2, 3, 4, 5, 6])),
-  point('P04', 'Wexcombe Market service desk', 'counter', '2 Wexcombe Market, Harlow Bay', [45.8617, -72.5072], [...hours('10:00', '19:00', [1, 2, 3, 4, 5]), ...hours('10:00', '16:00', [6])]),
-  point('P05', 'Tide Street step-free lockers', 'locker', '200 Tide Street, Harlow Bay', [45.8766, -72.4794], hours('06:00', '23:00')),
-  point('P06', 'Old Mill returns desk', 'counter', '70 Old Mill Road, Harlow Bay', [45.8882, -72.5141], hours('09:00', '17:00', [1, 2, 3, 4, 5]), {accepts_redirects: false, status_note: 'Returns and sender drop-off only.'})
+  point('P01', 'Larchmere Pharmacy counter', 'counter', '402 Larchmere Row, Harlow Bay', [45.7401, -87.0707], hours('09:00', '21:00')),
+  point('P02', 'Foundry Lane parcel locker', 'locker', '80 Foundry Lane, Harlow Bay', [45.7494, -87.0585], hours('00:00', '24:00'), {accessible: false, status_note: 'Upper lockers only; no step-free access.'}),
+  point('P03', 'Quay Street depot counter', 'counter', '30 Quay Street, Harlow Bay', [45.7345, -87.066], hours('08:00', '18:00', [1, 2, 3, 4, 5, 6])),
+  point('P04', 'Wexcombe Market service desk', 'counter', '2 Wexcombe Market, Harlow Bay', [45.7276, -87.08], [...hours('10:00', '19:00', [1, 2, 3, 4, 5]), ...hours('10:00', '16:00', [6])]),
+  point('P05', 'Tide Street step-free lockers', 'locker', '200 Tide Street, Harlow Bay', [45.7425, -87.0522], hours('06:00', '23:00')),
+  point('P06', 'Old Mill returns desk', 'counter', '70 Old Mill Road, Harlow Bay', [45.7541, -87.0869], hours('09:00', '17:00', [1, 2, 3, 4, 5]), {accepts_redirects: false, status_note: 'Returns and sender drop-off only.'})
 ];
 // Profiles differ in which changes they allow, their cutoffs, destination types, delegation and windows.
 const policy = (id, name, f) => ({id, name, ...f});
@@ -82,7 +83,7 @@ const COLLECTORS = [
   {recipient_person_id: 'person-idris', person_id: 'person-noor', relationship: 'Partner'},
   {recipient_person_id: 'person-chloe', person_id: 'person-alex', relationship: 'Colleague'}
 ];
-const directory = () => structuredClone({carrier: {name: 'Northline Parcel (synthetic)', service_area: 'Fictional domestic service area; addresses are not deliverable.', time_zone: 'America/Toronto'},
+const directory = () => structuredClone({carrier: {name: 'Northline Parcel (synthetic)', service_area: 'Fictional domestic service area; addresses are not deliverable.', time_zone: 'America/Detroit'},
   addresses: ADDRESSES, pickup_points: POINTS, policies: POLICIES, collectors: COLLECTORS});
 // A carrier's tracking numbers are not issued in order: nine digits drawn from the parcel's ID
 // and a check digit, so a mistyped number is caught and no two parcels are a fixed step apart.
@@ -211,7 +212,7 @@ const SEEDS = [
     build(s) {
       s.ship('2026-02-26T14:00:00Z', {id: 'S108', recipient: 'person-chloe', sender: 'Atelier Boisclair', contents: 'Flat-pack bookshelf', policy: 'pol-bulky', address: 'addr-chloe-home', delivery: '2026-03-06'});
       s.ship('2026-02-27T15:00:00Z', {id: 'S107', recipient: 'person-chloe', sender: 'Verre & Fils', contents: 'Crystal decanter', policy: 'pol-signature', address: 'addr-chloe-home', delivery: '2026-03-05'});
-      s.decide('2026-02-27T20:00:00Z', s.change('person-chloe', '2026-02-27T16:00:00Z', 'S108', {kind: 'address', address_id: 'addr-chloe-parents'}), 'rejected', 'Bulky items are not delivered to Lac Brume.');
+      s.decide('2026-02-27T20:00:00Z', s.change('person-chloe', '2026-02-27T16:00:00Z', 'S108', {kind: 'address', address_id: 'addr-chloe-parents'}), 'rejected', 'Bulky items are not delivered to Brume Lake.');
       s.ship('2026-02-28T15:00:00Z', {id: 'S109', recipient: 'person-chloe', sender: 'Northgate Apothecary', contents: 'Vitamin order', policy: 'pol-recipient-only', address: 'addr-chloe-home', delivery: '2026-03-04'});
       s.decide('2026-02-28T18:30:00Z', s.change('person-chloe', '2026-02-28T15:30:00Z', 'S107', {kind: 'reschedule', delivery_date: '2026-03-06'}));
       s.transit('2026-03-01T13:00:00Z', 'S107');

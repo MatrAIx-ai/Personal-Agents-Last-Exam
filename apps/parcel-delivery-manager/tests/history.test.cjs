@@ -32,7 +32,7 @@ test('the dataset on disk is what its generator produces and its coverage report
 
 test('the dataset covers 2025-01-01 through 2026-12-31 in the carrier time zone, with nothing outside it', () => {
   const c = coverage.measure(ledger);
-  assert.deepEqual([index.window.from, index.window.to, ZONE, index.virtual_now], ['2025-01-01', '2026-12-31', 'America/Toronto', '2027-01-01T05:00:00Z']);
+  assert.deepEqual([index.window.from, index.window.to, ZONE, index.virtual_now], ['2025-01-01', '2026-12-31', 'America/Detroit', '2027-01-01T05:00:00Z']);
   assert.deepEqual([c.out_of_window, c.invalid_dates, c.months_without_activity], [[], [], []]);
   assert.equal(c.months_with_activity, 24);
   assert.ok(c.distinct_dates >= 450 && c.earliest <= '2025-01-07' && c.latest === '2026-12-31', 'Dates: ' + c.distinct_dates + ' from ' + c.earliest + ' to ' + c.latest);

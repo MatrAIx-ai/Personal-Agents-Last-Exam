@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // The picture behind the pickup-point map is a real topographic map, not a drawing: one image
-// rendered by Natural Resources Canada's CanVec web map service, stored in the package as
-// gui/site/art/town.png. PROVENANCE.md records the source, the licence and the credit.
+// rendered by the U.S. Geological Survey's USGS Topo map service (The National Map), stored in the
+// package as gui/site/art/town.png. PROVENANCE.md records the source, the terms and the credit.
 //
 // This script holds the one definition of what that picture covers:
 //   node scripts/build-town-map.cjs          write gui/site/art/town.json from the stored picture
@@ -21,27 +21,28 @@ const crypto = require('node:crypto');
 // stays clear of the list; a page that shows the map alone shows the town's window. The window
 // reaches north of the northernmost pickup point, so the bar of filters over the top of that page
 // covers no marker.
-const TOWN = {west: -72.523, east: -72.471, width: 1000};
+const TOWN = {west: -87.0958, east: -87.0438, width: 1000};
 const APPROACH = 1179;
-const BOUNDS = {south: 45.8576, north: 45.8952, west: Math.round((TOWN.west - APPROACH / TOWN.width * (TOWN.east - TOWN.west)) * 1e6) / 1e6, east: TOWN.east};
+const BOUNDS = {south: 45.7235, north: 45.7611, west: Math.round((TOWN.west - APPROACH / TOWN.width * (TOWN.east - TOWN.west)) * 1e6) / 1e6, east: TOWN.east};
 const WIDTH = TOWN.width + APPROACH, HEIGHT = 1040;
 const project = ([lat, lon]) => [Math.round((lon - BOUNDS.west) / (BOUNDS.east - BOUNDS.west) * WIDTH * 10) / 10, Math.round((BOUNDS.north - lat) / (BOUNDS.north - BOUNDS.south) * HEIGHT * 10) / 10];
 
 // One WMS GetMap request. Latitude and longitude are drawn as straight axes (EPSG:4326), which is
-// how the page places a marker. Land, water, built-up areas and roads are asked for; the layer
-// of place names is not, because the addresses of this App are invented.
+// how the page places a marker. The service offers one layer, a finished map: its place and street
+// names are part of the picture and cannot be left out. They are the map's own; the addresses of
+// this App are invented and are only placed on it.
 const SOURCE = {
-  provider: 'Natural Resources Canada',
-  product: 'CanVec series, topographic data of Canada',
-  service: 'https://maps.geogratis.gc.ca/wms/canvec_en',
-  layers: ['land', 'hydro', 'man_made', 'transport'],
-  licence: 'Open Government Licence - Canada',
-  licence_url: 'https://open.canada.ca/en/open-government-licence-canada',
-  credit: 'Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec.',
+  provider: 'U.S. Geological Survey, National Geospatial Program',
+  product: 'USGS Topo, base map of The National Map',
+  service: 'https://basemap.nationalmap.gov/arcgis/services/USGSTopo/MapServer/WMSServer',
+  layers: ['0'],
+  licence: 'Public domain (U.S. Geological Survey: map services and data of The National Map are free and in the public domain)',
+  licence_url: 'https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map',
+  credit: 'Map services and data available from U.S. Geological Survey, National Geospatial Program.',
   retrieved: '2026-12-27'
 };
 const requestUrl = () => SOURCE.service + '?' + new URLSearchParams({SERVICE: 'WMS', VERSION: '1.1.1', REQUEST: 'GetMap', LAYERS: SOURCE.layers.join(','), STYLES: '', SRS: 'EPSG:4326',
-  BBOX: [BOUNDS.west, BOUNDS.south, BOUNDS.east, BOUNDS.north].join(','), WIDTH: String(WIDTH), HEIGHT: String(HEIGHT), FORMAT: 'image/png; mode=8bit'});
+  BBOX: [BOUNDS.west, BOUNDS.south, BOUNDS.east, BOUNDS.north].join(','), WIDTH: String(WIDTH), HEIGHT: String(HEIGHT), FORMAT: 'image/png8'});
 
 const root = path.resolve(__dirname, '..');
 const PICTURE = 'gui/site/art/town.png', INDEX = 'gui/site/art/town.json';

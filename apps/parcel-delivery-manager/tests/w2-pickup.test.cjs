@@ -1,6 +1,6 @@
 'use strict';
 // W2 — Redirect to a pickup point: request, carrier decision, actual arrival, collection pass
-// and trusted handoff. Fixture clock: 2026-03-02T14:00Z (09:00 in Toronto, UTC-5).
+// and trusted handoff. Fixture clock: 2026-03-02T14:00Z (09:00 in Detroit, UTC-5).
 // S002 is ready at P01 (epoch 1, deadline 2026-03-04T15:00Z, pass K7QM-4R2X, plan revision 2).
 // P01 is open 09:00-21:00 local every day; P03 08:00-18:00 Monday to Saturday.
 const test = require('node:test');
@@ -97,7 +97,7 @@ test('W2 a closed point cannot hand over parcels and does not extend the deadlin
   assert.equal(get(f, 'S002').pickup.deadline, '2026-03-04T15:00:00Z');
   const notice = f.call('notices.list', {shipment_id: 'S002'}).items.at(-1);
   assert.equal(notice.type, 'point_closed');
-  assert.match(notice.message, /The pickup deadline, Wed 4 Mar 2026, 10:00 Toronto time, is unchanged/);
+  assert.match(notice.message, /The pickup deadline, Wed 4 Mar 2026, 10:00 Detroit time, is unchanged/);
   rejects(f, () => f.event(collect('2026-03-02T16:00:00Z')), 'invalid_event', /closed at this time/);
   rejects(f, () => f.event(ev('point_status', '2026-03-02T16:00:00Z', {point_id: 'P01', status: 'closed', note: 'Water damage; closed until further notice.'})), 'invalid_event');
   // The recipient can still ask for another eligible point; the closed one is not offered.

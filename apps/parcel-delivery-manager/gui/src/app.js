@@ -77,7 +77,7 @@ function parts(value, zone) {
 const zoneName = zone => (zone === 'UTC' ? 'UTC' : zone.split('/').pop().replace(/_/g, ' ') + ' time');
 const hm = (value, zone) => { const p = parts(value, zone); return p.hour + ':' + p.minute; };
 const clock = (value, zone) => { const p = parts(value, zone); return Number(p.day) + ' ' + MONTHS[p.month - 1] + ' ' + p.year + ', ' + p.hour + ':' + p.minute; };
-// "Wed 4 Mar 2026, 10:00 Toronto time"
+// "Wed 4 Mar 2026, 10:00 Detroit time"
 const when = (value, zone) => (value ? parts(value, zone).weekday + ' ' + clock(value, zone) + ' ' + zoneName(zone) : '—');
 // "Wed 4 Mar 2026", for delivery and hold dates, which are calendar days in the carrier's zone.
 const day = value => { const d = new Date(value + 'T00:00:00Z'); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
@@ -414,7 +414,7 @@ function hero(s) {
     returning: 'The parcel is on its way back to the sender and can no longer be changed or collected.',
     returned: 'The parcel went back to the sender.'
   }[s.status];
-  // "Wed 4 Mar 2026, 10:00 Toronto time — tomorrow"
+  // "Wed 4 Mar 2026, 10:00 Detroit time — tomorrow"
   const headline = k.day ? day(k.day) + (k.at ? ', ' + hm(k.at, k.zone) + ' ' + zoneName(k.zone) : '') + (near(k.day, s) ? ' — ' + near(k.day, s) : '') : k.none;
   return el('div', {class: 'hero', 'data-hero': s.status, 'data-hero-date': k.day || ''}, tile(k.day, true),
     el('div', {}, el('p', {class: 'label', 'data-hero-label': 'true'}, k.label), el('p', {class: 'headline', 'data-hero-headline': 'true'}, headline), el('p', {class: 'line', 'data-hero-line': 'true'}, line)),

@@ -18,20 +18,20 @@ const ready = (f, when, id, revision, point, epoch = 1) => f.event(ev('pickup_re
 
 test('a calendar day starts at local midnight across daylight-saving changes and far-off zones', () => {
   const start = (day, zone) => at(time.startOfDay(day, zone));
-  assert.equal(start('2026-03-08', 'America/Toronto'), '2026-03-08T05:00:00.000Z'); // clocks go forward later that day
-  assert.equal(start('2026-03-09', 'America/Toronto'), '2026-03-09T04:00:00.000Z');
-  assert.equal(start('2026-11-01', 'America/Toronto'), '2026-11-01T04:00:00.000Z'); // clocks go back later that day
-  assert.equal(start('2026-11-02', 'America/Toronto'), '2026-11-02T05:00:00.000Z');
+  assert.equal(start('2026-03-08', 'America/Detroit'), '2026-03-08T05:00:00.000Z'); // clocks go forward later that day
+  assert.equal(start('2026-03-09', 'America/Detroit'), '2026-03-09T04:00:00.000Z');
+  assert.equal(start('2026-11-01', 'America/Detroit'), '2026-11-01T04:00:00.000Z'); // clocks go back later that day
+  assert.equal(start('2026-11-02', 'America/Detroit'), '2026-11-02T05:00:00.000Z');
   assert.equal(start('2026-03-02', 'Asia/Kolkata'), '2026-03-01T18:30:00.000Z');
   assert.equal(start('2026-03-02', 'Pacific/Kiritimati'), '2026-03-01T10:00:00.000Z');
   assert.equal(start('2026-03-02', 'UTC'), '2026-03-02T00:00:00.000Z');
   assert.deepEqual([time.validDay('2028-02-29'), time.validDay('2026-02-29'), time.validDay('2026-13-01'), time.validZone('Mars/Olympus')], [true, false, false, false]);
   assert.equal(time.addDays('2026-12-31', 1), '2027-01-01');
-  assert.equal(time.localDate(Date.parse('2026-03-03T03:00:00Z'), 'America/Toronto'), '2026-03-02');
+  assert.equal(time.localDate(Date.parse('2026-03-03T03:00:00Z'), 'America/Detroit'), '2026-03-02');
 });
 
 test('service days follow the carrier time zone, not UTC', () => {
-  // 03:00Z on 3 March is still 2 March in Toronto, so the week of holds counts from 2 March.
+  // 03:00Z on 3 March is still 2 March in Detroit, so the week of holds counts from 2 March.
   const evening = fixture({virtual_now: '2026-03-03T03:00:00Z'});
   assert.equal(options(evening, 'S001').hold.latest_date, '2026-03-09');
   assert.equal(preview(evening, 'S001', {kind: 'hold', hold_until: '2026-03-03'}).allowed, true, 'Tomorrow, locally, is 3 March');
@@ -58,7 +58,7 @@ test('a clock or event time written with a UTC offset behaves like the same inst
 });
 
 test('a point open until 24:00 is open in the last minute of the day, and hours can run past midnight', () => {
-  const lastMinute = fixture({virtual_now: '2026-03-03T04:59:30Z'}); // 23:59:30 in Toronto
+  const lastMinute = fixture({virtual_now: '2026-03-03T04:59:30Z'}); // 23:59:30 in Detroit
   assert.equal(lastMinute.call('points.list', {query: 'P02'}).items[0].open_now, true);
   // Collect from the all-day locker at 23:59:30 local.
   const f = fixture();

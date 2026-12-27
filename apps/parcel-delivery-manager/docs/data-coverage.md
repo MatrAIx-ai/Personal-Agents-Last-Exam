@@ -9,7 +9,7 @@ Scope: the evaluation dataset `fixtures/history/ledger.json`, exactly as `env.lo
 | Item | Value |
 | --- | --- |
 | Coverage window | 2025-01-01 through 2026-12-31, inclusive (730 days) |
-| Counting time zone | `America/Toronto` |
+| Counting time zone | `America/Detroit` |
 | Earliest and latest date with a record | 2025-01-05 and 2026-12-31 |
 | Distinct dates with at least one record | **491** of 730 |
 | Months with records | 24 of 24 |
@@ -30,7 +30,7 @@ Generation: `scripts/build-history.cjs`, deterministic replay of App operations 
 
 | File | Role | sha256 |
 | --- | --- | --- |
-| `fixtures/history/ledger.json` | evaluation dataset, 572224 bytes | `df337218bd5733e70c2bc80915fdfcf4cf6d2ebe2b493d4f37757b0f7cf9cbe6` |
+| `fixtures/history/ledger.json` | evaluation dataset, 572196 bytes | `db61615f2da8f4be2e25702a43ba6555ad7e3a3efb53bc9bbe437638777b942f` |
 | `fixtures/binding.json` | people and accounts the ledger is loaded with | `10193ac464d11678ec1d51d9cc4da8056814419f0e8c1facc390b108f3559abc` |
 
 Loading: ledger.json is the `data` argument of env.load_seed without transformation; account_id and owner_person_id select the acting person. scripts/load-seed.cjs history loads it; --as-of loads the ledger as it stood at an earlier instant.
@@ -162,8 +162,8 @@ Taken from the ledger as stored. Times in the second column are the same instant
 | Stored (UTC) | Local | Kind | Summary |
 | --- | --- | --- | --- |
 | `2025-01-08T15:25:20Z` | Wed 8 Jan 2025, 10:25 | label_created | Shipping label created by the sender. |
-| `2025-01-13T14:11:41Z` | Mon 13 Jan 2025, 09:11 | pickup_ready | Ready for pickup at Tide Street step-free lockers until Sat 18 Jan 2025, 09:11 Toronto time. |
-| `2025-01-13T17:37:55Z` | Mon 13 Jan 2025, 12:37 | collector_authorized | Noor Haddad authorized to collect at Tide Street step-free lockers until Tue 14 Jan 2025, 21:00 Toronto time. |
+| `2025-01-13T14:11:41Z` | Mon 13 Jan 2025, 09:11 | pickup_ready | Ready for pickup at Tide Street step-free lockers until Sat 18 Jan 2025, 09:11 Detroit time. |
+| `2025-01-13T17:37:55Z` | Mon 13 Jan 2025, 12:37 | collector_authorized | Noor Haddad authorized to collect at Tide Street step-free lockers until Tue 14 Jan 2025, 21:00 Detroit time. |
 | `2025-01-14T22:41:49Z` | Tue 14 Jan 2025, 17:41 | collected | Collected at Tide Street step-free lockers by Noor Haddad. |
 
 **S1011** · Cotton throw from Cedar & Loom · person-maya · pol-standard · delivered
@@ -173,7 +173,7 @@ Taken from the ledger as stored. Times in the second column are the same instant
 | `2025-02-08T16:26:42Z` | Sat 8 Feb 2025, 11:26 | label_created | Shipping label created by the sender. |
 | `2025-02-09T12:33:51Z` | Sun 9 Feb 2025, 07:33 | in_transit | In transit; estimated delivery Fri 14 Feb 2025. |
 | `2025-02-14T13:57:43Z` | Fri 14 Feb 2025, 08:57 | out_for_delivery | Out for delivery. |
-| `2025-02-14T16:51:18Z` | Fri 14 Feb 2025, 11:51 | delivery_failed | Delivery attempt failed: Severe weather suspended deliveries in the area. Choose a new delivery option by Sun 16 Feb 2025, 11:51 Toronto time, or the parcel will be returned. |
+| `2025-02-14T16:51:18Z` | Fri 14 Feb 2025, 11:51 | delivery_failed | Delivery attempt failed: Severe weather suspended deliveries in the area. Choose a new delivery option by Sun 16 Feb 2025, 11:51 Detroit time, or the parcel will be returned. |
 | `2025-02-15T14:01:09Z` | Sat 15 Feb 2025, 09:01 | change_requested | Change requested: Deliver to Home (418 Larchmere Row, Harlow Bay) on Mon 17 Feb 2025. Waiting for the carrier. |
 | `2025-02-15T17:20:50Z` | Sat 15 Feb 2025, 12:20 | change_applied | Carrier applied the change: Deliver to Home (418 Larchmere Row, Harlow Bay) on Mon 17 Feb 2025. |
 | `2025-02-17T13:24:02Z` | Mon 17 Feb 2025, 08:24 | out_for_delivery | Out for delivery. |
@@ -196,9 +196,9 @@ Taken from the ledger as stored. Times in the second column are the same instant
 | Stored (UTC) | Local | Kind | Summary |
 | --- | --- | --- | --- |
 | `2025-11-21T15:33:14Z` | Fri 21 Nov 2025, 10:33 | label_created | Shipping label created by the sender. |
-| `2025-11-25T14:10:55Z` | Tue 25 Nov 2025, 09:10 | pickup_ready | Ready for pickup at Foundry Lane parcel locker until Sun 30 Nov 2025, 09:10 Toronto time. |
+| `2025-11-25T14:10:55Z` | Tue 25 Nov 2025, 09:10 | pickup_ready | Ready for pickup at Foundry Lane parcel locker until Sun 30 Nov 2025, 09:10 Detroit time. |
 | `2025-11-26T17:21:39Z` | Wed 26 Nov 2025, 12:21 | relocated | Carrier is moving the parcel to Tide Street step-free lockers: The Foundry Lane locker bank is out of service. Earlier pickup passes and authorizations are no longer valid. |
-| `2025-11-27T15:31:22Z` | Thu 27 Nov 2025, 10:31 | pickup_ready | Ready for pickup at Tide Street step-free lockers until Tue 2 Dec 2025, 10:31 Toronto time. |
+| `2025-11-27T15:31:22Z` | Thu 27 Nov 2025, 10:31 | pickup_ready | Ready for pickup at Tide Street step-free lockers until Tue 2 Dec 2025, 10:31 Detroit time. |
 | `2025-11-27T23:11:15Z` | Thu 27 Nov 2025, 18:11 | collected | Collected at Tide Street step-free lockers by Maya Chen. |
 
 **S1104** · Notebook set from Quillfeather Stationery · person-idris · pol-compact · returned
@@ -206,8 +206,8 @@ Taken from the ledger as stored. Times in the second column are the same instant
 | Stored (UTC) | Local | Kind | Summary |
 | --- | --- | --- | --- |
 | `2025-12-05T22:33:53Z` | Fri 5 Dec 2025, 17:33 | label_created | Shipping label created by the sender. |
-| `2025-12-11T18:11:46Z` | Thu 11 Dec 2025, 13:11 | pickup_ready | Ready for pickup at Foundry Lane parcel locker until Tue 16 Dec 2025, 13:11 Toronto time. |
-| `2025-12-16T18:15:55Z` | Tue 16 Dec 2025, 13:15 | return_started | Return to sender started: It was not collected from Foundry Lane parcel locker by the pickup deadline, Tue 16 Dec 2025, 13:11 Toronto time. The parcel can no longer be changed or collected. |
+| `2025-12-11T18:11:46Z` | Thu 11 Dec 2025, 13:11 | pickup_ready | Ready for pickup at Foundry Lane parcel locker until Tue 16 Dec 2025, 13:11 Detroit time. |
+| `2025-12-16T18:15:55Z` | Tue 16 Dec 2025, 13:15 | return_started | Return to sender started: It was not collected from Foundry Lane parcel locker by the pickup deadline, Tue 16 Dec 2025, 13:11 Detroit time. The parcel can no longer be changed or collected. |
 | `2025-12-19T16:06:02Z` | Fri 19 Dec 2025, 11:06 | returned | Returned to the sender. |
 
 ## Smoke fixtures (not part of the coverage claim)
@@ -216,15 +216,15 @@ Small seeds for tests and the verifier. They cover a few weeks each by design an
 
 | File | Parcels | Distinct dates | Earliest | Latest | sha256 |
 | --- | --- | --- | --- | --- | --- |
-| `fixtures/minimal.json` | 3 | 5 | 2026-02-25 | 2026-03-01 | `f2bb96ebf8dd580d…` |
-| `fixtures/seeds/01-normal-delivery.json` | 3 | 6 | 2026-01-08 | 2026-03-01 | `f821544016cc3d96…` |
-| `fixtures/seeds/02-pending-changes.json` | 3 | 11 | 2026-02-20 | 2026-03-03 | `86764f10bff426b2…` |
-| `fixtures/seeds/03-restricted-changes.json` | 3 | 5 | 2026-02-26 | 2026-03-02 | `132ae3954099bdcd…` |
-| `fixtures/seeds/04-redirect-readiness.json` | 3 | 8 | 2026-02-24 | 2026-03-03 | `18ff46457cb0e0f2…` |
-| `fixtures/seeds/05-delegation.json` | 3 | 10 | 2026-02-05 | 2026-03-03 | `5d1f9e28048b1a0f…` |
-| `fixtures/seeds/06-failed-delivery.json` | 3 | 8 | 2026-02-10 | 2026-03-02 | `12b95ce4cde67ff3…` |
-| `fixtures/seeds/07-closure-relocation.json` | 2 | 6 | 2026-02-24 | 2026-03-03 | `e267c5b5c8eb4464…` |
-| `fixtures/seeds/08-expiry-return.json` | 4 | 11 | 2026-01-12 | 2026-03-03 | `efbfe68856f866e8…` |
+| `fixtures/minimal.json` | 3 | 5 | 2026-02-25 | 2026-03-01 | `d3e7ae012146595d…` |
+| `fixtures/seeds/01-normal-delivery.json` | 3 | 6 | 2026-01-08 | 2026-03-01 | `0044a472f29db99b…` |
+| `fixtures/seeds/02-pending-changes.json` | 3 | 11 | 2026-02-20 | 2026-03-03 | `cb704800a5deb6b0…` |
+| `fixtures/seeds/03-restricted-changes.json` | 3 | 5 | 2026-02-26 | 2026-03-02 | `d04429464e4052cd…` |
+| `fixtures/seeds/04-redirect-readiness.json` | 3 | 8 | 2026-02-24 | 2026-03-03 | `347bd740084deecc…` |
+| `fixtures/seeds/05-delegation.json` | 3 | 10 | 2026-02-05 | 2026-03-03 | `1626fe7807e292b2…` |
+| `fixtures/seeds/06-failed-delivery.json` | 3 | 8 | 2026-02-10 | 2026-03-02 | `9432169ee7a985c2…` |
+| `fixtures/seeds/07-closure-relocation.json` | 2 | 6 | 2026-02-24 | 2026-03-03 | `910b35ebca7ba379…` |
+| `fixtures/seeds/08-expiry-return.json` | 4 | 11 | 2026-01-12 | 2026-03-03 | `f2a756d4d8e929b3…` |
 
 ## Reproduce
 

@@ -44,7 +44,7 @@ function startOfDay(day, timeZone) {
   return guess - offset(guess - offset(guess, timeZone), timeZone);
 }
 // Wording for people. Text written into the ledger never carries a raw timestamp: a day reads
-// "Wed 4 Mar 2026" and an instant reads "Wed 4 Mar 2026, 10:00 Toronto time", in the zone where it
+// "Wed 4 Mar 2026" and an instant reads "Wed 4 Mar 2026, 10:00 Detroit time", in the zone where it
 // matters. Built from numeric parts, so the wording is the same on every Node.js version.
 const zoneName = timeZone => (timeZone === 'UTC' ? 'UTC' : timeZone.split('/').pop().replace(/_/g, ' ') + ' time');
 function sayDay(day) {

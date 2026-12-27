@@ -67,7 +67,7 @@ test('a hold has ended at its first instant, not after it', () => {
 });
 
 test('a point is open from its opening minute up to, not including, its closing minute', () => {
-  const open = when => fixture({virtual_now: when}).call('points.list', {query: 'P01'}).items[0].open_now; // 09:00 to 21:00 in Toronto
+  const open = when => fixture({virtual_now: when}).call('points.list', {query: 'P01'}).items[0].open_now; // 09:00 to 21:00 in Detroit
   assert.deepEqual([open('2026-03-02T13:59:00Z'), open('2026-03-02T14:00:00Z'), open('2026-03-03T01:59:00Z'), open('2026-03-03T02:00:00Z')], [false, true, true, false]);
   const f = fixture();
   const at = when => ev('collected', when, {shipment_id: 'S002', point_id: 'P01', pickup_epoch: 1, collector_person_id: 'person-maya', pass_code: 'K7QM-4R2X'});

@@ -12,10 +12,10 @@ test('days and instants are worded in the zone they belong to', () => {
   assert.equal(t.sayDay('2026-03-04'), 'Wed 4 Mar 2026');
   assert.equal(t.sayDay('2025-12-31'), 'Wed 31 Dec 2025');
   assert.equal(t.sayDay('2026-01-01'), 'Thu 1 Jan 2026');
-  // Winter (UTC-5) and summer (UTC-4) in Toronto, and a local day that differs from the UTC day.
-  assert.equal(t.sayTime('2026-03-04T15:00:00Z', 'America/Toronto'), 'Wed 4 Mar 2026, 10:00 Toronto time');
-  assert.equal(t.sayTime('2026-07-01T03:30:00Z', 'America/Toronto'), 'Tue 30 Jun 2026, 23:30 Toronto time');
-  assert.equal(t.sayTime(Date.parse('2026-03-08T13:00:00Z'), 'America/Toronto'), 'Sun 8 Mar 2026, 09:00 Toronto time');
+  // Winter (UTC-5) and summer (UTC-4) in Detroit, and a local day that differs from the UTC day.
+  assert.equal(t.sayTime('2026-03-04T15:00:00Z', 'America/Detroit'), 'Wed 4 Mar 2026, 10:00 Detroit time');
+  assert.equal(t.sayTime('2026-07-01T03:30:00Z', 'America/Detroit'), 'Tue 30 Jun 2026, 23:30 Detroit time');
+  assert.equal(t.sayTime(Date.parse('2026-03-08T13:00:00Z'), 'America/Detroit'), 'Sun 8 Mar 2026, 09:00 Detroit time');
   assert.equal(t.sayTime('2026-03-04T15:05:00Z', 'UTC'), 'Wed 4 Mar 2026, 15:05 UTC');
   assert.equal(t.zoneName('America/Argentina/Buenos_Aires'), 'Buenos Aires time');
   assert.equal(t.zoneName('Europe/London'), 'London time');
@@ -23,7 +23,7 @@ test('days and instants are worded in the zone they belong to', () => {
 
 test('every parcel view names the carrier time zone', () => {
   const f = fixture(), zone = f.data.carrier.time_zone;
-  assert.equal(zone, 'America/Toronto');
+  assert.equal(zone, 'America/Detroit');
   assert.deepEqual(f.call('shipments.list', {include_closed: true}).items.map(x => x.time_zone), [zone, zone, zone]);
   assert.equal(f.call('shipments.get', {id: 'S001'}).shipment.time_zone, zone);
   assert.equal(f.call('options.get', {id: 'S001'}).options.time_zone, zone);
@@ -42,10 +42,10 @@ test('sentences written by the App carry local times with the zone name, never a
   f.event(ev('transit_update', '2026-03-02T16:00:00Z', {shipment_id: 'S001', plan_revision: 1, status: 'in_transit', estimated_delivery: '2026-03-05'}));
   assert.equal(f.call('shipments.get', {id: 'S001'}).shipment.timeline.at(-1).summary, 'In transit; estimated delivery Thu 5 Mar 2026.');
   const grant = f.call('grant.preview', {id: 'S002', collector_person_id: 'person-alex', expires_at: '2026-03-04T12:00:00Z'}).preview;
-  assert.match(grant.summary, /at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Toronto time with their own pass/);
+  assert.match(grant.summary, /at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Detroit time with their own pass/);
   authorize(f, 'S002', {collector_person_id: 'person-alex', expires_at: '2026-03-04T12:00:00Z'});
-  assert.match(f.data.notices.at(-1).message, /authorized you to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Toronto time\.$/);
-  assert.match(f.call('shipments.get', {id: 'S002'}).shipment.timeline.at(-1).summary, /until Wed 4 Mar 2026, 07:00 Toronto time\.$/);
+  assert.match(f.data.notices.at(-1).message, /authorized you to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Detroit time\.$/);
+  assert.match(f.call('shipments.get', {id: 'S002'}).shipment.timeline.at(-1).summary, /until Wed 4 Mar 2026, 07:00 Detroit time\.$/);
   // A pickup deadline is worded in the pickup point's zone, a failed-delivery deadline in the carrier's.
   const there = fixture({seed: (() => { const d = structuredClone(require('../fixtures/minimal.json')); d.pickup_points.find(p => p.id === 'P03').time_zone = 'America/Vancouver'; return d; })()});
   const id = submit(there, 'S001', {kind: 'redirect', point_id: 'P03'});
@@ -53,7 +53,7 @@ test('sentences written by the App carry local times with the zone name, never a
   there.event(ev('pickup_ready', '2026-03-03T15:00:00Z', {shipment_id: 'S001', plan_revision: 2, point_id: 'P03', pickup_epoch: 1}));
   assert.match(there.data.notices.at(-1).message, /is ready at Quay Street depot counter until Fri 6 Mar 2026, 07:00 Vancouver time\.$/);
   there.event(ev('delivery_failed', '2026-03-04T20:00:00Z', {shipment_id: 'S003', plan_revision: 1, reason: 'Nobody was available to receive the parcel.'}));
-  assert.match(there.data.notices.at(-1).message, /by Thu 5 Mar 2026, 15:00 Toronto time, or the parcel will be returned\.$/);
+  assert.match(there.data.notices.at(-1).message, /by Thu 5 Mar 2026, 15:00 Detroit time, or the parcel will be returned\.$/);
 });
 
 test('no sentence in any delivered ledger carries a raw timestamp or a bare ISO date', () => {

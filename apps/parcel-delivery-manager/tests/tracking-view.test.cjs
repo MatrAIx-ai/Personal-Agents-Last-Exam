@@ -1,7 +1,7 @@
 'use strict';
 // What a tracking page needs and the App answers: where a parcel stands and the date that
 // matters next, how far each pickup point is, where a delivered parcel was left, and the run
-// clock the answer was computed at. Fixture clock: 2026-03-02T14:00Z (09:00 in Toronto).
+// clock the answer was computed at. Fixture clock: 2026-03-02T14:00Z (09:00 in Detroit).
 // Maya's home is 180 m from P01, 870 m from P03 and 1,480 m from P02.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,7 +19,7 @@ const deliver = (f, fields = {}) => {
 };
 
 test('distance is straight-line, symmetric, zero at the same place and rounded to ten metres', () => {
-  const home = {lat: 45.8748, lon: -72.5001}, counter = {lat: 45.8742, lon: -72.4979}, lake = {lat: 46.094, lon: -72.5392};
+  const home = {lat: 45.7407, lon: -87.0729}, counter = {lat: 45.7401, lon: -87.0707}, lake = {lat: 45.9599, lon: -87.112};
   assert.deepEqual([distance(home, home), distance(home, counter), distance(counter, home), distance(home, lake)], [0, 180, 180, 24560]);
   // One degree of latitude is about 111.2 km everywhere; one degree of longitude shrinks with latitude.
   assert.deepEqual([distance({lat: 0, lon: 0}, {lat: 1, lon: 0}), distance({lat: 0, lon: 0}, {lat: 0, lon: 1}), distance({lat: 60, lon: 0}, {lat: 60, lon: 1})], [111190, 111190, 55600]);
@@ -37,8 +37,8 @@ test('pickup points are listed nearest first from one of the person\'s own addre
   assert.deepEqual(points(f, {near_address_id: 'addr-maya-home', accessible_only: true}).map(p => p.id), ['P01', 'P03']);
   assert.deepEqual(points(f, {near_address_id: 'addr-maya-home', query: 'locker'}).map(p => [p.id, p.distance_m]), [['P02', 1480]]);
   // Every point carries its coordinates, and the address book carries the addresses' own.
-  assert.deepEqual(points(f)[0].location, {lat: 45.8742, lon: -72.4979});
-  assert.deepEqual(f.call('addresses.list').items.find(a => a.id === 'addr-maya-home').location, {lat: 45.8748, lon: -72.5001});
+  assert.deepEqual(points(f)[0].location, {lat: 45.7401, lon: -87.0707});
+  assert.deepEqual(f.call('addresses.list').items.find(a => a.id === 'addr-maya-home').location, {lat: 45.7407, lon: -87.0729});
   // Somebody else's address, or none at all, is refused the same way and changes nothing.
   for (const id of ['addr-alex-home', 'addr-nobody']) rejects(f, () => points(f, {near_address_id: id}), 'not_found', /does not exist in this account/);
   // A collector measures from their own address, never from the recipient's.
@@ -124,7 +124,7 @@ test('a collector\'s row names the pickup point and its deadline and nothing abo
   assert.deepEqual(mine.map(x => x.id), ['S002']);
   const {as_of, updated_at, ...rest} = mine[0];
   assert.deepEqual(rest, {id: 'S002', access: 'delegate', tracking_number: null, sender_label: null, contents_label: 'Two paperback books', status: 'at_pickup', plan_mode: null,
-    point_id: 'P01', estimated_delivery: null, time_zone: 'America/Toronto', pickup_deadline: '2026-03-04T15:00:00Z',
+    point_id: 'P01', estimated_delivery: null, time_zone: 'America/Detroit', pickup_deadline: '2026-03-04T15:00:00Z',
     deadlines: [{kind: 'pickup', at: '2026-03-04T15:00:00Z', passed: false}], deadline_passed: false, has_pending_change: false, completed_at: null, received: null});
   assert.deepEqual([get(alex, 'S002').received, get(alex, 'S002').as_of], [null, alex.ctx.virtual_now]);
   // An estimated date is part of the delivery plan, so a collector is not shown one even if the ledger holds it.

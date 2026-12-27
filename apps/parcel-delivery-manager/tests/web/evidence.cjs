@@ -329,11 +329,11 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         const shown = await page.locator('[data-point]').evaluateAll(list => list.map(a => a.dataset.point + ' ' + a.querySelector('[data-distance]').textContent));
         see(JSON.stringify(shown.map(x => x.split(' ')[0])) === JSON.stringify(listed.map(p => p.id)), shown.length + ' cards, nearest first: ' + shown.join(', '));
         see(await page.locator('[data-pin]').count() === listed.length && await page.locator('[data-home]').count() === 1, 'The map shows the same ' + listed.length + ' points as numbered pins, and a house where Home (418 Larchmere Row) is');
-        see(await page.locator('[data-map-credit]').innerText() === 'Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec.',
-          'Under the map: "Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec."');
+        see(await page.locator('[data-map-credit]').innerText() === 'Map services and data available from U.S. Geological Survey, National Geospatial Program.',
+          'Under the map: "Map services and data available from U.S. Geological Survey, National Geospatial Program."');
         see(await page.locator('[data-point=P03]').getAttribute('data-on') === 'true' && await page.locator('[data-pin=P03]').getAttribute('data-on') === 'true' && w.where() === '/locations?point=P03',
           'Pin 2 and card 2, "Quay Street depot counter", are both marked; the address is "/locations?point=P03"');
-        see(/30 Quay Street, Harlow Bay/.test(await page.locator('[data-point=P03]').innerText()) && /Mon–Sat 08:00–18:00 \(Toronto time\)/.test(await page.locator('[data-point=P03]').innerText()), 'The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Toronto time)"');
+        see(/30 Quay Street, Harlow Bay/.test(await page.locator('[data-point=P03]').innerText()) && /Mon–Sat 08:00–18:00 \(Detroit time\)/.test(await page.locator('[data-point=P03]').innerText()), 'The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Detroit time)"');
         read(JSON.stringify(listed.slice(0, 3).map(p => p.id + ' ' + p.distance_m)) === JSON.stringify(['P01 180', 'P03 870', 'P02 1480']), 'Agent MCP points.list (near_address_id addr-maya-home): P01 180 m, P03 870 m, P02 1480 m first, in that order');
         read(listed.every(p => typeof p.location.lat === 'number' && typeof p.location.lon === 'number'), 'Each point carries the coordinates the pins are placed from');
       });
@@ -379,8 +379,8 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         highlight: [page.locator('[data-hero]'), page.locator('[data-pass]')], tests: ['Arrival shows the pass and the deadline, the same as MCP']}, async ({see, read}) => {
         const text = await w.detail(), pass = (await agent.call(T('pass.get'), {id: 'S001'})).pass;
         code = await page.locator('[data-pass-code]').innerText();
-        see(/Ready for pickup/.test(text) && await page.locator('[data-hero-label]').innerText() === 'Collect by' && /Fri 6 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-hero-headline]').innerText()), 'Status "Ready for pickup"; top of the page "Collect by — Fri 6 Mar 2026, 10:00 Toronto time", beside the icon for a counter');
-        see(/Valid at Quay Street depot counter until Fri 6 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-pass]').innerText()), 'Pass card with the code, valid at the point until the deadline');
+        see(/Ready for pickup/.test(text) && await page.locator('[data-hero-label]').innerText() === 'Collect by' && /Fri 6 Mar 2026, 10:00 Detroit time/.test(await page.locator('[data-hero-headline]').innerText()), 'Status "Ready for pickup"; top of the page "Collect by — Fri 6 Mar 2026, 10:00 Detroit time", beside the icon for a counter');
+        see(/Valid at Quay Street depot counter until Fri 6 Mar 2026, 10:00 Detroit time/.test(await page.locator('[data-pass]').innerText()), 'Pass card with the code, valid at the point until the deadline');
         read(pass.code === code && pass.valid_now === true && Date.parse(pass.expires_at) === Date.parse('2026-03-06T15:00:00Z'), 'Agent MCP pass.get: the same code as the page, valid_now true, expires_at 2026-03-06T15:00:00Z');
       });
       await w.apply(event('collected', '2026-03-04T14:00:00Z', {shipment_id: 'S001', point_id: 'P03', pickup_epoch: 1, collector_person_id: 'person-maya', pass_code: code}));
@@ -447,9 +447,9 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         expected: 'The parcel is ready at the pharmacy counter. The page leads with the pickup deadline, shows the recipient\'s own pass, and a collector can be authorized until the deadline at the latest.',
         highlight: [page.locator('[data-pass]'), page.locator('[data-authorize]')], tests: ['Recipient sees their own valid pickup pass', 'Times are shown in the carrier\'s and the point\'s own zone whatever the browser\'s zone is, with no raw timestamp']}, async ({see, read}) => {
         see(await page.locator('[data-pass-code]').innerText() === 'K7QM-4R2X', 'The recipient\'s pass K7QM-4R2X');
-        see(await page.locator('[data-hero-label]').innerText() === 'Collect by' && /Wed 4 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-hero-headline]').innerText()) && await page.locator('[data-hero] img').getAttribute('data-art') === 'kind-counter',
-          'Top of the page: "Collect by — Wed 4 Mar 2026, 10:00 Toronto time", beside the icon for a counter');
-        see(/Until Wed 4 Mar 2026, 10:00 Toronto time at the latest/.test(await page.locator('[data-panel=collection]').innerText()), '"Authorize a collector — Until Wed 4 Mar 2026, 10:00 Toronto time at the latest."');
+        see(await page.locator('[data-hero-label]').innerText() === 'Collect by' && /Wed 4 Mar 2026, 10:00 Detroit time/.test(await page.locator('[data-hero-headline]').innerText()) && await page.locator('[data-hero] img').getAttribute('data-art') === 'kind-counter',
+          'Top of the page: "Collect by — Wed 4 Mar 2026, 10:00 Detroit time", beside the icon for a counter');
+        see(/Until Wed 4 Mar 2026, 10:00 Detroit time at the latest/.test(await page.locator('[data-panel=collection]').innerText()), '"Authorize a collector — Until Wed 4 Mar 2026, 10:00 Detroit time at the latest."');
         read((await agent.call(T('grants.list'), {shipment_id: 'S002'})).items.length === 0, 'Agent MCP grants.list S002: no authorization yet');
       });
       await page.locator('[data-authorize]').click(); await w.settle();
@@ -460,17 +460,17 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         highlight: flow.locator('[data-field=expires_at]'), tests: ['Authorization form offers saved collectors and defaults to the latest allowed time',
           'The end of an authorization is chosen from full hours in the pickup point\'s zone, from the next hour to the latest allowed']}, async ({see, read}) => {
         see(ends[0] === 'Mon 2 Mar 2026, 10:00' && ends.at(-1) === 'Wed 4 Mar 2026, 10:00 — latest allowed' && ends.length === 49, 'Choices from "Mon 2 Mar 2026, 10:00" to "Wed 4 Mar 2026, 10:00 — latest allowed", one per hour');
-        see(await flow.locator('[data-field=expires_at] option:checked').innerText() === 'Wed 4 Mar 2026, 07:00' && /Valid until \(Toronto time\)/.test(await flow.innerText()), '"Valid until (Toronto time)": "Wed 4 Mar 2026, 07:00" is chosen');
+        see(await flow.locator('[data-field=expires_at] option:checked').innerText() === 'Wed 4 Mar 2026, 07:00' && /Valid until \(Detroit time\)/.test(await flow.innerText()), '"Valid until (Detroit time)": "Wed 4 Mar 2026, 07:00" is chosen');
         see(w.where() === '/track/S002/authorize', 'Address "/track/S002/authorize"');
         const o = (await agent.call(T('options.get'), {id: 'S002'})).options;
-        read(o.delegation.latest_expires_at === '2026-03-04T15:00:00.000Z' && o.as_of === '2026-03-02T14:00:00Z', 'Agent MCP options.get: delegation latest_expires_at 2026-03-04T15:00:00Z (10:00 in Toronto), as_of 2026-03-02T14:00:00Z');
+        read(o.delegation.latest_expires_at === '2026-03-04T15:00:00.000Z' && o.as_of === '2026-03-02T14:00:00Z', 'Agent MCP options.get: delegation latest_expires_at 2026-03-04T15:00:00Z (10:00 in Detroit), as_of 2026-03-02T14:00:00Z');
       });
       await submit.click(); await w.review();
       await step(w, {title: 'Review: who, where, until when', action: 'Press "Preview".',
         expected: 'The review states exactly what the collector will be able to do and until when, in the point\'s time zone. Nothing is granted yet.',
         highlight: flow.locator('[data-review]'), tests: ['Authorization preview states the limited access before it is granted']}, async ({see, read}) => {
         const text = await flow.innerText();
-        see(/Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Toronto time/.test(text), 'Review: "Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Toronto time with their own pass."');
+        see(/Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Detroit time/.test(text), 'Review: "Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Detroit time with their own pass."');
         see(/cannot change the parcel or authorize anyone else/.test(text), 'The form says the collector cannot change the parcel or authorize anyone else');
         read((await w.state()).data.grants.length === 0, 'Infra snapshot: no authorization recorded; grant.preview is read-only');
       });
@@ -480,8 +480,8 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         highlight: page.locator('[data-grant=G001]'), tests: ['Authorization appears as current', 'Agent MCP sees the authorization and the collector\'s pass']}, async ({see, read}) => {
         ledger = (await w.state()).data;
         const grants = (await agent.call(T('grants.list'), {shipment_id: 'S002'})).items;
-        see(/Alex Rivera/.test(await page.locator('[data-grant=G001]').innerText()) && /Current/.test(await page.locator('[data-grant=G001]').innerText()) && w.where() === '/track/S002', 'Back on "/track/S002": row "Alex Rivera — Current — until Wed 4 Mar 2026, 07:00 Toronto time" with Revoke and Replace');
-        read(grants[0].id === 'G001' && grants[0].valid_now === true && grants[0].expires_at === '2026-03-04T12:00:00Z', 'Agent MCP grants.list: G001 for person-alex, valid_now true, expires_at 2026-03-04T12:00:00Z (07:00 in Toronto)');
+        see(/Alex Rivera/.test(await page.locator('[data-grant=G001]').innerText()) && /Current/.test(await page.locator('[data-grant=G001]').innerText()) && w.where() === '/track/S002', 'Back on "/track/S002": row "Alex Rivera — Current — until Wed 4 Mar 2026, 07:00 Detroit time" with Revoke and Replace');
+        read(grants[0].id === 'G001' && grants[0].valid_now === true && grants[0].expires_at === '2026-03-04T12:00:00Z', 'Agent MCP grants.list: G001 for person-alex, valid_now true, expires_at 2026-03-04T12:00:00Z (07:00 in Detroit)');
         read(ledger.passes.filter(p => p.shipment_id === 'S002' && p.status === 'active').length === 2, 'Infra snapshot: two active passes for S002, the recipient\'s and the collector\'s');
       });
       // The collector's own view: a separate run over the same ledger, acting as Alex.
@@ -498,7 +498,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         see(listed === 1 && /Authorized pickup/.test(listedAs) && await d.page.locator('[data-tracking]').innerText() === 'Authorized pickup' && await d.page.locator('[data-nav=deliveries] .count').innerText() === '1', 'My deliveries listed one parcel; its page is headed "Authorized pickup" where the recipient sees a tracking number');
         see(/Your pass as authorized collector/.test(text) && await d.page.locator('[data-pass-code]').innerText() !== 'K7QM-4R2X', 'Alex\'s own pass, with a different code from the recipient\'s');
         see(!/NL8616172197|Brightleaf|418 Larchmere Row|Delivery plan|Tracking history|Estimated delivery|Manage delivery/.test(text), 'No tracking number, sender, home address, delivery plan, change control or tracking history anywhere on the page');
-        see(await d.page.locator('[data-hero-label]').innerText() === 'Collect by' && await d.page.locator('[data-stage="Ready for pickup"]').getAttribute('data-state') === 'current', 'Top of the page: "Collect by Wed 4 Mar 2026, 10:00 Toronto time"; progress bar at "Ready for pickup", with no times of the delivery');
+        see(await d.page.locator('[data-hero-label]').innerText() === 'Collect by' && await d.page.locator('[data-stage="Ready for pickup"]').getAttribute('data-state') === 'current', 'Top of the page: "Collect by Wed 4 Mar 2026, 10:00 Detroit time"; progress bar at "Ready for pickup", with no times of the delivery');
         const onward = await d.direct(T('grant.preview'), {id: 'S002', collector_person_id: 'person-sam', expires_at: '2026-03-04T12:00:00Z'});
         read(onward.body.status === 'not_found', 'A grant.preview sent directly from Alex\'s page for another person is refused: not_found');
         read((await d.agent.call(T('pass.get'), {id: 'S002'})).pass.role === 'delegate', 'Agent MCP pass.get as Alex: role delegate');
@@ -509,8 +509,8 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       await step(w, {title: 'Edit: replace the authorization', action: 'Back in the recipient\'s page, press "Replace" on the authorization, shorten it to 05:00 and press "Preview".',
         expected: 'The form is preselected with the authorization being replaced, and the review says the old pass stops working at once.',
         highlight: flow.locator('[data-review]'), tests: ['Replace form preselects the authorization being replaced', 'Replacement preview names whose authorization ends and says the old pass stops working, with no internal ID']}, async ({see, read}) => {
-        see(/This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time\. That pass stops working at once\./.test(await flow.innerText()) && !/\bG0\d\d\b/.test(await flow.innerText()),
-          'Review: "This replaces Alex Rivera\'s authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time. That pass stops working at once." The person is named; no authorization ID is shown');
+        see(/This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Detroit time\. That pass stops working at once\./.test(await flow.innerText()) && !/\bG0\d\d\b/.test(await flow.innerText()),
+          'Review: "This replaces Alex Rivera\'s authorization, which was valid until Wed 4 Mar 2026, 07:00 Detroit time. That pass stops working at once." The person is named; no authorization ID is shown');
         see(w.where() === '/track/S002/authorize?replace=G001' && await flow.locator('[data-field=replaces_grant_id]').inputValue() === 'G001', 'Address "/track/S002/authorize?replace=G001"; "Replaces authorization" is preselected with Alex Rivera\'s');
         read((await w.state()).data.grants.length === 1, 'Infra snapshot: still one authorization');
       });
@@ -572,7 +572,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         highlight: [page.locator('[data-hero]'), page.locator('[data-panel=progress]')], tests: ['Failed delivery shows its reason, the action deadline and the recovery options']}, async ({see, read}) => {
         const text = await w.detail(), s = (await agent.call(T('shipments.get'), {id: 'S001'})).shipment;
         see(/Delivery failed/.test(text) && /Nobody was available to receive the parcel/.test(text) && await page.locator('[data-hero] img').getAttribute('data-art') === 'status-failed', 'Status "Delivery failed" with the reason "Nobody was available to receive the parcel.", beside the icon for a failed delivery');
-        see(await page.locator('[data-hero-label]').innerText() === 'Choose a new option by' && /Fri 6 Mar 2026, 15:00 Toronto time/.test(await page.locator('[data-hero-headline]').innerText()), 'Top of the page: "Choose a new option by — Fri 6 Mar 2026, 15:00 Toronto time"');
+        see(await page.locator('[data-hero-label]').innerText() === 'Choose a new option by' && /Fri 6 Mar 2026, 15:00 Detroit time/.test(await page.locator('[data-hero-headline]').innerText()), 'Top of the page: "Choose a new option by — Fri 6 Mar 2026, 15:00 Detroit time"');
         see(await page.locator('[data-stage="Delivery failed"]').getAttribute('data-state') === 'current' && await page.locator('[data-nav=deliveries] .count').innerText() === '3', 'Progress bar: the third stage reads "Delivery failed"; the navigation counts 3 parcels that need attention');
         see(await page.locator('[data-change]').count() >= 2, 'Manage delivery offers the recovery options: ' + (await page.locator('[data-change]').allInnerTexts()).join(', '));
         read(s.status === 'attempt_failed' && Date.parse(s.attempt.action_deadline) === Date.parse('2026-03-06T20:00:00Z'), 'Agent MCP shipments.get: status attempt_failed, action_deadline 2026-03-06T20:00:00Z');
@@ -617,7 +617,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         expected: 'The status is unchanged, the deadline is marked as passed and no change is offered.',
         highlight: [page.locator('[data-hero]'), page.locator('[data-panel=options]')], tests: ['A deadline that passes by the clock alone shows with nothing clicked, and no change is offered']}, async ({see, read}) => {
         const text = await w.detail();
-        see(/Delivery failed/.test(text) && /Deadline passed/.test(text) && /15:00 Toronto time — passed/.test(text), 'Still "Delivery failed"; tag "Deadline passed"; the deadline line ends "— passed"');
+        see(/Delivery failed/.test(text) && /Deadline passed/.test(text) && /15:00 Detroit time — passed/.test(text), 'Still "Delivery failed"; tag "Deadline passed"; the deadline line ends "— passed"');
         see(await page.locator('[data-blocked=deadline_passed]').count() === 1, '"No changes available — The deadline has passed."');
         read((await agent.call(T('options.get'), {id: 'S001'})).options.redirect.reason === 'deadline_passed', 'Agent MCP options.get: every change refused with deadline_passed');
       });
@@ -627,7 +627,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         expected: 'Only now does the parcel enter return processing, with the reason. It can no longer be changed or collected.',
         highlight: [page.locator('[data-hero]'), page.locator('[data-panel=progress]')], tests: ['Return in progress is shown with its reason and no change is offered', 'A change sent directly for a returning parcel is refused']}, async ({see, read}) => {
         const text = await w.detail();
-        see(/Returning to sender/.test(text) && /No delivery option was chosen by Fri 6 Mar 2026, 15:00 Toronto time/.test(text), 'Status "Returning to sender"; reason "No delivery option was chosen by Fri 6 Mar 2026, 15:00 Toronto time after the failed delivery attempt …"');
+        see(/Returning to sender/.test(text) && /No delivery option was chosen by Fri 6 Mar 2026, 15:00 Detroit time/.test(text), 'Status "Returning to sender"; reason "No delivery option was chosen by Fri 6 Mar 2026, 15:00 Detroit time after the failed delivery attempt …"');
         see(await page.locator('[data-blocked=return_started]').count() === 1 && await page.locator('[data-stage="Returning to sender"]').getAttribute('data-state') === 'current', '"No changes available — The parcel is being returned to the sender."; the progress bar now ends in "Returned to sender"');
         const forced = await w.direct(T('change.submit'), {id: 'S001', kind: 'redirect', point_id: 'P01', confirmation: 'cf-guess', expected_version: (await w.state()).version, request_id: 'evidence-w4-forced'});
         read(forced.body.status === 'return_started', 'A change.submit sent directly from the page is refused: return_started');
@@ -672,7 +672,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       const moment = '2025-11-26T16:00:00Z';
       const v = await open('evidence-history-as-of', {prepare: () => loadSeed({seed: 'history', asOf: moment, run: 'evidence-history-as-of', stateDir, registry})});
       await v.nav('locations');
-      await step(v, {title: 'The ledger as of an earlier instant', action: 'In another run, Infra loads the ledger as it stood on 26 Nov 2025 at 11:00 Toronto time (scripts/load-seed.cjs history --as-of ' + moment + '). Go to "Pickup points".',
+      await step(v, {title: 'The ledger as of an earlier instant', action: 'In another run, Infra loads the ledger as it stood on 26 Nov 2025 at 11:00 Detroit time (scripts/load-seed.cjs history --as-of ' + moment + '). Go to "Pickup points".',
         expected: 'The run holds only what had happened by then, and that moment falls inside a pickup-point incident: the Foundry Lane lockers are closed, on their card and on the map.',
         highlight: [v.page.locator('[data-point=P02]'), v.page.locator('[data-pin=P02]')], tests: ['Pickup-point directory lists hours, access and status']}, async ({see, read}) => {
         see(/Closed/.test(await v.page.locator('[data-point=P02]').innerText()) && /Locker bank out of service/.test(await v.page.locator('[data-point=P02]').innerText()), 'Foundry Lane parcel locker: "Closed", "Locker bank out of service after a power fault."');
@@ -790,9 +790,9 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       await step(k, {title: 'Closed pickup point: the list', action: 'Seed 07 (closure), as Chloé. Open "My deliveries".',
         expected: 'The row of the parcel waiting at the closed point says the point is closed, that the parcel cannot be collected there now and that the deadline has not moved. It is not presented as ready to collect.',
         highlight: k.page.locator('[data-record-id=S119]'), tests: ['Seed 07: the row of a parcel waiting at a closed pickup point says the point is closed and that the deadline has not moved']}, async ({see, read}) => {
-        see(await k.page.locator('[data-record-id=S119] [data-row-line]').innerText() === 'Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Toronto time' &&
+        see(await k.page.locator('[data-record-id=S119] [data-row-line]').innerText() === 'Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Detroit time' &&
           /Pickup point closed/.test(await k.page.locator('[data-record-id=S119]').innerText()),
-          'Row "Linen bedding": "Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Toronto time", tagged "Pickup point closed"');
+          'Row "Linen bedding": "Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Detroit time", tagged "Pickup point closed"');
         const s = (await k.agent.call(T('shipments.get'), {id: 'S119'})).shipment;
         read(s.status === 'at_pickup' && s.point.status === 'closed' && s.pickup.deadline === '2026-03-05T15:00:00.000Z', 'Agent MCP shipments.get: status at_pickup, point status closed, pickup deadline 2026-03-05T15:00:00.000Z (unchanged)');
       });
@@ -803,9 +803,9 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
           'Seed 07: its pass says it cannot be used while the point is closed, and until when it stays valid', 'Seed 07: the authorized collector is told the same, on the row, the page and their own pass',
           'Seed 07: when the point reopens the page says ready, collect by and valid at again']}, async ({see, read}) => {
         see(await k.page.locator('[data-hero-label]').innerText() === 'Pickup point closed — the deadline has not moved' && /Flooding in the market hall; closed until further notice\. It cannot be collected there while the point is closed\./.test(await k.page.locator('[data-hero-line]').innerText()),
-          'Top of the page: "Pickup point closed — the deadline has not moved", "Thu 5 Mar 2026, 10:00 Toronto time", "… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed."');
-        see(await k.page.locator('[data-pass-validity]').innerText() === 'Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Toronto time; the pickup deadline has not moved.',
-          'Pass: "Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Toronto time; the pickup deadline has not moved."');
+          'Top of the page: "Pickup point closed — the deadline has not moved", "Thu 5 Mar 2026, 10:00 Detroit time", "… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed."');
+        see(await k.page.locator('[data-pass-validity]').innerText() === 'Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Detroit time; the pickup deadline has not moved.',
+          'Pass: "Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Detroit time; the pickup deadline has not moved."');
         const pass = (await k.agent.call(T('pass.get'), {id: 'S119'})).pass;
         read(pass.valid_now === true && pass.expires_at === '2026-03-05T15:00:00.000Z', 'Agent MCP pass.get: valid_now true, expires_at 2026-03-05T15:00:00.000Z; the pass is not expired, the point is closed');
       });
@@ -814,8 +814,8 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         expected: 'The map is a picture of a real map, with the credit its licence asks for under it. The strip at the top and the line at the bottom of the page speak as the product does.',
         highlight: [k.page.locator('[data-map-credit]'), k.page.locator('.strip')], tests: ['The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site',
           'The strip, the footer, the map caption and the page description say nothing about the environment']}, async ({see, read}) => {
-        see(await k.page.locator('[data-map] image').getAttribute('href') === '/art/town.png' && await k.page.locator('[data-map-credit]').innerText() === 'Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec.',
-          'The map is the picture "/art/town.png"; under it: "Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec."');
+        see(await k.page.locator('[data-map] image').getAttribute('href') === '/art/town.png' && await k.page.locator('[data-map-credit]').innerText() === 'Map services and data available from U.S. Geological Survey, National Geospatial Program.',
+          'The map is the picture "/art/town.png"; under it: "Map services and data available from U.S. Geological Survey, National Geospatial Program."');
         see(await k.page.locator('.strip span').first().innerText() === 'Delivery Manager' && /^Northline Parcel · Delivery Manager\. A delivery date is an estimate/.test(await k.page.locator('footer').innerText()),
           'Strip: "Delivery Manager". Footer: "Northline Parcel · Delivery Manager. A delivery date is an estimate until the parcel is out for delivery; the carrier decides every change request."');
         const listed = (await k.agent.call(T('points.list'), {})).items;
@@ -835,8 +835,8 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         highlight: n.flow.locator('[data-review]'), tests: ['Seed 05: replacing an authorization names the person whose authorization ends and when it would have ended',
           'Seed 05: the parcel\'s history says the same, and the page shows no authorization ID']}, async ({see, read}) => {
         const text = await n.flow.innerText();
-        see(/This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time\. That pass stops working at once\./.test(text) && !/\bG0\d\d\b/.test(await n.page.locator('#app').innerText()),
-          'Review: "This replaces Alex Rivera\'s authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time. That pass stops working at once." No "G003" anywhere on the page');
+        see(/This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Detroit time\. That pass stops working at once\./.test(text) && !/\bG0\d\d\b/.test(await n.page.locator('#app').innerText()),
+          'Review: "This replaces Alex Rivera\'s authorization, which was valid until Thu 5 Mar 2026, 07:00 Detroit time. That pass stops working at once." No "G003" anywhere on the page');
         const expires = await n.flow.locator('[data-field=expires_at]').inputValue();
         const preview = (await n.agent.call(T('grant.preview'), {id: 'S113', collector_person_id: 'person-noor', expires_at: expires, replaces_grant_id: 'G003'})).preview;
         read(preview.allowed === true && /This replaces Alex Rivera's authorization, which was valid until/.test(preview.summary) && !/G003/.test(preview.summary), 'Agent MCP grant.preview (replaces_grant_id G003): the summary names Alex Rivera and the time, and does not contain "G003"');

@@ -13,7 +13,7 @@ const crypto = require('node:crypto');
 const t = require('../src/time.cjs');
 
 const root = path.resolve(__dirname, '..');
-const ZONE = 'America/Toronto';
+const ZONE = 'America/Detroit';
 const WINDOW = {from: '2025-01-01', to: '2026-12-31'};
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const sha256 = text => crypto.createHash('sha256').update(text).digest('hex');
@@ -239,12 +239,12 @@ function markdown(r) {
   lines.push(d.note, '', sh.timestamps.note, '', sh.open_at_once.note, '',
     '## Entry points for Tasks', '', r.entry_points.note, '');
   table(['Quarter', 'Start at (UTC)', 'Local', 'Open parcels', 'In transit', 'Out for delivery', 'Ready for pickup', 'Failed, waiting for a choice', 'Returning', 'Pending requests', 'Current authorizations', 'Recipients'],
-    r.entry_points.instants.map(e => [e.quarter, '`' + e.as_of + '`', e.local.replace(' Toronto time', ''), e.open, e.in_transit, e.out_for_delivery, e.at_pickup, e.attempt_failed, e.returning, e.pending_requests, e.current_authorizations, e.recipients.join(', ')]));
+    r.entry_points.instants.map(e => [e.quarter, '`' + e.as_of + '`', e.local.replace(' Detroit time', ''), e.open, e.in_transit, e.out_for_delivery, e.at_pickup, e.attempt_failed, e.returning, e.pending_requests, e.current_authorizations, e.recipients.join(', ')]));
   lines.push('For example: `node scripts/load-seed.cjs history --as-of ' + r.entry_points.instants[0].as_of + ' --run task`.', '');
   lines.push('## Representative records', '', 'Taken from the ledger as stored. Times in the second column are the same instants in the counting time zone.', '');
   for (const s of r.representative_records) {
     lines.push('**' + s.id + '** · ' + s.contents_label + ' from ' + s.sender_label + ' · ' + s.recipient_person_id + ' · ' + s.policy_id + ' · ' + s.status, '');
-    table(['Stored (UTC)', 'Local', 'Kind', 'Summary'], s.timeline.map(e => ['`' + e.at + '`', e.local.replace(' Toronto time', ''), e.kind, e.summary]));
+    table(['Stored (UTC)', 'Local', 'Kind', 'Summary'], s.timeline.map(e => ['`' + e.at + '`', e.local.replace(' Detroit time', ''), e.kind, e.summary]));
   }
   lines.push('## Smoke fixtures (not part of the coverage claim)', '', r.smoke_fixtures.note + ' Together they hold ' + r.smoke_fixtures.distinct_dates_all_files + ' distinct dates, from ' +
     r.smoke_fixtures.earliest + ' to ' + r.smoke_fixtures.latest + '.', '');

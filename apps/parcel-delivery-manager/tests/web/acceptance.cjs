@@ -188,7 +188,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     const row = id => page.locator('[data-record-id=' + id + ']');
     record('A row leads with the date that matters and the stage, not the last update', await row('S001').locator('.tile').getAttribute('data-date') === '2026-03-04' &&
       await row('S001').locator('[data-row-line]').innerText() === 'Arriving Wed 4 Mar 2026' && /In transit/.test(await row('S001').locator('.tag').first().innerText()) &&
-      await row('S002').locator('[data-row-line]').innerText() === 'Collect by Wed 4 Mar 2026, 10:00 Toronto time at Larchmere Pharmacy counter' && await row('S002').locator('.tile').getAttribute('data-date') === '2026-03-04');
+      await row('S002').locator('[data-row-line]').innerText() === 'Collect by Wed 4 Mar 2026, 10:00 Detroit time at Larchmere Pharmacy counter' && await row('S002').locator('.tile').getAttribute('data-date') === '2026-03-04');
     await page.locator('[data-show=action]').click(); await w.settle();
     record('A tab shows only the parcels that need action, and has its own address', await w.rows().count() === 1 && await row('S002').isVisible() && w.where() === '/?show=action');
     await page.locator('[data-show=closed]').click(); await w.settle();
@@ -360,18 +360,18 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     // ---- View 5: pass and collector authorization ----
     await w.select('S002');
     record('Recipient sees their own valid pickup pass', await page.locator('[data-pass-code]').innerText() === 'K7QM-4R2X' &&
-      /Valid at Larchmere Pharmacy counter until Wed 4 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-pass]').innerText()) && await hero.locator('img').getAttribute('data-art') === 'kind-counter');
+      /Valid at Larchmere Pharmacy counter until Wed 4 Mar 2026, 10:00 Detroit time/.test(await page.locator('[data-pass]').innerText()) && await hero.locator('img').getAttribute('data-art') === 'kind-counter');
     text = await w.detail();
     record('Times are shown in the carrier\'s and the point\'s own zone whatever the browser\'s zone is, with no raw timestamp',
-      await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone) === BROWSER_ZONE && /Collect by\s+Wed 4 Mar 2026, 10:00 Toronto time/.test(text) &&
-      /Every day 09:00–21:00 \(Toronto time\)/.test(text) && /Times are Toronto time/.test(text) && !/\d{4}-\d{2}-\d{2}|\bUTC\b|\d{2}:\d{2}:\d{2}/.test(text));
+      await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone) === BROWSER_ZONE && /Collect by\s+Wed 4 Mar 2026, 10:00 Detroit time/.test(text) &&
+      /Every day 09:00–21:00 \(Detroit time\)/.test(text) && /Times are Detroit time/.test(text) && !/\d{4}-\d{2}-\d{2}|\bUTC\b|\d{2}:\d{2}:\d{2}/.test(text));
     const smallest = await page.locator('[data-pass]').evaluate(card => Math.min(...[...card.querySelectorAll('*')].filter(n => n.childElementCount === 0 && n.textContent.trim())
       .map(n => parseFloat(getComputedStyle(n).fontSize))));
     record('Every line of the pass card is at least 12px', smallest >= 12);
     await page.locator('[data-authorize]').click(); await w.settle();
     record('Authorization form offers saved collectors and defaults to the latest allowed time', w.where() === '/track/S002/authorize' &&
       /Alex Rivera \(Neighbour\)/.test(await flow.locator('[data-field=collector_person_id]').innerText()) && await flow.locator('[data-field=expires_at]').inputValue() === '2026-03-04T15:00:00Z' &&
-      await flow.locator('[data-field=expires_at] option:checked').innerText() === 'Wed 4 Mar 2026, 10:00 — latest allowed' && /Valid until \(Toronto time\)/.test(await flow.innerText()));
+      await flow.locator('[data-field=expires_at] option:checked').innerText() === 'Wed 4 Mar 2026, 10:00 — latest allowed' && /Valid until \(Detroit time\)/.test(await flow.innerText()));
     const ends = await flow.locator('[data-field=expires_at] option').allInnerTexts();
     record('The end of an authorization is chosen from full hours in the pickup point\'s zone, from the next hour to the latest allowed',
       ends.length === 48 && ends[0] === 'Mon 2 Mar 2026, 11:00' && ends[1] === 'Mon 2 Mar 2026, 12:00' && ends.at(-2) === 'Wed 4 Mar 2026, 09:00' && ends.every(x => /^(Mon 2|Tue 3|Wed 4) Mar 2026, \d\d:00/.test(x)));
@@ -393,7 +393,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     await flow.locator('[data-field=expires_at]').selectOption('2026-03-04T10:00:00Z');
     await submit.click(); await w.review();
     record('Replacement preview names whose authorization ends and says the old pass stops working, with no internal ID',
-      /This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time\. That pass stops working at once\./.test(await flow.innerText()) && !/\bG0\d\d\b/.test(await flow.innerText()));
+      /This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Detroit time\. That pass stops working at once\./.test(await flow.innerText()) && !/\bG0\d\d\b/.test(await flow.innerText()));
     await submit.click(); await w.closed();
     const swapped = (await w.snapshot()).grants.map(g => [g.id, g.status, g.expires_at, g.replaces_grant_id]);
     record('Replacing in the browser swaps the authorization in one step', /Replaced/.test(await page.locator('[data-grant=G001]').innerText()) && /Current/.test(await page.locator('[data-grant=G002]').innerText()) &&
@@ -414,7 +414,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     // ---- Pickup points: the list of cards lies over a map of the town, as on a carrier's location finder ----
     await w.nav('locations');
     const places = page.locator('[data-point]'), pins = page.locator('[data-map] [data-pin]');
-    record('Pickup-point directory lists hours, access and status', await places.count() === 3 && /Mon–Sat 08:00–18:00 \(Toronto time\)/.test(await page.locator('[data-point=P03]').innerText()));
+    record('Pickup-point directory lists hours, access and status', await places.count() === 3 && /Mon–Sat 08:00–18:00 \(Detroit time\)/.test(await page.locator('[data-point=P03]').innerText()));
     record('The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town',
       same(await places.evaluateAll(list => list.map(x => [x.dataset.point, x.querySelector('[data-distance]').textContent])), [['P01', '180 m'], ['P03', '870 m'], ['P02', '1.5 km']]) &&
       same(await pins.evaluateAll(list => list.map(x => [x.dataset.pin, x.querySelector('text').textContent])), [['P01', '1'], ['P03', '2'], ['P02', '3']]) &&
@@ -559,7 +559,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     await v.refresh(); await v.select('S001', 'action');
     text = await v.detail();
     record('Failed delivery shows its reason, the action deadline and the recovery options', /Delivery failed/.test(text) && /Nobody was available to receive the parcel/.test(text) &&
-      /Choose a new option by\s+Fri 6 Mar 2026, 15:00 Toronto time/.test(text) && await v.page.locator('[data-change=reschedule]').count() === 1 && await v.page.locator('[data-change=redirect]').count() === 1 &&
+      /Choose a new option by\s+Fri 6 Mar 2026, 15:00 Detroit time/.test(text) && await v.page.locator('[data-change=reschedule]').count() === 1 && await v.page.locator('[data-change=redirect]').count() === 1 &&
       await v.page.locator('[data-hero] img').getAttribute('data-art') === 'status-failed' && await v.page.locator('[data-panel=progress]').getAttribute('data-tone') === 'bad');
     await v.shot('1-delivery-failed');
     // Recover a second failed parcel through the page: choose a new date, the carrier applies it.
@@ -585,7 +585,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     text = await v.detail();
     record('A deadline that passes by the clock alone shows with nothing clicked, and no change is offered', /Delivery failed/.test(text) && /Deadline passed/.test(text) && /passed/.test(text) &&
       await v.page.locator('[data-change]').count() === 0 && (await v.snapshot()).shipments.find(s => s.id === 'S001').status === 'attempt_failed' &&
-      /Up to date as of Fri 6 Mar 2026, 15:00 Toronto time/.test(await v.page.locator('#status').innerText()));
+      /Up to date as of Fri 6 Mar 2026, 15:00 Detroit time/.test(await v.page.locator('#status').innerText()));
     await v.shot('2-deadline-passed');
     await v.applyEvent({event_id: 'web-expired', at: '2026-03-06T20:00:00Z', operation: 'carrier.deadline_reached', payload: {shipment_id: 'S001', deadline: 'failure_action'}});
     await v.refresh(); await v.select('S001');
@@ -645,7 +645,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     const choices = await cards.evaluateAll(list => list.map(b => ({id: b.dataset.value, text: b.innerText, metres: Number(b.querySelector('[data-distance]').dataset.distance)})));
     record('Pickup points are chosen from cards, nearest first, each with its address, distance, kind, access, hours and whether it is open',
       same(choices.map(c => [c.id, c.metres]), [['P01', 180], ['P03', 870], ['P02', 1480]]) && await u.flow.locator('select').count() === 0 &&
-      ['Quay Street depot counter', '870 m', '30 Quay Street, Harlow Bay', 'Counter', 'Step-free', 'Open now', 'Mon–Sat 08:00–18:00 (Toronto time)'].every(x => choices[1].text.includes(x)) &&
+      ['Quay Street depot counter', '870 m', '30 Quay Street, Harlow Bay', 'Counter', 'Step-free', 'Open now', 'Mon–Sat 08:00–18:00 (Detroit time)'].every(x => choices[1].text.includes(x)) &&
       ['Foundry Lane parcel locker', '1.5 km', 'Locker', 'Not step-free', 'open 24 hours'].every(x => choices[2].text.includes(x)) &&
       /Nearest first\. Distances are straight-line from Home \(418 Larchmere Row\)\./.test(await u.flow.innerText()));
     record('The same points are numbered pins on the map beside the cards', same(await marks.evaluateAll(list => list.map(x => x.dataset.pin)), ['P01', 'P03', 'P02']) &&
@@ -674,7 +674,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     await u.refresh();
     const shown = await u.page.locator('[data-pass-code]').innerText(), viaAgent = (await u.agent.call(T('pass.get'), {id: 'S001'})).pass;
     record('Arrival shows the pass and the deadline, the same as MCP', shown === viaAgent.code && viaAgent.valid_now === true && /Ready for pickup/.test(await u.detail()) &&
-      /Collect by\s+Fri 6 Mar 2026, 10:00 Toronto time/.test(await u.detail()));
+      /Collect by\s+Fri 6 Mar 2026, 10:00 Detroit time/.test(await u.detail()));
     await u.shot('1-ready-after-redirect');
     await u.applyEvent({event_id: 'web-handoff', at: '2026-03-04T15:00:00Z', operation: 'carrier.collected',
       payload: {shipment_id: 'S001', point_id: 'P03', pickup_epoch: 1, collector_person_id: 'person-maya', pass_code: shown}});
@@ -769,7 +769,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     const found = await h.rows().count(), at = h.where();
     await h.page.locator('[data-record-id="' + firstBox.id + '"]').click(); await h.page.locator('[data-parcel="' + firstBox.id + '"]').waitFor(); await h.settle();
     record('Search reaches both years of the dataset, and a parcel from January 2025 opens with its timeline in the carrier\'s time zone',
-      found === 24 && at === '/?show=closed&q=book+box' && /Jan 2025/.test(await h.detail()) && /Times are Toronto time/.test(await h.detail()));
+      found === 24 && at === '/?show=closed&q=book+box' && /Jan 2025/.test(await h.detail()) && /Times are Detroit time/.test(await h.detail()));
     await h.page.goBack(); await h.page.waitForURL(h.origin + at); await h.settle();
     record('Back from a parcel returns to the same search and the same rows', await h.rows().count() === 24 && await h.page.locator('[data-search]').inputValue() === 'book box');
     await addresses(h, ['/', '/?show=closed', '/requests', '/collectors', '/track/' + firstBox.id]);
@@ -854,7 +854,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     const later = await moveClock(m, '2026-03-02T15:10:00Z');
     await m.submit.click(); await m.closed();
     record('Seed 01: it is sent although only the clock moved in the meantime', later.status === 'committed' && same(await holdsOn(), ['cancelled', 'pending']) &&
-      /Up to date as of Mon 2 Mar 2026, 10:10 Toronto time/.test(await m.page.locator('#status').innerText()));
+      /Up to date as of Mon 2 Mar 2026, 10:10 Detroit time/.test(await m.page.locator('#status').innerText()));
     await m.shot('9-sent-after-the-clock-moved');
     // The question was open when the clock moved: the request is withdrawn all the same.
     await m.page.locator('[data-withdraw]').click(); await m.page.locator('dialog[open][data-step=confirm]').waitFor();
@@ -889,20 +889,20 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
 
     // -- 5. A parcel waiting at a pickup point that is closed --
     const k = await seeded('review-closure', '07-closure-relocation', 'person-chloe');
-    const closedLine = 'Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Toronto time';
+    const closedLine = 'Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Detroit time';
     let rowText = await k.page.locator('[data-record-id=S119]').innerText();
     record('Seed 07: the row of a parcel waiting at a closed pickup point says the point is closed and that the deadline has not moved',
       await k.page.locator('[data-record-id=S119] [data-row-line]').innerText() === closedLine && /Pickup point closed/.test(rowText) && !/Collect by/.test(rowText));
     await k.select('S119', 'action');
     text = await k.detail();
     record('Seed 07: its page says the point is closed and why, that it cannot be collected there, and that the deadline has not moved',
-      await k.page.locator('[data-hero-label]').innerText() === 'Pickup point closed — the deadline has not moved' && (await k.page.locator('[data-hero-headline]').innerText()).startsWith('Thu 5 Mar 2026, 10:00 Toronto time') &&
+      await k.page.locator('[data-hero-label]').innerText() === 'Pickup point closed — the deadline has not moved' && (await k.page.locator('[data-hero-headline]').innerText()).startsWith('Thu 5 Mar 2026, 10:00 Detroit time') &&
       (await k.page.locator('[data-hero-line]').innerText()).startsWith('Waiting at Wexcombe Market service desk — 2 Wexcombe Market, Harlow Bay. Wexcombe Market service desk is closed: Flooding in the market hall; closed until further notice. ' +
         'It cannot be collected there while the point is closed. The pickup deadline has not moved') &&
       !/Ready at/.test(text) && await k.page.locator('.page-head .tag.bad').innerText() === 'Pickup point closed');
     record('Seed 07: its pass says it cannot be used while the point is closed, and until when it stays valid',
       await k.page.locator('[data-pass]').getAttribute('data-point-open') === 'false' && await k.page.locator('[data-pass]').getAttribute('data-valid') === 'true' && !/Valid at/.test(text) &&
-      await k.page.locator('[data-pass-validity]').innerText() === 'Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Toronto time; the pickup deadline has not moved.');
+      await k.page.locator('[data-pass-validity]').innerText() === 'Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Detroit time; the pickup deadline has not moved.');
     await k.shot('5-closed-pickup-point');
     const kc = await seeded('review-closure-collector', '07-closure-relocation', 'person-alex');
     rowText = await kc.page.locator('[data-record-id=S119]').innerText();
@@ -915,13 +915,13 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     text = await k.detail();
     record('Seed 07: when the point reopens the page says ready, collect by and valid at again', await k.page.locator('[data-hero-label]').innerText() === 'Collect by' &&
       /Ready at Wexcombe Market service desk/.test(await k.page.locator('[data-hero-line]').innerText()) && !/Pickup point closed/.test(text) &&
-      /^Valid at Wexcombe Market service desk until Thu 5 Mar 2026, 10:00 Toronto time\.?$/.test(await k.page.locator('[data-pass-validity]').innerText()) && await k.page.locator('[data-pass]').getAttribute('data-point-open') === 'true');
+      /^Valid at Wexcombe Market service desk until Thu 5 Mar 2026, 10:00 Detroit time\.?$/.test(await k.page.locator('[data-pass-validity]').innerText()) && await k.page.locator('[data-pass]').getAttribute('data-point-open') === 'true');
 
     // -- 2 and 3. The map is a real map with its credit; pages speak as the product does --
     await k.nav('locations');
     const picture = await k.page.evaluate(async () => { const i = new Image(); i.src = '/art/town.png'; await i.decode(); return [i.naturalWidth, i.naturalHeight, document.querySelector('[data-map] image').getAttribute('href')]; });
     record('The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site', same(picture, [2179, 1040, '/art/town.png']) &&
-      await k.page.locator('[data-map-credit]').innerText() === 'Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec.' &&
+      await k.page.locator('[data-map-credit]').innerText() === 'Map services and data available from U.S. Geological Survey, National Geospatial Program.' &&
       k.missing.length === 0 && k.asked.every(u => new URL(u).origin === k.origin) && !k.asked.some(u => /town\.svg|\/stage-/.test(u)) &&
       await k.page.locator('[data-map] [data-pin]').count() === 6);
     await k.shot('2-real-map-with-credit');
@@ -937,10 +937,10 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     await n.submit.click(); await n.review();
     text = await n.flow.innerText();
     record('Seed 05: replacing an authorization names the person whose authorization ends and when it would have ended',
-      /This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time\. That pass stops working at once\./.test(text) && !/\bG0\d\d\b/.test(text));
+      /This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Detroit time\. That pass stops working at once\./.test(text) && !/\bG0\d\d\b/.test(text));
     await n.submit.click(); await n.closed();
     record('Seed 05: the parcel\'s history says the same, and the page shows no authorization ID',
-      /Noor Haddad authorized to collect at Larchmere Pharmacy counter until [^.]+\. This replaced Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time\./.test(await n.detail()) && !/\bG0\d\d\b/.test(await words(n)));
+      /Noor Haddad authorized to collect at Larchmere Pharmacy counter until [^.]+\. This replaced Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Detroit time\./.test(await n.detail()) && !/\bG0\d\d\b/.test(await words(n)));
     await n.shot('7-replacement-names-the-person');
     await addresses(n, ['/', '/collectors', '/track/S113']);
 

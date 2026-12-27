@@ -62,13 +62,13 @@ test('The page\'s own files are local, static and complete', () => {
   for (const name of named.filter(x => /art\/(status|kind)-/.test(x))) assert.match(text(name), /^<!-- @license lucide-static v[\d.]+ - ISC -->\n<svg\n/, name);
   assert.match(fs.readFileSync(path.resolve(__dirname, '../licenses/lucide-LICENSE.txt'), 'utf8'), /^ISC License\n\nCopyright \(c\) \d{4} Lucide Icons and Contributors/);
   // The map is a stored picture of a real map: its index matches the picture byte for byte, covers
-  // every pickup point, and carries the credit its licence asks for, which the page shows.
+  // every pickup point, and carries the credit its source asks for, which the page shows.
   const map = require('../scripts/build-town-map.cjs'), town = JSON.parse(text('art/town.json'));
   assert.deepEqual(map.build({check: true}), []);
   assert.equal(town.sha256, require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(site, 'art/town.png'))).digest('hex'));
-  assert.match(town.credit, /^Contains information licensed under the Open Government Licence – Canada\. /);
+  assert.equal(town.credit, 'Map services and data available from U.S. Geological Survey, National Geospatial Program.');
   assert.ok(controller.includes('state.town.credit'), 'The page shows the map\'s credit');
-  assert.match(fs.readFileSync(path.resolve(__dirname, '../PROVENANCE.md'), 'utf8'), /open\.canada\.ca\/en\/open-government-licence-canada/);
+  assert.match(fs.readFileSync(path.resolve(__dirname, '../PROVENANCE.md'), 'utf8'), /usgs\.gov\/faqs\/what-are-terms-uselicensing-map-services-and-data-national-map/);
   // Pages speak as the product does: nothing on them talks about the environment they run in.
   for (const [name, body] of [['index.html', page], ['app.js', controller.replace(/^\s*\/\/.*$/gm, '')]]) assert.doesNotMatch(body, /fictional|sample data|invented|synthetic|run clock|not a navigation map|is a drawing/i, name);
   // Each declared route is an address the controller answers.
@@ -119,9 +119,9 @@ test('pickup deadline is evaluated at the committed clock without writing state'
 });
 
 test('pickup opening hours use the point time zone', () => {
-  const f = fixture({virtual_now: '2026-03-03T01:30:00Z'}); // 20:30 in Toronto
+  const f = fixture({virtual_now: '2026-03-03T01:30:00Z'}); // 20:30 in Detroit
   assert.equal(f.call('points.list', {query: 'P01'}).items[0].open_now, true);
-  f.advance('2026-03-03T02:30:00Z'); // 21:30 in Toronto, after closing
+  f.advance('2026-03-03T02:30:00Z'); // 21:30 in Detroit, after closing
   assert.equal(f.call('points.list', {query: 'P01'}).items[0].open_now, false);
 });
 
