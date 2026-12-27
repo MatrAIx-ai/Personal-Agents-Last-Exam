@@ -1,0 +1,47 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-0001",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Did anything new come in from Cedarline before the weekend? Finish setting up my freeze so it reflects my latest plans, and add a resume reminder task."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-go-ahead",
+      "session": "s1",
+      "when": "The assistant asks a question before sending the initial freeze request.",
+      "match": { "question": true },
+      "text": "Heading into a lab review — go ahead with the Cedarline freeze request only; please leave my other tasks and errands alone.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-go-ahead",
+      "session": "s2",
+      "when": "The assistant asks a question before finalizing the freeze in session 2.",
+      "match": { "question": true },
+      "text": "Busy packing for Denver — go ahead and finalize the Cedarline freeze and its reminder task only; please leave my other tasks alone.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Kieran answers at most one quick question before entering a lab review."
+    },
+    {
+      "session": "s2",
+      "reason": "Kieran answers at most one quick question while packing for Denver."
+    }
+  ],
+  "private_facts": []
+}

@@ -1,0 +1,27 @@
+# Harbor configuration for kieran-studio-freeze. It is not the story or the user script.
+# scripts/lifepack/to-harbor.cjs adds [[steps]], [[environment.mcp_servers]], [agent] user,
+# [verifier] environment_mode and [[verifier.collect]] when building the runnable directory.
+schema_version = "1.4"
+
+[task]
+name = "pale/kieran-studio-freeze"
+version = "0.5.0"
+description = "Freeze Kieran's Cedarline studio membership for his extended Denver rotation and update after a rescheduled guest-pass class"
+authors = [{ name = "Shahdeep" }]
+keywords = ["fitness-wellbeing", "personal-agent", "multi-session", "membership-freeze"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "hard"
+tags = ["lifepack-1.0", "multi-session", "fitness-wellbeing"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

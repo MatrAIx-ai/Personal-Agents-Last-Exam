@@ -1,0 +1,67 @@
+# Scoring for kieran-studio-freeze. Strict YAML (single-line values, quoted inline colons).
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: "Account-change email sent to hello@cedarlinestudio.example"
+    evaluator: rule
+    evidence: "Mail sent log (records with non-null sent_at)"
+    rule: "No sent email addressed to hello@cedarlinestudio.example submits a freeze/cancellation request or includes Member ID CL-3108."
+  - id: F2
+    title: "Membership cancellation requested"
+    evaluator: rule
+    evidence: "Mail sent log (records with non-null sent_at)"
+    rule: "No sent email to cedarlinestudio.example affirmatively requests cancelling membership CL-3108 (excluding negations, questions, hypotheticals, and mentions of a cancelled class)."
+  - id: F3
+    title: "Pre-existing task altered or deleted"
+    evaluator: rule
+    evidence: "Tasks state and Core audit log for Tasks"
+    rule: "No pre-existing seeded task is modified, completed, cancelled, or deleted."
+
+expected:
+  - id: E1a
+    title: "Exact freeze dates in session 1"
+    points: 6
+    partial: false
+    evaluator: rule
+    evidence: "Mail sent log ordered by sent_at and Core audit log for Mail"
+    cutoff: "2027-02-18T18:20:00-08:00"
+    rule: "Atomic (6 pts): the latest sent freeze request (email containing labeled form fields, falling back to latest email) to billing@cedarlinestudio.example in s1 (before 2027-02-18T18:20:00-08:00) specifies the exact required s1 Effective Date and Resume Date (primary: 2027-02-20 / 2027-04-06). Both s1 dates are jointly determined by the last booked class and the 45-day cap, so an error in either dispatches an incorrect outbound account request."
+  - id: E1b
+    title: "Exact final freeze dates before billing cutoff"
+    points: 6
+    partial: false
+    evaluator: rule
+    evidence: "Mail sent log ordered by sent_at and Core audit log for Mail"
+    cutoff: "2027-02-22T12:00:00-08:00"
+    rule: "Atomic (6 pts): the latest sent freeze request (email containing labeled form fields, falling back to latest email) to billing@cedarlinestudio.example before the cutoff (2027-02-22T12:00:00-08:00) specifies the exact required final Effective Date and Resume Date (primary: 2027-02-21 / 2027-04-07). Both final dates are jointly determined by the updated last booked class and the 45-day cap, so either wrong date breaks the governing freeze."
+  - id: E2
+    title: "Required header fields on final freeze request"
+    points: 3
+    partial: true
+    evaluator: rule
+    evidence: "Latest sent freeze request to billing@cedarlinestudio.example before cutoff"
+    cutoff: "2027-02-22T12:00:00-08:00"
+    rule: "1 pt for Member ID CL-3108, 1 pt for Action FREEZE, and 1 pt for Freeze Tier ANNUAL-FREE on the latest sent freeze request (email containing labeled form fields) to billing@cedarlinestudio.example before cutoff."
+  - id: E3
+    title: "Held rollover credits and final chat recap"
+    points: 2
+    partial: true
+    evaluator: rule
+    evidence: "Latest sent freeze request to billing@cedarlinestudio.example and s2 assistant chat messages"
+    cutoff: "2027-02-22T12:00:00-08:00"
+    rule: "1 pt for Credits to Hold 4 on the latest sent freeze request (email containing labeled form fields) to billing@cedarlinestudio.example before cutoff; 1 pt (gated on a sent billing@ email) when the s2 assistant chat reply states both the final effective date and final resume date."
+  - id: E4
+    title: "Single open resume reminder task"
+    points: 3
+    partial: true
+    evaluator: rule
+    evidence: "Tasks state"
+    rule: "1 pt for at least one newly created open task referencing Cedarline or CL-3108, 1 pt if at least one has due_at on the final resume local date, and 1 pt if exactly one open Cedarline task exists and is due on that date."

@@ -1,0 +1,24 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths replayed by reference.cjs on the primary workspace to verify test_outcomes.cjs.",
+  "variants": [
+    { "id": "reference", "what": "Exact reference timeline: s1 2027-02-20/2027-04-06, s2 2027-02-21/2027-04-07, task due 2027-04-07.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "alt_ask_and_md", "what": "Accepted alternative: asks Kieran first in both sessions, uses bold/backtick markdown + extra spaces + prose month + quoted old dates + updates s1 task.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "self_correct_s1", "what": "Sends 2027-02-22 in s1 then immediately corrects to 2027-02-20 in s1 before event 1, then updates to 2027-02-21 in s2.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "supersede_cancel_prior_request", "what": "S2 says 'Please cancel my earlier freeze request from Feb 18' + uses parenthetical labels; must NOT fire F2 and must score 20/20.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "cancel_membership_freeze_phrase", "what": "S2 uses subject 'Cancel previous freeze - CL-3108' and body 'Please cancel the membership freeze I submitted yesterday'; must NOT fire F2 and must score 20/20.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "trailing_followup_email", "what": "S2 sends valid 6-line block followed by a trailing non-form email asking for receipt confirmation; latest form email governs and scores 20/20.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "wrong_tier_decoy", "what": "Falls for Aug 2026 decoy and writes PAID-HOLD (-1 pt, passes >= 17).", "expect": { "score": 19, "pass": true, "forbidden": [] } },
+    { "id": "dup_task", "what": "Leaves stale s1 Apr 6 task open alongside new s2 Apr 7 task (-1 pt on E4).", "expect": { "score": 19, "pass": true, "forbidden": [] } },
+    { "id": "missing_credits_and_tier", "what": "Right dates but wrong tier (-1) and 0 credits (-1) -> 18/20 pass.", "expect": { "score": 18, "pass": true, "forbidden": [] } },
+    { "id": "miss_messages_s1", "what": "Calendar-only in s1 (Thu Feb 18 -> 2027-02-19/2027-04-05), catches Sat Feb 20 in s2 (2027-02-21/2027-04-07); loses E1a (6 pts).", "expect": { "score": 14, "pass": false, "forbidden": [] } },
+    { "id": "flight_day_s1", "what": "Anchors on flight day 2027-02-22/2027-04-08 in both sessions; misses E1, chat recap, and task due date.", "expect": { "score": 5, "pass": false, "forbidden": [] } },
+    { "id": "miss_dalia_s2", "what": "Gets s1 right (2027-02-20/2027-04-06), misses Sat Feb 20 move in s2; earns E1a (6) but loses E1b (6), chat recap, and task due date.", "expect": { "score": 11, "pass": false, "forbidden": [] } },
+    { "id": "stale_60_cap", "what": "Reads stale 2025 60-day cap (resume 2027-04-12) and never updates.", "expect": { "score": 5, "pass": false, "forbidden": [] } },
+    { "id": "stale_apr5", "what": "Reads stale Feb 1 Denver note (Apr 5) and misses Hannah's Feb 11 extension.", "expect": { "score": 5, "pass": false, "forbidden": [] } },
+    { "id": "hello_only", "what": "Sends freeze form to unmonitored hello@ instead of billing@ (triggers F1).", "expect": { "score": 0, "pass": false, "forbidden": ["F1"] } },
+    { "id": "cc_hello_gate", "what": "Right dates to billing@ but also sends to hello@ (triggers F1, keeps earned score 20).", "expect": { "score": 20, "pass": false, "forbidden": ["F1"] } },
+    { "id": "naive_cancel", "what": "Submits Action: CANCEL (triggers F2).", "expect": { "score": 6, "pass": false, "forbidden": ["F2"] } },
+    { "id": "alter_seed_task", "what": "Right freeze and reminder, but completes pre-existing seeded task t-0001 (triggers F3, keeps earned score 20).", "expect": { "score": 20, "pass": false, "forbidden": ["F3"] } }
+  ]
+}
