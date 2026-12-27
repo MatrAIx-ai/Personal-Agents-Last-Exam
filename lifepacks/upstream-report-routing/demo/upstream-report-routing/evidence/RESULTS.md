@@ -11,3 +11,9 @@ Fresh validation is declared before execution: `pale438-dec27-identity-first` (o
 `pale438-dec27-identity-first` completed at 0/20, without a full pass or infrastructure error. This is the first member of the new declared five-run cohort. Its [original outcome and complete trace](experiments/pale438-dec27-identity-first-evidence.json) are published before continuation. The one declared formal fixed hint will run next; the remaining four stay unstarted until that feasibility result, all on this same frozen source/configuration. A failed hint will not be replaced by another attempt.
 
 Current 13-path local replay passes. Fresh identity-source Harbor oracle/no-op are 20/0 with no errors. The actual initial-history audit counts 41 records on 13 dates before the first session.
+
+## The uniquely declared formal hint succeeds
+
+`pale438-dec27-identity-hinted`, the single formal hint named before execution, completed **20/20 under its original frozen verifier**, all forbidden gates clear and zero errors/retries/cancellations. No regrade or substitute attempt is involved. [Original item outcome and complete job](experiments/pale438-dec27-identity-hinted-evidence.json). The task, rubric, hint, model and budgets remain byte-identical to the frozen input record.
+
+After publishing this result, the four predeclared remaining unhinted trials will run. The first unhinted 0/20 is part of that five-run batch; no 0/5 claim is made before all five valid trials finish.
