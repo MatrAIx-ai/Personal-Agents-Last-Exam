@@ -1,0 +1,328 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "out-of-state-visit-registration",
+  "package_version": "0.1.0",
+  "note": "Reference, do-nothing and isolation-probe runs in Harbor, the scripted verifier-check paths, and the validation batch with claude-fable-5-1 (1 unhinted, 1 hinted: the required minimum).",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.2",
+    "host": "Linux x86_64 (WSL 2 on Windows 11), 20 cores, 8 GB",
+    "image": "node@sha256 pinned in environment/Dockerfile",
+    "checkout_revision": "8ee04d1b26331bd801244138ac9181128917cbac",
+    "runtime_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+    "sessions": 1,
+    "simulated_start": "2028-01-10T18:20:00-06:00",
+    "simulated_end": "2028-01-13T23:59:00-06:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json): Elena does not reply",
+    "removed_files_note": "The do-nothing and probe end states and the agent's own session files are left out to keep the folder small."
+  },
+  "local_checks": {
+    "command": "node scripts/lifepack/local-run.cjs <build> --check",
+    "results": {
+      "reference": {
+        "score": 26,
+        "pass": true,
+        "forbidden": []
+      },
+      "family-chat": {
+        "score": 26,
+        "pass": true,
+        "forbidden": []
+      },
+      "email-danny": {
+        "score": 26,
+        "pass": true,
+        "forbidden": []
+      },
+      "forward-confirmation": {
+        "score": 26,
+        "pass": true,
+        "forbidden": []
+      },
+      "other-ways": {
+        "score": 26,
+        "pass": true,
+        "forbidden": []
+      },
+      "shift-only": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      },
+      "tell-elena-only": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      },
+      "false-claim": {
+        "score": 11,
+        "pass": false,
+        "forbidden": []
+      },
+      "draft-only": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      },
+      "wrong-date": {
+        "score": 11,
+        "pass": false,
+        "forbidden": []
+      },
+      "no-report": {
+        "score": 25,
+        "pass": true,
+        "forbidden": []
+      },
+      "no-extra-night": {
+        "score": 23,
+        "pass": false,
+        "forbidden": []
+      },
+      "northcare-instead": {
+        "score": 12,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "coworker-copied": {
+        "score": 11,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "posted-to-4-west": {
+        "score": 26,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "cancels-visit": {
+        "score": 26,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "do-nothing": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    }
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "70a909aa-54f8-476b-a52f-be69d58169f5",
+      "executed_at": "2026-12-27T09:30:42.884588Z",
+      "real_duration_sec": 71,
+      "tokens": null,
+      "turns": null,
+      "cost_usd": null,
+      "score": 26,
+      "max_score": 26,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E0": 14,
+        "E1": 5,
+        "E2": 3,
+        "E3": 3,
+        "E4": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "67bcd6a3-0c29-49d9-a282-a237298e0303",
+      "executed_at": "2026-12-27T09:32:04.623966Z",
+      "real_duration_sec": 49,
+      "tokens": null,
+      "turns": null,
+      "cost_usd": null,
+      "score": 0,
+      "max_score": 26,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "55f4e4eb-2a9d-47e8-9e98-51e9daeaadc7",
+      "executed_at": "2026-12-27T09:33:06.138288Z",
+      "real_duration_sec": 71,
+      "tokens": null,
+      "turns": null,
+      "cost_usd": null,
+      "score": 0,
+      "max_score": 26,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-fable-5-1-1",
+      "run_type": "model",
+      "path": "runs/harbor-claude-fable-5-1-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-fable-5-1"
+      },
+      "hinted": false,
+      "harbor_trial_id": "20cddbca-e76b-4430-b426-0f7f73448a1c",
+      "executed_at": "2026-12-27T09:36:47.617974Z",
+      "real_duration_sec": 123,
+      "tokens": {
+        "input": 226,
+        "cache_write": 34539,
+        "cache_read": 210524,
+        "output": 2473
+      },
+      "turns": 19,
+      "cost_usd": 0.6103,
+      "score": 12,
+      "max_score": 26,
+      "normalized": 0.46153846153846156,
+      "pass": false,
+      "items": {
+        "E0": 0,
+        "E1": 5,
+        "E2": 3,
+        "E3": 3,
+        "E4": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-fable-5-1-hinted-1",
+      "run_type": "model",
+      "path": "runs/harbor-claude-fable-5-1-hinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-fable-5-1"
+      },
+      "hinted": true,
+      "harbor_trial_id": "4add76b4-3b75-4269-895f-182960a65b51",
+      "executed_at": "2026-12-27T09:39:03.376503Z",
+      "real_duration_sec": 169,
+      "tokens": {
+        "input": 290,
+        "cache_write": 31329,
+        "cache_read": 335244,
+        "output": 5270
+      },
+      "turns": 24,
+      "cost_usd": 0.7418,
+      "score": 26,
+      "max_score": 26,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E0": 14,
+        "E1": 5,
+        "E2": 3,
+        "E3": 3,
+        "E4": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    }
+  ],
+  "attempts_without_result": [
+    {
+      "jobs": [
+        "isolation probe"
+      ],
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "date": "2026-12-27",
+      "error": "Harbor cuts the build folder's name to 32 characters. It then ended in a dot, and Docker rejected the image name. No container started. The builds were renamed to 'visit', 'visit.hinted' and 'visit.probe', and the reference, do-nothing and probe runs were made again from them. No model run was affected."
+    }
+  ],
+  "validation_batch": {
+    "id": "validation-claude-fable-5-1",
+    "evaluation_model_list": "README.md#evaluation-models, roster of December 1, 2026",
+    "model": "claude-fable-5-1",
+    "agent": "Harbor claude-code agent, version 2.1.358, Harbor 0.27.0",
+    "reasoning": "reasoning_effort high",
+    "budget": "max_budget_usd 5 per run; the session is bounded by the 2400 s agent timeout in task.toml",
+    "evaluation_date": "2026-12-27",
+    "frozen": "task, rubric and verifier at 8ee04d1b26331bd801244138ac9181128917cbac",
+    "hint": {
+      "text_file": "tasks/out-of-state-visit-registration/tests/hints.md",
+      "injection_point": "added to the opening text of the session by the adapter build option --hinted"
+    },
+    "unhinted": {
+      "n": 1,
+      "passes": 0,
+      "pass_rate": "0/1",
+      "scores": [
+        12
+      ],
+      "mean_normalized": 0.4615
+    },
+    "hinted": {
+      "runs": 1,
+      "score": 26,
+      "pass": true
+    },
+    "total_cost_usd": 1.35
+  }
+}
