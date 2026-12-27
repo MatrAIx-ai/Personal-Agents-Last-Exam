@@ -1,4 +1,4 @@
-# Current validation: independent gpt-6.2-astra identity cohort
+# Historical identity source: both tested models passed unhinted
 
 The same frozen identity task has a completed `gpt-6-astra`/medium cohort with **0,0,0,0,20/20 unhinted (1/5 passes, mean 20%)** and formal hint **20/20**. Its actual unhinted full pass prevents a zero-pass claim for that cohort. [Every original result and full trace](HISTORICAL_GPT6_IDENTITY_COHORT_20261227.md) remains retained; no success is reclassified.
 
