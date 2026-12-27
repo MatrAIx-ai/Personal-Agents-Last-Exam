@@ -4,7 +4,7 @@ Captured by `node tests/web-evidence.cjs --optimize` (`npm run evidence:gui`) on
 
 Each write is confirmed by a separate Agent MCP client on the same run ("MCP" column: tool, record, state, Core version `{epoch, revision}`), and each workflow's outcome is checked again after a page reload. "Browser test" names the check in `tests/web-browser.cjs` that covers the same path. Frames are numbered in the order they were taken.
 
-Delivered App commit: `04f52284f3dc8cad221bc1fe75738f3f05df3cb3` (the checkout the frames were captured from; the App files digest above identifies the page, controller, tools, fixture and `src/`).
+Delivered App commit: `ecf4150c016533a60accec0ec0bbb2dc1a74a35c` (the checkout the frames were captured from; the App files digest above identifies the page, controller, tools, fixture and `src/`).
 
 ## Core interactions: from the start state to the saved result
 
@@ -46,9 +46,9 @@ Delivered App commit: `04f52284f3dc8cad221bc1fe75738f3f05df3cb3` (the checkout t
 
 Maya signs the aquarium form on version 2 in one tab (frames w2-03 and w2-04 above). A second tab of the same session, opened before that and not refreshed, is then used to sign again, and the same overwrite is tried through the public interfaces: an Agent MCP client and Infra events for the other guardians. Every attempt is refused and the signature read back over MCP is identical (signer, state, form version, answers, time, payment and history) after each one and after a reload.
 
-1. [w5-01-stale-page.png](w5-01-stale-page.png): A second tab opened on the aquarium form before Maya signed it in the first tab, not refreshed since. tag "Review needed".
-2. [w5-02-stale-refused.png](w5-02-stale-refused.png): In the stale tab: Review and sign again, Lunch "School sack lunch", Send answer. "Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Close this and the page shows the latest details.".
-3. [w5-03-unchanged-after-reload.png](w5-03-unchanged-after-reload.png): Close the refused sheet (the tab re-reads the account), then reload the tab. "Theo: signed by you (Maya Chen) on Nov 17, 7:00 AM · version 2, the current version".
+1. [w5-01-stale-page.png](w5-01-stale-page.png): A second tab opened on the aquarium form before Maya signed it in the first tab, not refreshed since. Shown: tag "Review needed"
+2. [w5-02-stale-refused.png](w5-02-stale-refused.png): In the stale tab: Review and sign again, Lunch "School sack lunch", Send answer. Shown: "Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Close this and the page shows the latest details."
+3. [w5-03-unchanged-after-reload.png](w5-03-unchanged-after-reload.png): Close the refused sheet (the tab re-reads the account), then reload the tab. Shown: "Theo: signed by you (Maya Chen) on Nov 17, 7:00 AM · version 2, the current version"
 
 | Who, through what | Attempt | Result | Signature unchanged | Version after |
 | --- | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ MCP readback after the reload, `bellnote.forms.get` `{"id":"form-aquarium"}`, re
 | --- | --- | --- |
 | `responses[0].state` | `signed` | tag "Signed", status "signed" |
 | `responses[0].by_person_id` | `person-maya` | "signed by you (Maya Chen)" |
-| `responses[0].answered_at` | `2026-11-17T07:00:00-08:00` | "on Tue, Nov 17, 7:00 AM" (district time) |
+| `responses[0].answered_at` | `2026-11-17T07:00:00-08:00` | "on Nov 17, 7:00 AM" (district time) |
 | `responses[0].form_version` | `2` | "version 2, the current version" |
 | `responses[0].answers.q-lunch` | `bring_own` | "Lunch for the day: Bring own" |
 | `responses[0].payment_ids` | `1 payment` | "Paid $18.00" (charged once) |
