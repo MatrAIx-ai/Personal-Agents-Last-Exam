@@ -9,7 +9,9 @@ function defaults() {
   return {
     tempUnit: 'F',
     monitor: 'disarmed', // 'disarmed' | 'stay' | 'away'
-    favorites: {},       // { [room_id]: [device_id, ...] }
+    // Dashboard and room favourites as set in the captured SmartThings test account
+    // (Living room: Living blind, Living lamp, Main thermostat; Hallway: Front door).
+    favorites: { living: ['blind-living', 'light-living', 'thermo-main'], hallway: ['lock-front'] },
     groups: [],          // [{ id, name, room_id, device_ids: [] }]
     extraDevices: [],    // [{ device_id, room_id, name, type, brand, model, catalog_device_id, online: true, observed: {} }]
     extraLocations: [],  // [{ id, name, country, locale, timezone, radius }]

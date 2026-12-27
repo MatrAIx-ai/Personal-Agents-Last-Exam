@@ -1,6 +1,6 @@
 # Brightwire Home GUI evidence
 
-The layout run measured Brightwire at App commit `e4ff605` on 2026-12-07. It used Chrome 156.0.8078.47 on the shared Host, a fresh sandbox run named `bw-layout` and the default Morales household. Both sides used a 1920 × 1072 viewport at a device pixel ratio of 1.
+The layout run measured the rebuilt Brightwire GUI against the SmartThings reference captured on 2026-12-27. It used Chrome 156.0.8078.47 on the shared Host, a fresh sandbox run named `bw-layout` and the default Morales household. Both sides used a 1920 × 1072 viewport at a device pixel ratio of 1.
 
 The SmartThings reference account is synthetic. It was created fresh for this capture and held only test devices. Nothing in it belonged to a real home. On 2026-12-07 its “My home” location was filled to match the default household: six rooms and thirteen virtual devices with the same names and rooms. Chrome’s Save page dialog does not open on the capture machine, so each of the six pages was measured live in the signed-in console with the layout skill’s facts function, and DevTools saved a full-page picture of each. The Owner name, location and device identifiers and the account avatar are removed. [Capture record](layout/CAPTURE.md) · [Reference facts](layout/reference.json) · [Reference pictures](layout/shots-ref/) · [Side-by-side report](layout/report/index.html)
 
@@ -12,13 +12,13 @@ Brightwire keeps the two SmartThings headers where the reference measurements pl
 
 | Workflow | Brightwire state | SmartThings reference | Score |
 | --- | --- | --- | ---: |
-| Home overview | [Home](layout/shots-app/home-4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942.jpg) with mode, floor plan and room summaries | [Location dashboard](layout/shots-ref/home-4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942.jpg) | 0.9743 |
-| Devices by room | [Rooms](layout/shots-app/rooms-5d88c569d2370098e73150849dfd00558e22d05eb827ee0e2cfa3e4dc01e2227.jpg) with the floor plan collapsed | [Rooms tab](layout/shots-ref/rooms-5d88c569d2370098e73150849dfd00558e22d05eb827ee0e2cfa3e4dc01e2227.jpg) | 0.9103 |
-| Devices by type | [Devices](layout/shots-app/devices-ade15a1287dabe92c77ad32bbfada2ba4f6593433011b090530bd2fa0d86d8a0.jpg) with all types visible | [Advanced Devices tab](layout/shots-ref/devices-ade15a1287dabe92c77ad32bbfada2ba4f6593433011b090530bd2fa0d86d8a0.jpg) | 1.0000 |
-| Device detail | [Living lamp](layout/shots-app/device-263a4dbe41488fb87214b0032339dbb9f0c8da14c16dfcf13084bf3c2552eca5.jpg) at 100% with history in the dialog | [Living lamp open over Rooms](layout/shots-ref/device-263a4dbe41488fb87214b0032339dbb9f0c8da14c16dfcf13084bf3c2552eca5.jpg) | 0.9076 |
-| Household history | [Activity](layout/shots-app/activity-0651863bf5d902262b17c4621ec340544ff016752543d99a92d7d22872d8a455.jpg) with device events and seven-day energy use | [Advanced location summary and event history](layout/shots-ref/activity-0651863bf5d902262b17c4621ec340544ff016752543d99a92d7d22872d8a455.jpg) | 0.9971 |
+| Home overview | [Home](layout/shots-app/home-4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942.jpg) with mode, floor plan and room summaries | [Location dashboard](layout/shots-ref/home-4ea140588150773ce3aace786aeef7f4049ce100fa649c94fbbddb960f1da942.jpg) | 0.65 |
+| Devices by room | [Rooms](layout/shots-app/rooms-5d88c569d2370098e73150849dfd00558e22d05eb827ee0e2cfa3e4dc01e2227.jpg) with the floor plan collapsed | [Rooms tab](layout/shots-ref/rooms-5d88c569d2370098e73150849dfd00558e22d05eb827ee0e2cfa3e4dc01e2227.jpg) | 0.75 |
+| Devices by type | [Devices](layout/shots-app/devices-ade15a1287dabe92c77ad32bbfada2ba4f6593433011b090530bd2fa0d86d8a0.jpg) with all types visible | [Advanced Devices tab](layout/shots-ref/devices-ade15a1287dabe92c77ad32bbfada2ba4f6593433011b090530bd2fa0d86d8a0.jpg) | 0.97 |
+| Device detail | [Living lamp](layout/shots-app/device-263a4dbe41488fb87214b0032339dbb9f0c8da14c16dfcf13084bf3c2552eca5.jpg) at 100% with history in the dialog | [Living lamp open over Rooms](layout/shots-ref/device-263a4dbe41488fb87214b0032339dbb9f0c8da14c16dfcf13084bf3c2552eca5.jpg) | 0.74 |
+| Household history | [Activity](layout/shots-app/activity-0651863bf5d902262b17c4621ec340544ff016752543d99a92d7d22872d8a455.jpg) with device events and seven-day energy use | [Advanced location summary and event history](layout/shots-ref/activity-0651863bf5d902262b17c4621ec340544ff016752543d99a92d7d22872d8a455.jpg) | 0.92 |
 
-The average over five scored pairs was 0.958 against a 0.50 pass mark. The tool reports the six-pair run as incomplete because the Automations reference has no comparable content. Rooms and Device lose points on card height: SmartThings stacks room tiles in columns and Brightwire shows equal-height room cards. [Per-page measurements](layout/README.md#scores)
+The average over five scored pairs is 0.81 against a 0.50 pass mark, from the 2026-12-27 reference with favourites populated. The tool reports the six-pair run as incomplete because the Automations reference has no comparable content. Rooms and Device lose points on card height: SmartThings stacks room tiles in columns and Brightwire shows equal-height room cards. [Per-page measurements](layout/README.md#scores)
 
 ## Workflow coverage outside the scores
 

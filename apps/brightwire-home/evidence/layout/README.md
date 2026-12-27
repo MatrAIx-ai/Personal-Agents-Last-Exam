@@ -1,10 +1,10 @@
 # Brightwire Home layout comparison
 
-The layout run measured Brightwire at App commit `e4ff605` on 2026-12-07 against SmartThings facts and pictures captured on 2026-12-07 from a filled test account. It scored five desktop pairs. Scenes is unmeasured for content because the account has no automations. The [evidence index](../README.md) identifies the workflows outside those measurements.
+The layout run measured the rebuilt Brightwire GUI against SmartThings facts and pictures captured on 2026-12-27 from the filled test account, with favourites populated and the device states matched to the default household. It scored five desktop pairs. Scenes is unmeasured for content because the account has no automations. The [evidence index](../README.md) identifies the workflows outside those measurements.
 
 ## Reference capture
 
-The SmartThings reference account is synthetic. It was created fresh for this capture and held only test devices. Nothing in it belonged to a real home. Its “My home” location now has six rooms and thirteen virtual devices that mirror the Brightwire default household. Its Automations page is empty. Chrome’s Save page dialog does not open on the capture machine, so each page was measured live: the skill’s facts function ran in the DevTools console at 1920 × 1072, and DevTools saved a full-page picture of each page. Identifiers, the owner name and the avatar are removed from both. [Capture record](CAPTURE.md) · [Reference facts](reference.json) · [Reference pictures](shots-ref/)
+The SmartThings reference account is synthetic. It was created fresh for this capture and held only test devices. Nothing in it belonged to a real home. Its “My home” location now has six rooms and thirteen virtual devices that mirror the Brightwire default household. Its Automations page is empty. On 2026-12-27 the account was captured again with favourites on Living room and Hallway, Front door Locked, Living lamp On at 100% and the thermostats at 70 °F and 74 °F. Chrome’s Save page dialog does not open on the capture machine, so each page was measured live: the skill’s facts function ran in the DevTools console at 1920 × 1072, and DevTools saved a full-page picture of each page. Identifiers, the owner name and the avatar are removed from both. [Capture record](CAPTURE.md) · [Reference facts](reference.json) · [Reference pictures](shots-ref/)
 
 | Pair | Brightwire route | SmartThings route at my.smartthings.com |
 | --- | --- | --- |
@@ -53,31 +53,29 @@ The comparison writes `report/index.html` with the Brightwire pictures and the r
 
 | Item | Measured value |
 | --- | --- |
-| App commit | `e4ff605`. Later commits change only evidence and scripts. |
+| App commit | The rebuilt GUI committed as `e2ca5b1`, with the Dashboard and Rooms favourites matched to the 2026-12-27 capture. |
 | Host | Shared `runtime/web/server.cjs` |
 | Browser | Google Chrome 156.0.8078.47 with Python Playwright 1.65.3 |
 | Node | v24.22.1 |
 | Viewport | 1920 × 1072 on both sides, device pixel ratio 1, with a 1500 ms settle on Brightwire |
 | State | Fresh `bw-layout` sandbox run using the default Morales household in `fixtures/minimal.json`, six rooms and thirteen devices |
-| Reference | Six rooms and thirteen virtual devices, 62 location events, no automations |
+| Reference | Captured 2026-12-27: six rooms and thirteen virtual devices, favourites on Living room and Hallway, Front door Locked, Living lamp On at 100%, thermostats at 70 °F and 74 °F, no automations |
 | Output | [Candidate facts](candidate.json), [reference facts](reference.json), [comparison](layout-compare.txt), [implementation pictures](shots-app/) and [reference pictures](shots-ref/) |
 
 ## Scores
 
-| Pair | Score | Compared | Matching | On neither | Lowest agreement |
-| --- | ---: | ---: | ---: | ---: | --- |
-| home | 0.9743 | 7 | 6 | 6 | content starts at 68% |
-| rooms | 0.9103 | 6 | 4 | 7 | card height 50% |
-| devices | 1.0000 | 6 | 6 | 7 | content starts at 98% |
-| device | 0.9076 | 6 | 5 | 7 | card height 50% |
-| activity | 0.9971 | 9 | 8 | 4 | cells per row 78% |
+| Pair | Score | Lowest agreement |
+| --- | ---: | --- |
+| home | 0.65 | content starts at 23% |
+| rooms | 0.75 | card height 40% |
+| devices | 0.97 | content starts at 88% |
+| device | 0.74 | card height 40% |
+| activity | 0.92 | cells per row 78% |
 
-“Compared” counts structures on either page. “Matching” counts those with at least 80% agreement. The tool excludes structures absent from both pages. A score of 1.00 can include differences in individual structures.
+The average is 0.81 over the five scored pairs, against a 0.50 pass mark, so every scored pair is above the pass mark. The tool reports the run as incomplete because the Automations reference is still empty: SmartThings creates routines and scenes only in its mobile app.
 
-Rooms and Device differ from the reference in card height (452 px against 903 px). SmartThings stacks the room tiles in columns, and the tool measures the tallest column. Brightwire lays the same rooms out as equal-height cards in rows. The tool also reports Device as slightly more alike the reference Rooms page (0.9097 against its own 0.9076). That is expected here: in SmartThings the device page is the Rooms page with a dialog over it, and Brightwire opens the device the same way.
+The December 7 scores were higher (average 0.958) against a reference whose Dashboard had no favourites and whose device states differed from the seed. The December 27 reference shows the populated Dashboard, and the scores moved for these reasons:
 
-Activity lists seven columns against nine cells per row in the reference. Brightwire leaves out internal record identifiers and a source column that a person reading a home’s history would not see.
-
-The average is 0.958 over the five scored pairs against a 0.50 pass mark. The tool reports the run as incomplete because the Automations page has no scene cards, routine list or content column. SmartThings creates routines and scenes only in its mobile app. [Full comparison](layout-compare.txt)
-
-Four of the five scored pairs rest on 6 or 7 structures and Activity on 9. The SmartThings Home, Rooms, Device and Scenes pages fit in the 1072 px window (`scroll_h` 1072), Devices is 1096 px and Activity is 2483 px. The report shows each pair beside its reference picture.
+- Home: Brightwire now starts with the same favourites as the captured account and shows the Home Monitor tile with the Living room and Hallway tiles. The reference reports four cards across, while three tiles are on the first row of both pages, and Brightwire's content starts further right (93 px against 16 px). The reference also has a 4% picture share that Brightwire's Dashboard does not.
+- Rooms and Device: both measure the Rooms grid. Brightwire uses four columns of 436 px cards, as the SmartThings Rooms page shows by eye, while the reference facts report five cards across at 352 px and a card height of 873 px against 345 px.
+- Activity: the summary grid measures four cards across against five, and the events table has seven columns against nine cells per row, because internal record identifiers and a source column are left out.

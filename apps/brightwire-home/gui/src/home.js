@@ -294,9 +294,18 @@ export function homePage() {
     )
   );
 
+  // SmartThings' Dashboard shows the Home Monitor tile and one tile per room that has
+  // favourite devices; rooms without favourites appear only while no room has any.
+  const dashPrefs = loadPrefs(s.household_name);
+  const roomHasFavorites = (r) => {
+    const ids = new Set(dashPrefs.favorites?.[r.room_id] || []);
+    return roomDevices(r).some(d => ids.has(d.device_id));
+  };
+  const favoriteRooms = s.rooms.filter(roomHasFavorites);
+  const dashRooms = favoriteRooms.length ? favoriteRooms : s.rooms;
   const dashTiles = box('st-dash-grid',
     homeMonitorTile(),
-    ...s.rooms.map(roomFavoriteTile)
+    ...dashRooms.map(roomFavoriteTile)
   );
 
   const modeBar = el('section', {class: 'st-dash-card st-mode-card', 'data-panel': 'home'},

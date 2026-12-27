@@ -147,6 +147,32 @@ Upstream `main` at `4d815e7` is merged in `caa9c30`. The web pages are rebuilt i
 
 `rooms.list` now also returns `household_name`, `utc_offset` and `local_now`, and `confirmations.list` returns each confirmation's `expires_at`, so the pages can show schedules and expiry in the household's own time. The header mark `assets/ui/brand.png` is rendered from `assets/ui/brand.svg` and listed in the asset catalog.
 
+## GUI capture on 2026-12-27
+
+The six SmartThings pages were captured again on 2026-12-27 from the same signed-in synthetic test account, at 1920 × 1072 and a device pixel ratio of 1. Before the capture the account was set to the state the Brightwire default household shows: favourites are populated on Living room (Living blind, Living lamp, Main thermostat) and Hallway (Front door), Front door is Locked, Living lamp is On at 100%, and the Main and Nursery thermostats read 70 °F and 74 °F. The Automations page is still empty, because SmartThings creates routines and scenes only in its mobile app. The Owner name, Location ID, Mode and Room IDs, the Device ID column, the Living lamp device identifier and the account avatar are removed from the pictures. The raw downloads stay outside the repository. [Capture record](../evidence/layout/CAPTURE.md).
+
+Brightwire starts with the same favourites, so its Dashboard shows the Home Monitor tile with the Living room and Hallway tiles, and its Rooms cards show the favourite tiles in each room's favourites zone.
+
+| Pair | Score |
+| --- | ---: |
+| Home | 0.65 |
+| Rooms | 0.75 |
+| Devices | 0.97 |
+| Device detail | 0.74 |
+| Activity | 0.92 |
+| Average | 0.81 |
+
+Every scored pair is above the 0.50 pass mark. The run is reported as incomplete because the Automations reference has no content. Home loses points on where the content starts (93 px against 16 px), on cards across (3 against the reference's 4) and on picture share. Rooms and device detail measure the Rooms grid and lose points on card height (345 px against 873 px) and cards across (4 against 5). [Layout run](../evidence/layout/README.md).
+
+| Check (Node v24.24.0) | Result |
+| --- | --- |
+| `npm test` (`tests/business.test.cjs`) | 53 passed, 0 failed |
+| `npm run test:runtime` | 15 passed, 0 failed |
+| `node tests/images.test.cjs` | 1 passed, 0 failed |
+| `node ../../runtime/cli.cjs verify --app .` | 49 of 49 checks passed, plus the `business` and `event-example` stages |
+| `check_real_data.py --app apps/brightwire-home` | PASS |
+| `node tests/web-gui.cjs` | Passed in Chrome 157.0.8103.78 |
+
 ## GUI capture on 2026-12-07
 
 The reference account is synthetic. It was created fresh for this capture and held only test devices. Nothing in it belonged to a real home. On 2026-12-07 its “My home” location was filled to match the default household: six rooms and thirteen virtual devices with the same names and rooms (location history of 62 events). SmartThings was measured live the same day at an inner size of 1920 × 1072 and a device pixel ratio of 1, with the layout skill’s facts function run in the signed-in DevTools console. Chrome’s Save page dialog does not open on the capture machine, so no saved webpage was made. DevTools “Capture full size screenshot” supplied a picture of each page instead. The Owner name, Location ID, Mode and Room IDs, the Device ID column, the Living lamp device identifier and the account avatar are removed from the pictures. [Capture record](../evidence/layout/CAPTURE.md).

@@ -189,14 +189,11 @@ export function roomsPage() {
         }
       }
     },
+      favDevs.length ? el('span', {class: 'st-fav-label'}, 'Favorite') : null,
       favDevs.length
-        ? box('st-fav-chips', favDevs.map(d =>
-            el('span', {class: 'st-fav-chip'},
-              el('a', {href: deviceUrl(d)}, displayName(d)),
-              btn('×', () => { toggleFavorite(r.room_id, d.device_id); state.refresh?.(); }, {'aria-label': 'Remove ' + displayName(d) + ' from favorites'})
-            )
-          ))
-        : el('span', {}, 'Drag devices here to set them as favorites.')
+        ? box('st-room-tiles st-fav-tiles', favDevs.map(d => roomDeviceTile(d, {isFav: true})))
+        : el('span', {}, 'Drag devices here to set them as favorites.'),
+      favDevs.length ? el('span', {class: 'st-fav-hint'}, 'Drag devices here to remove them from favorites.') : null
     );
 
     const head = box('st-room-head',
@@ -208,7 +205,9 @@ export function roomsPage() {
       head,
       dropZone,
       devs.length
-        ? box('st-room-tiles', devs.map(d => roomDeviceTile(d, {isFav: favIds.has(d.device_id)})))
+        ? (devs.some(d => !favIds.has(d.device_id))
+            ? box('st-room-tiles', devs.filter(d => !favIds.has(d.device_id)).map(d => roomDeviceTile(d, {isFav: false})))
+            : null)
         : el('p', {class: 'st-room-empty'}, 'No devices in this room.')
     );
     return card;
