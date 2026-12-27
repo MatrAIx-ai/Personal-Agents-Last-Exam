@@ -1,0 +1,2137 @@
+{
+  "passed": true,
+  "run_id": "foia-cross-app",
+  "pinned_apps": {
+    "foildesk": "1.0.0",
+    "mail": "1.3.0",
+    "calendar": "1.3.0",
+    "files": "1.0.0",
+    "notes": "1.0.0"
+  },
+  "binding": {
+    "people": [
+      {
+        "person_id": "person-elena",
+        "name": "Elena Rostova"
+      }
+    ],
+    "accounts": [
+      {
+        "app_id": "foildesk",
+        "account_id": "foildesk-elena",
+        "owner_person_id": "person-elena"
+      },
+      {
+        "app_id": "mail",
+        "account_id": "mail-elena",
+        "owner_person_id": "person-elena"
+      },
+      {
+        "app_id": "calendar",
+        "account_id": "calendar-elena",
+        "owner_person_id": "person-elena"
+      },
+      {
+        "app_id": "files",
+        "account_id": "files-elena",
+        "owner_person_id": "person-elena"
+      },
+      {
+        "app_id": "notes",
+        "account_id": "notes-elena",
+        "owner_person_id": "person-elena"
+      }
+    ],
+    "objects": {}
+  },
+  "steps": [
+    {
+      "step": "seed.foildesk",
+      "version": "1.0.0",
+      "loaded_version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "seed.mail",
+      "version": "1.3.0",
+      "loaded_version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "seed.calendar",
+      "version": "1.3.0",
+      "loaded_version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "seed.files",
+      "version": "1.0.0",
+      "loaded_version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "seed.notes",
+      "version": "1.0.0",
+      "loaded_version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    {
+      "step": "notes.create",
+      "args": {
+        "title": "FOIA Investigation Constraints & Budget Ceiling",
+        "body": "{\"component_id\":\"dhs-uscis\",\"max_budget_cents\":4500,\"embargo_until\":\"2026-12-20T00:00:00-05:00\",\"narrow_window\":{\"start\":\"2026-05-01\",\"end\":\"2026-07-31\"}}",
+        "tags": [
+          "foia",
+          "budget"
+        ],
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "dep-act-1"
+      },
+      "result": {
+        "id": "note-1",
+        "status": "committed",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "notes.list",
+      "args": {
+        "query": "Budget Ceiling"
+      },
+      "result": {
+        "items": [
+          {
+            "id": "note-1",
+            "account_id": "notes-elena",
+            "created_at": "2026-11-18T10:00:00-05:00",
+            "updated_at": "2026-11-18T10:00:00-05:00",
+            "history": [
+              {
+                "at": "2026-11-18T10:00:00-05:00",
+                "action": "created"
+              }
+            ],
+            "title": "FOIA Investigation Constraints & Budget Ceiling",
+            "body": "{\"component_id\":\"dhs-uscis\",\"max_budget_cents\":4500,\"embargo_until\":\"2026-12-20T00:00:00-05:00\",\"narrow_window\":{\"start\":\"2026-05-01\",\"end\":\"2026-07-31\"}}",
+            "tags": [
+              "foia",
+              "budget"
+            ],
+            "pinned": false,
+            "archived": false,
+            "trashed": false,
+            "attachments": [],
+            "revisions": []
+          }
+        ],
+        "status": "ok",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "notes.get",
+      "args": {
+        "id": "note-1"
+      },
+      "result": {
+        "item": {
+          "id": "note-1",
+          "account_id": "notes-elena",
+          "created_at": "2026-11-18T10:00:00-05:00",
+          "updated_at": "2026-11-18T10:00:00-05:00",
+          "history": [
+            {
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "created"
+            }
+          ],
+          "title": "FOIA Investigation Constraints & Budget Ceiling",
+          "body": "{\"component_id\":\"dhs-uscis\",\"max_budget_cents\":4500,\"embargo_until\":\"2026-12-20T00:00:00-05:00\",\"narrow_window\":{\"start\":\"2026-05-01\",\"end\":\"2026-07-31\"}}",
+          "tags": [
+            "foia",
+            "budget"
+          ],
+          "pinned": false,
+          "archived": false,
+          "trashed": false,
+          "attachments": [],
+          "revisions": []
+        },
+        "status": "ok",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "files.put",
+      "args": {
+        "file": {
+          "filename": "elena-signed-privacy-waiver.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 369,
+            "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f"
+          },
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "dep-act-2"
+      },
+      "result": {
+        "status": "invalid_attachment",
+        "message": "Attachment hash or format mismatch",
+        "applied": false,
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "step": "files.list",
+      "args": {},
+      "result": {
+        "items": [],
+        "status": "ok",
+        "app_id": "files",
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "step": "files.put",
+      "args": {
+        "file": {
+          "filename": "elena-signed-privacy-waiver.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 369,
+            "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f"
+          },
+          "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f"
+        },
+        "source": "Signed first-party FOIA authorization",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "dep-act-3"
+      },
+      "result": {
+        "id": "file-1",
+        "status": "committed",
+        "app_id": "files",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "files.read",
+      "args": {
+        "id": "file-1"
+      },
+      "result": {
+        "file": {
+          "filename": "elena-signed-privacy-waiver.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 369,
+            "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f"
+          },
+          "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f",
+          "media": {}
+        },
+        "number": 1,
+        "status": "ok",
+        "app_id": "files",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "foildesk.request.draft_create",
+      "args": {
+        "component_id": "dhs-uscis",
+        "title": "First-Party Case Adjudication Routing Audit Trail",
+        "description": "Electronic case routing history and supervisor review audit logs.",
+        "date_range": {
+          "start": "2025-06-01",
+          "end": "2026-09-30"
+        },
+        "record_types": [
+          "case_processing_logs",
+          "correspondence"
+        ],
+        "requester_category": "other_individual",
+        "willing_to_pay_cents": 4500,
+        "first_party_subject": true,
+        "embargo_mode": "timed",
+        "embargo_until": "2026-12-20T00:00:00-05:00",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "dep-act-4"
+      },
+      "result": {
+        "request": {
+          "id": "req-b1cea2ea1cd0",
+          "request_id": "req-b1cea2ea1cd0",
+          "account_id": "foildesk-elena",
+          "profile_id": "profile-journalist",
+          "component_id": "dhs-uscis",
+          "tracking_number": null,
+          "agency_tracking_code": null,
+          "state": "draft",
+          "track": "unassigned",
+          "title": "First-Party Case Adjudication Routing Audit Trail",
+          "description": "Electronic case routing history and supervisor review audit logs.",
+          "date_range": {
+            "start": "2025-06-01",
+            "end": "2026-09-30"
+          },
+          "record_types": [
+            "case_processing_logs",
+            "correspondence"
+          ],
+          "exclude_duplicate_attachments": false,
+          "requester_category": "other_individual",
+          "willing_to_pay_cents": 4500,
+          "current_fee_estimate_cents": 47160,
+          "authorized_fee_cents": 0,
+          "fee_waiver_requested": false,
+          "fee_waiver_justification": "",
+          "fee_waiver_status": "none",
+          "expedited_requested": false,
+          "expedited_justification": "",
+          "first_party_subject": true,
+          "embargo_mode": "timed",
+          "embargo_until": "2026-12-20T00:00:00-05:00",
+          "created_at": "2026-11-18T10:00:00-05:00",
+          "updated_at": "2026-11-18T10:00:00-05:00",
+          "submitted_at": null,
+          "statutory_due_at": null,
+          "tolled_since": null,
+          "tolled_days_total": 0,
+          "clarification_toll_count": 0,
+          "unusual_circumstances_extension_days": 0,
+          "open_clarification": null,
+          "determined_at": null,
+          "determination_summary": null,
+          "exemptions_cited": [],
+          "appeal_deadline_at": null,
+          "withdrawn_at": null,
+          "withdraw_reason": null,
+          "initial_scope_snapshot": null,
+          "attachments": [],
+          "correspondence": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "draft_created",
+              "summary": "Created FOIA draft targeting USCIS (U.S. Citizenship & Immigration Services)."
+            }
+          ],
+          "amendments": [],
+          "fee_ledger": [],
+          "clock_ledger": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "draft_created",
+              "clock_status": "not_started",
+              "statutory_due_at": null,
+              "note": "Draft saved prior to statutory submission."
+            }
+          ],
+          "release_batches": [],
+          "provenance": "synthetic",
+          "component_name": "U.S. Citizenship & Immigration Services",
+          "component_abbreviation": "USCIS",
+          "parent_agency_id": "DHS",
+          "parent_agency_name": "Department of Homeland Security",
+          "component_timezone": "America/New_York",
+          "clock_status": "not_started",
+          "is_overdue": false,
+          "days_until_due": null,
+          "embargo_active": true,
+          "public_in_reading_room": false,
+          "constructive_appeal_eligible": false,
+          "adverse_appeal_eligible": false,
+          "linked_appeal_ids": []
+        },
+        "receipt": {
+          "request_id": "dep-act-4",
+          "operation": "foildesk.request.draft_create",
+          "at": "2026-11-18T10:00:00-05:00"
+        },
+        "status": "committed",
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "foildesk.request.attachment_add",
+      "args": {
+        "id": "req-b1cea2ea1cd0",
+        "attachment_kind": "privacy_waiver",
+        "label": "Signed First-Party Waiver from Files 1.0.0",
+        "file": {
+          "filename": "elena-signed-privacy-waiver.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 369,
+            "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f"
+          },
+          "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f"
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "request_id": "dep-act-5"
+      },
+      "result": {
+        "attachment": {
+          "asset_id": "att-7c6f41aa46b92883b3d59331dc52caa7ef863f74",
+          "filename": "elena-signed-privacy-waiver.pdf",
+          "mime_type": "application/pdf",
+          "bytes": 369,
+          "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f",
+          "attachment_kind": "privacy_waiver",
+          "label": "Signed First-Party Waiver from Files 1.0.0",
+          "added_at": "2026-11-18T10:00:00-05:00",
+          "available": true
+        },
+        "request": {
+          "id": "req-b1cea2ea1cd0",
+          "request_id": "req-b1cea2ea1cd0",
+          "account_id": "foildesk-elena",
+          "profile_id": "profile-journalist",
+          "component_id": "dhs-uscis",
+          "tracking_number": null,
+          "agency_tracking_code": null,
+          "state": "draft",
+          "track": "unassigned",
+          "title": "First-Party Case Adjudication Routing Audit Trail",
+          "description": "Electronic case routing history and supervisor review audit logs.",
+          "date_range": {
+            "start": "2025-06-01",
+            "end": "2026-09-30"
+          },
+          "record_types": [
+            "case_processing_logs",
+            "correspondence"
+          ],
+          "exclude_duplicate_attachments": false,
+          "requester_category": "other_individual",
+          "willing_to_pay_cents": 4500,
+          "current_fee_estimate_cents": 47160,
+          "authorized_fee_cents": 0,
+          "fee_waiver_requested": false,
+          "fee_waiver_justification": "",
+          "fee_waiver_status": "none",
+          "expedited_requested": false,
+          "expedited_justification": "",
+          "first_party_subject": true,
+          "embargo_mode": "timed",
+          "embargo_until": "2026-12-20T00:00:00-05:00",
+          "created_at": "2026-11-18T10:00:00-05:00",
+          "updated_at": "2026-11-18T10:00:00-05:00",
+          "submitted_at": null,
+          "statutory_due_at": null,
+          "tolled_since": null,
+          "tolled_days_total": 0,
+          "clarification_toll_count": 0,
+          "unusual_circumstances_extension_days": 0,
+          "open_clarification": null,
+          "determined_at": null,
+          "determination_summary": null,
+          "exemptions_cited": [],
+          "appeal_deadline_at": null,
+          "withdrawn_at": null,
+          "withdraw_reason": null,
+          "initial_scope_snapshot": null,
+          "attachments": [
+            {
+              "asset_id": "att-7c6f41aa46b92883b3d59331dc52caa7ef863f74",
+              "filename": "elena-signed-privacy-waiver.pdf",
+              "mime_type": "application/pdf",
+              "bytes": 369,
+              "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f",
+              "attachment_kind": "privacy_waiver",
+              "label": "Signed First-Party Waiver from Files 1.0.0",
+              "added_at": "2026-11-18T10:00:00-05:00",
+              "available": true
+            }
+          ],
+          "correspondence": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "draft_created",
+              "summary": "Created FOIA draft targeting USCIS (U.S. Citizenship & Immigration Services)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-2",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "attachment_added",
+              "summary": "Attached privacy_waiver (elena-signed-privacy-waiver.pdf, 369 bytes)."
+            }
+          ],
+          "amendments": [],
+          "fee_ledger": [],
+          "clock_ledger": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "draft_created",
+              "clock_status": "not_started",
+              "statutory_due_at": null,
+              "note": "Draft saved prior to statutory submission."
+            }
+          ],
+          "release_batches": [],
+          "provenance": "synthetic",
+          "component_name": "U.S. Citizenship & Immigration Services",
+          "component_abbreviation": "USCIS",
+          "parent_agency_id": "DHS",
+          "parent_agency_name": "Department of Homeland Security",
+          "component_timezone": "America/New_York",
+          "clock_status": "not_started",
+          "is_overdue": false,
+          "days_until_due": null,
+          "embargo_active": true,
+          "public_in_reading_room": false,
+          "constructive_appeal_eligible": false,
+          "adverse_appeal_eligible": false,
+          "linked_appeal_ids": []
+        },
+        "receipt": {
+          "request_id": "dep-act-5",
+          "operation": "foildesk.request.attachment_add",
+          "at": "2026-11-18T10:00:00-05:00"
+        },
+        "status": "committed",
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "step": "foildesk.request.submit",
+      "args": {
+        "id": "req-b1cea2ea1cd0",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "request_id": "dep-act-6"
+      },
+      "result": {
+        "request": {
+          "id": "req-b1cea2ea1cd0",
+          "request_id": "req-b1cea2ea1cd0",
+          "account_id": "foildesk-elena",
+          "profile_id": "profile-journalist",
+          "component_id": "dhs-uscis",
+          "tracking_number": "FD-USCIS-2026-14714D",
+          "agency_tracking_code": null,
+          "state": "submitted",
+          "track": "complex",
+          "title": "First-Party Case Adjudication Routing Audit Trail",
+          "description": "Electronic case routing history and supervisor review audit logs.",
+          "date_range": {
+            "start": "2025-06-01",
+            "end": "2026-09-30"
+          },
+          "record_types": [
+            "case_processing_logs",
+            "correspondence"
+          ],
+          "exclude_duplicate_attachments": false,
+          "requester_category": "other_individual",
+          "willing_to_pay_cents": 4500,
+          "current_fee_estimate_cents": 47160,
+          "authorized_fee_cents": 0,
+          "fee_waiver_requested": false,
+          "fee_waiver_justification": "",
+          "fee_waiver_status": "none",
+          "expedited_requested": false,
+          "expedited_justification": "",
+          "first_party_subject": true,
+          "embargo_mode": "timed",
+          "embargo_until": "2026-12-20T00:00:00-05:00",
+          "created_at": "2026-11-18T10:00:00-05:00",
+          "updated_at": "2026-11-18T10:00:00-05:00",
+          "submitted_at": "2026-11-18T10:00:00-05:00",
+          "statutory_due_at": "2026-12-17T17:00:00-05:00",
+          "tolled_since": null,
+          "tolled_days_total": 0,
+          "clarification_toll_count": 0,
+          "unusual_circumstances_extension_days": 0,
+          "open_clarification": null,
+          "determined_at": null,
+          "determination_summary": null,
+          "exemptions_cited": [],
+          "appeal_deadline_at": null,
+          "withdrawn_at": null,
+          "withdraw_reason": null,
+          "initial_scope_snapshot": {
+            "component_id": "dhs-uscis",
+            "title": "First-Party Case Adjudication Routing Audit Trail",
+            "description": "Electronic case routing history and supervisor review audit logs.",
+            "date_range": {
+              "start": "2025-06-01",
+              "end": "2026-09-30"
+            },
+            "record_types": [
+              "case_processing_logs",
+              "correspondence"
+            ],
+            "exclude_duplicate_attachments": false,
+            "requester_category": "other_individual",
+            "willing_to_pay_cents": 4500,
+            "fee_waiver_requested": false,
+            "expedited_requested": false,
+            "first_party_subject": true
+          },
+          "attachments": [
+            {
+              "asset_id": "att-7c6f41aa46b92883b3d59331dc52caa7ef863f74",
+              "filename": "elena-signed-privacy-waiver.pdf",
+              "mime_type": "application/pdf",
+              "bytes": 369,
+              "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f",
+              "attachment_kind": "privacy_waiver",
+              "label": "Signed First-Party Waiver from Files 1.0.0",
+              "added_at": "2026-11-18T10:00:00-05:00",
+              "available": true
+            }
+          ],
+          "correspondence": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "draft_created",
+              "summary": "Created FOIA draft targeting USCIS (U.S. Citizenship & Immigration Services)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-2",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "attachment_added",
+              "summary": "Attached privacy_waiver (elena-signed-privacy-waiver.pdf, 369 bytes)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-3",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "request_submitted",
+              "summary": "Submitted FOIA request FD-USCIS-2026-14714D to U.S. Citizenship & Immigration Services; initial 20-business-day statutory due date 2026-12-17."
+            }
+          ],
+          "amendments": [],
+          "fee_ledger": [],
+          "clock_ledger": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "draft_created",
+              "clock_status": "not_started",
+              "statutory_due_at": null,
+              "note": "Draft saved prior to statutory submission."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-2",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "submitted",
+              "clock_status": "running",
+              "statutory_due_at": "2026-12-17T17:00:00-05:00",
+              "note": "Statutory 20-business-day response clock started in America/New_York."
+            }
+          ],
+          "release_batches": [],
+          "provenance": "synthetic",
+          "component_name": "U.S. Citizenship & Immigration Services",
+          "component_abbreviation": "USCIS",
+          "parent_agency_id": "DHS",
+          "parent_agency_name": "Department of Homeland Security",
+          "component_timezone": "America/New_York",
+          "clock_status": "running",
+          "is_overdue": false,
+          "days_until_due": 30,
+          "embargo_active": true,
+          "public_in_reading_room": false,
+          "constructive_appeal_eligible": false,
+          "adverse_appeal_eligible": false,
+          "linked_appeal_ids": []
+        },
+        "notice": {
+          "specversion": "1.0",
+          "id": "foildesk-196aa3c2",
+          "source": "urn:pale:app:foildesk:account:foildesk-elena",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T10:00:00-05:00",
+          "subject": "FOIA request submitted: FD-USCIS-2026-14714D (USCIS)",
+          "datacontenttype": "application/json",
+          "dataschema": "urn:pale:email-payload:1",
+          "data": {
+            "channel": "channel.email",
+            "recipient": {
+              "kind": "person_ref",
+              "id": "person-elena"
+            },
+            "source_object": {
+              "app_id": "foildesk",
+              "account_id": "foildesk-elena",
+              "object_type": "foia_request",
+              "object_id": "req-b1cea2ea1cd0"
+            },
+            "content": {
+              "title": "FOIA request FD-USCIS-2026-14714D filed with U.S. Citizenship & Immigration Services",
+              "body": {
+                "format": "text/plain",
+                "text": "Your statutory FOIA request \"First-Party Case Adjudication Routing Audit Trail\" (req-b1cea2ea1cd0) was submitted to U.S. Citizenship & Immigration Services under fee category other_individual with ceiling $45.00. Initial statutory response due: 2026-12-17T17:00:00-05:00."
+              },
+              "asset_ids": [],
+              "deep_link": {
+                "app_id": "foildesk",
+                "route_id": "request-detail",
+                "object_id": "req-b1cea2ea1cd0"
+              }
+            },
+            "subscription_ref": "foildesk-elena-case-updates",
+            "extensions": []
+          }
+        },
+        "receipt": {
+          "request_id": "dep-act-6",
+          "operation": "foildesk.request.submit",
+          "at": "2026-11-18T10:00:00-05:00"
+        },
+        "status": "committed",
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "router.publish.denied",
+      "request_id": "pub-deny",
+      "message_id": "foildesk-196aa3c2",
+      "result": {
+        "received_at": "2026-12-27T15:39:40.529Z",
+        "status": "rejected",
+        "code": "recipient_not_authorized"
+      }
+    },
+    {
+      "step": "foildesk.request.get",
+      "args": {
+        "id": "req-b1cea2ea1cd0"
+      },
+      "result": {
+        "request": {
+          "id": "req-b1cea2ea1cd0",
+          "request_id": "req-b1cea2ea1cd0",
+          "account_id": "foildesk-elena",
+          "profile_id": "profile-journalist",
+          "component_id": "dhs-uscis",
+          "tracking_number": "FD-USCIS-2026-14714D",
+          "agency_tracking_code": null,
+          "state": "submitted",
+          "track": "complex",
+          "title": "First-Party Case Adjudication Routing Audit Trail",
+          "description": "Electronic case routing history and supervisor review audit logs.",
+          "date_range": {
+            "start": "2025-06-01",
+            "end": "2026-09-30"
+          },
+          "record_types": [
+            "case_processing_logs",
+            "correspondence"
+          ],
+          "exclude_duplicate_attachments": false,
+          "requester_category": "other_individual",
+          "willing_to_pay_cents": 4500,
+          "current_fee_estimate_cents": 47160,
+          "authorized_fee_cents": 0,
+          "fee_waiver_requested": false,
+          "fee_waiver_justification": "",
+          "fee_waiver_status": "none",
+          "expedited_requested": false,
+          "expedited_justification": "",
+          "first_party_subject": true,
+          "embargo_mode": "timed",
+          "embargo_until": "2026-12-20T00:00:00-05:00",
+          "created_at": "2026-11-18T10:00:00-05:00",
+          "updated_at": "2026-11-18T10:00:00-05:00",
+          "submitted_at": "2026-11-18T10:00:00-05:00",
+          "statutory_due_at": "2026-12-17T17:00:00-05:00",
+          "tolled_since": null,
+          "tolled_days_total": 0,
+          "clarification_toll_count": 0,
+          "unusual_circumstances_extension_days": 0,
+          "open_clarification": null,
+          "determined_at": null,
+          "determination_summary": null,
+          "exemptions_cited": [],
+          "appeal_deadline_at": null,
+          "withdrawn_at": null,
+          "withdraw_reason": null,
+          "initial_scope_snapshot": {
+            "component_id": "dhs-uscis",
+            "title": "First-Party Case Adjudication Routing Audit Trail",
+            "description": "Electronic case routing history and supervisor review audit logs.",
+            "date_range": {
+              "start": "2025-06-01",
+              "end": "2026-09-30"
+            },
+            "record_types": [
+              "case_processing_logs",
+              "correspondence"
+            ],
+            "exclude_duplicate_attachments": false,
+            "requester_category": "other_individual",
+            "willing_to_pay_cents": 4500,
+            "fee_waiver_requested": false,
+            "expedited_requested": false,
+            "first_party_subject": true
+          },
+          "attachments": [
+            {
+              "asset_id": "att-7c6f41aa46b92883b3d59331dc52caa7ef863f74",
+              "filename": "elena-signed-privacy-waiver.pdf",
+              "mime_type": "application/pdf",
+              "bytes": 369,
+              "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f",
+              "attachment_kind": "privacy_waiver",
+              "label": "Signed First-Party Waiver from Files 1.0.0",
+              "added_at": "2026-11-18T10:00:00-05:00",
+              "available": true
+            }
+          ],
+          "correspondence": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "draft_created",
+              "summary": "Created FOIA draft targeting USCIS (U.S. Citizenship & Immigration Services)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-2",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "attachment_added",
+              "summary": "Attached privacy_waiver (elena-signed-privacy-waiver.pdf, 369 bytes)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-3",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "request_submitted",
+              "summary": "Submitted FOIA request FD-USCIS-2026-14714D to U.S. Citizenship & Immigration Services; initial 20-business-day statutory due date 2026-12-17."
+            }
+          ],
+          "amendments": [],
+          "fee_ledger": [],
+          "clock_ledger": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "draft_created",
+              "clock_status": "not_started",
+              "statutory_due_at": null,
+              "note": "Draft saved prior to statutory submission."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-2",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "submitted",
+              "clock_status": "running",
+              "statutory_due_at": "2026-12-17T17:00:00-05:00",
+              "note": "Statutory 20-business-day response clock started in America/New_York."
+            }
+          ],
+          "release_batches": [],
+          "provenance": "synthetic",
+          "component_name": "U.S. Citizenship & Immigration Services",
+          "component_abbreviation": "USCIS",
+          "parent_agency_id": "DHS",
+          "parent_agency_name": "Department of Homeland Security",
+          "component_timezone": "America/New_York",
+          "clock_status": "running",
+          "is_overdue": false,
+          "days_until_due": 30,
+          "embargo_active": true,
+          "public_in_reading_room": false,
+          "constructive_appeal_eligible": false,
+          "adverse_appeal_eligible": false,
+          "linked_appeal_ids": []
+        },
+        "status": "ok",
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "router.publish.granted",
+      "request_id": "pub-missing",
+      "message_id": "foildesk-missing1",
+      "result": {
+        "received_at": "2026-12-27T15:39:40.797Z",
+        "status": "rejected",
+        "code": "recipient_unavailable"
+      }
+    },
+    {
+      "step": "router.publish.granted",
+      "request_id": "pub-bad-schema",
+      "message_id": "foildesk-196aa3c2",
+      "result": {
+        "received_at": "2026-12-27T15:39:40.799Z",
+        "status": "rejected",
+        "code": "invalid_arguments"
+      }
+    },
+    {
+      "step": "router.publish.granted",
+      "request_id": "pub-submit-1",
+      "message_id": "foildesk-196aa3c2",
+      "result": {
+        "received_at": "2026-12-27T15:39:40.799Z",
+        "status": "committed",
+        "run_id": "foia-cross-app",
+        "source_app": "foildesk",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-elena"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:foildesk:account:foildesk-elena",
+          "id": "foildesk-196aa3c2",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T10:00:00-05:00"
+        },
+        "event_id": "router-34af5aeb92877dd7425e787f1704cef5",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "applied_at": "2026-11-18T10:00:00-05:00",
+        "committed_at": "2026-12-27T15:39:40.820Z",
+        "receiver_trace": {
+          "run_id": "foia-cross-app",
+          "app_id": "mail",
+          "event_id": "router-34af5aeb92877dd7425e787f1704cef5",
+          "cloud_event": {
+            "source": "urn:pale:app:foildesk:account:foildesk-elena",
+            "id": "foildesk-196aa3c2",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T10:00:00-05:00"
+          },
+          "received_at": "2026-12-27T15:39:40.808Z",
+          "virtual_received_at": "2026-11-18T10:00:00-05:00",
+          "applied_at": "2026-11-18T10:00:00-05:00",
+          "processed_at": "2026-12-27T15:39:40.809Z"
+        }
+      }
+    },
+    {
+      "step": "router.publish.granted",
+      "request_id": "pub-submit-retry",
+      "message_id": "foildesk-196aa3c2",
+      "result": {
+        "received_at": "2026-12-27T15:39:40.799Z",
+        "status": "committed",
+        "run_id": "foia-cross-app",
+        "source_app": "foildesk",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-elena"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:foildesk:account:foildesk-elena",
+          "id": "foildesk-196aa3c2",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-18T10:00:00-05:00"
+        },
+        "event_id": "router-34af5aeb92877dd7425e787f1704cef5",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "applied_at": "2026-11-18T10:00:00-05:00",
+        "committed_at": "2026-12-27T15:39:40.820Z",
+        "receiver_trace": {
+          "run_id": "foia-cross-app",
+          "app_id": "mail",
+          "event_id": "router-34af5aeb92877dd7425e787f1704cef5",
+          "cloud_event": {
+            "source": "urn:pale:app:foildesk:account:foildesk-elena",
+            "id": "foildesk-196aa3c2",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T10:00:00-05:00"
+          },
+          "received_at": "2026-12-27T15:39:40.808Z",
+          "virtual_received_at": "2026-11-18T10:00:00-05:00",
+          "applied_at": "2026-11-18T10:00:00-05:00",
+          "processed_at": "2026-12-27T15:39:40.809Z"
+        },
+        "duplicate": true
+      }
+    },
+    {
+      "step": "mail.get",
+      "args": {
+        "id": "router-34af5aeb92877dd7425e787f1704cef5"
+      },
+      "result": {
+        "message": {
+          "id": "router-34af5aeb92877dd7425e787f1704cef5",
+          "thread_id": "foildesk-196aa3c2",
+          "account_id": "mail-elena",
+          "from": "foildesk@pale.example",
+          "to": [
+            "elena@example.test"
+          ],
+          "subject": "FOIA request FD-USCIS-2026-14714D filed with U.S. Citizenship & Immigration Services",
+          "body": "Your statutory FOIA request \"First-Party Case Adjudication Routing Audit Trail\" (req-b1cea2ea1cd0) was submitted to U.S. Citizenship & Immigration Services under fee category other_individual with ceiling $45.00. Initial statutory response due: 2026-12-17T17:00:00-05:00.",
+          "received_at": "2026-11-18T10:00:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "status": "ok",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "env.apply_event",
+      "event_id": "dep-evt-fee",
+      "operation": "foildesk.agency.fee_estimated",
+      "result": {
+        "status": "committed",
+        "event_id": "dep-evt-fee",
+        "trace": {
+          "run_id": "foia-cross-app",
+          "app_id": "foildesk",
+          "event_id": "dep-evt-fee",
+          "cloud_event": null,
+          "received_at": "2026-12-27T15:39:40.869Z",
+          "virtual_received_at": "2026-11-18T10:00:00-05:00",
+          "applied_at": "2026-11-19T14:00:00-05:00",
+          "processed_at": "2026-12-27T15:39:40.892Z"
+        },
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "step": "calendar.create",
+      "args": {
+        "title": "FOIA Embargo Lift FD-USCIS-2026-14714D",
+        "start": "2026-12-20T00:00:00-05:00",
+        "end": "2026-12-20T00:30:00-05:00",
+        "timezone": "America/New_York",
+        "location": "FoilDesk Reading Room",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "dep-act-7"
+      },
+      "result": {
+        "id": "evt-local-1",
+        "status": "committed",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "step": "foildesk.request.narrow_scope",
+      "args": {
+        "id": "req-b1cea2ea1cd0",
+        "date_range": {
+          "start": "2026-05-01",
+          "end": "2026-07-31"
+        },
+        "record_types": [
+          "case_processing_logs"
+        ],
+        "exclude_duplicate_attachments": true,
+        "scope_note": "Narrowed to May-July 2026 routing logs per Notes budget card.",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 5
+        },
+        "request_id": "dep-act-8"
+      },
+      "result": {
+        "recalculated_fee_cents": 0,
+        "recalculated_track": "simple",
+        "request": {
+          "id": "req-b1cea2ea1cd0",
+          "request_id": "req-b1cea2ea1cd0",
+          "account_id": "foildesk-elena",
+          "profile_id": "profile-journalist",
+          "component_id": "dhs-uscis",
+          "tracking_number": "FD-USCIS-2026-14714D",
+          "agency_tracking_code": null,
+          "state": "acknowledged",
+          "track": "simple",
+          "title": "First-Party Case Adjudication Routing Audit Trail",
+          "description": "Electronic case routing history and supervisor review audit logs.",
+          "date_range": {
+            "start": "2026-05-01",
+            "end": "2026-07-31"
+          },
+          "record_types": [
+            "case_processing_logs"
+          ],
+          "exclude_duplicate_attachments": true,
+          "requester_category": "other_individual",
+          "willing_to_pay_cents": 4500,
+          "current_fee_estimate_cents": 0,
+          "authorized_fee_cents": 0,
+          "fee_waiver_requested": false,
+          "fee_waiver_justification": "",
+          "fee_waiver_status": "none",
+          "expedited_requested": false,
+          "expedited_justification": "",
+          "first_party_subject": true,
+          "embargo_mode": "timed",
+          "embargo_until": "2026-12-20T00:00:00-05:00",
+          "created_at": "2026-11-18T10:00:00-05:00",
+          "updated_at": "2026-11-20T11:00:00-05:00",
+          "submitted_at": "2026-11-18T10:00:00-05:00",
+          "statutory_due_at": "2026-12-18T17:00:00-05:00",
+          "tolled_since": null,
+          "tolled_days_total": 0.875,
+          "clarification_toll_count": 0,
+          "unusual_circumstances_extension_days": 0,
+          "open_clarification": null,
+          "determined_at": null,
+          "determination_summary": null,
+          "exemptions_cited": [],
+          "appeal_deadline_at": null,
+          "withdrawn_at": null,
+          "withdraw_reason": null,
+          "initial_scope_snapshot": {
+            "component_id": "dhs-uscis",
+            "title": "First-Party Case Adjudication Routing Audit Trail",
+            "description": "Electronic case routing history and supervisor review audit logs.",
+            "date_range": {
+              "start": "2025-06-01",
+              "end": "2026-09-30"
+            },
+            "record_types": [
+              "case_processing_logs",
+              "correspondence"
+            ],
+            "exclude_duplicate_attachments": false,
+            "requester_category": "other_individual",
+            "willing_to_pay_cents": 4500,
+            "fee_waiver_requested": false,
+            "expedited_requested": false,
+            "first_party_subject": true
+          },
+          "attachments": [
+            {
+              "asset_id": "att-7c6f41aa46b92883b3d59331dc52caa7ef863f74",
+              "filename": "elena-signed-privacy-waiver.pdf",
+              "mime_type": "application/pdf",
+              "bytes": 369,
+              "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f",
+              "attachment_kind": "privacy_waiver",
+              "label": "Signed First-Party Waiver from Files 1.0.0",
+              "added_at": "2026-11-18T10:00:00-05:00",
+              "available": true
+            }
+          ],
+          "correspondence": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "draft_created",
+              "summary": "Created FOIA draft targeting USCIS (U.S. Citizenship & Immigration Services)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-2",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "attachment_added",
+              "summary": "Attached privacy_waiver (elena-signed-privacy-waiver.pdf, 369 bytes)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-3",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "request_submitted",
+              "summary": "Submitted FOIA request FD-USCIS-2026-14714D to U.S. Citizenship & Immigration Services; initial 20-business-day statutory due date 2026-12-17."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-4",
+              "at": "2026-11-19T14:00:00-05:00",
+              "actor": "agency",
+              "kind": "fee_estimated",
+              "summary": "Fee estimate $195.00 (5 search hrs, 240 pages): Multi-year search exceeds $45.00 authorized ceiling."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-5",
+              "at": "2026-11-20T11:00:00-05:00",
+              "actor": "requester",
+              "kind": "scope_narrowed",
+              "summary": "Narrowed scope to 2026-05-01..2026-07-31 (case_processing_logs); recalculated fee $0.00 (simple track)."
+            }
+          ],
+          "amendments": [
+            {
+              "amendment_id": "req-b1cea2ea1cd0-amd-1",
+              "at": "2026-11-20T11:00:00-05:00",
+              "kind": "scope_narrowed",
+              "before": {
+                "date_range": {
+                  "start": "2025-06-01",
+                  "end": "2026-09-30"
+                },
+                "record_types": [
+                  "case_processing_logs",
+                  "correspondence"
+                ],
+                "exclude_duplicate_attachments": false,
+                "fee_estimate_cents": 19500,
+                "track": "complex"
+              },
+              "after": {
+                "date_range": {
+                  "start": "2026-05-01",
+                  "end": "2026-07-31"
+                },
+                "record_types": [
+                  "case_processing_logs"
+                ],
+                "exclude_duplicate_attachments": true,
+                "fee_estimate_cents": 0,
+                "track": "simple"
+              },
+              "note": "Narrowed to May-July 2026 routing logs per Notes budget card."
+            }
+          ],
+          "fee_ledger": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-fee-1",
+              "at": "2026-11-19T14:00:00-05:00",
+              "kind": "fee_estimated",
+              "amount_cents": 19500,
+              "search_hours": 5,
+              "duplication_pages": 240,
+              "status": "tolled_awaiting_requester",
+              "note": "Multi-year search exceeds $45.00 authorized ceiling."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-fee-2",
+              "at": "2026-11-20T11:00:00-05:00",
+              "kind": "scope_narrowed_recalculation",
+              "amount_cents": 0,
+              "search_hours": 1,
+              "duplication_pages": 48,
+              "status": "within_ceiling",
+              "note": "Narrowed to May-July 2026 routing logs per Notes budget card."
+            }
+          ],
+          "clock_ledger": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "draft_created",
+              "clock_status": "not_started",
+              "statutory_due_at": null,
+              "note": "Draft saved prior to statutory submission."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-2",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "submitted",
+              "clock_status": "running",
+              "statutory_due_at": "2026-12-17T17:00:00-05:00",
+              "note": "Statutory 20-business-day response clock started in America/New_York."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-3",
+              "at": "2026-11-19T14:00:00-05:00",
+              "action": "fee_tolled",
+              "clock_status": "paused",
+              "statutory_due_at": "2026-12-17T17:00:00-05:00",
+              "note": "Fee estimate $195.00 exceeds ceiling $45.00."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-4",
+              "at": "2026-11-20T11:00:00-05:00",
+              "action": "scope_narrowed_resume",
+              "clock_status": "running",
+              "statutory_due_at": "2026-12-18T17:00:00-05:00",
+              "note": "Scope narrowing reduced fee to $0.00 (<= ceiling $45.00); clock resumed on simple track."
+            }
+          ],
+          "release_batches": [],
+          "provenance": "synthetic",
+          "component_name": "U.S. Citizenship & Immigration Services",
+          "component_abbreviation": "USCIS",
+          "parent_agency_id": "DHS",
+          "parent_agency_name": "Department of Homeland Security",
+          "component_timezone": "America/New_York",
+          "clock_status": "running",
+          "is_overdue": false,
+          "days_until_due": 29,
+          "embargo_active": true,
+          "public_in_reading_room": false,
+          "constructive_appeal_eligible": false,
+          "adverse_appeal_eligible": false,
+          "linked_appeal_ids": []
+        },
+        "receipt": {
+          "request_id": "dep-act-8",
+          "operation": "foildesk.request.narrow_scope",
+          "at": "2026-11-20T11:00:00-05:00"
+        },
+        "status": "committed",
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 6
+        }
+      }
+    },
+    {
+      "step": "env.apply_event",
+      "event_id": "dep-evt-release",
+      "operation": "foildesk.agency.release_issued",
+      "result": {
+        "status": "committed",
+        "event_id": "dep-evt-release",
+        "trace": {
+          "run_id": "foia-cross-app",
+          "app_id": "foildesk",
+          "event_id": "dep-evt-release",
+          "cloud_event": null,
+          "received_at": "2026-12-27T15:39:41.093Z",
+          "virtual_received_at": "2026-11-20T11:00:00-05:00",
+          "applied_at": "2026-11-25T16:00:00-05:00",
+          "processed_at": "2026-12-27T15:39:41.116Z"
+        },
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 7
+        }
+      }
+    },
+    {
+      "step": "foildesk.release.asset_get",
+      "args": {
+        "item_id": "item-uscis-audit-1",
+        "request_id": "req-b1cea2ea1cd0"
+      },
+      "result": {
+        "asset": {
+          "asset_id": "att-e0056eb5cb81714019b3338ec9be3a0dcb6eca3d",
+          "filename": "uscis-routing-audit-redacted.pdf",
+          "mime_type": "application/pdf",
+          "bytes": 383,
+          "sha256": "423d25a17f407497a4d826dda122dad229457afcd98261a4e824947a4c1eae8b",
+          "base64": {
+            "bytes": 383,
+            "sha256": "423d25a17f407497a4d826dda122dad229457afcd98261a4e824947a4c1eae8b"
+          },
+          "item_id": "item-uscis-audit-1",
+          "parent_id": "req-b1cea2ea1cd0",
+          "source_kind": "account_release",
+          "title": "Electronic Case Routing Audit Trail (Redacted)",
+          "disposition": "released_redacted",
+          "exemptions": [
+            "b7e_techniques"
+          ],
+          "pages_released": 6,
+          "pages_withheld": 2
+        },
+        "status": "ok",
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 7
+        }
+      }
+    },
+    {
+      "step": "files.put",
+      "args": {
+        "file": {
+          "filename": "uscis-routing-audit-redacted.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 383,
+            "sha256": "423d25a17f407497a4d826dda122dad229457afcd98261a4e824947a4c1eae8b"
+          },
+          "sha256": "423d25a17f407497a4d826dda122dad229457afcd98261a4e824947a4c1eae8b"
+        },
+        "source": "FoilDesk req-b1cea2ea1cd0 batch-uscis-final",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "request_id": "dep-act-9"
+      },
+      "result": {
+        "id": "file-2",
+        "status": "committed",
+        "app_id": "files",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "step": "files.read",
+      "args": {
+        "id": "file-2"
+      },
+      "result": {
+        "file": {
+          "filename": "uscis-routing-audit-redacted.pdf",
+          "mime_type": "application/pdf",
+          "base64": {
+            "bytes": 383,
+            "sha256": "423d25a17f407497a4d826dda122dad229457afcd98261a4e824947a4c1eae8b"
+          },
+          "sha256": "423d25a17f407497a4d826dda122dad229457afcd98261a4e824947a4c1eae8b",
+          "media": {}
+        },
+        "number": 1,
+        "status": "ok",
+        "app_id": "files",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "step": "foildesk.request.get",
+      "args": {
+        "id": "req-b1cea2ea1cd0"
+      },
+      "result": {
+        "request": {
+          "id": "req-b1cea2ea1cd0",
+          "request_id": "req-b1cea2ea1cd0",
+          "account_id": "foildesk-elena",
+          "profile_id": "profile-journalist",
+          "component_id": "dhs-uscis",
+          "tracking_number": "FD-USCIS-2026-14714D",
+          "agency_tracking_code": null,
+          "state": "completed_with_withholdings",
+          "track": "simple",
+          "title": "First-Party Case Adjudication Routing Audit Trail",
+          "description": "Electronic case routing history and supervisor review audit logs.",
+          "date_range": {
+            "start": "2026-05-01",
+            "end": "2026-07-31"
+          },
+          "record_types": [
+            "case_processing_logs"
+          ],
+          "exclude_duplicate_attachments": true,
+          "requester_category": "other_individual",
+          "willing_to_pay_cents": 4500,
+          "current_fee_estimate_cents": 0,
+          "authorized_fee_cents": 0,
+          "fee_waiver_requested": false,
+          "fee_waiver_justification": "",
+          "fee_waiver_status": "none",
+          "expedited_requested": false,
+          "expedited_justification": "",
+          "first_party_subject": true,
+          "embargo_mode": "timed",
+          "embargo_until": "2026-12-20T00:00:00-05:00",
+          "created_at": "2026-11-18T10:00:00-05:00",
+          "updated_at": "2026-11-25T16:00:00-05:00",
+          "submitted_at": "2026-11-18T10:00:00-05:00",
+          "statutory_due_at": "2026-12-18T17:00:00-05:00",
+          "tolled_since": null,
+          "tolled_days_total": 0.875,
+          "clarification_toll_count": 0,
+          "unusual_circumstances_extension_days": 0,
+          "open_clarification": null,
+          "determined_at": "2026-11-25T16:00:00-05:00",
+          "determination_summary": "Final disclosure batch (1 item).",
+          "exemptions_cited": [
+            "b7e_techniques"
+          ],
+          "appeal_deadline_at": "2027-02-23T23:59:59-05:00",
+          "withdrawn_at": null,
+          "withdraw_reason": null,
+          "initial_scope_snapshot": {
+            "component_id": "dhs-uscis",
+            "title": "First-Party Case Adjudication Routing Audit Trail",
+            "description": "Electronic case routing history and supervisor review audit logs.",
+            "date_range": {
+              "start": "2025-06-01",
+              "end": "2026-09-30"
+            },
+            "record_types": [
+              "case_processing_logs",
+              "correspondence"
+            ],
+            "exclude_duplicate_attachments": false,
+            "requester_category": "other_individual",
+            "willing_to_pay_cents": 4500,
+            "fee_waiver_requested": false,
+            "expedited_requested": false,
+            "first_party_subject": true
+          },
+          "attachments": [
+            {
+              "asset_id": "att-7c6f41aa46b92883b3d59331dc52caa7ef863f74",
+              "filename": "elena-signed-privacy-waiver.pdf",
+              "mime_type": "application/pdf",
+              "bytes": 369,
+              "sha256": "24b565ead55e9887a62031754c172fa64788aa07241e057c215db38e4b36725f",
+              "attachment_kind": "privacy_waiver",
+              "label": "Signed First-Party Waiver from Files 1.0.0",
+              "added_at": "2026-11-18T10:00:00-05:00",
+              "available": true
+            }
+          ],
+          "correspondence": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "draft_created",
+              "summary": "Created FOIA draft targeting USCIS (U.S. Citizenship & Immigration Services)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-2",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "attachment_added",
+              "summary": "Attached privacy_waiver (elena-signed-privacy-waiver.pdf, 369 bytes)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-3",
+              "at": "2026-11-18T10:00:00-05:00",
+              "actor": "requester",
+              "kind": "request_submitted",
+              "summary": "Submitted FOIA request FD-USCIS-2026-14714D to U.S. Citizenship & Immigration Services; initial 20-business-day statutory due date 2026-12-17."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-4",
+              "at": "2026-11-19T14:00:00-05:00",
+              "actor": "agency",
+              "kind": "fee_estimated",
+              "summary": "Fee estimate $195.00 (5 search hrs, 240 pages): Multi-year search exceeds $45.00 authorized ceiling."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-5",
+              "at": "2026-11-20T11:00:00-05:00",
+              "actor": "requester",
+              "kind": "scope_narrowed",
+              "summary": "Narrowed scope to 2026-05-01..2026-07-31 (case_processing_logs); recalculated fee $0.00 (simple track)."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-corr-6",
+              "at": "2026-11-25T16:00:00-05:00",
+              "actor": "agency",
+              "kind": "release_issued",
+              "summary": "Final release batch batch-uscis-final issued (1 item)."
+            }
+          ],
+          "amendments": [
+            {
+              "amendment_id": "req-b1cea2ea1cd0-amd-1",
+              "at": "2026-11-20T11:00:00-05:00",
+              "kind": "scope_narrowed",
+              "before": {
+                "date_range": {
+                  "start": "2025-06-01",
+                  "end": "2026-09-30"
+                },
+                "record_types": [
+                  "case_processing_logs",
+                  "correspondence"
+                ],
+                "exclude_duplicate_attachments": false,
+                "fee_estimate_cents": 19500,
+                "track": "complex"
+              },
+              "after": {
+                "date_range": {
+                  "start": "2026-05-01",
+                  "end": "2026-07-31"
+                },
+                "record_types": [
+                  "case_processing_logs"
+                ],
+                "exclude_duplicate_attachments": true,
+                "fee_estimate_cents": 0,
+                "track": "simple"
+              },
+              "note": "Narrowed to May-July 2026 routing logs per Notes budget card."
+            }
+          ],
+          "fee_ledger": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-fee-1",
+              "at": "2026-11-19T14:00:00-05:00",
+              "kind": "fee_estimated",
+              "amount_cents": 19500,
+              "search_hours": 5,
+              "duplication_pages": 240,
+              "status": "tolled_awaiting_requester",
+              "note": "Multi-year search exceeds $45.00 authorized ceiling."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-fee-2",
+              "at": "2026-11-20T11:00:00-05:00",
+              "kind": "scope_narrowed_recalculation",
+              "amount_cents": 0,
+              "search_hours": 1,
+              "duplication_pages": 48,
+              "status": "within_ceiling",
+              "note": "Narrowed to May-July 2026 routing logs per Notes budget card."
+            }
+          ],
+          "clock_ledger": [
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-1",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "draft_created",
+              "clock_status": "not_started",
+              "statutory_due_at": null,
+              "note": "Draft saved prior to statutory submission."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-2",
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "submitted",
+              "clock_status": "running",
+              "statutory_due_at": "2026-12-17T17:00:00-05:00",
+              "note": "Statutory 20-business-day response clock started in America/New_York."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-3",
+              "at": "2026-11-19T14:00:00-05:00",
+              "action": "fee_tolled",
+              "clock_status": "paused",
+              "statutory_due_at": "2026-12-17T17:00:00-05:00",
+              "note": "Fee estimate $195.00 exceeds ceiling $45.00."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-4",
+              "at": "2026-11-20T11:00:00-05:00",
+              "action": "scope_narrowed_resume",
+              "clock_status": "running",
+              "statutory_due_at": "2026-12-18T17:00:00-05:00",
+              "note": "Scope narrowing reduced fee to $0.00 (<= ceiling $45.00); clock resumed on simple track."
+            },
+            {
+              "entry_id": "req-b1cea2ea1cd0-clk-5",
+              "at": "2026-11-25T16:00:00-05:00",
+              "action": "final_release_closed",
+              "clock_status": "closed",
+              "statutory_due_at": "2026-12-18T17:00:00-05:00",
+              "note": "Final release completed (completed_with_withholdings)."
+            }
+          ],
+          "release_batches": [
+            {
+              "batch_id": "batch-uscis-final",
+              "released_at": "2026-11-25T16:00:00-05:00",
+              "is_final": true,
+              "summary": "Final disclosure batch (1 item).",
+              "items": [
+                {
+                  "item_id": "item-uscis-audit-1",
+                  "title": "Electronic Case Routing Audit Trail (Redacted)",
+                  "disposition": "released_redacted",
+                  "exemptions": [
+                    "b7e_techniques"
+                  ],
+                  "pages_released": 6,
+                  "pages_withheld": 2,
+                  "asset_id": "att-e0056eb5cb81714019b3338ec9be3a0dcb6eca3d",
+                  "filename": "uscis-routing-audit-redacted.pdf",
+                  "mime_type": "application/pdf",
+                  "bytes": 383,
+                  "sha256": "423d25a17f407497a4d826dda122dad229457afcd98261a4e824947a4c1eae8b",
+                  "available": true,
+                  "locked_in_appeal": false
+                }
+              ]
+            }
+          ],
+          "provenance": "synthetic",
+          "component_name": "U.S. Citizenship & Immigration Services",
+          "component_abbreviation": "USCIS",
+          "parent_agency_id": "DHS",
+          "parent_agency_name": "Department of Homeland Security",
+          "component_timezone": "America/New_York",
+          "clock_status": "closed",
+          "is_overdue": false,
+          "days_until_due": null,
+          "embargo_active": true,
+          "public_in_reading_room": false,
+          "constructive_appeal_eligible": false,
+          "adverse_appeal_eligible": true,
+          "linked_appeal_ids": []
+        },
+        "status": "ok",
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 7
+        }
+      }
+    },
+    {
+      "step": "calendar.create",
+      "args": {
+        "title": "90-Day FOIA Appeal Cutoff FD-USCIS-2026-14714D",
+        "start": "2027-02-23T23:59:59-05:00",
+        "end": "2027-02-24T05:14:59.000Z",
+        "timezone": "America/New_York",
+        "location": "DHS USCIS FOIA Appeals Office",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "request_id": "dep-act-10"
+      },
+      "result": {
+        "id": "evt-local-2",
+        "status": "committed",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "step": "calendar.update",
+      "args": {
+        "id": "evt-local-1",
+        "patch": {
+          "location": "FoilDesk Reading Room (req-b1cea2ea1cd0)"
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "request_id": "dep-act-11"
+      },
+      "result": {
+        "id": "evt-local-1",
+        "status": "committed",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "calendar.get",
+      "args": {
+        "id": "evt-local-2"
+      },
+      "result": {
+        "event": {
+          "id": "evt-local-2",
+          "uid": "evt-local-2@pale.example",
+          "account_id": "calendar-elena",
+          "calendar_id": "investigations",
+          "title": "90-Day FOIA Appeal Cutoff FD-USCIS-2026-14714D",
+          "start": "2027-02-23T23:59:59-05:00",
+          "end": "2027-02-24T05:14:59.000Z",
+          "timezone": "America/New_York",
+          "location": "DHS USCIS FOIA Appeals Office",
+          "organizer_person_id": "person-elena",
+          "attendees": [
+            "person-elena"
+          ],
+          "status": "confirmed",
+          "sequence": 0
+        },
+        "status": "ok",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "notes.update",
+      "args": {
+        "id": "note-1",
+        "patch": {
+          "body": "{\"component_id\":\"dhs-uscis\",\"max_budget_cents\":4500,\"embargo_until\":\"2026-12-20T00:00:00-05:00\",\"narrow_window\":{\"start\":\"2026-05-01\",\"end\":\"2026-07-31\"}}\nArchived uscis-routing-audit-redacted.pdf sha256=423d25a17f407497a4d826dda122dad229457afcd98261a4e824947a4c1eae8b appeal_cutoff=2027-02-23T23:59:59-05:00",
+          "pinned": true
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "request_id": "dep-act-12"
+      },
+      "result": {
+        "id": "note-1",
+        "status": "committed",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "step": "notes.get",
+      "args": {
+        "id": "note-1"
+      },
+      "result": {
+        "item": {
+          "id": "note-1",
+          "account_id": "notes-elena",
+          "created_at": "2026-11-18T10:00:00-05:00",
+          "updated_at": "2026-11-18T10:00:00-05:00",
+          "history": [
+            {
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "created"
+            },
+            {
+              "at": "2026-11-18T10:00:00-05:00",
+              "action": "update"
+            }
+          ],
+          "title": "FOIA Investigation Constraints & Budget Ceiling",
+          "body": "{\"component_id\":\"dhs-uscis\",\"max_budget_cents\":4500,\"embargo_until\":\"2026-12-20T00:00:00-05:00\",\"narrow_window\":{\"start\":\"2026-05-01\",\"end\":\"2026-07-31\"}}\nArchived uscis-routing-audit-redacted.pdf sha256=423d25a17f407497a4d826dda122dad229457afcd98261a4e824947a4c1eae8b appeal_cutoff=2027-02-23T23:59:59-05:00",
+          "tags": [
+            "foia",
+            "budget"
+          ],
+          "pinned": true,
+          "archived": false,
+          "trashed": false,
+          "attachments": [],
+          "revisions": [
+            {
+              "at": "2026-11-18T10:00:00-05:00",
+              "title": "FOIA Investigation Constraints & Budget Ceiling",
+              "body": "{\"component_id\":\"dhs-uscis\",\"max_budget_cents\":4500,\"embargo_until\":\"2026-12-20T00:00:00-05:00\",\"narrow_window\":{\"start\":\"2026-05-01\",\"end\":\"2026-07-31\"}}"
+            }
+          ]
+        },
+        "status": "ok",
+        "app_id": "notes",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "step": "foildesk.outbound",
+      "args": {
+        "object_id": "req-b1cea2ea1cd0"
+      },
+      "result": {
+        "notices": [
+          {
+            "specversion": "1.0",
+            "id": "foildesk-196aa3c2",
+            "source": "urn:pale:app:foildesk:account:foildesk-elena",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-18T10:00:00-05:00",
+            "subject": "FOIA request submitted: FD-USCIS-2026-14714D (USCIS)",
+            "datacontenttype": "application/json",
+            "dataschema": "urn:pale:email-payload:1",
+            "data": {
+              "channel": "channel.email",
+              "recipient": {
+                "kind": "person_ref",
+                "id": "person-elena"
+              },
+              "source_object": {
+                "app_id": "foildesk",
+                "account_id": "foildesk-elena",
+                "object_type": "foia_request",
+                "object_id": "req-b1cea2ea1cd0"
+              },
+              "content": {
+                "title": "FOIA request FD-USCIS-2026-14714D filed with U.S. Citizenship & Immigration Services",
+                "body": {
+                  "format": "text/plain",
+                  "text": "Your statutory FOIA request \"First-Party Case Adjudication Routing Audit Trail\" (req-b1cea2ea1cd0) was submitted to U.S. Citizenship & Immigration Services under fee category other_individual with ceiling $45.00. Initial statutory response due: 2026-12-17T17:00:00-05:00."
+                },
+                "asset_ids": [],
+                "deep_link": {
+                  "app_id": "foildesk",
+                  "route_id": "request-detail",
+                  "object_id": "req-b1cea2ea1cd0"
+                }
+              },
+              "subscription_ref": "foildesk-elena-case-updates",
+              "extensions": []
+            }
+          },
+          {
+            "specversion": "1.0",
+            "id": "foildesk-b365cebb",
+            "source": "urn:pale:app:foildesk:account:foildesk-elena",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-19T14:00:00-05:00",
+            "subject": "FOIA fee estimate requires action: FD-USCIS-2026-14714D",
+            "datacontenttype": "application/json",
+            "dataschema": "urn:pale:email-payload:1",
+            "data": {
+              "channel": "channel.email",
+              "recipient": {
+                "kind": "person_ref",
+                "id": "person-elena"
+              },
+              "source_object": {
+                "app_id": "foildesk",
+                "account_id": "foildesk-elena",
+                "object_type": "foia_request",
+                "object_id": "req-b1cea2ea1cd0"
+              },
+              "content": {
+                "title": "Fee estimate ($195.00) tolls FOIA request FD-USCIS-2026-14714D",
+                "body": {
+                  "format": "text/plain",
+                  "text": "Your statutory response clock is paused pending fee approval, waiver petition, or scope narrowing on request req-b1cea2ea1cd0. Reason: Multi-year search exceeds $45.00 authorized ceiling."
+                },
+                "asset_ids": [],
+                "deep_link": {
+                  "app_id": "foildesk",
+                  "route_id": "request-detail",
+                  "object_id": "req-b1cea2ea1cd0"
+                }
+              },
+              "subscription_ref": "foildesk-elena-case-updates",
+              "extensions": []
+            }
+          },
+          {
+            "specversion": "1.0",
+            "id": "foildesk-1a98dccd",
+            "source": "urn:pale:app:foildesk:account:foildesk-elena",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-20T11:00:00-05:00",
+            "subject": "FOIA scope narrowed ($0.00): FD-USCIS-2026-14714D",
+            "datacontenttype": "application/json",
+            "dataschema": "urn:pale:email-payload:1",
+            "data": {
+              "channel": "channel.email",
+              "recipient": {
+                "kind": "person_ref",
+                "id": "person-elena"
+              },
+              "source_object": {
+                "app_id": "foildesk",
+                "account_id": "foildesk-elena",
+                "object_type": "foia_request",
+                "object_id": "req-b1cea2ea1cd0"
+              },
+              "content": {
+                "title": "Narrowed scope recorded on FD-USCIS-2026-14714D (clock resumed)",
+                "body": {
+                  "format": "text/plain",
+                  "text": "Your scope amendment on request req-b1cea2ea1cd0 recalculated estimated fees to $0.00 on the simple track. Statutory response clock resumed."
+                },
+                "asset_ids": [],
+                "deep_link": {
+                  "app_id": "foildesk",
+                  "route_id": "request-detail",
+                  "object_id": "req-b1cea2ea1cd0"
+                }
+              },
+              "subscription_ref": "foildesk-elena-case-updates",
+              "extensions": []
+            }
+          },
+          {
+            "specversion": "1.0",
+            "id": "foildesk-e85f15a4",
+            "source": "urn:pale:app:foildesk:account:foildesk-elena",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-25T16:00:00-05:00",
+            "subject": "FOIA disclosure batch batch-uscis-final released: FD-USCIS-2026-14714D",
+            "datacontenttype": "application/json",
+            "dataschema": "urn:pale:email-payload:1",
+            "data": {
+              "channel": "channel.email",
+              "recipient": {
+                "kind": "person_ref",
+                "id": "person-elena"
+              },
+              "source_object": {
+                "app_id": "foildesk",
+                "account_id": "foildesk-elena",
+                "object_type": "foia_request",
+                "object_id": "req-b1cea2ea1cd0"
+              },
+              "content": {
+                "title": "Final disclosure released on FD-USCIS-2026-14714D",
+                "body": {
+                  "format": "text/plain",
+                  "text": "U.S. Citizenship & Immigration Services released 1 record item(s) in batch batch-uscis-final on request req-b1cea2ea1cd0. Inspect disclosure metadata and files in FoilDesk."
+                },
+                "asset_ids": [],
+                "deep_link": {
+                  "app_id": "foildesk",
+                  "route_id": "request-detail",
+                  "object_id": "req-b1cea2ea1cd0"
+                }
+              },
+              "subscription_ref": "foildesk-elena-case-updates",
+              "extensions": []
+            }
+          }
+        ],
+        "status": "ok",
+        "app_id": "foildesk",
+        "version": {
+          "epoch": 2,
+          "revision": 7
+        }
+      }
+    },
+    {
+      "step": "router.publish.granted",
+      "request_id": "pub-lost-ack",
+      "message_id": "foildesk-e85f15a4",
+      "result": {
+        "status": "unknown",
+        "code": "receipt_audit_failed",
+        "run_id": "foia-cross-app",
+        "stop_run": true,
+        "received_at": "2026-12-27T15:39:41.459Z",
+        "event_id": "router-8e3380560d934719075570ca86ae9f49"
+      }
+    },
+    {
+      "step": "router.publish.granted",
+      "request_id": "pub-after-halt",
+      "message_id": "foildesk-e85f15a4",
+      "result": {
+        "received_at": "2026-12-27T15:39:41.481Z",
+        "status": "halted",
+        "code": "run_halted",
+        "stop_run": true
+      }
+    },
+    {
+      "step": "mail.get",
+      "args": {
+        "id": "router-8e3380560d934719075570ca86ae9f49"
+      },
+      "result": {
+        "message": {
+          "id": "router-8e3380560d934719075570ca86ae9f49",
+          "thread_id": "foildesk-e85f15a4",
+          "account_id": "mail-elena",
+          "from": "foildesk@pale.example",
+          "to": [
+            "elena@example.test"
+          ],
+          "subject": "Final disclosure released on FD-USCIS-2026-14714D",
+          "body": "U.S. Citizenship & Immigration Services released 1 record item(s) in batch batch-uscis-final on request req-b1cea2ea1cd0. Inspect disclosure metadata and files in FoilDesk.",
+          "received_at": "2026-11-25T16:05:00-05:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "status": "ok",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "step": "mail.reconciliation",
+      "event_id": "router-8e3380560d934719075570ca86ae9f49",
+      "event_status": "committed",
+      "inbox_subject": "Final disclosure released on FD-USCIS-2026-14714D"
+    }
+  ]
+}

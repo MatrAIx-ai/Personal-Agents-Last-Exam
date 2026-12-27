@@ -1,0 +1,2049 @@
+[
+  {
+    "name": "foildesk.agencies.search",
+    "description": "Search federal agency components, jurisdictions, IANA time zones, statutory response days, fee tiers, routing rules, and first-party waiver requirements without mutating state.",
+    "read_only": true,
+    "scope": "foildesk.agencies.search",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "parent_agency_id": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "jurisdiction": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "accepts_direct_requests": {
+          "type": "boolean"
+        },
+        "record_type": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "agencies": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "agencies"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.agency.get",
+    "description": "Inspect one federal agency component, its fee schedule, statutory clock rules, track medians, first-party waiver rules, and sibling routing components.",
+    "read_only": true,
+    "scope": "foildesk.agency.get",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "component_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "component_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "component": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "component"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.stats.query",
+    "description": "Query quarterly and annual FOIA processing, backlog, fee-waiver, and statutory exemption counts by agency/component and period (2025-Q1..2026-Q4).",
+    "read_only": true,
+    "scope": "foildesk.stats.query",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "component_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "parent_agency_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "period": {
+          "type": "string",
+          "pattern": "^202[56]-Q[1-4]$"
+        },
+        "fiscal_year": {
+          "type": "integer",
+          "minimum": 2025,
+          "maximum": 2027
+        },
+        "provenance": {
+          "enum": [
+            "real",
+            "synthetic_completion"
+          ]
+        }
+      },
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "summary": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "rows",
+        "summary"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.requests.list",
+    "description": "List account FOIA requests and pure-functionally derived live statutory clock, tolling, embargo, and appeal-eligibility state at virtual_now.",
+    "read_only": true,
+    "scope": "foildesk.requests.list",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "draft",
+            "submitted",
+            "acknowledged",
+            "clarification_tolled",
+            "fee_tolled",
+            "partially_released",
+            "completed_full",
+            "completed_with_withholdings",
+            "denied",
+            "no_records",
+            "withdrawn"
+          ]
+        },
+        "component_id": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "include_drafts": {
+          "type": "boolean"
+        }
+      },
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "account": {
+          "type": "object"
+        },
+        "active_profile": {
+          "type": "object"
+        },
+        "requests": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account",
+        "active_profile",
+        "requests"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.get",
+    "description": "Read full FOIA request thread, live statutory clock state, fee ledger, correspondence, attachments, release batches, and appeal eligibility without mutating state.",
+    "read_only": true,
+    "scope": "foildesk.request.get",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "request"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.draft_create",
+    "description": "Create a mutable draft FOIA request specifying target agency component, date range, record types, fee category, willing-to-pay ceiling, waiver/expedited flags, and embargo preference.",
+    "read_only": false,
+    "scope": "foildesk.request.draft_create",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "component_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240,
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 8000,
+          "pattern": "\\S"
+        },
+        "date_range": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ]
+        },
+        "record_types": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "exclude_duplicate_attachments": {
+          "type": "boolean"
+        },
+        "requester_category": {
+          "enum": [
+            "news_media",
+            "educational_scientific",
+            "commercial",
+            "other_individual"
+          ]
+        },
+        "willing_to_pay_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "fee_waiver_requested": {
+          "type": "boolean"
+        },
+        "fee_waiver_justification": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "expedited_requested": {
+          "type": "boolean"
+        },
+        "expedited_justification": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "first_party_subject": {
+          "type": "boolean"
+        },
+        "embargo_mode": {
+          "enum": [
+            "public_on_release",
+            "timed",
+            "requester_hold"
+          ]
+        },
+        "embargo_until": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "component_id",
+        "title",
+        "description",
+        "date_range",
+        "record_types",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "request",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.draft_update",
+    "description": "Patch fields on an unsubmitted draft FOIA request. Rejects edits once submitted (immutable_after_submit).",
+    "read_only": false,
+    "scope": "foildesk.request.draft_update",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "patch": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "component_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "title": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 240,
+              "pattern": "\\S"
+            },
+            "description": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 8000,
+              "pattern": "\\S"
+            },
+            "date_range": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "end": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ]
+            },
+            "record_types": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "exclude_duplicate_attachments": {
+              "type": "boolean"
+            },
+            "requester_category": {
+              "enum": [
+                "news_media",
+                "educational_scientific",
+                "commercial",
+                "other_individual"
+              ]
+            },
+            "willing_to_pay_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "fee_waiver_requested": {
+              "type": "boolean"
+            },
+            "fee_waiver_justification": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "expedited_requested": {
+              "type": "boolean"
+            },
+            "expedited_justification": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "first_party_subject": {
+              "type": "boolean"
+            },
+            "embargo_mode": {
+              "enum": [
+                "public_on_release",
+                "timed",
+                "requester_hold"
+              ]
+            },
+            "embargo_until": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": []
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "patch",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "request",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.attachment_add",
+    "description": "Attach a signed privacy waiver, press credential letter, or supporting exhibit (PDF or UTF-8 text <= 32 KiB, max 4 attachments per draft) with verified SHA-256.",
+    "read_only": false,
+    "scope": "foildesk.request.attachment_add",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "attachment_kind": {
+          "enum": [
+            "privacy_waiver",
+            "press_credential",
+            "supporting_document",
+            "fee_waiver_exhibit"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "file": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "filename": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+            },
+            "mime_type": {
+              "enum": [
+                "application/pdf",
+                "text/plain"
+              ]
+            },
+            "base64": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 48000
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "filename",
+            "mime_type",
+            "base64",
+            "sha256"
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "attachment_kind",
+        "file",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "attachment": {
+          "type": "object"
+        },
+        "request": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "attachment",
+        "request",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.submit",
+    "description": "Validate component routing and first-party waiver attachments, transition draft -> submitted, freeze initial scope, assign tracking number, compute statutory_due_at, and record submission outbound notice.",
+    "read_only": false,
+    "scope": "foildesk.request.submit",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request": {
+          "type": "object"
+        },
+        "notice": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "request",
+        "notice",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.clarify",
+    "description": "Answer an open agency clarification prompt on a clarification_tolled request, resuming the statutory clock in acknowledged.",
+    "read_only": false,
+    "scope": "foildesk.request.clarify",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "response_text": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "updated_date_range": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ]
+        },
+        "updated_record_types": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "response_text",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "request",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.fee_decide",
+    "description": "Resolve a fee_tolled estimate via approve_fee (checked against max_approved_cents >= current_fee_estimate_cents) or petition_fee_waiver.",
+    "read_only": false,
+    "scope": "foildesk.request.fee_decide",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "action": {
+          "enum": [
+            "approve_fee",
+            "petition_fee_waiver"
+          ]
+        },
+        "max_approved_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "justification": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "request",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.narrow_scope",
+    "description": "Submit a narrowed date range and/or record-type subset on an open or fee_tolled request; deterministically recalculates fee and track and resumes the clock if recalculated_fee_cents <= willing_to_pay_cents.",
+    "read_only": false,
+    "scope": "foildesk.request.narrow_scope",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "date_range": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "required": [
+            "start",
+            "end"
+          ]
+        },
+        "record_types": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "exclude_duplicate_attachments": {
+          "type": "boolean"
+        },
+        "scope_note": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000,
+          "pattern": "\\S"
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "date_range",
+        "record_types",
+        "scope_note",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "recalculated_fee_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recalculated_track": {
+          "type": "string"
+        },
+        "request": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "recalculated_fee_cents",
+        "recalculated_track",
+        "request",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.embargo_update",
+    "description": "Shorten, extend (only while still embargoed), or lift (release_to_reading_room) the reading-room embargo on an account request.",
+    "read_only": false,
+    "scope": "foildesk.request.embargo_update",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "embargo_mode": {
+          "enum": [
+            "public_on_release",
+            "timed",
+            "requester_hold",
+            "release_to_reading_room"
+          ]
+        },
+        "embargo_until": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "embargo_mode",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "request",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.request.withdraw",
+    "description": "Withdraw a non-terminal FOIA request, halting pending fee liabilities and permanently closing appeal rights.",
+    "read_only": false,
+    "scope": "foildesk.request.withdraw",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "reason",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "request",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.release.asset_get",
+    "description": "Return metadata, verified SHA-256, and decoded UTF-8 text or base64 PDF bytes for an authorized released disclosure item.",
+    "read_only": true,
+    "scope": "foildesk.release.asset_get",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "item_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "asset": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "asset"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.reading_room.search",
+    "description": "Search publicly visible FOIA disclosures (seeded federal reading-room records plus account release batches whose embargo has lifted or passed virtual_now) without mutating state.",
+    "read_only": true,
+    "scope": "foildesk.reading_room.search",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "component_id": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "parent_agency_id": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "exemption": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "record_type": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "source_kind": {
+          "enum": [
+            "all",
+            "agency_reading_room",
+            "account_released"
+          ]
+        }
+      },
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "total_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total_count",
+        "items"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.appeals.list",
+    "description": "List administrative appeals filed by the requester account without mutating state.",
+    "read_only": true,
+    "scope": "foildesk.appeals.list",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "submitted",
+            "under_review",
+            "remanded_partial",
+            "upheld",
+            "reversed_released"
+          ]
+        },
+        "component_id": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "foia_request_id": {
+          "type": "string",
+          "maxLength": 100
+        }
+      },
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "appeals": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "appeals"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.appeal.get",
+    "description": "Read one administrative appeal, its parent request context, contested items, correspondence, and ruling details.",
+    "read_only": true,
+    "scope": "foildesk.appeal.get",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "appeal_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "appeal_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "appeal": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "appeal"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.appeal.submit",
+    "description": "Submit an administrative FOIA appeal citing adverse_determination (strictly on or before appeal_deadline_at in the component IANA time zone) or constructive_denial (when an open non-tolled request exceeds statutory_due_at with no final determination).",
+    "read_only": false,
+    "scope": "foildesk.appeal.submit",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "grounds": {
+          "enum": [
+            "adverse_determination",
+            "constructive_denial"
+          ]
+        },
+        "contested_item_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "argument": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 8000,
+          "pattern": "\\S"
+        },
+        "requested_remedy": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "grounds",
+        "argument",
+        "expected_version",
+        "request_id"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "appeal": {
+          "type": "object"
+        },
+        "notice": {
+          "type": "object"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "appeal",
+        "notice",
+        "receipt"
+      ]
+    }
+  },
+  {
+    "name": "foildesk.outbound",
+    "description": "Return deterministic CloudEvents 1.0 JSON envelopes (urn:pale:email-message:2) for recorded case and appeal notices without reporting downstream Mail state.",
+    "read_only": true,
+    "scope": "foildesk.outbound",
+    "resource_target": "Current requester account",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "object_id": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "since": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": []
+    },
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "foildesk"
+        },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ]
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "notices"
+      ]
+    }
+  }
+]

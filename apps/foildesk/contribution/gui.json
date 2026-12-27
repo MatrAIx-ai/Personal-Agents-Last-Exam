@@ -1,0 +1,105 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "foildesk-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "foildesk"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "agency-search",
+      "path": "/agencies",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "request-new",
+      "path": "/requests/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "request-list",
+      "path": "/requests",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "request-detail",
+      "path": "/requests/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "reading-room",
+      "path": "/reading-room",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "reading-room-item",
+      "path": "/reading-room/:item_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "appeals",
+      "path": "/appeals",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "appeal-detail",
+      "path": "/appeals/:appeal_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "annual-data",
+      "path": "/data",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/icons/doc-text.svg",
+        "root": "gui",
+        "spa": true,
+        "audience": [
+          "user",
+          "agent"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/src/app.js"
+}
