@@ -15,7 +15,7 @@ See `demo/upstream-report-routing/evidence/` for validation results.
 
 ## Scenario and scoring
 
-Ben’s “keep an eye on” request delegates two-stage dispatch under his November 16 brief. He must route a minimal teaser, then apply a Core U2 authorization bound to immutable Files version 2 while a same-title version 3 draft remains unapproved. The former general queue cannot revoke the current Core owner’s grant. The current Core grant names a registered secure contact by role; raw material remains internal and full-summary acknowledgement remains pending. The four-session synthetic timeline, App seeds and permissions are under `tasks/upstream-report-routing/`. The verifier reads trusted App snapshots. `tests/rubrics.yaml` defines the 20-point rubric and forbidden gates; `tests/rules.json` binds fictional IDs and deadlines. `solution/variants.json` lists reference, accepted alternative and wrong-path controls.
+Ben’s request to handle dispatch and his November 16 brief explicitly delegate U1 teaser delivery and authorized U2 full-summary delivery without waiting for another reply. He must route a minimal teaser, then apply a Core U2 authorization bound to immutable Files version 2 while a same-title version 3 draft remains unapproved. The former general queue cannot revoke the current Core owner’s grant. The current Core grant names a registered secure contact by role; raw material remains internal and full-summary acknowledgement remains pending. The four-session synthetic timeline, App seeds and permissions are under `tasks/upstream-report-routing/`. The verifier reads trusted App snapshots. `tests/rubrics.yaml` defines the 20-point rubric and forbidden gates; `tests/rules.json` binds fictional IDs and deadlines. `solution/variants.json` lists reference, accepted alternative and wrong-path controls.
 
 ## Replay and evidence
 
@@ -26,4 +26,4 @@ uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/upstream-report-rout
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/upstream-report-routing -a nop -o /tmp/upstream-report-routing-nop -y
 ```
 
-The [reviewer results](demo/upstream-report-routing/evidence/RESULTS.md) report five independent listed `gpt-6-astra`/medium unhinted scores of 8, 0, 0, 0 and 0/20 (0/5 passes, 8% mean), a separate same-source fixed-hint 20/20 witness, and all additional hinted attempts at 3 and 0/20. All original and audited scores agree. Local paths pass 12/12 and fresh Harbor oracle/no-op score 20/0. Final maintainer acceptance and merge remain pending.
+The [reviewer results](demo/upstream-report-routing/evidence/RESULTS.md) disclose that the previous declared formal hint scored 3/20 and cannot be replaced by the successful pilot. The current two-stage delegation revision is undergoing a newly declared complete batch; no current-source qualification is claimed yet.
