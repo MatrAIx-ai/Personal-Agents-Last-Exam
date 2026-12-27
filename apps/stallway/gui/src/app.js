@@ -59,7 +59,7 @@ const CARDS = ['', 'search', 'store', 'stores', 'saved'], ghost = name => el('di
 const readable = text => { try { return decodeURI(text); } catch { return text; } };
 async function show() {
   clearTimeout(settling); if (history.state?.stamp === undefined) history.replaceState({...history.state, stamp: ++stamp}, '');
-  const here = location.hash, raw = readable(location.hash.replace(/^#\/?/, '')), [where, search = ''] = [raw.split('?')[0], raw.includes('?') ? location.hash.slice(location.hash.indexOf('?') + 1) : ''], [name, ...rest] = where.split('/'), id = rest.join('/'), query = Object.fromEntries(new URLSearchParams(search)), mine = ++ticket, key = name + '/' + id, page = session.page = {seen: null, late: []}, moved = show.key !== key, y = history.state?.y;
+  const here = location.hash, opened = main.querySelector('[popover]:popover-open')?.id, raw = readable(location.hash.replace(/^#\/?/, '')), [where, search = ''] = [raw.split('?')[0].replace(/\/+$/, ''), raw.includes('?') ? location.hash.slice(location.hash.indexOf('?') + 1) : ''], [name, ...rest] = where.split('/'), id = rest.join('/'), query = Object.fromEntries(new URLSearchParams(search)), mine = ++ticket, key = name + '/' + id, page = session.page = {seen: null, late: []}, moved = show.key !== key, y = history.state?.y;
   document.querySelectorAll('dialog').forEach(d => { if (d !== session.again?.form) d.remove(); }); const clear = wipe, gone = here === show.shown ? [] : sent; wipe = false; sent = []; if (show.last !== here) fold(); show.last = here; main.setAttribute('aria-busy', 'true'); top.setAttribute('aria-busy', 'true');
   for (const a of document.querySelectorAll('[data-tab]')) { if (a.dataset.tab === (tab[name] ?? (name === '' ? '' : null))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   for (const a of document.querySelectorAll('.places a')) { if (a.hash.slice(2) === (name === 'category' ? 'explore' : name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
@@ -72,10 +72,13 @@ async function show() {
   clearTimeout(wait); if (!moved && press) await press; if (mine !== ticket) return false;
   const chip = main.contains(document.activeElement) && document.activeElement.closest('[popover]')?.id.replace('menu-', 'chip-'), values = moved || clear ? [] : typed(main).filter(v => (!travelled || held(v)) && !gone.some(g => g.key === v.key && g.value === v.value)), focus = moved ? null : focused(main);
   const before = new Map(moved ? [] : [...main.querySelectorAll('[data-later]')].map(x => [x.dataset.later, [...x.childNodes]])), after = [nodes].flat().filter(Boolean);
-  main.replaceChildren(...after); for (const x of main.querySelectorAll('[data-later]')) x.replaceChildren(...(before.get(x.dataset.later) || []));
+  // While the old page is gone the window has nothing to stand on: the place is put back at once. A menu opened in the meantime stays open.
+  const place = scrollY, menu = !moved && main.querySelector('[popover]:popover-open')?.id;
+  main.replaceChildren(...after); if (!moved) scrollTo(0, place); if (menu && menu !== opened) document.getElementById(menu)?.showPopover(); for (const x of main.querySelectorAll('[data-later]')) x.replaceChildren(...(before.get(x.dataset.later) || []));
   session.shown = session.page; main.dataset.route = name || 'home'; main.dataset.shown = show.shown = here; main.setAttribute('aria-busy', 'false'); scoped(page.scope);
-  const h = main.querySelector('h1')?.textContent; document.title = (h || TITLES[name] || 'Stallway') + ' · Stallway'; retype(main, values); if (chip) document.getElementById(chip)?.focus({preventScroll: true}); else focus?.();
-  if (moved || show.search !== search) { if (moved || name !== 'checkout') scrollTo(0, y || 0); show.key = key; show.search = search; }
+  const h = main.querySelector('h1')?.textContent; document.title = (h || TITLES[name] || 'Stallway') + ' · Stallway'; retype(main, values); if (chip && menu === opened) document.getElementById(chip)?.focus({preventScroll: true}); else focus?.();
+  if (moved || show.search !== search) { if (moved || travelled || !['checkout', 'product'].includes(name)) scrollTo(0, y || 0); show.key = key; show.search = search; }
+  if (!moved && !travelled) history.replaceState({...history.state, y: scrollY}, '');
   travelled = false; dispatchEvent(new Event('drawn')); afterwards(mine, page, y); return true;
 }
 // What is not needed to read the page comes afterwards, one read at a time, and stops when the reader goes on to another page.

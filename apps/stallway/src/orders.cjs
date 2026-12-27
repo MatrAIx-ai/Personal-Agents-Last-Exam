@@ -11,7 +11,7 @@ const item = (order, id) => order.items.find(i => i.item_id === id);
 const parcels = data => data.orders.flatMap(o => o.parcels.map(p => ({order: o, parcel: p})));
 // A parcel whose report the store settled is no longer waited for: its units were refunded or come in another parcel.
 function parcelView(data, order, p, now) {
-  const scan = lastScan(p), today = localDate(now), report = claimOn(data, order, p.parcel_id), settled = report && report.status !== 'open' ? report.status : null, done = FINAL.has(scan.status) || settled !== null;
+  const scan = lastScan(p), today = localDate(now), report = claimOn(data, order, p.parcel_id), settled = report && report.status !== 'open' ? report.status : null, done = FINAL.has(scan.status) || scan.status === 'available_for_pickup' || settled !== null; // one that can be picked up waits for the buyer, so it is not late
   return {parcel_id: p.parcel_id, order_id: order.order_id, order_number: order.number, store_id: order.store_id, store_name: store(order.store_id).name, recipient: order.address.name, city: order.address.city, state: order.address.state, carrier: p.carrier, tracking_number: p.tracking_number,
     items: p.items.map(x => { const i = item(order, x.item_id); return {item_id: x.item_id, title: i.title, color: i.color, size: i.size, picture: i.picture, quantity: x.quantity}; }), shipped_at: p.shipped_at, eta_date: p.eta_date, status: scan.status, late: !done && today > p.eta_date, days_late: !done && today > p.eta_date ? daysBetween(p.eta_date, today) : 0,
     delivered_at: deliveredAt(p), problem: PROBLEM.has(scan.status), settled, replacement_for: p.replacement_for, scans: copy(p.scans)};
@@ -43,7 +43,8 @@ function orderStatus(data, order) {
   if (order.cancelled) return 'cancelled';
   const u = order.items.map(i => units(data, order, i)), total = f => u.reduce((n, x) => n + f(x), 0), live = total(x => x.ordered - x.cancelled), gone = total(x => x.gone), left = live - gone, shipped = total(x => x.shipped) - gone, delivered = total(x => x.delivered);
   if (!live) return 'cancelled'; if (!left) return 'refunded';
-  if (delivered >= left) return 'delivered'; if (delivered > 0) return 'partly_delivered'; if (order.parcels.some(p => deliveredAt(p) === null && claimOn(data, order, p.parcel_id)?.status === 'open')) return 'problem_reported'; if (shipped >= left) return 'shipped'; if (shipped > 0) return 'partly_shipped'; return 'preparing';
+  const asked = order.parcels.some(p => deliveredAt(p) === null && claimOn(data, order, p.parcel_id)?.status === 'open');
+  if (delivered >= left) return asked ? 'problem_reported' : 'delivered'; if (delivered > 0) return 'partly_delivered'; if (asked) return 'problem_reported'; if (shipped >= left) return 'shipped'; if (shipped > 0) return 'partly_shipped'; return 'preparing';
 }
 const cancelUntil = order => new Date(ms(order.placed_at) + order.terms.cancellation.window_hours * 3600000).toISOString().replace('.000Z', 'Z');
 const cancellable = (order, now) => !order.cancelled && order.parcels.length === 0 && ms(now) <= ms(cancelUntil(order)) && order.items.some(i => i.quantity > i.cancelled_quantity);
@@ -63,8 +64,8 @@ function returnable(data, order, line, now) {
   if (order.cancelled || u.ordered === u.cancelled) return none('cancelled', 'It was cancelled.');
   if (line.final_sale) return none('final_sale', WHY[line.final_sale]);
   if (!u.delivered) return none('not_delivered', 'It has not been delivered.');
-  if (localDate(now) > by) return none('window_closed', 'The last day to return it was ' + sayDateYear(by) + '.');
   if (!left) return none('nothing_left', 'Every unit is already in a return or a problem report.');
+  if (localDate(now) > by) return none('window_closed', 'The last day to return it was ' + sayDateYear(by) + '.');
   return {item_id: line.item_id, returnable_quantity: left, return_by: by, code: 'ok', message: 'Return it by ' + sayDateYear(by) + '.'};
 }
 // Money for `quantity` units of a line: their share of what was paid and is neither refunded nor promised to an open return, so that all units
@@ -87,9 +88,9 @@ function returnView(data, r, now) {
 }
 // ---- views ----
 function summary(data, order, now) {
-  const views = order.parcels.map(p => parcelView(data, order, p, now)), waiting = views.filter(awaited);
+  const views = order.parcels.map(p => parcelView(data, order, p, now)), waiting = views.filter(awaited), inside = !order.cancelled && order.items.some(i => { const u = units(data, order, i); return u.ordered - u.cancelled > u.shipped; }), days = waiting.filter(v => v.status !== 'available_for_pickup').map(v => v.eta_date).concat(inside ? order.shipping.arrive_by : []);
   return {order_id: order.order_id, number: order.number, store_id: order.store_id, store_name: store(order.store_id).name, placed_at: order.placed_at, status: orderStatus(data, order), recipient: order.address.name, total_cents: order.money.total_cents, refunded_cents: data.refunds.filter(r => r.order_id === order.order_id).reduce((n, r) => n + r.total_cents, 0),
-    items: order.items.map(i => ({item_id: i.item_id, product_id: i.product_id, title: i.title, color: i.color, size: i.size, quantity: i.quantity, picture: i.picture})), arrives_by: waiting.length ? waiting.map(v => v.eta_date).sort().pop() : order.parcels.length || order.cancelled ? null : order.shipping.arrive_by, late: waiting.some(v => v.late) || !order.parcels.length && !order.cancelled && localDate(now) > order.shipping.dispatch_by, has_problem: views.some(v => v.problem && !claimOn(data, order, v.parcel_id)), note: order.note};
+    items: order.items.map(i => ({item_id: i.item_id, product_id: i.product_id, title: i.title, color: i.color, size: i.size, quantity: i.quantity, picture: i.picture})), arrives_by: days.sort().pop() || null, late: waiting.some(v => v.late) || inside && localDate(now) > order.shipping.dispatch_by, has_problem: views.some(v => v.problem && !claimOn(data, order, v.parcel_id)), note: order.note};
 }
 function full(data, order, now) {
   const can = cancellable(order, now);

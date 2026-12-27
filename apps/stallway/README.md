@@ -70,14 +70,14 @@ The page calls the same tools. Money is in cents, times carry an offset and date
 
 - An order keeps the terms it was placed under. A store that changes its terms changes them for later orders only.
 - It can be cancelled as a whole, within the store's hours and before anything has shipped.
-- An order may ship in several parcels, each with its own state. A parcel is late when its expected day has passed.
-- Return days are counted from the day of delivery. A holiday rule can only make them longer. A return that is not sent within 14 days expires, and its units can be returned or reported again. If it still reaches the store, it counts unless its units are in a later return or report.
+- An order may ship in several parcels, each with its own state. A parcel is late when its expected day has passed, unless it waits to be picked up. An order is late when one of its parcels is, or when something in it has not left the store by the promised day.
+- Return days are counted from the day of delivery; when units of one line come in several parcels, or one is replaced, the last delivery counts for the line. A holiday rule can only make them longer. A return that is not sent within 14 days expires, and its units can be returned or reported again. If it still reaches the store, it counts unless its units are in a later return or report.
 - Stores differ in who pays the label, in the restocking fee, in what is final sale and in whether the refund is money or store credit.
 - A parcel can be reported as not received when the carrier lost it or it is three days late. Damage, wrong items and missing items have a deadline per store. The store answers through an event.
 - A replacement parcel can be reported like any other, and that report can again end in a refund or a replacement. Only the newest report counts for the items, so they are refunded once at most. A parcel whose report was settled is no longer waited for: it is not late and not under way.
-- While the store has not answered about a parcel that never arrived, the order says `problem_reported` unless another part of it was delivered.
+- While the store has not answered about a parcel that never arrived, the order says `problem_reported` unless another part of it was delivered and more is to come (`partly_delivered`).
 - A return pays the amount it promised when it was requested, less a deduction by the store, in whatever order returns are settled. One that arrives after it expired is paid what its units are still worth, which can differ by a cent.
-- A refund goes to the card first and then to credit. The 1% credit for a delivered order is taken back in part when items are refunded. It comes when nothing of the order is still to come, whether the rest arrived, was cancelled or was refunded.
+- A refund goes to the card first and then to credit. The 1% credit for a delivered order is taken back in part when items are refunded. It comes once every item was delivered, cancelled or refunded; a later replacement does not change it.
 - Shipping goes back when the store cancels or refunds the last of an order of which nothing ever came, in whichever order that happens.
 
 **Search.** Every word has to match: a whole word, singular or plural, or its beginning from four letters on. "mens" does not find "womens", "gray" is "grey", and a query without any word in it finds nothing. At least one word has to be in what the product is (title, category, brand, material, color): a shoe whose description mentions a "cup sole" is not found by "cup". A store or department name counts when all of it is given, so "bag" does not find every shoe in "Shoes & bags". Products of the category that was asked for come first.

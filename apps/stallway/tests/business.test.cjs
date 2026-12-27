@@ -363,3 +363,16 @@ test('a day that no calendar has is refused in an event and in a seed', () => {
   const returns = structuredClone(order(s, id).terms.returns); returns.holiday = {placed_from: '2026-11-01', placed_to: '2026-12-24', return_until: '2027-02-99'}; refused(s, 'invalid_event', () => s.event('store.terms_changed', {store_id: 'mirrorworks', returns}, at('2026-11-25')), /not a day of the calendar/);
   assert.throws(() => shop({edit: d => { d.orders.find(x => x.parcels.length).parcels[0].eta_date = '2026-11-31'; }}), /not a day of the calendar/);
 });
+test('a parcel that waits to be picked up is not late, and cannot be reported as missing', () => {
+  const s = shop(PAIR), id = buy(s, 'mirrorworks').order.id; ship(s, id, at('2026-11-25'), {eta_date: '2026-11-30'}); s.event('parcel.scanned', {parcel: {parcel_id: 'pcl-r1'}, status: 'available_for_pickup', place: 'Chicago, IL'}, at('2026-11-28')); s.wait(at('2026-12-05'));
+  const p = order(s, id).parcels[0]; assert.deepEqual([p.late, p.days_late, order(s, id).late], [false, 0, false]); assert.ok(s.call('home.get').arriving_total > 0); assert.equal(s.call('parcels.list', {show: 'active', order_id: id}).total, 1); refused(s, 'too_early', () => missing(s, id, 'pcl-r1'), /ready to be picked up in Chicago/);
+});
+test('what has not left the store keeps its day and can be late, also after another parcel left', () => {
+  const s = shop(PAIR), id = buy(s, 'mirrorworks').order.id; ship(s, id, at('2026-11-25'), {lines: [{line: 1}], eta_date: '2026-11-27'}); const by = order(s, id).shipping; assert.equal(order(s, id).arrives_by, by.arrive_by); land(s, 'pcl-r1', at('2026-11-27')); assert.equal(order(s, id).arrives_by, by.arrive_by);
+  s.wait(at('2027-01-05')); assert.equal(order(s, id).status, 'partly_delivered'); assert.equal(order(s, id).late, true); s.event('order.items_cancelled', {order: {order_id: id}, reason: 'Gone'}); assert.equal(order(s, id).late, false); assert.equal(order(s, id).arrives_by, null);
+});
+test('an order whose lost replacement was reported says so until the store answers', () => {
+  const s = shop(PAIR), id = buy(s, 'mirrorworks').order.id; ship(s, id, at('2026-11-25')); land(s, 'pcl-r1', at('2026-11-27')); const k = s.call('orders.report_problem', {id, kind: 'damaged', items: [{item_id: id + '-1', quantity: 1}], wants: 'replacement', detail: 'Broken.'}).id; settle(s, k, 'replacement', at('2026-11-28'));
+  assert.equal(order(s, id).status, 'delivered'); s.event('parcel.scanned', {parcel: {parcel_id: 'pcl-r2'}, status: 'lost', place: 'Gary, IN'}, at('2026-11-30')); const again = missing(s, id, 'pcl-r2', 'refund'); assert.equal(order(s, id).status, 'problem_reported'); assert.equal(s.call('orders.list', {status: 'problem_reported'}).orders.some(x => x.order_id === id), true);
+  settle(s, again, 'refund', at('2026-12-02')); assert.equal(order(s, id).status, 'delivered'); assert.equal(s.data.credits.filter(e => e.order_id === id && e.reason === 'earned').length, 1);
+});

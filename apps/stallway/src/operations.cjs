@@ -77,12 +77,12 @@ const READ = {
       const offers = fits.map(v => p.offer(data, v.variant_id, now)).filter(v => (!a.in_stock || v.stock > 0) && (a.min_price_cents === undefined || v.price_cents >= a.min_price_cents) && (a.max_price_cents === undefined || v.price_cents <= a.max_price_cents) && (!a.on_sale || v.sale));
       if (!offers.length) continue;
       const rating = c.ratings.get(x.product_id); if (a.min_rating !== undefined && !(rating.average >= a.min_rating)) continue;
-      rows.push({x, score, price: Math.min(...offers.map(v => v.price_cents)), rating});
+      rows.push({x, score, price: Math.min(...offers.map(v => v.price_cents)), rating, look: color && pictureOf(x, offers[0].variant)});
     }
     const votes = y => y.rating.count || y.rating.reviews, by = {relevance: (m, n) => n.score - m.score || votes(n) - votes(m), price_low: (m, n) => m.price - n.price, price_high: (m, n) => n.price - m.price, rating: (m, n) => (n.rating.average ?? 0) - (m.rating.average ?? 0) || votes(n) - votes(m)}[a.sort || 'relevance'];
     rows.sort((m, n) => by(m, n) || m.x.product_id.localeCompare(n.x.product_id));
     const tally = f => { const m = new Map(); for (const y of rows) { const k = f(y.x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((m1, m2) => m2[1] - m1[1] || m1[0].localeCompare(m2[0])); };
-    return {products: page(rows, a, 24).map(y => ({...card(data, y.x, now), matching_price_cents: y.price})), total: rows.length, categories: tally(x => x.category).map(([category, n]) => ({category, label: c.categoryLabel.get(category), count: n})), stores: tally(x => x.store_id).map(([id, n]) => ({store_id: id, name: p.store(id).name, count: n})), brands: tally(x => x.brand).map(([brand, n]) => ({brand, count: n})), materials: tally(x => x.material).map(([material, n]) => ({material, count: n}))};
+    return {products: page(rows, a, 24).map(y => ({...card(data, y.x, now), ...(y.look && {picture: y.look}), matching_price_cents: y.price})), total: rows.length, categories: tally(x => x.category).map(([category, n]) => ({category, label: c.categoryLabel.get(category), count: n})), stores: tally(x => x.store_id).map(([id, n]) => ({store_id: id, name: p.store(id).name, count: n})), brands: tally(x => x.brand).map(([brand, n]) => ({brand, count: n})), materials: tally(x => x.material).map(([material, n]) => ({material, count: n}))};
   },
   'products.get'(data, now, a) {
     const x = product(a.id), t = p.terms(data, x.store_id), home = address(data), low = p.cheapest(t), when = p.estimate(t, low, now, x.made_to_order), sale = p.saleFor(data, x, now), final = p.finalSale(t, x, sale);
@@ -254,6 +254,7 @@ const WRITE = {
       parcel = x.parcels.find(y => y.parcel_id === a.parcel_id) || fail('not_found', 'Order ' + x.number + ' has no parcel ' + a.parcel_id + '.');
       if (data.claims.some(y => y.parcel_id === parcel.parcel_id && y.status !== 'denied')) fail('already_reported', 'That parcel is already reported.');
       const v = o.parcelView(data, x, parcel, now);
+      if (v.status === 'available_for_pickup') fail('too_early', 'The parcel is ready to be picked up in ' + o.lastScan(parcel).place + '.');
       if (v.status === 'delivered' ? daysBetween(localDate(v.delivered_at), today) > t.report_within_days : !v.problem && v.days_late < o.LATE_CLAIM_DAYS) fail(v.status === 'delivered' ? 'report_window_closed' : 'too_early', v.status === 'delivered' ? 'Problems had to be reported by ' + sayDateYear(addDays(localDate(v.delivered_at), t.report_within_days)) + '.' : 'The parcel is due on ' + sayDate(v.eta_date) + '. It can be reported from ' + sayDate(addDays(v.eta_date, o.LATE_CLAIM_DAYS)) + ', or as soon as the carrier marks it lost.');
       rows = parcel.items.map(i => ({item_id: i.item_id, quantity: i.quantity}));
       if (v.status === 'delivered') for (const i of rows) { const line = o.item(x, i.item_id), n = o.units(data, x, line); if (i.quantity > o.free(data, x, line, now)) fail(n.claimed ? 'already_reported' : 'too_many', line.title + ' from that parcel is already in a ' + (n.claimed ? 'problem report' : 'return') + '.'); }

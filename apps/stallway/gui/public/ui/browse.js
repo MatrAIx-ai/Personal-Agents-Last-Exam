@@ -26,7 +26,7 @@ export const strip = id => { const [name, y] = STRIP[id] || [ROOMS[id] || GOODS[
 // ---- what an address asks for ----
 // Addresses can be typed, so a value may be impossible. It is left out, the page says so in a sentence, and the rest is shown.
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$/;
-export const isId = v => ID.test(v), brief = v => v.length <= 200, whole = v => /^\d{1,6}$/.test(v);
+export const isId = v => ID.test(v || ''), brief = v => v.length <= 200, whole = v => /^\d{1,6}$/.test(v);
 export const mustBe = (id, what) => { if (!isId(id)) throw Object.assign(Error('No such ' + what + '.'), {code: 'not_found'}); };
 // `rules` names each value and tells which are possible: {cat: ['category', v => ...]}. A rule without a name leaves the value out in silence.
 export function tidy(q, rules) {

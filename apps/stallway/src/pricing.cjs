@@ -1,6 +1,6 @@
 'use strict';
 // Everything about money: the price of a variant now, what a code is worth, and the full quote of one store's part of the bag.
-const {ms, fail, dollars, localDate, lastDay, addBusinessDays, sayDate, split, hash, copy, count} = require('./util.cjs');
+const {ms, fail, dollars, localDate, lastDay, addBusinessDays, sayDate, sayDateYear, split, hash, copy, count} = require('./util.cjs');
 const c = require('./catalog.cjs');
 
 // State sales-tax base rates in thousandths of a percent (state part only, no county or city part; clothing exemptions are not modelled).
@@ -34,7 +34,7 @@ const findCode = (data, storeId, text) => codesOf(data, storeId).find(x => x.cod
 function codeBlock(data, storeId, code, now) {
   const past = data.orders.filter(o => o.store_id === storeId && !o.cancelled); // an order cancelled as a whole, by either side, gives its code back
   if (code.starts_at !== null && ms(now) < ms(code.starts_at)) return ['code_not_started', 'The code ' + code.code + ' starts on ' + sayDate(localDate(code.starts_at)) + '.'];
-  if (code.ends_at !== null && ms(now) >= ms(code.ends_at)) return ['code_expired', 'The code ' + code.code + ' ended on ' + sayDate(lastDay(code.ends_at)) + '.'];
+  if (code.ends_at !== null && ms(now) >= ms(code.ends_at)) return ['code_expired', 'The code ' + code.code + ' ended on ' + sayDateYear(lastDay(code.ends_at)) + '.'];
   if (code.first_order_only && past.length) return ['code_first_order_only', 'The code ' + code.code + ' is for a first order, and there is already an order from this store.'];
   if (code.once && past.some(o => o.code === code.code)) return ['code_used', 'The code ' + code.code + ' can be used once and was used before.'];
   return null;

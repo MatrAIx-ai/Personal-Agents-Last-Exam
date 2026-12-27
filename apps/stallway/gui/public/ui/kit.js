@@ -13,7 +13,7 @@ export async function request(url, method = 'GET', value) {
   const r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': session.csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})}), out = await r.json();
   if (!r.ok) throw /not permitted/.test(out.error) ? Object.assign(Error(SAY.permission_denied), {code: 'permission_denied'}) : Error(out.error || 'The page could not reach the App.'); return out;
 }
-const SAY = {stale_version: 'Something changed since this page was read. It has been read again; please check and repeat.', permission_denied: 'This account is not allowed to do that here.'};
+const SAY = {stale_version: 'Something changed since this page was read. It has been read again; please check and repeat.', permission_denied: 'This account is not allowed to do that here.', invalid_arguments: 'The address or a field holds something that cannot be looked up.'};
 async function call(name, args) {
   const r = await request('/api/call', 'POST', {name: APP + '.' + name, arguments: args}); if (r.version && !(session.version && older(r.version, session.version))) session.version = r.version;
   if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(SAY[r.status] || plain(r.message) || 'The App refused the request.'), {code: r.status}); return r;
@@ -40,7 +40,7 @@ const pending = new Map();
 export async function write(name, args) {
   const key = name + JSON.stringify(args); if (!pending.has(key)) pending.set(key, 'web-' + crypto.randomUUID());
   const from = pressed, round = rounds, before = queue; let done; queue = new Promise(r => { done = r; }); await before; // One after the other: a second press never overtakes the first.
-  try { if (round !== rounds) throw Object.assign(Error(SAY.stale_version), {code: 'stale_version', told: true}); const out = await call(name, {...args, expected_version: session.shown.seen, request_id: pending.get(key)}); pending.delete(key); if (from) spent.add(from); const now = {...session.shown, seen: out.version}; if (session.page === session.shown) session.page = now; session.shown = now; return out; }
+  try { if (round !== rounds) throw Object.assign(Error(SAY.stale_version), {code: 'stale_version', told: true}); const out = await call(name, {...args, expected_version: session.shown.seen, request_id: pending.get(key)}); pending.delete(key); if (from && !from.dataset.repeat) spent.add(from); const now = {...session.shown, seen: out.version}; if (session.page === session.shown) session.page = now; session.shown = now; return out; }
   catch (error) { if (error.code) pending.delete(key); if (error.code === 'stale_version' && !error.told) await reread(error.message, from); throw error; }
   finally { done(); }
 }
@@ -87,7 +87,7 @@ let spent = new WeakSet(); addEventListener('drawn', () => { spent = new WeakSet
 const twice = (e, x) => { const main = document.querySelector('main'); if (!spent.has(x) || !main.contains(x) || main.dataset.shown === location.hash && main.getAttribute('aria-busy') !== 'true') return false; e.preventDefault(); e.stopImmediatePropagation(); return true; };
 addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !twice(e, b)) pressed = b; }, true); addEventListener('submit', e => { if (!twice(e, e.target)) pressed = e.target; }, true);
 export async function reread(message, from = pressed) {
-  rounds++; const main = document.querySelector('main'), form = from?.closest('dialog'), say = text => { const b = alertBox(text); b.classList.add('live'); return b; };
+  rounds++; dispatchEvent(new Event('reread')); const main = document.querySelector('main'), form = from?.closest('dialog'), say = text => { const b = alertBox(text); b.classList.add('live'); return b; };
   const host = x => x.closest('[data-errors]') || x.closest('[data-store-id]')?.querySelector('[data-errors]') || (acts.has(x) ? x.parentElement : null);
   const home = !form && from && main.contains(from) && host(from), key = home && (home.matches('[data-errors]') ? keyOf(main, '[data-errors]', home) : keyOf(main, 'button', from)), same = home && home.matches('[data-errors]');
   if (form) session.again = {form, message, typed: typed(form)};
@@ -95,7 +95,7 @@ export async function reread(message, from = pressed) {
   if (form) {
     const opener = form.opener && find(main, 'button', form.opener);
     if (opener) { const open = new Promise(r => { session.again.open = r; }); opener.click(); await Promise.race([open, new Promise(r => setTimeout(r, 8000))]); }
-    if (session.again) { session.again = null; form.remove(); const b = say(message); main.prepend(b); b.scrollIntoView({block: 'nearest'}); } return;
+    if (session.again) { session.again = null; form.remove(); toast('This can no longer be done. Something changed since the page was read; it now shows the latest.'); } return;
   }
   if (from && !home) return toast(message);
   const found = key && (same ? find(main, '[data-errors]', key) : find(main, 'button', key)?.parentElement), b = say(message); if (found) found.append(b); else main.prepend(b); b.scrollIntoView({block: 'nearest'});
@@ -143,7 +143,7 @@ export function dialog(title, body, run, label = 'Save', danger = false) {
   form.addEventListener('submit', async e => { e.preventDefault(); submit.disabled = true; form.querySelector('.alert.live')?.remove(); try { await run(new FormData(form)); close(); } catch (error) { const box = alertBox(error.message); box.classList.add('live'); form.insertBefore(box, form.lastChild); } finally { submit.disabled = false; } });
   d.append(form); d.addEventListener('cancel', e => { e.preventDefault(); close(); }); d.opener = pressed && main.contains(pressed) ? keyOf(main, 'button', pressed) : null; document.body.append(d);
   if (again) { session.again = null; const news = retype(d, again.typed), box = alertBox([again.message, ...news].join(' ')); box.classList.add('live'); form.insertBefore(box, form.lastChild); again.form.remove(); again.open?.(); }
-  d.showModal(); return d;
+  d.showModal(); if (!d.contains(document.activeElement) || document.activeElement.matches('.round')) (form.querySelector('.fields input:not([type=radio],[type=checkbox]),.fields textarea') || document.activeElement).focus(); return d;
 }
 // A panel from the side of the window, as long as the window. It closes on Escape, the cross or a press beside it.
 export function drawer(title, side, ...body) {
@@ -178,9 +178,9 @@ export function productCard(p, note) {
     for (const x of busy) x.disabled = true;
     try { const saved = await toggleSave({...p, saved: heart.getAttribute('aria-pressed') === 'true'}); for (const x of all()) heartOf(x, saved); if (document.querySelector('main').dataset.route === 'saved') refresh(); } catch (error) { toast(error.message); } finally { for (const x of busy) x.disabled = false; }
   }); else heart.hidden = true;
-  const range = p.price_from_cents !== p.price_to_cents;
+  const range = p.price_from_cents !== p.price_to_cents, asked = p.asked_cents ?? null; // A search by price shows the price that fits, not the lowest of all options.
   return el('article', {class: 'product', 'data-product-id': p.product_id}, link('product/' + p.product_id, {class: 'product-link'}, el('div', {class: 'tile'}, pic(p.picture, ''), p.sale_percent && el('span', {class: 'badge sale'}, p.sale_percent + '% off'), !p.in_stock && el('span', {class: 'badge out'}, 'Sold out')),
-    el('p', {class: 'by'}, p.store_name), el('h3', {title: p.title}, p.title), el('p', {class: 'price'}, el('strong', {class: p.sale_percent ? 'cut' : ''}, (range ? 'From ' : '') + price(p.price_from_cents)), p.sale_percent && el('s', {}, price(p.regular_from_cents)), gauge(p.rating), stars(p)), note && el('p', {class: 'card-note'}, note)), heart);
+    el('p', {class: 'by'}, p.store_name), el('h3', {title: p.title}, p.title), el('p', {class: 'price'}, el('strong', {class: p.sale_percent ? 'cut' : ''}, (asked !== null ? '' : range ? 'From ' : '') + price(asked ?? p.price_from_cents)), p.sale_percent && (asked === null || asked === p.price_from_cents) && el('s', {}, price(p.regular_from_cents)), gauge(p.rating), stars(p)), note && el('p', {class: 'card-note'}, note)), heart);
 }
 // Five stars filled as far as the rating goes; the number stands beside it.
 export const gauge = rating => { if (rating === null) return null; const five = c => el('span', {class: c}, [1, 2, 3, 4, 5].map(() => icon('star', true))), on = five('on'); on.style.width = rating * 20 + '%'; return el('span', {class: 'gauge', 'aria-hidden': 'true'}, five('off'), on); };
@@ -191,7 +191,7 @@ export const grid = (rows, note) => el('div', {class: 'grid'}, rows.map(p => pro
 export const shelf = (title, rows, more) => rows.length ? el('section', {class: 'shelf'}, el('div', {class: 'shelf-head'}, el('h2', {}, more ? link(more.getAttribute('href').slice(2), {title: more.textContent}, title, icon('next')) : title)), el('div', {class: 'row'}, rows)) : null;
 export const STATUS = {in_transit: 'On its way', delayed: 'Delayed', out_for_delivery: 'Out for delivery', delivery_attempted: 'Delivery attempted', available_for_pickup: 'Ready to pick up', delivered: 'Delivered', returned_to_sender: 'Going back to the store', lost: 'Lost by the carrier', damaged: 'Damaged on the way'};
 export const ORDER = {preparing: 'Preparing', partly_shipped: 'Partly shipped', shipped: 'On its way', partly_delivered: 'Partly delivered', problem_reported: 'Problem reported', delivered: 'Delivered', refunded: 'Refunded', cancelled: 'Cancelled'};
-export function parcelLine(p) { if (p.status === 'delivered') return 'Delivered ' + when.day(p.delivered_at); if (p.problem) return STATUS[p.status]; if (p.settled) return 'Did not arrive: ' + p.settled; if (p.late) return 'Late: expected ' + when.date(p.eta_date); if (p.status === 'out_for_delivery') return 'Arriving today'; if (p.status === 'delivery_attempted') return STATUS[p.status]; return STATUS[p.status] + ', expected ' + when.date(p.eta_date); }
+export function parcelLine(p) { if (p.status === 'delivered') return 'Delivered ' + when.day(p.delivered_at); if (p.problem) return STATUS[p.status]; if (p.settled) return 'Did not arrive: ' + p.settled; if (p.status === 'available_for_pickup') return STATUS[p.status] + ' in ' + p.scans[p.scans.length - 1].place; if (p.late) return 'Late: ' + (['in_transit', 'delayed'].includes(p.status) ? '' : STATUS[p.status].toLowerCase() + ', ') + 'expected ' + when.date(p.eta_date); if (p.status === 'delivery_attempted') return STATUS[p.status]; return STATUS[p.status] + ', expected ' + when.date(p.eta_date); }
 export const tone = p => p.status === 'delivered' ? 'good' : p.problem || p.late || p.status === 'delayed' || p.status === 'delivery_attempted' ? 'warn' : 'move';
 export function track(p) { const step = {in_transit: 2, delayed: 2, out_for_delivery: 3, delivery_attempted: 3, available_for_pickup: 3, delivered: 4}[p.status] || 2, names = ['Shipped', 'In transit', 'Out for delivery', 'Delivered']; return el('div', {class: 'track ' + tone(p), role: 'img', 'aria-label': STATUS[p.status]}, names.map((n, i) => el('span', {class: i < step ? 'on' : '', title: n}))); }
 export const orderOf = new Map(); // which order a parcel belongs to, so that its page needs no search
