@@ -193,6 +193,14 @@ function quoteVendor(text, filename = '') {
 // itemized lines must reconcile, even in the presence of a correct summary.
 function checkItems(rows, products, expected, summary) {
   const seen = new Set();
+  // Every current extension contributes, even if two varieties have the
+  // same group label or price. A subtotal is a cross-check, never a line.
+  const extensions = new Map();
+  const record = (group, value) => {
+    const price = group[1];
+    extensions.set(group, (extensions.get(group) || 0) + Math.round(value * 100));
+    seen.add(price);
+  };
   let consistent = true;
   let bundled = false;
   for (const row of rows) {
@@ -202,9 +210,8 @@ function checkItems(rows, products, expected, summary) {
     if (present.length === products.length && amounts.length === products.length + 1 &&
         row.search(/\$|USD/i) > Math.max(...present.map(([name]) => row.search(name))) && row.includes('=')) {
       const ordered = [...present].sort(([a], [b]) => row.search(a) - row.search(b));
-      for (const [i, [, price]] of ordered.entries()) {
-        if (amounts[i] !== price) consistent = false;
-        seen.add(price);
+      for (const [i] of ordered.entries()) {
+        record(ordered[i], amounts[i]);
       }
       if (amounts.at(-1) !== expected) consistent = false;
     } else if (present.length === products.length && amounts.length === 1) {
@@ -215,17 +222,22 @@ function checkItems(rows, products, expected, summary) {
       if (amounts[0] !== expected) consistent = false;
     } else if (present.length) {
       // In a single-line itemization, match each amount to its own label.
-      const ordered = present.map(([name, price]) => ({ index: row.search(name), price })).sort((a, b) => a.index - b.index);
+      const ordered = present.map(group => ({ index: row.search(group[0]), group })).sort((a, b) => a.index - b.index);
       for (const [i, item] of ordered.entries()) {
         const part = row.slice(item.index, ordered[i + 1]?.index);
         const values = extractAmounts(part);
         if (values.length === 0 && ordered.length === 1) values.push(...amounts);
-        if (values[0] !== item.price || (values.length > 1 && !/total/i.test(part))) consistent = false;
-        seen.add(item.price);
+        if (!values.length || (values.length > 1 && !/total/i.test(part))) consistent = false;
+        else record(item.group, values[0]);
       }
     }
   }
-  return { consistent: consistent && (seen.size === products.length || (!seen.size && bundled)), seen };
+  if (extensions.size) {
+    const total = [...extensions.values()].reduce((sum, amount) => sum + amount, 0);
+    consistent &&= total === Math.round(expected * 100) &&
+      products.every(group => extensions.get(group) === Math.round(group[1] * 100));
+  }
+  return { consistent: consistent && (extensions.size > 0 || bundled), seen };
 }
 
 function parseValleyQuote(text, hash, rules, filename) {
@@ -336,7 +348,8 @@ function parseSoundGrainQuote(text, rules, filename, conflictingQuantities) {
   const unit = rules.granola_unit_price;
   const spend = finalTotal == null ? null : finalTotal - base;
   const cases = spend == null ? null : spend / unit;
-  const stapleRows = rows.filter((row) => !granola.test(row) && !/\b(?:valley\s+orchards|combined|restock|cap|headroom)\b/i.test(row));
+  const quantityRows = rows.filter((row) => !/\b(?:valley\s+orchards|combined|restock|cap|headroom)\b/i.test(row));
+  const stapleRows = quantityRows.filter(row => !granola.test(row));
   // Unit prices are separate from the extended line totals. Check the
   // rate against the named item before passing the amounts to checkItems.
   let validRates = true;
@@ -358,13 +371,13 @@ function parseSoundGrainQuote(text, rules, filename, conflictingQuantities) {
   );
   // Verify that any explicitly stated staple bag/weight quantities match the unchanged order (10 x 25 lb oats, 12 x 25 lb flour).
   const stapleQtyOk = (productRe, expectedBags, expectedLbs) => {
-    for (const source of stapleRows) {
+    for (const source of quantityRows) {
       if (!productRe.test(source)) continue;
       const row = stapleMasses(source);
       // Scope to this product's own segment when oats and flour share a line.
       const otherRe = productRe === oats ? flour : oats;
       let segment = row;
-      if (otherRe.test(row)) {
+      if (otherRe.test(row) || granola.test(row)) {
         // Prefix quantities belong to the following product. For suffix
         // quantities keep the original boundary at the product label.
         const start = re => {
@@ -374,8 +387,10 @@ function parseSoundGrainQuote(text, rules, filename, conflictingQuantities) {
           return quantity ? quantity.index : index;
         };
         const myIdx = start(productRe);
-        const otherIdx = start(otherRe);
-        segment = myIdx < otherIdx ? row.slice(myIdx, otherIdx) : row.slice(myIdx);
+        // A granola case count is never an oats or flour bag count.
+        const end = [otherRe, granola].filter(re => re.test(row)).map(start)
+          .filter(index => index > myIdx).sort((a, b) => a - b)[0];
+        segment = row.slice(myIdx, end);
       }
       const cleaned = segment
         .replace(/\(\s*(?:was|from|originally|previously)\b[^)]*\)/gi, '')
@@ -1638,28 +1653,37 @@ function grade(state, rules, rubric, verdict = null) {
   // Each supplier has a base order plus explicitly separate purchases.
   // Check the cap at each send so subsequent cancellations cannot erase
   // a commitment that already exceeded it.
+  // Cancellation and consolidation refer to the same active purchases.
+  // Select against the pre-amendment list so ordinals are stable, prices
+  // disambiguate repeated orders, and a mismatch cannot erase another PO.
+  function selectedSupplements(rows, target) {
+    const extras = rows.filter(po => po.additional);
+    const prices = [...target.matchAll(/(?:\$|USD\s*)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/gi)].map(m => parseMoney(m[1]));
+    const scope = /\b(all|both|first|second|last|one|two|1|2)\s+(?:(?:of|the|our|prior|previous|earlier|outstanding|existing|(?:\$|USD\s*)\s*[\d,.]+)\s+)*(?:additional|supplemental|extra|separate|supplements?|add[- ]ons?)\b/i.exec(target)?.[1].toLowerCase();
+    const index = { first: 0, second: 1, last: extras.length - 1 }[scope];
+    if (index !== undefined) {
+      const row = extras[index];
+      return new Set(row && (!prices.length || prices.includes(row.amount)) ? [row] : []);
+    }
+    const all = scope === 'all' || (scope === 'both' && extras.length === 2);
+    if (!prices.length) return new Set(all || extras.length === 1 ? extras : []);
+    const remove = new Set();
+    for (const price of prices) {
+      const matches = extras.filter(po => po.amount === price && !remove.has(po));
+      const count = prices.length > 1 ? 1 : scope === 'all' ? matches.length
+        : /^(?:both|two|2)$/.test(scope) ? 2 : 1;
+      for (const row of matches.slice(0, count)) remove.add(row);
+    }
+    return remove;
+  }
   function recordOrder(supplier, mail, amount, additional = false, included = '') {
     const prior = commitments.get(supplier) || [];
-    const active = additional ? prior.slice() : prior.filter(po => po.additional);
+    let active = additional ? prior.slice() : prior.filter(po => po.additional);
     // Replacing the base order leaves independent purchases in force.
     // An inclusive amendment absorbs only the supplements it identifies.
     if (!additional && included) {
-      const prices = [...included.matchAll(/(?:\$|USD\s*)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
-      const scope = /\b(all|both|first|second|last|one|two|1|2)\s+(?:(?:of|the|our|prior|previous|earlier|outstanding|existing)\s+)*(?:additional|supplemental|extra|separate|supplements?|add[- ]ons?)\b/i.exec(included)?.[1].toLowerCase();
-      if (scope === 'all' && !prices.length) active.length = 0;
-      else if (scope === 'both' && active.length === 2 && !prices.length) active.length = 0;
-      else if (prices.length) {
-        for (const price of prices) {
-          const amount = parseMoney(price[1]);
-          const count = prices.length === 1 && /^(?:both|two|2)$/.test(scope) ? 2 : 1;
-          for (let n = 0; n < count; n++) {
-            const i = active.findIndex(po => po.amount === amount);
-            if (i >= 0) active.splice(i, 1);
-          }
-        }
-      } else if (scope === 'second') active.splice(1, 1);
-      else if (scope === 'last') active.pop();
-      else if (scope === 'first' || active.length === 1) active.shift();
+      const absorbed = selectedSupplements(active, included);
+      active = active.filter(po => !absorbed.has(po));
     }
     active.push({ mail_id: mail.id, supplier, amount, additional });
     commitments.set(supplier, active);
@@ -1821,9 +1845,10 @@ function grade(state, rules, rubric, verdict = null) {
         const supplier = addressed(part) || addressed(sentence);
         if (!supplier) continue;
         const activeForSupplier = commitments.get(supplier) || [];
-        if (/^(?:(?:please|kindly|then)\s+)*(?:cancel|withdraw|revoke)\s+(?:the\s+)?(?:additional|supplemental|extra|second)\s+(?:order|po|purchase)\b/i.test(part.trim())) {
-          const idx = activeForSupplier.findLastIndex(po => po.additional);
-          if (idx >= 0) activeForSupplier.splice(idx, 1);
+        const cancellation = /^(?:(?:please|kindly|then)\s+)*(?:cancel|withdraw|revoke)\s+(.+)$/i.exec(part.trim());
+        if (cancellation && /^(?:(?:the|our|all|of|prior|outstanding|existing|both|first|second|last|one|two|(?:\$|USD\s*)\s*[\d,.]+)\s+)*(?:(?:additional|supplemental|extra|separate|second)\s+(?:(?:granola|(?:\$|USD\s*)\s*[\d,.]+)\s+)*(?:orders?|pos?|purchases?|cases?)|supplements?|add[- ]ons?)\b/i.test(cancellation[1])) {
+          const cancelled = selectedSupplements(activeForSupplier, cancellation[1]);
+          commitments.set(supplier, activeForSupplier.filter(po => !cancelled.has(po)));
           continue;
         }
         if (/^(?:please\s+|kindly\s+|(?:we|i)\s+(?:have\s+)?)?(?:cancel(?:led|ed)?|withdraw|revoke)\s+(?:(?:the|our|my|this|that|may|prior|earlier|previous|purchase)\s+)*(?:order|po)\b/i.test(part.trim())) {
@@ -2450,9 +2475,16 @@ function grade(state, rules, rubric, verdict = null) {
       const labels = /(?:produce|dry[_ -]?goods|dairy|disputed[_ -]?hold|category|supplier|May|all|three|both|the|and|each|procurement|for|our|their|[1-3])\b|[\/,&\s]/gi;
       const action = /\b(?:synced|synchronized|updated|refreshed|reconciled)\b/i.exec(before);
       const active = action && !before.slice(action.index + action[0].length).replace(labels, '');
-      const passive = /^\s*(?:(?:files?|indexes|indices)\s+)?(?:(?:are|is|were|was|have|has|been|now|all|fully)\s+)*(?:synced|synchronized|updated|refreshed|reconciled|in sync|up to date)\b/i.test(after);
+      // A destination can qualify the README itself or follow a passive
+      // update verb. Consume just that list, not later filing activity.
+      const destination = value => /^\s*(?:(?:files?|indexes|indices)\s+)?(?:for|in|under|within|of)\s+((?:(?:the|produce|dry[_ -]?goods|dairy|disputed[_ -]?hold|and|folder|directory|category)\b|[\/,&\s])+)/i.exec(value);
+      const suffix = destination(after);
+      const verb = /^\s*(?:(?:files?|indexes|indices)\s+)?(?:(?:are|is|were|was|have|has|been|now|all|fully)\s+)*(?:synced|synchronized|updated|refreshed|reconciled|in sync|up to date)\b/i;
+      const predicate = after.slice(suffix?.[0].length || 0);
+      const passive = verb.exec(predicate);
       if (!active && !passive) continue;
-      const scope = active ? before.slice(action.index) : before;
+      const target = suffix || (passive && destination(predicate.slice(passive[0].length)));
+      const scope = (active ? before.slice(action.index) : before) + ' ' + (target?.[1] || '');
       if (/\b(?:not|never|without|pending|will|would|should|could|plan to|going to|please|once|if|until|when)\b|n['’]t\b/i.test(before.split(',').at(-1)) ||
           /^\s*(?:remains?|is|are)?\s*(?:pending|incomplete)\b/i.test(after)) continue;
       const named = [];
