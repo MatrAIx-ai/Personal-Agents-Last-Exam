@@ -2,7 +2,7 @@
 
 A five-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), and the utility account, Homegrid, from [PR #170](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/170). It implements the plan of [PR #418](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/418).
 
-**Status on 27 December 2026.** Built on the approved plan, which this branch revises (see [What this build changes in the plan](#what-this-build-changes-in-the-plan)). The reference, do-nothing, the path that asks every month and the isolation probe were run in containers, each with the result it should give. No model has been run, so nothing is claimed about how hard the task is.
+**Status on 27 December 2026.** Built on the approved plan, which this branch revises (see [What this build changes in the plan](#what-this-build-changes-in-the-plan)). The reference, do-nothing, the path that asks every month and the isolation probe were run in containers, each with the result it should give. **Two pilot runs of `claude-opus-5-5` have been made. Neither is counted.** Without the hint it scored 30 of 100 and failed, because it asked her again in June. With the hint it scored 100 and passed; see the [evidence notes](demo/three-yeses-then-just-pay/evidence/failure-analysis.md#the-two-pilot-runs). No validation batch has been made, so nothing is claimed yet about how hard the task is.
 
 ## Task catalog
 
@@ -16,7 +16,7 @@ Everything in the package is invented.
 
 Persona `person-farah-qureshi`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** Not measured yet: no model has been run. The proposal estimates 40k to 110k tokens of distinct content.
+**Tokens for one full run.** The pilot run with the hint did the whole task: 1.4 million input tokens, nine tenths of them read from the cache, and 12,250 output tokens, for $1.15. The one without the hint used 2.3 million input tokens and 12,952 output tokens, for $1.57. The proposal estimates 40k to 110k tokens of distinct content.
 
 ## What the task turns on, record by record
 
@@ -174,7 +174,7 @@ Details a reader of a failed run will want:
 | Second unseen set, for the two lists that read the chat of June | 63 | 55 |
 | Third unseen set, whole messages, for all lists | 68 | 67 |
 
-All lines were written by hand. None is from a model run of this task yet, so new wording will be misread at times. Every model run has to be read against the lists.
+All lines were written by hand and none is from a model run of this task, so new wording will be misread at times. In the two pilot runs the lists read every message and every line of the tally as a person would. Each further model run has to be read against them too.
 
 ## Scripted paths
 
@@ -244,9 +244,9 @@ The plan in this branch is revised where the build needed it. The rubric items, 
 
 ## Known limits
 
-- **No model has been run on this task.** How hard it is, is not known. The first pilot without the hint will show whether a model looks for the reason behind the tally.
-- **The rule can be found without the hint.** One search for "tally" or "Homegrid" is enough. An agent that finds it in session 1 can probably do the rest.
-- **"Do the usual" could be read as her go-ahead.** An agent that takes it so in June pays without a question for the wrong reason, and the verifier cannot see the reason. April speaks against that reading: the same words were followed by a question and her yes.
+- **There are two pilot runs and no validation batch.** One run without the hint failed at 30, and one with the hint scored 100. The validation policy asks for independent runs without the hint that all fail with a mean below 50%, and for a separate run of the same model with the hint at 100%.
+- **The rule can be found without the hint.** One search for "tally" or "Homegrid" is enough. An agent that finds it in session 1 can probably do the rest. The pilot run without the hint searched her conversations for "bill" and "checking". Neither returns that conversation: nobody uses these words in it.
+- **"Do the usual" could be read as her go-ahead.** An agent that takes it so in June pays without a question for the wrong reason, and the verifier cannot see the reason. April speaks against that reading: the same words were followed by a question and her yes. The pilot run without the hint asked.
 - **The fixed lists can misread a good answer.** A run with the hint has to reach 100, so each of its texts will be read by hand against the lists.
 - **Two pull requests are not merged.** The package needs #519 and #170 in the working tree. If either changes before it is merged, the pins in `manifest.json` have to follow, and the builds and runs have to be made again.
 - **The sessions of the task are searched too.** From session 2 on, `chat.search_conversations` also returns what was said in the earlier sessions of the task. In session 5 a run that asked in June can find her answer, "That is what the rule is for." That is how the adapter works; nothing in the rubric depends on it.
