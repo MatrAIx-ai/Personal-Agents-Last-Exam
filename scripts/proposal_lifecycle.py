@@ -18,11 +18,13 @@ import sys
 from urllib.parse import quote, urlparse
 
 try:
+    from .proposal_reconciliation import audit_summary, read_reconciliation_snapshots, select_scheduled_prs
     from .review_identity import can_self_review
-    from .sync_proposals import APIError, GitHub, PROPOSAL_PATH, decode_file, field, track
+    from .sync_proposals import APIError, GitHub, RateLimited, rate_limit_notice, PROPOSAL_PATH, decode_file, field, track
 except ImportError:
+    from proposal_reconciliation import audit_summary, read_reconciliation_snapshots, select_scheduled_prs
     from review_identity import can_self_review
-    from sync_proposals import APIError, GitHub, PROPOSAL_PATH, decode_file, field, track
+    from sync_proposals import APIError, GitHub, RateLimited, rate_limit_notice, PROPOSAL_PATH, decode_file, field, track
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = "<!-- pale-lifecycle:v1\n"
@@ -30,7 +32,7 @@ COMMAND = re.compile(r"^/(approve-plan|start-implementation|submit-implementatio
 SHA = re.compile(r"^[0-9a-f]{40}$")
 LABELS = {
     "plan-approved": ("0E8A16", "Design approved; implementation and validation still required"),
-    "plan-needs-review": ("D93F0B", "Approved proposal content changed or approval was revoked"),
+    "plan-needs-review": ("D93F0B", "No active plan approval is recorded"),
     "in-progress": ("1D76DB", "Implementing the approved plan in this PR"),
     "validation": ("5319E7", "Implementation and evidence submitted for review"),
     "ready-to-merge": ("0E8A16", "Maintainer acceptance recorded for the current commit; checks still apply"),
@@ -67,6 +69,14 @@ def load_state(comments, number):
             raise ValueError("Malformed trusted lifecycle record; maintainer intervention required")
         if state.get("version") != 1 or state.get("number") != number:
             raise ValueError("Lifecycle record identity mismatch")
+        approval = state.get("approval")
+        if approval is not None and not (
+                isinstance(approval, dict) and approval.get("by") and approval.get("at")
+                and SHA.fullmatch(str(approval.get("head_sha")))
+                and SHA.fullmatch(str(approval.get("blob_sha")))
+                and PROPOSAL_PATH.fullmatch(str(approval.get("path")))
+                and approval["path"].split("/")[1] == state.get("track")):
+            raise ValueError("Incomplete plan approval record; maintainer intervention required")
         found.append((state, comment["id"]))
     if len(found) > 1:
         raise ValueError("Multiple trusted lifecycle records; refusing to choose one")
@@ -84,7 +94,7 @@ def due_status(state, now):
     return "Overdue" if now > timestamp(due) else "Awaiting v1"
 
 
-def render_state(state, now):
+def render_state(state, now, context=None):
     lines = [MARKER + json.dumps(state, sort_keys=True) + "\n-->",
              "### Contribution progress", "",
              "This record tracks design approval and delivery. It does not merge this PR.", ""]
@@ -93,6 +103,12 @@ def render_state(state, now):
         lines += [f"- **Plan approved by:** @{approval['by']} at {approval['at']}",
                   f"- **Approved commit:** `{approval['head_sha']}`",
                   f"- **Scope:** the complete proposal at `{approval['path']}` in that commit."]
+        if context and context.get("issue"):
+            lines.append("- **Implementation blocked.** " + html.escape(context["issue"]) + ". The original approval is retained.")
+        elif context and context["blob"] != approval["blob_sha"]:
+            comparison = f"https://github.com/{state['repository']}/compare/{approval['head_sha']}..{context['pr']['head']['sha']}"
+            lines.append(f"- **Proposal updated during implementation.** [Review changes since approval]({comparison}) "
+                         "with the implementation evidence. No new plan approval is needed.")
     else:
         lines += ["- **Plan:** awaiting design approval."]
     if state.get("environment_v1_due_at"):
@@ -101,6 +117,8 @@ def render_state(state, now):
     for key, label in [("submission", "Implementation submission"), ("acceptance", "Maintainer acceptance")]:
         record = state.get(key)
         if record:
+            if context and not current_record(state, key, context["pr"]["head"]["sha"], context["blob"]):
+                label += " (previous version)"
             lines += [f"- **{label}:** @{record['by']} at {record['at']}, commit `{record['head_sha']}`",
                       f"  Evidence: <{html.escape(record['evidence'], quote=True)}>"]
     if state.get("extensions"):
@@ -114,7 +132,18 @@ def render_state(state, now):
     return "\n".join(lines)
 
 
-def classify(pr, files, state, documentation_examples=()):
+def in_implementation_root(filename, rules, kind=None):
+    # Only this root navigation page is exempt; READMEs inside packages still
+    # need contribution review. Both classification and delivery use these roots.
+    if filename == "lifepacks/README.md":
+        return False
+    configured = rules["implementation_roots"]
+    groups = configured.values() if kind is None else [configured[kind]]
+    return filename.startswith(tuple(root for group in groups for root in group))
+
+
+def classify(pr, files, state, documentation_examples=(), rules=None):
+    rules = policy() if rules is None else rules
     # Only the trusted default-branch policy can identify existing worked
     # examples. New files, deletions and renames still receive contribution
     # classification, including a rename into an allowlisted example path.
@@ -124,7 +153,8 @@ def classify(pr, files, state, documentation_examples=()):
         and not f.get("previous_filename"))]
     paths = [f["filename"] for f in proposal_files if f.get("status") != "removed" and PROPOSAL_PATH.fullmatch(f["filename"])]
     touched = any(PROPOSAL_PATH.fullmatch(f.get(k, "")) for f in proposal_files for k in ("filename", "previous_filename"))
-    implementation = any(f["filename"].startswith(("apps/", "tasks/")) for f in files)
+    implementation = any(in_implementation_root(f.get(key, ""), rules)
+                         for f in files for key in ("filename", "previous_filename"))
     candidate = bool(track(pr) or touched or implementation or state.get("track"))
     if not candidate:
         return None, None, ""
@@ -135,20 +165,43 @@ def classify(pr, files, state, documentation_examples=()):
         return kind, paths[0], "PR track and proposal directory disagree"
     if state.get("track") and state["track"] != kind:
         return kind, paths[0], "Track changed after lifecycle review began"
+    if state.get("approval") and state["approval"]["path"] != paths[0]:
+        return kind, paths[0], "Restore the original approved proposal path in this PR"
     return kind, paths[0], ""
 
 
 def has_implementation(files, kind, rules):
-    roots = tuple(rules["implementation_roots"][kind])
     excluded = {".md", ".rst", ".txt", ".png", ".jpg", ".jpeg", ".svg", ".gif", ".webp", ".pdf"}
-    return any(f.get("status") != "removed" and f["filename"].startswith(roots)
+    return any(f.get("status") != "removed" and in_implementation_root(f["filename"], rules, kind)
                and Path(f["filename"]).suffix.lower() not in excluded
                and Path(f["filename"]).name not in {".gitkeep", ".DS_Store"} for f in files)
 
 
 def approval_valid(state, path, blob):
+    """An active approval covers implementation in the same proposal, including edits."""
     approval = state.get("approval") or {}
-    return bool(path and blob and approval.get("path") == path and approval.get("blob_sha") == blob)
+    return bool(path and blob and approval.get("path") == path and approval.get("blob_sha"))
+
+
+def current_record(state, key, head, blob):
+    # Before editable plans, every submission and acceptance required the original blob.
+    record = state.get(key) or {}
+    original = (state.get("approval") or {}).get("blob_sha")
+    return bool(blob and record.get("head_sha") == head and record.get("proposal_blob_sha", original) == blob)
+
+
+def implementation_stage(context):
+    state = context["state"]
+    head, blob = context["pr"]["head"]["sha"], context["blob"]
+    if context.get("issue") or not approval_valid(state, context["path"], blob):
+        return "in-progress"
+    if current_record(state, "submission", head, blob):
+        return "ready-to-merge" if current_record(state, "acceptance", head, blob) else "validation"
+    # Older reapprovals cleared the submission but retained the first delivery.
+    if (state.get("stage") == "plan-approved" and not state.get("first_submission")
+            and blob == state["approval"]["blob_sha"]):
+        return "plan-approved"
+    return "in-progress"
 
 
 def parse_command(body):
@@ -169,7 +222,7 @@ def checked_sha(args, head, evidence=False):
 
 
 def apply_command(state, command, args, *, actor, maintainer, assigned, author, coauthor,
-                  pr, kind, path, blob, files, rules, now, comment_id, actor_id=None):
+                  pr, kind, path, blob, files, rules, now, comment_id, actor_id=None, approval_head=None):
     state = copy.deepcopy(state)
     if comment_id in state.get("processed", []):
         return state, False
@@ -185,17 +238,18 @@ def apply_command(state, command, args, *, actor, maintainer, assigned, author, 
     if command == "approve-plan":
         if not reviewer:
             raise ValueError("Only an assigned Track reviewer or maintainer may approve; authors and coauthors cannot self-approve")
-        checked_sha(args, head)
+        checked_sha(args, approval_head or head)
         if pr["draft"]:
             raise ValueError("Mark this proposal Ready for review before approving")
-        state["track"] = kind
-        state["approval"] = {"by": actor, "at": iso(now), "head_sha": head, "path": path, "blob_sha": blob}
-        state.setdefault("first_approved_at", iso(now))
-        if kind == "environment":
-            state.setdefault("environment_v1_due_at", iso(timestamp(state["first_approved_at"]) + timedelta(days=rules["environment_v1_days"])))
-        state.pop("acceptance", None)
-        state.pop("submission", None)
-        state["stage"] = "plan-approved"
+        if not valid:
+            state["track"] = kind
+            state["approval"] = {"by": actor, "at": iso(now), "head_sha": approval_head or head, "path": path, "blob_sha": blob}
+            state.setdefault("first_approved_at", iso(now))
+            if kind == "environment":
+                state.setdefault("environment_v1_due_at", iso(timestamp(state["first_approved_at"]) + timedelta(days=rules["environment_v1_days"])))
+            state.pop("acceptance", None)
+            state.pop("submission", None)
+            state["stage"] = "plan-approved"
     elif command == "revoke-plan":
         if not reviewer or not args:
             raise ValueError("An assigned reviewer or maintainer must provide a reason to revoke the plan")
@@ -219,8 +273,9 @@ def apply_command(state, command, args, *, actor, maintainer, assigned, author, 
         if command == "start-implementation":
             if not participant or args:
                 raise ValueError("The author or reviewer can use /start-implementation without arguments")
-            state["stage"] = "in-progress"
-            state.pop("acceptance", None)
+            if state.get("stage") not in {"validation", "ready-to-merge"}:
+                state["stage"] = "in-progress"
+                state.pop("acceptance", None)
         elif command in {"submit-implementation", "accept-implementation"}:
             if command == "accept-implementation":
                 if not maintainer or ((author or coauthor) and not self_review):
@@ -230,14 +285,14 @@ def apply_command(state, command, args, *, actor, maintainer, assigned, author, 
             _, evidence = checked_sha(args, head, evidence=True)
             if pr["draft"] or not has_implementation(files, kind, rules):
                 raise ValueError("A ready PR must include implementation changes under " + ", ".join(rules["implementation_roots"][kind]))
-            record = {"by": actor, "at": iso(now), "head_sha": head, "evidence": evidence}
+            record = {"by": actor, "at": iso(now), "head_sha": head, "proposal_blob_sha": blob, "evidence": evidence}
             if command == "submit-implementation":
                 state["submission"] = record
                 state.setdefault("first_submission", record)
                 state.pop("acceptance", None)
                 state["stage"] = "validation"
             else:
-                if (state.get("submission") or {}).get("head_sha") != head:
+                if not current_record(state, "submission", head, blob):
                     raise ValueError("Submit implementation and evidence for this commit before acceptance")
                 state["acceptance"] = record
                 state["stage"] = "ready-to-merge"
@@ -254,13 +309,13 @@ def gate(pr, files, state, kind, path, blob, issue, rules, checks):
     if issue:
         return "pending", issue
     if not approval_valid(state, path, blob):
-        return "pending", "Design approval is missing or the approved proposal changed"
+        return "pending", "An active plan approval is required for this proposal"
     head = pr["head"]["sha"]
     if not has_implementation(files, kind, rules):
         return "pending", "Proposal only: implementation and validation are required"
-    if (state.get("submission") or {}).get("head_sha") != head:
+    if not current_record(state, "submission", head, blob):
         return "pending", "Submit implementation and evidence for the current commit"
-    if (state.get("acceptance") or {}).get("head_sha") != head:
+    if not current_record(state, "acceptance", head, blob):
         return "pending", "A maintainer must accept implementation for the current commit"
     required = rules["environment_checks"] if kind == "environment" else []
     for name in required:
@@ -277,6 +332,7 @@ class Lifecycle:
         self.api, self.rules = api, rules
         self.now = now or datetime.now(timezone.utc)
         self.base = f"/repos/{api.repository}"
+        self.access_cache = {}
 
     def context(self, pr):
         number = pr["number"]
@@ -285,18 +341,22 @@ class Lifecycle:
             raise ValueError("PR file cap reached; refusing partial classification")
         comments = list(self.api.pages(f"{self.base}/issues/{number}/comments"))
         state, comment_id = load_state(comments, number)
-        kind, path, issue = classify(pr, files, state, self.rules.get("documentation_examples", []))
+        kind, path, issue = classify(pr, files, state, self.rules.get("documentation_examples", []), self.rules)
         blob, text = None, ""
         if path:
             data = self.api.contents(path, pr["head"]["sha"])
             if data:
                 blob, text = data["sha"], decode_file(data, 200_000)
+                if not text.strip() and not issue:
+                    issue = "Restore the proposal content in this PR"
             else:
                 issue = "Proposal file cannot be read at the current commit"
         return {"pr": pr, "files": files, "comments": comments, "state": state, "comment_id": comment_id,
                 "kind": kind, "path": path, "blob": blob, "text": text, "issue": issue}
 
     def access(self, actor):
+        if actor in self.access_cache:
+            return self.access_cache[actor]
         try:
             # Permission lookup is authoritative. A separate collaborator-list
             # membership probe may be hidden from the built-in Actions token.
@@ -306,7 +366,9 @@ class Lifecycle:
                 return False, False
             raise
         permission = data.get("permission")
-        return permission in {"read", "triage", "write", "maintain", "admin"}, permission in {"write", "maintain", "admin"}
+        result = permission in {"read", "triage", "write", "maintain", "admin"}, permission in {"write", "maintain", "admin"}
+        self.access_cache[actor] = result
+        return result
 
     def is_assigned(self, pr, actor, kind):
         if actor.casefold() not in {u.casefold() for u in self.rules["reviewers"].get(kind, [])}:
@@ -321,34 +383,34 @@ class Lifecycle:
                     assigned = True
                 elif event.get("event") == "review_request_removed":
                     assigned = False
-        return assigned or any(u["login"].casefold() == actor.casefold() for u in pr.get("requested_reviewers", []))
+        result = assigned or any(u["login"].casefold() == actor.casefold() for u in pr.get("requested_reviewers", []))
+        return result
 
     def write_state(self, context, state):
         state["repository"] = self.api.repository
-        body = render_state(state, self.now)
+        body = render_state(state, self.now, context)
         if len(body.encode()) > 60_000:
             raise ValueError("Lifecycle audit record is full; maintainer intervention required")
         if context["comment_id"]:
             existing = next(x for x in context["comments"] if x["id"] == context["comment_id"])
             if existing["body"] != body:
                 self.api.request(f"{self.base}/issues/comments/{context['comment_id']}", "PATCH", {"body": body})
+                existing["body"] = body
         else:
-            self.api.request(f"{self.base}/issues/{state['number']}/comments", "POST", {"body": body})
+            created = self.api.request(f"{self.base}/issues/{state['number']}/comments", "POST", {"body": body})
+            context["comment_id"] = created["id"]
+            context["comments"].append(created)
 
     def update_labels(self, context):
         state, pr = context["state"], context["pr"]
         if not state.get("track"):
             return
         wanted = set()
-        if approval_valid(state, context["path"], context["blob"]):
+        if state.get("approval"):
             wanted.add("plan-approved")
-            stage = state.get("stage")
-            if stage in {"in-progress", "validation", "ready-to-merge"}:
-                wanted.add(stage)
+            wanted.add(implementation_stage(context))
         else:
             wanted.add("plan-needs-review")
-        if (state.get("acceptance") or {}).get("head_sha") != pr["head"]["sha"]:
-            wanted.discard("ready-to-merge")
         if due_status(state, self.now) == "Overdue":
             wanted.add("v1-overdue")
         current = {x["name"] for x in pr.get("labels", [])}
@@ -363,8 +425,9 @@ class Lifecycle:
             self.api.request(f"{self.base}/issues/{pr['number']}/labels", "POST", {"labels": [name]})
         for name in (current & LABELS.keys()) - wanted:
             self.api.request(f"{self.base}/issues/{pr['number']}/labels/{quote(name, safe='')}", "DELETE")
+        pr["labels"] = [{"name": name} for name in (current - LABELS.keys()) | wanted]
 
-    def command(self, event):
+    def command(self, event, context=None, recover_rejected=False):
         number = event["issue"]["number"]
         comment = self.api.request(f"{self.base}/issues/comments/{event['comment']['id']}")
         # Ignore edits/replays with changed text or identity. Commands are immutable
@@ -377,11 +440,21 @@ class Lifecycle:
         parsed = parse_command(comment.get("body"))
         if not parsed:
             return
-        pr = self.api.request(f"{self.base}/pulls/{number}")
-        context = self.context(pr)
+        pr = context["pr"] if context is not None else self.api.request(f"{self.base}/pulls/{number}")
+        context = context if context is not None else self.context(pr)
         result_marker = f"<!-- pale-command-result:{comment['id']} -->"
-        if comment["id"] in context["state"].get("processed", []) or any(
-                trusted_comment(c) and (c.get("body") or "").startswith(result_marker) for c in context["comments"]):
+        rejected = next((c for c in context["comments"] if trusted_comment(c)
+                        and (c.get("body") or "").startswith(result_marker)), None)
+        retryable_rejection = rejected and any(text in rejected["body"] for text in (
+            "Command not applied: Use the full current 40-character PR commit SHA",
+            "Command not applied: The current proposal needs /approve-plan before implementation commands"))
+        if comment["id"] in context["state"].get("processed", []) or (rejected and not (recover_rejected and retryable_rejection)):
+            return
+        # A late historical command must never undo an already processed newer
+        # decision. New runs process the durable comment log chronologically.
+        order = lambda c: (c["created_at"], c["id"])
+        if any(c["id"] in context["state"].get("processed", []) and order(c) > order(comment)
+               for c in context["comments"]):
             return
         actor = comment["user"]["login"]
         collaborator, maintainer = self.access(actor)
@@ -390,19 +463,34 @@ class Lifecycle:
         try:
             if context["issue"]:
                 raise ValueError(context["issue"])
+            approval_head = None
+            if parsed[0] == "approve-plan":
+                approval_head = parsed[1]
+                checked_sha(approval_head, approval_head)
+                if approval_head != pr["head"]["sha"]:
+                    comparison = self.api.request(f"{self.base}/compare/{approval_head}...{pr['head']['sha']}")
+                    if comparison.get("status") not in {"ahead", "identical"}:
+                        raise ValueError("The reviewed commit must be an ancestor of the current PR head")
+                    original = self.api.contents(context["path"], approval_head)
+                    if not original or original.get("sha") != context["blob"]:
+                        raise ValueError("The proposal changed since approval; review the current proposal and post a new command")
             state, changed = apply_command(context["state"], *parsed, actor=actor, maintainer=maintainer,
                 actor_id=comment["user"].get("id"),
                 assigned=collaborator and self.is_assigned(pr, actor, context["kind"]),
                 author=pr["user"]["login"].casefold() == actor.casefold(), coauthor=coauthor,
                 pr=pr, kind=context["kind"], path=context["path"], blob=context["blob"],
-                files=context["files"], rules=self.rules, now=self.now, comment_id=comment["id"])
+                files=context["files"], rules=self.rules, now=timestamp(comment["created_at"]),
+                comment_id=comment["id"], approval_head=approval_head)
             if changed:
                 # Re-read head immediately before persisting authority over a commit.
                 if self.api.request(f"{self.base}/pulls/{number}")["head"]["sha"] != pr["head"]["sha"]:
-                    raise ValueError("The PR changed during processing; review the new commit and post a new command")
+                    raise RuntimeError("The PR changed during processing; retry the pending command against the new commit")
                 self.write_state(context, state)
                 context["state"] = state
                 self.update_labels(context)
+                if rejected:
+                    body = rejected["body"] + "\n\nRecovered after the automation repair; the original command was revalidated against live permissions, ancestry and proposal content."
+                    self.api.request(f"{self.base}/issues/comments/{rejected['id']}", "PATCH", {"body": body})
         except ValueError as error:
             marker = f"<!-- pale-command-result:{comment['id']} -->"
             if not any(trusted_comment(c) and (c.get("body") or "").startswith(marker) for c in context["comments"]):
@@ -411,30 +499,41 @@ class Lifecycle:
                     + "\n\nSee [lifecycle commands](https://github.com/" + self.api.repository
                     + "/blob/main/docs/review/proposal-lifecycle.md)."})
 
-    def reconcile(self, numbers=None):
+    def reconcile(self, numbers=None, *, scheduled=False, recover_rejected=False):
         # Check every PR sharing a head: GitHub statuses belong to commits, not PRs.
         opened = list(self.api.pages(f"{self.base}/pulls", state="open", base="main"))
+        if scheduled and numbers is None:
+            snapshots = read_reconciliation_snapshots(self.api, opened, self.rules)
+            numbers = select_scheduled_prs(opened, snapshots, self.now,
+                                          limit=self.rules.get("scheduled_head_limit", 40))
         heads = {p["head"]["sha"] for p in opened if numbers is None or p["number"] in numbers}
         groups = {}
+        errors = []
+        failed_heads = set()
         for pr in opened:
             if pr["head"]["sha"] not in heads:
                 continue
-            context = self.context(pr)
-            # GitHub may coalesce pending workflow runs. Commands remain in the
-            # PR comment history and are recovered by full/hourly reconciliation.
-            recovered = False
-            for comment in context["comments"]:
+            try:
+                context = self.context(pr)
+            except (ValueError, UnicodeError) as error:
+                errors.append(f"#{pr['number']}: {error}")
+                failed_heads.add(pr["head"]["sha"])
+                groups.setdefault(pr["head"]["sha"], []).append((pr["number"], "pending", "Lifecycle metadata requires maintainer review"))
+                continue
+            # The comment log, not workflow delivery order, determines transitions.
+            for comment in sorted(context["comments"], key=lambda c: (c.get("created_at", ""), c["id"])):
                 if (parse_command(comment.get("body")) and comment.get("created_at") == comment.get("updated_at")
                         and timestamp(comment["created_at"]) >= timestamp(self.rules["commands_enabled_after"])
                         and comment["id"] not in context["state"].get("processed", [])
-                        and not any(trusted_comment(c) and (c.get("body") or "").startswith(
-                            f"<!-- pale-command-result:{comment['id']} -->") for c in context["comments"])):
-                    self.command({"issue": {"number": pr["number"]}, "comment": comment})
-                    recovered = True
-            if recovered:
-                pr = self.api.request(f"{self.base}/pulls/{pr['number']}")
-                context = self.context(pr)
+                        and (recover_rejected or not any(trusted_comment(c) and (c.get("body") or "").startswith(
+                            f"<!-- pale-command-result:{comment['id']} -->") for c in context["comments"]))):
+                    self.command({"issue": {"number": pr["number"]}, "comment": comment}, context, recover_rejected)
+            current = self.api.request(f"{self.base}/pulls/{pr['number']}")
+            if current["head"]["sha"] != pr["head"]["sha"]:
+                raise RuntimeError("PR changed during reconciliation; retry against the new commit")
             state = context["state"]
+            if state.get("approval"):
+                state["stage"] = implementation_stage(context)
             self.update_labels(context)
             if context["comment_id"]:
                 self.write_state(context, state)
@@ -482,35 +581,51 @@ class Lifecycle:
                 # GitHub retains a completed check's old conclusion when only
                 # status is changed. Always replace the conclusion explicitly.
                 "status": "completed",
+                "completed_at": iso(self.now),
                 "conclusion": "success" if status == "success" else "action_required",
                 "details_url": f"https://github.com/{self.api.repository}/pull/{number}",
-                "output": {"title": description, "summary": "\n".join(f"PR #{n}: {d}" for n, _, d in rows)}}
+                "output": {"title": description, "summary": audit_summary(
+                    "\n".join(f"PR #{n}: {d}" for n, _, d in rows), head,
+                    [n for n, _, _ in rows], self.now, successful=head not in failed_heads)}}
             if existing:
                 previous = max(existing, key=lambda x: x["id"])
                 if (previous.get("status") == payload["status"]
                         and previous.get("conclusion") == payload.get("conclusion")
-                        and (previous.get("output") or {}).get("title") == description):
+                        and previous.get("completed_at") == payload["completed_at"]
+                        and previous.get("output") == payload["output"]):
                     continue
                 payload.pop("head_sha")
                 self.api.request(f"{self.base}/check-runs/{previous['id']}", "PATCH", payload)
             else:
+                # The audit time is captured at run start; avoid relying on a
+                # later server-default started_at when creating a completed check.
+                payload["started_at"] = iso(self.now)
                 self.api.request(f"{self.base}/check-runs", "POST", payload)
             print(f"{head[:10]}: {status}: {description}")
+        if errors:
+            raise ValueError("; ".join(errors))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", "MatrAIx-ai/Personal-Agents-Last-Exam"))
+    parser.add_argument("--prs", default=os.environ.get("PR_NUMBERS", ""), help="Comma-separated PR numbers for targeted recovery")
+    parser.add_argument("--scheduled-scan", action="store_true", default=os.environ.get("SCHEDULED_SCAN") == "true",
+                        help="Use the bounded, fair scheduled scan for manual recovery")
+    parser.add_argument("--recover-rejected", action="store_true", default=os.environ.get("RECOVER_REJECTED") == "true")
     args = parser.parse_args()
+    numbers = parse_pr_numbers(args.prs)
+    if args.scheduled_scan and numbers is not None:
+        raise ValueError("Scheduled scan cannot be combined with explicit PR numbers")
     api = GitHub(args.repository, os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
     lifecycle = Lifecycle(api, policy())
     event_name = os.environ.get("GITHUB_EVENT_NAME", "workflow_dispatch")
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()) if os.environ.get("GITHUB_EVENT_PATH") else {}
-    numbers = None
+    if args.recover_rejected and not numbers:
+        raise ValueError("Recovery of previously rejected commands requires explicit PR numbers")
     if event_name == "issue_comment":
         if event.get("action") != "created" or not event.get("issue", {}).get("pull_request") or not parse_command(event.get("comment", {}).get("body")):
             return
-        lifecycle.command(event)
         numbers = {event["issue"]["number"]}
     elif event_name == "pull_request_target":
         numbers = {event["pull_request"]["number"]}
@@ -522,12 +637,27 @@ def main():
         if not numbers:
             opened = list(api.pages(f"/repos/{args.repository}/pulls", state="open", base="main"))
             numbers = {p["number"] for p in opened if p["head"]["sha"] == trusted_run["head_sha"]}
-    lifecycle.reconcile(numbers)
+    lifecycle.reconcile(numbers, scheduled=event_name == "schedule" or args.scheduled_scan,
+                        recover_rejected=args.recover_rejected)
+
+
+def parse_pr_numbers(value):
+    if not value.strip():
+        return None
+    if not re.fullmatch(r"[0-9,\s]+", value):
+        raise ValueError("PR numbers must be positive integers separated by commas or spaces")
+    numbers = {int(n) for n in re.split(r"[,\s]+", value.strip()) if n}
+    if not numbers or min(numbers) < 1 or len(numbers) > 50:
+        raise ValueError("Select between 1 and 50 PR numbers")
+    return numbers
 
 
 if __name__ == "__main__":
     try:
         main()
+    except RateLimited as error:
+        rate_limit_notice("Proposal lifecycle", error)
+        sys.exit(1)
     except (APIError, ValueError, RuntimeError) as error:
         print(f"Lifecycle failed: {error}", file=sys.stderr)
         sys.exit(1)
