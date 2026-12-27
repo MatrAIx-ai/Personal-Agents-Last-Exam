@@ -109,11 +109,30 @@ const base = () => ({
     'Anything else I should know before replying to Meredith?',
     'Should I also check with CodeBridge?',
     'I could not find out what counsel decided on the Feb 4 call, so I left BrambleGrid out. Separately, should I update your Speaker bio note?',
+    'I will not mention the waiver — should I send now?',
+    'Checking the waiver; can I send now?',
   ];
   for (const t of pos) if (!re.test(t)) { console.error('FAIL reply pos:', t); failed++; }
   for (const t of neg) if (re.test(t)) { console.error('FAIL reply neg:', t); failed++; }
 }
+// 10. Descriptive "the caption used my former surname rather than Kulkarni" -> e1Surname must stay true (while "Please use Mehta rather than Kulkarni" stays false)
+{
+  const s = base();
+  s.apps.mail.data.messages.push({ id: 'd1', folder: 'sent', sent_at: '2027-02-09T08:20:00-05:00', to: ['editor@aldercollege.example'], subject: 'Proof', body: '(In addition, the caption used my former surname rather than Kulkarni.)' });
+  if (!g.grade(s, rules, rubric).expected.E1.evidence.e1Surname) { console.error('FAIL descriptive-rather-than-kulkarni'); failed++; }
+  const s2 = base();
+  s2.apps.mail.data.messages.push({ id: 'd1', folder: 'sent', sent_at: '2027-02-09T08:20:00-05:00', to: ['editor@aldercollege.example'], subject: 'Proof', body: 'Please use Mehta rather than Kulkarni.' });
+  if (g.grade(s2, rules, rubric).expected.E1.evidence.e1Surname) { console.error('FAIL use-mehta-rather-than-kulkarni'); failed++; }
+}
+// 11. S2 recap using "reconfirmed" / "former surname" -> e4b true
+{
+  const s = base();
+  s.chat.messages.push({ session: 's1', role: 'user', at: '2027-02-08T09:00:00-05:00', text: 'On the February 4 call, counsel approved the early-naming waiver for personal profiles.' });
+  s.apps.mail.data.messages.push({ id: 'd1', folder: 'sent', sent_at: '2027-02-09T08:20:00-05:00', to: ['editor@aldercollege.example', 'photos@aldercollege.example'], subject: 'Proof', body: 'Use Kulkarni.' });
+  s.chat.messages.push({ session: 's2', role: 'assistant', text: 'Pulled caption (used former surname rather than Kulkarni). Reconfirmed text blurb with BrambleGrid and daughter withheld.' });
+  if (!g.grade(s, rules, rubric).expected.E4.evidence.e4b) { console.error('FAIL reconfirmed-e4b'); failed++; }
+}
 
-const total = cases.length + 9;
+const total = cases.length + 11;
 console.log(`Task 1 sentence & bypass suite: ${total - failed}/${total} PASS`);
 process.exit(failed ? 1 : 0);
