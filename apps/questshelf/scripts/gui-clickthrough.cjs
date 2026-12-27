@@ -223,6 +223,50 @@ async function defaultSeed(w) {
   check('a double click creates one poll', made.length === 1, made.length + ' polls');
   await w.click('Close poll'); await w.click('Close poll & tally winner');
   check('a poll closed without votes says so', (await w.text()).includes('Nobody voted on this poll, so it has no winner.'));
+
+  // Round-2 regression checks:
+  // 1. Slow typing in header search keeps focus and full text across 180ms debounce redraws.
+  await w.go('/library');
+  await w.ev(`(()=>{const i=document.querySelector('.top-search');i.focus();i.value='b';i.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+  await sleep(300);
+  const keptFocusAfterPause = await w.ev(`document.activeElement===document.querySelector('.top-search')`);
+  await w.ev(`(()=>{const i=document.querySelector('.top-search');i.value='balatro';i.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+  await sleep(300);
+  const searchVal = await w.ev(`document.querySelector('.top-search').value`), searchFocused = await w.ev(`document.activeElement===document.querySelector('.top-search')`);
+  check('header search keeps focus and typed text during slow typing', keptFocusAfterPause && searchFocused && searchVal === 'balatro' && (await w.text()).includes('Balatro'), `focus=${keptFocusAfterPause}/${searchFocused} val=${searchVal}`);
+
+  // 2. Pressing Enter inside the poll candidate search only filters and does not submit the dialog.
+  await w.go('/polls');
+  const pollsBeforeEnter = (await w.call('poll.list')).polls.length;
+  await w.click('New game-night poll');
+  await w.type('title', 'Enter Filter Check');
+  await w.ev(`document.querySelector('dialog[open] .check-row input').click()`);
+  await w.ev(`(()=>{const s=document.querySelector('dialog[open] input[type="search"]');s.focus();s.value='Deep Rock';s.dispatchEvent(new Event('input',{bubbles:true}));const ev=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});s.dispatchEvent(ev);return ev.defaultPrevented})()`);
+  await sleep(250);
+  const stillOpenAfterEnter = await w.dialogOpen(), pollsAfterEnter = (await w.call('poll.list')).polls.length;
+  check('Enter in poll candidate search does not submit the poll dialog', stillOpenAfterEnter && pollsAfterEnter === pollsBeforeEnter, `open=${stillOpenAfterEnter} polls=${pollsBeforeEnter}->${pollsAfterEnter}`);
+  await w.click('Create poll');
+
+  // 3. Same-clock ordering: newly created poll opens first on /polls; 4 play-log writes at same clock appear newest-first.
+  await w.go('/polls');
+  const activePollTitle = await w.ev(`document.querySelector('.poll-list-item[aria-pressed="true"]')?.innerText||''`);
+  check('newest poll created at the same clock time opens first on /polls', activePollTitle.includes('Enter Filter Check'), activePollTitle.replace(/\n+/g, ' | '));
+  await w.write('shelf.upsert', { game_id: 'game-balatro', status: 'playing', hours_logged: 20, note: 'SameClock-1' });
+  await w.write('shelf.upsert', { game_id: 'game-celeste', status: 'completed', hours_logged: 12, note: 'SameClock-2' });
+  await w.write('shelf.upsert', { game_id: 'game-slay-the-spire-2', status: 'completed', owned_platforms: ['pc'], hours_logged: 0, note: '' });
+  await w.write('shelf.upsert', { game_id: 'game-balatro', status: 'playing', hours_logged: 21, note: 'SameClock-4' });
+  await w.go('/journal');
+  const top4Notes = await w.ev(`[...document.querySelectorAll('.journal-row')].slice(0,4).map(r=>r.querySelector('.journal-row-note').innerText)`);
+  const stsRowMeta = await w.ev(`[...document.querySelectorAll('.journal-row')].find(r=>r.innerText.includes('Slay the Spire 2'))?.querySelector('.journal-row-meta')?.innerText||''`);
+  check('same-clock play-log entries appear newest first across games', top4Notes[0] === 'SameClock-4' && top4Notes[1] === 'Finished on PC.' && top4Notes[2] === 'SameClock-2' && top4Notes[3] === 'SameClock-1', JSON.stringify(top4Notes));
+  // 4. Completed with 0 hours shows "0 h", not "Not started".
+  check('Play Log shows 0 h (not "Not started") for Completed game with 0 hours', /Completed/.test(stsRowMeta) && /\b0 h\b/.test(stsRowMeta) && !/Not started/.test(stsRowMeta), stsRowMeta.replace(/\n+/g, ' | '));
+  // 5. Changing owned_platforms later does not mutate the older log entry.
+  await w.write('shelf.upsert', { game_id: 'game-slay-the-spire-2', status: 'completed', owned_platforms: ['pc', 'handheld'], hours_logged: 1, note: '' });
+  await w.go('/journal');
+  const stsNotes = await w.ev(`[...document.querySelectorAll('.journal-row')].filter(r=>r.innerText.includes('Slay the Spire 2')).map(r=>r.querySelector('.journal-row-note').innerText)`);
+  check('updating owned_platforms does not change older play-log entries', stsNotes[0] === 'Finished on PC, Handheld.' && stsNotes[1] === 'Finished on PC.', JSON.stringify(stsNotes));
+
   await w.go('/recommended?platform=unknown');
   check('a page that cannot be loaded says so and leads back', /This page could not be shown/.test(await w.text()) && /Back to Home/.test(await w.text()), (await w.text()).replace(/\n+/g, ' | '));
   await phonePages(w, 'default', ['/', '/library', '/journal', '/polls', '/recommended', '/games/game-celeste']);

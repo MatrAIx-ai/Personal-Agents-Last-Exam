@@ -855,3 +855,20 @@ test('the page asks the tool for the excluded list, shows whole 2:3 covers and s
     if (h) assert.ok(w && w[1] * 3 === h[1] * 2, sel + ' cuts the cover');
   }
 });
+
+test('play_history records monotonic seq across games at the same clock and freezes per-entry owned_platforms', () => {
+  const h = createHarness();
+  const s1 = h.call('questshelf.shelf.upsert', { game_id: 'game-balatro', status: 'playing', hours_logged: 20, note: 'First' }).entry;
+  const s2 = h.call('questshelf.shelf.upsert', { game_id: 'game-celeste', status: 'completed', hours_logged: 12, note: 'Second' }).entry;
+  const s3 = h.call('questshelf.shelf.upsert', { game_id: 'game-slay-the-spire-2', status: 'completed', owned_platforms: ['pc'], hours_logged: 0, note: '' }).entry;
+  const s4 = h.call('questshelf.shelf.upsert', { game_id: 'game-balatro', status: 'playing', hours_logged: 21, note: 'Fourth' }).entry;
+  assert.deepEqual(
+    [s1.play_history.at(-1).seq, s2.play_history.at(-1).seq, s3.play_history.at(-1).seq, s4.play_history.at(-1).seq],
+    [1, 2, 3, 4]
+  );
+  // Updating owned_platforms on Slay the Spire 2 must not mutate the earlier play_history entry's owned_platforms.
+  const s5 = h.call('questshelf.shelf.upsert', { game_id: 'game-slay-the-spire-2', status: 'completed', owned_platforms: ['pc', 'handheld'], hours_logged: 1, note: '' }).entry;
+  assert.deepEqual(s5.play_history[0].owned_platforms, ['pc']);
+  assert.deepEqual(s5.play_history[1].owned_platforms, ['pc', 'handheld']);
+  assert.equal(s5.play_history[1].seq, 5);
+});

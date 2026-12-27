@@ -458,7 +458,9 @@ async function startQuestShelf() {
       navLink('Recommended', '/recommended', route.view === 'recommended')
     );
 
-    headerControlsEl.replaceChildren(searchInput);
+    // Keep searchInput attached in place so typing at human speed never loses focus during header redraws.
+    if (searchInput.parentNode !== headerControlsEl) headerControlsEl.prepend(searchInput);
+    for (const old of [...headerControlsEl.children]) if (old !== searchInput) old.remove();
     if (hasTool(TOOLS.prefsUpdate)) {
       headerControlsEl.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreferencesDialog() }, 'Preferences'));
     }
@@ -619,7 +621,7 @@ async function startQuestShelf() {
   // ─── VIEW 2: Full Library & Shelf Browser (/library) ─────────────────────
   async function renderLibraryView(ticket) {
     document.title = 'Game Library · QuestShelf';
-    searchInput.value = route.q || '';
+    if (document.activeElement !== searchInput) searchInput.value = route.q || '';
     const q = (route.q || '').trim().toLowerCase();
     const shelfById = new Map(shelves.map(s => [s.game_id, s]));
 
@@ -781,19 +783,20 @@ async function startQuestShelf() {
     // Play log, reviews & friend/poll activity for this game (Backloggd stacked activity cards)
     const logs = (sh?.play_history || [])
       .map((entry, idx) => ({ ...entry, _idx: idx }))
-      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b._idx - a._idx);
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || (b.seq || 0) - (a.seq || 0) || b._idx - a._idx);
     if (!logs.length && sh) {
-      logs.push({ at: sh.updated_at, status: sh.status, hours_logged: sh.hours_logged, rating: sh.rating, note: sh.note });
+      logs.push({ at: sh.updated_at, status: sh.status, hours_logged: sh.hours_logged, rating: sh.rating, note: sh.note, owned_platforms: sh.owned_platforms });
     }
     const feedRows = [];
     for (const entry of logs) {
+      const entryPlats = entry.owned_platforms || sh?.owned_platforms || g.platforms;
       feedRows.push({
         author: 'Maya Chen',
         isPerson: true,
         badge: statusPill(entry.status),
         dateText: humanDate(entry.at),
-        body: (entry.note || emptyNoteText(entry.status, sh?.owned_platforms || g.platforms)) + ' (' + fmtHours(entry.hours_logged) + (entry.rating != null ? ' · Rated ' + Number(entry.rating).toFixed(1) + '/10' : '') + ')',
-        meta: 'Owned on ' + fmtPlats(sh?.owned_platforms || g.platforms),
+        body: (entry.note || emptyNoteText(entry.status, entryPlats)) + ' (' + fmtHours(entry.hours_logged) + (entry.rating != null ? ' · Rated ' + Number(entry.rating).toFixed(1) + '/10' : '') + ')',
+        meta: 'Owned on ' + fmtPlats(entryPlats),
       });
     }
     for (const f of friends) {
@@ -909,14 +912,14 @@ async function startQuestShelf() {
     const entries = [];
     for (const s of shelves) {
       const g = gameById(s.game_id);
-      const hist = s.play_history?.length ? s.play_history : [{ at: s.updated_at, status: s.status, hours_logged: s.hours_logged, rating: s.rating, note: s.note }];
+      const hist = s.play_history?.length ? s.play_history : [{ at: s.updated_at, status: s.status, hours_logged: s.hours_logged, rating: s.rating, note: s.note, owned_platforms: s.owned_platforms }];
       for (let i = 0; i < hist.length; i++) {
         const h = hist[i];
         if (route.status && route.status !== 'all' && h.status !== route.status) continue;
-        entries.push({ ...h, _idx: i, game: g, game_id: s.game_id, title: g?.title || s.game_id, platforms: s.owned_platforms || g?.platforms || [] });
+        entries.push({ ...h, _idx: i, game: g, game_id: s.game_id, title: g?.title || s.game_id, platforms: h.owned_platforms || s.owned_platforms || g?.platforms || [] });
       }
     }
-    entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b._idx - a._idx);
+    entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || (b.seq || 0) - (a.seq || 0) || b._idx - a._idx);
 
     const tabs = el('div', { class: 'pill-row' });
     for (const [sid, slabel] of [['all', 'All Entries'], ['playing', 'Playing'], ['completed', 'Completed'], ['dropped', 'Dropped'], ['backlog', 'Backlog']]) {
@@ -941,7 +944,7 @@ async function startQuestShelf() {
           'div',
           { class: 'journal-row' },
           thumbSlot,
-          el('div', { class: 'journal-row-meta' }, statusPill(e.status), el('strong', {}, e.hours_logged > 0 ? fmtHours(e.hours_logged) : 'Not started'), e.rating != null ? el('span', {}, '★ ' + Number(e.rating).toFixed(1) + ' / 10') : el('span', {}, '—')),
+          el('div', { class: 'journal-row-meta' }, statusPill(e.status), el('strong', {}, e.hours_logged > 0 ? fmtHours(e.hours_logged) : (e.status === 'backlog' ? 'Not started' : '0 h')), e.rating != null ? el('span', {}, '★ ' + Number(e.rating).toFixed(1) + ' / 10') : el('span', {}, '—')),
           el(
             'div',
             { class: 'journal-row-body' },
@@ -986,7 +989,10 @@ async function startQuestShelf() {
   // ─── VIEW 5: Friends & Game-Night Polls (/polls & /polls/:id) ────────────
   async function renderPollsView(ticket) {
     document.title = 'Friends & Game-Night Polls · QuestShelf';
-    const sortedPolls = polls.slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    const sortedPolls = polls
+      .map((p, idx) => ({ p, idx }))
+      .sort((a, b) => Date.parse(b.p.created_at) - Date.parse(a.p.created_at) || b.idx - a.idx)
+      .map(x => x.p);
     const missingRequestedPoll = Boolean(route.pollId) && !sortedPolls.some(p => p.poll_id === route.pollId);
     const activePoll = route.pollId ? sortedPolls.find(p => p.poll_id === route.pollId) || null : sortedPolls[0] || null;
 
@@ -1359,7 +1365,12 @@ async function startQuestShelf() {
         const coopGames = games
           .filter(x => x.coop_max_players >= 2 || chosen.has(x.id))
           .sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
-        const candSearch = el('input', { type: 'search', placeholder: 'Search ' + coopGames.length + ' co-op games', 'aria-label': 'Search candidate co-op games' });
+        const candSearch = el('input', {
+          type: 'search',
+          placeholder: 'Search ' + coopGames.length + ' co-op games',
+          'aria-label': 'Search candidate co-op games',
+          onkeydown: ev => { if (ev.key === 'Enter') ev.preventDefault(); },
+        });
         const candList = el('div', { class: 'check-list', role: 'group', 'aria-label': 'Candidate co-op games' });
         const candCount = el('small', { class: 'check-count', 'aria-live': 'polite' });
         // poll.create and poll.update accept at most MAX_CANDIDATES games, so the
@@ -1541,7 +1552,7 @@ async function startQuestShelf() {
 
   async function renderCurrentRoute({ flash = null } = {}) {
     const ticket = ++renderTicket;
-    if (route.view !== 'library') searchInput.value = '';
+    if (route.view !== 'library' && document.activeElement !== searchInput) searchInput.value = '';
     showStatus(flash || '');
     renderHeader();
     let defaultStatus = null;

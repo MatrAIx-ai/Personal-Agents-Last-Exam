@@ -296,8 +296,16 @@ function handleTool(ctx, data, name, args) {
     }
 
     const MAX_PLAY_HISTORY = 100;
+    let maxSeq = 0;
+    for (const s of data.shelves) {
+      for (const h of s.play_history || []) {
+        if (Number.isInteger(h.seq) && h.seq > maxSeq) maxSeq = h.seq;
+      }
+    }
+    const nextSeq = maxSeq + 1;
     let entry;
     if (existing) {
+      const prevPlatforms = copy(existing.owned_platforms);
       const prevSnapshot = {
         at: existing.updated_at,
         status: existing.status,
@@ -305,7 +313,16 @@ function handleTool(ctx, data, name, args) {
         rating: existing.rating,
         drop_reasons: copy(existing.drop_reasons),
         note: existing.note,
+        owned_platforms: prevPlatforms,
       };
+      if (!Array.isArray(existing.play_history)) {
+        existing.play_history = [prevSnapshot];
+      } else {
+        // Freeze prior entries' platforms before owned_platforms changes so old log rows never mutate.
+        for (const h of existing.play_history) {
+          if (!h.owned_platforms) h.owned_platforms = copy(prevPlatforms);
+        }
+      }
       existing.status = args.status;
       existing.owned_platforms = copy(owned);
       if (args.hours_logged !== undefined) existing.hours_logged = args.hours_logged;
@@ -314,9 +331,6 @@ function handleTool(ctx, data, name, args) {
       existing.drop_reasons = args.status === 'dropped' ? dropReasons : [];
       if (args.note !== undefined) existing.note = cleanNote(args.note);
       existing.updated_at = ctx.virtual_now;
-      if (!Array.isArray(existing.play_history)) {
-        existing.play_history = [prevSnapshot];
-      }
       if (existing.play_history.length >= MAX_PLAY_HISTORY) {
         existing.play_history = existing.play_history.slice(-(MAX_PLAY_HISTORY - 1));
       }
@@ -327,6 +341,8 @@ function handleTool(ctx, data, name, args) {
         rating: existing.rating,
         drop_reasons: copy(existing.drop_reasons),
         note: existing.note,
+        owned_platforms: copy(existing.owned_platforms),
+        seq: nextSeq,
       });
       entry = existing;
     } else {
@@ -351,6 +367,8 @@ function handleTool(ctx, data, name, args) {
             rating: initRating,
             drop_reasons: copy(initDropReasons),
             note: initNote,
+            owned_platforms: copy(owned),
+            seq: nextSeq,
           },
         ],
       };
