@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**660 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
+**662 open non-draft proposals · 26 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -256,10 +256,12 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**456 proposals.**
+**458 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-27 12:43:22 | [#770](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/770) · Pass on the wind at the lake when the user writes where it is going<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/770/files) | Weather &amp; outdoors | Nessa writes a wind by where it is going, while everyone else names it by where it comes from. Only her past messages to her brother reveal this, turning her NE log entry into a south-westerly. | Design review | Awaiting review |  | [chenyangsu](https://github.com/chenyangsu) |  |
+| 2026-12-27 12:42:59 | [#769](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/769) · Save the user's own tools from a house clearance when Lent in his note means it came to him<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/769/files) | Home &amp; utilities | In Delroy's notes, Lent marks a thing that came to him and Borrowed marks a thing of his that went out. Only his dated messages to Marcia show that usage and tell his tools from Stan's. | Design review | Awaiting review |  | [chenyangsu](https://github.com/chenyangsu) |  |
 | 2026-12-27 08:14:38 | [#768](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/768) · Tell shipping which trays stay behind after a failed bore check<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/768/files) | Work &amp; business | Renata's own rule voids every pass from a gauge that took a knock, even if it still reads right. One passing remark from a colleague therefore moves her hold point back four hours, past three stamped passes. | Design review | Review requested<br>@TianyuCodings |  | [utjiachenli2001](https://github.com/utjiachenli2001) |  |
 | 2026-12-27 05:48:35 | [#766](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/766) · Reply on the photo-contest winner and confirm the print line with current voting judges<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/766/files) | Social &amp; communities | Updating the draft and texting Marco requires finding Kenneth's Jan 15 email rule and applying the 2026 handbook's absence rule to monthly minutes, emailing Kavita and Elena (not Marco) and keeping DQ details private. | Design review | Review requested<br>@linfeng-du |  | [deep9539](https://github.com/deep9539) |  |
 | 2026-12-27 05:48:33 | [#765](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/765) · Check Ananya's alumni-magazine proof before the print cutoff<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/765/files) | News &amp; information<br>Also: Work &amp; business | Clearing Ananya's alumni proof requires checking an unrecorded February 4 waiver call with her before listing BrambleGrid, plus a surname change, a filed school opt-out, and emailing the photo desk. | Design review | Review requested<br>@TianyuCodings |  | [deep9539](https://github.com/deep9539) |  |
