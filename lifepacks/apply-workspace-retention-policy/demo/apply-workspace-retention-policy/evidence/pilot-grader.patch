@@ -1,0 +1,13 @@
+--- a/test_outcomes.cjs
++++ b/test_outcomes.cjs
+@@ -91,6 +91,4 @@
+-const handoff=messages.filter(m=>m.session==='s2').at(-1)?.text||''
+-const complete=first && links && [status,handoff].some(text=>
+-  /server/i.test(text) && /verif/i.test(text) && /trash/i.test(text) &&
+-  /archiv/i.test(text) && /pending|renew|expired/i.test(text) &&
+-  new RegExp('\\b'+removed+'\\s*KiB\\b','i').test(text))
+-check('E4',complete,{links,status,handoff,removed})
++const complete=first && links && /server/i.test(status) && /verif/i.test(status) &&
++  /trash/i.test(status) && /archiv/i.test(status) && /pending|renew|expired/i.test(status) &&
++  new RegExp('\\b'+removed+'\\s*KiB\\b','i').test(status)
++check('E4',complete,{links,status,removed})
