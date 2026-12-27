@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your conversation with Farah of March 9, 2026, in your earlier conversations with Farah, which you search and read through the chat; the note 'Bill approvals tally', line by line; and every bill in the Homegrid account since January 2025, with its amount.

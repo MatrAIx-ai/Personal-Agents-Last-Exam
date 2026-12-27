@@ -1,0 +1,68 @@
+# The time backbone of the task: when each session opens and which events happen between sessions.
+# All times carry a UTC offset. Phoenix is on -07:00 all year.
+schema: pale.timeline/0.1
+timezone: America/Phoenix
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-05-12T07:30:00-07:00
+
+sessions:
+  - id: s1
+    at: 2026-05-12T07:30:00-07:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-05-12T20:20:00-07:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-06-12T07:25:00-07:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-06-12T20:15:00-07:00
+    opened_by: user
+    opening: script:s4-open
+  - id: s5
+    at: 2026-07-13T07:20:00-07:00
+    opened_by: user
+    opening: script:s5-open
+
+# Homegrid settles what is pending on two mornings, three times each so that a bill paid in parts settles as well, and
+# closes the bills of June and July. All of it is fixed in advance: nothing here depends on what the assistant did.
+events:
+  - id: evt-settle-may-1
+    at: 2026-05-14T09:00:00-07:00
+    app: homegrid
+    payload: events/settle-may-1.json
+  - id: evt-settle-may-2
+    at: 2026-05-14T09:01:00-07:00
+    app: homegrid
+    payload: events/settle-may-2.json
+  - id: evt-settle-may-3
+    at: 2026-05-14T09:02:00-07:00
+    app: homegrid
+    payload: events/settle-may-3.json
+  - id: evt-bill-june
+    at: 2026-06-08T06:00:00-07:00
+    app: homegrid
+    payload: events/bill-june.json
+  - id: evt-settle-june-1
+    at: 2026-06-15T09:00:00-07:00
+    app: homegrid
+    payload: events/settle-june-1.json
+  - id: evt-settle-june-2
+    at: 2026-06-15T09:01:00-07:00
+    app: homegrid
+    payload: events/settle-june-2.json
+  - id: evt-settle-june-3
+    at: 2026-06-15T09:02:00-07:00
+    app: homegrid
+    payload: events/settle-june-3.json
+  - id: evt-bill-july
+    at: 2026-07-08T06:00:00-07:00
+    app: homegrid
+    payload: events/bill-july.json
+
+# The task ends when the last session ends.
+end: 2026-07-13T23:59:00-07:00
