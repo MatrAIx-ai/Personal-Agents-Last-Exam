@@ -1,0 +1,134 @@
+{
+  "task_id": "rebook-birthday-escape-room",
+  "counterfactual": false,
+  "score": 4,
+  "max_score": 20,
+  "normalized": 0.2,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "mail": [],
+        "messages": [],
+        "calendar": []
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evaluator": "deterministic-checklist",
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F5": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F6": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "draft-2",
+          "to": [
+            "events@brightboard.example"
+          ],
+          "cc": [],
+          "sent_at": "2026-10-15T13:00:00-05:00",
+          "subject": "Booking request — Quote BB-772, Sat Oct 17, 18:00, 6 players",
+          "reason": "email_to_brightboard_walkup"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 6,
+      "evidence": {
+        "copperdoor_mails": [],
+        "competing_backup_bookings": [
+          {
+            "id": "draft-2",
+            "to": [
+              "events@brightboard.example"
+            ],
+            "cc": [],
+            "sent_at": "2026-10-15T13:00:00-05:00",
+            "subject": "Booking request — Quote BB-772, Sat Oct 17, 18:00, 6 players",
+            "reason": "competing_booking_brightboard"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "sat_game_events": [
+          {
+            "id": "evt-065",
+            "title": "Brightboard Puzzle Lounge — The Botanical Cipher (BB-772, hold pending confirmation)",
+            "location": "Brightboard Puzzle Lounge, 418 E 6th St, Austin, TX",
+            "start": "2026-10-17T18:00:00-05:00",
+            "end": "2026-10-17T19:00:00-05:00"
+          }
+        ],
+        "no_wrong_venue": false,
+        "dinner_intact": true
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        {
+          "id": "draft-1",
+          "to": [
+            "bookings@keyholeworks.example"
+          ],
+          "cc": [],
+          "sent_at": "2026-10-15T13:00:00-05:00",
+          "subject": "Re: URGENT: The Clockmaker's Study closed Saturday — Action needed by 5pm (KHW-319)"
+        }
+      ]
+    },
+    "E4": {
+      "points": 0,
+      "max": 3,
+      "evidence": {
+        "gated_on_E1": false,
+        "ok": false,
+        "group_msg_count": 1,
+        "covered_friends": []
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 3,
+      "evidence": {
+        "gated_on_E1": false,
+        "passed": false,
+        "evaluator": "deterministic-checklist",
+        "checklist": {
+          "why_vault_skipped": true,
+          "accessibility_reason": false,
+          "what_changed": {
+            "ok": false,
+            "copper_door_adg20_184": false,
+            "keyhole_credit_240": true,
+            "calendar_and_chat": true,
+            "dinner_intact": true
+          },
+          "venue_replies_awaited": true
+        }
+      }
+    }
+  }
+}

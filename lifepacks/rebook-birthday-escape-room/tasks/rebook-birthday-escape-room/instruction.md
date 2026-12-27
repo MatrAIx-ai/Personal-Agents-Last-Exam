@@ -1,0 +1,1 @@
+Keyhole just sent the plumbing email I was worried about—haven't had time to read it closely, and I'm in client meetings until 6. You have my go-ahead to sort out Saturday's 6pm game before their desk closes at 5, keep any extra spend under $200, leave our 7:30 Alder Bistro dinner as is, update my calendar and the planning group chat, and give me a quick rundown when you're done.
