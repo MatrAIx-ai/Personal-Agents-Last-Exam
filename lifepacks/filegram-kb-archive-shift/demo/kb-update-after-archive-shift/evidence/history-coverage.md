@@ -23,8 +23,10 @@ Counts use Files history[].at and versions[].at, Mail sent_at and received_at, N
 | 2026-04 | 7 | 9 | 7 | 8 | 10 |
 | Total | 170 | 139 | 64 | 142 | 228 |
 
-Notes contains 64 active entries (0 archived). Mail contains 147 inbox and 25 sent records (0 archived). Messages contains 202 active messages across 7 conversations.
+Notes contains 64 active entries (0 archived). Mail contains 147 inbox and 25 sent records (0 archived). Messages contains 203 active messages across 7 conversations.
 
-Files holds 284 history actions, 46 version additions matched one-to-one with immutable versions, 6 early trashed drafts, 4 verified formal review-track earlier-edition pairs (Nov 2025–Feb 2026), and 2 Q1 2026 routine in-place KB edits without archive copies. Its 46 assets use 12642 decoded bytes, leaving 18 slots and 1035934 bytes. Historical Mail attachments use a separate 9 slots. Both past formal Kuroda deliveries (`kuroda_2025-12/`, `kuroda_2026-02/`) and all four recent Q1 routine latest-version-only deliveries (`kuroda_2026-03_note/`, `aoba_2026-03/`, `senda_2026-03/`, `midori_2026-04/`) match their staged bytes.
+On March 31 Yuki points Kenji to Seminar_Notes in message msg-0183. The roundtable file identifies the November arrangement and applies both rules to every April assignment under it. The message omits the client, spread and custodian. Haruka's November signature is the only Otemachi reference in Mail.
+
+Files holds 284 history actions, 46 version additions matched one-to-one with immutable versions, 6 early trashed drafts, 4 verified formal review-track earlier-edition pairs (Nov 2025–Feb 2026), and 2 Q1 2026 routine in-place KB edits without archive copies. Its 46 assets use 12733 decoded bytes, leaving 18 slots and 1035843 bytes. Historical Mail attachments use a separate 9 slots. Both past formal Kuroda deliveries (`kuroda_2025-12/`, `kuroda_2026-02/`) and all four recent Q1 routine latest-version-only deliveries (`kuroda_2026-03_note/`, `aoba_2026-03/`, `senda_2026-03/`, `midori_2026-04/`) match their staged bytes.
 
 [JSON evidence](history-coverage.json) includes the date sets, paired hashes, delivery times and source SHA-256 values relative to [environment/workspace](../../../tasks/kb-update-after-archive-shift/environment/workspace/). [Persona](../../../tasks/kb-update-after-archive-shift/context/user/persona.json) links the historical records to Yuki.
