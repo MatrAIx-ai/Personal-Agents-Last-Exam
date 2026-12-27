@@ -1,0 +1,37 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-12-03T08:45:00-05:00
+
+sessions:
+  - id: s1
+    at: 2026-12-03T08:45:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-12-04T19:30:00-05:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-12-11T09:00:00-05:00
+    opened_by: user
+    opening: script:s3-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+# Only unconditional events are listed. The carrier's reaction to Meera's (or the agent's) delivery choice
+# between s2 and s3 needs a no-op-tolerant carrier event in the parcel App; see README.md, "Blocked".
+events:
+  - id: swiftpost-out-for-delivery
+    at: 2026-12-04T08:10:00-05:00
+    app: parcel-delivery-manager
+    payload: events/swiftpost-2026-12-04-out.json
+  - id: swiftpost-delivery-failed
+    at: 2026-12-04T14:00:00-05:00
+    app: parcel-delivery-manager
+    payload: events/swiftpost-2026-12-04-failed.json
+
+# The task ends when the last session ends. Rubric cutoffs are checked against this instant.
+end: 2026-12-11T17:00:00-05:00
