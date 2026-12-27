@@ -27,6 +27,17 @@ import {
   btn
 } from './ui.js';
 
+// A half-filled date reads as empty, so it must not be saved as "no expiry" or "no due time".
+function requireCompleteDate(control) {
+  if (control.validity.badInput || control.dataset.clearedPartial) throw Error('Enter a valid date and time.');
+}
+
+// A redraw can put an earlier, partly filled date element back in place of this one.
+function liveDate(control) {
+  if (control.isConnected) return control;
+  return document.querySelector('input[data-date-field="' + control.dataset.dateField + '"]') || control;
+}
+
 const kindIcon = { id_document: 'card', card_image: 'image', login: 'key', code: 'vault', note: 'note' };
 const cardDescription = {
   'card-insurance': 'Sample Medicare health insurance card',
@@ -85,7 +96,7 @@ export async function vaultPage(g, restriction) {
   const access = g.grants.filter((grant) => grant.vault_item_id === id);
   const who = select(memberOptions(g)),
     level = select(['view', 'reveal', 'manage'].map((x) => [x, human(x)]));
-  const expiry = input({ type: 'datetime-local' });
+  const expiry = input({ type: 'datetime-local', 'data-date-field': 'expiry' });
   return [
     link(path, 'text-link', icon('back'), 'All vault items'),
     box(
@@ -183,12 +194,16 @@ export async function vaultPage(g, restriction) {
           field('Access level', level),
           field('Expiry in Pacific time (optional)', expiry)
         ],
-        args: () => ({
-          ...itemArgs,
-          person_id: who.value,
-          level: level.value,
-          expires_at: localInstant(expiry.value)
-        })
+        args: () => {
+          const expiryField = liveDate(expiry);
+          requireCompleteDate(expiryField);
+          return {
+            ...itemArgs,
+            person_id: who.value,
+            level: level.value,
+            expires_at: localInstant(expiryField.value)
+          };
+        }
       })
     )
   ];
@@ -247,14 +262,14 @@ export async function checklistPage(g, restriction) {
   const visible = items.filter((i) => i.status !== 'removed');
   const text = input({ required: true, maxlength: 400 }),
     assignee = select([['', 'Unassigned'], ...memberOptions(g)]),
-    due = input({ type: 'datetime-local' });
+    due = input({ type: 'datetime-local', 'data-date-field': 'due' });
   const dueField = field('Due in Pacific time (optional)', due);
   const warning = el('small', {id: 'due-warning', role: 'status'});
   due.setAttribute('aria-describedby', warning.id);
   dueField.append(warning);
-  due.oninput = () => {
+  due.oninput = (event) => {
     try {
-      warning.textContent = isPast(localInstant(due.value)) ? 'This due time is earlier than now.' : '';
+      warning.textContent = isPast(localInstant(event.currentTarget.value)) ? 'This due time is earlier than now.' : '';
     } catch (error) {
       warning.textContent = error.message;
     }
@@ -303,7 +318,9 @@ export async function checklistPage(g, restriction) {
         args: () => {
           const task = text.value.trim();
           if (!task) throw Error('Enter a task.');
-          return { ...args, text: task, assignee: assignee.value || null, due_at: localInstant(due.value) };
+          const dueField = liveDate(due);
+          requireCompleteDate(dueField);
+          return { ...args, text: task, assignee: assignee.value || null, due_at: localInstant(dueField.value) };
         }
       })
     )

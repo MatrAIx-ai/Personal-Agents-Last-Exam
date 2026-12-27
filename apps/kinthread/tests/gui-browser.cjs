@@ -412,6 +412,209 @@ async function checkDraftPreservation(browser, errors) {
   }
 }
 
+
+async function checkReviewFixes(browser, errors) {
+  const host = await startDemo();
+  const infra = new Client('kinthread', 'infra', host.run, host.stateDir, 'review-browser-check', {registry: host.registry});
+  const page = await browser.newPage({viewport: {width: 1280, height: 800}, timezoneId: 'Asia/Tokyo'});
+  page.setDefaultTimeout(12000);
+  const closePage = watchErrors(page, errors);
+  const drawer = page.locator('.drawer');
+  const dialog = page.getByRole('dialog');
+  const button = (name, scope = page) => scope.getByRole('button', {name, exact: true});
+  const listed = () => host.client.call('kinthread.groups.list', {});
+  const read = async (name, groupId, args = {}) => {
+    const result = await host.client.call('kinthread.' + name, {group_id: groupId, ...args});
+    assert.equal(result.status, 'ok', name + ': ' + result.message);
+    return result;
+  };
+  const change = async (name, args) => {
+    const result = await host.client.call('kinthread.' + name, {...args, expected_version: (await listed()).version,
+      request_id: randomUUID()});
+    assert.equal(result.status, 'committed', name + ': ' + result.message);
+    return result;
+  };
+  const go = async route => {
+    await page.goto(host.url + route);
+    await checkLayoutAndImages(page);
+  };
+  const dateState = field => field.evaluate(node => [node.value, node.validity.badInput]);
+  const typeDate = async (field, digits) => {
+    await field.click({position: {x: 10, y: 10}});
+    await page.keyboard.type(digits);
+  };
+  const saved = async perform => {
+    const oldDrawer = await drawer.elementHandle();
+    await perform();
+    await page.waitForFunction(node => !node.isConnected, oldDrawer);
+    await checkLayoutAndImages(page);
+  };
+  const external = text => change('checklist.add', {group_id: 'grp-osei-care', text});
+  const polled = async before => {
+    await page.waitForFunction(node => !node.isConnected, before);
+    await checkLayoutAndImages(page);
+  };
+  const family = '/groups/grp-osei-care';
+  try {
+    await infra.initialize();
+    await page.goto(host.accessUrl);
+    await checkLayoutAndImages(page);
+
+    // Point 1: a half-filled expiry stays through Reveal, and Grant access does not save a permanent grant.
+    await go(family + '/vault?item=vi-alarm');
+    const expiry = drawer.getByLabel('Expiry in Pacific time (optional)');
+    await drawer.getByLabel('Member', {exact: true}).selectOption('person-kofi');
+    await typeDate(expiry, '12222026');
+    assert.deepEqual(await dateState(expiry), ['', true]);
+    await button('Reveal Code').click();
+    await button('Reveal', dialog).click();
+    await page.locator('.clear-value').waitFor();
+    await saved(() => button('Done', dialog).click());
+    assert.deepEqual(await dateState(expiry), ['', true], 'The half-filled expiry stays after the reveal.');
+    assert.equal(await expiry.evaluate(node => node.validationMessage.length > 0), true);
+    const grantsBefore = (await read('vault.access.list', 'grp-osei-care')).grants.length;
+    await button('Grant access', drawer.locator('form.editor')).click();
+    await sleep(500);
+    assert.equal((await read('vault.access.list', 'grp-osei-care')).grants.length, grantsBefore);
+    assert.deepEqual(await dateState(expiry), ['', true]);
+    // Finishing the time uses the kept date.
+    await expiry.click({position: {x: 10, y: 10}});
+    await page.keyboard.press('Control+A');
+    await typeDate(expiry, '12222026');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.type('0615PM');
+    assert.deepEqual(await dateState(expiry), ['2026-12-22T18:15', false]);
+    await saved(() => button('Grant access', drawer.locator('form.editor')).click());
+    const granted = (await read('vault.access.list', 'grp-osei-care')).grants.filter(g =>
+      g.vault_item_id === 'vi-alarm' && g.person_id === 'person-kofi' && g.status === 'active');
+    assert.equal(granted.length, 1);
+    assert.equal(granted[0].expires_at, '2026-12-22T18:15:00-08:00');
+
+    // Point 1: a half-filled due time stays after Complete on another task.
+    await go(family + '/checklist');
+    const due = drawer.getByLabel('Due in Pacific time (optional)');
+    await drawer.getByLabel('Task', {exact: true}).fill('Collect the prescription');
+    await typeDate(due, '12232026');
+    assert.deepEqual(await dateState(due), ['', true]);
+    const dose = drawer.locator('.check-row').filter({hasText: 'Confirm the evening dose.'});
+    await button('Complete', dose).click();
+    await saved(() => button('Complete', dialog).click());
+    assert.deepEqual(await dateState(due), ['', true], 'The half-filled due time stays after Complete.');
+    assert.equal(await drawer.getByLabel('Task', {exact: true}).inputValue(), 'Collect the prescription');
+    const tasksBefore = (await read('checklist.list', 'grp-osei-care')).items.length;
+    await button('Add task', drawer.locator('form.editor')).click();
+    await sleep(500);
+    assert.equal((await read('checklist.list', 'grp-osei-care')).items.length, tasksBefore);
+    await due.click({position: {x: 10, y: 10}});
+    await page.keyboard.press('Control+A');
+    await typeDate(due, '12232026');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.type('0900AM');
+    assert.deepEqual(await dateState(due), ['2026-12-23T09:00', false]);
+    await saved(() => button('Add task', drawer.locator('form.editor')).click());
+    assert.equal((await read('checklist.list', 'grp-osei-care')).items.find(i => i.text === 'Collect the prescription').due_at,
+      '2026-12-23T09:00:00-08:00');
+
+    // Point 5: mistyped years show "Enter a valid date and time."
+    for (const year of ['20276', '0002', '0020', '0202']) {
+      await due.fill('');
+      await drawer.getByLabel('Task', {exact: true}).fill('Year ' + year);
+      await typeDate(due, '0101' + year);
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.type('1000AM');
+      assert.equal(await due.inputValue(), year + '-01-01T10:00');
+      assert.equal(await drawer.locator('#due-warning').textContent(), 'Enter a valid date and time.');
+      await button('Add task', drawer.locator('form.editor')).click();
+      await drawer.locator('form.editor .error').filter({hasText: 'Enter a valid date and time.'}).waitFor();
+      assert.equal((await read('checklist.list', 'grp-osei-care')).items.some(i => i.text === 'Year ' + year), false);
+    }
+    await due.fill('2026-03-08T02:30');
+    await button('Add task', drawer.locator('form.editor')).click();
+    await drawer.locator('form.editor .error').filter({hasText: 'Choose a time outside the daylight saving change.'}).waitFor();
+    await drawer.getByLabel('Task', {exact: true}).fill('');
+    await due.fill('');
+
+    // Point 4: an external change keeps Find members text, its cursor, the calendar month and Search groups.
+    await go(family + '/info');
+    const find = drawer.getByRole('searchbox', {name: 'Find members'});
+    await find.click();
+    await page.keyboard.type('ko');
+    assert.deepEqual(await drawer.locator('.person-row .row-copy strong').allTextContents(), ['Kofi Osei']);
+    let before = await find.elementHandle();
+    await external('External checklist change for the member search');
+    await polled(before);
+    assert.equal(await find.inputValue(), 'ko');
+    assert.deepEqual(await drawer.locator('.person-row .row-copy strong').allTextContents(), ['Kofi Osei']);
+    await checkFocus(find);
+    assert.equal(await find.evaluate(node => node.selectionStart), 2);
+    await page.keyboard.type('f');
+    assert.equal(await find.inputValue(), 'kof');
+
+    const search = page.getByRole('searchbox', {name: 'Search groups'});
+    await search.click();
+    await page.keyboard.type('o');
+    await page.keyboard.press('ArrowLeft');
+    before = await search.elementHandle();
+    await external('External checklist change for the group search');
+    await polled(before);
+    assert.equal(await search.inputValue(), 'o');
+    await checkFocus(search);
+    assert.equal(await search.evaluate(node => node.selectionStart), 0);
+    await page.keyboard.type('s');
+    assert.equal(await search.inputValue(), 'so');
+
+    await go('/groups/grp-harbor-pta/info');
+    const month = drawer.locator('input[type="month"]');
+    await month.fill('2026-03');
+    await sleep(500);
+    const dates = await drawer.locator('.calendar-dates').innerText();
+    await month.click({position: {x: 10, y: 10}});
+    before = await month.elementHandle();
+    await external('External checklist change for the calendar');
+    await polled(before);
+    await page.waitForFunction(() => !document.querySelector('.calendar-dates')?.textContent.startsWith('Loading'));
+    assert.equal(await month.inputValue(), '2026-03');
+    assert.equal(await drawer.locator('.calendar-dates').innerText(), dates);
+    await checkFocus(month);
+
+    // Point 3: a re-added member shows "Previous profile picture" only for a real picture change.
+    await change('members.remove', {group_id: 'grp-osei-care', person_id: 'person-kofi'});
+    const kofi = (await read('members.get', 'grp-osei-care', {person_id: 'person-kofi'})).member;
+    await go(family + '/info');
+    await button('Add member').click();
+    await dialog.getByLabel('Contact').selectOption('person-kofi');
+    await saved(() => button('Add member', dialog).click());
+    const readded = (await read('members.get', 'grp-osei-care', {person_id: 'person-kofi'})).member;
+    assert.equal(readded.membership, 'member');
+    assert.equal(readded.avatar_asset_id, kofi.avatar_asset_id);
+    await go(family + '/info?member=person-kofi');
+    const historyRows = drawer.locator('.history-row');
+    assert.deepEqual(await historyRows.locator('strong').allTextContents(),
+      ['Kofi Osei', 'Kofi Osei', 'Previous profile picture']);
+    assert.deepEqual(await historyRows.locator('img').evaluateAll(nodes => nodes.map(n => n.getAttribute('src'))),
+      ['/avatars/avatar-kofi-b.png', '/avatars/avatar-kofi-b.png', '/avatars/avatar-kofi.png']);
+
+    // Point 2: the chat list says the signed-in person was removed.
+    const friday = (await listed()).groups.find(g => g.group_id === 'grp-friday');
+    const removed = await infra.call('env.apply_event', {
+      expected_version: (await listed()).version,
+      event: {event_id: 'review-daniel-removed', operation: 'member.left', at: friday.virtual_now,
+        payload: {group_id: 'grp-friday', person_id: 'person-daniel', reason: 'removed', removed_by: 'person-noah'}}
+    });
+    assert.equal(removed.status, 'committed', removed.message);
+    assert.equal((await listed()).groups.find(g => g.group_id === 'grp-friday').owner_membership, 'removed');
+    await go('/');
+    const fridayRow = page.locator('.chat-row').filter({hasText: 'Friday Table'});
+    assert.equal(await fridayRow.locator('.preview').innerText(), 'You were removed from this group');
+    assert.equal(await page.locator('.chat-row .preview').filter({hasText: 'You left this group'}).count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await closePage();
+    await infra.close();
+    await host.close();
+  }
+}
+
 async function run() {
   const host = await startDemo();
   const client = (role) =>
@@ -434,6 +637,7 @@ async function run() {
     const closePage = watchErrors(page, errors);
     await checkFamilyFixture(browser, errors);
     await checkDraftPreservation(browser, errors);
+    await checkReviewFixes(browser, errors);
     // Observe write receipts from the authenticated host.
     let lastWrite;
     await page.exposeFunction('recordWrite', (request, result) => {

@@ -146,9 +146,19 @@ export function day(at) {
 export const stamp = (at) => day(at) + ' · ' + time(at);
 export function localInstant(value) {
   if (!value) return null;
+  const invalid = () => Error('Enter a valid date and time.');
+  // datetime-local accepts years with one to six digits. Only a real four-digit year is a valid date here.
+  const match = /^(\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(value);
+  if (!match || match[1].length !== 4 || Number(match[1]) < 1000) throw invalid();
+  const [, year, month, dayOfMonth, hour, minute] = match;
+  const civil = year + '-' + month + '-' + dayOfMonth + 'T' + hour + ':' + minute;
+  const check = new Date(civil + ':00Z');
+  if (!Number.isFinite(check.getTime()) || check.toISOString().slice(0, 16) !== civil) throw invalid();
   // A civil time in the account zone can fall in a spring gap or a repeated fall hour.
   for (const offset of ['-07:00', '-08:00']) {
-    const instant = value + ':00' + offset;
+    const instant = civil + ':00' + offset;
+    const date = new Date(instant);
+    if (!Number.isFinite(date.getTime())) throw invalid();
     const parts = Object.fromEntries(
       dateFmt({
         year: 'numeric',
@@ -158,12 +168,14 @@ export function localInstant(value) {
         minute: '2-digit',
         hourCycle: 'h23'
       })
-        .formatToParts(new Date(instant))
+        .formatToParts(date)
         .map((p) => [p.type, p.value])
     );
-    if (parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute === value)
+    if (parts.year.padStart(4, '0') + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute === civil)
       return instant;
   }
+  // Before standard time was adopted, Pacific clocks ran on local mean time, so neither offset matches.
+  if (Number(year) < 1884) throw invalid();
   throw Error('Choose a time outside the daylight saving change.');
 }
 export const empty = (symbol, heading, detail) => box('empty', icon(symbol), title(3, heading), p(detail));

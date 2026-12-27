@@ -1802,3 +1802,141 @@ test('activity recorded before the removal wording fix is read with the correcte
   f.call('kinthread.checklist.add', {group_id: FAMILY, text: '@mercy-osei removed the group.'});
   assert.match(f.call('kinthread.activity.list', {group_id: FAMILY}).items.at(-1).text, /@mercy-osei removed the group\./);
 });
+
+// The three-group demo seed: Daniel is an ordinary member of Harbor School Parents and Friday Table.
+function demoSeedData() {
+  const family = read('fixtures/a-family-care/seed.json');
+  const owner = family.groups[0].members.find(m => m.person_id === family.owner_person_id);
+  let now = read('fixtures/a-family-care/clock.json').initial_time;
+  for (const folder of ['b-school-parents', 'c-friends']) {
+    const group = read('fixtures/' + folder + '/seed.json').groups[0];
+    const clock = read('fixtures/' + folder + '/clock.json').initial_time;
+    if (Date.parse(clock) > Date.parse(now)) now = clock;
+    const founder = group.members.find(m => m.role === 'owner').person_id;
+    group.members.push({...owner, avatar_asset_id: null, role: 'member', joined_at: group.created_at, added_by: founder,
+      profile_history: [{at: group.created_at, display_name: owner.display_name, avatar_asset_id: null}],
+      role_history: [{at: group.created_at, role: 'member', changed_by: founder, acting_via: null}]});
+    family.groups.push(group);
+  }
+  const binding = read('fixtures/a-family-care/binding.json');
+  for (const folder of ['b-school-parents', 'c-friends']) {
+    for (const person of read('fixtures/' + folder + '/binding.json').people) {
+      if (!binding.people.some(p => p.person_id === person.person_id)) binding.people.push(person);
+    }
+  }
+  return {data: family, binding, virtual_now: now};
+}
+
+// Dec 27 re-review, point 2: the chat list preview for the signed-in person's own departure.
+function renderChatPreviews(groups) {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(root, 'gui/web/app.js'), 'utf8');
+  const slice = (start, end) => {
+    const from = source.indexOf(start), to = source.indexOf(end, from + start.length);
+    assert.ok(from >= 0 && to > from, 'Frontend section ' + start);
+    return source.slice(from, to);
+  };
+  const node = (cls, children) => {
+    const n = {
+      cls, children: [], value: '',
+      append(...items) { this.children.push(...items.flat(Infinity).filter(x => x != null && x !== false)); },
+      replaceChildren(...items) { this.children = []; this.append(...items); },
+      setAttribute() {}
+    };
+    n.append(...children);
+    return n;
+  };
+  const context = {
+    el: (tag, attrs, ...children) => node(attrs?.class || tag, children),
+    box: (cls, ...children) => node(cls, children),
+    small: text => node('small', [text]),
+    title: (level, text) => node('h' + level, [text]),
+    link: (href, cls, ...children) => node(cls, children),
+    btn: label => node('button', [label]),
+    icon: () => null,
+    avatar: () => null,
+    groupAvatar: () => null,
+    empty: () => node('empty', []),
+    active: g => g.members.filter(m => m.membership === 'member'),
+    route: (g, page = '') => '/groups/' + g.group_id + (page ? '/' + page : ''),
+    day: () => 'Today',
+    time: () => '9:00 AM',
+    countLabel: (n, noun) => n + ' ' + noun
+  };
+  vm.createContext(context);
+  vm.runInContext(slice('const chatState =', 'function intro()') + '\nthis.chatList = chatList;', context);
+  const text = n => typeof n === 'object' ? n.children.map(text).join('') : String(n);
+  const find = (n, cls) => !n || typeof n !== 'object' ? [] :
+    [...(n.cls.split(' ').includes(cls) ? [n] : []), ...n.children.flatMap(child => find(child, cls))];
+  return find(context.chatList(groups, null, 'person-daniel', null), 'preview').map(text);
+}
+
+for (const [reason, expected] of [['removed', 'You were removed from this group'], ['left', 'You left this group']]) {
+  test('the chat list says "' + expected + '" after the signed-in person ' + (reason === 'removed' ? 'is removed' : 'leaves'), () => {
+    const seed = demoSeedData();
+    const ctx = {app_id: 'kinthread', role: 'infra', virtual_now: seed.virtual_now, binding: seed.binding};
+    const payload = {group_id: 'grp-friday', person_id: 'person-daniel', reason};
+    if (reason === 'removed') payload.removed_by = 'person-noah';
+    const data = plugin.applyEvent(ctx, structuredClone(seed.data), {
+      event_id: 'daniel-' + reason, at: seed.virtual_now, operation: 'member.left', payload
+    });
+    const listed = plugin.handleTool({...ctx, role: 'agent'}, structuredClone(data), 'kinthread.groups.list', {}).result;
+    const friday = listed.groups.find(g => g.group_id === 'grp-friday');
+    assert.equal(listed.owner_person_id, 'person-daniel');
+    assert.equal(friday.owner_membership, reason);
+    const index = listed.groups.indexOf(friday);
+    const previews = renderChatPreviews(listed.groups.map(g => ({...g, members: [], activity: [], grants: []})));
+    assert.equal(previews[index], expected);
+    assert.equal(previews.filter(text => text === 'You left this group').length, reason === 'left' ? 1 : 0);
+  });
+}
+
+// Dec 27 re-review, point 3: re-adding a removed member records the same name and picture again.
+test('removing and re-adding Kofi Osei keeps his name and profile picture unchanged', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  const before = member(f.data, 'person-kofi', FAMILY);
+  f.call('kinthread.members.remove', {group_id: FAMILY, person_id: 'person-kofi'});
+  assert.equal(member(f.data, 'person-kofi', FAMILY).membership, 'removed');
+  f.call('kinthread.members.add', {group_id: FAMILY, person_id: 'person-kofi', display_name: before.display_name,
+    handle: before.handle, kind: before.kind, role: 'member', avatar_asset_id: before.avatar_asset_id});
+  const after = f.call('kinthread.members.get', {group_id: FAMILY, person_id: 'person-kofi'}).member;
+  assert.equal(after.membership, 'member');
+  assert.equal(after.profile_history.length, before.profile_history.length + 1);
+  const last = after.profile_history.at(-1), previous = after.profile_history.at(-2);
+  assert.equal(last.display_name, previous.display_name);
+  assert.equal(last.avatar_asset_id, previous.avatar_asset_id);
+  assert.equal(after.avatar_asset_id, before.avatar_asset_id);
+  // The earlier picture change is still a real change.
+  assert.notEqual(after.profile_history[0].avatar_asset_id, after.profile_history[1].avatar_asset_id);
+  const source = fs.readFileSync(path.join(root, 'gui/web/groups.js'), 'utf8');
+  assert.match(source, /'Previous profile picture'/);
+  assert.match(source, /\(row\.avatar_asset_id \|\| null\) !== \(history\[index - 1\]\.avatar_asset_id \|\| null\)/);
+});
+
+// Dec 27 re-review, point 5: mistyped years get a plain message.
+test('mistyped years in a Pacific date and time are reported as an invalid date and time', async () => {
+  const source = fs.readFileSync(path.join(root, 'gui/web/ui.js'), 'utf8');
+  const body = source.slice(source.indexOf('export const zone'), source.indexOf('export const empty')).replaceAll('export ', '');
+  const {localInstant} = await import('data:text/javascript,' + encodeURIComponent(body + '\nexport {localInstant};'));
+  for (const value of ['20276-01-01T10:00', '0002-01-01T10:00', '0020-01-01T10:00', '0202-01-01T10:00',
+    '0999-06-15T10:00', '10000-01-01T00:00', '2026-02-30T10:00', '2026-13-01T10:00', 'not a date']) {
+    assert.throws(() => localInstant(value), error => error.message === 'Enter a valid date and time.', value);
+  }
+  assert.equal(localInstant(''), null);
+  assert.equal(localInstant('2026-12-21T17:30'), '2026-12-21T17:30:00-08:00');
+  assert.equal(localInstant('2026-07-01T12:00'), '2026-07-01T12:00:00-07:00');
+  assert.equal(localInstant('2026-11-01T01:30'), '2026-11-01T01:30:00-07:00');
+  assert.equal(localInstant('1884-06-15T10:00'), '1884-06-15T10:00:00-08:00');
+  assert.throws(() => localInstant('2026-03-08T02:30'), error => error.message === 'Choose a time outside the daylight saving change.');
+});
+
+// Dec 27 re-review, points 1 and 4: half-filled dates and view state survive redraws.
+test('redraws keep half-filled dates, search text, the calendar month and the search cursor', () => {
+  const source = fs.readFileSync(path.join(root, 'gui/web/app.js'), 'utf8');
+  assert.match(source, /const partial = control\.validity\.badInput;/);
+  assert.match(source, /if \(saved\.partial\) \{\s*if \(!keepPartialDate\(saved\.control, control\)\) noteClearedDate\(control\);/);
+  assert.match(source, /await main\(listed, canRender, true\);/);
+  assert.match(source, /restoreCaret\(drafts\.caret, drafts\.view\);/);
+  const care = fs.readFileSync(path.join(root, 'gui/web/care.js'), 'utf8');
+  assert.equal(care.match(/requireCompleteDate\((expiry|due)(Field)?\);/g).length, 2);
+});

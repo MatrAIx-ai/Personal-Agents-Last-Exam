@@ -137,9 +137,11 @@ async function memberDetail(g, id, roles, restriction) {
               {},
               index === 0
                 ? row.display_name
-                : row.display_name === history[index - 1].display_name
-                  ? 'Previous profile picture'
-                  : 'Previously known as ' + row.display_name
+                : row.display_name !== history[index - 1].display_name
+                  ? 'Previously known as ' + row.display_name
+                  : (row.avatar_asset_id || null) !== (history[index - 1].avatar_asset_id || null)
+                    ? 'Previous profile picture'
+                    : row.display_name
             ),
             small(stamp(row.at))
           )
@@ -187,7 +189,7 @@ async function memberDetail(g, id, roles, restriction) {
 }
 
 async function calendarSection(initialMonth) {
-  const month = input({type: 'month', value: initialMonth});
+  const month = input({type: 'month', value: initialMonth, 'data-focus-key': 'calendar-month'});
   const dates = el('div', {class: 'calendar-dates', role: 'region', 'aria-label': 'Public calendar dates',
     'aria-live': 'polite', tabindex: 0});
   const formatter = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});

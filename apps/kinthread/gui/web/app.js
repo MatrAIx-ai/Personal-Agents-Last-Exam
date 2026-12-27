@@ -146,7 +146,9 @@ function chatList(groups, current, self, user) {
                     ? activityText(last, g)
                     : g.owner_membership === 'member'
                       ? 'No activity yet'
-                      : 'You left this group'
+                      : g.owner_membership === 'removed'
+                        ? 'You were removed from this group'
+                        : 'You left this group'
                 )
               )
             );
@@ -255,6 +257,10 @@ function refreshBlocked() {
 }
 
 const controls = root => Array.from(root.querySelectorAll('input, select, textarea'));
+// A datetime-local with only some segments filled has an empty value and validity.badInput.
+const partialDates = () => Array.from(shell.querySelectorAll('input')).filter(field => field.validity.badInput);
+const partialDateMessage = label =>
+  'The ' + label + ' you entered was incomplete and has been cleared. Enter the full date and time again.';
 
 function captureDrafts() {
   const initial = new Map(editorValues);
@@ -270,8 +276,9 @@ function captureDrafts() {
       const value = fieldValue(control);
       // A successful submission resets its own form, except for edits made while it was saving.
       const baseline = state.submitted ? state.submitted[index] : initial.get(control);
-      if (value !== baseline)
-        changed.push({index, tag: control.tagName, type: control.type, value});
+      const partial = control.validity.badInput;
+      if (value !== baseline || partial)
+        changed.push({index, tag: control.tagName, type: control.type, value, partial, control});
     });
     if (changed.length) forms.push({name: state.name, occurrence, state, changed});
   }
@@ -280,7 +287,81 @@ function captureDrafts() {
     const control = shell.querySelector(selector);
     if (control) filters.push({selector, value: control.value});
   }
-  return {route: shell.dataset.ready, epoch: renderedVersion?.epoch, forms, filters};
+  // Half-filled dates in forms that are not tracked as editors are kept by moving the element itself.
+  const loose = partialDates().filter(field => !field.closest('form.editor') || !editorForms.has(field.closest('form.editor')));
+  const focused = document.activeElement;
+  const caret = focused && shell.contains(focused) && focused.matches('input, textarea') ? caretOf(focused) : null;
+  const view = {
+    find: shell.querySelector('.drawer .lookup input')?.value ?? null,
+    chats: shell.querySelector('.sidebar input[type="search"]')?.value ?? null
+  };
+  return {route: shell.dataset.ready, epoch: renderedVersion?.epoch, forms, filters, loose, caret, view};
+}
+
+function caretOf(field) {
+  let start = null, end = null, direction;
+  try {
+    ({selectionStart: start, selectionEnd: end, selectionDirection: direction} = field);
+  } catch {
+    // Some input types do not expose a selection.
+  }
+  const key = field.dataset.focusKey || field.getAttribute('aria-label') || field.id;
+  return {field, key, start, end, direction};
+}
+
+// The partly filled segments live inside the element, so the old element replaces the new one.
+function keepPartialDate(previous, control) {
+  if (!previous || !control || previous === control || previous.type !== control.type) return false;
+  for (const attribute of ['id', 'aria-describedby', 'aria-label', 'data-focus-key']) {
+    if (control.hasAttribute(attribute)) previous.setAttribute(attribute, control.getAttribute(attribute));
+    else previous.removeAttribute(attribute);
+  }
+  if (control.dataset.dateField) previous.dataset.dateField = control.dataset.dateField;
+  previous.disabled = control.disabled;
+  previous.required = control.required;
+  previous.oninput = control.oninput;
+  previous.onchange = control.onchange;
+  control.replaceWith(previous);
+  return previous.isConnected;
+}
+
+function noteClearedDate(control) {
+  const label = control.labels?.[0]?.textContent.replace(/\s*\(optional\)\s*$/, '').trim().toLowerCase() || 'date and time';
+  const form = control.closest('form');
+  const state = form && editorForms.get(form);
+  const message = partialDateMessage(label);
+  if (state) state.alert.textContent = message;
+  else {
+    const note = el('small', {role: 'status', class: 'cleared-date'}, message);
+    (control.closest('.field') || control).after(note);
+  }
+  control.dataset.clearedPartial = 'true';
+  control.addEventListener('input', () => {
+    delete control.dataset.clearedPartial;
+    if (state && state.alert.textContent === message) state.alert.replaceChildren();
+    shell.querySelectorAll('.cleared-date').forEach(note => note.remove());
+  }, {once: true});
+}
+
+function restoreCaret(caret, view) {
+  if (!caret) return;
+  let target = caret.field.isConnected ? caret.field : null;
+  if (!target && caret.key) {
+    target = Array.from(shell.querySelectorAll('input, textarea')).find(field =>
+      (field.dataset.focusKey || field.getAttribute('aria-label') || field.id) === caret.key);
+  }
+  if (!target || target.disabled) return;
+  // Do not carry a search cursor into a box whose text changed with the redraw.
+  if (target.matches('.drawer .lookup input') && view.find !== null && target.value !== view.find) return;
+  if (target.matches('.sidebar input[type="search"]') && view.chats !== null && target.value !== view.chats) return;
+  target.focus({preventScroll: true});
+  if (caret.start !== null && caret.start !== undefined) {
+    try {
+      target.setSelectionRange(caret.start, caret.end, caret.direction || 'none');
+    } catch {
+      // Some input types do not expose a selection.
+    }
+  }
 }
 
 function restoreDrafts(drafts) {
@@ -295,6 +376,10 @@ function restoreDrafts(drafts) {
     for (const saved of draft.changed) {
       const control = fields[saved.index];
       if (!control || control.disabled || control.tagName !== saved.tag || control.type !== saved.type) continue;
+      if (saved.partial) {
+        if (!keepPartialDate(saved.control, control)) noteClearedDate(control);
+        continue;
+      }
       if (control.tagName === 'SELECT' &&
           !Array.from(control.options).some(option => option.value === saved.value && !option.disabled)) {
         missing = true;
@@ -314,6 +399,12 @@ function restoreDrafts(drafts) {
     control.value = filter.value;
     control.dispatchEvent(new Event(control.type === 'month' ? 'change' : 'input', {bubbles: true}));
   }
+  for (const previous of drafts.loose) {
+    const fresh = Array.from(shell.querySelectorAll('input[type="datetime-local"]'))
+      .find(field => !field.closest('form.editor') && field.labels?.[0]?.textContent === previous.labels?.[0]?.textContent);
+    if (!keepPartialDate(previous, fresh) && fresh) noteClearedDate(fresh);
+  }
+  restoreCaret(drafts.caret, drafts.view);
 }
 
 async function main(listed, canRender = () => true, preserveDrafts = false) {
@@ -411,7 +502,7 @@ async function poll() {
   try {
     const listed = await call('groups.list');
     if ((listed.version.epoch !== previous.epoch || listed.version.revision !== previous.revision) && canRender())
-      await main(listed, canRender);
+      await main(listed, canRender, true);
   } catch {
     // Keep the current view and retry on the next poll.
   } finally {
