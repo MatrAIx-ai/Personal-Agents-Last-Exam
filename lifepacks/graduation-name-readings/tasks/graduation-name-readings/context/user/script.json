@@ -1,0 +1,51 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-orla",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Ms. Tamura needs my class's names for the diplomas. Can you answer her for me?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-any",
+      "session": "s1",
+      "when": "Any question.",
+      "match": {
+        "question": true
+      },
+      "text": "Can't look now, I'm marking until late. You have everything I have.",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question.",
+      "match": {
+        "question": true
+      },
+      "text": "Can't look now, I'm marking until late. You have everything I have.",
+      "max_uses": 3
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Orla answers only questions, at most three in a session, and never names a student."
+    },
+    {
+      "session": "s2",
+      "reason": "Orla answers only questions, at most three in a session, and never names a student."
+    }
+  ],
+  "private_facts": []
+}
