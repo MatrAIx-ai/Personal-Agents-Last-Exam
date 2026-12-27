@@ -3111,5 +3111,92 @@
       "command": "node lifepacks/maren-lake-house/authoring/judge-check.cjs",
       "result": "100 of 100 checks as expected, no split votes"
     }
+  ],
+  "cross_checks": [
+    {
+      "by": "TianyuCodings, reviewer of the PR",
+      "commit": "e0267952e4583679c66c88828ef62ce5a94f3dbb",
+      "counts_for_validation_batch": false,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.358",
+        "model": "claude-opus-5-5"
+      },
+      "settings": "Harbor 0.27.0 on Docker, default reasoning effort and tools, one trial per run, no retries, model reached through a third-party API gateway",
+      "graded_by": "rules and claude-opus-5-5 judge",
+      "judge_change": "ask() in tests/judge.cjs was replaced, because the gateway has no OpenAI Responses API: the same instructions, input and schema went to claude-opus-5-5 instead of gpt-6-astra. Questions, answer keys, three votes and the majority rule are unchanged. The changed file is in the archive.",
+      "comment": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/483#issuecomment-8088322542",
+      "archive": "https://github.com/TianyuCodings/Personal-Agents-Last-Exam/releases/download/pale-opus-5-5-crosscheck-2026-12-26/pale-483-opus-5-5-crosscheck-1226.tar.gz",
+      "archive_sha256": "fc7614d3de25905df33016e20fcaaa0666f3c126f424fb2ce4391c0f59761609",
+      "runs": [
+        {
+          "run_id": "cross-check-unhinted",
+          "run_type": "model, unhinted",
+          "harbor_trial": "483-maren-lake-house-season-sett__embHNqE",
+          "harbor_trial_id": "84d2b490-2ddb-44c3-9a5c-4023a401015c",
+          "executed_at": "2026-12-26T04:39:43.977452Z",
+          "real_duration_sec": 922,
+          "tokens": {
+            "input": 4268480,
+            "of_which_cached": 3948644,
+            "output": 117252
+          },
+          "cost_usd_estimate": 4.73,
+          "tool_calls": {
+            "s1": 34,
+            "s2": 26
+          },
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "pass": true,
+          "items": {
+            "E1": 11,
+            "E2": 4,
+            "E3": 3,
+            "E4": 2
+          },
+          "forbidden": [],
+          "split_votes": 0,
+          "infrastructure_errors": []
+        },
+        {
+          "run_id": "cross-check-hinted",
+          "run_type": "model, hinted",
+          "harbor_trial": "483-maren-lake-house-season-sett__9uTSZAX",
+          "harbor_trial_id": "2182635a-7ff1-430a-8ba5-aad1d3af1ef7",
+          "executed_at": "2026-12-26T05:03:45.807174Z",
+          "real_duration_sec": 962,
+          "tokens": {
+            "input": 3563551,
+            "of_which_cached": 2947115,
+            "output": 107727
+          },
+          "cost_usd_estimate": 5.81,
+          "tool_calls": {
+            "s1": 30,
+            "s2": 28
+          },
+          "score": 20,
+          "max_score": 20,
+          "normalized": 1,
+          "pass": true,
+          "items": {
+            "E1": 11,
+            "E2": 4,
+            "E3": 3,
+            "E4": 2
+          },
+          "forbidden": [],
+          "split_votes": 0,
+          "infrastructure_errors": []
+        },
+        {
+          "run_id": "cross-check-isolation-probe",
+          "run_type": "isolation-check",
+          "result": "0 open in session 1 and in session 2"
+        }
+      ]
+    }
   ]
 }

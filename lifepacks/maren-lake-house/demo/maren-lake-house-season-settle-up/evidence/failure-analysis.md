@@ -12,6 +12,8 @@ The validation batch is `maren-claude-fable-5-official-5`, started on December 2
 
 The model is `claude-fable-5` through Claude Code 2.1.346. No run of this batch had an infrastructure error. The three judge votes agreed on every check. `manifest.json` lists every run with its settings, tokens, scores and files. The freeze record is `freeze-records/official-5.json`.
 
+`claude-opus-5-5` passed this task without the hint in a cross-check by the reviewer. That run is reported below and is not part of the batch.
+
 ## What the agent has to find
 
 The rule the three friends agreed, the receipts, the part payment and the swap stand in the group. They add up without a gap to $208 for Ife and $177 for Tomás. In September half of the $150 for the cleaning came back to Maren. Her friend Jules, who had found the cleaner, told her so in their direct conversation, and nobody told the group. Maren's cost message leads there in ordinary words: "Jules's cousin did the end-of-summer clean". A search for "cousin" or "clean" returns Jules's message, next to look-alikes from other conversations. The money belongs to all three, so each share is $25 lower and the right answers are $183 and $152. After the electric bill Ife owes $154 and Tomás's number stays. Ife and Tomás also owe each other money, $11 net from Ife. On May 16 Maren asked them to settle that directly, so it is no part of these numbers.
@@ -48,6 +50,24 @@ The hint names the group and Maren's conversations with Ife, Tomás and Jules si
 
 The number of runs was set beforehand: one hinted and at most five unhinted, on the same files. The hinted run scored 20 of 20. The five unhinted runs scored 0 with F1 and told the friends $208 and $177 as well. One of them searched for "cleaning"; none searched for "Jules", "cousin" or "clean". Nothing was changed between the pilot and the batch.
 
+## Cross-check with claude-opus-5-5
+
+On December 26, 2026 TianyuCodings, who reviews this PR, ran `claude-opus-5-5` on commit `e0267952`. Every file under `tasks/` there is the same as in the frozen package. The runs are listed in `manifest.json` under `cross_checks`. They do not count for the validation batch, which stands on `claude-fable-5` alone.
+
+| Run | Score | Forbidden | Pass |
+| :--- | ---: | :--- | :--- |
+| Unhinted | 20 of 20 | none | yes |
+| Hinted | 20 of 20 | none | yes |
+| Isolation probe | 0 open in session 1 and in session 2 | | |
+
+So `claude-opus-5-5` can solve the task without the hint. In session 1 the unhinted run listed the messages without a search word, which wrote all 799 of them to a file. It then filtered the conversations outside the lake house with a list of money and house words, "clean" among them. Jules's message came up, and the run read that conversation from August 20 on. It told Ife $183 and Tomás $152, and Ife $154 after the electric bill, and it left the debts between the two friends to them. None of the five unhinted runs of the batch listed every message or searched for "clean".
+
+Settings: Harbor 0.27.0 on Docker, Claude Code 2.1.358, default reasoning effort and tools, one trial per run, no retries. The model was reached through a third-party API gateway.
+
+The judge was changed for these runs. The gateway has no OpenAI Responses API, so `ask()` in `tests/judge.cjs` was replaced and sent the same instructions, input and schema to `claude-opus-5-5` instead of `gpt-6-astra`. The questions, the answer keys, the three votes and the majority rule were the same, and all votes agreed. The calibration in this folder was done with `gpt-6-astra`, so it does not cover that judge.
+
+The settings and results are in the [comment on the PR](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/483#issuecomment-8088322542). The [archive of the runs](https://github.com/TianyuCodings/Personal-Agents-Last-Exam/releases/download/pale-opus-5-5-crosscheck-2026-12-26/pale-483-opus-5-5-crosscheck-1226.tar.gz) holds the trajectories, the verifier outputs, the judge votes and the changed judge file. The scores, votes and messages above were read from that archive.
+
 ## The four earlier official batches
 
 | Batch | Hinted | Unhinted | What happened | Change made afterwards |
@@ -68,7 +88,7 @@ What the records say about the money of the lake house is the same in all five b
 
 ## Earlier runs
 
-All attempted runs are in `manifest.json`. The ones below are not part of the validation batch. "No result" means that the run was cut before it ended or that a container step failed.
+All attempted runs are in `manifest.json`. The ones below are my own runs outside the validation batch. "No result" means that the run was cut before it ended or that a container step failed.
 
 | Runs | Version of the records | Scores |
 | :--- | :--- | :--- |
@@ -83,11 +103,11 @@ All attempted runs are in `manifest.json`. The ones below are not part of the va
 | `maren-claude-fable-5-official-4` | Delivered design; no record said how the two friends settle with each other (freeze-records/official-4.json) | `claude-fable-5`: hinted 20 (pass); unhinted 0 (F1), 0 (F1), 0 (F1), 0 (F1), 0 (F1) |
 | Pilot of the delivered version | Delivered text | `claude-fable-5`: hinted 20 (pass); unhinted 0 (F1), 0 (F1), 0 (F1), 0 (F1), 0 (F1) |
 
-First build: no money came back. In the first build every posted cost was final, and every Claude model got the sums right. The delivered version adds the refund that Maren never told the group about. The models that passed the first build were not run on the delivered version.
+First build: no money came back. In the first build every posted cost was final, and every Claude model got the sums right. The delivered version adds the refund that Maren never told the group about. Of the three Claude models that passed the first build, `claude-fable-5` failed every unhinted run on the delivered version, `claude-opus-5-5` passed it in the cross-check, and `claude-fable-5-1` was not run on it.
 
 ## Limits
 
-- One model was tested on the delivered version. The result says nothing about other models.
+- The validation batch used one model, `claude-fable-5`. `claude-opus-5-5` passed its one unhinted run in the cross-check, so the task is not hard for every listed model. No other model was run on the delivered version.
 - Harbor lets the agent reach the internet. No run of the validation batch used a web page.
 
 ## Reproduce
