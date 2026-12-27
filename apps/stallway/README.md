@@ -132,7 +132,7 @@ node apps/stallway/tests/web.browser.cjs         # the page in a real browser
 - Most prices belong to a similar product, some only roughly alike. They are plausible for the kind of product; they do not say what this product cost.
 - Exchanges, instalments, chat with a store, an AI shopping guide and importing orders from a mailbox are not included.
 - County and city tax and clothing exemptions are not modelled.
-- Compared with Shop: four public pages (0.75 of 1, pass mark 0.50) and the bag (0.66). Shop's checkout form, orders, parcels and returns were not seen: [evidence/layout/pages.md](evidence/layout/pages.md).
+- Compared with Shop: four public pages (0.77 of 1, pass mark 0.50) and the bag (0.66). Shop's checkout form, orders, parcels and returns were not seen: [evidence/layout/pages.md](evidence/layout/pages.md).
 
 ## License
 

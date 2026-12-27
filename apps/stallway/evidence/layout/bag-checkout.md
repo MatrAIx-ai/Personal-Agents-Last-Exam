@@ -22,7 +22,7 @@ All rows are in [scores.txt](bag/scores.txt), the measurements beside it.
 
 - Each store block shows its code field, shipping, tax, total and arrival date. Shop shows a subtotal only. The tasks depend on these.
 - With several stores, the narrow column starts with each store's total and the sum. There is no button that pays all stores at once.
-- No "Save for later" button, no "Add to cart" in the suggestions (a size may have to be chosen), no rows of recently viewed or collected products below. Those rows are the list rows and most of the pictures the score counts as missing.
+- No "Save for later" button, no rows of collected products below; recently viewed products show once some were opened. Those rows are the list rows and most of the pictures the score counts as missing.
 - The code field is in the bag, not in the checkout.
 
 ## Covered in the pictures

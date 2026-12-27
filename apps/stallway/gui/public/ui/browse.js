@@ -43,7 +43,12 @@ export function rail(cards, words) {
 const section = (title, to, ...body) => el('section', {class: 'strip'}, el('h2', {}, to ? link(to, {}, title, chevron()) : title), body);
 const scenes = rows => el('div', {class: 'scenes'}, rows.map(([title, words, to, picture, cut, color]) => tint(link(to, {class: 'scene' + (cut ? ' cut' : '')}, pic(file(picture), '', {loading: 'eager'}), el('span', {}, el('strong', {}, title), el('small', {}, words)), arrow()), color)));
 const disc = name => tint(el('span', {class: 'disc', 'aria-hidden': 'true'}, name.split(/\s+/).filter(w => /^[A-Z]/i.test(w)).slice(0, 2).map(w => w[0]).join('')), 'hsl(' + [...name].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 360, 11) + ' 40% 25%)');
-const storeTile = s => link('store/' + s.store_id, {class: 'store-tile', 'data-store-id': s.store_id}, disc(s.name), el('div', {}, el('h3', {}, s.name), el('p', {class: 'soft'}, s.tagline), el('p', {class: 'meta'}, stars(s), el('span', {}, s.city), s.sale && el('span', {class: 'badge sale'}, s.sale.percent + '% off'))));
+// A store you follow: its mark and name, and a button that ends it or starts it again.
+function storeTile(s) {
+  let on = true; const face = () => { button.replaceChildren(icon(on ? 'check' : 'plus')); button.setAttribute('aria-pressed', String(on)); button.title = on ? 'Following' : 'Follow'; };
+  const button = el('button', {type: 'button', class: 'follow-pill', 'aria-label': 'Following ' + s.name, onclick: async () => { button.disabled = true; try { await write('stores.follow', {id: s.store_id, follow: !on}); on = !on; face(); toast(on ? 'You follow ' + s.name : 'You no longer follow ' + s.name); } catch (e) { toast(e.message); } finally { button.disabled = false; } }}); face();
+  return el('article', {class: 'store-tile', 'data-store-id': s.store_id}, link('store/' + s.store_id, {}, disc(s.name), el('span', {}, el('h3', {}, s.name), el('small', {}, s.rating === null ? 'No ratings yet' : s.rating.toFixed(1) + ' ★ (' + (s.rating_count || s.review_count).toLocaleString('en-US') + ')', s.sale && el('b', {}, ' · ' + s.sale.percent + '% off')))), can('stores.follow') && button);
+}
 const ringed = s => s.sale ? el('span', {class: 'ring'}, disc(s.name)) : disc(s.name), short = s => s.rating === null ? null : el('span', {class: 'mark-of', 'aria-label': s.rating + ' out of 5'}, s.rating.toFixed(1), icon('star', true)), off = s => s.sale && el('span', {class: 'badge sale'}, s.sale.percent + '% off');
 const storeShot = s => link('store/' + s.store_id, {class: 'store-shot', 'data-store-id': s.store_id}, el('div', {class: 'tile'}, pic(s.picture, ''), off(s)), el('div', {class: 'under'}, ringed(s), el('h3', {}, s.name), short(s)));
 // A tall or a square card of a store over a photograph; the tall one also shows three of its products.
@@ -75,7 +80,7 @@ export async function category(id) {
       later('panel-wait', async () => { const r = await find({on_sale: true}); return r.total ? panel('On sale', path('search', {dept: name, sale: 1}), r) : panel('Easy on the budget', path('search', {dept: name, sort: 'price_low'}), await find({sort: 'price_low'})); })),
     section('Shop by type', null, el('div', {class: 'types' + (categories.length === 9 ? ' by-three' : categories.length === 5 ? ' by-five' : '')}, categories.map((c, i) => tint(link(cat(c.category), {class: 'type' + (/^(throws|bedding)$/.test(c.category) ? ' full' : '')}, pic(file(KINDS[c.category]), ''), el('strong', {}, c.label)), HUES[i % HUES.length])))),
     later('tall', async () => { const own = (await every()).stores.filter(s => s.categories.some(c => kinds.has(c))); return section(own.length > 1 ? 'In the spotlight' : 'The store for ' + low, null, el('div', {class: 'posters'}, rail(own.map((s, i) => poster(s, i, async () => (await find({store_id: s.store_id, sort: 'rating', limit: 3})).products)), 'stores for ' + low))); }),
-    later('tall', async () => { const r = await find({limit: 28}); return section('More in ' + low, path('search', {dept: name}), squares(r.products.map(p => productCard(p))), el('div', {class: 'more'}, link(path('search', {dept: name, show: 48}), {class: 'button'}, 'See all, with filters'))); }),
+    later('tall', async () => section('Popular in ' + low, path('search', {dept: name}), rail((await find({limit: 14})).products.map(p => productCard(p)), 'popular in ' + low))),
     later('tall', async () => { const now = (await every()).stores.filter(s => s.sale); return now.length ? section('Sweet deals', 'deals', el('div', {class: 'posters low'}, rail(now.map((s, i) => poster(s, i)), 'stores with a sale'))) : null; })];
 }
 // What can be done with a store in the list of deals.
@@ -105,5 +110,5 @@ export async function deals(_, q) {
 }
 export async function following() {
   const r = await read('stores.search', {followed: true, limit: 100});
-  return mine('following', r.total ? [el('div', {class: 'mine-head'}, el('h1', {}, 'Following'), el('p', {class: 'soft'}, count(r.total, 'store'))), el('div', {class: 'store-tiles two'}, r.stores.map(storeTile))] : el('div', {class: 'quiet-empty'}, el('h1', {}, 'Following'), el('p', {}, 'Follow a store and it will be listed here.'), link('stores', {class: 'button primary'}, 'Find stores')));
+  return mine('following', r.total ? [el('div', {class: 'mine-head'}, el('h1', {}, 'Following'), el('p', {class: 'soft'}, count(r.total, 'store'))), el('div', {class: 'store-tiles'}, r.stores.map(storeTile))] : el('div', {class: 'quiet-empty'}, el('h1', {}, 'Following'), el('p', {}, 'Follow a store and it will be listed here.'), link('stores', {class: 'button primary'}, 'Find stores')));
 }

@@ -1,22 +1,31 @@
 # Every page beside Shop
 
-Looked at by eye, side by side, on 26 December 2026 at 1440 pixels. "Picture here" says whether a picture of Shop's page is in this folder. Shop's signed-in pages show a private account, so they were looked at but are not attached, except the bag and the step before checkout, with personal details covered.
+The 23 pages of Stallway. Those that Shop also has were looked at beside Shop at 1440 pixels on 26 December 2026, with the same list each time: header, title, margins, size and number of cards, buttons, colors, font sizes, menus after a click. "Picture here" says whether a picture of Shop's page is in this folder: signed-in pages show a private account and are not attached, except the bag and the step before checkout, with personal details covered.
 
-| Page | Shop's page seen | Picture here | Like Shop | Different, and why |
-| --- | --- | --- | --- | --- |
-| Home | Yes | Yes | Header, category links, wide banner with store cards, "Continue" cards | Parcels and "Buy it again" are added: the tasks use them |
-| Search | Yes | Yes | Suggestions under the box, filter row, filter panel at the left, six or seven products across | The number of results is shown. Store, brand and material can be chosen. No search by image, no "Ask", no price chart |
-| Explore | Yes | No | Three wide pictures, colored category tiles, rows of best rated products, store cards | Seven departments, those that the stores sell |
-| Department | Yes | No | Category pills, wide pictures, two panels, colored tiles, tall store cards, "Sweet deals" | "On sale" in place of "New": products have no date |
-| Deals | Yes | No | Department links, one row of products per store, "…" menu | Ratings on the cards; codes and end dates beside the store. No "Not interested" |
-| Store | Yes | Yes | Colored banner, menu, collections, search in the store | Shipping and return terms: the tasks depend on them |
-| Product | Yes | Yes | Tall picture beside the choices, "Buy now", folding sections, reviews in a side panel | Delivery and return terms are longer. No share or report button |
-| Bag | Yes | Yes, covered | See [bag-checkout.md](bag-checkout.md) | Code, tax and total per store |
-| Checkout | Step before the form only | Yes, covered | Order summary | Shop's form was not reached |
-| Account | Yes | No | Menu at the left, cards in the middle, tiles | Credit, addresses and cards on the page |
-| Saved | Yes | No | Heading, list choices, square cards | Notes and dates |
-| Following | Empty page only | No | Empty page, menu | Store cards are our own |
-| Orders | Empty page only | No | Empty page, heading | List and filters are our own |
-| Order, parcels, parcel, return, returns, report a problem, credit, notices, all stores, picture credits | No | No | Colors, cards and buttons of the other pages | Not compared. The first six need a real purchase |
+| Page | Shop's page seen | Picture here | Different, and why |
+| --- | --- | --- | --- |
+| Home | Whole page, signed in | Signed out | Parcels and "Buy it again" are added: the tasks use them |
+| Search and its menus | Whole page | Yes | The number of results is shown; store, brand and material can be chosen. No search by image, no "Ask", no price chart |
+| Store | Whole page | Yes | Shipping and return terms: the tasks depend on them |
+| Product | Whole page | Yes | Longer delivery and return terms. No share or report button |
+| Explore | Whole page | No | Seven departments, those that the stores sell. Stores in one block, not by category |
+| Department | Whole page | No | "On sale" in place of "New": products have no date. Shop's second set of tiles is left out |
+| Deals and its menu | Whole page | No | Average rating on the cards; codes and end dates beside the store |
+| Bag | Yes | Yes, covered | Code, shipping, tax and total per store. See [bag-checkout.md](bag-checkout.md) |
+| Checkout | The step before the form | Yes, covered | Shop's form was not reached: it asks to share name and email with the store |
+| Account | Yes | No | Credit, addresses, cards and more tiles |
+| Saved | Yes | No | Lists, notes and dates |
+| Following | Yes, with one store | No | Rating and sale under the name |
+| Orders | Empty page only | No | The list and its filters are our own |
+| All stores, notices, credit, picture credits | No such page found at Shop | No | Our own, in the style of the other pages |
+| Order, parcels, parcel, return, returns, report a problem | No, they need a real purchase | No | Our own, in the style of the other pages |
 
-What can be written (saved items, follows, bag, addresses, notes, cancelling, returns, reports) was tested on Stallway's own pages, not repeated on Shop.
+## Actions tried on both sides
+
+| Action | Shop | Stallway |
+| --- | --- | --- |
+| Save and remove a product | The heart fills. On the saved page it opens a list menu | The heart fills. On the saved page it removes at once; "Change" picks the list |
+| Follow and unfollow a store | Button turns into a tick | Button says "Following"; a tick on the Following page |
+| Change a quantity | Minus, number, plus; a bin at one | The same, with the word "Remove" above one |
+
+Each was undone at Shop afterwards. Nothing was bought. Orders, cancelling, returns, reports, notes and addresses were tested on Stallway only.

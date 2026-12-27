@@ -12,6 +12,7 @@ Plain HTML, CSS and JavaScript modules. No framework, no build step, nothing fro
 | `public/ui/browse.js`, `browse.css` | Explore, departments, deals, stores you follow; the parts and styles these share with the account and order pages |
 | `public/ui/bag.js` | Bag and checkout |
 | `public/ui/orders.js` | Orders, parcels, returns, reports |
+| `public/ui/account.css` | Styles of the bag, checkout and account pages |
 | `public/ui/me.js` | Saved, notices, account |
 | `public/pics/` | 1,846 product pictures, see [data/README.md](../data/README.md) |
 | `src/view.js` | The small read-only renderer for reviewers; not the shopping page |

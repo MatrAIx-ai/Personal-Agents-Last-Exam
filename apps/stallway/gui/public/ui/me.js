@@ -28,12 +28,17 @@ const addressForm = a => act(a ? 'Edit' : 'Add an address', async () => {
     await write('addresses.save', {...(a && {id: a.address_id}), patch}); toast('Address saved'); refresh();
   });
 }, {class: 'button small'});
+// What was looked at since the page was opened: pictures only, as many as fit in one row.
+export function recent(n = 7) {
+  const seen = [...session.viewed].reverse().slice(0, n); return seen.length > 0 && el('section', {class: 'strip acc-recent'}, el('h2', {}, 'Recently viewed'), el('div', {class: 'acc-row'}, seen.map(([id, p]) => link('product/' + id, {class: 'acc-peek', 'aria-label': p.title, title: p.title}, pic(p.picture, '')))));
+}
 export async function you() {
   const a = await read('account.get');
   const door = (to, i, text, ...rest) => link(to, {class: 'box door'}, el('span', {class: 'door-dot'}, icon(i)), text, rest), kept = door('saved', 'heart', 'Saved');
   return mine('you', el('section', {class: 'box person'}, el('span', {class: 'face', 'aria-hidden': 'true'}, a.account.name.split(' ').map(w => w[0]).slice(0, 2).join('')), el('div', {}, el('h1', {}, a.account.name), el('p', {class: 'soft'}, 'With Stallway since ' + when.year(a.account.joined_at)))),
     el('section', {class: 'box prompt'}, (() => { const i = icon('tag'); i.classList.add('lead-icon'); return i; })(), el('h2', {}, 'Credit'), a.credit.map(w => link(path('credit', {wallet: w.wallet}), {class: 'wallet'}, el('span', {}, w.name), el('strong', {}, money(w.balance_cents)))), el('p', {class: 'soft'}, 'You earn 1% of every order in Stallway credit when all of it has arrived. Store credit works at its own store.'), link('credit', {class: 'button primary'}, 'See every movement')),
     el('div', {class: 'doors'}, kept, door('following', 'store', 'Following'), door('orders', 'box', 'Orders'), door('parcels', 'truck', 'Parcels'), door('returns', 'back2', 'Returns and problems'), door('notices', 'bell', 'Notices', el('span', {class: 'fresh', hidden: true}))),
+    recent(4),
     later('lately', async () => { const {items} = await read('saved.list', {limit: 8}); if (!items.length) return null; kept.querySelector('.door-dot').replaceChildren(pic(items[0].picture, '')); return el('section', {class: 'strip'}, el('h2', {}, link('saved', {}, 'Saved lately', chevron())), rail(items.map(p => productCard(p)), 'saved lately')); }),
     el('section', {class: 'box'}, el('div', {class: 'panel-head'}, el('h2', {}, 'Addresses'), can('addresses.save') && addressForm(null)), el('div', {class: 'address-grid'}, a.addresses.map(x => el('article', {class: 'address', 'data-address-id': x.address_id}, el('h3', {}, x.label, x.address_id === a.account.default_address_id && el('span', {class: 'badge'}, 'Usual')), el('p', {}, x.name, el('br'), x.line1 + (x.line2 ? ', ' + x.line2 : ''), el('br'), x.city + ', ' + x.state + ' ' + x.zip), x.note && el('p', {class: 'card-note'}, x.note), can('addresses.save') && addressForm(x))))),
     el('section', {class: 'box'}, el('h2', {}, 'Cards'), a.payments.map(x => el('p', {class: 'wallet'}, el('span', {}, x.label, x.payment_id === a.account.default_payment_id && el('span', {class: 'badge'}, 'Usual')), el('span', {class: x.expired ? 'warn-text' : 'soft'}, 'Ends in ' + x.last4 + ', ' + (x.expired ? 'expired ' : 'good until ') + x.expires.slice(5) + '/' + x.expires.slice(0, 4))))));

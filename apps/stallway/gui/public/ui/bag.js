@@ -1,3 +1,4 @@
+import {recent} from '/ui/me.js';
 import {el, read, known, later, allStores, mark, stars, dialog, field, write, act, link, path, go, pic, icon, price, money, when, count, options, toast, refresh, empty, crumb, alertBox, returnWords, session} from '/ui/kit.js';
 // The bag and the checkout. Every store in the bag is a separate order with its own shipping, code, tax and payment.
 export const line = (k, v, cls) => el('div', {class: 'sum' + (cls ? ' ' + cls : '')}, el('dt', {}, k), el('dd', {}, v));
@@ -5,10 +6,12 @@ export const moneyList = (m, extra = {}) => el('dl', {class: 'sums'}, line('Item
   m.store_credit_cents > 0 && line('Store credit', money(-m.store_credit_cents), 'good'), m.stallway_credit_cents > 0 && line('Stallway credit', money(-m.stallway_credit_cents), 'good'), (m.store_credit_cents > 0 || m.stallway_credit_cents > 0) && line('Card', money(m.card_cents), 'total'));
 const itemPrice = i => el('p', {class: 'price'}, el('strong', {class: i.on_sale ? 'cut' : ''}, price(i.unit_price_cents)), i.on_sale && el('s', {}, price(i.regular_price_cents)));
 
+// One press puts a thing in the bag when there is nothing to choose; otherwise its page opens to choose.
+const quickAdd = p => p.sizes.length || p.colors.length > 1 || p.price_from_cents !== p.price_to_cents ? link('product/' + p.product_id, {class: 'button acc-pill'}, 'Choose options') : act('Add to bag', async () => { const {product} = await read('products.get', {id: p.product_id}); if (product.variants.length > 1) return go('product/' + p.product_id); await write('bag.add', {id: product.variants[0].variant_id, quantity: 1}); toast('Added to your bag'); refresh(); }, {class: 'button acc-pill', 'aria-label': 'Add to bag: ' + p.title});
 // Up to five things in stock that are not in the bag, from the first store in it: one read, after the bag is shown.
 async function others(b) {
   const inBag = new Set(b.stores.flatMap(s => s.items.map(i => i.product_id))), first = b.stores[0], rows = (await known('products.search', {store_id: first.store_id, in_stock: true, limit: 12})).products.filter(p => !inBag.has(p.product_id)).slice(0, 5);
-  return rows.length > 0 && el('section', {class: 'bag-more'}, el('h2', {}, 'More from ' + first.store_name), rows.map(p => link('product/' + p.product_id, {class: 'more-item'}, el('span', {class: 'thumb'}, pic(p.picture, '')), el('span', {}, el('strong', {}, p.title), el('small', {}, p.store_name)), el('span', {class: 'price'}, el('strong', {class: p.sale_percent ? 'cut' : ''}, (p.price_from_cents !== p.price_to_cents ? 'From ' : '') + price(p.price_from_cents)), p.sale_percent && el('s', {}, price(p.regular_from_cents))))));
+  return rows.length > 0 && el('section', {class: 'bag-more'}, el('h2', {}, 'More from ' + first.store_name), rows.map(p => el('article', {class: 'more-item'}, link('product/' + p.product_id, {class: 'thumb', tabindex: '-1', 'aria-hidden': 'true'}, pic(p.picture, '')), el('span', {}, link('product/' + p.product_id, {class: 'acc-title'}, el('strong', {}, p.title)), quickAdd(p)), el('span', {class: 'price'}, el('strong', {class: p.sale_percent ? 'cut' : ''}, (p.price_from_cents !== p.price_to_cents ? 'From ' : '') + price(p.price_from_cents)), p.sale_percent && el('s', {}, price(p.regular_from_cents))))));
 }
 // The other colors and sizes are read when they are asked for.
 async function change(i) {
@@ -34,7 +37,7 @@ export async function bag() {
   const several = b.stores.length > 1;
   return [el('div', {class: 'page-head bag-top'}, el('div', {}, el('h1', {}, 'Your bag'), el('p', {class: 'soft'}, count(b.item_count, 'item') + ' at ' + count(b.stores.length, 'store') + (several ? '. Each store is its own order.' : '')))), el('div', {class: 'bag-grid'}, el('div', {class: 'bag-stores'}, cards), el('aside', {class: 'bag-side'},
     several && el('section', {class: 'bag-all'}, el('h2', {}, 'Every store'), el('dl', {class: 'sums'}, b.stores.map(s => line(s.store_name, money(s.money.total_cents)))), el('p', {class: 'all-total'}, 'All stores together: ', el('strong', {}, money(b.total_cents)))),
-    later('bag-others', () => others(b))))];
+    later('bag-others', () => others(b)))), recent()];
 }
 
 export async function checkout(id, q) {

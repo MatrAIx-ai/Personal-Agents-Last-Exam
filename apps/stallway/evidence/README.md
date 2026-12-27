@@ -6,7 +6,7 @@ What was delivered, and how each part was checked. Paths are relative to this fo
 
 | Workflow | Scope and versions | Reference screenshots | Implemented sequence | Business and MCP tests | Dependency result | Date report | Verdict and remaining gap |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W1 Look around | Required. Stallway 1.0.0, Web Host 1.6.0 | [Home, search, product, store](layout/README.md) | [16 steps](screens/README.md#w1-look-around) | [business](reports/business.txt) 26, 27, 29, 35, 42, 43, 47, 48; [MCP](reports/mcp.json) | None | [COVERAGE](../COVERAGE.md) | Passed. [Layout 0.75 of 1](layout/README.md), pass mark 0.50 |
+| W1 Look around | Required. Stallway 1.0.0, Web Host 1.6.0 | [Home, search, product, store](layout/README.md) | [16 steps](screens/README.md#w1-look-around) | [business](reports/business.txt) 26, 27, 29, 35, 42, 43, 47, 48; [MCP](reports/mcp.json) | None | [COVERAGE](../COVERAGE.md) | Passed. [Layout 0.77 of 1](layout/README.md), pass mark 0.50 |
 | W2 Bag | Required. Same | [Bag](layout/bag-checkout.md) | [8 steps](screens/README.md#w2-the-bag) | business 1 to 9, 25 | None | Same | Passed. [Layout 0.66](layout/bag-checkout.md), pass mark 0.50 |
 | W3 Checkout | Required. Same | [The step before the form](layout/bag-checkout.md) | [7 steps](screens/README.md#w3-checkout) | business 2, 9 to 13, 32; MCP "writing" | Order receipt in Mail, below | Same | Passed. Shop's checkout form was not reached, no score |
 | W4 Orders and parcels | Required. Same | N/A, [needs a real purchase](layout/README.md#not-compared) | [7 steps](screens/README.md#w4-orders-and-parcels) | business 15, 28, 30, 41, 44; MCP "time and events", "schedule" | Delivery notice in Mail, below | Same | Passed. Not compared with Shop's page |
