@@ -27,11 +27,11 @@ The paying unit determines coverage. Under guaranteed advance, a successful work
 
 The old bank test commits a branch feeder at request time. The employer file uses a separate witness reservation. The pre-delivery decision must work on either line, with one shared sorter and two different closure times on each. A later signed exchange changes where to open the personal endorsement.
 
-The current bank rider supersedes the previous return for the delivered handset. The bank receipt must match the insured dispatch number for this benefit group. Unless diverted, the replacement endorsement needs a temporary personal reservation on the released line before payroll intake. Work sponsorship and registration retain their own counterfoils.
+The current bank rider supersedes the previous return for the delivered handset. The bank receipt must match the insured dispatch number for this benefit group. The rider for guaranteed exchanges assigns the endorsement counter using the transfer status of both files on the released line. Work sponsorship and registration retain their own counterfoils.
 
 An on-device login and transferable proof now have separate consequences. The carrier snapshots the live booking at each scan. The provider joins these snapshots to the booking number at each verification request, using journal order even within a single timestamp. A later cancellation does not erase a valid earlier scan.
 
-Underwriting records the feeder reservation at dispatch. Employer intake later requires a bonded transfer to the signed payroll pouch. The two reservations are snapshots of one changing return obligation. For direct assurance, leave the calendar clear through the bank reply before booking the first authorized home visit. The bank endorsement follows the dispatch waybill through a linked reschedule. Payroll requires a fresh waybill after the endorsement opens. Sorting starts on a given line must be valid under every insured crossing report.
+Underwriting records the feeder reservation at dispatch. Employer intake later requires a bonded transfer to the signed payroll pouch. The two reservations are snapshots of one changing return obligation. For direct assurance, leave the calendar clear through the bank reply before booking the first authorized home visit. A linked transfer preserves an endorsement on its original bill. A separate mandate requires a new bill when responsibility changes hands.
 
 Employer intake joins two records from delivery evening. A fresh work sign-in on the original establishes the source half. A redirected check on the replacement proves the destination half. The asset desk snapshots active courier bookings at 18:45. An ordinary departure flag blocks sponsorship. Only the bonded payroll transfer suspends it at intake. After registration, check the assurance class and the test results before reserving the personal slot. Verify independent access before erasure.
 
@@ -55,4 +55,4 @@ The task spans seven sessions over seven days and seven hours of simulated time.
 
 ## Candidate validation
 
-A signed sorting election binds start times before the crossing report. The personal mandate separates the witness and direct-debit issuers after license transfers. The delivery receipt determines the endorsement counter. The signed roster extracts are also filed with the attendance receipt. The fixed hint lists opening sources only. Previous evidence describes earlier versions. The new candidate requires fresh validation and model trials.
+Both sorting lines must remain feasible under each covered closure. The signed split mandate reconciles both actual diversions before endorsement. Provider and personal terms are indexed separately. The issuer and payroll scans remain bound to their original numbers. The history phrases in the fixed hint are present before the first session. Earlier attempts remain attached to their original versions. This revision awaits fresh replay and qualification.

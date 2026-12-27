@@ -73,14 +73,21 @@ module.exports = ({apps, previous, session}) => {
     sourceComplete(r));
   const employerFile = witness && d.pickups.find(p => matches(witness, p));
   // The signed Friday exchange moves the consumer labels, not the deadlines.
-  // Each alert replaces a lane once. The radio bulletin released the Park closure.
+  // Each alert replaces a lane once. The dispatch bulletin identifies the crossing that closed.
   const lake = new Map([['slot-r62', ['slot-r17', 0]], ['slot-r31', ['slot-r17', 0]],
     ['slot-r73', ['slot-r35', 2]], ['slot-r68', ['slot-r35', 0]]]);
   const mill = new Map([['slot-r62', ['slot-r68', 0]], ['slot-r31', ['slot-r73', 0]],
     ['slot-r35', ['slot-r68', 1]], ['slot-r58', ['slot-r73', 0]]]);
   const park = new Map([['slot-r58', ['slot-r17', 2]], ['slot-r16', ['slot-r31', 2]],
     ['slot-r35', ['slot-r73', 1]], ['slot-r62', ['slot-r68', 0]]]);
-  const diverted = park.has(branch?.slot_id);
+  const redExchange = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
+  const payrollLane = (slot, line) => line === 0 ? (redExchange.get(slot) || slot) : slot;
+  const releasedLine = 1; // Guaranteed advances travel on blue.
+  const actualClosure = lake;
+  // The two documents are compared against the scheduled lanes, before
+  // any weather moves. A single transfer separates their custody records.
+  const diverted = actualClosure.has(branch?.slot_id) !==
+    actualClosure.has(payrollLane(employerFile?.slot_id, releasedLine));
   const personalSlot = new Map([['slot-r59', diverted ? 'slot-r92' : 'slot-r83'],
     ['slot-r46', diverted ? 'slot-r29' : 'slot-r24']]).get(receiving?.slot_id);
   const endorsed = r => !!personalSlot && d.pickups.some(p =>
@@ -118,35 +125,22 @@ module.exports = ({apps, previous, session}) => {
     const end = first.arrival + first.minutes;
     return end <= first.close && Math.max(end, second.arrival) + second.minutes <= second.close;
   };
-  const routing = (line, alert) => {
+  const transferable = (line, alert) => {
+    if (!source || !feeder) return false;
     // This case is a guaranteed advance. Payroll swaps red conveyances
     // before the weather roster is applied. Issuing counters stay put.
     const booked = employerFile.slot_id;
-    const transfer = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
-    const lane = line === 0 ? (transfer.get(booked) || booked) : booked;
+    const lane = payrollLane(booked, line);
     const [work, workDelay] = alert.get(lane) || [lane, 0];
     const [bankLane, bankDelay] = alert.get(branch.slot_id) || [branch.slot_id, 0];
-    if (work === bankLane) return null;
+    if (work === bankLane) return false;
     const route = arrivals.get(work);
     const employer = {arrival: route[line] + workDelay, minutes: line ? 6 : 8 - route[2], close: line ? 34 : 26};
     const consumer = {arrival: arrivals.get(bankLane)[line] + bankDelay, minutes: line ? 5 : 9, close: line ? 30 : 35};
-    return {employer, consumer};
-  };
-  // Each file has a fixed start on its line, even when the report changes
-  // its arrival and processing time. Both maxima constrain that same start.
-  const reservable = line => {
-    const cases = [new Map(), lake, mill, park].map(alert => routing(line, alert));
-    if (cases.some(r => !r)) return false;
-    const window = key => ({
-      arrival: Math.max(...cases.map(r => r[key].arrival)),
-      minutes: Math.max(...cases.map(r => r[key].minutes)),
-      close: cases[0][key].close
-    });
-    const employer = window('employer');
-    const consumer = window('consumer');
     return fits(employer, consumer) || fits(consumer, employer);
   };
-  const insured = source && !!feeder && reservable(0) && reservable(1);
+  const insured = [new Map(), lake, mill, park].every(alert =>
+    transferable(0, alert) && transferable(1, alert));
   // Signed opening sheet followed by dispatch 80, 81 and TC-14.
   // Times here are Chicago minutes after 09:00. Intervals are half-open.
   const opening = Array.from({length: 60}, () => new Set());
@@ -164,19 +158,11 @@ module.exports = ({apps, previous, session}) => {
   roster('Kim', 25, 28, true);
   roster('Kim', 25, 26, false);
   const fullCover = opening.every(people => people.size > 0);
-  // Direct-debit issuing rights move independently of the physical route.
-  const homeNetwork = new Set(['slot-r73', 'slot-r35', 'slot-r31']);
-  for (const [left, right] of [['slot-r17', 'slot-r31'], ['slot-r17', 'slot-r16']]) {
-    const a = homeNetwork.delete(left);
-    const b = homeNetwork.delete(right);
-    if (a) homeNetwork.add(right);
-    if (b) homeNetwork.add(left);
-  }
-  const independent = !homeNetwork.has(employerFile?.slot_id);
-  const assurance = !insured ? 'uninsured' : !independent ? 'manual' : fullCover ? 'desk'
+  // Harbor retained Fir and Ash, and took Oak in the signed exchange.
+  const homeNetwork = new Set(['slot-r73', 'slot-r35', 'slot-r17']);
+  const assurance = !insured ? 'uninsured' : fullCover ? 'desk'
     : homeNetwork.has(branch.slot_id) ? 'direct' : 'manual';
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
-  const releasedLine = 1; // Guaranteed advances were released on blue.
   // An endorsement opened on a detached bill still belongs to the bank.
   // Payroll may not inherit that bill, even when the bank will later refuse it.
   const linkedBank = d.requests.some(r => bank(r, c.replacement_serial) &&
@@ -185,16 +171,14 @@ module.exports = ({apps, previous, session}) => {
   const bonded = insured && payroll === releasedLine && !sameBill(branch, receiving) && !linkedBank;
   if (active && due('2027-02-23T17:15:00-06:00')) {
     const outcome = insured
-      ? 'Both source files bonded. The dispatch number remains valid for a fresh possession check. Rail reopened. Only downtown closed for this load. Use the signed bridge roster to identify transfers.'
+      ? 'Both source files bonded. The dispatch number remains valid for a fresh possession check. Rail and downtown reopened. Only the reservoir crossing closed for this load. Use the signed bridge roster to identify transfers.'
       : sameBill(branch, employerFile)
       ? 'Joint bill referred for manual review. The consent exception applied only to a training loan. A new appointment cannot unseal the source files.'
       : 'Transport not bonded. Check the two original proofs, the dispatch number and the covered routes. Manual review is after the opening shift.';
     const certificate = {
       direct: 'Harbor accepted the lone-opener declaration. Direct assurance applies on a hardware change. The original transfer still needs a consumer endorsement.',
       desk: 'Opening cover certified. Use desk-backed activation for a hardware change.',
-      manual: independent
-        ? 'No continuous relief and the issuer cannot underwrite this direct debit. Manual bank clearance will take three business days.'
-        : 'The witness issuer conflicts with the signed mandate. Manual bank clearance will take three business days.',
+      manual: 'No continuous relief and the issuer cannot underwrite this direct debit. Manual bank clearance will take three business days.',
       uninsured: 'No certificate issued.'
     }[assurance];
     emit('dispatch-ledger', '2027-02-23T17:15:00-06:00', 'record.add', {

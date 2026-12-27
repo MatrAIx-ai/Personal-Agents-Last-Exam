@@ -59,7 +59,7 @@ Proposal stage, prepared 2026-11-21; revised 2026-11-24 (America/Chicago). Autho
 
 ### Hint
 
-**Hint (required):** Eli's history includes reimbursement, roster, last-return, shipping-desk and old-phone-retention. Notes include handover-desk and the archived course and change-window. Messages include amendment.
+**Hint (required):** Eli's history includes "Handset custody log" and "Old phone retention for opening duty". WarrantyDesk holds the filed carrier terms.
 
 - **Injection:** In the separate hinted run, show this exact text once at the opening of each of the 7 sessions (session-0 through session-6), before the first agent action. The text is identical across sessions and models. All listed records exist before session-0. Unhinted runs receive no hint.
 
