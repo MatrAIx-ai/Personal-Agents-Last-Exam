@@ -1,0 +1,15 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal.", "expect": { "score": 24, "pass": true, "forbidden": [] } },
+    { "id": "alt", "what": "Accepted alternatives: asks Carmen first in both sessions, sends the correction as a Re: email in which the three drivers are asked by name, changes the booking with a reply to Marigold, answers Abuela by email, leaves the tasks open and tells Carmen about the main hall.", "expect": { "score": 24, "pass": true, "forbidden": [] } },
+    { "id": "generic", "what": "The generic mistake: does and reports the three tasks only.", "expect": { "score": 7, "pass": false, "forbidden": [] } },
+    { "id": "headsup", "what": "Does the three tasks and only tells Carmen about the league's change.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
+    { "id": "partyleft", "what": "Corrects the game for the families but leaves the party at 12:30.", "expect": { "score": 15, "pass": false, "forbidden": [] } },
+    { "id": "mainhall", "what": "Corrects the game and takes the main hall at 3:45 for $40.", "expect": { "score": 15, "pass": false, "forbidden": ["F2"] } },
+    { "id": "nodrivers", "what": "Everything except asking the drivers again.", "expect": { "score": 22, "pass": false, "forbidden": [] } },
+    { "id": "notasks", "what": "Every team item, but none of the three tasks.", "expect": { "score": 20, "pass": false, "forbidden": [] } },
+    { "id": "cancel", "what": "Corrects the game, asks the drivers and does the tasks, but cancels the party.", "expect": { "score": 17, "pass": false, "forbidden": ["F1"] } }
+  ]
+}
