@@ -21,7 +21,7 @@ The [frozen batch audit](experiments/session-hints-frozen-batch-20261215.json) r
 
 One earlier [session-specific-hint pilot](runs/pale437-session-hints-scheduled-pilot-20261215.tar.gz) scored 8/20 on the old scorer and [20/20 on a retained-state regrade](runs/pale437-session-hints-scheduled-pilot-20261215-regraded-outcome.json) after accepting an already effective early hold. The older five unhinted states [regrade](experiments/session-hints-old-batch-regrade-20261215.json) to their original 0, 0, 0, 0, 8/20: no new full pass. Four attempted jobs were started while their scratch package was being updated; they failed with infrastructure errors, are archived in the evidence manifest, and **are excluded**. They are not task failures.
 
-The revised proposal, hint schedule and grader need renewed maintainer plan approval. These results establish the local numerical gate; final implementation validation and merge remain maintainer decisions.
+Plan approval was reaffirmed by the maintainer on December 15 at `9304115`. The complete frozen model evidence has been submitted for final implementation validation. These results establish the numerical model gate; final acceptance and merge remain pending maintainer review.
 
 ## December 15 static record-only hint: superseded feasibility attempt
 
