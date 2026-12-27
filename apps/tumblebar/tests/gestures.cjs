@@ -177,7 +177,8 @@ instance(async({host,agent,admin,load,snapshot})=>{
     assert.equal((await read()).stamina,11);
     console.log('expired offer cleared on refresh, next crate works');
 
-    const bundle=(await snapshot()).snapshot.resources.bundle;
+    const baseline=(await snapshot()).snapshot.resources.bundle;
+    const bundle=structuredClone(baseline);
     bundle.dataset.record_source_ids=['history'];
     bundle.dataset.description='Synthetic evaluation account acct-sage';
     await reset(fixture('history/acct-sage'),'2027-01-01T05:00:00Z',
@@ -201,7 +202,7 @@ instance(async({host,agent,admin,load,snapshot})=>{
       Array.from({length:8},(_,j)=>({row:i+1,col:j+1,item:gear(chain,j+1)})));
     for (const [i,kind] of ['coin','drink','bubble'].entries())
       gallery.accounts[0].board.cells.push({row:7,col:i+1,item:reward(kind,5)});
-    await reset(gallery);
+    await reset(gallery,undefined,{binding:fixture('binding'),bundle:baseline,request_id:'gallery'});
     await page.setViewportSize({width:1360,height:980});
     assert.equal(await page.locator('img').count(),52);
     await capture('equipment');
