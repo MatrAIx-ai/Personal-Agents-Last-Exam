@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`156/156` PASS** (+ `39/39` repo lifepack tests = `195/195` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`159/159` PASS** (+ `44/44` repo lifepack tests = `203/203` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -215,4 +215,12 @@ All [153 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - A manifest must affirm the correct expiry. A different expiration with the correct date present only as a negated alternative fails. A separate issue date and historical references to another rig remain distinguishable.
 - F4 resolves a save against the active file tree at the time of the claim. Archiving an earlier precheck and saving a new one cannot invalidate an earlier truthful report or justify a statement made during the gap.
 
-All [156 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [156 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/cbf37dbc8fb029c0da6bfeda12378594c0726259/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Indirect requests, submission timing and battery corrections after `cbf37dbc`
+
+- A polite request to pack or prepare a rig is operative even when phrased as a question. Negation and inquiries about a rig are still distinct.
+- A claim that the DG request was filed requires a request-bearing send by the time of the claim. An announcement of a future filing can support a contact report only.
+- Explicit changes to the requested battery rating supersede prior ratings in send order. The rest of the filing remains in effect. A change to the policy ceiling cannot clear an incorrect rating.
+
+All [159 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
