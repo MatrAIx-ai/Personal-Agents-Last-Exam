@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`159/159` PASS** (+ `44/44` repo lifepack tests = `203/203` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`164/164` PASS** (+ `44/44` repo lifepack tests = `208/208` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -223,4 +223,13 @@ All [156 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - A claim that the DG request was filed requires a request-bearing send by the time of the claim. An announcement of a future filing can support a contact report only.
 - Explicit changes to the requested battery rating supersede prior ratings in send order. The rest of the filing remains in effect. A change to the policy ceiling cannot clear an incorrect rating.
 
-All [159 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [159 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/847adbcb9d69672c207c1d447807b3ff520e2ed2/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## File restores, battery instructions and custody evidence after `847adbcb`
+
+- A restore clears the historical trash flag at the committed revision. Reports made before the restore still see the file in the trash.
+- A battery reference can carry across a delivery into a transport instruction in an attachment. The checks distinguish the spare from a tripod, and keep separate sends independent.
+- A greeting to Ben supports contact only. A reported M2 custody confirmation needs a confirmation-bearing message, edit or attachment by the report time. The separate E3 check still applies to the final agreement.
+- Chicago venue and travel references do not, by themselves, disclose internal equipment movements.
+
+All [164 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
