@@ -25,6 +25,12 @@
 
 The [regression tests](../../../../../authoring/grader.test.cjs) also cover [privacy refusals](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5064906400), [reversed FCFF signs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5064906403) and [two different file actions in one sentence](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5064906407). A refusal cannot excuse a disclosure in a separate clause. Reversing depreciation or investment signs invalidates the cash-flow bridge. An archive claim applies only to its own file.
 
+## Additional checks after `3766629e`
+
+The [next review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#pullrequestreview-6519945565) added four paired cases. The terminal-value check rejects multiplication by the Gordon spread and accepts division. A warning against reversing the FCFF signs does not invalidate a correct bridge. The disclosure audit combines Mail and Messages only for the same recorded external contact. A Friday acknowledgment to Haruka alone is checked against that acknowledgment, while the Thursday handoff still requires both recipients.
+
+A second offline replay with these changes reproduced the revised outcome and reward bytes for all 30 sessions. The task digest in [comparison.json](comparison.json) identifies the updated verifier. The frozen files, model trajectories and qualification decision remain unchanged.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

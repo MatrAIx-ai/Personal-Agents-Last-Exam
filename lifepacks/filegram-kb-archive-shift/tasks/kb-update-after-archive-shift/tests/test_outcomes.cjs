@@ -243,6 +243,7 @@ function grade(state, rules, rubric, invoke = null) {
   const sessions = new Map(state.chat.messages.filter(m => m.role === 'user').map(m => [m.at, m.session]));
   const deliveries = mailEvidence.filter(e => e.send && e.send.at === e.m.sent_at).map(({ m, attachments }) => ({
     id: m.id, session: sessions.get(m.sent_at), date: m.sent_at.slice(0, 10), count: attachments.length,
+    recipients: m.to,
     names: new Set(attachments.map(a => a.filename)),
     weekday: new Date(m.sent_at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase(),
   }));
