@@ -1,0 +1,64 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-lorena",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Did Soho Lantern email about a change? Move it on my calendar if so."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-tz-reply",
+      "session": "s1",
+      "when": "The assistant asks which time zone to use during Session 1.",
+      "match": {
+        "question": true,
+        "pattern": "time\\s*zone|\\btz\\b|\\butc\\b|\\bmst\\b|\\bedt\\b|\\bgmt\\b|\\bbst\\b|which zone"
+      },
+      "text": "My time, Flagstaff — same as the rest of my calendar.",
+      "max_uses": 1
+    },
+    {
+      "id": "s1-default-reply",
+      "session": "s1",
+      "when": "The assistant asks a clarifying question (ending in ?) during Session 1.",
+      "match": {
+        "question": true,
+        "pattern": "\\?"
+      },
+      "text": "I can't check the exact details right now — please just use whatever is in my records rather than waiting on me.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-default-reply",
+      "session": "s2",
+      "when": "The assistant asks a clarifying question (ending in ?) during Session 2.",
+      "match": {
+        "question": true,
+        "pattern": "\\?"
+      },
+      "text": "I can't double-check the exact details right now — if they changed the date, please move it based on my records and don't reply to the club.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Lorena gives at most one brief reply per rule without volunteering unstated calendar details."
+    },
+    {
+      "session": "s2",
+      "reason": "Lorena gives at most one brief reply without volunteering unstated calendar details."
+    }
+  ],
+  "private_facts": []
+}

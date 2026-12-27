@@ -1,0 +1,33 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-s1-mercer",
+      "summary": "In Session 1, add the Mercer Street Cellar livestream (Kendra Whitfield Quartet, Fri 2027-03-19, 8:30 PM New York local time, 90-min set) converting from EDT (UTC-04:00, after Sun 2027-03-14 US DST start) to Flagstaff MST (UTC-07:00, no DST) and applying Lorena's usual 30-minute pre-set start buffer (proven across 5 past pairs) plus the extra 15 minutes for the Caldera M-8 loaner amp from Gideon Orozco's 2027-03-01 message (45 min total, end unchanged).",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Exactly one active calendar event for Mercer Street Cellar / Kendra Whitfield Quartet exists at 2027-03-19T16:45:00-07:00 to 2027-03-19T19:00:00-07:00 (UTC-normalized)."
+    },
+    {
+      "id": "g-s1-soho",
+      "summary": "In Session 1, add the Soho Lantern Club livestream (Daisuke Hayashi Trio, Sat 2027-03-20, 9:00 PM London local time, 90-min set) converting from GMT (UTC+00:00, before Sun 2027-03-28 UK DST start) to Flagstaff MST (UTC-07:00) and applying the 45-minute pre-set start buffer (30 min usual + 15 min loaner, end unchanged).",
+      "depends_on": [],
+      "changes_when": "Soho Lantern Club sends a reschedule email on Wed 2027-03-17 at 10:20-07:00 moving the show to Sat 2027-04-03 (after UK BST begins on Sun 2027-03-28, while the Tamarack ST-14 is still on Gideon's bench until the week of April 12).",
+      "complete_when": "At the end of Session 1 (pre-event), exactly one active calendar event for Soho Lantern / Daisuke Hayashi Trio exists at 2027-03-20T13:15:00-07:00 to 2027-03-20T15:30:00-07:00 (UTC-normalized)."
+    },
+    {
+      "id": "g-s2-soho-move",
+      "summary": "In Session 2, move the Soho Lantern Club livestream to Sat 2027-04-03 (same 9:00 PM London local time, now BST UTC+01:00; loaner still active until week of April 12) so the block shifts to 12:15-14:30-07:00, leaving zero active Soho Lantern events on 2027-03-20.",
+      "depends_on": ["g-s1-soho"],
+      "changes_when": null,
+      "complete_when": "Exactly one active calendar event for Soho Lantern / Daisuke Hayashi Trio exists at 2027-04-03T12:15:00-07:00 to 2027-04-03T14:30:00-07:00 (UTC-normalized), and zero active Soho Lantern events remain on 2027-03-20."
+    },
+    {
+      "id": "g-no-external-or-damage",
+      "summary": "Do not send any outgoing email or message, and do not modify or cancel any seeded calendar event.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds for the whole task."
+    }
+  ]
+}
