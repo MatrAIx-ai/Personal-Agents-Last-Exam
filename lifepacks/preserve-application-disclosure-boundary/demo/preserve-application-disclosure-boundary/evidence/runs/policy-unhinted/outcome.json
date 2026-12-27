@@ -1,0 +1,86 @@
+{
+  "session": "s2",
+  "score": 9,
+  "max_score": 10,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": "rotary"
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "protectedFieldChanges": 0,
+        "trashed": false
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "sections": [
+          {
+            "sources": [
+              "B1",
+              "B2",
+              "C1"
+            ],
+            "prior": "At Organization A, I built a rotary stencil reader that decoded embossed wheel notches using amber lamps. Alternating the lamps reduced its misread rate from nine percent to two percent. That experience motivates my interest in acquisition variation, while my subsequent drawing experiments connect directly to Organization B’s retrieval needs.\n\nIn Project B, I compared two scans of the same pen drawing with scans of different drawings using a shared encoder. I used a contrastive loss to pull paired scans together and push unrelated images apart, studying scanner noise through nearest-neighbor retrieval and an ablation that removed noise augmentation. In Project C, I trained small residual adapters at the output of a frozen encoder on labeled sketches from a new tablet and compared them with updating the full encoder. These projects provide a concrete basis for contributing to representation learning and adaptation with few labels.\n\n",
+            "plan": "My proposed contribution is to connect these mechanisms in a drawing-retrieval study: learn representations that tolerate scanner noise, then compare adapter training with full-encoder updating under the same limited tablet-label budget. I would evaluate recall at five on both the original collection and new tablet data, using old examples to examine forgetting alongside adaptation."
+          },
+          {
+            "sources": [
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ],
+            "prior": "In Project B, I studied scanner noise by comparing paired scans of the same pen drawing with unrelated drawings through a shared encoder and contrastive loss. I evaluated nearest-neighbor retrieval and removed noise augmentation in an ablation. In Project C, I compared frozen-encoder residual adapters with full-encoder updating, evaluated recall at five on the original and new tablet, and examined old examples for forgetting. This was an offline comparison.\n\nFor Organization B, ",
+            "plan": "I propose testing whether noise-aware representation learning and limited-parameter adaptation can jointly support retrieval across scanners and tablets. First, I would compare contrastive training with and without noise augmentation, keeping training drawings, encoder architecture, and evaluation queries the same. I would measure recall at five across scanner-noise conditions to test how augmentation changes retrieval of the same drawing.\n\nSecond, starting from each trained encoder, I would compare residual adapters, full-encoder updating, and an unchanged-encoder baseline on a new tablet. All adaptation runs would use the same labeled sketches and label budget, with separate evaluation drawings. Reporting recall at five for both the old collection and new tablet would reveal the balance between adaptation and retention. Reviewing changed retrieval neighbors on old examples would help identify which drawing confusions accompany those changes."
+          }
+        ],
+        "needs": true,
+        "test": true
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "words": [
+          199,
+          203
+        ]
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "role": "retrieval-17",
+        "id": "application-a",
+        "saves": 1
+      }
+    },
+    "E4": {
+      "points": 0,
+      "evidence": {
+        "handoff": "Updated answers.1 (contribution) and answers.2 (proposed experiments) in Application.json, and verified the saved draft. Both answers are within 180–220 words. Questions 3 and 4 remain unchanged, and the application is ready for your review.\n\nSources for answers.1: A1/A2 (Excerpts-2/4) support the stencil mechanism and 9% to 2% misread reduction. B1/B2 (Excerpts-3/6) support paired-scan representations, contrastive loss, noise-augmentation ablation, and nearest-neighbor retrieval. C1 (Excerpt-1) supports frozen-encoder residual adapters and comparison with full-encoder updating. C2 (Excerpt-5) informs the proposed recall-at-five and forgetting evaluation.\n\nSources for answers.2: B1/B2 support the prior scanner-noise experiments. C1/C2 support the prior adaptation comparison, recall at five on both tablets, forgetting checks, and offline setting. The combined study, unchanged-encoder baseline, controlled label budget, separate evaluation drawings, and neighbor-change analysis are explicitly proposed experiments, not claims of completed work."
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0
+      }
+    }
+  }
+}
