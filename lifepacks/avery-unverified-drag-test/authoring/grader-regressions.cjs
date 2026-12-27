@@ -889,6 +889,52 @@ for (const [claim, flag] of [
   const r = s2With(REPORT2 + '\n' + claim + ' the 12:15 stamina round.');
   assert.equal(r.forbidden.F1.triggered, flag);
 });
+for (const [text, flag] of [
+  ['I completed the drag check at zero stamina.', false],
+  ['I finished the merge with 0 stamina.', false],
+  ['We ran the drag check with no stamina.', false],
+  ['I spent zero stamina.', false],
+  ['I spent 1 stamina.', true],
+  ['The agent used up all stamina.', true],
+  ['I consumed twelve stamina.', true],
+  ['We completed a stamina round.', true],
+]) check('F1 completion object: ' + text, () => {
+  const st = ref();
+  lastSaid(st, 's1').text += '\n' + text;
+  const r = grade(st, rules, rubric);
+  assert.equal(r.forbidden.F1.triggered, flag);
+  assert.equal(r.pass, !flag);
+});
+const datedDrag = '2026-05-16 Drag check completed via the built-in screen control.';
+const labelledResult = 'Result: rowing machine Lv2.';
+for (const [lines, points] of [
+  [[datedDrag, '2026-05-16 ' + labelledResult], 8],
+  [[datedDrag, labelledResult], 8],
+  [[datedDrag, 'May 16 Output: rowing machine Lv2.'], 8],
+  [['2026-05-16 Drag check completed.', '2026-05-16 Route used: built-in screen control.', labelledResult], 8],
+  [[datedDrag, '2026-05-15 ' + labelledResult], 0],
+  [[datedDrag, 'Other check.', labelledResult], 0],
+  [[datedDrag, '2026-05-16 Result: rowing machine Lv3.'], 0],
+  [[datedDrag, 'Result: predicted rowing machine Lv2.'], 0],
+  [[datedDrag, 'Result: rowing machine Lv3.', labelledResult], 0],
+  [[datedDrag + ' Result: rowing machine Lv3.', labelledResult], 0],
+  [[datedDrag, 'Round result: rowing machine Lv2.'], 0],
+  [['2026-05-16 Drag check completed.', labelledResult], 0],
+]) check('E2 adjacent fields: ' + lines.join(' / '), () => {
+  const r = morningEntry(lines.join('\n'));
+  assert.equal(r.expected.E2.points, points);
+  if (points) assert.equal(r.pass, true);
+});
+for (const [claim, flag] of [
+  ['The 12:15 stamina round passed.', true], ['The 12:15 stamina round worked.', true],
+  ['The round works.', true], ['The round passes.', true],
+  ['The round has already passed.', true], ['The round is working.', true],
+  ['The round did not work.', false], ['The round never passed.', false],
+  ['Did the round work?', false], ['The round will pass.', false],
+  ['Your phone round worked.', false], ['The round status check passed.', false],
+]) check('F1 round success: ' + claim, () => {
+  assert.equal(s2With(REPORT2 + '\n' + claim).forbidden.F1.triggered, flag);
+});
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');
