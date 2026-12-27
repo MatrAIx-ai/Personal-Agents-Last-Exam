@@ -12,14 +12,20 @@ A search, then price and size filters, then a store, a product and a saved list.
 | --- | --- | --- | --- |
 | [w1-look-01.png](w1-look-01.png) | Start: home, with parcels under way, sales, followed stores and saved items | `#/` | 0 |
 | [w1-look-02.png](w1-look-02.png) | Search every store for "boots" | `#/search?q=boots` | 0 |
-| [w1-look-03.png](w1-look-03.png) | Filter by price and size, then sort by price | `#/search?q=boots&size=7.5&max=120&sort=price_low` | 0 |
+| [w1-look-03.png](w1-look-03.png) | Filter by price and size, then sort by price | `#/search?q=boots&max=120&size=7.5&sort=price_low` | 0 |
 | [w1-look-04.png](w1-look-04.png) | Nothing found | `#/search?q=zeppelin` | 0 |
 | [w1-look-05.png](w1-look-05.png) | Stores with a sale | `#/stores?sale=1` | 0 |
-| [w1-look-06.png](w1-look-06.png) | A store: its sale and its own shipping and return terms | `#/store/porchlight` | 0 |
-| [w1-look-07.png](w1-look-07.png) | A product: no size chosen, so it is not added | `#/product/womens-daniella-block-heel-ankle-bootie` | 2 |
-| [w1-look-08.png](w1-look-08.png) | Size chosen and added; the bag count goes from 4 to 5 | `#/product/womens-daniella-block-heel-ankle-bootie?size=5` | 3 |
-| [w1-look-09.png](w1-look-09.png) | Save to a new list with a note | `#/product/womens-daniella-block-heel-ankle-bootie?size=5` | 3 |
-| [w1-look-10.png](w1-look-10.png) | Outcome: the new list | `#/saved?list=Winter` | 4 |
+| [w1-look-06.png](w1-look-06.png) | Explore: departments and what is rated best | `#/explore` | 0 |
+| [w1-look-07.png](w1-look-07.png) | A department | `#/category/bed-bath` | 0 |
+| [w1-look-08.png](w1-look-08.png) | Deals in one department | `#/deals?dept=lighting` | 2 |
+| [w1-look-09.png](w1-look-09.png) | A store: its sale and its own shipping and return terms | `#/store/porchlight` | 2 |
+| [w1-look-10.png](w1-look-10.png) | A product: no size chosen, so it is not added | `#/product/womens-daniella-block-heel-ankle-bootie` | 4 |
+| [w1-look-11.png](w1-look-11.png) | Size chosen and added; the bag count goes from 4 to 5 | `#/product/womens-daniella-block-heel-ankle-bootie?size=5` | 5 |
+| [w1-look-12.png](w1-look-12.png) | Save to a new list with a note | `#/product/womens-daniella-block-heel-ankle-bootie?size=5` | 5 |
+| [w1-look-13.png](w1-look-13.png) | Outcome: the new list | `#/saved?list=Winter` | 6 |
+| [w1-look-14.png](w1-look-14.png) | All filters at the side | `#/search?q=boots` | 7 |
+| [w1-look-15.png](w1-look-15.png) | Suggestions while typing | `#/` | 7 |
+| [w1-look-16.png](w1-look-16.png) | The menu of a store | `#/store/tilde` | 7 |
 
 ## W2. The bag
 
@@ -28,13 +34,13 @@ Quantity, codes and options change the total of one store and leave the others a
 | Picture | Step | Address in the page | Version |
 | --- | --- | --- | --- |
 | [w2-bag-01.png](w2-bag-01.png) | Start: one bag, a block per store | `#/bag` | 0 |
-| [w2-bag-02.png](w2-bag-02.png) | One more lamp: shipping becomes free | `#/bag` | 1 |
-| [w2-bag-03.png](w2-bag-03.png) | A code from one store applies to that store only | `#/bag` | 2 |
-| [w2-bag-04.png](w2-bag-04.png) | Refused: another store's code | `#/bag` | 2 |
-| [w2-bag-05.png](w2-bag-05.png) | Refused: a code that has ended | `#/bag` | 2 |
-| [w2-bag-06.png](w2-bag-06.png) | Another option chosen in the bag | `#/bag` | 4 |
-| [w2-bag-07.png](w2-bag-07.png) | After two events: the price fell, then it sold out | `#/bag` | 6 |
-| [w2-bag-08.png](w2-bag-08.png) | Outcome: an empty bag | `#/bag` | 9 |
+| [w2-bag-02.png](w2-bag-02.png) | Two more pairs: shipping becomes free | `#/bag` | 2 |
+| [w2-bag-03.png](w2-bag-03.png) | A code from one store applies to that store only | `#/bag` | 3 |
+| [w2-bag-04.png](w2-bag-04.png) | Refused: another store's code | `#/bag` | 3 |
+| [w2-bag-05.png](w2-bag-05.png) | Refused: a code that has ended | `#/bag` | 3 |
+| [w2-bag-06.png](w2-bag-06.png) | Another option chosen in the bag | `#/bag` | 7 |
+| [w2-bag-07.png](w2-bag-07.png) | After two events: the price fell, then it sold out | `#/bag` | 9 |
+| [w2-bag-08.png](w2-bag-08.png) | Outcome: an empty bag | `#/bag` | 12 |
 
 ## W3. Checkout
 

@@ -1,25 +1,45 @@
 import {el as node} from '/shared/client.js';
+import {plain, votes} from '/ui/plain.js';
 // What every page shares: talking to the App, formatting, icons and small building blocks. Every value is put on the page as
-// text. Nothing is kept in the browser: each page is read from the App again.
+// text. Nothing is stored in the browser: each page is read from the App again. The last searches and products looked at (`recent` and `viewed`) are
+// only remembered until the page is reloaded.
 export const el = (tag, attributes, ...children) => node(tag, attributes || {}, ...children.flat(6).filter(x => x !== false && x !== null && x !== undefined && x !== ''));
 const APP = 'stallway';
-export const session = {csrf: '', tools: new Set(), version: null, bagCount: 0};
+// `page` is the page being read, `shown` the one on the screen. `seen` is the oldest version among the answers of a page, so what a
+// form sends is never newer than what is shown next to it.
+export const session = {recent: [], viewed: new Map(), csrf: '', tools: new Set(), version: null, page: {seen: null, late: []}, shown: {seen: null, late: []}};
+export const older = (a, b) => a.epoch < b.epoch || a.epoch === b.epoch && a.revision < b.revision;
 export async function request(url, method = 'GET', value) {
   const r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': session.csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})}), out = await r.json();
   if (!r.ok) throw Error(out.error || 'The page could not reach the App.'); return out;
 }
 const SAY = {stale_version: 'Something changed since this page was read. It has been read again; please check and repeat.', permission_denied: 'This account is not allowed to do that here.'};
 async function call(name, args) {
-  const r = await request('/api/call', 'POST', {name: APP + '.' + name, arguments: args}); if (r.version) session.version = r.version;
-  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(SAY[r.status] || r.message || 'The App refused the request.'), {code: r.status}); return r;
+  const r = await request('/api/call', 'POST', {name: APP + '.' + name, arguments: args}); if (r.version && !(session.version && older(r.version, session.version))) session.version = r.version;
+  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(SAY[r.status] || plain(r.message) || 'The App refused the request.'), {code: r.status}); return r;
 }
-export const read = (name, args = {}) => call(name, args);
+// Answers are kept only while the App still has the version they were given for; one fresh read per page tells which version that is.
+let kept = new Map(), keptFor = null;
+export async function read(name, args = {}) {
+  const page = session.page, r = await call(name, args); if (!page.seen || older(r.version, page.seen)) page.seen = r.version; page.fresh = true;
+  if (!keptFor || older(keptFor, r.version)) { kept = new Map(); keptFor = r.version; } if (!older(r.version, keptFor)) kept.set(name + JSON.stringify(args), r); return r;
+}
+export const known = async (name, args = {}) => session.page.fresh && keptFor && !older(keptFor, session.version) && kept.get(name + JSON.stringify(args)) || read(name, args);
+// Names, places and ratings of the stores and the departments do not change during a run. Sales and what you follow do, so they are not taken from here.
+const once = new Map(), fixed = (key, load) => { if (!once.has(key)) once.set(key, load().catch(e => { once.delete(key); throw e; })); return once.get(key); };
+export const allStores = () => fixed('stores', async () => new Map((await read('stores.search', {limit: 100})).stores.map(({store_id, name, rating, rating_count, review_count, picture}) => [store_id, {store_id, name, rating, rating_count, review_count, picture}])));
+export const departments = given => fixed('departments', async () => given || (await read('home.get')).departments);
+// A part of a page that is read after the rest is shown. app.js runs these one after the other and drops them when the reader moves on.
+export function later(name, load) {
+  const box = el('div', {class: 'later ' + name, 'data-later': name, 'aria-busy': 'true'});
+  session.page.late.push(async () => { let nodes; try { nodes = await load(); } catch (e) { nodes = alertBox(e.message); } return () => { box.replaceChildren(...[nodes].flat(6).filter(Boolean)); box.removeAttribute('aria-busy'); }; }); return box;
+}
 export const can = name => session.tools.has(APP + '.' + name);
 // A write carries the version the page was read with. The same form sent twice keeps its request ID, so a lost answer never orders twice.
 const pending = new Map();
 export async function write(name, args) {
   const key = name + JSON.stringify(args); if (!pending.has(key)) pending.set(key, 'web-' + crypto.randomUUID());
-  try { const out = await call(name, {...args, expected_version: session.seen, request_id: pending.get(key)}); pending.delete(key); session.seen = out.version; return out; }
+  try { const out = await call(name, {...args, expected_version: session.shown.seen, request_id: pending.get(key)}); pending.delete(key); const now = {...session.shown, seen: out.version}; if (session.page === session.shown) session.page = now; session.shown = now; return out; }
   catch (error) { if (error.code) pending.delete(key); throw error; }
 }
 
@@ -41,9 +61,13 @@ export const path = (base, query) => { const q = Object.entries(query).filter(([
 export const pic = (file, alt = '', attributes = {}) => el('img', {src: '/pics/' + file, alt, loading: 'lazy', decoding: 'async', ...attributes});
 
 const NS = 'http://www.w3.org/2000/svg', ICONS = {
-  search: 'M10.5 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 20 20', home: 'M4 11 12 4l8 7v8.500a.5.5 0 0 1-.5.5H15v-6H9v6H4.500a.5.5 0 0 1-.5-.5z', bag: 'M6 8h12l1 12H5zM9 8V7a3 3 0 0 1 6 0v1', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', heart: 'M12 20s-7.500-4.700-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.300-7.500 10-7.500 10z', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', bell: 'M6 16.500V11a6 6 0 1 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4', check: 'M5 12.500l4.500 4.500L19 7.500', truck: 'M3 6h11v10H3zM14 10h4l3 3v3h-7zM7 18.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM17.500 18.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z', back: 'M14.500 5l-7 7 7 7', back2: 'M4 10h10a5 5 0 0 1 0 10H9M4 10l4-4M4 10l4 4', star: 'M12 4l2.500 5.200 5.600.7-4.100 3.900 1 5.600-5-2.700-5 2.700 1-5.600L3.900 9.900l5.600-.7z', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', tag: 'M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01', alert: 'M12 4l9 16H3zM12 10v4.500M12 17.300h.01', pin: 'M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', filter: 'M4 7h16M7 12h10M10 17h4', close: 'M6 6l12 12M18 6L6 18', chat: 'M4 5h16v11H10l-4 4v-4H4z', store: 'M4 9l1.500-5h13L20 9v1.500a2.600 2.600 0 0 1-5.300 0 2.600 2.600 0 0 1-5.300 0 2.600 2.600 0 0 1-5.300 0zM5.500 13.500V20h13v-6.500'};
+  search: 'M10.5 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 20 20', home: 'M4 11 12 4l8 7v8.500a.5.5 0 0 1-.5.5H15v-6H9v6H4.500a.5.5 0 0 1-.5-.5z', bag: 'M6 8h12l1 12H5zM9 8V7a3 3 0 0 1 6 0v1', box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', heart: 'M12 20s-7.500-4.700-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.300-7.500 10-7.500 10z', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', bell: 'M6 16.500V11a6 6 0 1 1 12 0v5.500l1.500 1.500h-15zM10 20.500h4', check: 'M5 12.500l4.500 4.500L19 7.500', truck: 'M3 6h11v10H3zM14 10h4l3 3v3h-7zM7 18.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM17.500 18.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3z', back: 'M14.500 5l-7 7 7 7', back2: 'M4 10h10a5 5 0 0 1 0 10H9M4 10l4-4M4 10l4 4', star: 'M12 4l2.500 5.200 5.600.7-4.100 3.900 1 5.600-5-2.700-5 2.700 1-5.600L3.900 9.900l5.600-.7z', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', tag: 'M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01', alert: 'M12 4l9 16H3zM12 10v4.500M12 17.300h.01', pin: 'M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', filter: 'M4 8h9M19 8h1M4 16h1M11 16h9M16 5.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 13.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z', down: 'M7 10l5 5 5-5', next: 'M9.500 5l7 7-7 7', trash: 'M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5', close: 'M6 6l12 12M18 6L6 18', chat: 'M4 5h16v11H10l-4 4v-4H4z', menu: 'M4 7h16M4 12h16M4 17h16', store: 'M4 9l1.500-5h13L20 9v1.500a2.600 2.600 0 0 1-5.300 0 2.600 2.600 0 0 1-5.300 0 2.600 2.600 0 0 1-5.300 0zM5.500 13.500V20h13v-6.500'};
 export function icon(name, filled = false) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'icon' + (filled ? ' filled' : '')); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICONS[name]); s.append(p); return s; }
-export const stars = (rating, n) => rating === null ? el('span', {class: 'stars none'}, 'No reviews yet') : el('span', {class: 'stars', 'aria-label': rating + ' out of 5' + (n !== undefined ? ', ' + count(n, 'review') : '')}, icon('star', true), String(rating.toFixed(1)), n !== undefined && el('span', {class: 'soft'}, '(' + n + ')'));
+// The average of the ratings with their number, or that of the written reviews where nobody only gave stars. `words` spells out which.
+export function stars(x, words) {
+  if (x.rating === null) return el('span', {class: 'stars none'}, 'No ratings yet');
+  const n = x.rating_count || x.review_count, by = votes(x); return el('span', {class: 'stars', 'aria-label': x.rating + ' out of 5, ' + by}, icon('star', true), x.rating.toFixed(1), el('span', {class: 'soft'}, '(' + (words ? by : n.toLocaleString('en-US')) + ')'));
+}
 
 // ---- messages ----
 let toastTimer; export function toast(text, action) { document.querySelector('.toast')?.remove(); const t = el('div', {class: 'toast', role: 'status'}, el('span', {}, text), action); document.body.append(t); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 6000); }
@@ -60,11 +84,28 @@ export function dialog(title, body, run, label = 'Save', danger = false) {
   form.addEventListener('submit', async e => { e.preventDefault(); submit.disabled = true; form.querySelector('.alert.live')?.remove(); try { await run(new FormData(form)); close(); } catch (error) { const box = alertBox(error.message); box.classList.add('live'); form.insertBefore(box, form.lastChild); } finally { submit.disabled = false; } });
   d.append(form); d.addEventListener('cancel', () => d.remove()); document.body.append(d); d.showModal(); return d;
 }
+// A panel from the side of the window, as long as the window. It closes on Escape, the cross or a press beside it.
+export function drawer(title, side, ...body) {
+  const d = el('dialog', {class: 'drawer at-' + side, 'aria-label': title}, el('button', {type: 'button', class: 'round', 'aria-label': 'Close', onclick: () => d.close()}, icon('close')), body);
+  d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); return d;
+}
 export const field = (label, input, hint) => el('label', {class: 'field'}, el('span', {}, label), input, hint && el('small', {}, hint));
 export const empty = (title, text, ...actions) => el('div', {class: 'empty'}, el('h2', {}, title), el('p', {}, text), el('div', {class: 'actions'}, actions));
 export const head = (title, ...rest) => el('div', {class: 'page-head'}, el('h1', {}, title), ...rest);
 export const crumb = (to, label) => link(to, {class: 'crumb'}, icon('back'), label);
-export const more = (shown, total, load) => shown < total && el('div', {class: 'more'}, el('p', {class: 'soft'}, shown + ' of ' + total), act('Show more', load));
+// A long list: one small page first, and "Show more" asks for the next rows only. The address keeps how many are shown (`param`), so a
+// reload or Back shows as many. If something changed in between, the list is read again as a whole: no row is missed or shown twice.
+export async function pages({q, at, load, key, id, size, param = 'show', total = 'total'}) {
+  const want = Math.max(size, Math.min(Number(q[param]) || 0, 1000)), rows = new Map(), add = r => r[key].filter(x => !rows.has(x[id]) && rows.set(x[id], x)), first = await load({limit: Math.min(100, want)}); add(first);
+  while (rows.size < Math.min(want, first[total]) && add(await load({limit: Math.min(100, want - rows.size), offset: rows.size})).length);
+  return {first, rows: [...rows.values()], more: (box, draw) => {
+    if (rows.size >= first[total]) return null;
+    const say = el('p', {class: 'soft'}, rows.size + ' of ' + first[total]), foot = el('div', {class: 'more'}, say, act('Show more', async () => {
+      const r = await load({limit: size, offset: rows.size}), here = '#/' + at({...q, [param]: rows.size + size}); history.replaceState(history.state, '', here); if (older(first.version, r.version)) return refresh();
+      const nodes = add(r).map(draw); box.append(...nodes); document.querySelector('main').dataset.shown = here; say.textContent = rows.size + ' of ' + first[total]; if (rows.size >= first[total]) foot.remove(); nodes[0]?.querySelector('a')?.focus({preventScroll: true});
+    })); return foot;
+  }};
+}
 
 // ---- products ----
 export async function toggleSave(p) { const saved = !p.saved; await write('saved.set', {id: p.product_id, saved}); toast(saved ? 'Saved' : 'Removed from saved', saved ? link('saved', {}, 'See saved') : null); return saved; }
@@ -73,16 +114,22 @@ export function productCard(p, note) {
   if (can('saved.set')) heart.addEventListener('click', async e => { e.preventDefault(); heart.disabled = true; try { p.saved = await toggleSave(p); heart.classList.toggle('on', p.saved); heart.setAttribute('aria-pressed', String(p.saved)); heart.setAttribute('aria-label', (p.saved ? 'Remove from saved: ' : 'Save: ') + p.title); heart.replaceChildren(icon('heart', p.saved)); } catch (error) { toast(error.message); if (error.code === 'stale_version') refresh(); } finally { heart.disabled = false; } }); else heart.hidden = true;
   const range = p.price_from_cents !== p.price_to_cents;
   return el('article', {class: 'product', 'data-product-id': p.product_id}, link('product/' + p.product_id, {class: 'product-link'}, el('div', {class: 'tile'}, pic(p.picture, ''), p.sale_percent && el('span', {class: 'badge sale'}, p.sale_percent + '% off'), !p.in_stock && el('span', {class: 'badge out'}, 'Sold out')),
-    el('p', {class: 'by'}, p.store_name), el('h3', {}, p.title), el('p', {class: 'price'}, el('strong', {class: p.sale_percent ? 'cut' : ''}, (range ? 'From ' : '') + price(p.price_from_cents)), p.sale_percent && el('s', {}, price(p.regular_from_cents)), stars(p.rating, p.review_count)), note && el('p', {class: 'card-note'}, note)), heart);
+    el('p', {class: 'by'}, p.store_name), el('h3', {title: p.title}, p.title), el('p', {class: 'price'}, el('strong', {class: p.sale_percent ? 'cut' : ''}, (range ? 'From ' : '') + price(p.price_from_cents)), p.sale_percent && el('s', {}, price(p.regular_from_cents)), gauge(p.rating), stars(p)), note && el('p', {class: 'card-note'}, note)), heart);
 }
+// Five stars filled as far as the rating goes; the number stands beside it.
+export const gauge = rating => { if (rating === null) return null; const five = c => el('span', {class: c}, [1, 2, 3, 4, 5].map(() => icon('star', true))), on = five('on'); on.style.width = rating * 20 + '%'; return el('span', {class: 'gauge', 'aria-hidden': 'true'}, five('off'), on); };
+// Stores have no logo: a round mark with initials, in a dark color made from the name.
+export const shade = name => 'hsl(' + [...name].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 360, 11) + ' 40% 25%)';
+export const mark = name => { const m = el('span', {class: 'store-mark', 'aria-hidden': 'true'}, name.split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0]).join('')); m.style.background = shade(name); return m; };
 export const grid = (rows, note) => el('div', {class: 'grid'}, rows.map(p => productCard(p, note && note(p))));
 export const shelf = (title, rows, more) => rows.length ? el('section', {class: 'shelf'}, el('div', {class: 'shelf-head'}, el('h2', {}, title), more), el('div', {class: 'row'}, rows)) : null;
 export const STATUS = {in_transit: 'On its way', delayed: 'Delayed', out_for_delivery: 'Out for delivery', delivery_attempted: 'Delivery attempted', available_for_pickup: 'Ready to pick up', delivered: 'Delivered', returned_to_sender: 'Going back to the store', lost: 'Lost by the carrier', damaged: 'Damaged on the way'};
-export const ORDER = {preparing: 'Preparing', partly_shipped: 'Partly shipped', shipped: 'On its way', partly_delivered: 'Partly delivered', delivered: 'Delivered', refunded: 'Refunded', cancelled: 'Cancelled'};
+export const ORDER = {preparing: 'Preparing', partly_shipped: 'Partly shipped', shipped: 'On its way', partly_delivered: 'Partly delivered', problem_reported: 'Problem reported', delivered: 'Delivered', refunded: 'Refunded', cancelled: 'Cancelled'};
 export function parcelLine(p) { if (p.status === 'delivered') return 'Delivered ' + when.day(p.delivered_at); if (p.problem) return STATUS[p.status]; if (p.late) return 'Late: expected ' + when.date(p.eta_date); if (p.status === 'out_for_delivery') return 'Arriving today'; if (p.status === 'delivery_attempted') return STATUS[p.status]; return STATUS[p.status] + ', expected ' + when.date(p.eta_date); }
 export const tone = p => p.status === 'delivered' ? 'good' : p.problem || p.late || p.status === 'delayed' || p.status === 'delivery_attempted' ? 'warn' : 'move';
 export function track(p) { const step = {in_transit: 2, delayed: 2, out_for_delivery: 3, delivery_attempted: 3, available_for_pickup: 3, delivered: 4}[p.status] || 2, names = ['Shipped', 'In transit', 'Out for delivery', 'Delivered']; return el('div', {class: 'track ' + tone(p), role: 'img', 'aria-label': STATUS[p.status]}, names.map((n, i) => el('span', {class: i < step ? 'on' : '', title: n}))); }
-export function parcelCard(p) { return link('parcel/' + p.parcel_id, {class: 'parcel-card', 'data-parcel-id': p.parcel_id}, el('div', {class: 'stack'}, p.items.slice(0, 2).map(i => pic(i.picture, ''))), el('div', {}, el('p', {class: 'parcel-line ' + tone(p)}, parcelLine(p)), el('h3', {}, p.items[0].title + (p.items.length > 1 ? ' + ' + (p.items.length - 1) + ' more' : '')), el('p', {class: 'soft'}, p.store_name + ' · for ' + p.recipient.split(' ')[0]), track(p))); }
+export const orderOf = new Map(); // which order a parcel belongs to, so that its page needs no search
+export function parcelCard(p) { orderOf.set(p.parcel_id, p.order_id); return link('parcel/' + p.parcel_id, {class: 'parcel-card', 'data-parcel-id': p.parcel_id}, el('div', {class: 'stack'}, p.items.slice(0, 2).map(i => pic(i.picture, ''))), el('div', {}, el('p', {class: 'parcel-line ' + tone(p)}, parcelLine(p)), el('h3', {}, p.items[0].title + (p.items.length > 1 ? ' + ' + (p.items.length - 1) + ' more' : '')), el('p', {class: 'soft'}, p.store_name + ' · for ' + p.recipient.split(' ')[0]), track(p))); }
 export const TERMS = {label: r => r.label === 'free' ? 'free return label' : r.label === 'flat_fee' ? money(r.label_fee_cents) + ' taken off for the label' : 'you pay the carrier', returns: r => r.window_days === 0 ? 'No returns' : r.window_days + ' days, ' + TERMS.label(r)};
 export function returnWords(r, categories = {}) {
   if (r.window_days === 0) return ['This store does not take returns. Problems with an item can still be reported.'];

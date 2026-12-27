@@ -1,6 +1,6 @@
 'use strict';
 const u = require('./util.cjs'), {fail, copy, ms, fold, dollars, count, localDate, addDays, daysBetween, sayDate, sayDateYear, sayTime, APP, ZONE} = u;
-const c = require('./catalog.cjs'), p = require('./pricing.cjs'), o = require('./orders.cjs'), r = require('./records.cjs');
+const c = require('./catalog.cjs'), p = require('./pricing.cjs'), o = require('./orders.cjs'), r = require('./records.cjs'), lex = require('./words.cjs');
 const MAX_QUANTITY = 10, CLAIM_WORDS = {not_received: 'has not arrived', damaged: 'arrived damaged', wrong_item: 'is not what was ordered', missing_item: 'was missing from the parcel'};
 const page = (rows, args, fallback) => rows.slice(args.offset || 0, (args.offset || 0) + (args.limit || fallback));
 const words = (value, label, max) => { const t = String(value).replace(/\r\n?/g, '\n').trim(); if (!t) fail('blank_text', label + ' is blank.'); if (t.length > max) fail('text_too_long', label + ' is longer than ' + max + ' characters.'); return t; };
@@ -15,17 +15,26 @@ const pictureOf = (prod, variant) => (prod.pictures.find(x => x.color !== null &
 
 function card(data, prod, now) {
   const offers = prod.variants.map(v => p.offer(data, v.variant_id, now)), prices = offers.map(x => x.price_cents), sale = offers[0].sale, rating = c.ratings.get(prod.product_id);
-  return {product_id: prod.product_id, store_id: prod.store_id, store_name: p.store(prod.store_id).name, title: prod.title, category: prod.category, picture: prod.pictures[0].file, price_from_cents: Math.min(...prices), price_to_cents: Math.max(...prices), regular_from_cents: Math.min(...offers.map(x => x.regular_cents)), sale_percent: sale ? sale.percent : null,
-    colors: prod.options.find(x => x.name === 'Color')?.values.slice() || (prod.color ? [prod.color] : []), sizes: prod.options.find(x => x.name === 'Size')?.values.slice() || [], material: prod.material, rating: rating.average, review_count: rating.count, in_stock: offers.some(x => x.stock > 0), saved: data.saved.some(s => s.product_id === prod.product_id)};
+  return {product_id: prod.product_id, store_id: prod.store_id, store_name: p.store(prod.store_id).name, title: prod.title, brand: prod.brand, category: prod.category, picture: prod.pictures[0].file, price_from_cents: Math.min(...prices), price_to_cents: Math.max(...prices), regular_from_cents: Math.min(...offers.map(x => x.regular_cents)), sale_percent: sale ? sale.percent : null,
+    colors: prod.options.find(x => x.name === 'Color')?.values.slice() || (prod.color ? [prod.color] : []), sizes: prod.options.find(x => x.name === 'Size')?.values.slice() || [], material: prod.material, rating: rating.average, rating_count: rating.count, review_count: rating.reviews, in_stock: offers.some(x => x.stock > 0), saved: data.saved.some(s => s.product_id === prod.product_id)};
 }
 function storeCard(data, s, now) {
-  const rows = c.products.filter(x => x.store_id === s.store_id), scores = rows.flatMap(x => c.reviewsByProduct.get(x.product_id)), sale = p.salesNow(data, now).filter(x => x.store_id === s.store_id).sort((a, b) => b.percent - a.percent)[0] || null;
-  return {store_id: s.store_id, name: s.name, city: s.city, tagline: s.tagline, picture: rows[0].pictures[0].file, categories: [...new Set(rows.map(x => x.category))], product_count: rows.length, rating: scores.length ? Math.round(scores.reduce((n, x) => n + x.rating, 0) / scores.length * 10) / 10 : null, review_count: scores.length, followed: data.follows.some(f => f.store_id === s.store_id),
+  const rows = c.products.filter(x => x.store_id === s.store_id), score = c.storeRating(s.store_id), sale = p.salesNow(data, now).filter(x => x.store_id === s.store_id).sort((a, b) => b.percent - a.percent)[0] || null;
+  return {store_id: s.store_id, name: s.name, city: s.city, tagline: s.tagline, picture: rows[0].pictures[0].file, categories: [...new Set(rows.map(x => x.category))], product_count: rows.length, rating: score.average, rating_count: score.count, review_count: score.reviews, followed: data.follows.some(f => f.store_id === s.store_id),
     sale: sale && {label: sale.label, percent: sale.percent, whole_store: sale.product_ids === null, ends_at: sale.ends_at}};
 }
-const index = new Map(c.products.map(x => [x.product_id, {title: fold(x.title), rest: fold([x.store_id, c.storeById.get(x.store_id).name, c.categoryLabel.get(x.category), c.departmentOf.get(x.category), x.material, x.color, ...x.options.flatMap(y => y.name === 'Color' ? y.values : []), x.description, ...x.details].filter(Boolean).join(' '))}]));
-const stem = w => w.length > 3 ? w.replace(/(ies)$/, 'y').replace(/([^s])s$/, '$1') : w;
-function matches(id, query) { const x = index.get(id); let score = 0; for (const w of query) { if (x.title.includes(w)) score += 3; else if (x.rest.includes(w)) score += 1; else return 0; } return score; }
+// What a product is: its title, category, brand, material and colors. The description only says more about it: a shoe with a "cup sole" is not a cup.
+const names = x => [x.brand, x.material, x.color, ...x.options.flatMap(y => y.name === 'Color' ? y.values : [])].filter(Boolean).join(' ');
+const index = new Map(c.products.map(x => [x.product_id, {title: lex.text(x.title), kind: lex.text(c.categoryLabel.get(x.category)), is: lex.text(names(x)), says: lex.text([x.description, ...x.details].join(' ')), groups: [c.storeById.get(x.store_id).name, c.departmentOf.get(x.category)].map(y => lex.query(y).map(w => w.stem))}]));
+const known = new Set([...index.values()].flatMap(x => [...x.title.stems, ...x.kind.stems, ...x.is.stems, ...x.says.stems, ...x.groups.flat()]));
+// Every word has to be found, and at least one of them in what the product is. The name of a store or a department counts when all of it is
+// in the query, so "bag" does not find everything in "Shoes & bags". The category weighs most, then the title.
+function matches(id, query) {
+  const x = index.get(id), whole = new Set(x.groups.filter(g => g.every(s => query.some(w => w.stem === s))).flat()); let score = 0, is = false;
+  for (const w of query) { const kind = lex.hit(x.kind, w, known), title = lex.hit(x.title, w, known), n = kind * 2 + title || lex.hit(x.is, w, known) || (whole.has(w.stem) ? 1 : 0); if (n) is = true; else if (lex.hit(x.says, w, known) < 2) return 0; score += n; }
+  return is ? score + ([...x.kind.stems].every(s => query.some(w => w.stem === s || w.also === s)) ? 2 : 0) : 0;
+}
+const finds = (query, parts) => { const x = lex.text(parts.join(' ')); return query.every(w => lex.hit(x, w, known)); };
 
 function bagView(data, now) {
   const a = data.addresses.find(x => x.address_id === data.account.default_address_id), ids = [...new Set(data.bag.lines.map(l => c.variantById.get(l.variant_id).product.store_id))];
@@ -58,22 +67,22 @@ const READ = {
   'products.search'(data, now, a) {
     if (a.store_id) p.store(a.store_id);
     if (a.min_price_cents !== undefined && a.max_price_cents !== undefined && a.min_price_cents > a.max_price_cents) fail('invalid_filter', 'min_price_cents is above max_price_cents.');
-    const query = fold(a.query || '').split(/[^a-z0-9'/]+/).filter(w => w && !['the', 'a', 'an', 'for', 'and', 'with', 'of', 'in'].includes(w)).map(stem), rows = [];
-    for (const x of c.products) {
-      if (a.store_id && x.store_id !== a.store_id || a.category && x.category !== a.category || a.department && c.departmentOf.get(x.category) !== a.department || a.material && fold(x.material || '') !== fold(a.material)) continue;
+    const query = lex.query(a.query), rows = []; // null when the query holds no word at all: nothing is found
+    for (const x of query ? c.products : []) {
+      if (a.store_id && x.store_id !== a.store_id || a.category && x.category !== a.category || a.department && c.departmentOf.get(x.category) !== a.department || a.brand && fold(x.brand) !== fold(a.brand) || a.material && fold(x.material || '') !== fold(a.material)) continue;
       const score = query.length ? matches(x.product_id, query) : 1; if (!score) continue;
       if (a.max_width_in !== undefined && !(x.dimensions_in && x.dimensions_in.width <= a.max_width_in)) continue;
-      const color = a.color && fold(a.color).replace('gray', 'grey'), fits = x.variants.filter(v => (!color || fold(v.color ?? x.color ?? '').includes(color)) && (!a.size || fold(v.size ?? '') === fold(a.size) || v.size === null && fold(x.size_note ?? '') === fold(a.size)));
+      const color = a.color && lex.grey(fold(a.color)), fits = x.variants.filter(v => (!color || lex.grey(fold(v.color ?? x.color ?? '')).includes(color)) && (!a.size || fold(v.size ?? '') === fold(a.size) || v.size === null && fold(x.size_note ?? '') === fold(a.size)));
       if (!fits.length) continue;
       const offers = fits.map(v => p.offer(data, v.variant_id, now)).filter(v => (!a.in_stock || v.stock > 0) && (a.min_price_cents === undefined || v.price_cents >= a.min_price_cents) && (a.max_price_cents === undefined || v.price_cents <= a.max_price_cents) && (!a.on_sale || v.sale));
       if (!offers.length) continue;
       const rating = c.ratings.get(x.product_id); if (a.min_rating !== undefined && !(rating.average >= a.min_rating)) continue;
       rows.push({x, score, price: Math.min(...offers.map(v => v.price_cents)), rating});
     }
-    const by = {relevance: (m, n) => n.score - m.score || n.rating.count - m.rating.count, price_low: (m, n) => m.price - n.price, price_high: (m, n) => n.price - m.price, rating: (m, n) => (n.rating.average ?? 0) - (m.rating.average ?? 0) || n.rating.count - m.rating.count}[a.sort || 'relevance'];
+    const votes = y => y.rating.count || y.rating.reviews, by = {relevance: (m, n) => n.score - m.score || votes(n) - votes(m), price_low: (m, n) => m.price - n.price, price_high: (m, n) => n.price - m.price, rating: (m, n) => (n.rating.average ?? 0) - (m.rating.average ?? 0) || votes(n) - votes(m)}[a.sort || 'relevance'];
     rows.sort((m, n) => by(m, n) || m.x.product_id.localeCompare(n.x.product_id));
     const tally = f => { const m = new Map(); for (const y of rows) { const k = f(y.x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((m1, m2) => m2[1] - m1[1] || m1[0].localeCompare(m2[0])); };
-    return {products: page(rows, a, 24).map(y => ({...card(data, y.x, now), matching_price_cents: y.price})), total: rows.length, categories: tally(x => x.category).map(([category, n]) => ({category, label: c.categoryLabel.get(category), count: n})), stores: tally(x => x.store_id).map(([id, n]) => ({store_id: id, name: p.store(id).name, count: n})), materials: tally(x => x.material).map(([material, n]) => ({material, count: n}))};
+    return {products: page(rows, a, 24).map(y => ({...card(data, y.x, now), matching_price_cents: y.price})), total: rows.length, categories: tally(x => x.category).map(([category, n]) => ({category, label: c.categoryLabel.get(category), count: n})), stores: tally(x => x.store_id).map(([id, n]) => ({store_id: id, name: p.store(id).name, count: n})), brands: tally(x => x.brand).map(([brand, n]) => ({brand, count: n})), materials: tally(x => x.material).map(([material, n]) => ({material, count: n}))};
   },
   'products.get'(data, now, a) {
     const x = product(a.id), t = p.terms(data, x.store_id), home = address(data), low = p.cheapest(t), when = p.estimate(t, low, now, x.made_to_order), sale = p.saleFor(data, x, now), final = p.finalSale(t, x, sale);
@@ -87,12 +96,12 @@ const READ = {
   'reviews.list'(data, now, a) {
     const x = product(a.id), q = fold(a.query || ''), rows = c.reviewsByProduct.get(x.product_id).filter(v => (a.rating === undefined || v.rating === a.rating) && (!q || fold(v.text).includes(q)) && (!a.size || v.size === a.size));
     if (a.sort === 'lowest') rows.sort((m, n) => m.rating - n.rating || n.date.localeCompare(m.date)); if (a.sort === 'highest') rows.sort((m, n) => n.rating - m.rating || n.date.localeCompare(m.date));
-    const all = c.reviewsByProduct.get(x.product_id);
-    return {product_id: x.product_id, title: x.title, average: c.ratings.get(x.product_id).average, histogram: [5, 4, 3, 2, 1].map(n => ({rating: n, count: all.filter(v => v.rating === n).length})), reviews: page(rows, a, 20).map(reviewView), total: rows.length};
+    const all = c.reviewsByProduct.get(x.product_id), score = c.ratings.get(x.product_id);
+    return {product_id: x.product_id, title: x.title, rating: score.average, rating_count: score.count, written_average: score.written, histogram: [5, 4, 3, 2, 1].map(n => ({rating: n, count: all.filter(v => v.rating === n).length})), reviews: page(rows, a, 20).map(reviewView), total: rows.length};
   },
   'stores.search'(data, now, a) {
-    const q = fold(a.query || '').split(/\s+/).filter(Boolean).map(stem);
-    const rows = c.stores.filter(s => (a.followed === undefined || data.follows.some(f => f.store_id === s.store_id) === a.followed) && (!a.category || c.products.some(x => x.store_id === s.store_id && x.category === a.category)) && q.every(w => fold([s.name, s.city, s.tagline, s.about, ...new Set(c.products.filter(x => x.store_id === s.store_id).map(x => c.categoryLabel.get(x.category)))].join(' ')).includes(w))).map(s => storeCard(data, s, now)).filter(s => !a.on_sale || s.sale);
+    const q = lex.query(a.query);
+    const rows = c.stores.filter(s => q && (a.followed === undefined || data.follows.some(f => f.store_id === s.store_id) === a.followed) && (!a.category || c.products.some(x => x.store_id === s.store_id && x.category === a.category)) && finds(q, [s.name, s.city, s.tagline, s.about, ...new Set(c.products.filter(x => x.store_id === s.store_id).map(x => c.categoryLabel.get(x.category)))])).map(s => storeCard(data, s, now)).filter(s => !a.on_sale || s.sale);
     return {stores: page(rows, a, 24), total: rows.length};
   },
   'stores.get'(data, now, a) {
@@ -117,8 +126,8 @@ const READ = {
   },
   'orders.list'(data, now, a) {
     if (a.store_id) p.store(a.store_id);
-    const q = fold(a.query || '').split(/\s+/).filter(Boolean).map(stem), day = x => localDate(x.placed_at);
-    const rows = data.orders.filter(x => (!a.store_id || x.store_id === a.store_id) && (!a.recipient || fold(x.address.name).includes(fold(a.recipient))) && (!a.placed_from || day(x) >= a.placed_from) && (!a.placed_to || day(x) <= a.placed_to) && q.every(w => fold([x.number, x.order_id, p.store(x.store_id).name, x.note || '', x.gift_message || '', x.address.name, ...x.items.flatMap(i => [i.title, i.color || '', c.categoryLabel.get(i.category)])].join(' ')).includes(w)))
+    const q = lex.query(a.query), day = x => localDate(x.placed_at);
+    const rows = data.orders.filter(x => q && (!a.store_id || x.store_id === a.store_id) && (!a.recipient || fold(x.address.name).includes(fold(a.recipient))) && (!a.placed_from || day(x) >= a.placed_from) && (!a.placed_to || day(x) <= a.placed_to) && finds(q, [x.number, x.order_id, p.store(x.store_id).name, x.note || '', x.gift_message || '', x.address.name, ...x.items.flatMap(i => [i.title, i.color || '', c.categoryLabel.get(i.category)])]))
       .map(x => o.summary(data, x, now)).filter(x => a.status === undefined || x.status === a.status).sort((m, n) => ms(n.placed_at) - ms(m.placed_at) || n.order_id.localeCompare(m.order_id));
     return {orders: page(rows, a, 20), total: rows.length};
   },
@@ -131,7 +140,7 @@ const READ = {
   'returns.preview'(data, now, a) {
     const x = order(data, a.id), rules = x.items.map(i => ({...o.returnable(data, x, i, now), title: i.title, color: i.color, size: i.size, ordered_quantity: i.quantity}));
     const picked = a.items ? checkReturn(data, x, a.items, now) : null;
-    return {order_id: x.order_id, order_number: x.number, store_id: x.store_id, store_name: p.store(x.store_id).name, terms: copy(x.terms.returns), items: rules, refund: picked ? o.returnQuote(data, x, picked) : null, send_by: picked ? addDays(localDate(now), o.RETURN_SHIP_DAYS) : null};
+    return {order_id: x.order_id, order_number: x.number, store_id: x.store_id, store_name: p.store(x.store_id).name, terms: copy(x.terms.returns), items: rules, refund: picked ? o.returnQuote(x, o.returnParts(data, x, picked)) : null, send_by: picked ? addDays(localDate(now), o.RETURN_SHIP_DAYS) : null};
   },
   'returns.list'(data, now, a) {
     const rows = data.returns.map(x => o.returnView(data, x, now)).filter(x => !a.status || x.status === a.status).sort((m, n) => ms(n.requested_at) - ms(m.requested_at)), claims = data.claims.map(x => claimView(data, x)).filter(x => !a.status).sort((m, n) => ms(n.opened_at) - ms(m.opened_at));
@@ -227,8 +236,8 @@ const WRITE = {
     return [x.order_id, {id: x.order_id, refund_id: money.refund_id, refund_cents: money.total_cents, to_card_cents: money.to_card_cents, to_store_credit_cents: money.to_store_credit_cents, to_stallway_credit_cents: money.to_stallway_credit_cents}];
   },
   'returns.request'(ctx, data, a) {
-    const x = order(data, a.id), rows = checkReturn(data, x, a.items, ctx.virtual_now), money = o.returnQuote(data, x, rows), id = r.nextId(data, 'return'), send = addDays(localDate(ctx.virtual_now), o.RETURN_SHIP_DAYS), s = p.store(x.store_id);
-    data.returns.push({return_id: id, order_id: x.order_id, requested_at: ctx.virtual_now, items: rows.map(i => ({item_id: i.item_id, quantity: i.quantity, reason: i.reason})), note: optional(a.note, 'The note', 500), label: money.label, label_fee_cents: money.label_fee_cents, restocking_cents: money.restocking_cents, refund_cents: money.refund_cents, refund_to: money.refund_to, send_by: send, status: 'requested', received_at: null, refund_id: null, cancelled_at: null, store_note: null});
+    const x = order(data, a.id), rows = checkReturn(data, x, a.items, ctx.virtual_now), parts = o.returnParts(data, x, rows), money = o.returnQuote(x, parts), id = r.nextId(data, 'return'), send = addDays(localDate(ctx.virtual_now), o.RETURN_SHIP_DAYS), s = p.store(x.store_id);
+    data.returns.push({return_id: id, order_id: x.order_id, requested_at: ctx.virtual_now, items: rows.map((i, n) => ({item_id: i.item_id, quantity: i.quantity, reason: i.reason, items_cents: parts[n].net, tax_cents: parts[n].tax})), note: optional(a.note, 'The note', 500), label: money.label, label_fee_cents: money.label_fee_cents, restocking_cents: money.restocking_cents, refund_cents: money.refund_cents, refund_to: money.refund_to, send_by: send, status: 'requested', received_at: null, refund_id: null, cancelled_at: null, store_note: null});
     r.notify(ctx, data, 'return_started', x.store_id, 'Return started for order ' + x.number + '. Send it by ' + sayDate(send) + '. ' + s.name + ' will give back ' + dollars(money.refund_cents) + (money.refund_to === 'store_credit' ? ' as store credit' : '') + ' after it arrives.', {order_id: x.order_id});
     return [id, {id, order_id: x.order_id, refund_cents: money.refund_cents, refund_to: money.refund_to, label: money.label, label_fee_cents: money.label_fee_cents, restocking_cents: money.restocking_cents, send_by: send}];
   },
@@ -247,6 +256,7 @@ const WRITE = {
       if (v.status === 'delivered' ? daysBetween(localDate(v.delivered_at), today) > t.report_within_days : !v.problem && v.days_late < o.LATE_CLAIM_DAYS) fail(v.status === 'delivered' ? 'report_window_closed' : 'too_early', v.status === 'delivered' ? 'Problems had to be reported by ' + sayDateYear(addDays(localDate(v.delivered_at), t.report_within_days)) + '.' : 'The parcel is due on ' + sayDate(v.eta_date) + '. It can be reported from ' + sayDate(addDays(v.eta_date, o.LATE_CLAIM_DAYS)) + ', or as soon as the carrier marks it lost.');
       if (data.claims.some(y => y.parcel_id === parcel.parcel_id && y.status !== 'denied')) fail('already_reported', 'That parcel is already reported.');
       rows = parcel.items.map(i => ({item_id: i.item_id, quantity: i.quantity}));
+      if (v.status === 'delivered') for (const i of rows) { const line = o.item(x, i.item_id), n = o.units(data, x, line); if (i.quantity > n.delivered - n.returning - n.claimed) fail(n.claimed ? 'already_reported' : 'too_many', line.title + ' from that parcel is already in a ' + (n.claimed ? 'problem report' : 'return') + '.'); }
     } else {
       if (!a.items || a.parcel_id) fail('invalid_input', 'Name the items the problem is about, and no parcel_id.');
       if (new Set(a.items.map(i => i.item_id)).size !== a.items.length) fail('duplicate_item', 'Each item can be named once.');

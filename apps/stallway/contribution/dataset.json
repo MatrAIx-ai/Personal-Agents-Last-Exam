@@ -2,10 +2,11 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "stallway-minimal",
   "version": "1.0.0",
-  "description": "One household's shopping account at 24 invented stores that sell 695 products. The products, with their pictures, materials, colors, sizes and measurements, come from the Amazon Berkeley Objects dataset (CC BY 4.0). The stores, their terms, prices, stock, sales and codes, the 1,451 reviews, the people and the whole order history are synthetic. The history was made by replaying a fixed, seeded sequence through the App's own tools and events from 2 January 2025 to the clock. The catalog is part of the package (data/catalog) and the seed carries the account; this seed, with the scheduled events in fixtures/schedules/late-2026.json, is the delivered Environment evaluation dataset, not a reduced smoke fixture. COVERAGE.md reports the records by kind and by month. No price, review, order or store is presented as an observed fact. It is not a benchmark task.",
+  "description": "One household's shopping account at 24 invented stores that sell 695 products. The products, with their brands, pictures, materials, colors, sizes and measurements, come from the Amazon Berkeley Objects dataset (CC BY 4.0). Prices, average ratings and rating counts come from the product metadata of Amazon Reviews 2023: a price is the product's own where its record has one, and otherwise the price of a named like product. The stores, their terms, stock, sales and codes, the 1,451 reviews, the people and the whole order history are synthetic. The history was made by replaying a fixed, seeded sequence through the App's own tools and events from 2 January 2025 to the clock. The catalog is part of the package (data/catalog) and the seed carries the account; this seed, with the scheduled events in fixtures/schedules/late-2026.json, is the delivered Environment evaluation dataset, not a reduced smoke fixture. COVERAGE.md reports the records by kind and by month; evidence/data/labels.json says for each record what is real. The prices and ratings are those of 2023, not of November 2026. No store, review or order is presented as an observed fact. It is not a benchmark task.",
   "record_source_ids": [
     "abo-listings",
     "abo-images",
+    "amazon-reviews-2023",
     "editorial",
     "generated-catalog",
     "replayed"
@@ -38,9 +39,22 @@
       "generation": null
     },
     {
+      "source_id": "amazon-reviews-2023",
+      "kind": "collected",
+      "description": "Price, average rating and number of ratings from the product metadata of Amazon Reviews 2023 (McAuley Lab, UC San Diego; Hou et al., 'Bridging Language and Items for Retrieval and Recommendation', arXiv 2403.03952). Collected by its authors in 2023. data/sources/amazon-2023/prices.json names the record behind each number and says whether it is the product's own or that of a like product. Facts only: no review text, reviewer, description or picture of this source is in the package. The titles of the records are kept in that file, cut to 90 characters, so that a number can be traced; the App does not show them.",
+      "uri": "https://amazon-reviews-2023.github.io/",
+      "license": "None stated by the release; facts only are used",
+      "usage": "review_required",
+      "collection": {
+        "method": "The public metadata files were read by category and the rows of the brands and kinds of product in the catalog were kept; scripts/catalog/prices.py matches them by item ID, by brand and name, or by likeness",
+        "collected_at": "2026-12-26T19:45:00-08:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "editorial",
       "kind": "synthetic",
-      "description": "Written one by one with an AI assistant, in data/editorial: the 24 stores with their terms, title and color corrections, the household, and what each order, message, sale and code of the history is.",
+      "description": "Written one by one, in data/editorial: the 24 stores with their terms, title and color corrections, the text of each of the 1,451 reviews, the household, and what each order, message, sale and code of the history is.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -56,7 +70,7 @@
     {
       "source_id": "generated-catalog",
       "kind": "synthetic",
-      "description": "Prices, stock and reviews of the 2,863 variants. The source has none of them. Prices are drawn from a range per kind of product and store; review sentences were written with an AI assistant per kind of product and are joined by a seeded generator.",
+      "description": "Stock of the 2,863 variants, drawn from a seeded generator; no source has it. The same script joins the listings, the prices and the written reviews into data/catalog.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -91,8 +105,9 @@
     }
   ],
   "transformations": [
-    "Listings that differ only in color or size are joined into one product; brand names are taken out of titles and descriptions; bullet points about warranties, sellers and free returns are dropped.",
+    "Listings that differ only in color or size are joined into one product; the maker's name is taken out of titles and descriptions and kept in its own field; bullet points about warranties, sellers and free returns are dropped.",
     "Each product is given to one of 24 invented stores. Its source item IDs are kept in data/sources/abo/products.json and are not shown on the page.",
+    "Prices are rounded to the cent and otherwise unchanged. All colors of a product have one price. A product whose own record has no price takes the middle price of the seven most alike priced records of its kind; a larger size never costs less than a smaller one.",
     "IDs created by the replay are renamed to history IDs and the run counters reset to zero.",
     "Records dated after the clock are not in the seed: they are delivered as the 67 events of fixtures/schedules/late-2026.json and exist once each event is applied."
   ],
@@ -108,6 +123,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks do not replace human review of the household's realism, of the invented prices and of product descriptions shortened from the source."
+    "notes": "Open for review: the household's realism, the prices taken from like products, the use of facts from a release without a stated license, and product descriptions shortened from the source."
   }
 }

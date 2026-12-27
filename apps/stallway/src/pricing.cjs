@@ -32,7 +32,7 @@ const finalSale = (t, product, sale) => t.returns.window_days === 0 ? 'store' : 
 const codesOf = (data, storeId) => [...c.storeById.get(storeId).codes.map(x => ({...x, issued: false})), ...data.codes.filter(x => x.store_id === storeId).map(({store_id, issued_at, ...x}) => ({...x, issued: true}))];
 const findCode = (data, storeId, text) => codesOf(data, storeId).find(x => x.code === String(text).trim().toUpperCase());
 function codeBlock(data, storeId, code, now) {
-  const past = data.orders.filter(o => o.store_id === storeId && !(o.cancelled && o.cancelled.by === 'buyer'));
+  const past = data.orders.filter(o => o.store_id === storeId && !o.cancelled); // an order cancelled as a whole, by either side, gives its code back
   if (code.starts_at !== null && ms(now) < ms(code.starts_at)) return ['code_not_started', 'The code ' + code.code + ' starts on ' + sayDate(localDate(code.starts_at)) + '.'];
   if (code.ends_at !== null && ms(now) >= ms(code.ends_at)) return ['code_expired', 'The code ' + code.code + ' ended on ' + sayDate(lastDay(code.ends_at)) + '.'];
   if (code.first_order_only && past.length) return ['code_first_order_only', 'The code ' + code.code + ' is for a first order, and there is already an order from this store.'];

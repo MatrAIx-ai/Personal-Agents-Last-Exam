@@ -7,11 +7,11 @@ A shopping app in the manner of Shop (shop.com): one buyer, one bag, and 24 smal
 | Package | `apps/stallway`, version 1.0.0, App ID `stallway` |
 | Needs | Public runtime 1.6.0, Core API 1.2.0, Node 18 or later. No other App, no network, no build step |
 | Interfaces | A Web page, 30 MCP tools (17 read, 13 write), 12 events |
-| Data | 24 stores, 695 products in 2,863 options, 1,846 pictures, 1,451 reviews; an account with 126 orders since January 2025 |
+| Data | <!--n:stores-->24<!--/n--> stores, <!--n:products-->695<!--/n--> products of <!--n:brands-->9<!--/n--> brands in <!--n:options-->2,863<!--/n--> options, <!--n:pictures-->1,846<!--/n--> pictures, <!--n:reviews-->1,451<!--/n--> reviews; an account with <!--n:orders-->126<!--/n--> orders since January 2025 |
 | Clock and zone | 2026-11-24 09:00 in America/Chicago |
 | Evidence | [evidence/README.md](evidence/README.md), [COVERAGE.md](COVERAGE.md) |
 
-Product facts and pictures are real and come from the Amazon Berkeley Objects dataset (CC BY 4.0). Stores, prices, stock, reviews, people and orders are invented. No data, text or picture in the App comes from Shop or from any store that uses Shopify. See [data/README.md](data/README.md).
+Product facts, brands and pictures are real and come from the Amazon Berkeley Objects dataset (CC BY 4.0). Prices come from the product records of Amazon Reviews 2023: <!--n:own-->35<!--/n--> products have their own price and <!--n:similar-->660<!--/n--> have the price of a named like product. <!--n:rated-->435<!--/n--> products have their real average rating and number of ratings. These numbers are of 2023. Stores, stock, reviews, people and orders are invented. No data, text or picture in the App comes from Shop or from any store that uses Shopify. See [data/README.md](data/README.md).
 
 ## Start it
 
@@ -29,9 +29,9 @@ Open the address it prints. It holds an access token, so do not share it. `--pro
 | Page | What can be done there |
 | --- | --- |
 | Home | Parcels under way, sales, followed stores, bought before, saved |
-| Search, category, stores | Words, store, price, color, size, material, rating, sale, stock, order of results |
+| Search, category, stores | Words, store, brand, price, color, size, material, rating, sale, stock, order of results |
 | Store | Its terms, its sale, its products; follow it |
-| Product | Options, stock, delivery date, return rule, reviews; add to bag, save with a note |
+| Product | Brand, options, stock, delivery date, return rule, rating, written reviews; add to bag, save with a note |
 | Bag | One block per store: quantity, option, code, shipping, tax, total |
 | Checkout | One store: address, shipping method, card, credit, gift message, then pay |
 | Orders, parcels, returns | Every store together, with search and filters |
@@ -52,13 +52,15 @@ All names start with `stallway.`
 | Orders | `orders.list`, `orders.get`, `parcels.list` | `orders.cancel`, `orders.set_note`, `orders.report_problem` |
 | Returns | `returns.preview`, `returns.list` | `returns.request`, `returns.cancel` |
 
+Ratings and written reviews are two things. `rating` is the average, and `rating_count` is how many people gave it in the source; when that is 0, `rating` is the average of the written reviews. `review_count` counts the reviews that can be read with `reviews.list`.
+
 The page calls the same tools. Money is in cents, times carry an offset and date-only values are Chicago dates. A write takes `expected_version` and `request_id`: an old version is refused, and the same request sent twice counts once. A refusal has a code and a sentence, and changes nothing.
 
 ## Rules worth knowing
 
 **Price of an order**
 
-- A store's sale reduces its products; the best running sale counts. A code comes on top, one per store.
+- A store's sale reduces its products; the best running sale counts. A code comes on top, one per store. A one-time or first-order code can be used again when the whole order it was used for is cancelled, by the buyer or by the store; cancelling a part does not give it back.
 - The free-shipping limit is compared with the items **after** the code, and only the store's cheapest method becomes free. Large items keep their fee.
 - Sales tax is the state's base rate on the items after the code. Shipping is not taxed.
 - `checkout.preview` returns a `quote_id`. `checkout.place` needs it and is refused if a price, the stock, a term, a date or a choice is different by then.
@@ -72,7 +74,12 @@ The page calls the same tools. Money is in cents, times carry an offset and date
 - Return days are counted from the day of delivery. A holiday rule can only make them longer. A return that is not sent within 14 days expires.
 - Stores differ in who pays the label, in the restocking fee, in what is final sale and in whether the refund is money or store credit.
 - A parcel can be reported as not received when the carrier lost it or it is three days late. Damage, wrong items and missing items have a deadline per store. The store answers through an event.
+- A replacement parcel can be reported like any other, and that report can again end in a refund or a replacement. Only the newest report counts for the items, so they are refunded once at most.
+- While the store has not answered about a parcel that never arrived, the order says `problem_reported` unless another part of it was delivered.
+- A return pays the amount it promised when it was requested, less a deduction by the store, in whatever order returns are settled.
 - A refund goes to the card first and then to credit. The 1% credit for a delivered order is taken back in part when items are refunded.
+
+**Search.** Every word has to match: a whole word, singular or plural, or the beginning of one. "mens" does not find "womens", "gray" is "grey", and a query without any word in it finds nothing. At least one word has to be in what the product is (title, category, brand, material, color): a shoe whose description mentions a "cup sole" is not found by "cup". A store or department name counts when all of it is given, so "bag" does not find every shoe in "Shoes & bags". Products of the category that was asked for come first.
 
 **Time.** Nothing runs by itself. Deadlines and lateness are worked out from the environment clock whenever something is read.
 
@@ -93,7 +100,7 @@ Applied by Infra. An Agent cannot call them. Shapes: [schemas/events.schema.json
 | `claim.resolved` | A problem report ends in a refund, a replacement parcel or a refusal |
 | `credit.granted` | Credit from a store or from Stallway |
 
-An event can name an order made during the run by its ID or as "the latest at this store", so a scenario can be written beforehand. [examples/scenario.json](examples/scenario.json) is a short one. [fixtures/schedules/late-2026.json](fixtures/schedules/late-2026.json) holds 67 events up to 30 December 2026.
+An event names an order, parcel, return or problem report by its ID or, with `store_id`, as the latest one at a store. The second way means only records made **during the run** (IDs such as `ord-r1`, `pcl-r1`), so a scenario can be written beforehand and is refused with `invalid_event` when the Agent never ordered there. It never reaches a seeded record; name that by its ID. A return or a report made in the run counts even if its order is a seeded one. IDs of the form `ord-r1` are kept for the run: do not use them in a seed. [examples/scenario.json](examples/scenario.json) is a short one. [fixtures/schedules/late-2026.json](fixtures/schedules/late-2026.json) holds 67 events up to 30 December 2026.
 
 ## Use it in a Task
 
@@ -109,7 +116,7 @@ From the root of the checkout:
 ```sh
 npm --prefix apps/stallway test                  # business rules, without the runtime
 npm --prefix apps/stallway run example           # a short story with tools and events
-npm --prefix apps/stallway run check             # generated files are up to date
+npm --prefix apps/stallway run check             # generated files, labels and counts are up to date
 npm run app:verify -- --app apps/stallway        # the public verifier
 node apps/stallway/tests/mcp.integration.cjs     # the runtime over MCP
 node apps/stallway/examples/publish-to-mail.cjs  # with the real Mail App
@@ -122,10 +129,11 @@ node apps/stallway/tests/web.browser.cjs         # the page in a real browser
 - One buyer per App instance. Stores act only through events.
 - A seed or an event can change prices, stock, sales, terms and codes. It **cannot add a product or a store**; those ship with the package.
 - No payment, no carrier and no mail is real.
+- Most prices belong to a similar product, some only roughly alike. They are plausible for the kind of product; they do not say what this product cost.
 - Exchanges, instalments, chat with a store, an AI shopping guide and importing orders from a mailbox are not included.
 - County and city tax and clothing exemptions are not modelled.
-- Four public pages were compared with Shop's (0.69 of 1, pass mark 0.50). Bag, checkout and orders were not, because they need a sign-in: [evidence/layout/README.md](evidence/layout/README.md).
+- Compared with Shop: four public pages (0.75 of 1, pass mark 0.50) and the bag (0.66). Shop's checkout form, orders, parcels and returns were not seen: [evidence/layout/pages.md](evidence/layout/pages.md).
 
 ## License
 
-Code and invented content: MIT, see [LICENSE](LICENSE). Product facts and pictures: CC BY 4.0, with the credits in [data/README.md](data/README.md) and in the footer of the page.
+Code and invented content: MIT, see [LICENSE](LICENSE). Product facts and pictures: CC BY 4.0, with the credits in [data/README.md](data/README.md) and in the footer of the page. Prices and ratings: facts from Amazon Reviews 2023, whose release states no license; see [data/README.md](data/README.md#prices-and-ratings).

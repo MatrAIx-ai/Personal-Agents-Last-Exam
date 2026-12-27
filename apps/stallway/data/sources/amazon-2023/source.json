@@ -1,0 +1,154 @@
+{
+ "dataset": "Amazon Reviews 2023",
+ "by": "McAuley Lab, UC San Diego (Hou et al., \"Bridging Language and Items for Retrieval and Recommendation\", 2024)",
+ "page": "https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023",
+ "files": "raw/meta_categories/meta_<category>.jsonl",
+ "revision": "2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e",
+ "revision_date": "2024-12-08",
+ "read_on": "2026-12-26",
+ "used": "Product records only: title, brand (store), price, average rating and number of ratings. No review, no picture and no person is in the package. No site was crawled.",
+ "rules": {
+  "listings": "scripts/catalog/listings.py",
+  "pool": "scripts/catalog/pool.py",
+  "prices": "scripts/catalog/prices.py",
+  "own": "the price of the record of the product itself",
+  "similar": "the price of the like product named beside it, the middle one of the seven most alike; not the price of the product itself"
+ },
+ "sizes": "node scripts/build-catalog.cjs --sizes",
+ "listings": [
+  {
+   "category": "Amazon_Fashion",
+   "rows_read": 826108,
+   "file": "hits/Amazon_Fashion.jsonl",
+   "rows_kept": 40,
+   "bytes": 56291,
+   "sha256": "0161eba08d657fa67a1b19193d371fc868d70f965fc794687fac982fe53eea01"
+  },
+  {
+   "category": "Arts_Crafts_and_Sewing",
+   "rows_read": 801446,
+   "file": "hits/Arts_Crafts_and_Sewing.jsonl",
+   "rows_kept": 68,
+   "bytes": 216037,
+   "sha256": "754e7166dd79c6d0f6b0dbbfb73dfebc434dad8312c55316aa658267bdd16c01"
+  },
+  {
+   "category": "Baby_Products",
+   "rows_read": 217724,
+   "file": "hits/Baby_Products.jsonl",
+   "rows_kept": 125,
+   "bytes": 225721,
+   "sha256": "c0edcf43f98d0dd6230dacf0378a8796bc041192cf37fe35ecf2dabd70f038f6"
+  },
+  {
+   "category": "Clothing_Shoes_and_Jewelry",
+   "rows_read": 7218481,
+   "file": "hits/Clothing_Shoes_and_Jewelry.jsonl",
+   "rows_kept": 58909,
+   "bytes": 173266557,
+   "sha256": "9bf29aac7419452e61ea22bd96d5180606f9d8a00f15a6f0b8541e83525d66d5"
+  },
+  {
+   "category": "Home_and_Kitchen",
+   "rows_read": 3735584,
+   "file": "hits/Home_and_Kitchen.jsonl",
+   "rows_kept": 4791,
+   "bytes": 8381590,
+   "sha256": "cc77083d6ba73bcd9efc88e561c722d1297a39197417f1ee4a559216a9399dfc"
+  },
+  {
+   "category": "Industrial_and_Scientific",
+   "rows_read": 427564,
+   "file": "hits/Industrial_and_Scientific.jsonl",
+   "rows_kept": 1,
+   "bytes": 1391,
+   "sha256": "5d1542eb533c78b1adcc80b7f7def364c8f19401b8f5de9789083a5bad70147e"
+  },
+  {
+   "category": "Office_Products",
+   "rows_read": 710503,
+   "file": "hits/Office_Products.jsonl",
+   "rows_kept": 8,
+   "bytes": 13953,
+   "sha256": "77a8827a87cdd1b806a28993ddcc91bca7322dcbe6f25d0ae390742a233d826d"
+  },
+  {
+   "category": "Patio_Lawn_and_Garden",
+   "rows_read": 851907,
+   "file": "hits/Patio_Lawn_and_Garden.jsonl",
+   "rows_kept": 573,
+   "bytes": 1503080,
+   "sha256": "57b8f72b3fe09bf81bd93da12ee40f590519dd2200696dd913328f9cec6649f1"
+  },
+  {
+   "category": "Pet_Supplies",
+   "rows_read": 492798,
+   "file": "hits/Pet_Supplies.jsonl",
+   "rows_kept": 101,
+   "bytes": 160574,
+   "sha256": "f6912361b48c0134b16eb3838a069accbe739c96ff02bc5c81a65f8bd641020b"
+  },
+  {
+   "category": "Sports_and_Outdoors",
+   "rows_read": 1587421,
+   "file": "hits/Sports_and_Outdoors.jsonl",
+   "rows_kept": 42,
+   "bytes": 77912,
+   "sha256": "db2cdf6b75e58e41e28f35002d816117ffcf35ea95334e2bf080424151a3d6b6"
+  },
+  {
+   "category": "Tools_and_Home_Improvement",
+   "rows_read": 1473810,
+   "file": "hits/Tools_and_Home_Improvement.jsonl",
+   "rows_kept": 743,
+   "bytes": 1487682,
+   "sha256": "459a1f54b2a3cfc7be2acd65d048af2b7d1a5636c5b9333085dc9935cb6ed2cb"
+  },
+  {
+   "category": "Unknown",
+   "rows_read": 390006,
+   "file": "hits/Unknown.jsonl",
+   "rows_kept": 75,
+   "bytes": 84264,
+   "sha256": "b536f7db6cf51afff2735fb89a36e75d8e0dc320257965682b7eba476225cdcc"
+  }
+ ],
+ "pool": [
+  {
+   "category": "Clothing_Shoes_and_Jewelry",
+   "range": "bytes 0-5000000000",
+   "rows_read": 1913714,
+   "file": "pool/cloth.jsonl",
+   "rows_kept": 169226,
+   "bytes": 36634877,
+   "sha256": "f257123a0edf4d89c7d83f5763ddfc7e99c68fc5e8f2f614a2b4ab0421145fb2"
+  },
+  {
+   "category": "Home_and_Kitchen",
+   "range": "bytes 0-3500000000",
+   "rows_read": 1015592,
+   "file": "pool/home.jsonl",
+   "rows_kept": 136049,
+   "bytes": 37635690,
+   "sha256": "088b7a3e28bc79666179eac4b1c15be803a54c9d87427c30fbca2f9f2b1a639c"
+  },
+  {
+   "category": "Patio_Lawn_and_Garden",
+   "range": "bytes 0-1800000000",
+   "rows_read": 536934,
+   "file": "pool/patio.jsonl",
+   "rows_kept": 49459,
+   "bytes": 14389125,
+   "sha256": "f8d9cf600a6f4c8f2bd6d6f94c686371fa3a2ab0bf70a2d6a48412caa4d69d88"
+  },
+  {
+   "category": "Tools_and_Home_Improvement",
+   "range": "bytes 0-2000000000",
+   "rows_read": 558524,
+   "file": "pool/tools.jsonl",
+   "rows_kept": 69807,
+   "bytes": 20148168,
+   "sha256": "45c91b7e0269eb96b46ce26edcb93622348ea9849f898173312b6cb05d0ba758"
+  }
+ ]
+}

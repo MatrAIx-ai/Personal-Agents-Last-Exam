@@ -5,17 +5,18 @@ const c = require('./catalog.cjs'), p = require('./pricing.cjs'), o = require('.
 const reject = message => fail('invalid_event', message);
 const SAY = {in_transit: 'is on its way', delayed: 'is delayed', out_for_delivery: 'is out for delivery', delivery_attempted: 'could not be delivered', available_for_pickup: 'is waiting to be picked up', delivered: 'was delivered', returned_to_sender: 'is going back to the store', lost: 'was lost by the carrier', damaged: 'was damaged on the way'};
 const storeOf = id => c.storeById.get(id) || reject('Unknown store.');
-// An order made during the run can be named by its ID (ord-r1, ord-r2, ...) or as the latest order of a store.
-function pick(rows, sel, key, storeKey, what, at) {
-  if ((sel[key] === undefined) === (sel.store_id === undefined)) reject('Name the ' + what + ' either by ' + key + ' or as the latest of a store_id.');
-  if (sel[key] !== undefined) return rows.find(x => x[key] === sel[key]) || reject('Unknown ' + what + '.');
-  storeOf(sel.store_id); const own = rows.filter(x => storeKey(x) === sel.store_id).sort((a, b) => ms(at(a)) - ms(at(b))); return own[own.length - 1] || reject('The store has no ' + what + '.');
+// A record made during the run can be named by its ID (ord-r1, ord-r2, ...) or as the latest one at a store. The second way never reaches a
+// seeded record, so an event written for an order the Agent did not place is refused. Seeded records are named by ID.
+function pick(data, rows, sel, kind, storeKey, at) {
+  const key = kind + '_id'; if ((sel[key] === undefined) === (sel.store_id === undefined)) reject('Name the ' + kind + ' either by ' + key + ' or as the latest of a store_id.');
+  if (sel[key] !== undefined) return rows.find(x => x[key] === sel[key]) || reject('Unknown ' + kind + '.');
+  const s = storeOf(sel.store_id), own = rows.filter(x => storeKey(x) === sel.store_id && r.madeInRun(data, kind, x[key])).sort((a, b) => ms(at(a)) - ms(at(b))); return own[own.length - 1] || reject(s.name + ' has no ' + kind + ' made during this run. Name an earlier one by ' + key + '.');
 }
-const findOrder = (data, sel) => pick(data.orders, sel, 'order_id', x => x.store_id, 'order', x => x.placed_at);
+const findOrder = (data, sel) => pick(data, data.orders, sel, 'order', x => x.store_id, x => x.placed_at);
 const byOrder = (data, id) => data.orders.find(x => x.order_id === id);
-const findReturn = (data, sel) => pick(data.returns, sel, 'return_id', x => byOrder(data, x.order_id).store_id, 'return', x => x.requested_at);
-const findClaim = (data, sel) => pick(data.claims, sel, 'claim_id', x => byOrder(data, x.order_id).store_id, 'claim', x => x.opened_at);
-function findParcel(data, sel) { const rows = o.parcels(data).map(x => ({...x, parcel_id: x.parcel.parcel_id})); return pick(rows, sel, 'parcel_id', x => x.order.store_id, 'parcel', x => x.parcel.shipped_at); }
+const findReturn = (data, sel) => pick(data, data.returns, sel, 'return', x => byOrder(data, x.order_id).store_id, x => x.requested_at);
+const findClaim = (data, sel) => pick(data, data.claims, sel, 'claim', x => byOrder(data, x.order_id).store_id, x => x.opened_at);
+const findParcel = (data, sel) => pick(data, o.parcels(data).map(x => ({...x, parcel_id: x.parcel.parcel_id})), sel, 'parcel', x => x.order.store_id, x => x.parcel.shipped_at);
 function lines(order, picked, left) {
   if (!picked) return order.items.map(i => ({item_id: i.item_id, quantity: left(i)})).filter(x => x.quantity > 0);
   if (new Set(picked.map(x => x.line)).size !== picked.length) reject('Each line can be named once.');
@@ -81,7 +82,7 @@ const HANDLE = {
   'return.refunded'(ctx, data, x) {
     const y = findReturn(data, x.return), order = byOrder(data, y.order_id), s = storeOf(order.store_id), less = x.deduction_cents || 0; if (y.status !== 'received') reject(y.status === 'requested' ? 'The return has not been received.' : 'The return is already ' + y.status + '.');
     if (less > y.refund_cents) reject('The deduction is more than the refund.'); if (less && !x.note) reject('A deduction needs a note.');
-    const money = r.refund(ctx, data, order, 'return', y.items, {fees: y.label_fee_cents + y.restocking_cents + less, to: y.refund_to, note: x.note ?? null}); y.status = 'refunded'; y.refund_id = money.refund_id; y.store_note = x.note ?? null;
+    const money = r.refund(ctx, data, order, 'return', y.items, {fees: y.label_fee_cents + y.restocking_cents + less, to: y.refund_to, note: x.note ?? null, ownReturn: y.return_id}); y.status = 'refunded'; y.refund_id = money.refund_id; y.store_note = x.note ?? null;
     r.notify(ctx, data, 'refund', order.store_id, s.name + ' refunded order ' + order.number + ': ' + r.refundWords(money, s.name) + '.' + (x.note ? ' ' + x.note : ''), {order_id: order.order_id}); return y.return_id;
   },
   'claim.resolved'(ctx, data, x) {

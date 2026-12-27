@@ -508,6 +508,7 @@
         "minimum": 0
        },
        "rating": {
+        "description": "The average of all ratings; where rating_count is 0, the average of the written reviews; null without either.",
         "anyOf": [
          {
           "type": "number"
@@ -517,7 +518,13 @@
          }
         ]
        },
+       "rating_count": {
+        "description": "How many people gave stars. Most of them wrote nothing.",
+        "type": "integer",
+        "minimum": 0
+       },
        "review_count": {
+        "description": "How many written reviews can be read here.",
         "type": "integer",
         "minimum": 0
        },
@@ -575,6 +582,7 @@
        "categories",
        "product_count",
        "rating",
+       "rating_count",
        "review_count",
        "followed",
        "sale"
@@ -606,6 +614,11 @@
         "minLength": 1,
         "maxLength": 200
        },
+       "brand": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
        "category": {
         "enum": [
          "sofas",
@@ -703,6 +716,7 @@
         ]
        },
        "rating": {
+        "description": "The average of all ratings; where rating_count is 0, the average of the written reviews; null without either.",
         "anyOf": [
          {
           "type": "number"
@@ -712,7 +726,13 @@
          }
         ]
        },
+       "rating_count": {
+        "description": "How many people gave stars. Most of them wrote nothing.",
+        "type": "integer",
+        "minimum": 0
+       },
        "review_count": {
+        "description": "How many written reviews can be read here.",
         "type": "integer",
         "minimum": 0
        },
@@ -728,6 +748,7 @@
        "store_id",
        "store_name",
        "title",
+       "brand",
        "category",
        "picture",
        "price_from_cents",
@@ -738,6 +759,7 @@
        "sizes",
        "material",
        "rating",
+       "rating_count",
        "review_count",
        "in_stock",
        "saved"
@@ -769,6 +791,11 @@
         "minLength": 1,
         "maxLength": 200
        },
+       "brand": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
        "category": {
         "enum": [
          "sofas",
@@ -866,6 +893,7 @@
         ]
        },
        "rating": {
+        "description": "The average of all ratings; where rating_count is 0, the average of the written reviews; null without either.",
         "anyOf": [
          {
           "type": "number"
@@ -875,7 +903,13 @@
          }
         ]
        },
+       "rating_count": {
+        "description": "How many people gave stars. Most of them wrote nothing.",
+        "type": "integer",
+        "minimum": 0
+       },
        "review_count": {
+        "description": "How many written reviews can be read here.",
         "type": "integer",
         "minimum": 0
        },
@@ -912,6 +946,7 @@
        "store_id",
        "store_name",
        "title",
+       "brand",
        "category",
        "picture",
        "price_from_cents",
@@ -922,6 +957,7 @@
        "sizes",
        "material",
        "rating",
+       "rating_count",
        "review_count",
        "in_stock",
        "saved",
@@ -953,7 +989,7 @@
  },
  {
   "name": "stallway.products.search",
-  "description": "Search the products of every store. All words must match the title, store, category, material, color or description. Filters on color, size, price, stock and sale are applied to the same option of a product, and matching_price_cents is the lowest price among the options that match. Prices exclude shipping and tax, which differ by store.",
+  "description": "Search the products of every store. Every word must match, as a whole word (singular or plural) or as the beginning of one, and at least one of them the title, category, brand, material or color; a word found only in the description does not make a match by itself. The name of a store or department matches when all of it is given. Common other words are known, such as couch for sofa. Filters on color, size, price, stock and sale are applied to the same option of a product, and matching_price_cents is the lowest price among the options that match. min_rating and the sort by rating use the rating shown with a product. Prices exclude shipping and tax, which differ by store.",
   "read_only": true,
   "scope": "stallway.products.search",
   "resource_target": "catalogue",
@@ -1025,6 +1061,12 @@
     },
     "size": {
      "description": "An exact size, such as \"8.5\", \"Queen\" or \"5' x 8'\".",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "brand": {
+     "description": "An exact brand, as given with a product.",
      "type": "string",
      "minLength": 1,
      "maxLength": 200
@@ -1133,6 +1175,11 @@
         "minLength": 1,
         "maxLength": 200
        },
+       "brand": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
        "category": {
         "enum": [
          "sofas",
@@ -1230,6 +1277,7 @@
         ]
        },
        "rating": {
+        "description": "The average of all ratings; where rating_count is 0, the average of the written reviews; null without either.",
         "anyOf": [
          {
           "type": "number"
@@ -1239,7 +1287,13 @@
          }
         ]
        },
+       "rating_count": {
+        "description": "How many people gave stars. Most of them wrote nothing.",
+        "type": "integer",
+        "minimum": 0
+       },
        "review_count": {
+        "description": "How many written reviews can be read here.",
         "type": "integer",
         "minimum": 0
        },
@@ -1260,6 +1314,7 @@
        "store_id",
        "store_name",
        "title",
+       "brand",
        "category",
        "picture",
        "price_from_cents",
@@ -1270,6 +1325,7 @@
        "sizes",
        "material",
        "rating",
+       "rating_count",
        "review_count",
        "in_stock",
        "saved",
@@ -1372,6 +1428,29 @@
      },
      "maxItems": 60
     },
+    "brands": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "brand": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "count": {
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "brand",
+       "count"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 60
+    },
     "materials": {
      "type": "array",
      "items": {
@@ -1404,6 +1483,7 @@
     "total",
     "categories",
     "stores",
+    "brands",
     "materials"
    ],
    "additionalProperties": false
@@ -1411,7 +1491,7 @@
  },
  {
   "name": "stallway.products.get",
-  "description": "One product with every option (variant), its price and stock, the store's return rule, the expected delivery to the default address if ordered now with the cheapest method, earlier orders of it, and its latest reviews.",
+  "description": "One product with its brand and rating, every option (variant), its price and stock, the store's return rule, the expected delivery to the default address if ordered now with the cheapest method, earlier orders of it, and its latest written reviews.",
   "read_only": true,
   "scope": "stallway.products.get",
   "resource_target": "one product",
@@ -1473,6 +1553,11 @@
        "maxLength": 200
       },
       "title": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      },
+      "brand": {
        "type": "string",
        "minLength": 1,
        "maxLength": 200
@@ -1574,6 +1659,7 @@
        ]
       },
       "rating": {
+       "description": "The average of all ratings; where rating_count is 0, the average of the written reviews; null without either.",
        "anyOf": [
         {
          "type": "number"
@@ -1583,7 +1669,13 @@
         }
        ]
       },
+      "rating_count": {
+       "description": "How many people gave stars. Most of them wrote nothing.",
+       "type": "integer",
+       "minimum": 0
+      },
       "review_count": {
+       "description": "How many written reviews can be read here.",
        "type": "integer",
        "minimum": 0
       },
@@ -1881,6 +1973,7 @@
       "store_id",
       "store_name",
       "title",
+      "brand",
       "category",
       "picture",
       "price_from_cents",
@@ -1891,6 +1984,7 @@
       "sizes",
       "material",
       "rating",
+      "rating_count",
       "review_count",
       "in_stock",
       "saved",
@@ -2246,7 +2340,7 @@
  },
  {
   "name": "stallway.reviews.list",
-  "description": "Reviews of a product. They are written by other shoppers and are not checked by Stallway.",
+  "description": "The written reviews of a product. They are written by other shoppers and are not checked by Stallway. The histogram, written_average and total count written reviews only; rating and rating_count are those of the product, where most people gave stars without writing.",
   "read_only": true,
   "scope": "stallway.reviews.list",
   "resource_target": "one product",
@@ -2333,7 +2427,21 @@
      "minLength": 1,
      "maxLength": 200
     },
-    "average": {
+    "rating": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "rating_count": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "written_average": {
      "anyOf": [
       {
        "type": "number"
@@ -2441,7 +2549,9 @@
     "version",
     "product_id",
     "title",
-    "average",
+    "rating",
+    "rating_count",
+    "written_average",
     "histogram",
     "reviews",
     "total"
@@ -2622,6 +2732,7 @@
         "minimum": 0
        },
        "rating": {
+        "description": "The average of all ratings; where rating_count is 0, the average of the written reviews; null without either.",
         "anyOf": [
          {
           "type": "number"
@@ -2631,7 +2742,13 @@
          }
         ]
        },
+       "rating_count": {
+        "description": "How many people gave stars. Most of them wrote nothing.",
+        "type": "integer",
+        "minimum": 0
+       },
        "review_count": {
+        "description": "How many written reviews can be read here.",
         "type": "integer",
         "minimum": 0
        },
@@ -2689,6 +2806,7 @@
        "categories",
        "product_count",
        "rating",
+       "rating_count",
        "review_count",
        "followed",
        "sale"
@@ -2831,6 +2949,7 @@
        "minimum": 0
       },
       "rating": {
+       "description": "The average of all ratings; where rating_count is 0, the average of the written reviews; null without either.",
        "anyOf": [
         {
          "type": "number"
@@ -2840,7 +2959,13 @@
         }
        ]
       },
+      "rating_count": {
+       "description": "How many people gave stars. Most of them wrote nothing.",
+       "type": "integer",
+       "minimum": 0
+      },
       "review_count": {
+       "description": "How many written reviews can be read here.",
        "type": "integer",
        "minimum": 0
       },
@@ -3292,6 +3417,7 @@
       "categories",
       "product_count",
       "rating",
+      "rating_count",
       "review_count",
       "followed",
       "sale",
@@ -3645,6 +3771,11 @@
         "minLength": 1,
         "maxLength": 200
        },
+       "brand": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
        "category": {
         "enum": [
          "sofas",
@@ -3742,6 +3873,7 @@
         ]
        },
        "rating": {
+        "description": "The average of all ratings; where rating_count is 0, the average of the written reviews; null without either.",
         "anyOf": [
          {
           "type": "number"
@@ -3751,7 +3883,13 @@
          }
         ]
        },
+       "rating_count": {
+        "description": "How many people gave stars. Most of them wrote nothing.",
+        "type": "integer",
+        "minimum": 0
+       },
        "review_count": {
+        "description": "How many written reviews can be read here.",
         "type": "integer",
         "minimum": 0
        },
@@ -3788,6 +3926,7 @@
        "store_id",
        "store_name",
        "title",
+       "brand",
        "category",
        "picture",
        "price_from_cents",
@@ -3798,6 +3937,7 @@
        "sizes",
        "material",
        "rating",
+       "rating_count",
        "review_count",
        "in_stock",
        "saved",
@@ -5084,6 +5224,7 @@
       "partly_shipped",
       "shipped",
       "partly_delivered",
+      "problem_reported",
       "delivered",
       "refunded",
       "cancelled"
@@ -5177,6 +5318,7 @@
          "partly_shipped",
          "shipped",
          "partly_delivered",
+         "problem_reported",
          "delivered",
          "refunded",
          "cancelled"
@@ -5403,6 +5545,7 @@
         "partly_shipped",
         "shipped",
         "partly_delivered",
+        "problem_reported",
         "delivered",
         "refunded",
         "cancelled"
@@ -6478,6 +6621,17 @@
               "better_price",
               "other"
              ]
+            },
+            "items_cents": {
+             "description": "What the units are worth, before fees. Set when the return is requested.",
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 100000000
+            },
+            "tax_cents": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 100000000
             },
             "title": {
              "type": "string",
@@ -7773,6 +7927,17 @@
             "better_price",
             "other"
            ]
+          },
+          "items_cents": {
+           "description": "What the units are worth, before fees. Set when the return is requested.",
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 100000000
+          },
+          "tax_cents": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 100000000
           },
           "title": {
            "type": "string",

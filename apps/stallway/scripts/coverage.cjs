@@ -3,7 +3,7 @@
 // Every date is the time the record itself carries, taken in America/Chicago; nothing is read from file dates.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), {localDate} = require('../src/util.cjs'), {shop} = require('../tests/harness.cjs');
 const root = path.resolve(__dirname, '..'), read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8')), sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(root, f))).digest('hex');
-const FILES = ['fixtures/minimal.json', 'fixtures/schedules/late-2026.json', 'data/catalog/products.json', 'data/catalog/stores.json', 'data/catalog/reviews.json', 'data/sources/abo/products.json', 'data/sources/abo/pictures.json'];
+const FILES = ['fixtures/minimal.json', 'fixtures/schedules/late-2026.json', 'data/catalog/products.json', 'data/catalog/stores.json', 'data/catalog/reviews.json', 'data/sources/abo/products.json', 'data/sources/abo/pictures.json', 'data/sources/amazon-2023/prices.json'];
 const seed = read(FILES[0]), rows = read(FILES[1]), schedule = Array.isArray(rows) ? rows : rows.events, products = read(FILES[2]), reviews = read(FILES[4]), pictures = read(FILES[6]), sources = read(FILES[5]), clock = read('fixtures/clock.json').initial_time;
 const s = shop(); for (const e of schedule) s.apply(e); const end = s.data;
 const KINDS = [['Orders', 'orders[].placed_at', d => d.orders.map(x => x.placed_at)], ['Parcel scans', 'orders[].parcels[].scans[].at', d => d.orders.flatMap(x => x.parcels.flatMap(p => p.scans.map(y => y.at)))], ['Returns', 'returns[].requested_at', d => d.returns.map(x => x.requested_at)], ['Problem reports', 'claims[].opened_at', d => d.claims.map(x => x.opened_at)], ['Refunds', 'refunds[].at', d => d.refunds.map(x => x.at)], ['Credit entries', 'credits[].at', d => d.credits.map(x => x.at)], ['Notices', 'notices[].at', d => d.notices.map(x => x.at)], ['Saved items', 'saved[].saved_at', d => d.saved.map(x => x.saved_at)], ['Store sales', 'sales[].starts_at', d => d.sales.map(x => x.starts_at)], ['Codes sent', 'codes[].issued_at', d => d.codes.map(x => x.issued_at)]];
@@ -12,6 +12,7 @@ const day = at => at.length === 10 ? at : localDate(at), all = KINDS.map(([name,
 const inside = d => d >= '2025-01-01' && d <= '2026-12-31', per = (days, m) => days.filter(d => d.startsWith(m)).length, distinct = days => new Set(days.filter(inside)).size, account = all.slice(0, -1).flatMap(k => k.days).filter(inside), dates = [...new Set(account)].sort();
 let gap = ['', '', 0]; for (let i = 1; i < dates.length; i++) { const n = Math.round((Date.parse(dates[i]) - Date.parse(dates[i - 1])) / 86400000) - 1; if (n > gap[2]) gap = [dates[i - 1], dates[i], n]; }
 const outside = all.map(k => [k.name, k.days.filter(d => !inside(d)).length]).filter(x => x[1]), line = c => '| ' + c.join(' | ') + ' |', count = (list, f) => list.reduce((n, x) => n + f(x), 0);
+const asked = Object.values(read(FILES[7])), basis = b => count(asked, x => x.prices.filter(y => y.basis === b).length), rated = asked.filter(x => x.rating).length;
 const picked = new Set(sources.flatMap(p => p.rows.map(r => r.item_id)));
 const text = `# What the dataset covers
 
@@ -41,14 +42,17 @@ Months with no order: ${months.filter(m => !per(all[0].days, m)).join(', ') || '
 
 ${line(['Part', 'Records', 'Origin'])}
 ${line(Array(3).fill('---'))}
-${line(['Products: title, color, size, material, measurements, description', products.length + ' products from ' + picked.size + ' source listings', 'Real, shortened and with brands taken out: Amazon Berkeley Objects, CC BY 4.0'])}
+${line(['Products: title, brand, color, size, material, measurements, description', products.length + ' products from ' + picked.size + ' source listings', 'Real, shortened: Amazon Berkeley Objects, CC BY 4.0'])}
 ${line(['Product pictures', pictures.length, 'Real, made smaller: same source'])}
-${line(['Prices, stock', count(products, p => p.variants.length) + ' variants', 'Synthetic: the source has no price and no stock'])}
+${line(['Prices, the product\'s own', basis('own'), 'Real: the price of that product in Amazon Reviews 2023'])}
+${line(['Prices, of a similar product', basis('similar'), 'Real, but asked for a like product and not for this one: same source; each names the product it comes from'])}
+${line(['Ratings: average and number', rated + ' products', 'Real: same source. The other ' + (products.length - rated) + ' products show the average of their written reviews, or none'])}
+${line(['Stock, sales and price changes over time', count(products, p => p.variants.length) + ' variants', 'Synthetic'])}
 ${line(['Stores and their terms', read(FILES[3]).length, 'Synthetic, written one by one'])}
-${line(['Reviews', reviews.length, 'Synthetic: the source has no reviews'])}
+${line(['Written reviews', reviews.length, 'Synthetic: no real review text is used'])}
 ${line(['Orders, parcels, returns, reports, refunds, credit, notices, sales, codes, saved items', count(all.slice(0, -1), k => k.days.length), 'Synthetic: replayed through the App\'s own tools and events'])}
 
-The source listings carry no date of their own, so no real record is counted in a month above. Everything in the monthly table is synthetic.
+The source listings carry no date and the prices and ratings are of 2023, so no real record is counted in a month above. Everything in the monthly table is synthetic.
 
 ## Known gaps
 

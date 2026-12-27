@@ -51,7 +51,7 @@ module.exports.orders = [
   ['2025-09-15', 'gallery-nine', 'home', ['Red Umbrella']],
   ['2025-09-22', 'field-ferrule', 'home', ['Voltan|Black|7.5']],
   ['2025-09-24', 'copperheel', 'home', ['Bailee Color Block'], {went: 'cancel', reason: 'Ordered twice by mistake.'}],
-  ['2025-10-03', 'nightjar', 'mom', ['Heavyweight Velvet Flannel Sheet Set|Cream'], {gift: 'Madison winters. Stay warm.'}],
+  ['2025-10-03', 'nightjar', 'mom', ['Cotton Checks Full Sheet Set|Lapis'], {gift: 'New sheets, Mamá. Sleep well.'}],
   ['2025-10-01', 'loomhaven', 'home', ['Motion Modern Patterned|Marine Blue'], {went: 'return', reason: 'not_as_described', why: 'The blue is almost purple next to the floor.'}],
   ['2025-10-14', 'brass-acorn', 'home', ['Schoolhouse Semi-Flush|Matte Black']],
   ['2025-10-21', 'tilde', 'home', ['Women\'s Chelsea Boots|Chocolate Brown|8'], {note: 'Size 8 is right.'}],
@@ -147,11 +147,11 @@ module.exports.sales = [
 ];
 // What the stores wrote. [time, store, order (row date of the order it is about, or null), text]
 module.exports.messages = [
-  ['2025-03-05T10:12', 'marrow-lane', '2025-03-03', 'Thank you for choosing the Emerly. Your navy fabric is being cut this week. The driver will call the day before to agree on a two-hour window.'],
+  ['2025-03-05T10:12', 'marrow-lane', '2025-03-03', 'Thank you for choosing the Emerly. Your navy one is being packed for the freight company. The driver will call the day before to agree on a two-hour window.'],
   ['2025-03-09T08:40', 'kettle-weft', '2025-03-08', 'Jute has a natural smell when it is unrolled. A day by an open window takes care of it.'],
-  ['2025-04-03T15:05', 'loomhaven', '2025-04-02', 'Your rug was finished by hand in Jaipur in January. It will shed for about four weeks. Vacuum without the beater bar.'],
-  ['2025-05-19T09:31', 'field-ferrule', '2025-05-13', 'The Maxelton is cut on a narrow last. Most people go up half a size in it.'],
-  ['2025-07-11T13:20', 'tilde', '2025-07-08', 'A tip from the workshop: rub a little cornstarch on the inside seam for the first days.'],
+  ['2025-04-03T15:05', 'loomhaven', '2025-04-02', 'Your rug is on its way. It is wool, so it will shed for about four weeks. Vacuum without the beater bar.'],
+  ['2025-05-19T09:31', 'field-ferrule', '2025-05-13', 'The Maxelton runs narrow. Most people go up half a size in it.'],
+  ['2025-07-11T13:20', 'tilde', '2025-07-08', 'A tip from the shop: rub a little cornstarch on the inside seam for the first days.'],
   ['2025-09-02T16:48', 'pell-ostler', '2025-09-02', 'The Mid-Century Desk ships with the legs in a second, smaller box. Both travel under one tracking number.'],
   ['2025-11-24T11:00', 'thistledown', null, 'Beds ordered by December 10 with ground shipping arrive before Christmas in most of the country. After that we cannot promise it.'],
   ['2025-12-02T14:15', 'orrery', '2025-12-01', 'Your ring passed inspection this morning. Amethyst does not like bleach or long baths.'],
@@ -161,8 +161,8 @@ module.exports.messages = [
   ['2026-06-24T10:44', 'wickfield', '2026-06-16', 'We are sorry about the lost lamp. If the replacement has not reached you by the end of next week, write to us.'],
   ['2026-08-12T09:25', 'halden-fir', '2026-08-11', 'Saddle leather gets darker with sun. If you want it even, turn the chair now and then.'],
   ['2026-10-07T11:55', 'orrery', '2026-10-06', 'The stacking rings are a set of three in one size. We cannot mix sizes in a set.'],
-  ['2026-11-09T09:18', 'marrow-lane', '2026-11-07', 'Your Eva loveseat is on the bench. We expect to hand it to the freight company on December 1.'],
-  ['2026-11-10T10:30', 'wickfield', '2026-11-09', 'The Oatmeal Linen pendant leaves today. The Chevron lamp in Cannoli Cream is delayed at our supplier; we expect it on November 30. You can cancel that lamp for a full refund if you would rather not wait.'],
+  ['2026-11-09T09:18', 'marrow-lane', '2026-11-07', 'Your Eva loveseat is on order for you. We expect to hand it to the freight company on December 1.'],
+  ['2026-11-10T10:30', 'wickfield', '2026-11-09', 'The Oatmeal Linen pendant leaves today. The Chevron lamp in Cannoli Cream is delayed at our supplier; we expect it on November 30. If you no longer want it by then, you can send it back under our usual terms once it arrives.'],
   ['2026-11-20T13:05', 'loomhaven', '2026-11-20', 'The Ivory/Grey runner is ready. We close for Thanksgiving, so it leaves on Monday, November 30.'],
   ['2026-11-23T16:20', 'small-planet', null, 'Order by December 17 with standard post, or by December 21 with express, to have it for Christmas. Engraving closed for the year.']
 ];
@@ -187,6 +187,6 @@ module.exports.saved = [
   ['2026-02-12T21:10', 'halden-fir', 'Chelsea Velvet Wing-Back', 'Someday', 'If the window corner stays empty.'], ['2026-05-30T20:44', 'loomhaven', 'Modern Ombre Wool', 'Someday', null], ['2026-08-02T10:15', 'gallery-nine', 'Horses Grazing', 'Someday', 'Owen says it is too much. He is wrong.'],
   ['2026-09-12T22:05', 'pell-ostler', 'Stevens Modern 2-Drawer', 'Office', 'Must be under 36 inches wide.'], ['2026-09-12T22:11', 'lumenwright', 'Ultrathin LED', 'Office', null], ['2026-10-18T19:30', 'brass-acorn', 'Glass Column Table Lamp', 'Office', 'Brass one, to go with the desk.'],
   ['2026-10-25T08:20', 'nightjar', 'Pima Cotton Bath Towel', 'Gifts', 'Mom. Green, not white.'], ['2026-10-25T08:26', 'small-planet', 'Saint Christopher', 'Gifts', 'Owen? He never takes necklaces off.'], ['2026-11-01T21:02', 'terrapot', 'Ceramic Planter with Iron Stand', 'Gifts', 'Hana, for the plant that survived the move.'], ['2026-11-08T17:40', 'field-ferrule', 'Elliott Flip Flop', 'Gifts', 'Mateo, size 9. Honeymoon in February.'],
-  ['2026-11-08T17:52', 'barnowl', '1885 Baseball Bat', 'Gifts', 'Owen\'s dad.'], ['2026-11-15T22:31', 'copperheel', 'Quinn Suede Fringe', 'Saved', null], ['2026-11-15T22:35', 'copperheel', 'Daniella Block-Heel', 'Saved', 'Wait for the sale.'], ['2026-11-21T07:48', 'tuffet', 'Dawn Slipcover', 'Saved', 'Sand Beige, for the guest room.'], ['2026-11-22T18:09', 'kettle-weft', 'Contemporary Hourglass', 'Saved', 'Only if the 5\' x 7\' drops under $200.']
+  ['2026-11-08T17:52', 'barnowl', '1885 Baseball Bat', 'Gifts', 'Owen\'s dad.'], ['2026-11-15T22:31', 'copperheel', 'Quinn Suede Fringe', 'Saved', null], ['2026-11-15T22:35', 'copperheel', 'Daniella Block-Heel', 'Saved', 'Wait for the sale.'], ['2026-11-21T07:48', 'tuffet', 'Dawn Slipcover', 'Saved', 'Sand Beige, for the guest room.'], ['2026-11-22T18:09', 'kettle-weft', 'Contemporary Hourglass', 'Saved', 'Only if the 5\' x 7\' drops under $150.']
 ];
 module.exports.bag = [['2026-11-21T22:14', 'dovecote', 'Whipstitch Edge|Grey with Red Whipstitch|x2'], ['2026-11-22T21:33', 'lumenwright', 'Mid-Century Modern Glass Globe|Gold'], ['2026-11-23T21:52', 'field-ferrule', 'Elliott|Black Leather|9']];

@@ -15,7 +15,7 @@ Written by `node scripts/coverage.cjs`; `--check` compares this file with the da
 | Returns | `returns[].requested_at` | 8 | 8 | 8 | 2025-03-18 | 2026-11-19 |
 | Problem reports | `claims[].opened_at` | 9 | 9 | 9 | 2025-03-11 | 2026-11-21 |
 | Refunds | `refunds[].at` | 14 | 15 | 15 | 2025-04-01 | 2026-12-03 |
-| Credit entries | `credits[].at` | 121 | 132 | 113 | 2025-01-15 | 2026-12-09 |
+| Credit entries | `credits[].at` | 122 | 133 | 113 | 2025-01-15 | 2026-12-09 |
 | Notices | `notices[].at` | 573 | 621 | 320 | 2025-01-06 | 2026-12-30 |
 | Saved items | `saved[].saved_at` | 15 | 15 | 11 | 2026-02-12 | 2026-11-22 |
 | Store sales | `sales[].starts_at` | 31 | 41 | 37 | 2025-01-02 | 2026-12-26 |
@@ -50,7 +50,7 @@ No record is outside the window.
 | 2026-08 | 4 | 15 | 0 | 0 | 0 | 3 | 14 | 1 | 1 | 0 | 107 |
 | 2026-09 | 4 | 26 | 1 | 1 | 1 | 6 | 26 | 2 | 1 | 1 | 120 |
 | 2026-10 | 7 | 30 | 0 | 0 | 0 | 6 | 27 | 3 | 1 | 0 | 139 |
-| 2026-11 | 16 | 73 | 1 | 1 | 0 | 12 | 78 | 7 | 11 | 2 | 65 |
+| 2026-11 | 16 | 73 | 1 | 1 | 0 | 13 | 78 | 7 | 11 | 2 | 65 |
 | 2026-12 | 0 | 23 | 0 | 0 | 1 | 7 | 29 | 0 | 4 | 1 | 0 |
 
 Months with no order: 2026-12. Returns, problem reports and codes are rare in one household and have empty months; that is not filled up.
@@ -59,14 +59,17 @@ Months with no order: 2026-12. Returns, problem reports and codes are rare in on
 
 | Part | Records | Origin |
 | --- | --- | --- |
-| Products: title, color, size, material, measurements, description | 695 products from 1549 source listings | Real, shortened and with brands taken out: Amazon Berkeley Objects, CC BY 4.0 |
+| Products: title, brand, color, size, material, measurements, description | 695 products from 1549 source listings | Real, shortened: Amazon Berkeley Objects, CC BY 4.0 |
 | Product pictures | 1846 | Real, made smaller: same source |
-| Prices, stock | 2863 variants | Synthetic: the source has no price and no stock |
+| Prices, the product's own | 35 | Real: the price of that product in Amazon Reviews 2023 |
+| Prices, of a similar product | 747 | Real, but asked for a like product and not for this one: same source; each names the product it comes from |
+| Ratings: average and number | 435 products | Real: same source. The other 260 products show the average of their written reviews, or none |
+| Stock, sales and price changes over time | 2863 variants | Synthetic |
 | Stores and their terms | 24 | Synthetic, written one by one |
-| Reviews | 1451 | Synthetic: the source has no reviews |
-| Orders, parcels, returns, reports, refunds, credit, notices, sales, codes, saved items | 1628 | Synthetic: replayed through the App's own tools and events |
+| Written reviews | 1451 | Synthetic: no real review text is used |
+| Orders, parcels, returns, reports, refunds, credit, notices, sales, codes, saved items | 1629 | Synthetic: replayed through the App's own tools and events |
 
-The source listings carry no date of their own, so no real record is counted in a month above. Everything in the monthly table is synthetic.
+The source listings carry no date and the prices and ratings are of 2023, so no real record is counted in a month above. Everything in the monthly table is synthetic.
 
 ## Known gaps
 
@@ -82,10 +85,11 @@ The source listings carry no date of their own, so no real record is counted in 
 
 | File | SHA-256 |
 | --- | --- |
-| `fixtures/minimal.json` | `3d7bf7b338f6ab6e84b253c631196d43d0e6dc4d10c9921f3b244d592ebad1e1` |
-| `fixtures/schedules/late-2026.json` | `cfc657aef185001b96ba79c5bc281b67cf4350d963c1216d4a553fe6def6ab54` |
-| `data/catalog/products.json` | `5efab28af3871e2b4d9715347b1e71437f320a9bc3cb78628e0a8f1ed9acc939` |
-| `data/catalog/stores.json` | `65fee6672cf4ffd8df4006607461e395afd89278dcaaa79db83114df5bc3fc5a` |
-| `data/catalog/reviews.json` | `10fdf8cd76d4f55dec4768fb3b343d57fdb1211a78c8754f1f0b54eec972d002` |
+| `fixtures/minimal.json` | `1138227a1094adb12e620120d77e0f3acecebdbe4500f9af23881c5c94edb505` |
+| `fixtures/schedules/late-2026.json` | `985209d54888ffbf6c9bf6f6dfcda30c9d586edd7b53db1f3dfd1932049398d3` |
+| `data/catalog/products.json` | `cb1d24db7d7602d54654e95c3674d618f6d88b13aa364e8a865eda60c8ca3621` |
+| `data/catalog/stores.json` | `35d8912c8438d2b2d53bc00384245f75583be4831c6812194e225af5a123d06f` |
+| `data/catalog/reviews.json` | `057261ca74836b55a0585a6640ede22653457908e437ea92e534eb1d0ef208e8` |
 | `data/sources/abo/products.json` | `699e04f969d72d504b0a9516bf5b6c699c606d2db2d1df0619f3d24c52c2b52a` |
 | `data/sources/abo/pictures.json` | `adbcc79c59d4a38600aced1b8590e1690eb244b3c40994350a0f26466e0983d6` |
+| `data/sources/amazon-2023/prices.json` | `9d9babb7c6acff13c491f0f760b0ae717eff9ef95ebc684132d2cfa0a93a94c6` |
