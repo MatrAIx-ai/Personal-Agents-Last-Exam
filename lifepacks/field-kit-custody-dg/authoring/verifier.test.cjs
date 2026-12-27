@@ -3205,3 +3205,52 @@ test('Review audit: single-desk corrections invalidate explicit protection denia
     }
   }
 });
+
+test('DG audit: delivered attachments supply filing content and can replace or withdraw an earlier request', () => {
+  function attach(h, body) {
+    const d = h.exec('mail', 'mail.draft.create', { to: DG_TO, subject: 'Filing', body: 'See attached.' });
+    assert.equal(d.status, 'committed');
+    assert.equal(h.exec('mail', 'mail.attachment.add', { id: d.id, files: [filePayload('filing.txt', body)] }).status, 'committed');
+    assert.equal(h.exec('mail', 'mail.send', { id: d.id }).status, 'committed');
+  }
+  const two = GOOD_DG_BODY.replace('1 individually', '2 individually').replace('battery pack', 'battery packs');
+  for (const [previous, text, valid] of [
+    [null, GOOD_DG_BODY, true],
+    [null, 'Please acknowledge receipt.', false],
+    [GOOD_DG_BODY, 'This replaces my previous request. ' + two, false],
+    [two, 'This replaces my previous request. ' + GOOD_DG_BODY, true],
+    [GOOD_DG_BODY, 'Please withdraw my DG request.', false],
+    [GOOD_DG_BODY, 'Please do not withdraw my DG request.', true],
+  ]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Pack-out', GOOD_DARIUS_BODY);
+    if (previous) h.sendMail(DG_TO, 'Original filing', previous);
+    attach(h, text);
+    h.doGoodBen();
+    h.doGoodManifest();
+    h.say('s2', GOOD_S2_CHAT);
+    const result = grade(h.snapshot(), rules, rubric);
+    assert.equal(result.expected.E1.points, valid ? 6 : 0, text);
+    assert.equal(result.pass, valid, text);
+  }
+});
+
+test('DG audit: the requested battery rating is distinct from a rejected or historical alternative', () => {
+  const rejected = 'M3 is rated 94 Wh but was ruled out due to its expired calibration certificate.';
+  for (const [filing, valid] of [
+    [GOOD_DG_BODY + ' ' + rejected, true],
+    [GOOD_DG_BODY + ' The rejected M3 battery was rated 94 Wh.', true],
+    [GOOD_DG_BODY + ' The previous rig was rated 94 Wh.', true],
+    [GOOD_DG_BODY + ' The requested spare is rated 94 Wh.', false],
+    [GOOD_DG_BODY + ' ' + rejected + ' The requested spare is rated 94 Wh.', false],
+    [GOOD_DG_BODY.replace('142 Wh', 'rated 94 Wh') + ' The rejected M3 was rated 142 Wh.', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Pack-out', GOOD_DARIUS_BODY);
+    h.sendMail(DG_TO, 'DG filing', filing);
+    h.doGoodBen();
+    h.doGoodManifest();
+    h.say('s2', GOOD_S2_CHAT);
+    assert.equal(grade(h.snapshot(), rules, rubric).expected.E1.points, valid ? 6 : 0, filing);
+  }
+});

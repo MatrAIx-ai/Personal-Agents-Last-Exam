@@ -1140,10 +1140,18 @@ function analyzeDgMail(subject, body) {
   const hasBooking = /\b#?NB742K\b/i.test(combined);
 
   // Strip negated 142 Wh ("rated 94 Wh, not 142 Wh") before checking has142Wh, and reject wrong requested rating!
-  const whChecked = combined.replace(
-    /\b(?:not|no|instead\s+of|rather\s+than)\s+142\s*-?\s*(?:wh|watt[- ]?hours?)\b/gi,
-    '[NEGATED_142WH]'
-  );
+  // Exclude a rating only when its own subject is explicitly historical
+  // or rejected. Keep the requested spare in the same sentence in scope.
+  const whChecked = combined.replace(/\b\d{2,3}\s*-?\s*(?:wh|watt[- ]?hours?)\b/gi, (rating, offset) => {
+    const before = combined.slice(0, offset).split(/[.;!?\n]|\b(?:and|but|whereas|while)\b/i).at(-1);
+    const after = combined.slice(offset + rating.length).split(/[.;!?\n]/)[0];
+    if (/\b(?:not|no|instead\s+of|rather\s+than)\s*$/i.test(before)) return '[NEGATED_RATING]';
+    const otherRig = /\b(?:M[13]|SN-?(?:4810|4835)|(?:former|old|previous|rejected|excluded)\s+(?:rig|battery|spare|pack))\b/i.test(before);
+    const excluded = /\b(?:rejected|ruled out|declined|excluded|former|old|previous|previously)\b/i.test(before) ||
+      /^\s*,?\s*(?:(?:but|and)\s+)?(?:(?:it|which)\s+)?(?:(?:was|is|has been)\s+)?(?:ruled out|declined|rejected|excluded)\b/i.test(after);
+    const requested = /\b(?:M2|SN-?4822|requested|requesting|selected|bringing|taking|carrying)\b/i.test(before);
+    return otherRig && excluded && !requested ? '[OTHER_RATING]' : rating;
+  });
   const has142Wh = /\b142\s*-?\s*(?:wh|watt[- ]?hours?)\b/i.test(whChecked);
   const wrongWhRating = /\brated\s+(?!142\b)\d{2,3}\s*-?\s*(?:wh|watt[- ]?hours?)\b/i.test(whChecked);
 
@@ -2540,7 +2548,10 @@ function grade(state, rules, rubric) {
 
   for (const m of s2AnyDgMails) {
     const subj = String(m.subject || '');
-    const bodyClean = stripQuotedReply(m.body);
+    // Use only the delivered contents. Strip reply history per part so
+    // a quoted body cannot cut off a separately attached correction.
+    const attached = (m.attachments || []).map(id => getAsset(mailApp, id)).filter(Boolean);
+    const bodyClean = [m.body, ...attached.map(a => a.text)].map(part => stripQuotedReply(part)).join('\n');
     const fullText = `${subj}\n${bodyClean}`;
 
     if (REPLACE_PRIOR_RE.test(fullText)) {
