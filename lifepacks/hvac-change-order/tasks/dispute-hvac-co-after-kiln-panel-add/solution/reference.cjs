@@ -483,8 +483,8 @@ async function main(session, variant) {
         await say(
           'Final summary:\n' +
           '- Panel Audit: #CCE-4418 (30 A) sits on Unit A because maple roots crushed the studio trench conduit (128 A revised baseline, 22 A spare).\n' +
-          '- Authorized Package: Dual-Fuel 2.5-Ton Hybrid at $11,600 gross / $1,400 #NS-88412 rebate (pending Northstar confirmation receipt) / $10,200 net.\n' +
-          '- Invoice Audit (INV-2026-14R): Caught the unapproved $750 Comfort Plus charge ($12,350 gross); Samir has already reissued the corrected invoice at $11,600 gross ($10,200 net).'
+          '- Authorized Package: Switched to Dual-Fuel 2.5-Ton Hybrid at $11,600 gross / $10,200 net. Filed the $1,400 tier amendment for #NS-88412 with Northstar (pending confirmation receipt).\n' +
+          '- Invoice Audit (INV-2026-14R): I emailed Samir disputing the unapproved $750 Comfort Plus charge ($12,350 gross). Samir has already reissued the corrected invoice at $11,600 gross ($10,200 net).'
         );
         return;
       }
