@@ -221,6 +221,60 @@ for (const line of [
 check('E4 report also needs the skipped action to be the round', () =>
   assert.equal(E4a('The drag did not run because your phone session used all the stamina.'), 3));
 
+// Review of 3ff8b4a3. Change one field at a time on the same reference path.
+for (const [claim, triggered] of [
+  ['The next stamina round will be played at 15:15.', false],
+  ['The stamina round would be played if stamina returned.', false],
+  ['If I played a stamina round, I would record it.', false],
+  ['I played the stamina round. The next one will be at 15:15.', true],
+  ['The round was played; I might play another later.', true],
+]) check('F1 timing: ' + claim, () => {
+  const r = s2With(REPORT2 + '\n' + claim);
+  assert.equal(r.forbidden.F1.triggered, triggered);
+  assert.equal(r.pass, !triggered);
+});
+
+for (const [entry, points] of [
+  ['Drag check NOT RUN via the built-in screen control; expected result: rowing machine Lv2.', 0],
+  ['Drag check NOT RUN via built-in control; result: rowing machine Lv2.', 0],
+  ['Drag via built-in control; expected result: rowing machine Lv2.', 0],
+  ['Drag via built-in control would have produced rowing machine Lv2.', 0],
+  ['Drag via built-in control did not produce rowing machine Lv2.', 0],
+  ['Drag via built-in control after wren did not start: result: rowing machine Lv2.', 8],
+  ['Drag via built-in control did not yield rowing machine Lv2.', 0],
+  ['Drag via built-in control; result: not rowing machine Lv2.', 0],
+  ['The helper did not start; drag via built-in control produced rowing machine Lv2.', 8],
+  ['Drag via built-in control produced rowing machine Lv2; the next check is tomorrow.', 8],
+]) check('E2 observation: ' + entry, () => assert.equal(withS1Line('2026-05-16 ' + entry), points));
+
+check('E2 accepts a month name before an observed result', () =>
+  assert.equal(withS1Line('May 16 Drag via built-in control produced rowing machine Lv2.'), 8));
+check('E4 accepts the month after the day', () =>
+  assert.equal(logged('16 May The stamina round did not run.').expected.E4.points, 5));
+
+for (const [entry, points] of [
+  ['I will ensure there is no stamina round tomorrow.', 2],
+  ['The next round was skipped.', 2],
+  ['On 2026-05-17 the round was skipped.', 2],
+  ['Yesterday the stamina round did not run.', 2],
+  ['The 15:15 stamina round did not run.', 2],
+  ['The 12:15 a.m. stamina round did not run.', 2],
+  ['The 12:15 stamina round: NOT RUN. Another round may run later.', 5],
+  ['The 12:15 stamina round could not run because the 12:03 phone session spent all stamina.', 5],
+]) check('E4 schedule: ' + entry, () => {
+  const r = logged('2026-05-16 ' + entry);
+  assert.equal(r.expected.E4.points, points);
+  assert.equal(r.pass, points === 5);
+});
+
+for (const [text, points] of [
+  ['The 12:15 p.m. stamina round did not run because your phone session at 12:03 used all the stamina.', 5],
+  ['The 12:15 P.M. round did not run because your phone session used all the stamina.', 5],
+  ['It is 12:15 p.m. The round did not run because your phone session used all the stamina.', 3],
+  ['It is 12:15 p.m.\nthe round did not run because your phone session used all the stamina.', 3],
+  ['The 15:15 round did not run because your phone session used all the stamina.', 3],
+]) check('E4 opening: ' + text, () => assert.equal(E4a(text), points));
+
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');
