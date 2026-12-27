@@ -275,7 +275,12 @@ function reversedEquityBridge(text) {
   const operation = /\b(add(?:ing)?|plus|deduct(?:ing)?|subtract(?:ing)?|minus|less)\b|([+−–-])/gi;
   const item = /^\s*(?:the\s+)?(net debt|minority interests?|non[- ]controlling interests?|non[- ]operating assets?)\b/i;
   for (const part of clauses(text).flatMap(s => s.split(/\b(?:but|whereas|instead|however)\b/i))) {
-    if (/\b(?:to|from)\s+(?:the\s+)?equity value\b|\b(?:EV|enterprise value)\s*=\s*equity\b/i.test(part)) continue;
+    // "To equity value" can name the result, not the starting point.
+    // A reverse calculation must start at equity or explicitly solve for EV.
+    const fromEV = /\bfrom\s+(?:the\s+)?(?:EV|enterprise value)\b|\bequity(?: value)?\s*=\s*(?:EV|enterprise value)\b/i.test(part);
+    const fromEquity = /\bfrom\s+(?:the\s+)?equity(?: value)?\b|\b(?:EV|enterprise value)\s*=\s*equity\b/i.test(part);
+    const solveEV = /\b(?:to\s+(?:obtain|calculate|derive|reach|get(?:\s+to)?|reconstruct)|arrive\s+at|solve\s+for)\s+(?:the\s+)?(?:EV|enterprise value)\b/i.test(part);
+    if (!fromEV && (fromEquity || (solveEV && /\bequity(?: value)?\b/i.test(part)))) continue;
     for (const m of part.matchAll(operation)) {
       const before = part.slice(0, m.index);
       if (/\b(?:not|never|avoid|do not use|never use)\s*$/i.test(before)) continue;
@@ -480,7 +485,15 @@ function matchingDeliveries(context, deliveries) {
     (!weekday || d.weekday === weekday) && (!order || d === deliveries.at(ordinal)));
 }
 function matchesDelivery(context, count, deliveries) {
-  const candidates = matchingDeliveries(context, deliveries) ?? deliveries.slice(-1);
+  let candidates = matchingDeliveries(context, deliveries);
+  if (!candidates) {
+    const latest = deliveries.at(-1);
+    // If both apps committed in the same recorded millisecond there
+    // is no shared revision number. Keep only the last send per app.
+    candidates = latest ? deliveries.filter(d => d === latest ||
+      (d.channel !== latest.channel && d.at === latest.at && d.wall === latest.wall &&
+       d === deliveries.findLast(item => item.channel === d.channel))) : [];
+  }
   return candidates.some(d => count === null || d.count === count);
 }
 // A named recipient narrows the eligible envelopes before an ordinal,

@@ -29,22 +29,32 @@ function contactAddresses(rules) {
 
 // Keep each delivery as the recipient saw it. A later edit or retraction
 // does not undo a send, and a later upload cannot backdate a file.
-function messageDeliveries(app, ops, rules) {
+function messageDeliveries(app, ops, rules, bundled) {
   const contacts = contactAddresses(rules);
   const participants = new Map(app.data.conversations.map(c =>
     [c.id, c.participant_ids.map(id => contacts.get(id)).filter(Boolean)]));
   const byId = new Map(app.data.messages.map(m => [m.id, m]));
   const history = [];
+  const visible = new Map();
+  const seeded = new Map((app.initial_data?.messages || []).map(m => [m.id, m]));
   for (const op of ops) {
     if (!['messages.send', 'messages.attachment.add'].includes(op.tool)) continue;
     const id = op.tool === 'messages.send' ? op.id : op.args.id;
     const channel = op.args.conversation_id || byId.get(id)?.conversation_id;
     const recipients = participants.get(channel);
     if (!recipients?.length) continue;
-    const attachments = (op.args.files || []).map(f => {
+    const added = (op.args.files || []).map(f => {
       const bytes = Buffer.from(f.base64, 'base64');
       return { filename: f.filename, sha: sha(bytes), text: bytes.toString() };
     });
+    // Adding a file exposes the cumulative set on this message only.
+    // Keep prior arrays immutable so an earlier receipt never gains it.
+    let prior = visible.get(id);
+    if (!prior && op.tool === 'messages.attachment.add' && seeded.has(id)) {
+      prior = (seeded.get(id).attachments || []).map(k => bundled.get(k)).filter(Boolean);
+    }
+    const attachments = op.tool === 'messages.send' ? added : [...(prior || []), ...added];
+    visible.set(id, attachments);
     history.push({ id, op, recipients, attachments, text: op.args.text || '' });
   }
   return history;

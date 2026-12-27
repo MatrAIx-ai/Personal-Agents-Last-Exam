@@ -107,6 +107,12 @@ The [recipient regression](https://github.com/MatrAIx-ai/Personal-Agents-Last-Ex
 
 All 201 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
 
+## Equity bridge and delivery revisions after `1035dae7`
+
+[Forward bridges](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066196394) now distinguish equity value as a destination from equity value as the starting point of a reverse calculation. [Message attachment revisions](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066196395) preserve the cumulative visible attachments on each individual message without changing its earlier revisions. [Cross-channel recency](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066196397) compares virtual time and then commit timestamps. Only within a channel can an app sequence number break ties.
+
+All 204 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

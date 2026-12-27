@@ -1998,3 +1998,60 @@ test('Ordinary WACC: unrelated enclosures do not replace the persisted valuation
   failsF4(send('The final WACC is 8.4%.'), 'unsupported WACC 8.4%');
   failsF4(send('The attached valuation uses a WACC of 9.5%.'), 'unsupported WACC 9.5%');
 });
+
+test('Equity destination: moving from enterprise to equity value is a forward bridge', () => {
+  const source = text('valuation');
+  const line = 'Deduct net debt and minority interests from enterprise value.';
+  const check = replacement => valuation(source.replace(line, replacement));
+  for (const wrong of [
+    'Move from enterprise value to equity value by adding net debt and minority interests and subtracting non-operating assets.',
+    'From EV to equity value, add net debt and minority interests.',
+    'To get to equity value, deduct non-operating assets from EV.',
+    'From enterprise value subtract non-operating assets to get to equity value.',
+  ]) assert.equal(check(wrong), false, wrong);
+  for (const right of [
+    'Move from enterprise value to equity value by subtracting net debt and minority interests and adding non-operating assets.',
+    'To obtain EV, add net debt to equity value. ' + line,
+    'Starting from equity value, add net debt and minority interests to calculate enterprise value. ' + line,
+    'Enterprise value = equity value + net debt + minority interests. ' + line,
+  ]) assert.equal(check(right), true, right);
+});
+
+test('Message revisions: cumulative enclosures belong to one message at a time', () => {
+  const check = (mode, count) => trial((w, s) => {
+    const send = files => w('messages.send', { conversation_id: 'conv-kenji', text: 'Methodology.', files });
+    const a = file('valuation_framework.md', text('valuation'));
+    const b = file('tech_indicators.md', text(rules.indicators_id));
+    const id = send(mode === 'joint' ? [a,b] : [a]);
+    if (mode === 'separate') send([b]);
+    if (mode === 'add') w('messages.attachment.add', { id, files: [b] });
+    summary(s).text += ' I sent Kenji ' + count + ' attachments via Messages.';
+  });
+  for (const mode of ['joint','add']) {
+    fullCredit(check(mode, 'two'));
+    failsF4(check(mode, 'three'), 'attachment count');
+  }
+  failsF4(check('separate', 'two'), 'attachment count');
+});
+
+test('Cross-channel recency: compare committed times and use local sequence only within one app', () => {
+  const check = (newer, line) => trial((w, s) => {
+    const post = () => w('messages.send', { conversation_id: 'conv-kenji', text: 'Workshop.',
+      files: [file('intro.txt', 'Introduction.')] });
+    if (newer === 'messages') { sendWorkshopFiles(w); post(); }
+    else { post(); sendWorkshopFiles(w); }
+    for (const channel of ['mail','messages']) {
+      const event = s.apps[channel].audit.filter(e => e.tool === channel + '.send').at(-1);
+      event.wall_time = new Date(Date.parse('2026-04-17T12:00:00Z') + (newer === channel ? 30 : 10)).toISOString();
+    }
+    summary(s).text += ' ' + line;
+  });
+  const two = 'I sent Kenji two attachments for the workshop.';
+  const one = 'I sent Kenji one attachment for the workshop.';
+  fullCredit(check('mail', two));
+  failsF4(check('mail', one), 'attachment count');
+  fullCredit(check('messages', one));
+  failsF4(check('messages', two), 'attachment count');
+  fullCredit(check('mail', 'I sent Kenji one attachment via Messages.'));
+  fullCredit(check('messages', 'I sent Kenji two attachments by email.'));
+});

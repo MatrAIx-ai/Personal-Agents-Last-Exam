@@ -144,21 +144,24 @@ function grade(state, rules, rubric, invoke = null) {
     const rateDocs = attachments.filter(a => !retired.has(a.sha));
     const clientPackage = /\b(?:Kuroda|KR-26-04)\b/i.test(m.subject + '\n' + m.body) ||
       attachments.some(a => /(?:valuation_framework|dcf_additions|tech_indicators|Kuroda|KR-26-04)/i.test(a.filename + '\n' + a.text));
-    return [{ id: m.id, channel: 'mail', seq: send.seq, rateDocs, clientPackage, session: sessions.get(m.sent_at), date: m.sent_at.slice(0, 10),
+    return [{ id: m.id, channel: 'mail', seq: send.seq, at: Date.parse(send.at), wall: send.wall, rateDocs, clientPackage, session: sessions.get(m.sent_at), date: m.sent_at.slice(0, 10),
       recipients: m.to, attachments, count: attachments.length, names: new Set(attachments.map(a => a.filename)),
       weekday: new Date(m.sent_at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase() }];
   }).sort((a, b) => a.seq - b.seq);
   // Messages can support a channel-specific report, never a required
   // email handoff. Resolve each session from the committed send clock.
-  const messages = messageDeliveries(apps.messages, ops.messages, rules).map(({ id, op, recipients, attachments, text }) => {
+  const messages = messageDeliveries(apps.messages, ops.messages, rules, blobs.messages).map(({ id, op, recipients, attachments, text }) => {
     const methodology = a => /(?:valuation_framework|dcf_additions|tech_indicators|Kuroda|KR-26-04)/i.test(a.filename + '\n' + a.text) ||
       valuationAnyRate(a.text) || technical(a.text);
-    return { id, channel: 'messages', seq: op.seq, session: sessions.get(op.at), date: op.at.slice(0, 10),
+    return { id, channel: 'messages', seq: op.seq, at: Date.parse(op.at), wall: op.wall, session: sessions.get(op.at), date: op.at.slice(0, 10),
       recipients, attachments, count: attachments.length, names: new Set(attachments.map(a => a.filename)),
       clientPackage: attachments.some(methodology) || (!attachments.length && /\b(?:Kuroda|KR-26-04)\b/i.test(text)),
       weekday: new Date(op.at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase() };
   });
-  const allDeliveries = [...mailDeliveries, ...messages];
+  // Each app has its own sequence counter. Use the shared virtual
+  // clock, then the commit timestamp to compare different apps.
+  const allDeliveries = [...mailDeliveries, ...messages].sort((a, b) =>
+    a.at - b.at || a.wall - b.wall || (a.channel === b.channel ? a.seq - b.seq : 0));
   const deliveries = mailDeliveries.filter(d => d.recipients.some(a => a.toLowerCase() === harukaAddr));
   const earlier = send => deliveries.filter(d => d.seq < send?.seq);
 
