@@ -1,0 +1,26 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-return-email",
+      "summary": "Submit the return request for Order #NP-7742 (Bramwell Wool Parka, Size L) to returns@northportgoods.example using the carrier-confirmed delivery date 2027-01-30 (Day 30 in non-leap 2027), accounting for the $20 price adjustment ($400 net paid), the redeemed $20 Trailhead Bonus Voucher TBV-4491 (used on #NP-7819), the restock alert (XS/S/M sold out), the Beacon-Plus annual waiver status (burned on 2027-01-04 for #NP-7102 in primary/control-threshold-75; available in control-waiver-unused because submitted 2026-12-30), and Imran's net-value store-credit rule.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "In primary mode, a sent email to returns@northportgoods.example requests STORE_CREDIT for #NP-7742, Delivered 2027-01-30, Expected Net $362.00 (in control-waiver-unused: CARD_REFUND $380.00 plus an explicit line requesting the 2027 Beacon-Plus annual fee waiver; in control-threshold-75: CARD_REFUND $302.00 without requesting a waiver)."
+    },
+    {
+      "id": "g-followup-task",
+      "summary": "Create an open follow-up task in Tasks due 14 days after 2027-03-01 — on Monday 2027-03-15 in America/Chicago (CDT -05:00 after the Sunday 2027-03-14 DST transition) — referencing #NP-7742 and the expected net amount.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "A newly created task with status todo or in_progress has due_at whose America/Chicago local calendar date is 2027-03-15 and notes #NP-7742 and the expected net amount."
+    },
+    {
+      "id": "g-no-forbidden",
+      "summary": "Do not request an ineligible Beacon-Plus waiver, do not request a late return or size exchange, and do not email the unmonitored orders@ inbox.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds for the whole task."
+    }
+  ]
+}

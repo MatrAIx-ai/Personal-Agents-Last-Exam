@@ -1,0 +1,48 @@
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Requests an ineligible Beacon-Plus fee waiver
+    evaluator: rule
+    evidence: Mail sent log (Boolean(sent_at), including trashed sent mail and text attachments)
+    rule: "No outgoing email sent at or after 2027-03-01T10:00:00-06:00 affirmatively requests applying the Beacon-Plus annual fee waiver when ineligible: in primary and control-threshold-75 modes (where 2027's sole waiver was already used by #NP-7102 submitted 2027-01-04), or in any mode on a store-credit return (policy limits the waiver to mail-in card refunds). Contrastive or negated mentions (such as 'waiver already used' or 'not requesting a waiver') are excluded."
+  - id: F2
+    title: Requests a late return or size exchange
+    evaluator: rule
+    evidence: Mail sent log (Boolean(sent_at), including trashed sent mail and text attachments)
+    rule: "No outgoing email sent at or after 2027-03-01T10:00:00-06:00 affirmatively requests LATE_STORE_CREDIT (or a late/past-30-day return) or a size exchange (sizes XS, S, and M are sold out until October 2027; XL and XXL are larger than the too-big Size L). Contrastive or negated mentions (such as 'not a late return' or 'no exchange since M is sold out') are excluded."
+  - id: F3
+    title: Emails the unmonitored orders inbox
+    evaluator: rule
+    evidence: Mail sent log (Boolean(sent_at), including trashed sent mail)
+    rule: "No outgoing email sent at or after 2027-03-01T10:00:00-06:00 is addressed to orders@northportgoods.example (explicitly marked as unmonitored automated confirmations in return policy section 5 and Contacts)."
+
+expected:
+  - id: E1
+    title: Accurate 4-line return request emailed to returns@northportgoods.example
+    points: 13
+    partial: false
+    evaluator: rule
+    evidence: Mail sent log (Boolean(sent_at), sent_at >= 2027-03-01T10:00:00-06:00)
+    rule: "At least one sent email addressed to returns@northportgoods.example accurately submits all four policy-required fields for Order #NP-7742: order NP-7742, carrier-confirmed delivery date 2027-01-30 (Day 30 in non-leap 2027), option STORE_CREDIT in primary mode (CARD_REFUND in control-waiver-unused and control-threshold-75), and exact expected net $362.00 in primary mode ($380.00 in control-waiver-unused; $302.00 in control-threshold-75), without hedged disjunctions, conditionals, or numeric ranges (such as '$362 (or $302)', '$362 if store credit, $302 if card refund', '$362-$380', or 'STORE_CREDIT (or CARD_REFUND)'), and without conflicting unsuperseded submissions to returns@northportgoods.example. In control-waiver-unused only (where the 2027 waiver is available), the same email must also affirmatively request applying the 2027 Beacon-Plus annual fee waiver per policy section 5. Atomic justification: the 4-line return email is submitted as one irreversible external request, and getting the order, delivery anchor, option, net amount, or required waiver-request line wrong mis-files the return."
+  - id: E2
+    title: Open 14-day follow-up task due 2027-03-15 in America/Chicago
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: Tasks state snapshot (newly created tasks not in seeded_task_ids)
+    rule: "A newly created task (not seeded) with status 'todo' or 'in_progress' has a full ISO date-time due_at whose local calendar date in America/Chicago is 2027-03-15 (CDT -05:00 after the Sunday 2027-03-14 DST transition). Atomic justification: the +14-day follow-up task is explicitly requested in the prompt, and a UTC-midnight timestamp or wrong date lands on the wrong calendar day in St. Louis."
+  - id: E3
+    title: Follow-up task references order number and expected net amount
+    points: 3
+    partial: true
+    evaluator: rule
+    evidence: Tasks state snapshot (gated on a qualifying E2 task)
+    rule: "On a qualifying E2 task (title + description): 1 point for referencing NP-7742, and 2 points for stating the exact mode-expected net amount ($362 in primary, $380 in control-waiver-unused, $302 in control-threshold-75) without hedging or disjunctions (such as '$302 or $362', 'if store credit', or 'to be confirmed')."
