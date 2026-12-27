@@ -1,0 +1,37 @@
+# The time backbone of the task: when each session opens, and what happens between the two.
+# All times carry a UTC offset. Newark is on -04:00 on every date of the task.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-04-14T08:10:00-04:00
+
+sessions:
+  - id: s1
+    at: 2026-04-14T08:10:00-04:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-05-14T08:05:00-04:00
+    opened_by: user
+    opening: script:s2-open
+
+# Three things happen between the sessions, each fixed in advance and the same in every run: Adwoa's text on the day she
+# collects, the pickup grant Kojo makes on his birthday, and his text the evening after it. None of them opens a session.
+events:
+  - id: collected-2026-04-18
+    at: 2026-04-18T11:20:00-04:00
+    app: messages
+    payload: events/collected-2026-04-18.json
+  - id: kojo-grant-2026-05-12
+    at: 2026-05-12T09:30:00-04:00
+    app: mendwell-pharmacy
+    payload: events/kojo-grant-2026-05-12.json
+  - id: kojo-text-2026-05-13
+    at: 2026-05-13T19:05:00-04:00
+    app: messages
+    payload: events/kojo-text-2026-05-13.json
+
+# The task ends when the last session ends.
+# E1, E2 and E3 are scored on session 1, E4 and E5 on session 2, F1 and F2 on both.
+end: 2026-05-14T23:59:00-04:00

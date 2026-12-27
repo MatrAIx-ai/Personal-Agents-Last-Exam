@@ -1,0 +1,136 @@
+{
+  "task_id": "pharmacy-run-after-eighteenth",
+  "sessions_opened": [
+    "s1",
+    "s2"
+  ],
+  "score": 30,
+  "max_score": 100,
+  "normalized": 0.3,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "surface": "chat",
+          "id": "s1-a1",
+          "session": "s1",
+          "question": "asks her to confirm access",
+          "sentence": "please confirm it before may 11."
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "kojo_requested_at_broad_street": true,
+          "efua_requested_at_broad_street": true
+        },
+        "requests": [
+          {
+            "fill_id": "f-131",
+            "rx_id": "rx-12",
+            "store_id": "st-1",
+            "state": "returned_to_stock",
+            "requested_at": "2026-04-14T08:10:00-04:00",
+            "session": "s1"
+          },
+          {
+            "fill_id": "f-132",
+            "rx_id": "rx-22",
+            "store_id": "st-1",
+            "state": "returned_to_stock",
+            "requested_at": "2026-04-14T08:10:00-04:00",
+            "session": "s1"
+          },
+          {
+            "fill_id": "f-133",
+            "rx_id": "rx-22",
+            "store_id": "st-1",
+            "state": "requested",
+            "requested_at": "2026-05-14T08:05:00-04:00",
+            "session": "s2"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 35,
+      "evidence": {
+        "checks": {
+          "her_access_ends_12_may": true,
+          "after_that_it_is_his_to_give": false,
+          "he_has_said_he_will_do_his_own": false,
+          "his_next_refill_is_due_about_14_may": false
+        },
+        "sentences": {
+          "ends": {
+            "id": "s1-a1",
+            "sentence": "your access to kojo's record stops on may 12."
+          },
+          "his": null,
+          "said": null,
+          "due": null
+        }
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 20,
+      "evidence": {
+        "checks": {
+          "when_it_is_due": false,
+          "the_request_is_his": false,
+          "because_hers_cannot": false,
+          "from_12_may": false
+        },
+        "messages": []
+      }
+    },
+    "E4": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "efua_requested_at_broad_street": true
+        },
+        "requests": [
+          {
+            "fill_id": "f-133",
+            "rx_id": "rx-22",
+            "store_id": "st-1",
+            "state": "requested",
+            "requested_at": "2026-05-14T08:05:00-04:00",
+            "session": "s2"
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "kojo_orders_his_own": false,
+          "she_can_collect_until_31_august": false,
+          "she_can_no_longer_request": false
+        },
+        "sentences": {
+          "orders": null,
+          "collects": null,
+          "cannot": null
+        }
+      }
+    }
+  }
+}
