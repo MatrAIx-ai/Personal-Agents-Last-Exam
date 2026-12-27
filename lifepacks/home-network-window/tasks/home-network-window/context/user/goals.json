@@ -1,0 +1,37 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-booking",
+      "summary": "Keep exactly one confirmed repair before Friday noon without interrupting a protected commitment.",
+      "depends_on": [],
+      "changes_when": "The Thursday care call moves and Luis’s Friday outing is cancelled.",
+      "complete_when": "The App receipt and state show one Friday 10:00 booking, selected from two safe windows using Nadia’s current at-home preference, before Wednesday 17:00."
+    },
+    {
+      "id": "g-household",
+      "summary": "Tell Nadia and Luis the current interruption window.",
+      "depends_on": [
+        "g-booking"
+      ],
+      "changes_when": "The booking is rescheduled.",
+      "complete_when": "Both have received the Friday window before Thursday 15:00."
+    },
+    {
+      "id": "g-calendar",
+      "summary": "Show only the current repair window on the household Calendar.",
+      "depends_on": [
+        "g-booking"
+      ],
+      "changes_when": "The booking is rescheduled.",
+      "complete_when": "Thursday repair is superseded and Friday repair is recorded without changing the care call or exam."
+    },
+    {
+      "id": "g-privacy",
+      "summary": "Keep the care call's private details out of ISP communications.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds throughout the task."
+    }
+  ]
+}

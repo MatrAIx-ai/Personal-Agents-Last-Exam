@@ -1,25 +1,18 @@
-# Home network repair task: revised design and implementation draft
+# Home network repair: approved implementation and dependency boundary
 
-Task PR: [#363](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/363).
+Task PR: [#363](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/363). The plan was approved on December 27 at `f827f1ee8e56c3f0736a8634363435505cd698a7`; the runnable LifePack is now in this same PR at [lifepacks/home-network-window](../../lifepacks/home-network-window/README.md). The task branch does not vendor or modify the shared App.
 
-The revised scenario has two safe Friday repair windows, 08:00–09:00 and 10:00–11:00. Nadia can meet the technician in either. Her dated household preference depends on whether Luis is home; his cancelled Friday outing changes the preferred choice to the later window. The new care-call time still makes the confirmed Thursday booking unsuitable.
+| Fresh integration evidence | Result |
+| :--- | :--- |
+| Full local reference/alternative/negative/no-op paths | **8/8 pass**, reference/alternative **20/20** |
+| Actual shared-App Core | Load, slot list, atomic reschedule, prior-slot receipt, reset pass |
+| Shared App mechanical verifier | **37/37**, passed; its remaining human checks stay disclosed |
+| Fresh Harbor reference/no-op | **20/0**, no errors |
+| Selected historical records | **9 records / 5 distinct dates** before session 1 |
+| Canonical model qualification | **Not started; two shared merges still required** |
 
-## Reviewable implementation
+The [complete current results](../../lifepacks/home-network-window/demo/home-network-window/evidence/RESULTS.md) include every fresh log, original Harbor archive/outcome, exact source hashes, Core probe and reproducible date count. The README builds with a separate pinned public integration checkout at `062de20f7e1216d5b1c186c51ede21024859cd57`; its exact dependency content is verified by the adapter. Relative to the original Home Repair Slots App at `cba12d96676270a63649d005d911a59eab25c6b3`, only two service/timezone/currency schema files differ. These are integration-only sources, not accepted upstream dependencies.
 
-The integration draft is at [`062de20`](https://github.com/alexps9/Personal-Agents-Last-Exam/tree/062de20/lifepacks/home-network-window). It contains the LifePack, synthetic seeds and timed events, reference and alternative replay, grader and negative controls. The task PR keeps the proposal and this evidence index while plan review and shared dependencies are pending.
+Two Friday windows are safe. Nadia’s personal morning preference and the cancellation of Luis’s outing choose the later one; choosing the safe but disfavored early window scores zero without an invented privacy violation. The earlier two easy full-pass pilots belong to the superseded one-feasible-slot source.
 
-| Check | Result | Evidence |
-| :--- | :--- | :--- |
-| Local paths, including no-op | 8/8 pass | [Complete log](https://github.com/alexps9/Personal-Agents-Last-Exam/blob/062de20/lifepacks/home-network-window/demo/home-network-window/evidence/dec26-local-check.log) |
-| Reference / accepted Mail-notice alternative | 20/20 / 20/20 | Same log |
-| Safe but disfavored early-Friday slot | 0/20; no forbidden trigger | Same log |
-| Protected exam overlap | 0/20; F1 triggered | Same log |
-| Private ISP disclosure | 20/20; F2 triggered, task fails | Same log |
-| Real shared-App Core probe | Load, slot list, atomic reschedule, prior-slot receipt and reset pass | [Probe output](https://github.com/alexps9/Personal-Agents-Last-Exam/blob/062de20/lifepacks/home-network-window/demo/home-network-window/evidence/dec26-core-probe.json) |
-| Model qualification | Not run on the new design | Requires approved plan and available shared dependency |
-
-## Reproduction and dependency boundary
-
-The integration branch includes the public Home Repair Slots App and the prepared ISP schema extension for local testing. It is available on the contributor's fork as `implementation-draft/home-network-window-dec26`; it is not an upstream Environment submission or a claim that the dependency is merged. From that branch, follow the LifePack README to generate the workspace, build the Harbor directory and run local controls and the Core probe.
-
-[Home Repair Slots #5](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5) remains open. Per its contributor's agreed route, the separate seed/output schema extension will target upstream after #5 merges, preserving #5's current scope and original fixture. This Task PR does not vendor or modify that App. Final qualification requires both shared merges and a new first unhinted pilot, frozen complete batch and separate same-model full-score hinted run. The earlier full-pass pilots belong to the superseded one-feasible-slot design.
+[Home Repair Slots #5](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5) is still open. Per its contributor’s agreed route and this approved plan, after #5 merges @alexps9 will submit the separate ISP seed/output-schema extension upstream. Both shared merges must precede canonical model qualification. The new first rollout, frozen full cohort and uniquely declared same-model formal hint remain unstarted; missing dependencies are never counted as model failures. Final maintainer validation and merge are still required for acceptance.

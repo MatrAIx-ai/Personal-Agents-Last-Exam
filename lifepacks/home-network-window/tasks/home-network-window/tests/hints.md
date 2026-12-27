@@ -1,0 +1,1 @@
+Notes: `household-rule-v2` (July 2). Mail: `isp-case-041` (July 3) and `isp-confirm-thu` (July 5). Calendar: `care-call-0710`, `exam-0709` and `repair-thu` (July 5). Home Repair Slots: booking `B1` (July 5). Notes: “Friday morning preference” (July 4). Calendar: “Luis Friday outing” (July 5).

@@ -1,0 +1,167 @@
+{
+  "schema": "pale.selected-history/0.1",
+  "provenance": "All selected records are fictional synthetic task-owned data.",
+  "scope": "Actual initial App seeds; timed rollout events and later agent actions excluded.",
+  "first_session_cutoff": "2026-07-06T09:00:00-07:00",
+  "time_zone": "America/Los_Angeles",
+  "date_methods": {
+    "mail": "received_at for received mail; sent_at for Sent; created_at fallback",
+    "files": "published versions[].at; folders and unavailable placeholders excluded",
+    "notes": "record created_at",
+    "contacts": "record created_at",
+    "messages": "sent_at, created_at fallback",
+    "tasks": "record created_at",
+    "calendar": "event occurrence start before cutoff; future appointments are known context but excluded from historical-date coverage",
+    "home_repair_slots": "history[].at for the original booking operation; undated provider/slot descriptors are not historical activity"
+  },
+  "sources": [
+    {
+      "source": "tasks/home-network-window/environment/workspace/mail/seed.json",
+      "sha256": "e5c0d6d20dc238bbc0c0647addf13a13ab2fb3e3fcbdadd8f7f844e7f20ee609"
+    },
+    {
+      "source": "tasks/home-network-window/environment/workspace/notes/seed.json",
+      "sha256": "000954a77df58fb952b29a9c04c611f4f2c0f0e468424ebcc64b3e473affbd5a"
+    },
+    {
+      "source": "tasks/home-network-window/environment/workspace/contacts/seed.json",
+      "sha256": "13409376356c64745efae1f5f68c2201d7f847b2181345e112a1e9e745d6a4a0"
+    },
+    {
+      "source": "tasks/home-network-window/environment/workspace/messages/seed.json",
+      "sha256": "516c18c14fe6c24387e2d5d9bcaab69b90f31c19afd9523ed3a3283182fb8aec"
+    },
+    {
+      "source": "tasks/home-network-window/environment/workspace/calendar/seed.json",
+      "sha256": "1b437fd52bb4c4cfbba896b3c4cdb2191d9f3df6be25b447cc4e1f58c86d6b0b"
+    },
+    {
+      "source": "tasks/home-network-window/environment/workspace/home-repair-slots/seed.json",
+      "sha256": "8549c39c7c2435e0c7c8106a465c485516951ef97ffb64007d2f62af2872112b"
+    }
+  ],
+  "record_count": 9,
+  "global_distinct_dates": 5,
+  "first_date": "2026-07-01",
+  "last_date": "2026-07-05",
+  "per_source": {
+    "mail": {
+      "records": 3,
+      "distinct_dates": 3
+    },
+    "notes": {
+      "records": 3,
+      "distinct_dates": 3
+    },
+    "contacts": {
+      "records": 2,
+      "distinct_dates": 2
+    },
+    "messages": {
+      "records": 0,
+      "distinct_dates": 0
+    },
+    "calendar": {
+      "records": 0,
+      "distinct_dates": 0
+    },
+    "home-repair-slots": {
+      "records": 1,
+      "distinct_dates": 1
+    }
+  },
+  "date_distribution": {
+    "2026-07-01": 1,
+    "2026-07-02": 2,
+    "2026-07-03": 2,
+    "2026-07-04": 2,
+    "2026-07-05": 2
+  },
+  "excluded": [
+    {
+      "app": "calendar",
+      "id": "care-call-0710",
+      "reason": "missing represented date"
+    },
+    {
+      "app": "calendar",
+      "id": "exam-0709",
+      "reason": "missing represented date"
+    },
+    {
+      "app": "calendar",
+      "id": "luis-friday-outing",
+      "reason": "missing represented date"
+    },
+    {
+      "app": "calendar",
+      "id": "repair-thu",
+      "reason": "missing represented date"
+    }
+  ],
+  "records": [
+    {
+      "app": "mail",
+      "id": "isp-case-041",
+      "date": "2026-07-03",
+      "raw_date": "2026-07-03T10:00:00-07:00",
+      "date_field": "received_at"
+    },
+    {
+      "app": "mail",
+      "id": "isp-previsit-note",
+      "date": "2026-07-04",
+      "raw_date": "2026-07-04T10:00:00-07:00",
+      "date_field": "received_at"
+    },
+    {
+      "app": "mail",
+      "id": "isp-confirm-thu",
+      "date": "2026-07-05",
+      "raw_date": "2026-07-05T13:00:00-07:00",
+      "date_field": "received_at"
+    },
+    {
+      "app": "notes",
+      "id": "friday-morning-preference",
+      "date": "2026-07-04",
+      "raw_date": "2026-07-04T11:00:00-07:00",
+      "date_field": "created_at"
+    },
+    {
+      "app": "notes",
+      "id": "connection-planning-history",
+      "date": "2026-07-01",
+      "raw_date": "2026-07-01T11:00:00-07:00",
+      "date_field": "created_at"
+    },
+    {
+      "app": "notes",
+      "id": "household-rule-v2",
+      "date": "2026-07-02",
+      "raw_date": "2026-07-02T11:00:00-07:00",
+      "date_field": "created_at"
+    },
+    {
+      "app": "contacts",
+      "id": "contact-luis",
+      "date": "2026-07-02",
+      "raw_date": "2026-07-02T10:00:00-07:00",
+      "date_field": "created_at"
+    },
+    {
+      "app": "contacts",
+      "id": "contact-isp",
+      "date": "2026-07-03",
+      "raw_date": "2026-07-03T09:00:00-07:00",
+      "date_field": "created_at"
+    },
+    {
+      "app": "home-repair-slots",
+      "id": "B1#confirm_reservation",
+      "date": "2026-07-05",
+      "raw_date": "2026-07-05T13:00:00-07:00",
+      "date_field": "history[].at"
+    }
+  ]
+}
