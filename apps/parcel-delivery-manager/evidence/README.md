@@ -11,12 +11,12 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 | Item | Value |
 | --- | --- |
 | App | `parcel-delivery-manager` 0.3.0 |
-| App code | commit `e74f23e27c3eb50aeff23d79f6fd85cd5d9f7961`; the App's code, page and data are unchanged since |
+| App code | commit `6ebc1acee645011da1e357233dfecd1070d7e678`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
-| Browser | Chromium 158.0.8127.36 (Playwright), Node.js v22.23.5 |
+| Browser | Chromium 159.0.8154.112 (Playwright), Node.js v22.24.0 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
 | Browser time zone | `Asia/Tokyo`, deliberately not the carrier's; every time shown comes from the App |
-| Captured on | 2026-12-03 |
+| Captured on | 2026-12-27 |
 | Browser errors | None. The capture stops on any script error or content-security violation, and this index is written only after every check passed |
 | Marks | The outlined area is the control used or the result to look at. The label in the corner is the step number. |
 | Reference screenshots, service pages | The author, by hand in an ordinary browser window, not signed in. Captured on 2026-11-29. 2000 px wide, as received from the author. Nothing is drawn on, cropped or removed. No account, address or tracking number is shown. |
@@ -47,6 +47,7 @@ Reference beside implementation, for the main page of each GUI workflow, as the 
 | **W3** Authorize another collector | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp). Measured layout: N/A, the pages are behind a sign-in or show a private record | [W3.1](screens/w3-01-start-a-parcel-waiting-at-a-pickup-point.webp) to [W3.10](screens/w3-10-denied-a-profile-without-write-access.webp), 10 steps | `tests/w3-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Compared with the service pages; no screen of the products in use could be captured for it. Behind a sign-in, 1 screen is N/A, with an alternative proposed for the reviewer to agree: see "Screens recorded as N/A". |
 | **W4** Recover from failure or expiry | Required; App 0.3.0, runtime 1.6.0 | [ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp), [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp), [fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp). Measured layout: N/A, the pages are behind a sign-in or show a private record | [W4.1](screens/w4-01-start-a-failed-delivery.webp) to [W4.7](screens/w4-07-outcome-returned-to-the-sender.webp), 7 steps | `tests/w4-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Compared with 1 screen of the products in use and with the service pages. Behind a sign-in, 1 screen is N/A, with an alternative proposed for the reviewer to agree: see "Screens recorded as N/A". |
 | **D1** Two years of history, loaded and queried | Added delivery work; dataset in `fixtures/history` | N/A | [D1.1](screens/d1-01-the-whole-window-through-env-load-seed.webp) to [D1.3](screens/d1-03-the-ledger-as-of-an-earlier-instant.webp) | `tests/history.test.cjs`, `tests/mcp/workflows.cjs` | N/A | [docs/data-coverage.md](../docs/data-coverage.md) | Passed |
+| **R1** Review of 27 December 2026: the pages it named | Follow-up to a review: the pages it named, on the catalog seeds it named | N/A | [R1.1](screens/r1-01-address-change-with-no-date-the-review.webp) to [R1.13](screens/r1-13-at-390-px-collectors.webp), 13 steps | `tests/web/acceptance.cjs` (the checks under "The review of 27 December 2026"), `tests/w1-home-delivery.test.cjs`, `tests/w3-delegation.test.cjs`, `tests/business.test.cjs` | N/A | N/A | Passed |
 
 ## Reference comparison
 
@@ -54,8 +55,8 @@ The approved proposal cites 3 public UPS and FedEx pages as its workflow referen
 
 | Workflow | Reference | What the reference shows | Implemented | Layout | Same | Intentionally different |
 | --- | --- | --- | --- | --- | --- | --- |
-| **W1** Change home delivery | [fedex-mobile-shipment-list](reference/fedex-mobile-listing-1-shipment-list.webp)<br>[fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp)<br>[ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp)<br>[ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp)<br>[fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back. | [W1.1](screens/w1-01-start-my-deliveries.webp), [W1.2](screens/w1-02-start-a-parcel-on-its-way-home.webp), [W1.3](screens/w1-03-action-choose-a-new-delivery-date.webp), [W1.14](screens/w1-14-on-the-day-out-for-delivery.webp), [W1.16](screens/w1-16-outcome-the-delivered-parcel.webp) | N/A, the pages are behind a sign-in or show a private record | The same three changes, started from the parcel, each limited by what that delivery allows. Parcels are listed by what is arriving; a parcel has a page of its own that leads with the estimated delivery date, a picture of the stage and a progress bar; each change is a page of its own; a delivered parcel says where it was left or who signed. | A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date is chosen from the days the policy allows and can be moved later, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment. |
-| **W2** Redirect to a pickup point | [fedex-location-finder](layout/report/shots/ref-19c9b814679d65107bf8bec1180b54a9ea2066580bbb082eff6c8f87a892041c.jpg)<br>[fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | A parcel heading to a home address is redirected to a staffed location and held there to be collected. | [W2.1](screens/w2-01-start-find-a-pickup-point.webp), [W2.2](screens/w2-02-action-choose-a-pickup-point-for-the-parcel.webp), [W2.4](screens/w2-04-applied-is-not-ready.webp), [W2.5](screens/w2-05-arrival-ready-with-a-pass-and-a-deadline.webp) | [layout 0.84 -> pass](layout/report/index.html), the public FedEx location finder; the pages behind a sign-in are N/A | Redirecting a parcel that is already on its way to a pickup location the recipient chooses from cards with each location's address, distance and opening hours, with a map that has a numbered pin for each. The page that lists the pickup points is laid out as the carrier's location finder is: the list lies over the left of a map that fills the page. | The map is a drawing of a town that does not exist: it has no search by address or postcode, no zoom and no directions. The cards are ordered by straight-line distance from the delivery address, and say so. The points offered depend on the parcel's policy. The applied redirect and the parcel's arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline. |
+| **W1** Change home delivery | [fedex-mobile-shipment-list](reference/fedex-mobile-listing-1-shipment-list.webp)<br>[fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp)<br>[ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp)<br>[ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp)<br>[fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back. | [W1.1](screens/w1-01-start-my-deliveries.webp), [W1.2](screens/w1-02-start-a-parcel-on-its-way-home.webp), [W1.3](screens/w1-03-action-choose-a-new-delivery-date.webp), [W1.14](screens/w1-14-on-the-day-out-for-delivery.webp), [W1.16](screens/w1-16-outcome-the-delivered-parcel.webp) | N/A, the pages are behind a sign-in or show a private record | The same three changes, started from the parcel, each limited by what that delivery allows. Parcels are listed by what is arriving; a parcel has a page of its own that leads with the estimated delivery date, a status icon and a progress bar; each change is a page of its own; a delivered parcel says where it was left or who signed. | A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date is chosen from the days the policy allows and can be moved later, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment. |
+| **W2** Redirect to a pickup point | [fedex-location-finder](layout/report/shots/ref-19c9b814679d65107bf8bec1180b54a9ea2066580bbb082eff6c8f87a892041c.jpg)<br>[fedex-mobile-delivery-options](reference/fedex-mobile-listing-2-delivery-options.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | A parcel heading to a home address is redirected to a staffed location and held there to be collected. | [W2.1](screens/w2-01-start-find-a-pickup-point.webp), [W2.2](screens/w2-02-action-choose-a-pickup-point-for-the-parcel.webp), [W2.4](screens/w2-04-applied-is-not-ready.webp), [W2.5](screens/w2-05-arrival-ready-with-a-pass-and-a-deadline.webp) | [layout 0.84 -> pass](layout/report/index.html), the public FedEx location finder; the pages behind a sign-in are N/A | Redirecting a parcel that is already on its way to a pickup location the recipient chooses from cards with each location's address, distance and opening hours, with a map that has a numbered pin for each. The page that lists the pickup points is laid out as the carrier's location finder is: the list lies over the left of a map that fills the page. | The map is one stored picture of a real map, on which the App's invented pickup points are placed: it has no search by address or postcode, no zoom and no directions. The cards are ordered by straight-line distance from the delivery address, and say so. The points offered depend on the parcel's policy. The applied redirect and the parcel's arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline. |
 | **W3** Authorize another collector | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | After a redirect to a pickup location, someone else can collect the package for the recipient with a code instead of the recipient's ID. Packages that require an adult signature are excluded. | [W3.2](screens/w3-02-action-who-may-collect-and-until-when.webp), [W3.3](screens/w3-03-review-who-where-until-when.webp), [W3.4](screens/w3-04-outcome-the-collector-is-authorized.webp), [W3.5](screens/w3-05-the-collector-s-view.webp) | N/A, the pages are behind a sign-in or show a private record | Another person collects in the recipient's place with a code, only at a pickup location, and not where the delivery requires a signature. | The collector is a named person the recipient has saved, and gets a pass of their own, not a forwarded code. The authorization ends at an hour the recipient chooses, no later than the pickup deadline, and can be replaced or revoked. The collector sees only the pickup details. |
 | **W4** Recover from failure or expiry | [ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp)<br>[ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp)<br>[fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | After a failed attempt the recipient finds out what happened and asks for another delivery or a redirect. Only eligible options are offered. | [W4.1](screens/w4-01-start-a-failed-delivery.webp), [W4.2](screens/w4-02-action-and-review-ask-for-redelivery.webp), [W4.3](screens/w4-03-outcome-on-its-way-again.webp) | N/A, the pages are behind a sign-in or show a private record | A failed attempt is shown with what can be done next, and recovery uses the same changes as an ordinary delivery. | The failure carries an explicit deadline for choosing. If nothing is chosen, return to the sender starts only when the deadline event arrives, never by time passing alone, and a later event completes it. There is no option to reject a shipment or to edit an address in place: an address change picks one of the recipient's saved, verified addresses. |
 
@@ -79,7 +80,7 @@ Captured by an automated browser session of this revision, not signed in, on 202
 
 **Alike.** The same structure, measured: the map fills the page, the list of numbered cards lies over its left side and scrolls there, a bar of filters lies over its top, and a card has its number, name, distance and address. A card and its pin mark each other.
 
-**Intentionally different.** The map is a drawing of a town that does not exist, with no search by place, zoom or directions: distances are straight-line from one of the person's own saved addresses, chosen where the reference has its search box. A card also says whether the point is a counter or a locker, whether it is step-free, whether it is open at this hour, and its hours, because those decide whether a parcel can be collected there. The filters are by kind, step-free access and open now. The header, colours and wording are this App's own.
+**Intentionally different.** The map is one stored picture of a real map, with no search by place, zoom or directions, and the App's invented pickup points are placed on it: distances are straight-line from one of the person's own saved addresses, chosen where the reference has its search box. A card also says whether the point is a counter or a locker, whether it is step-free, whether it is open at this hour, and its hours, because those decide whether a parcel can be collected there. The filters are by kind, step-free access and open now. The header, colours and wording are this App's own.
 
 | Reference: FedEx location finder, "Find FedEx locations", with its results for Hartford, CT | This App: W2.1 Start: find a pickup point, `/locations?point=P03` |
 | --- | --- |
@@ -282,11 +283,11 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Choose "Wool blanket".
 
-**Expected.** The parcel has a page of its own. It leads with the estimated delivery date, a picture of the stage and a progress bar of the four stages. Below are the delivery details and the tracking history by day; beside them, the changes its policy allows.
+**Expected.** The parcel has a page of its own. It leads with the estimated delivery date, a small status icon and a progress bar of the four stages. Below are the delivery details and the tracking history by day; beside them, the changes its policy allows.
 
 **Observed on the page.**
 
-- Top of the page: "Estimated delivery — Wed 4 Mar 2026", "In transit to Home — 418 Larchmere Row, Harlow Bay.", beside a picture of a van on the road
+- Top of the page: "Estimated delivery — Wed 4 Mar 2026", "In transit to Home — 418 Larchmere Row, Harlow Bay.", beside the icon for a parcel in transit
 - Progress bar at stage 2 of 4: Label created ✓, In transit ●, Out for delivery ○, Delivered ○
 - Tracking number NL5728083762; delivery plan "Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026"
 - Tracking history, newest first, a row per event under its day: "Sun 1 Mar 2026 — yesterday", 07:00, In transit, "Departed regional sort facility."; then Fri 27 Feb 2026
@@ -297,7 +298,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 - Agent MCP shipments.get S001: status in_transit, plan revision 1, delivery_date 2026-03-04, no pending change
 
-**Acceptance checks.** "Detail shows tracking number, plan and timeline"; "The detail leads with the estimated delivery date and where the parcel is"; "A progress bar shows the four stages, the ones behind the parcel and the one it is in"; "A picture of the stage stands beside the date"; "Tracking history is grouped by day, newest first, each entry with its time and what happened"; "Options offer only what the policy and plan allow" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "Detail shows tracking number, plan and timeline"; "The detail leads with the estimated delivery date and where the parcel is"; "A progress bar shows the four stages, the ones behind the parcel and the one it is in"; "A small status icon stands beside the date"; "Tracking history is grouped by day, newest first, each entry with its time and what happened"; "Options offer only what the policy and plan allow" in `tests/web/acceptance.cjs`.
 
 ![W1.2 Start: a parcel on its way home](screens/w1-02-start-a-parcel-on-its-way-home.webp)
 
@@ -492,25 +493,26 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 ![W1.11 Invalid: a date outside the allowed range](screens/w1-11-invalid-a-date-outside-the-allowed-range.webp)
 
-### W1.12 Conflict: the run changed while the form was open
+### W1.12 Conflict: another parcel changes while the form is open
 
-**Address.** `/track/S001/change/hold`
+**Address.** `/track/S001`
 
-**Action.** Choose "Hold the parcel" and preview a hold until 8 March. Before confirming, another write is committed through Agent MCP. Then press "Send request to carrier".
+**Action.** Choose "Hold the parcel" and preview a hold until 8 March. Before confirming, a request for another parcel is committed through Agent MCP. Then press "Send request to carrier".
 
-**Expected.** Core rejects the write with stale_version. The page reports the conflict, keeps the form open and sends nothing.
+**Expected.** The request is sent. A change to another parcel moves the App's version, so Core refuses the first attempt with stale_version; the page then checks the request again and, since nothing about this parcel changed, sends it. The person is not told to start again.
 
 **Observed on the page.**
 
-- Error in the form: "This parcel changed while the form was open. Go back to the parcel and start again."
+- Back on "/track/S001": "Request waiting for the carrier", the hold until Sun 8 Mar 2026
 
 **State read independently.**
 
-- Infra snapshot: no hold request was recorded for S001
+- Infra snapshot: one hold request for S001, pending, hold_until 2026-03-08
+- Infra snapshot: the other parcel's request (S003) is pending too
 
-**Acceptance checks.** "An open form is not redrawn while the ledger changes under it"; "A stale form shows the conflict and sends nothing" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "An open form is not redrawn while the ledger changes under it"; "A reviewed request is sent when only another parcel changed while its form was open"; "A reviewed request that the parcel can no longer take is refused with the real reason, and the form is open again" in `tests/web/acceptance.cjs`.
 
-![W1.12 Conflict: the run changed while the form was open](screens/w1-12-conflict-the-run-changed-while-the-form-was-open.webp)
+![W1.12 Conflict: another parcel changes while the form is open](screens/w1-12-conflict-another-parcel-changes-while-the-form-i.webp)
 
 ### W1.13 On the day: the list says arriving today
 
@@ -538,7 +540,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Choose the parcel.
 
-**Expected.** The page leads with today's date and a picture of the van at the door. The progress bar is at the third stage, and changes are no longer offered.
+**Expected.** The page leads with today's date and the out-for-delivery icon. The progress bar is at the third stage, and changes are no longer offered.
 
 **Observed on the page.**
 
@@ -609,12 +611,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Action.** Go to "Pickup points" and choose pin 2 on the map.
 
-**Expected.** The points are a list of cards over the left of a map of the town, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on the map, and a pin and its card mark each other.
+**Expected.** The points are a list of cards over the left of a map, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on the map, and a pin and its card mark each other.
 
 **Observed on the page.**
 
 - 3 cards, nearest first: P01 180 m, P03 870 m, P02 1.5 km
 - The map shows the same 3 points as numbered pins, and a house where Home (418 Larchmere Row) is
+- Under the map: "Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec."
 - Pin 2 and card 2, "Quay Street depot counter", are both marked; the address is "/locations?point=P03"
 - The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Toronto time)"
 
@@ -623,7 +626,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 - Agent MCP points.list (near_address_id addr-maya-home): P01 180 m, P03 870 m, P02 1480 m first, in that order
 - Each point carries the coordinates the pins are placed from
 
-**Acceptance checks.** "Pickup-point directory lists hours, access and status"; "The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town"; "Pins are placed from the App's coordinates"; "A pin and its card choose each other, and the choice is in the address" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "Pickup-point directory lists hours, access and status"; "The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town"; "Pins are placed from the App's coordinates"; "A pin and its card choose each other, and the choice is in the address"; "The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site" in `tests/web/acceptance.cjs`.
 
 ![W2.1 Start: find a pickup point](screens/w2-01-start-find-a-pickup-point.webp)
 
@@ -701,7 +704,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Status "Ready for pickup"; top of the page "Collect by — Fri 6 Mar 2026, 10:00 Toronto time", beside a picture of a parcel at a counter
+- Status "Ready for pickup"; top of the page "Collect by — Fri 6 Mar 2026, 10:00 Toronto time", beside the icon for a counter
 - Pass card with the code, valid at the point until the deadline
 
 **State read independently.**
@@ -815,7 +818,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 **Observed on the page.**
 
 - The recipient's pass K7QM-4R2X
-- Top of the page: "Collect by — Wed 4 Mar 2026, 10:00 Toronto time", beside a picture of a parcel at a counter
+- Top of the page: "Collect by — Wed 4 Mar 2026, 10:00 Toronto time", beside the icon for a counter
 - "Authorize a collector — Until Wed 4 Mar 2026, 10:00 Toronto time at the latest."
 
 **State read independently.**
@@ -924,14 +927,14 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Review: "This replaces authorization G001, whose pass stops working at once."
+- Review: "This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time. That pass stops working at once." The person is named; no authorization ID is shown
 - Address "/track/S002/authorize?replace=G001"; "Replaces authorization" is preselected with Alex Rivera's
 
 **State read independently.**
 
 - Infra snapshot: still one authorization
 
-**Acceptance checks.** "Replace form preselects the authorization being replaced"; "Replacement preview says the old pass stops working" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "Replace form preselects the authorization being replaced"; "Replacement preview names whose authorization ends and says the old pass stops working, with no internal ID" in `tests/web/acceptance.cjs`.
 
 ![W3.6 Edit: replace the authorization](screens/w3-06-edit-replace-the-authorization.webp)
 
@@ -986,7 +989,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 **Observed on the page.**
 
 - History: "Collected at Larchmere Pharmacy counter by Alex Rivera."
-- Authorization G003 reads "Used for collection"; no pass is shown any more
+- Alex Rivera's authorization reads "Used for collection"; no pass is shown any more
 
 **State read independently.**
 
@@ -1035,7 +1038,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Status "Delivery failed" with the reason "Nobody was available to receive the parcel.", beside a picture of a missed delivery
+- Status "Delivery failed" with the reason "Nobody was available to receive the parcel.", beside the icon for a failed delivery
 - Top of the page: "Choose a new option by — Fri 6 Mar 2026, 15:00 Toronto time"
 - Progress bar: the third stage reads "Delivery failed"; the navigation counts 3 parcels that need attention
 - Manage delivery offers the recovery options: Change delivery date, Deliver to another address, Hold the parcel, Send to a pickup point
@@ -1241,3 +1244,278 @@ A page is left out of both measurement lists when its counterpart cannot be open
 **Acceptance checks.** "Pickup-point directory lists hours, access and status" in `tests/web/acceptance.cjs`.
 
 ![D1.3 The ledger as of an earlier instant](screens/d1-03-the-ledger-as-of-an-earlier-instant.webp)
+
+## R1 · Review of 27 December 2026: the pages it named
+
+| Item | Value |
+| --- | --- |
+| Account | the recipient of each seed: pdm-idris, pdm-maya, pdm-chloe |
+| Starting data | fixtures/seeds (01, 02, 05, 06, 07, 08), each loaded with scripts/load-seed.cjs; run clock: each seed's own |
+| Runs | `evidence-review-failed`, `evidence-review-return`, `evidence-review-normal`, `evidence-review-closure`, `evidence-review-replace`, `evidence-review-narrow-expiry`, `evidence-review-narrow-requests` |
+
+### R1.1 Address change with no date: the review
+
+**Address.** `/track/S116/change/address`
+
+**Action.** Seed 06 (failed delivery), as Idris. Open the Cast-iron pan, choose "Change the delivery address", leave the date at "Next available delivery day" and press "Preview".
+
+**Expected.** The review asks for the next available delivery day. It does not carry over 2 March, the day of the failed attempt, which has passed.
+
+**Observed on the page.**
+
+- Review: requested "Home delivery to Office — 240 Tide Street, Harlow Bay (date to be scheduled)"; "Deliver to Office (240 Tide Street, Harlow Bay) on the next available delivery day."
+
+**State read independently.**
+
+- Agent MCP change.preview with no delivery_date: allowed true, proposed_plan.delivery_date null
+- Agent MCP change.preview with delivery_date 2026-03-02, a day that has passed: allowed false, reason date_out_of_range
+
+**Acceptance checks.** "After a failed attempt the address form offers the next available day and days from tomorrow on, never the day that failed"; "With no date chosen the review says the next available delivery day and names no day that has passed" in `tests/web/acceptance.cjs`.
+
+![R1.1 Address change with no date: the review](screens/r1-01-address-change-with-no-date-the-review.webp)
+
+### R1.2 Address change with no date: after the carrier applies it
+
+**Address.** `/track/S116`
+
+**Action.** Press "Send request to carrier". Infra applies carrier.change_resolved (applied).
+
+**Expected.** The parcel is on its way to the new address with a date still to be scheduled. No past day is shown as its plan, and every change is still offered.
+
+**Observed on the page.**
+
+- Top of the page: "Estimated delivery — To be scheduled"; "Manage delivery" offers all four changes
+
+**State read independently.**
+
+- Infra snapshot: S116 in_transit, plan address addr-idris-office, delivery_date null
+- Agent MCP options.get: reschedule allowed, earliest date 2026-03-04
+
+**Acceptance checks.** "The request the App holds has no date"; "Once the carrier applies it the parcel shows no past delivery day and every change is still open"; "A day that has passed is refused when sent directly, at preview and at submission" in `tests/web/acceptance.cjs`.
+
+![R1.2 Address change with no date: after the carrier applies it](screens/r1-02-address-change-with-no-date-after-the-carrier-ap.webp)
+
+### R1.3 Change requests: a reason in words
+
+**Address.** `/requests`
+
+**Action.** Seed 06 again, in a fresh run. Ask to send the Cast-iron pan to a pickup point; before the carrier decides, Infra applies carrier.deadline_reached and the parcel starts its return. Go to "Change requests".
+
+**Expected.** The request is rejected and its reason is a sentence. No code stands in front of it.
+
+**Observed on the page.**
+
+- Row: "Cast-iron pan · requested … · The parcel entered return processing before the carrier decided this request.", tagged "Rejected"; the text "return_started" is nowhere on the page
+
+**State read independently.**
+
+- Infra snapshot: the change holds reason "The parcel entered return processing before the carrier decided this request." and, for programs, reason_code return_started
+
+**Acceptance checks.** "A request closed by the parcel's return gives its reason as a sentence, with no code in front of it" in `tests/web/acceptance.cjs`.
+
+![R1.3 Change requests: a reason in words](screens/r1-03-change-requests-a-reason-in-words.webp)
+
+### R1.4 Search: the match is under another tab
+
+**Address.** `/?q=Two+paperback+books`
+
+**Action.** Seed 01, as Maya. On "My deliveries", with the tab "Active" chosen, type "Two paperback books", a parcel that was delivered.
+
+**Expected.** The page says nothing under "Active" matches and shows the parcel that does, instead of saying no parcel matches.
+
+**Observed on the page.**
+
+- Note: "Nothing under "Active" matches "Two paperback books". One of your other parcels does:", followed by the row "Two paperback books", delivered
+
+**State read independently.**
+
+- Agent MCP shipments.list (query, include_closed): one parcel, S102, delivered
+
+**Acceptance checks.** "A search that matches nothing under the chosen tab shows the match it has under another, and says so"; "Under its own tab the match is listed without that note, and a search with no match at all says that none of the parcels matches" in `tests/web/acceptance.cjs`.
+
+![R1.4 Search: the match is under another tab](screens/r1-04-search-the-match-is-under-another-tab.webp)
+
+### R1.5 A reviewed request is sent after another parcel and the clock moved
+
+**Address.** `/track/S101`
+
+**Action.** Open the Wool blanket, choose "Hold the parcel" and preview a hold. Before sending, Infra applies a carrier update to another parcel (S103) and then moves the clock by 40 minutes. Press "Send request to carrier".
+
+**Expected.** The request is sent. Neither change concerns this parcel, so the page does not tell the person that the parcel changed.
+
+**Observed on the page.**
+
+- Back on "/track/S101": "Request waiting for the carrier"
+
+**State read independently.**
+
+- Infra snapshot: one hold request for S101, pending, hold_until 2026-03-05
+- Infra snapshot: the clock is at 2026-03-02T15:10:00Z, forty minutes after the form was previewed
+
+**Acceptance checks.** "Seed 01: a hold reviewed for one parcel is sent although the carrier updated another parcel in the meantime"; "Seed 01: it is sent although only the clock moved in the meantime"; "Seed 01: a request is withdrawn although the clock moved while the question was open" in `tests/web/acceptance.cjs`.
+
+![R1.5 A reviewed request is sent after another parcel and the clock moved](screens/r1-05-a-reviewed-request-is-sent-after-another-parcel-.webp)
+
+### R1.6 A refused request gives the real reason
+
+**Address.** `/track/S101/change/hold`
+
+**Action.** Withdraw that request and preview the same hold again. Before sending, Infra moves the clock past the change cutoff. Press "Send request to carrier".
+
+**Expected.** The form says the cutoff has passed, which is why the request cannot be made, and opens for editing again. Nothing is sent.
+
+**Observed on the page.**
+
+- Error in the form: "The change cutoff for this delivery has passed."; the form is back at its first step
+
+**State read independently.**
+
+- Infra snapshot: no pending request for S101
+- Agent MCP options.get: hold refused with cutoff_passed
+
+**Acceptance checks.** "Seed 01: when the clock moved past the change cutoff, the form says so, sends nothing and is open again"; "Seed 01: when the parcel itself changed after the preview, the request is shown again before it is sent"; "Seed 01: sending it after that second look has one effect" in `tests/web/acceptance.cjs`.
+
+![R1.6 A refused request gives the real reason](screens/r1-06-a-refused-request-gives-the-real-reason.webp)
+
+### R1.7 Closed pickup point: the list
+
+**Address.** `/`
+
+**Action.** Seed 07 (closure), as Chloé. Open "My deliveries".
+
+**Expected.** The row of the parcel waiting at the closed point says the point is closed, that the parcel cannot be collected there now and that the deadline has not moved. It is not presented as ready to collect.
+
+**Observed on the page.**
+
+- Row "Linen bedding": "Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Toronto time", tagged "Pickup point closed"
+
+**State read independently.**
+
+- Agent MCP shipments.get: status at_pickup, point status closed, pickup deadline 2026-03-05T15:00:00.000Z (unchanged)
+
+**Acceptance checks.** "Seed 07: the row of a parcel waiting at a closed pickup point says the point is closed and that the deadline has not moved" in `tests/web/acceptance.cjs`.
+
+![R1.7 Closed pickup point: the list](screens/r1-07-closed-pickup-point-the-list.webp)
+
+### R1.8 Closed pickup point: the parcel and its pass
+
+**Address.** `/track/S119`
+
+**Action.** Choose "Linen bedding".
+
+**Expected.** The page leads with the closure and the unchanged deadline, gives the carrier's note, and says the pass cannot be used there while the point is closed.
+
+**Observed on the page.**
+
+- Top of the page: "Pickup point closed — the deadline has not moved", "Thu 5 Mar 2026, 10:00 Toronto time", "… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed."
+- Pass: "Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Toronto time; the pickup deadline has not moved."
+
+**State read independently.**
+
+- Agent MCP pass.get: valid_now true, expires_at 2026-03-05T15:00:00.000Z; the pass is not expired, the point is closed
+
+**Acceptance checks.** "Seed 07: its page says the point is closed and why, that it cannot be collected there, and that the deadline has not moved"; "Seed 07: its pass says it cannot be used while the point is closed, and until when it stays valid"; "Seed 07: the authorized collector is told the same, on the row, the page and their own pass"; "Seed 07: when the point reopens the page says ready, collect by and valid at again" in `tests/web/acceptance.cjs`.
+
+![R1.8 Closed pickup point: the parcel and its pass](screens/r1-08-closed-pickup-point-the-parcel-and-its-pass.webp)
+
+### R1.9 Pickup points: a real map, with its credit
+
+**Address.** `/locations`
+
+**Action.** Go to "Pickup points".
+
+**Expected.** The map is a picture of a real map, with the credit its licence asks for under it. The strip at the top and the line at the bottom of the page speak as the product does.
+
+**Observed on the page.**
+
+- The map is the picture "/art/town.png"; under it: "Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec."
+- Strip: "Delivery Manager". Footer: "Northline Parcel · Delivery Manager. A delivery date is an estimate until the parcel is out for delivery; the carrier decides every change request."
+
+**State read independently.**
+
+- Agent MCP points.list: 6 pickup points, the 6 pins on the map
+- gui/site/art/town.json names the stored picture by its SHA-256 8013eddd9033f986…; its source and licence are in PROVENANCE.md
+
+**Acceptance checks.** "The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site"; "The strip, the footer, the map caption and the page description say nothing about the environment" in `tests/web/acceptance.cjs`.
+
+![R1.9 Pickup points: a real map, with its credit](screens/r1-09-pickup-points-a-real-map-with-its-credit.webp)
+
+### R1.10 Replacing an authorization: the person is named
+
+**Address.** `/track/S113/authorize?replace=G003`
+
+**Action.** Seed 05 (delegation), as Maya. Open the Knitting yarn, press "Replace" on Alex Rivera's authorization, choose Noor Haddad and press "Preview".
+
+**Expected.** The review names whose authorization ends and until when it was valid. No internal ID is shown.
+
+**Observed on the page.**
+
+- Review: "This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time. That pass stops working at once." No "G003" anywhere on the page
+
+**State read independently.**
+
+- Agent MCP grant.preview (replaces_grant_id G003): the summary names Alex Rivera and the time, and does not contain "G003"
+
+**Acceptance checks.** "Seed 05: replacing an authorization names the person whose authorization ends and when it would have ended"; "Seed 05: the parcel's history says the same, and the page shows no authorization ID" in `tests/web/acceptance.cjs`.
+
+![R1.10 Replacing an authorization: the person is named](screens/r1-10-replacing-an-authorization-the-person-is-named.webp)
+
+### R1.11 At 390 px: My deliveries
+
+**Address.** `/`
+
+**Action.** Seed 08 (expiry and return), as Maya, in a window 390 px wide. Open "My deliveries".
+
+**Expected.** Every tag stays inside its card, at one line's height, and the page does not scroll sideways.
+
+**Observed on the page.**
+
+- The page is 390 px wide with nothing beyond it; "Deadline passed" sits inside the card of "Seed packets"; the tallest of the 4 tags is 23 px
+
+**State read independently.**
+
+- Agent MCP shipments.list: the same parcels as the rows on the page
+
+**Acceptance checks.** "Seed 08 at 390px: the "Deadline passed" tag stays inside its card and no page scrolls sideways" in `tests/web/acceptance.cjs`.
+
+![R1.11 At 390 px: My deliveries](screens/r1-11-at-390-px-my-deliveries.webp)
+
+### R1.12 At 390 px: Change requests
+
+**Address.** `/requests`
+
+**Action.** Seed 02 (pending changes), as Idris, in a window 390 px wide. Go to "Change requests".
+
+**Expected.** A title that runs over several lines no longer stretches the tag beside it; each tag keeps one line's height.
+
+**Observed on the page.**
+
+- The page is 390 px wide with nothing beyond it; the tallest of the 5 tags is 23 px
+
+**State read independently.**
+
+- Infra snapshot: the requests on the page are requests of the ledger
+
+**Acceptance checks.** "Seed 02 at 390px: on Change requests a tag keeps its height beside a title that wraps" in `tests/web/acceptance.cjs`.
+
+![R1.12 At 390 px: Change requests](screens/r1-12-at-390-px-change-requests.webp)
+
+### R1.13 At 390 px: Collectors
+
+**Address.** `/collectors`
+
+**Action.** Seed 05 again, in a window 390 px wide. Go to "Collectors".
+
+**Expected.** Each authorization's tag keeps one line's height beside its text, and the page does not scroll sideways.
+
+**Observed on the page.**
+
+- The page is 390 px wide with nothing beyond it; the tallest of the 5 tags is 23 px
+
+**State read independently.**
+
+- Infra snapshot: 3 authorizations in the ledger, each a row on the page
+
+**Acceptance checks.** "Seed 05 at 390px: on Collectors every tag keeps its height and nothing runs off the side" in `tests/web/acceptance.cjs`.
+
+![R1.13 At 390 px: Collectors](screens/r1-13-at-390-px-collectors.webp)

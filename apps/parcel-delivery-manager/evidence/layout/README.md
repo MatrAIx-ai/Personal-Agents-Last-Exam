@@ -23,7 +23,7 @@ The pair and its state are recorded in [../reference/references.json](../referen
 
 ## How it was measured
 
-Measured on 2026-12-03. This App's page was measured from App commit `e74f23e27c3eb50aeff23d79f6fd85cd5d9f7961`, the commit the GUI evidence was captured from ([../sequences.json](../sequences.json), `code_commit`); the App's code, page and data are unchanged since.
+The reference page was measured on 2026-12-03. This App's page was measured again on 2026-12-27, after its map became a stored picture of a real map, from App commit `6ebc1ac`, the commit the GUI evidence was captured from ([../sequences.json](../sequences.json), `code_commit`); the App's code, page and data are unchanged since. Every measured fact of the App's page is the same as on 2026-12-03, and so is the score.
 
 | | |
 | :--- | :--- |
@@ -31,7 +31,7 @@ Measured on 2026-12-03. This App's page was measured from App commit `e74f23e27c
 | Host | the public Web Host, `runtime/web/server.cjs`, on loopback, started by `tests/web/layout.cjs` |
 | Pages measured | this App: `http://127.0.0.1:4317/locations` (port 4317, the default of `tests/web/layout.cjs`; `LAYOUT_PORT` changes it); the reference: `https://local.fedex.com/en/search?q=Hartford%2C+CT`, which the site expanded to `…&qp=Hartford%2C%20CT&r=50&per=50&l=en` as `reference.json` records |
 | Run measured | run `layout`, profile `sandbox`; the two-year dataset `fixtures/history/ledger.json` loaded through Infra MCP (`env.load_seed`) for its synthetic recipient `person-maya`, as it stands at the end of its window (run clock 2027-01-01T05:00:00Z), unchanged |
-| Browser | Chromium 158.0.8127.36, headless, driven by Playwright 1.63.0 for Python (Python 3.13.18), on both sides |
+| Browser | Headless Chromium driven by Playwright 1.63.0 for Python (Python 3.13.18) on both sides: Chromium 158.0.8127.36 for the reference on 2026-12-03, Chromium 159.0.8154.112 for this App on 2026-12-27 |
 | Viewport | 1280 by 800 on both sides, device scale factor 1: the viewport of the screenshots in the evidence index |
 | Settle time | reference: 6,000 ms after load, then until the results are listed and the cookie notice is answered, then 1,500 ms; this App: 1,200 ms |
 | Skill | `gui-layout-compare`, facts version 9, pass mark 0.50, ceiling 0.97 (its defaults) |
