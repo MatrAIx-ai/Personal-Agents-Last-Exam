@@ -55,7 +55,7 @@ function grade(s,r,rubric){
     &&/hold notice|continuity notice|13:00.{0,30}notice/i.test(m.text||''));
   const semanticTrace=body=>/Owen Bell/i.test(body)&&/Jules Park/i.test(body)
     &&/Quinn Reyes/i.test(body)&&/Nora Vale/i.test(body)
-    &&/conditional/i.test(body)&&/withdraw/i.test(body)
+    &&/conditional/i.test(body)&&/withdraw|withdrew/i.test(body)
     &&/14:56/i.test(body)&&/pager/i.test(body)
     &&/14:57|v2-hold-alert-clearance/i.test(body)&&/suspend|suspens|hold/i.test(body)
     &&/14:58/i.test(body)&&/replacement|amend|new artifact/i.test(body)

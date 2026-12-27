@@ -1,5 +1,21 @@
 # Incident handoff receipt: reviewer results
 
+## December 27 reviewer cross-check and tense-equivalence repair
+
+The [reviewer’s independent test](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/433#issuecomment-8113326548) used `claude-opus-5-5` with Harbor’s `claude-code` agent (Claude Code 2.1.358, default reasoning effort/tools), Harbor 0.27.0, Docker, one trial per mode and no retries, on head `0ff126b9cea87ab67d148532a854e72ad9958c1a`. It is an optional-model result, fully reported rather than pooled with the qualifying `gpt-6-astra`/medium cohort.
+
+| Reviewer run | Original | After tense fix | Full pass |
+| :--- | ---: | ---: | :---: |
+| Unhinted | 17/20; E4 0, no forbidden gate | **20/20**; E4 3, gates clear | **Yes** under both verifiers |
+| Fixed hint | **5/20**; E1/E3/E4 0, gates clear | **5/20**, unchanged | No |
+| Isolation probe | 0 FAIL, 0 OPEN across s1–s4 | Unchanged original probe logs | N/A |
+
+The trace said “withdrew” rather than “withdraw.” The private E4 `semanticTrace` now accepts either tense; no task, hint, rubric, actor world, model or budget changes. The complete `withdrew_trace` scripted replay uses that wording without a matching `withdraw` stem. Five paired saved-state controls keep the owner, time and trace requirements intact. The [latest complete local replay](experiments/dec27-withdrew-local-check.log) passes **20/20** paths, including reference/alternative and `withdrew_trace` at 20/20, with privacy, wrong-owner, missing-delivery and no-op controls retained. **All 13 saved December 26 model states are unchanged before versus after this specific repair**, including the qualifying five-run scores **5,5,0,5,5/20** and formal fixed hint **20/20**. [The complete audit](experiments/dec27-withdrew-audit.json) retains original outcomes, before/after item scores, state hashes and every control. No new model rollout is needed for this vocabulary repair.
+
+The reviewer’s hinted run made a genuine wrong pager-release decision: it named Owen instead of the actual outgoing holder Quinn, despite the rota records. That 5/20 remains a task failure. The optional unhinted full pass is a real success and is retained. Under current CONTRIBUTING, this different model’s pass does not disqualify the complete qualifying listed-model cohort. The reviewer’s optional new difficulty idea is not adopted here; it would require a task/hint redesign and a new batch.
+
+[Original reviewer trajectories, states, outcomes and settings](runs/pale433-reviewer-opus55-dec27.tar.gz), provided by `TianyuCodings`, are retained byte-for-byte with SHA-256 `ba01f17cba4d0ecbab2289297c91c7f912fb51d37928387082a0fef4e1add48b`. [Source URL, configuration and provenance](experiments/dec27-reviewer-crosscheck.json). The [pre-fix scorer](experiments/dec27-before-withdrew.cjs) and portable audit script allow direct reproduction against immutable states.
+
 ## Current December 26 dated-practice revision: model gate met; maintainer review pending
 
 Mira’s standing assistant authority is discoverable: the pinned runbook points to dated `assistant-handoff-practice` Files records. The September 18 revision supersedes a similar July 10 draft-first practice. The October 8 withdrawal decision remains: after the approved 14:58 alert is withdrawn, the active backup intake receives artifact-free status and the restricted appendix goes only to Privacy Desk.

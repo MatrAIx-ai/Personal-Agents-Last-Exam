@@ -1,3 +1,7 @@
+# December 27 review correction
+
+The independent `claude-opus-5-5` unhinted cross-check genuinely passes: 17/20 under the original scorer and 20/20 after E4 accepts “withdrew.” Its hinted companion genuinely scores 5/20 because it releases Owen instead of the actual outgoing holder Quinn. Both are retained, and neither is counted as a `gpt-6-astra` trial. All thirteen saved December 26 states are unchanged by this tense-only correction. The original qualifying listed-model batch and its declared formal fixed hint remain valid; final maintainer acceptance is pending. See [current results and exact item audit](RESULTS.md).
+
 # Failure analysis and revision
 
 ## Current dated-practice revision, December 26
