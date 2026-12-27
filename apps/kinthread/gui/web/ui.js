@@ -180,6 +180,7 @@ let renderCurrentPage;
 export function onRefresh(render) {
   renderCurrentPage = render;
 }
+export const editorForms = new WeakMap();
 // Capture logical controls while the original row still exists. A save replaces the drawer.
 function focusAfterRedraw(opener) {
   const keys = [opener.dataset.focusKey, opener.dataset.focusFallback].filter(Boolean);
@@ -198,7 +199,7 @@ export async function refreshSaved(_result, restoreFocus) {
   const notice = el('div', {class: 'toast', role: 'status'}, 'Saved');
   document.querySelector('.toast')?.remove();
   try {
-    await renderCurrentPage();
+    await renderCurrentPage(undefined, undefined, true);
     restoreFocus();
     document.body.append(notice);
     setTimeout(() => notice.remove(), 2400);
@@ -226,6 +227,8 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
   const cancel = dialog && btn('Cancel', () => form.closest('dialog').close(), 'secondary');
   const blocked = reason || (!has(name) && 'Editing is unavailable.');
   const form = el('form', { class: 'editor' }, fields, blocked && small(blocked), alert, box('actions', cancel, save));
+  const state = { name, alert, submitted: null };
+  editorForms.set(form, state);
   if (!dialog) {
     save.dataset.focusKey = name;
     const firstField = form.querySelector('input,select,textarea');
@@ -258,13 +261,17 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
     try {
       const payload = args();
       if (confirm && !(await confirm(payload))) return;
+      const submitted = Array.from(form.querySelectorAll('input, select, textarea'),
+        control => control.type === 'checkbox' ? control.checked : control.value);
       const result = await write(payload);
+      state.submitted = submitted;
       shell?.close();
       await after(result, restore);
     } catch (e) {
       alert.textContent = e.message;
       if (e.code === 'stale_version') alert.append(' ', btn('Reload', () => location.reload(), 'text-button'));
     } finally {
+      state.submitted = null;
       pending = false;
       pendingWrites--;
       sync();

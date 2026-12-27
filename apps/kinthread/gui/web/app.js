@@ -18,6 +18,7 @@ import {
   active,
   roleRestrictions,
   onRefresh,
+  editorForms,
   pendingWrites,
   setRunNow,
   route,
@@ -253,7 +254,69 @@ function refreshBlocked() {
     editorValues.some(([field, value]) => field.validity.badInput || fieldValue(field) !== value);
 }
 
-async function main(listed, canRender = () => true) {
+const controls = root => Array.from(root.querySelectorAll('input, select, textarea'));
+
+function captureDrafts() {
+  const initial = new Map(editorValues);
+  const forms = [];
+  const seen = new Map();
+  for (const form of shell.querySelectorAll('form.editor')) {
+    const state = editorForms.get(form);
+    if (!state) continue;
+    const occurrence = seen.get(state.name) || 0;
+    seen.set(state.name, occurrence + 1);
+    const changed = [];
+    controls(form).forEach((control, index) => {
+      const value = fieldValue(control);
+      // A successful submission resets its own form, except for edits made while it was saving.
+      const baseline = state.submitted ? state.submitted[index] : initial.get(control);
+      if (value !== baseline)
+        changed.push({index, tag: control.tagName, type: control.type, value});
+    });
+    if (changed.length) forms.push({name: state.name, occurrence, state, changed});
+  }
+  const filters = [];
+  for (const selector of ['.drawer .lookup input', '.drawer input[type="month"]']) {
+    const control = shell.querySelector(selector);
+    if (control) filters.push({selector, value: control.value});
+  }
+  return {route: shell.dataset.ready, epoch: renderedVersion?.epoch, forms, filters};
+}
+
+function restoreDrafts(drafts) {
+  if (!drafts || drafts.route !== shell.dataset.ready || drafts.epoch !== renderedVersion?.epoch) return;
+  for (const draft of drafts.forms) {
+    const form = Array.from(shell.querySelectorAll('form.editor'))
+      .filter(candidate => editorForms.get(candidate)?.name === draft.name)[draft.occurrence];
+    if (!form) continue;
+    const state = editorForms.get(form);
+    const fields = controls(form);
+    let missing = false;
+    for (const saved of draft.changed) {
+      const control = fields[saved.index];
+      if (!control || control.disabled || control.tagName !== saved.tag || control.type !== saved.type) continue;
+      if (control.tagName === 'SELECT' &&
+          !Array.from(control.options).some(option => option.value === saved.value && !option.disabled)) {
+        missing = true;
+        continue;
+      }
+      if (control.type === 'checkbox') control.checked = saved.value;
+      else control.value = saved.value;
+      control.dispatchEvent(new Event('input', {bubbles: true}));
+    }
+    if (missing) {
+      state.alert.textContent = 'A choice you made is no longer available. Check this form before saving.';
+    }
+  }
+  for (const filter of drafts.filters) {
+    const control = shell.querySelector(filter.selector);
+    if (!control || control.disabled || control.value === filter.value) continue;
+    control.value = filter.value;
+    control.dispatchEvent(new Event(control.type === 'month' ? 'change' : 'input', {bubbles: true}));
+  }
+}
+
+async function main(listed, canRender = () => true, preserveDrafts = false) {
   const path = location.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   listed ??= await call('groups.list');
   setRunNow(listed.groups[0]?.virtual_now);
@@ -323,11 +386,13 @@ async function main(listed, canRender = () => true) {
   const positions = ['.timeline', '.drawer-body', '.chats'].map(selector =>
     [selector, shell.querySelector(selector)?.scrollTop]);
   const openSections = new Set(Array.from(shell.querySelectorAll('details[open] > summary'), node => node.textContent));
+  const drafts = preserveDrafts ? captureDrafts() : null;
   shell.replaceChildren(...panes);
   shell.dataset.ready = location.pathname + location.search;
   editorValues = Array.from(shell.querySelectorAll('.editor input, .editor select, .editor textarea'),
     field => [field, fieldValue(field)]);
   renderedVersion = listed.version;
+  restoreDrafts(drafts);
   for (const summary of shell.querySelectorAll('details > summary')) {
     if (openSections.has(summary.textContent)) summary.parentElement.open = true;
   }

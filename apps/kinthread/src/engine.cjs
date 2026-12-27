@@ -10,6 +10,10 @@ function seenGroup(data, groupId) {
 // Present activity from older runs without exposing internal identifiers.
 function publicActivity(group, row) {
   const result = c.copy(row);
+  if (row.kind === 'member_left') {
+    const legacy = row.text.match(/^(@[a-z][a-z0-9-]*) removed the group\.$/);
+    if (legacy) result.text = legacy[1] + ' was removed from the group.';
+  }
   if (row.kind === 'checklist' && row.label && row.text.startsWith(row.label + ' updated checklist item ')) {
     const id = row.text.slice((row.label + ' updated checklist item ').length, -1);
     const item = group.checklist.find(item => item.item_id === id);
@@ -528,7 +532,7 @@ function applyBusinessEvent(ctx, data, event) {
     closeMembership(group, target, ctx, payload.reason, payload.removed_by || null);
     const changeId = c.pushChange(data, group, ctx, {kind: 'member_left', person_id: target.person_id, event_id: event.event_id, summary: payload.reason});
     c.pushNotice(data, group, ctx, {notice_type: 'member_removed', title: c.titles(group, 'member_removed'), body: '@' + target.handle + ' ' + (payload.reason === 'left' ? 'left' : 'was removed from') + ' the group at ' + c.clockLabel(ctx.virtual_now) + '.', object_id: changeId});
-    c.pushActivity(data, group, ctx, {kind: 'member_left', text: '@' + target.handle + ' ' + payload.reason + ' the group.', person_id: target.person_id, acting_via: null});
+    c.pushActivity(data, group, ctx, {kind: 'member_left', text: '@' + target.handle + ' ' + (payload.reason === 'left' ? 'left' : 'was removed from') + ' the group.', person_id: target.person_id, acting_via: null});
     c.touch(ctx, group);
     return data;
   }

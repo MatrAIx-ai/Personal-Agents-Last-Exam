@@ -1661,3 +1661,144 @@ test('blank member names are refused by members.add and by member events', () =>
   home.call('kinthread.members.add', {group_id: HOME, person_id: 'person-alex', handle: 'alex-rivera', display_name: 'Alex Rivera', role: 'member'});
   assert.equal(member(home.data, 'person-alex').display_name, 'Alex Rivera');
 });
+
+function renderMembershipViews(f) {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(root, 'gui/web/app.js'), 'utf8');
+  const slice = (start, end) => {
+    const from = source.indexOf(start), to = source.indexOf(end, from + start.length);
+    assert.ok(from >= 0 && to > from, 'Frontend section ' + start);
+    return source.slice(from, to);
+  };
+  const node = (cls, children) => {
+    const n = {
+      cls, children: [], value: '',
+      append(...items) { this.children.push(...items.flat(Infinity).filter(x => x != null && x !== false)); },
+      replaceChildren(...items) { this.children = []; this.append(...items); },
+      setAttribute() {}
+    };
+    n.append(...children);
+    return n;
+  };
+  const el = (tag, attrs, ...children) => node(attrs?.class || tag, children);
+  const box = (cls, ...children) => node(cls, children);
+  const context = {
+    el, box,
+    small: text => node('small', [text]),
+    title: (level, text) => node('h' + level, [text]),
+    link: (href, cls, ...children) => node(cls, children),
+    btn: (label) => node('button', [label]),
+    icon: () => null,
+    avatar: () => null,
+    groupAvatar: () => null,
+    iconLink: () => null,
+    input: () => node('input', []),
+    empty: () => node('empty', []),
+    active: g => g.members.filter(m => m.membership === 'member'),
+    route: (g, page = '') => '/groups/' + g.group_id + (page ? '/' + page : ''),
+    day: () => 'Today',
+    time: () => '1:40 PM',
+    countLabel: (n, noun) => n + ' ' + noun,
+    human: value => String(value)
+  };
+  vm.createContext(context);
+  vm.runInContext(
+    slice('function activityText(', 'const iconLink =') +
+    slice('const chatState =', 'function intro()') +
+    slice('function conversation(', 'function drawer(') +
+    '\nthis.render = {chatList, conversation};',
+    context
+  );
+  const group = {
+    ...f.call('kinthread.groups.get', {group_id: FAMILY}).group,
+    activity: f.call('kinthread.activity.list', {group_id: FAMILY}).items
+  };
+  const text = n => typeof n === 'object' ? n.children.map(text).join('') : String(n);
+  const find = (n, cls) => {
+    if (!n || typeof n !== 'object') return [];
+    return [
+      ...(n.cls.split(' ').includes(cls) ? [n] : []),
+      ...n.children.flatMap(child => find(child, cls))
+    ];
+  };
+  const list = context.render.chatList([group], FAMILY, 'person-daniel', null);
+  const chat = context.render.conversation(group, {text: ''}, 'person-daniel');
+  const last = find(chat, 'system-line').at(-1);
+  return {
+    preview: text(find(list, 'preview')[0]),
+    chat: last ? text(last.children[0]) : ''
+  };
+}
+
+for (const reason of ['removed', 'left']) {
+  test('member.left with reason ' + reason + ' describes the departure consistently', () => {
+    const f = fixture({dir: 'fixtures/a-family-care'});
+    const before = f.data;
+    const phrase = reason === 'removed' ? 'was removed from' : 'left';
+    const payload = {group_id: FAMILY, person_id: 'person-brightpath', reason};
+    if (reason === 'removed') payload.removed_by = 'person-mercy';
+    f.event({event_id: 'brightpath-' + reason, at: f.ctx.virtual_now, operation: 'member.left', payload});
+
+    const activity = f.call('kinthread.activity.list', {group_id: FAMILY}).items;
+    const departure = activity.at(-1);
+    assert.equal(activity.length, before.groups[0].activity.length + 1);
+    assert.equal(departure.kind, 'member_left');
+    assert.equal(departure.person_id, 'person-brightpath');
+    assert.equal(departure.text, '@brightpath-weekend ' + phrase + ' the group.');
+
+    const displayed = 'Brightpath Backup ' + phrase + ' the group.';
+    assert.deepEqual(renderMembershipViews(f), {preview: displayed, chat: displayed});
+
+    const notices = f.data.notices.slice(before.notices.length);
+    assert.equal(notices.length, 1);
+    assert.equal(notices[0].notice_type, 'member_removed');
+    assert.equal(notices[0].body, '@brightpath-weekend ' + phrase + ' the group at 13:40.');
+
+    const target = member(f.data, 'person-brightpath', FAMILY);
+    assert.equal(target.membership, reason);
+    assert.equal(target.removed_by, reason === 'removed' ? 'person-mercy' : null);
+    assert.equal(f.data.groups[0].changes.at(-1).summary, reason);
+    assert.doesNotMatch(JSON.stringify([activity, notices]), /removed the group/);
+
+    const saved = f.data;
+    throws(() => f.event({
+      event_id: 'brightpath-again', at: f.ctx.virtual_now, operation: 'member.left', payload
+    }), 'not_member');
+    assert.deepEqual(f.data, saved);
+  });
+}
+
+test('an invalid member removal writes no activity or notice', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  const before = f.data;
+  for (const [payload, code] of [
+    [{group_id: FAMILY, person_id: 'person-brightpath', reason: 'removed'}, 'invalid_event'],
+    [{group_id: FAMILY, person_id: 'person-brightpath', reason: 'removed', removed_by: 'person-ama'}, 'invalid_event'],
+    [{group_id: FAMILY, person_id: 'person-daniel', reason: 'removed', removed_by: 'person-mercy'}, 'cannot_remove_owner']
+  ]) {
+    assert.throws(() => f.event({
+      event_id: 'invalid-removal', at: f.ctx.virtual_now, operation: 'member.left', payload
+    }), error => error.code === code);
+    assert.deepEqual(f.data, before);
+  }
+});
+
+test('activity recorded before the removal wording fix is read with the corrected sentence', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  f.event({
+    event_id: 'legacy-removal', at: f.ctx.virtual_now, operation: 'member.left',
+    payload: {group_id: FAMILY, person_id: 'person-brightpath', reason: 'removed', removed_by: 'person-mercy'}
+  });
+  f.mutate(data => {
+    data.groups[0].activity.at(-1).text = '@brightpath-weekend removed the group.';
+  });
+  assert.equal(f.call('kinthread.activity.list', {group_id: FAMILY}).items.at(-1).text,
+    '@brightpath-weekend was removed from the group.');
+  assert.deepEqual(renderMembershipViews(f), {
+    preview: 'Brightpath Backup was removed from the group.',
+    chat: 'Brightpath Backup was removed from the group.'
+  });
+  // A person's own text is not rewritten.
+  f.call('kinthread.checklist.add', {group_id: FAMILY, text: '@mercy-osei removed the group.'});
+  assert.match(f.call('kinthread.activity.list', {group_id: FAMILY}).items.at(-1).text, /@mercy-osei removed the group\./);
+});

@@ -231,6 +231,187 @@ async function checkFamilyFixture(browser, errors) {
   }
 }
 
+async function checkDraftPreservation(browser, errors) {
+  const host = await startDemo();
+  const infra = new Client('kinthread', 'infra', host.run, host.stateDir, 'draft-browser-check', {registry: host.registry});
+  const page = await browser.newPage({viewport: {width: 1280, height: 800}, timezoneId: 'Asia/Tokyo'});
+  page.setDefaultTimeout(12000);
+  const closePage = watchErrors(page, errors);
+  const groupId = 'grp-osei-care';
+  const base = '/groups/' + groupId;
+  const drawer = page.locator('.drawer');
+  const dialog = page.getByRole('dialog');
+  const button = (name, scope = page) => scope.getByRole('button', {name, exact: true});
+  const form = page.locator('.drawer form.editor');
+  const listed = () => host.client.call('kinthread.groups.list', {});
+  const read = async (name, args = {}) => {
+    const result = await host.client.call('kinthread.' + name, {group_id: groupId, ...args});
+    assert.equal(result.status, 'ok', name + ': ' + result.message);
+    return result;
+  };
+  const go = async route => {
+    await page.goto(host.url + route);
+    await checkLayoutAndImages(page);
+  };
+  const saved = async perform => {
+    const oldDrawer = await drawer.elementHandle();
+    await perform();
+    await page.waitForFunction(node => !node.isConnected, oldDrawer);
+    await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
+    await checkLayoutAndImages(page);
+  };
+  const confirm = (label, submit = label, scope = page) => saved(async () => {
+    await button(label, scope).click();
+    await button(submit, dialog).click();
+  });
+  try {
+    await infra.initialize();
+    await page.goto(host.accessUrl);
+    await checkLayoutAndImages(page);
+
+    // Checklist: completing another task keeps the unsent task, assignee and due time.
+    await go(base + '/checklist');
+    const task = drawer.getByLabel('Task', {exact: true});
+    const assignee = drawer.getByLabel('Assignee', {exact: true});
+    const due = drawer.getByLabel('Due in Pacific time (optional)');
+    const taskValues = async () => [await task.inputValue(), await assignee.inputValue(), await due.inputValue()];
+    const taskDefaults = await taskValues();
+    const draftTask = ['Pick up the prescription', 'person-ama', '2026-12-21T17:30'];
+    await task.fill(draftTask[0]);
+    await assignee.selectOption(draftTask[1]);
+    await due.fill(draftTask[2]);
+    const dose = drawer.locator('.check-row').filter({hasText: 'Confirm the evening dose.'});
+
+    await button('Complete', dose).click();
+    await button('Cancel', dialog).click();
+    assert.deepEqual(await taskValues(), draftTask);
+
+    await confirm('Complete', 'Complete', dose);
+    await dose.getByRole('button', {name: 'Reopen', exact: true}).waitFor();
+    assert.equal((await read('checklist.list')).items.find(i => i.item_id === 'ck-dose').status, 'done');
+    assert.deepEqual(await taskValues(), draftTask);
+
+    await due.fill('2026-01-02T09:00');
+    await confirm('Reopen', 'Reopen', dose);
+    assert.deepEqual(await taskValues(), [draftTask[0], draftTask[1], '2026-01-02T09:00']);
+    assert.equal(await drawer.locator('#due-warning').innerText(), 'This due time is earlier than now.');
+    await due.fill(draftTask[2]);
+
+    await saved(() => button('Add task', form).click());
+    const added = (await read('checklist.list')).items.filter(i => i.text === draftTask[0]);
+    assert.equal(added.length, 1);
+    assert.equal(added[0].assignee, 'person-ama');
+    assert.equal(added[0].due_at, '2026-12-21T17:30:00-08:00');
+    await drawer.locator('.check-row').filter({hasText: draftTask[0]}).waitFor();
+    assert.deepEqual(await taskValues(), taskDefaults);
+
+    // A later save must not bring back a task that was already submitted.
+    await confirm('Complete', 'Complete', dose);
+    assert.deepEqual(await taskValues(), taskDefaults);
+
+    // Vault item: Reveal keeps the unsent Grant access choices.
+    await go(base + '/vault?item=vi-advance');
+    const who = drawer.getByLabel('Member', {exact: true});
+    const level = drawer.getByLabel('Access level', {exact: true});
+    const expiry = drawer.getByLabel('Expiry in Pacific time (optional)');
+    const grantValues = async () => [await who.inputValue(), await level.inputValue(), await expiry.inputValue()];
+    const grantDefaults = await grantValues();
+    const draftGrant = ['person-yaa', 'reveal', '2026-12-22T18:15'];
+    await who.selectOption(draftGrant[0]);
+    await level.selectOption(draftGrant[1]);
+    await expiry.fill(draftGrant[2]);
+    await button('Reveal Location').click();
+    await button('Reveal', dialog).click();
+    await page.locator('.clear-value').waitFor();
+    await saved(() => button('Done', dialog).click());
+    assert.deepEqual(await grantValues(), draftGrant);
+    assert.equal(await page.locator('.clear-value').count(), 0);
+
+    await button('Edit Location').click();
+    await dialog.getByLabel('New value').fill('Second shelf');
+    await saved(() => button('Save value', dialog).click());
+    assert.deepEqual(await grantValues(), draftGrant);
+
+    await saved(() => button('Grant access', form).click());
+    const grants = (await read('vault.access.list')).grants.filter(g =>
+      g.vault_item_id === 'vi-advance' && g.person_id === 'person-yaa' && g.status === 'active');
+    assert.equal(grants.length, 1);
+    assert.equal(grants[0].level, 'reveal');
+    assert.equal(grants[0].expires_at, '2026-12-22T18:15:00-08:00');
+    assert.deepEqual(await grantValues(), grantDefaults);
+
+    await who.selectOption('person-kofi');
+    await confirm('Revoke', 'Revoke', drawer.locator('.grant-row').filter({hasText: 'Yaa Boateng'}));
+    assert.equal(await who.inputValue(), 'person-kofi');
+    assert.equal((await read('vault.access.list')).grants.find(g => g.grant_id === grants[0].grant_id).status, 'revoked');
+
+    // Group info: adding a member keeps unsaved settings switches.
+    await go(base + '/info');
+    const announce = drawer.getByRole('switch', {name: 'Announce profile changes'});
+    const admins = drawer.getByRole('switch', {name: 'Admins-only settings'});
+    const saveSettings = button('Save changes', form);
+    assert.equal(await announce.isChecked(), true);
+    assert.equal(await admins.isChecked(), false);
+    assert.equal(await saveSettings.isDisabled(), true);
+    await announce.uncheck();
+    await admins.check();
+    const find = drawer.getByRole('searchbox', {name: 'Find members'});
+    await find.fill('Ines');
+    await button('Add member').click();
+    await dialog.getByLabel('Contact').selectOption('person-ines');
+    await saved(() => button('Add member', dialog).click());
+    assert.equal((await read('members.get', {person_id: 'person-ines'})).member.membership, 'member');
+    assert.equal(await announce.isChecked(), false);
+    assert.equal(await admins.isChecked(), true);
+    assert.equal(await saveSettings.isEnabled(), true);
+    assert.deepEqual((await read('groups.get')).group.settings,
+      {announce_profile_changes: true, admins_only_settings: false});
+    assert.equal(await find.inputValue(), 'Ines');
+    assert.deepEqual(await drawer.locator('.person-row .row-copy small').allTextContents(), ['@ines-calder']);
+
+    await saved(() => saveSettings.click());
+    assert.deepEqual((await read('groups.get')).group.settings,
+      {announce_profile_changes: false, admins_only_settings: true});
+    assert.equal(await announce.isChecked(), false);
+    assert.equal(await admins.isChecked(), true);
+    assert.equal(await saveSettings.isDisabled(), true);
+
+    // Toggling a switch back to its saved value leaves it clean.
+    await announce.check();
+    await announce.uncheck();
+    await button('Add member').click();
+    const contact = await dialog.getByLabel('Contact').locator('option').first().getAttribute('value');
+    await dialog.getByLabel('Contact').selectOption(contact);
+    await saved(() => button('Add member', dialog).click());
+    assert.equal(await announce.isChecked(), false);
+    assert.equal(await admins.isChecked(), true);
+    assert.equal(await saveSettings.isDisabled(), true);
+
+    // Removal wording in the chat and chat list, for both departure reasons.
+    for (const [person, reason, expected] of [
+      ['person-brightpath', 'removed', 'Brightpath Backup was removed from the group.'],
+      ['person-rosa', 'left', 'Rosa Delgado left the group.']
+    ]) {
+      const payload = {group_id: groupId, person_id: person, reason};
+      if (reason === 'removed') payload.removed_by = 'person-mercy';
+      const result = await infra.call('env.apply_event', {
+        expected_version: (await listed()).version,
+        event: {event_id: 'draft-test-' + reason, operation: 'member.left',
+          at: (await listed()).groups.find(g => g.group_id === groupId).virtual_now, payload}
+      });
+      assert.equal(result.status, 'committed', result.message);
+      await go(base);
+      assert.ok((await page.locator('.system-line').last().innerText()).startsWith(expected));
+      assert.equal(await page.locator('.chat-row.current .preview').innerText(), expected);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await closePage();
+    await infra.close();
+    await host.close();
+  }
+}
+
 async function run() {
   const host = await startDemo();
   const client = (role) =>
@@ -252,6 +433,7 @@ async function run() {
     });
     const closePage = watchErrors(page, errors);
     await checkFamilyFixture(browser, errors);
+    await checkDraftPreservation(browser, errors);
     // Observe write receipts from the authenticated host.
     let lastWrite;
     await page.exposeFunction('recordWrite', (request, result) => {
@@ -850,7 +1032,7 @@ async function run() {
       JSON.stringify({ browser: browser.version(), receipts, errors }, null, 2) + '\n'
     );
     console.log(
-      'Passed single-fixture and demo GUI checks, including photos, focus, live writes and mobile layout. Evidence in ' + root
+      'Passed single-fixture and demo GUI checks, including photos, focus, live writes, draft preservation and mobile layout. Evidence in ' + root
     );
   } finally {
     await browser?.close();
