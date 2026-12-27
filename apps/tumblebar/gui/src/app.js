@@ -1,0 +1,192 @@
+import {el} from '/shared/client.js';
+const $ = id => document.getElementById(id);
+const modal = document.querySelector('dialog');
+const board = $('board');
+let csrf, allowed, state, busy=false, pending, moving=false, drag, tap, ignoreClick=false;
+const same = (a,b) => a && b && a.row===b.row && a.col===b.col;
+const cell = tile => ({row:+tile.dataset.row,col:+tile.dataset.col});
+const tileAt = p => p && board.querySelector('[data-row="'+p.row+'"][data-col="'+p.col+'"]');
+const can = name => allowed.has('tumblebar.'+name);
+function status(text,error=false) {
+  $('status').textContent=text;
+  $('status').classList.toggle('error',error);
+  $('warning').textContent=error ? text : '';
+}
+async function request(url,body) {
+  const response=await fetch(url,body ? {method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf||''},
+    body:JSON.stringify(body)} : {});
+  const data=await response.json();
+  if (!response.ok) throw Error(data.error || 'Host unavailable.');
+  return data;
+}
+const call = (op,args={}) => request('/api/call',{name:'tumblebar.'+op,arguments:args});
+const asset = item => '/'+(item.chain ? item.chain.replaceAll(' ','-')+'-'+item.level : item.kind)+'.jpg';
+const button = (label,onclick) => el('button',{onclick},label);
+const day = at => new Date(at).toLocaleDateString('en-US',{timeZone:state.timezone});
+const format = at => new Date(at).toLocaleString('en-US',{timeZone:state.timezone,dateStyle:'medium',timeStyle:'medium'});
+function render(s,activity,notices) {
+  const focused=document.activeElement.closest('.tile');
+  const focus=focused && cell(focused);
+  state=s;
+  moving=false;
+  $('version').textContent='Board v'+s.version.epoch+'.'+s.version.revision;
+  $('meters').replaceChildren(...[['Stamina',s.stamina+' / '+s.cap],['Coins',s.coins],['Diamonds',s.diamonds]]
+    .map(([label,value])=>el('output',{'aria-label':label+' '+value},label,el('b',{},value))));
+  $('event').textContent=s.notice.title;
+  $('tick').textContent=s.next_refill ? 'Next +1 · '+format(s.next_refill) : 'Stamina full';
+  const axis = value => el('span',{class:'axis','aria-hidden':'true'},value);
+  board.replaceChildren(axis(''),...Array.from({length:9},(_,i)=>axis(i+1)));
+  for (let row=1;row<=7;row++) {
+    board.append(axis(row));
+    for (let col=1;col<=9;col++) {
+      const pos={row,col};
+      const item=s.board.cells.find(x=>same(x,pos))?.item;
+      const label=item ? (item.kind==='locked'?'Lock · ':'')+item.name : 'Empty';
+      const category=!item?'empty':item.kind==='item'?'filled':item.kind==='locked'?'filled locked':'filled reward';
+      const tile=el('button',{class:'tile '+category,'data-row':row,'data-col':col,
+        'aria-label':label.replace(' Lv',', level ')+', row '+row+', column '+col,
+        'aria-pressed':String(!!same(pos,s.selected))});
+      if (item) tile.append(el('img',{src:asset(item),alt:'',draggable:'false'}),el('span',{},label));
+      board.append(tile);
+    }
+  }
+  const selected=s.board.cells.find(x=>same(x,s.selected));
+  $('selected').textContent=selected ? selected.item.name+' · '+selected.row+', '+selected.col : 'Select a tile or drag a pair.';
+  $('move').hidden=!selected || !can('board.move');
+  $('move').textContent='Move to…';
+  $('collect').hidden=!selected?.item.value || !can('item.activate');
+  $('crate').disabled=!can('crate.tap');
+  $('activity').replaceChildren(...activity.slice().reverse().map(x=>{
+    const title=x.device+' · '+x.actor;
+    const end=new Date(x.end).toLocaleTimeString('en-US',{timeZone:state.timezone,timeStyle:'medium'});
+    const time=format(x.start)+' – '+(day(x.start)===day(x.end)?end:format(x.end));
+    const count=x.stamina_spent+' stamina spent · '+x.merges+(x.merges===1?' merge':' merges');
+    return el('div',{role:'listitem','aria-label':[title,time,count].join(', ')},el('strong',{},title),el('time',{},time),count);
+  }));
+  if (!activity.length) $('activity').textContent='No play yet.';
+  $('notices').replaceChildren(...notices.slice().reverse().map(n=>el('div',{},n.title+' · '+n.event_key,el('time',{},format(n.at)))));
+  if (s.dialog) {
+    const energy=s.dialog.kind==='energy';
+    $('prompt').textContent=energy?'Not enough stamina':'Locked bubble';
+    $('price').textContent=(energy?'Refill to '+s.cap+' stamina':'Unlock this item')+' for '+s.dialog.price+' diamonds?';
+    const respond=choice=>()=>write('dialog.respond',{button:choice});
+    $('options').replaceChildren(button(energy?'Buy stamina':'Unlock for diamonds',respond(energy?'buy':'unlock')),
+      button(energy?'Close':'Skip',respond(energy?'close':'skip')));
+    if (!modal.open) modal.showModal();
+  } else if (modal.open) modal.close();
+  if (focus && !modal.open) tileAt(focus)?.focus({preventScroll:true});
+}
+async function refresh() {
+  for (let i=0;i<3;i++) {
+    const s=await call('state.get');
+    if (s.status!=='ok') throw Error(s.message || s.status);
+    const rows=[];
+    for (const [op,key] of [['activity.list','activity'],['notices.list','notices']]) {
+      if (!can(op)) {rows.push([]);continue;}
+      const r=await call(op);
+      if (r.status!=='ok') throw Error(r.message || r.status);
+      if (s.version.epoch!==r.version.epoch || s.version.revision!==r.version.revision) break;
+      rows.push(r[key]);
+    }
+    if (rows.length===2) return render(s,...rows);
+  }
+  throw Error('Board changed during refresh. Refresh again.');
+}
+function cancelTap() { clearTimeout(tap?.timer);tap=null; }
+async function run(action) {
+  if (busy) return;
+  cancelTap();
+  busy=true;
+  board.setAttribute('aria-busy','true');
+  try { await action(); }
+  catch (error) {status(error.message+(pending?' Retry the same request.':' Refresh to read current state.'),true);}
+  finally {
+    busy=false;
+    board.setAttribute('aria-busy','false');
+    $('retry').hidden=$('retryDialog').hidden=!pending;
+  }
+}
+async function send() {
+  const r=await call(pending.op,pending.args);
+  pending=null;
+  if (r.status!=='committed') {
+    status(r.status==='stale_version'?'Board changed. Refresh before trying again.':r.message || r.status,true);
+    return;
+  }
+  await refresh();
+  status(r.result==='price_changed'?'Price changed. Confirm the new price.':r.result.replaceAll('_',' ')+' · v'+r.version.epoch+'.'+r.version.revision,r.result==='price_changed');
+}
+function write(op,args={}) {
+  if (!state || busy) return;
+  if (pending) return status('Retry the pending request first.',true);
+  if (!can(op)) return status('This action is unavailable in this profile.',true);
+  pending={op,args:{...args,expected_version:state.version,request_id:crypto.randomUUID()}};
+  return run(send);
+}
+$('refresh').onclick=$('reload').onclick=()=>run(async()=>{await refresh();status(pending?'Retry the pending request.':'Board refreshed.');});
+$('retry').onclick=$('retryDialog').onclick=()=>run(send);
+$('crate').onclick=()=>write('crate.tap');
+$('move').onclick=()=>{
+  moving=!moving;
+  $('move').textContent=moving?'Cancel move':'Move to…';
+  status(moving?'Select the destination.':'Move cancelled.');
+  tileAt(state.selected)?.focus();
+};
+$('collect').onclick=()=>write('item.activate',{cell:state.selected,taps:2});
+modal.oncancel=e=>{e.preventDefault();write('dialog.respond',{button:state.dialog.kind==='energy'?'close':'skip'});};
+board.onpointerdown=e=>{
+  const tile=e.target.closest('.tile.filled');
+  ignoreClick=false;
+  if (!tile || busy || moving || e.button!==0) return;
+  if (!same(tap?.pos,cell(tile))) cancelTap();
+  drag={tile,id:e.pointerId,x:e.clientX,y:e.clientY};
+  tile.setPointerCapture(e.pointerId);
+};
+const target=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.tile');
+board.onpointermove=e=>{
+  if (!drag || drag.id!==e.pointerId || Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5) return;
+  drag.tile.classList.add('dragging');
+  board.querySelector('.over')?.classList.remove('over');
+  target(e)?.classList.add('over');
+};
+board.onpointercancel=()=>{
+  drag?.tile.classList.remove('dragging');
+  board.querySelector('.over')?.classList.remove('over');
+  drag=null;
+};
+board.onpointerup=e=>{
+  if (!drag || drag.id!==e.pointerId) return;
+  const src=drag.tile,dst=target(e);
+  board.onpointercancel();
+  if (dst && src!==dst) {
+    ignoreClick=true;
+    write('board.move',{from:cell(src),to:cell(dst)});
+  }
+};
+board.onclick=e=>{
+  const tile=e.target.closest('.tile');
+  if (ignoreClick && e.detail) {ignoreClick=false;return;}
+  if (!tile || busy) return;
+  const pos=cell(tile);
+  if (moving) return write('board.move',{from:state.selected,to:pos});
+  if (tile.classList.contains('empty')) return status('Empty cell · '+pos.row+', '+pos.col);
+  const activate=taps=>write('item.activate',{cell:pos,taps});
+  if (!e.detail || !tile.classList.contains('reward')) return activate(1);
+  if (same(pos,tap?.pos)) return activate(2);
+  cancelTap();
+  tap={pos,timer:setTimeout(()=>activate(1),320)};
+};
+document.querySelector('details').ontoggle=async e=>{
+  if (!e.target.open || $('credits').childElementCount) return;
+  const entries=await request('/credits.json');
+  for (const c of entries) $('credits').append(el('p',{},el('a',{href:c.page,target:'_blank',rel:'noreferrer'},c.asset_id),
+    ' · '+c.author+' · ',el('a',{href:c.terms,target:'_blank',rel:'noreferrer'},c.license)));
+};
+run(async()=>{
+  const token=new URLSearchParams(location.hash.slice(1)).get('access');
+  history.replaceState(null,'',location.pathname);
+  ({csrf}=await request('/session',token?{token}:null));
+  allowed=new Set((await request('/api/tools')).tools.map(t=>t.name));
+  await refresh();
+  status(can('board.move')?'Ready to play.':'Read only.');
+});

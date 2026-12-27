@@ -216,3 +216,27 @@ test('credits cover all levels and supplies with distinct, budgeted package JPEG
     assert.ok(x.author && x.page && x.terms);
   }
 });
+test('W6 full board and no pair stop without changing game state',()=>{
+  const d=require('../fixtures/phone-round.json');
+  const g=play(d);
+  g.a.board.cells=Array.from({length:63},(_,i)=>({...position(i),item:gear('yoga mat',8)}));
+  const e=structuredClone(require('../examples/phone-round.json'));
+  assert.equal(g.event(e).detail.reason,'board_full');
+  assert.equal(g.a.activity.length,0);
+  e.payload.max_taps=0;
+  e.event_id='no-pair';
+  assert.equal(g.event(e).detail.reason,'no_pair');
+  assert.equal(g.a.counters.stamina,2);
+});
+test('W6 phone respects an earlier merge and skips locked and maximum level pairs',()=>{
+  const g=play();
+  g.call('board.move',pair);
+  const e=phone();
+  e.payload.max_taps=0;
+  e.payload.max_merges=10;
+  const row=g.event(e);
+  assert.equal(row.detail.reason,'no_pair');
+  assert.equal(find(g.a,pair.to).item.level,2);
+  assert.equal(find(g.a,cell(2,6)).item.kind,'locked');
+  assert.equal(find(g.a,cell(6,8)).item.level,8);
+});

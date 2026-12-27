@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tumblebar Gym · Brindle Chat</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header><span>Brindle Chat</span><span>Games</span><button id="refresh">Refresh</button></header>
+  <main>
+    <section aria-label="Gym floor">
+      <div class="mast"><h1>Tumblebar <i>Gym</i></h1><span id="version"></span></div>
+      <div id="meters"></div>
+      <div class="strip"><strong id="event"></strong><span id="tick"></span></div>
+      <div class="scroll"><div id="board" role="group" aria-label="Equipment board, 7 rows by 9 columns"></div></div>
+      <div id="tools"><div id="selected"></div><button id="move" hidden>Move to…</button>
+        <button id="collect" hidden>Collect</button>
+        <button id="crate"><img src="/crate.jpg" alt="">Supply crate <small>−1 stamina</small></button>
+      </div>
+      <div class="message"><span role="status" id="status">Connecting…</span><button id="retry" hidden>Retry request</button></div>
+    </section>
+    <aside>
+      <h2>Recent activity</h2><div id="activity" tabindex="0" role="list" aria-label="Recent activity"></div>
+      <h2>Event notices</h2><div id="notices"></div>
+      <h2>How to play</h2>
+      <p>Drag equal equipment together to level up. Drag to an empty space to move, or onto a different item to swap.</p>
+      <p>Tap to inspect. Double-tap coins, drinks or stamina bubbles to collect. Tap a lock to see the price.</p>
+      <p>Keyboard users can select a tile, choose Move to… and select the destination. Refresh to check for other devices.</p>
+      <details><summary>Photo credits</summary><div id="credits"></div></details>
+    </aside>
+  </main>
+  <dialog aria-labelledby="prompt"><h2 id="prompt"></h2><p id="price"></p><div id="options"></div>
+    <p role="alert" id="warning"></p><button id="retryDialog" hidden>Retry request</button><button id="reload">Refresh</button>
+  </dialog>
+</body>
+</html>

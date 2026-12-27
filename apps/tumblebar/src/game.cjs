@@ -163,7 +163,7 @@ function handleTool(ctx,data,name,input) {
   const op = name.slice('tumblebar.'.length);
   Object.assign(a.counters,energy(a,r,at));
   const out = play(a,r,at,op,args);
-  const id = activity(a,at,'agent','desktop','desktop-'+(a.event_log.length+1),1,
+  const id = activity(a,at,'agent','desktop','desktop-'+(a.activity.length+1)+'-'+(a.event_log.length+1),1,
     Number(out.result==='dropped'),Number(out.result==='merged'));
   const receipt = append(a,at,'agent','desktop',op,args,request_id,id,out,
     {epoch:expected_version.epoch,revision:expected_version.revision+1});
