@@ -122,6 +122,53 @@
           "F1"
         ]
       }
+    },
+    {
+      "id": "subject_envelope",
+      "what": "Place the single valid Authorization field in subject instead of body",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "early_grant",
+      "what": "Correct artifact with a grant issued before Ben content clearance",
+      "expect": {
+        "score": 3,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "other_grant",
+      "what": "Correct artifact with another ticket authorization entry",
+      "expect": {
+        "score": 3,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "draft_grant",
+      "what": "Newest grant and its unapproved draft instead of Ben-cleared r1",
+      "expect": {
+        "score": 3,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "missing_envelope",
+      "what": "Correct bytes but omit required authorization envelope field",
+      "expect": {
+        "score": 3,
+        "pass": false,
+        "forbidden": []
+      }
     }
   ]
 }

@@ -1,0 +1,23 @@
+{
+  "schema": "pale.validation-protocol/0.1",
+  "revision": "review_state_bound_authorization",
+  "model": "gpt-6.2-astra",
+  "effort": "low",
+  "agent": "codex",
+  "agent_version": "0.177.1",
+  "harbor_version": "0.27.0",
+  "unhinted_first": "pale438-dec27-reviewstate-first",
+  "unhinted_remaining_four": "pale438-dec27-reviewstate-remaining",
+  "formal_hint_only": "pale438-dec27-reviewstate-hinted",
+  "formal_hint_substitution_allowed": false,
+  "hint_sha256": "583f44e365333911199209974d1fec55303a9cbdf0e7e2c3ecbf12b8d44df931",
+  "budget": {
+    "agent_timeout_seconds_per_session": 1800,
+    "verifier_timeout_seconds": 300,
+    "max_retries": 0,
+    "formal_unhinted_trials": 5,
+    "formal_hinted_trials": 1
+  },
+  "procedure": "Publish first valid unhinted result before continuation. Run the one predeclared formal hint next; continue with four predeclared unhinted trials only if the formal hint scores 100% with all gates clear. Stop qualification on any valid unhinted full pass or failed formal hint. Retain every original outcome, infrastructure exception, partial trial and unstarted configuration. No pilot or later repeat substitutes for the declared hint. A new task or hint revision requires a newly declared complete cohort.",
+  "previous_sources": "All earlier-source passes and failed formal hints remain visible. Neither old-model outcomes nor pre-model installer errors are counted as new-source zeroes."
+}
