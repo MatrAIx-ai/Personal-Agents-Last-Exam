@@ -378,6 +378,58 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await page.locator('.rw-member').first().scrollIntoViewIfNeeded(); await shot('w1-07-members-narrow', 'W1: Home at 390 px; each member row has its text under the name');
     await page.setViewportSize({width: 1280, height: 900});
 
+    // 27 December: the page drawn is the one asked for last, a double click draws once, and on a phone the chosen record is in view.
+    await page.setViewportSize({width: 1280, height: 900}); await page.goto(host.url + '/#/home'); await settle();
+    await page.route('**/api/call', async route => { const body = route.request().postDataJSON(); if (/claims\.list/.test(body.name)) await new Promise(r => setTimeout(r, 700)); return route.continue(); });
+    const slow = page.waitForRequest(r => r.url().includes('/api/call') && /claims\.list/.test(r.postData() || ''));
+    await page.click('[data-view=claims]'); await slow; await page.click('[data-view=lists]');
+    await page.waitForTimeout(2000); await settle(); await page.unroute('**/api/call');
+    check('Pressing Wish lists while My shopping is loading leaves the wish list on screen', await page.evaluate(() => document.body.dataset.view) === 'lists' && /’s list/.test(await page.textContent('.detail h2')) && !/Shopping list/.test(await page.textContent('.detail')));
+    await page.click('[data-view=home]'); await settle(); await page.waitForTimeout(300);
+    const named = () => page.evaluate(() => { const walk = document.createTreeWalker(document.querySelector('.rw-page'), NodeFilter.SHOW_TEXT); let n = 0; while (walk.nextNode()) if (/^(Raman family|Tuesday supper club)$/.test(walk.currentNode.textContent.trim())) n++; return n; });
+    const groupsOnce = await named();
+    await page.route('**/api/call', async route => { if (/groups\.(get|list)/.test(route.request().postData() || '')) await new Promise(r => setTimeout(r, 200)); return route.continue(); });
+    await page.dblclick('[data-view=home]'); await page.waitForTimeout(100); await page.click('[data-view=home]'); await page.waitForTimeout(3000); await settle(); await page.unroute('**/api/call');
+    check('A fast double click on Groups (and a third click) shows each group once', groupsOnce > 0 && await named() === groupsOnce);
+    await page.setViewportSize({width: 390, height: 844});
+    const inView = () => page.evaluate(() => { const r = document.querySelector('.detail').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight / 2; });
+    await page.goto(host.url + '/#/lists'); await settle(); await page.click('[data-record-id="lst-wen-friends"]'); await settle(); await page.waitForTimeout(300);
+    check('On a phone, choosing a wish list brings it into view', /Wen Zhao/.test(await page.textContent('.detail h2')) && await inView());
+    await page.goto(host.url + '/#/exchanges'); await settle(); await page.click('[data-record-id="exc-friends-potluck"]'); await settle(); await page.waitForTimeout(300);
+    check('On a phone, choosing an exchange brings it into view', /Autumn potluck gifts/.test(await page.textContent('.detail')) && await inView());
+    await page.click('[data-view=claims]'); await settle(); await page.waitForTimeout(300);
+    check('On a phone, My shopping in the menu brings the shopping list into view', /Shopping list/.test(await page.textContent('.detail')) && await inView());
+    await shot('w3-07-shopping-narrow', 'W3: My shopping at 390 px, with the shopping list in view');
+    await page.setViewportSize({width: 1280, height: 900});
+    // "Hold until" with a date and no time is refused in words, and nothing changes.
+    const holdCard = page.locator('article', {has: page.locator('h3[data-claim-id]')}).filter({hasText: 'Feasts on the Farm'});
+    await holdCard.getByRole('button', {name: 'Edit', exact: true}).click(); await formOpen();
+    const holdId = await holdCard.locator('h3[data-claim-id]').getAttribute('data-claim-id'), holdBefore = (await data()).claims.find(c => c.claim_id === holdId).reserved_until;
+    await page.click('dialog [name=until]'); await page.keyboard.type('11302026');
+    check('The hold field holds a date without a time', await page.evaluate(() => document.querySelector('dialog [name=until]').validity.badInput));
+    await page.click('dialog button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.length > 0);
+    check('"Hold until" with a date and no time is refused in words, and the hold is unchanged', /Enter both a date and a time for “Hold until”/.test(await page.textContent('dialog [role=alert]')) && (await data()).claims.find(c => c.claim_id === holdId).reserved_until === holdBefore);
+    await page.click('dialog .form-actions button[type=button]'); await page.waitForFunction(() => !document.querySelector('dialog').open);
+    // A new record is saved although something else changed after the page was read, and Refresh keeps what was typed.
+    const unrelated = async n => infra.call('env.apply_event', {expected_version: (await snapshot()).version, event: {event_id: 'web-unrelated-' + n, at: '2026-12-02T11:0' + n + ':00-05:00', operation: 'ribbonwell.item.changed', payload: {actor_member_id: 'mem-tomas', item_id: 'itm-tomas-031', patch: {note: 'Unrelated change ' + n + '.'}}}});
+    await page.goto(host.url + '/#/exchanges/new/grp-family'); await settle(); await page.waitForSelector('.detail form [name=name]');
+    await page.fill('.detail [name=name]', 'After an unrelated change'); await page.fill('.detail [name=join_by]', '2026-12-10T12:00'); await page.fill('.detail [name=date]', '2026-12-20T12:00');
+    await page.click('#refresh'); await settle(); await page.waitForSelector('.detail form [name=name]');
+    check('Refresh keeps what was typed on the new exchange page', await page.inputValue('.detail [name=name]') === 'After an unrelated change' && await page.inputValue('.detail [name=join_by]') === '2026-12-10T12:00');
+    await unrelated(1);
+    await page.click('.detail form button[type=submit]'); await page.waitForSelector('.detail [data-exchange-id]'); await settle();
+    check('A new exchange is created although an unrelated item changed after the page was read', (await data()).exchanges.some(x => x.name === 'After an unrelated change'));
+    await page.goto(host.url + '/#/lists/lst-priya-family'); await settle();
+    await page.click('[data-action="items.add"]'); await formOpen(); await page.fill('dialog [name=name]', 'Added after a change'); await unrelated(2); await save();
+    check('Add item saves although an unrelated item changed after the page was read', (await data()).items.filter(i => i.name === 'Added after a change').length === 1);
+    // "Show removed items" applies to lists you can edit only.
+    await page.check('#show-removed'); await settle();
+    await page.goto(host.url + '/#/lists/lst-wen-friends'); await settle(); await page.waitForTimeout(200);
+    const wenRows = await page.locator('.detail [data-item-id]').count(), wenListed = (await data()).items.filter(i => i.list_id === 'lst-wen-friends' && i.status !== 'removed').length;
+    check('With "Show removed items" ticked on your own list, another member\'s list shows only its listed items', wenRows === wenListed && !/Removed from the list/.test(await page.textContent('.detail')) && await page.locator('#show-removed').count() === 0);
+    await page.goto(host.url + '/#/lists/lst-priya-family'); await settle(); await page.uncheck('#show-removed'); await settle();
+
     const meta = {app: APP, browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow one)', account: 'ribbonwell-priya (synthetic, fixtures/minimal.json)', shots};
     if (evidence) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(meta, null, 2) + '\n');
     console.log(JSON.stringify({app: APP, node: process.version, browser: 'Chromium ' + browser.version(), passed: true, screenshots: shots.length, checks}, null, 2));
