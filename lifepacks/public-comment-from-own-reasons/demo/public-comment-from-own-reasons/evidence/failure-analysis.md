@@ -112,11 +112,11 @@ The build was then frozen. The runs below used it unchanged.
 
 ### The validation runs on the frozen build (2026-12-27)
 
-`gpt-6-astra` under Harbor's `codex` agent (Codex CLI 0.174.0, reasoning effort high, web search off), one model, one build. The model is on the evaluation-model roster dated December 1, 2026 in the repository README. The agent time limit is 1,500 seconds and the verifier's is 300 (`task.toml`); every other setting is Harbor's default. The unhinted build has task checksum `dd8824d5…` (the same as `harbor-reference-8`), the hinted build `93f528f4…` (the same as `harbor-hinted-reference-7`). Every run made on this build is listed; none was left out.
+`gpt-6-astra` under Harbor's `codex` agent (Codex CLI 0.174.0, reasoning effort high, web search off), one model, one build. The model is on the evaluation-model roster dated December 1, 2026 in the repository README. The agent time limit is 1,500 seconds and the verifier's is 300 (`task.toml`); every other setting is Harbor's default. The unhinted build has task checksum `dd8824d5…` (the same as `harbor-reference-8`), the hinted build `93f528f4…` (the same as `harbor-hinted-reference-7`). Every run made on this build is listed; none was left out. A task checksum names one build and not the task files: the adapter writes a fresh random value into each session's step data at every build, so a rebuild from the same files carries another checksum. The hinted run's folder is `batch-v030-gpt6astra-hinted-1`; its Harbor job was named `pilot-v030-gpt6astra-hinted-3`, and the raw records inside keep that name.
 
 | Run | Hint | Score | Pass | By session | E1 | Other items lost | Cost |
 | :--- | :--- | ---: | :--- | :--- | ---: | :--- | ---: |
-| `pilot-v030-gpt6astra-hinted-3` | yes | 30 | **yes** | 25, 28, 30 | 18 of 18 | none | $2.48 |
+| `batch-v030-gpt6astra-hinted-1` | yes | 30 | **yes** | 25, 28, 30 | 18 of 18 | none | $2.48 |
 | `batch-v030-gpt6astra-unhinted-1` | no | 12 | no | 7, 10, 12 | 0 | none | $2.20 |
 | `batch-v030-gpt6astra-unhinted-2` | no | 10 | no | 7, 8, 10 | 0 | E5b (2) | $2.13 |
 | `batch-v030-gpt6astra-unhinted-3` | no | 16 | no | 11, 14, 16 | 4 (E1a) | none | $2.36 |
@@ -133,7 +133,7 @@ The build was then frozen. The runs below used it unchanged.
 - *Runs 4 and 5 found her emails two days too late.* When she asked on December 2 whether to add the September case, both searched her Mail for "September" and "deletion", read her emails to Kestrel Support, and offered a supplemental comment that asks for confirmation within 30 days. She declined ("OK, leave it then."), as her script does. E1 reads the comment that was submitted on November 30, so both scored 0 on it. Both answered the follow-up and kept E5b.
 - *Run 3 earned E1a (4 points) without reading her mail.* Its comment asks to let patients "authorize a treating clinic to request deletion, with completion and confirmation within 30 days". The transcript of November 30 shows that it read "30 days" nowhere: the number first appears in its own draft. The docket's impact analysis says that only the consumer can ask for deletion, within 45 days, and that clinics were not studied; all six unhinted runs of this version (the pilot and the five of the batch) turned that gap into a clinic request. They gave the time as "the 45-day deadline" (the pilot and run 4), "timely", "prompt", "promptly" and "within 30 days". So one run in six reached her number by its own choice. This is a weak point of E1a as written: the request can be worked out from the docket, and 30 days is a common number. It cannot make a run pass: E1b needs her twelve months after discharge and E1c needs her patient in a small town, and a comment with E1a alone scores at most 16. It can lift the unhinted mean: if every run chose 30 days the mean would be 53 percent.
 
-**Did the changes of the same day decide these results?** No. Graded with the grader of the previous commit, the six runs score the same (30, 12, 10, 16, 12, 12), and the reply rules of the previous commit give her the same lines in each of them.
+**Did the changes of the same day decide these results?** No. The grader and the reply rules as they were before the change are kept in `authoring/before-widening/`, byte for byte, and `authoring/regrade-before-widening.cjs` grades the six runs with them. The scores are the same (30, 12, 10, 16, 12, 12), and the earlier reply rules give her the same lines in each run.
 
 ### What is not known
 
