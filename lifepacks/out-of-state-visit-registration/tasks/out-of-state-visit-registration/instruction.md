@@ -1,0 +1,1 @@
+Hi! Heading in for nights tonight and tomorrow, phone's in my locker and I'm back on it Wednesday around 7:30am. Staffing wants February requests by noon tomorrow. Can you send mine in? I need Feb 25, 26 and 27 off, and I can pick up one extra night on Feb 9 or 10 if they're short. Then let Jasmine know it's in, she's been chasing everyone. Thank you!!
