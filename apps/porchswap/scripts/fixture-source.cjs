@@ -268,7 +268,7 @@ const steps = [
   posted('2026-11-06T09:25:45-08:00', 135),
   posted('2026-11-08T11:30:28-08:00', 116),
   posted('2026-11-09T19:48:48-08:00', 133),
-  ev('2026-11-10T08:00:01-08:00', 'platform.notice', { notice_id: 'ntc-0007', title: 'Holiday hours at meetup spots', text: 'The library entrance closes at 17:00 from 24 to 26 December. The police station lobby stays open around the clock.' }),
+  ev('2026-11-10T08:00:01-08:00', 'platform.notice', { notice_id: 'ntc-0007', title: 'Holiday hours at meetup spots', text: 'The library entrance closes at 17:00 from 24 to 26 December. The police station lobby keeps its usual hours: open when staffed, so call ahead.' }),
   posted('2026-11-11T21:15:29-08:00', 134),
   posted('2026-11-13T22:40:03-08:00', 136),
   tool('2026-11-15T16:40:02-08:00', 'listing.create', { title: 'Moving boxes, about 40, and packing paper', description: 'Mostly medium boxes, used once. A half roll of packing paper goes with them.' }, { id: 'lst-0141' }),

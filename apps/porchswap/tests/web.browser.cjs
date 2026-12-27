@@ -367,7 +367,7 @@ async function main(s, check, report) {
   ];
   const misopened = [];
   for (const [hash, list, section, line, record, rows] of lostRecords) {
-    await s.visit(hash, list);
+    await s.visit(hash, hash);   // the address stays, so a reload shows the same thing
     const ok = (await s.text('[data-unavailable=' + section + ']')) === line && (await s.count(record)) === 0 && (await page.locator(rows).isVisible())
       && (await s.count(rows + ' [aria-pressed=true]')) === 0 && plainWords(await words());
     if (!ok) misopened.push(hash);
@@ -554,6 +554,7 @@ async function main(s, check, report) {
   pickups = data.pickups.filter(p => p.listing_id === stove.listing_id);
   const porch = pickups.at(-1), told = data.threads.find(t => t.thread_id === thread.thread_id).messages.at(-1);
   await check('The confirmed call sends the address once, replaces the earlier pickup and keeps the preview and the approval', pickups.length === 2 && pickups[0].status === 'cancelled' && pickups[0].closed_reason === 'replaced' && porch.place.kind === 'porch' && porch.approval.basis === 'owner_confirmed' && asShown(porch.approval.preview) === shown && told.text.includes('418 NE Alder Court'));
+  await check('The home-address pickup says the address was shared with your agreement, not that the pickup was confirmed', (await s.text('[data-pickup-id="' + porch.pickup_id + '"]')).includes('You agreed to share your address') && !(await s.text('[data-pickup-id="' + porch.pickup_id + '"]')).includes('You confirmed this'));
   await s.event('porchswap.member.message', { ...match, text: 'See you at 11:30.', pickup: { action: 'confirm' } }, 20);
   await s.refresh();
   await check('The buyer\'s confirmation shows after Refresh', (await s.count('[data-pickup-id="' + porch.pickup_id + '"][data-pickup-status=confirmed]')) === 1);
@@ -585,7 +586,7 @@ async function main(s, check, report) {
   await check('A payout that is not an amount is refused in the form', (await s.text('[data-payout] [role=alert]')).includes('amount in dollars') && (await revision()) === before);
   await page.locator('[data-field=payout-amount]').fill('5');
   await s.click('[data-action=payout]');
-  await check('A payout under the minimum is refused by Porchswap and shown with its reason', (await alertCode('[data-payout]')) === 'below_minimum' && (await s.count('[data-confirm]')) === 0 && (await s.data()).payouts.length === 2);
+  await check('A payout under the minimum is refused in the form, naming the minimum, and nothing is sent', (await s.text('[data-payout] [data-code=invalid_input]')) === 'The amount has to be at least $10.00.' && (await s.count('[data-confirm]')) === 0 && (await revision()) === before);
   await page.locator('[data-field=payout-amount]').fill('50');
   await s.click('[data-action=payout]');
   shown = await s.text('[data-confirm="porchswap.payout.request"] [data-preview]');
@@ -687,6 +688,7 @@ async function main(s, check, report) {
   data = await s.data();
   const bought = data.orders.at(-1);
   await check('Confirming pays once: one order, one hold row, the approval kept', bought.listing_id === 'lst-0125' && bought.amount_cents === 3600 && bought.approval.basis === 'owner_confirmed' && asShown(bought.approval.preview) === shown && data.ledger.filter(r => r.order_id === bought.order_id && r.type === 'hold').length === 1);
+  await check('Right after paying, the handoff deadline reads "in 7 days", not 6', (await s.text('article[data-order] .ps-steps')).includes('(in 7 days)'));
   await check('The page goes to the order and shows the account\'s own pickup code', (await s.count('article[data-order="' + bought.order_id + '"]')) === 1 && (await s.text('[data-pickup-code]')) === bought.pickup_code);
   // The cancel never reaches Porchswap and no answer comes back, so the order still shows as paid. Pressing Cancel order
   // again before Retry says that Porchswap has not answered, naming the order as the page does; it never says that
@@ -827,6 +829,7 @@ async function main(s, check, report) {
   await check('An accepted offer whose order was cancelled says so, not only that it was paid', (await s.text('article [data-offer-id=off-0100]')).includes('Accepted and paid. The order was cancelled on Fri 25 Sep, 16:46 and the money refunded.'));
   await s.click('article [data-offer-id=off-0105] [data-action=accept-offer]');
   await s.click('[data-action=ask-yes]');
+  await check('While an offer is accepted and unpaid there is no Mark as sold, as gui/README says', (await s.count('article[data-listing=lst-0139] [data-action=mark-sold]')) === 0);
   await check('Accepting a buyer\'s offer says whose offer was accepted, the right way round', (await s.text('[data-held]')).includes('Held for Lena Fischer, whose offer of $70.00 you accepted') && !(await s.text('[data-held]')).includes('accepted your offer'));
   data = await s.data();
   const waiting = data.offers.find(o => o.listing_id === 'lst-0139' && o.member_id === 'mem-june' && o.status === 'pending');
@@ -837,10 +840,62 @@ async function main(s, check, report) {
   await check('Publish on a draft that is not complete says what it still needs, in plain words, and nothing is sent', (await s.text('article[data-listing=lst-0141] [role=alert][data-code=incomplete]')) === 'Add a category, a condition and a price before you publish. Use Edit to fill them in.' && !/lst-|price_cents/.test(await s.text('article[data-listing=lst-0141]')) && (await revision()) === before);
   await s.click('[data-action=remove]');
   await s.click('[data-action=ask-yes]');
-  await check('A discarded draft that was never complete offers no Relist and says why', (await s.data()).listings.find(l => l.listing_id === 'lst-0141').status === 'removed' && (await s.count('[data-action=relist]')) === 0 && (await s.text('[data-stuck]')).includes('cannot be relisted'));
+  await check('A discarded draft that was never complete offers no Relist and says why', (await s.data()).listings.find(l => l.listing_id === 'lst-0141').status === 'removed' && (await s.count('[data-action=relist]')) === 0 && (await s.text('[data-stuck]')).includes('discarded before it was published') && (await s.text('article[data-listing=lst-0141] [data-listing-status]')) === 'Discarded');
   // A conversation about a listing that has been sold offers no pickup: Porchswap would refuse one.
   await s.visit('#/inbox/thr-0001');
   await check('A conversation about a sold listing offers no pickup and says why, with no ID on the page', (await s.count('[data-action=propose-pickup]')) === 0 && (await s.text('[data-no-pickup]')).includes('has been sold') && !/\b(lst|mem|thr|pku)-/.test(await s.text('article[data-thread]')));
+
+  // ---- round 5 of the hand play: finished orders, the buyer's side, typed addresses, keyboard and Back ----
+  await s.visit('#/orders/ord-0056');
+  await check('A finished order does not ask for a pickup to be set up', (await s.text('article[data-order]')).includes('No pickup was arranged for this order.') && !(await s.text('article[data-order]')).includes('Set one up'));
+  await s.visit('#/orders');
+  await check('An order that ended without a handoff is listed as a purchase, not as bought', (await s.text('[data-list=orders] [data-order-id=ord-0056]')).includes('Purchase from Ellie') && (await s.text('[data-list=orders] [data-order-id=ord-0054]')).includes('Bought from Marcus'));
+  await s.visit('#/orders/ord-0054');
+  await check('A purchase does not show the seller\'s fee to the buyer', !/\bfee\b/.test(await s.text('article[data-order]')));
+  await s.visit('#/profile/mem-dana', '#/profile/mem-dana');
+  await check('One\'s own profile address says it is one\'s own, not that the member may have left', (await s.text('[data-unavailable=member]')).includes('This is your own profile'));
+  await s.visit('#/search?category=spaceships', '#/search?category=spaceships');
+  await check('A typed search address with a category Porchswap does not have names no page', (await s.count('[data-unavailable=page]')) === 1);
+  await s.visit('#/orders/ord-9999', '#/orders/ord-9999');
+  await page.reload(); await page.locator('#records [data-clock]').waitFor({ state: 'attached' }); await s.settled();
+  await check('The address of an order that is not there keeps the order after a reload, and opens no other order', (await s.address()) === '#/orders/ord-9999' && (await s.count('article[data-order]')) === 0);
+  await s.visit('#/item/lst-0134');
+  await check('A ticket listing says tickets are sent in the issuer\'s app, not that pickups are in person', (await s.text('[data-part=meetup]')).includes('Tickets are sent in the ticket issuer’s app') && !(await s.text('[data-part=meetup]')).includes('Pickups are in person'));
+  await s.visit('#/item/lst-0103');
+  await page.locator('[data-field=offer-amount]').fill('100');
+  await s.click('[data-action=make-offer]');
+  await check('An offer above the asking price is refused in the form and points to Buy now', (await s.text('[data-offer-form] [data-code=invalid_input]')).includes('more than the $70.00 asked'));
+  await s.visit('#/balance');
+  await page.locator('[data-field=payout-amount]').fill('0');
+  await s.click('[data-action=payout]');
+  await check('A payout of 0 names the minimum', (await s.text('article[data-balance] [data-code=invalid_input]')) === 'The amount has to be at least $10.00.');
+  await s.visit('#/selling/new');
+  await page.locator('[data-form=new-listing] [data-field=category]').selectOption(''); await s.settled();   // from "Choose one"
+  await page.locator('[data-form=new-listing] [data-field=category]').focus();
+  await page.keyboard.press('ArrowDown'); await s.settled(); await page.keyboard.press('ArrowDown'); await s.settled();
+  const keyed = { focus: await page.evaluate(() => (document.activeElement?.tagName || '') + ':' + (document.activeElement?.dataset.field || '')), value: await page.locator('[data-form=new-listing] [data-field=category]').inputValue() };
+  await check('Choosing a category with the arrow keys keeps the focus on the menu' + (keyed.focus === 'SELECT:category' && keyed.value === 'furniture' ? '' : ' ' + JSON.stringify(keyed)), keyed.focus === 'SELECT:category' && keyed.value === 'furniture');
+  before = await revision();
+  await page.locator('[data-form=new-listing] [data-field=title]').fill('Desk fan, three speeds');
+  await page.locator('[data-form=new-listing] [data-field=price]').fill('15');
+  await page.locator('[data-form=new-listing] [data-field=price]').press('Enter'); await s.settled();
+  await check('Enter in the price saves the draft, as Enter does in every other form', (await revision()) !== before && (await s.data()).listings.some(l => l.title === 'Desk fan, three speeds' && l.price_cents === 1500));
+  await s.visit('#/');
+  await page.evaluate(() => scrollTo(0, 900)); await sleep(200);
+  const leftAt = await page.evaluate(() => scrollY);
+  await s.click(page.locator('[data-list=listings] [data-listing-id]').nth(14));
+  await s.click('[data-action=close-listing]'); await s.at('#/'); await sleep(200);
+  await check('Back from a listing returns to where the list was scrolled', Math.abs((await page.evaluate(() => scrollY)) - leftAt) < 60);
+  assert.equal((await s.elsewhere('member.block', { member_id: 'mem-cass', blocked: true })).status, 'committed');
+  await s.visit('#/account/blocked');
+  await check('A blocked member without a picture shows the round default picture, not a stretched one', (await page.locator('[data-list=blocked] .ps-face, .ps-line .ps-face').first().evaluate(n => Math.round(n.getBoundingClientRect().width))) <= 48);
+  assert.equal((await s.elsewhere('member.block', { member_id: 'mem-cass', blocked: false })).status, 'committed');
+  await s.visit('#/item/lst-0107');
+  await s.click('[data-action=buy-now]');
+  const elsewhereBuy = await s.elsewhere('checkout.start', { listing_id: 'lst-0107' });
+  assert.equal((await s.elsewhere('checkout.start', { listing_id: 'lst-0107', confirm: [...elsewhereBuy.message.matchAll(/confirm: "([a-f0-9]{8})"/g)].pop()[1], approval: 'owner_confirmed' })).status, 'committed');
+  await s.refresh();
+  await check('A payment confirmation closes when the listing was bought meanwhile, and says so', (await s.count('[data-confirm]')) === 0 && (await flash()).startsWith('You have paid for this listing meanwhile.'));
 
   // ---- who did what, said the right way round; nobody named by an ID; a question that no longer fits is closed ----
   await s.visit('#/offers/off-0104');
@@ -865,7 +920,7 @@ async function main(s, check, report) {
   await check('The discard question is open', (await s.count('[data-ask^="remove:"]')) === 1);
   assert.equal((await s.elsewhere('listing.set_status', { listing_id: lampDraft.listing.listing_id, status: 'removed' })).status, 'committed');
   await s.refresh();
-  await check('When the draft is discarded elsewhere meanwhile, Refresh closes the question and says why', (await s.count('[data-ask^="remove:"]')) === 0 && (await flash()).includes('changed in the meantime'));
+  await check('When the draft is discarded elsewhere meanwhile, Refresh closes the question and says why', (await s.count('[data-ask^="remove:"]')) === 0 && (await flash()) === 'The draft was discarded meanwhile. The question was closed.');
   await s.visit('#/account/codes');
   await check('Login codes are listed newest first and do not claim the mail arrived', !(await s.text('#app')).includes('sent by email'));
 

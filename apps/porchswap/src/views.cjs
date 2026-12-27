@@ -99,8 +99,17 @@ function orderDetail(data, o) {
   return {
     ...orderView(data, o),
     ledger: data.ledger.filter(r => r.order_id === o.order_id),
-    pickups: pickupsFor(data, o.listing_id, o.member_id)
+    pickups: pickupsOfOrder(data, o)
   };
+}
+
+// The pickups of one order. Two people can have more than one order on a listing (one expires, they buy again); a pickup
+// belongs to the first of their orders that was still open when the pickup was made, so no order shows another's.
+function pickupsOfOrder(data, o) {
+  const t = iso => Date.parse(iso);
+  const theirs = data.orders.filter(x => x.listing_id === o.listing_id && x.member_id === o.member_id).sort((a, b) => t(a.paid_at) - t(b.paid_at));
+  const ownerOf = p => theirs.find(x => x.closed_at === null || t(p.created_at) <= t(x.closed_at)) || null;
+  return data.pickups.filter(p => p.listing_id === o.listing_id && p.member_id === o.member_id && ownerOf(p) === o).map(pickupView);
 }
 
 function balanceView(data) {

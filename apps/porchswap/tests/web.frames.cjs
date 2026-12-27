@@ -55,7 +55,7 @@ module.exports = [
   F(5, 'w5-08-completed', 'outcome', 'The right code completes', 'Type the buyer\'s code, 7319.', 'Order `completed`, listing `sold`, a `release` row of the amount less the 10% fee.'),
 
   F(6, 'w6-01-balance', 'start', 'The balance on the page', 'Open Balance.', 'The figure is the one `porchswap.balance.get` gives.'),
-  F(6, 'w6-02-below-minimum', 'refused', 'A payout under the minimum', 'Ask for a payout of $5.', '`below_minimum` from Porchswap; no payout row.'),
+  F(6, 'w6-02-below-minimum', 'refused', 'A payout under the minimum', 'Ask for a payout of $5.', 'Refused in the form, naming the $10.00 minimum; nothing is sent, no payout row.'),
   F(6, 'w6-03-payout-preview', 'confirmation', 'The payout preview names', 'Ask for $50.', 'The first call is refused with `confirm_required`; the balance is unchanged.'),
   F(6, 'w6-04-no-answer', 'outcome', 'The status line does not say', 'Confirm while the answer is dropped on its way back.', 'Porchswap committed the payout. The page says it has no answer and offers Retry.'),
   F(6, 'w6-05-retry', 'outcome', 'Retry sends the same request', 'Press Retry.', 'Same `request_id` and arguments; Porchswap answers `duplicate: true`; one payout.'),

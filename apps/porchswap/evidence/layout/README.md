@@ -30,7 +30,7 @@
 | --- | --- | --- | ---: | --- |
 | home | https://offerup.com/ | `#/`, the start page | 0.92 | picture share 0.459 / 0.674; top bar height 117 / 165 |
 | search | https://offerup.com/search?q=pair | `#/search?q=pair`, results for "pair" | 0.93 | picture share 0.48 / 0.76; top bar height 117 / 138 |
-| item | the first listing on https://offerup.com/c/furniture (its address withheld) | `#/item/lst-0104`, a listing: waterproof commuter panniers | 0.83 | top bar height 117 / 57; card height 248 / 148 |
+| item | the first listing on https://offerup.com/c/furniture (its address withheld) | `#/item/lst-0104`, a listing: waterproof commuter panniers | 0.85 | top bar height 117 / 57; card height 248 / 148 |
 
 The lowest rows say where the pages still differ, and why:
 

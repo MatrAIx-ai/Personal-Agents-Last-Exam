@@ -77,6 +77,16 @@ const redraw = ui => ui.navigate(ui.section).catch(ui.error);
 // 42000 -> "$420.00", the way Porchswap writes money itself.
 const money = cents => (cents < 0 ? '−' : '') + '$' + (Math.abs(cents) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 // "85", "85.5" and "1,250.00" are dollars; Porchswap takes whole cents. Anything else is no amount.
+// Why a typed amount is not taken: below the least, above the most, or not written as dollars.
+function amountProblem(text, example, least = 1) {
+  const t = String(text ?? '').trim().replace(/^\$/, '').replace(/^(\d{1,3}(,\d{3})+)(\.\d{1,2})?$/, (m, w, g, f) => w.replace(/,/g, '') + (f || ''));
+  if (/^(\d{1,12}(\.\d{1,2})?|\.\d{1,2})$/.test(t)) {
+    const [whole = '0', part = ''] = t.split('.'), value = Number(whole || 0) * 100 + Number(part.padEnd(2, '0'));
+    if (value < least) return value === 0 && least <= 1 ? 'The amount has to be more than $0.' : 'The amount has to be at least ' + money(least) + '.';
+    if (value > 100000000) return 'The amount can be up to ' + money(100000000) + '.';
+  }
+  return 'Enter an amount in dollars, such as ' + example + '.';
+}
 function cents(text, least = 1) {
   const typed = String(text ?? '').trim().replace(/^\$/, '');
   // A comma is a thousands separator or nothing: "12,50" is not an amount here.
@@ -108,7 +118,7 @@ function when(iso) {
 // "in 36 hours", "3 days ago": counted from Porchswap's clock, not the browser's.
 function fromNow(iso) {
   const ms = Date.parse(iso) - Date.parse(S.now), minutes = Math.floor(Math.abs(ms) / 60000);
-  const text = minutes < 1 ? 'less than a minute' : minutes < 120 ? plural(minutes, 'minute') : minutes < 72 * 60 ? plural(Math.floor(minutes / 60), 'hour') : plural(Math.floor(minutes / 1440), 'day');
+  const text = minutes < 1 ? 'less than a minute' : minutes < 120 ? plural(minutes, 'minute') : minutes < 72 * 60 ? plural(Math.round(minutes / 60), 'hour') : plural(Math.round(minutes / 1440), 'day');
   return ms >= 0 ? 'in ' + text : text + ' ago';
 }
 // Shorter forms for lists and running text. A year is shown only when it is not Porchswap's current one.
@@ -146,7 +156,7 @@ function ago(iso) {
   if (days === 1) return 'Yesterday';
   if (days < 14) return days + ' days ago';
   if (days < 60) return Math.floor(days / 7) + ' weeks ago';
-  if (days < 365) return Math.floor(days / 30) + ' months ago';
+  if (days < 365 && Math.round(days / 30.44) < 12) return Math.round(days / 30.44) + ' months ago';
   return short(iso);
 }
 const listed = iso => { const text = ago(iso); return 'Listed ' + (/ago$|^Yesterday$|^Just now$/.test(text) ? text.toLowerCase() : 'on ' + text); };
@@ -190,7 +200,35 @@ function instantIn(date, clock) {
 // done to the page that is drawn, never to what was read: a form sends back exactly what Porchswap holds.
 const DIRECTION = /[\u202a-\u202e\u2066-\u2069]/g;
 const plain = text => String(text).replace(DIRECTION, '\ufffd');
+// The control that had focus, as a selector that finds the same control in the next drawing.
+function focusKey(node) {
+  if (!node || node === document.body || !node.closest?.('#app, .sidebar, .toolbar')) return null;
+  const attrs = ['data-field', 'data-action', 'data-filter', 'data-nav', 'data-open-thread', 'data-open-order', 'data-open-offer', 'data-open-listing', 'data-open-profile', 'data-listing-id', 'data-offer-id', 'data-thread-id', 'data-order-id', 'data-notification-id'];
+  const own = attrs.filter(a => node.hasAttribute(a)).map(a => '[' + a + '="' + window.CSS.escape(node.getAttribute(a)) + '"]').join('');
+  if (!own) return null;
+  const host = node.parentElement?.closest('[data-ask],[data-form],[data-offer-id],[data-pickup-id],[data-confirm]');
+  const hostSel = host ? ['data-ask', 'data-form', 'data-offer-id', 'data-pickup-id', 'data-confirm'].filter(a => host.hasAttribute(a)).map(a => '[' + a + '="' + window.CSS.escape(host.getAttribute(a)) + '"]').join('') + ' ' : '';
+  return hostSel + node.tagName.toLowerCase() + own;
+}
+function keepFocus() {
+  const active = document.activeElement, key = focusKey(active);
+  if (!key) return;
+  const range = typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
+  // Put back as soon as the new drawing is in the page (a key pressed straight after would otherwise go nowhere).
+  const restore = () => {
+    if (document.activeElement && document.activeElement !== document.body) return false;   // focus went somewhere on purpose
+    const again = document.querySelector(key);
+    if (!again) return false;
+    again.focus({ preventScroll: true });
+    if (range) { try { again.setSelectionRange(...range); } catch { /* not a text field */ } }
+    return true;
+  };
+  const watch = new MutationObserver(() => { if (restore()) watch.disconnect(); });
+  watch.observe(document.body, { childList: true, subtree: true });
+  requestAnimationFrame(() => { restore(); watch.disconnect(); });
+}
 function drawn(node) {
+  keepFocus();
   const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) { const clean = plain(texts.currentNode.data); if (clean !== texts.currentNode.data) texts.currentNode.data = clean; }
   for (const field of node.querySelectorAll('[placeholder], [aria-label]')) {
@@ -301,19 +339,45 @@ async function gather(ui) {
   return N;
 }
 
-// Whether a question or form that is open still fits the record it is about. Another member, the Agent or the clock can
-// change the record while it is open (an offer withdrawn, an order completed, a listing sold); then it is closed rather
-// than left asking about something that is no longer so.
-function panelFits(key) {
+// What happened meanwhile to the record an open question or form is about, or '' when it still fits. Another member,
+// the Agent or the clock can change the record while it is open (an offer withdrawn, an order completed, a listing
+// sold or paid for); then it is closed, and the page says what happened rather than leaving a question that no longer
+// applies.
+const OFFER_NOW = { accepted: 'was accepted', declined: 'was declined', withdrawn: 'was withdrawn', expired: 'has expired', countered: 'was answered with a counter-offer', lapsed: 'was not paid in time' };
+const LISTING_NOW = { sold: 'was marked as sold', removed: 'was taken down', pending: 'went on hold', active: 'went back on sale', draft: 'is a draft again' };
+function panelReason(key) {
   const at = key.indexOf(':'), kind = key.slice(0, at), id = key.slice(at + 1);
   const offer = S.offers.find(o => o.offer_id === id);
   const listing = [S.listing.selling, ...S.mine].find(l => l && l.listing_id === id);
   const order = S.order?.order_id === id ? S.order : S.orders.find(o => o.order_id === id);
-  const allowed = { accept: () => offer?.status === 'pending', counter: () => offer?.status === 'pending',
-    edit: () => ['draft', 'active'].includes(listing?.status), hold: () => listing?.status === 'active',
-    sold: () => ['active', 'pending'].includes(listing?.status), remove: () => ['draft', 'active', 'pending'].includes(listing?.status),
-    cancel: () => order?.status === 'held' }[kind];
-  return !allowed || allowed();
+  const paid = listing && S.orders.some(o => o.listing_id === id && o.role === 'seller' && o.status === 'held');
+  const accepted = listing && S.offers.some(o => o.listing_id === id && o.status === 'accepted' && !o.order_id);
+  const offerWhy = () => (!offer || offer.status === 'pending' ? '' : 'That offer ' + OFFER_NOW[offer.status] + ' meanwhile.');
+  const listingWhy = ok => (!listing || ok.includes(listing.status) ? '' : listing.status === 'removed' && !listing.published_at ? 'The draft was discarded meanwhile.' : 'The listing ' + LISTING_NOW[listing.status] + ' meanwhile.');
+  const why = {
+    accept: offerWhy, counter: offerWhy,
+    edit: () => listingWhy(['draft', 'active']), hold: () => listingWhy(['active']),
+    sold: () => listingWhy(['active', 'pending']) || (paid ? 'A buyer has paid for this listing meanwhile.' : accepted ? 'An offer on this listing was accepted meanwhile.' : ''),
+    remove: () => listingWhy(['draft', 'active', 'pending']) || (paid ? 'A buyer has paid for this listing meanwhile.' : ''),
+    cancel: () => (!order || order.status === 'held' ? '' : 'The order ' + (order.status === 'completed' ? 'was completed' : order.status === 'expired' ? 'expired' : order.cancelled_by === 'member' ? 'was cancelled by ' + firstName(order.member_name) : 'was cancelled') + ' meanwhile.')
+  }[kind];
+  return why ? why() : '';
+}
+// The same for a confirmation on screen: paying for a listing, or sending the home address.
+function confirmReason(c) {
+  if (c.name === T.checkout) {
+    if (S.orders.some(o => o.listing_id === c.args.listing_id && o.role === 'buyer' && o.status === 'held')) return 'You have paid for this listing meanwhile.';
+    const o = c.offerAt && S.offers.find(x => x.offer_id === c.offerAt);
+    if (o && (o.status !== 'accepted' || o.order_id)) return 'The accepted offer ' + (o.status === 'lapsed' ? 'was not paid in time' : 'is no longer open to pay') + ', so this payment no longer applies.';
+    const l = [S.listing.browse, S.offerListing].find(x => x && x.listing_id === c.args.listing_id);
+    if (l && !(l.status === 'active' || (l.status === 'pending' && l.held_for === S.account?.member_id))) return l.status === 'sold' ? 'The listing was sold meanwhile.' : l.status === 'removed' ? 'The listing was taken down meanwhile.' : 'The listing went on hold for another buyer meanwhile.';
+  }
+  if (c.name === T.propose && S.thread && S.thread.listing_id === c.args.listing_id) {
+    if (S.thread.blocked) return 'You have blocked ' + firstName(S.thread.member_name) + ' meanwhile.';
+    if (S.threadListing && !['active', 'pending'].includes(S.threadListing.status)) return 'The listing is no longer for sale.';
+    if (c.pickupsAt !== undefined && c.pickupsAt !== JSON.stringify((S.thread.pickups || []).map(p => [p.pickup_id, p.status]))) return 'The pickups in this conversation changed meanwhile.';
+  }
+  return '';
 }
 
 async function load(ui) {
@@ -327,17 +391,26 @@ async function load(ui) {
     if (N.consistent) break;
   }
   const { consistent, missing, goto, ...next } = N;
-  Object.assign(S, next, { stale: false, jump: null });
+  Object.assign(S, next, { stale: false, jump: null, readAt: Date.now() });
   // A record that its address named and that is not there: the section shows its list, with a line that says so.
   if (S.gone && Object.hasOwn(GONE, S.gone.kind)) S.open[S.gone.kind] = false;
   // What the last action said stays through the refresh that action makes, and goes with the next one.
   if (!S.said) { S.flash = null; S.error = null; }
   if (goto) { S.goto = goto; S.open[goto] = true; }
   if (missing) S.error = { scope: 'page', code: 'not_found', message: missing };
-  if (S.panel && !panelFits(S.panel.key)) {
+  // Said once, after the refresh, where the refusal or the last action's line would be.
+  const tell = (text, scope) => {
+    if (S.error?.code === 'stale_version') S.error = { ...S.error, message: text + ' Nothing was sent.' };
+    else if (!S.flash && !S.error) { S.flash = text; S.flashSection = ui.section; }
+  };
+  const panelWhy = S.panel ? panelReason(S.panel.key) : '';
+  if (panelWhy) {
+    const form = /^(edit|hold|counter):/.test(S.panel.key);
     S.panel = null;
-    if (!S.flash && !S.error) { S.flash = 'That changed in the meantime, so the question about it was closed. What you see is Porchswap as it is now.'; S.flashSection = ui.section; }
+    tell(panelWhy + (form ? ' The form was closed; what you typed was not saved.' : ' The question was closed.'));
   }
+  const confirmWhy = S.confirm ? confirmReason(S.confirm) : '';
+  if (confirmWhy) { S.confirm = null; delete S.draft.approval; tell(confirmWhy + ' The confirmation was closed; nothing was sent.'); }
   return {};
 }
 
@@ -356,7 +429,7 @@ async function commit(ui, name, args, what, done, { keep = true } = {}) {
   let r;
   try { r = await ui.call(name, { ...args, ...request }); }
   catch (e) {
-    if (keep && !e.code && !hostRefused(e)) S.pending = { name, args, request, what, done, reason: dropped(e) ? 'the connection dropped' : e.message };
+    if (keep && !e.code && !hostRefused(e)) S.pending = { name, args, request, what, done, at: Date.now(), reason: dropped(e) ? 'the connection dropped' : e.message };
     throw e;
   }
   S.wrote = true; S.version = r.version; done(r);
@@ -398,7 +471,7 @@ function lock() {
 // first, so this is the last line, not the usual one.
 const RAW = /\b(?:lst|mem|thr|off|ord|pku|msg|spot|pay|ntf)-[A-Za-z0-9]+|inputSchema|Arguments do not match|\b[a-z]+_[a-z_]+\b|\d{4}-\d\d-\d\dT\d\d:\d\d/;
 const PLAIN = {
-  incomplete_listing: 'This listing is not complete yet. Use Edit to add what is missing, then publish it.',
+  incomplete_listing: 'Porchswap needs a description, a category, a condition and a price (and the ticket details, for tickets) for a listing to be for sale, so nothing changed.',
   event_passed: 'The event has passed, so these tickets cannot be sold.',
   not_found: 'That is no longer on Porchswap. Press Refresh to see what is there now.',
   member_blocked: 'You have blocked this member. Unblock them first.',
@@ -413,7 +486,7 @@ const plainly = (code, message) => (RAW.test(String(message || '')) ? PLAIN[code
 const OWN = new Set(['not_applied', 'unconfirmed']);
 
 function explain(scope, e) {
-  if (e.code === 'stale_version') return { scope, code: e.code, message: 'Porchswap changed since this page last read it. The page reads it again now; check the details, then try again.' };
+  if (e.code === 'stale_version') return { scope, code: e.code, message: 'Porchswap changed since this page last read it, so nothing was done. The page reads it again now; check what it shows before trying again.' };
   if (e.code) return { scope, code: e.code, message: OWN.has(e.code) ? e.message : plainly(e.code, e.message) };
   if (hostRefused(e)) {
     if (/not permitted/i.test(e.message)) return { scope, code: 'not_permitted', message: 'This is not allowed for this account.' };
@@ -498,6 +571,7 @@ function routeOf(section) {
   if (section === 'orders' && f.orders) q.set('show', f.orders);
   if (section === 'notifications' && f.kind) q.set('kind', f.kind);
   if (section === 'account') return S.open.account ? base + '/' + S.tab : base;
+  if (S.gone?.kind === section && S.asked?.section === section) return base + '/' + encodeURIComponent(S.asked.id) + tail();
   const id = { selling: S.sel.selling, offers: S.sel.offers, messages: S.sel.messages, orders: S.sel.orders }[section];
   return base + (S.open[section] && id ? '/' + encodeURIComponent(id) : '') + tail();
 }
@@ -525,6 +599,7 @@ function applyRoute(hash) {
   if (head !== '' && head !== 'search' && !SECTION_OF[head]) return notFound();
   if (head === '' || head === 'search') {
     if (parts.length > 1) return notFound();
+    if ((q.get('category') && !known(CATEGORY, q.get('category'))) || (q.get('condition') && !known(CONDITION, q.get('condition')))) return notFound();
     setQuery(head === 'search' ? (q.get('q') || '').slice(0, 200) : '');
     f.category = head === 'search' ? known(CATEGORY, q.get('category')) : '';
     f.condition = head === 'search' ? known(CONDITION, q.get('condition')) : '';
@@ -533,6 +608,7 @@ function applyRoute(hash) {
     return 'browse';
   }
   const section = SECTION_OF[head];
+  if (section !== 'selling') setQuery('');   // only Browse and My listings take a search
   // Only these pages have a record of their own after their name; the account has its parts.
   const records = ['selling', 'offers', 'messages', 'orders'];
   if (parts.length > 2 || (id && !records.includes(section) && !(section === 'account' && ACCOUNT_PARTS.includes(id)))) return notFound();
@@ -566,12 +642,12 @@ function syncRoute(ui) {
       if (!applying && searched && want !== lastRoute) scrollTo(0, 0);   // new results start at their top, as a new page does
     } else {
       // A new page opens at its top; the page it leaves keeps where it was scrolled to, for Back.
-      history.replaceState({ ...(history.state || {}), ps: depth, y: scrollY }, '', location.hash || '#/');
+      history.replaceState({ ...(history.state || {}), ps: depth, y: leaveY ?? scrollY }, '', location.hash || '#/');
       history.pushState({ ps: depth + 1, y: 0 }, '', want);
       scrollTo(0, 0);
     }
   } else if (history.state?.ps === undefined) history.replaceState({ ps: 0 }, '', want);
-  lastRoute = want; replacing = false;
+  lastRoute = want; replacing = false; leaveY = null;
   document.body.dataset.psRoute = want;
 }
 
@@ -594,6 +670,10 @@ async function followAddress() {
   }
 }
 history.scrollRestoration = 'manual';   // the page puts back where it was scrolled to itself
+// Where the page was scrolled when the person pressed something: the next drawing may move it before the address changes.
+let leaveY = null;
+addEventListener('pointerdown', () => { leaveY = scrollY; }, true);
+addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') leaveY = scrollY; }, true);
 window.addEventListener('popstate', () => { followAddress(); });
 window.addEventListener('hashchange', () => { followAddress(); });
 // "Back" on a listing or a member page goes back to where it was opened from, or to the start page.
@@ -848,7 +928,8 @@ const browseGone = () => ['page', 'listing', 'member'].includes(S.gone?.kind);
 function goneView(ui) {
   const kind = S.gone.kind;
   const [title, text] = kind === 'page' ? ['Page not found', 'Nothing on Porchswap has this address. Check it, or start again from the home page.']
-    : kind === 'member' ? ['This profile isn’t available', 'The member may have left Porchswap, or the link may be wrong.']
+    : kind === 'member' && S.member && S.member === S.account?.member_id ? ['This is your own profile', 'Other members see your name, your neighborhood and your listings for sale. Your own listings are under My listings.']
+      : kind === 'member' ? ['This profile isn’t available', 'The member may have left Porchswap, or the link may be wrong.']
       : ['This listing isn’t available', 'It may have been sold or taken down, or the link may be wrong.'];
   return el('article', { class: 'ps-gone', 'data-unavailable': kind }, crumbs(ui),
     el('div', { class: 'empty ps-gone-body' }, el('span', { class: 'ps-gone-mark' }, icon(kind === 'member' ? 'user' : kind === 'page' ? 'search' : 'tag', 30)),
@@ -866,10 +947,13 @@ const holder = () => firstName(S.account.name);
 const sellerOn = x => (x.role === 'seller' ? S.account.member_id : x.member_id);
 // A row's picture: the listing's photo, with the other member's initials on its corner.
 const lead = (x, name) => el('span', { class: 'ps-lead' }, pic(ref(x.listing_id, x.listing_title, sellerOn(x), categoryKnown(x.listing_id)), 'thumb'), face(name, 'tiny', x.member_id));
+// A listing's state in a word; a draft discarded before it was ever published is "Discarded", not "Taken down".
+const statusWord = l => (l.status === 'removed' && !l.published_at ? 'Discarded' : label(LISTING_STATUS, l.status));
 const orderNo = id => '#' + String(id).replace(/^ord-/, '').toUpperCase();
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 // On a phone a list and what it opens are separate screens; this goes back to the list.
-const crumb = (ui, section, text) => el('div', { class: 'ps-crumb' }, quiet('back', text, () => { S.open[section] = false; redraw(ui); }, { 'data-action': 'back-to-list' }));
+const crumb = (ui, section, text) => el('div', { class: 'ps-crumb' }, quiet('back', text, () => { S.open[section] = false; redraw(ui); }, { 'data-action': 'back-to-list' }),
+  quiet('refresh', 'Refresh', () => { if (refresher && !refresher.disabled) refresher.click(); }, { class: 'ps-quiet ps-crumb-refresh', 'data-action': 'refresh-record' }));
 // The approval kept with an order, payout or pickup. On the pages the account holder's own click is it (owner_confirmed);
 // an instruction of theirs can only come from the Agent.
 const approvalText = a => (a.basis === 'owner_confirmed' ? 'You confirmed this' : 'Covered by your standing instruction' + (a.note ? ': “' + a.note + '”' : ''));
@@ -896,10 +980,10 @@ function pendingBanner(ui) {
   const p = S.pending;
   return el('section', { class: 'ps-banner', 'data-pending': p.name, 'aria-label': 'No reply from Porchswap' },
     el('h3', {}, 'We did not hear back'),
-    el('p', {}, 'Porchswap was asked to ' + p.what + ', but no reply came back (' + p.reason + '). It may have gone through: what you see below is Porchswap as it is now. Retry sends the same request again, so it cannot happen twice.'),
+    el('p', {}, 'Porchswap was asked to ' + p.what + ', but no reply came back (' + p.reason + '). It may have gone through. ' + (S.readAt > p.at ? 'What you see below is Porchswap as read after that.' : 'The page has not been able to read Porchswap since, so what you see below is from before.') + ' Retry sends the same request again, so it cannot happen twice.'),
     alertFor('pending'),
     el('div', { class: 'form-actions' },
-      button('Dismiss', () => { if (S.busy) return; dropConfirmOf(S.pending); S.pending = null; S.error = null; S.flash = 'Dismissed. Check what Porchswap shows before doing it again.'; S.flashSection = ui.section; S.said = true; ui.refresh().catch(ui.error).finally(() => { S.said = false; }); }, { 'data-action': 'dismiss-pending' }),
+      button('Dismiss', () => { if (S.busy) return; dropConfirmOf(S.pending); S.pending = null; S.error = null; S.flash = 'Dismissed. Check what Porchswap shows before doing it again.'; S.flashSection = ui.section; S.said = true; redraw(ui); ui.refresh().catch(ui.error).finally(() => { S.said = false; }); }, { 'data-action': 'dismiss-pending' }),
       button('Retry', () => act(ui, 'pending', () => retryPending(ui), { resolving: true }), { class: 'primary', 'data-action': 'retry-pending' })));
 }
 
@@ -919,7 +1003,9 @@ function preview(ui, scope, name, args, what, yes, done) {
     catch (e) {
       const read = e.code === 'confirm_required' ? previewIn(e.message, false) : null;
       if (!read) throw e;
-      S.confirm = { scope, name, args, what, yes, done, text: read.text, code: read.code, changed: false };
+      S.confirm = { scope, name, args, what, yes, done, text: read.text, code: read.code, changed: false,
+        offerAt: name === T.checkout ? S.offers.find(o => o.listing_id === args.listing_id && o.role === 'buyer' && o.status === 'accepted' && !o.order_id)?.offer_id : undefined,
+        pickupsAt: name === T.propose && S.thread ? JSON.stringify((S.thread.pickups || []).map(p => [p.pickup_id, p.status])) : undefined };
     }
   });
 }
@@ -943,6 +1029,7 @@ function confirmBox(ui, scope) {
           Object.assign(c, again, { changed: true });
           throw Object.assign(Error('Something changed since you last looked. Read it again before confirming.'), { code: 'preview_changed' });
         }
+        // A stale refusal keeps the confirmation: the next press is answered with the new preview (preview_changed) or a refusal.
         if (e.code && e.code !== 'stale_version') { S.confirm = null; delete S.draft.approval; }
         throw e;
       }
@@ -1030,7 +1117,8 @@ function offerBlock(ui, o, listing) {
     const d = draft('counter:' + o.offer_id, () => ({ amount: '' })), problem = problemLine();
     const send = () => {
       const amount = cents(d.amount);
-      problem.textContent = amount === null ? 'Enter an amount in dollars, such as 75 or 75.50.' : amount === o.amount_cents ? 'That is the amount already offered.' : '';
+      problem.textContent = amount === null ? amountProblem(d.amount, '75 or 75.50') : amount === o.amount_cents ? 'That is the amount already offered.'
+        : o.list_price_cents !== null && amount > o.list_price_cents ? (o.role === 'seller' ? 'That is more than your asking price of ' + money(o.list_price_cents) + '. To ask for more, change the price with Edit.' : 'That is more than the ' + money(o.list_price_cents) + ' asked. To pay the asking price, use Buy now.') : '';
       if (problem.textContent) return;
       S.panel = null;
       respond('counter', (o.made_by === 'owner' ? 'change your offer to ' : 'counter with ') + money(amount), 'Sent ' + money(amount) + '. ' + name + ' has 48 hours to answer.', { amount_cents: amount });
@@ -1046,14 +1134,16 @@ function offerBlock(ui, o, listing) {
       chip(replacedBy(o) ? 'Replaced' : label(OFFER_STATUS, o.status), replacedBy(o) ? 'off' : TONE[o.status])),
     el('p', { class: 'ps-offer-text' }, asking(o, listing), el('span', {}, offerState(o))),
     why ? note(why, { 'data-offer-note': blocked ? 'blocked' : 'held' }) : null,
+    !answer && o.status === 'pending' ? note('Answering offers is not allowed for this account.', { 'data-unavailable': 'true' }) : null,
     actions.children.length ? actions : null, panel, confirmBox(ui, scope) || alertFor(scope));
 }
 
 // What a conversation, an offer or an order is about: the listing as a small card that opens it.
 function listingChip(ui, id, title, words, sellerId) {
-  const l = [...S.mine, ...S.browse, S.listing.selling, S.listing.browse, S.offerListing].find(x => x && x.listing_id === id) || null;
+  const l = [S.threadListing, S.listing.selling, S.listing.browse, S.offerListing, ...S.mine, ...S.browse].find(x => x && x.listing_id === id) || null;
+  const state = !l ? null : l.status !== 'pending' ? statusWord(l) : l.held_for === S.account?.member_id ? 'On hold for you' : l.mine && l.held_for ? 'On hold' : 'On hold for another buyer';
   return el('button', { type: 'button', class: 'ps-strip', 'data-open-listing': id, onclick: () => openListing(ui, id) }, pic(l ? refOf(l) : ref(id, title, sellerId, categoryKnown(id)), 'thumb'),
-    el('span', {}, el('strong', {}, title), el('span', { class: 'ps-muted' }, [words, l && l.price_cents !== null ? money(l.price_cents) : null, l ? label(LISTING_STATUS, l.status) : null].filter(Boolean).join(' · '))), icon('next', 16));
+    el('span', {}, el('strong', {}, title), el('span', { class: 'ps-muted' }, [words, l && l.price_cents !== null ? money(l.price_cents) : null, state].filter(Boolean).join(' · '))), icon('next', 16));
 }
 
 // A message box for one member about one listing.
@@ -1066,7 +1156,7 @@ function composer(ui, listingId, memberId, name) {
     problem.textContent = !body ? 'Write a message first.' : body.length > 2000 ? 'A message can be up to 2,000 characters.' : '';
     if (problem.textContent) return;
     act(ui, 'message', () => commit(ui, T.send, { listing_id: listingId, member_id: memberId, text: body }, 'send a message to ' + firstName(name), r => {
-      delete S.draft[key]; S.sel.messages = r.thread_id; S.flash = said(r, 'Message sent. It cannot be edited or recalled.', 'send a message to ' + firstName(name));
+      delete S.draft[key]; S.sel.messages = r.thread_id; S.showNewest = r.message_id || r.message?.message_id || null; S.flash = said(r, 'Message sent. It cannot be edited or recalled.', 'send a message to ' + firstName(name));
     }));
   };
   return el('div', { class: 'ps-composer-wrap', 'data-composer': key }, el('div', { class: 'ps-composer' }, text,
@@ -1084,12 +1174,15 @@ function reportBox(ui) {
       S.panel = null; delete S.draft.report; S.flash = said(r, 'Report sent. Reporting does not block the member or remove anything.', 'report ' + p.what);
     }));
   };
-  return box('Report ' + p.what, { 'data-ask': 'report' },
+  const shown = box('Report ' + p.what, { 'data-ask': 'report' },
+    p.quote ? el('blockquote', { class: 'ps-quote', 'data-reported': p.id }, p.quote.length > 300 ? p.quote.slice(0, 300).trimEnd() + '…' : p.quote) : null,
     field('Reason', bind(d, 'reason', options(Object.entries(REPORT_REASON), { 'data-field': 'report-reason' }))),
     field('Details (optional)', bind(d, 'details', el('textarea', { rows: '3', maxlength: '1000', 'data-field': 'report-details' }))),
     problem, alertFor('report'), el('div', { class: 'form-actions' }, button('Cancel', () => closePanel(ui)), button('Send report', send, { class: 'primary', 'data-action': 'send-report' })));
+  if (p.fresh) { delete p.fresh; requestAnimationFrame(() => shown.scrollIntoView({ block: 'nearest' })); }
+  return shown;
 }
-const reporting = (ui, type, id, what) => { if (S.busy) return; S.panel = { key: 'report', type, id, what }; delete S.draft.report; S.error = null; S.flash = null; redraw(ui); };
+const reporting = (ui, type, id, what, quote = null) => { if (S.busy) return; S.panel = { key: 'report', type, id, what, quote, fresh: true }; delete S.draft.report; S.error = null; S.flash = null; redraw(ui); };
 
 function blockControls(ui, member) {
   if (!ui.has(T.block)) return [];
@@ -1132,6 +1225,7 @@ function freshen(d, l) {
   for (const name of Object.keys(now)) {
     if (now[name] === base[name]) continue;
     if (d[name] === base[name]) { d[name] = now[name]; d.moved = [...new Set([...(d.moved || []), CARRIES[name]])]; }
+    else d.clash = [...new Set([...(d.clash || []), CARRIES[name]])];   // typed here and changed elsewhere too: said, and the typed value kept
     base[name] = now[name];
   }
 }
@@ -1142,7 +1236,7 @@ function listingArgs(d, l) {
   if (!title.trim()) return { problem: 'A listing needs a title.' };
   if (title.length > 120) return { problem: 'A title can be up to 120 characters.' };
   if (description.length > 4000) return { problem: 'A description can be up to 4,000 characters.' };
-  if (d.price.trim() !== '' && price === null) return { problem: 'Enter the price in dollars, such as 85 or 85.50.' };
+  if (d.price.trim() !== '' && price === null) return { problem: amountProblem(d.price, '85 or 85.50').replace('The amount', 'The price').replace('Enter an amount', 'Enter the price') };
   let ticket = null;
   if (d.category === 'event_tickets') {
     const filled = [d.event_name, d.venue, d.event_date, d.event_time, d.seats, d.quantity, d.face].map(v => String(v).trim() !== '');
@@ -1159,6 +1253,10 @@ function listingArgs(d, l) {
     }
   }
   const want = { title, description, category: d.category || null, condition: d.condition || null, price_cents: price, ticket };
+  if (l && l.status === 'active') {
+    const lacks = [!want.description.trim() && 'a description', !want.category && 'a category', !want.condition && 'a condition', want.price_cents === null && 'a price', want.category === 'event_tickets' && !want.ticket && 'the ticket details'].filter(Boolean);
+    if (lacks.length) return { problem: 'A listing that is for sale has to keep ' + lacks.join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Fill ' + (lacks.length === 1 ? 'it' : 'them') + ' in, or take the listing down first.' };
+  }
   if (!l) return { args: Object.fromEntries(Object.entries(want).filter(([key, value]) => value !== null && value !== '')) };
   const touched = new Set(Object.keys(CARRIES).filter(name => !d.base || d[name] !== d.base[name]).map(name => CARRIES[name]));
   if (touched.has('category') && d.category !== 'event_tickets') touched.add('ticket');   // moving out of tickets clears their details
@@ -1168,8 +1266,12 @@ function listingArgs(d, l) {
 function listingForm(ui, key, l) {
   const d = draft(key, () => ({ ...listingDraft(l), base: l ? listingDraft(l) : null })), problem = problemLine();
   if (l) freshen(d, l);
-  const moved = d.moved?.length ? note('Changed elsewhere while you were editing: ' + d.moved.map(f => label(FIELD, f).toLowerCase()).join(', ') + '. The form shows the new ' + (d.moved.length > 1 ? 'values' : 'value') + '; what you typed yourself is kept.', { 'data-changed-elsewhere': d.moved.join(' ') }) : null;
-  const text = (name, attrs) => bind(d, name, el('input', { type: 'text', 'data-field': name, ...attrs }));
+  const fields = list => list.map(f => label(FIELD, f).toLowerCase()).join(', ');
+  const moved = d.moved?.length || d.clash?.length ? note([
+    d.moved?.length ? 'Changed elsewhere while you were editing: ' + fields(d.moved) + '. The form shows the new ' + (d.moved.length > 1 ? 'values' : 'value') + '.' : '',
+    d.clash?.length ? capital(fields(d.clash)) + (d.clash.length > 1 ? ' were' : ' was') + ' also changed elsewhere, to ' + d.clash.map(f => f === 'price_cents' ? (l.price_cents === null ? 'no price' : money(l.price_cents)) : f === 'ticket' ? 'other ticket details' : '“' + (f === 'category' ? label(CATEGORY, l[f]) : f === 'condition' ? label(CONDITION, l[f]) : l[f]) + '”').join(', ') + '. Save changes replaces that with what you typed.' : ''
+  ].filter(Boolean).join(' '), { 'data-changed-elsewhere': [...(d.moved || []), ...(d.clash || [])].join(' ') }) : null;
+  const text = (name, attrs) => onEnter(bind(d, name, el('input', { type: 'text', 'data-field': name, ...attrs })), () => save());
   const category = bind(d, 'category', options([['', 'Choose one'], ...Object.entries(CATEGORY)], { 'data-field': 'category' }));
   category.addEventListener('change', () => redraw(ui));
   const tickets = d.category !== 'event_tickets' ? null : el('fieldset', { class: 'ps-fieldset', 'data-ticket-fields': 'true' }, el('legend', {}, 'Tickets'),
@@ -1209,7 +1311,7 @@ function listingTop(l, ...extra) {
   return el('header', { class: 'ps-hero' }, pic(refOf(l), 'hero', l.title),
     el('div', { class: 'ps-hero-text' }, el('h2', {}, l.title),
       el('p', { class: 'ps-price' + (l.price_cents === null ? ' none' : ''), 'data-price': String(l.price_cents) }, l.price_cents === null ? 'No price yet' : money(l.price_cents)),
-      el('p', { class: 'ps-status' }, chip(label(LISTING_STATUS, l.status), TONE[l.status], { 'data-listing-status': l.status }),
+      el('p', { class: 'ps-status' }, chip(statusWord(l), TONE[l.status], { 'data-listing-status': l.status }),
         l.closed_reason && l.closed_reason !== 'removed' ? el('span', {}, label(LISTING_CLOSED, l.closed_reason)) : null, ...extra.filter(Boolean).map(text => el('span', {}, text)))));
 }
 // What a listing is, in a line; tickets get their own block.
@@ -1301,14 +1403,16 @@ function searchPage(ui) {
       ...Object.entries(CONDITION).map(([id, name]) => pick('condition', id, name, { 'data-value': id }))),
     narrowed() ? el('p', {}, link('Clear search and filters', () => goHome(ui), { 'data-action': 'clear-filters' })) : null);
   const list = el('div', { class: 'ps-cards', 'data-list': 'listings' }, ...S.browse.map(l => card(ui, l)));
-  if (!S.browse.length) list.append(nothing('No listings found', 'Try other words or wider filters.'));
+  const lo = S.filter.min ? cents(S.filter.min, 0) : null, hi = S.filter.max ? cents(S.filter.max, 0) : null;
+  if (!S.browse.length) list.append(nothing('No listings found', lo !== null && hi !== null && lo > hi ? 'The lowest price, ' + money(lo) + ', is above the highest, ' + money(hi) + '.'
+    : 'Try other words or wider filters.' + (S.account?.blocked?.length ? ' Listings from members you have blocked are not shown.' : '')));
   const bad = ['min', 'max'].filter(name => f[name] && cents(f[name], 0) === null);
   const title = query() || (f.category ? label(CATEGORY, f.category) : 'All listings');
   const found = S.browse.length < S.browseTotal ? 'Newest ' + S.browse.length + ' of ' + S.browseTotal : plural(S.browseTotal, 'result');
   return el('div', { class: 'ps-search' }, rail,
     el('section', { class: 'ps-results', 'aria-label': 'Results' },
       el('nav', { class: 'ps-crumbs', 'aria-label': 'Breadcrumb' }, link('Home', () => goHome(ui), { 'data-action': 'go-home' }), el('span', {}, '›'), el('span', {}, 'Search')),
-      el('div', { class: 'ps-found', 'data-count': String(S.browseTotal) }, el('h2', {}, title), el('span', {}, found + ' · newest first')),
+      el('div', { class: 'ps-found', 'data-count': String(S.browseTotal) }, el('h2', {}, title), el('span', {}, S.browseTotal ? found + ' · newest first' : found)),
       bad.length ? el('p', { class: 'form-error ps-alert', role: 'alert', 'data-code': 'invalid_input' }, 'A price filter is an amount in dollars, such as 50 or 49.99. The one entered is ignored.') : null,
       list));
 }
@@ -1358,21 +1462,21 @@ function browseView(ui) {
       l.published_at ? ['Listed', moment(l.published_at)] : null)),
     seller || l.mine ? part('Location', { 'data-part': 'location' }, l.mine ? areaMap(S.account?.neighborhood, S.account?.neighborhood + ', Seattle. Buyers see this area, not your address.')
       : areaMap(seller.neighborhood, seller.neighborhood + ', Seattle. The map is approximate, to keep the seller\'s location private.')) : null,
-    part('Meeting up', { 'data-part': 'meetup' }, note('Pickups are in person. ' + (seller ? firstName(seller.name) + ' is in ' + seller.neighborhood + '. ' : '') + 'Porchswap suggests these meetup spots:'),
+    part('Meeting up', { 'data-part': 'meetup' }, note((l.category === 'event_tickets' ? 'Tickets are sent in the ticket issuer’s app. To meet in person instead, ' + (seller ? firstName(seller.name) + ' is in ' + seller.neighborhood + ', and ' : '') + 'Porchswap suggests these meetup spots:' : 'Pickups are in person. ' + (seller ? firstName(seller.name) + ' is in ' + seller.neighborhood + '. ' : '') + 'Porchswap suggests these meetup spots:')),
       spotList(spots))];
   // A photo narrower than the frame stands on a blurred copy of itself, as marketplaces show one, not on bare bands.
   const photo = pic(refOf(l), 'large', l.title);
   const gallery = el('div', { class: 'ps-gallery' }, photo.tagName === 'IMG' ? el('img', { class: 'ps-backdrop', src: photo.getAttribute('src'), alt: '', 'aria-hidden': 'true', decoding: 'async' }) : null, photo);
   const top = [el('p', { class: 'ps-price' + (l.price_cents === null ? ' none' : ''), 'data-price': String(l.price_cents) }, l.price_cents === null ? 'No price yet' : money(l.price_cents)),
     el('h2', {}, l.title),
-    el('p', { class: 'ps-status' }, chip(label(LISTING_STATUS, l.status), TONE[l.status], { 'data-listing-status': l.status }),
+    el('p', { class: 'ps-status' }, chip(statusWord(l), TONE[l.status], { 'data-listing-status': l.status }),
       l.closed_reason && l.closed_reason !== 'removed' ? el('span', {}, label(LISTING_CLOSED, l.closed_reason)) : null,
       l.published_at ? el('span', {}, listed(l.published_at) + (seller ? ' in ' + seller.neighborhood : '')) : null)];
   if (l.mine) {
     return el('article', { class: 'ps-item-page', 'data-listing': l.listing_id }, where,
       el('div', { class: 'ps-item-grid' }, gallery,
         el('aside', { class: 'ps-aside' }, el('section', { class: 'ps-panel', 'aria-label': 'Price' }, ...top,
-          el('div', { class: 'ps-buy' }, note('This is your listing, as buyers see it.'), button('Manage listing', () => openListing(ui, l.listing_id), { class: 'primary', 'data-action': 'manage-listing' })))),
+          el('div', { class: 'ps-buy' }, note(l.status === 'draft' ? 'This is your draft. Nobody else can see it until you publish it.' : l.status === 'active' || l.status === 'pending' ? 'This is your listing, as buyers see it.' : 'This is your listing. Buyers no longer find it.'), button('Manage listing', () => openListing(ui, l.listing_id), { class: 'primary', 'data-action': 'manage-listing' })))),
         el('div', { class: 'ps-item-more' }, ...below)));
   }
   const offers = S.offers.filter(o => o.listing_id === l.listing_id && o.role === 'buyer');
@@ -1384,9 +1488,9 @@ function browseView(ui) {
 
   let state = null;
   const buying = el('div', { class: 'actions' });
-  if (blocked) state = 'You have blocked ' + name + '. Unblock them to buy from them or to write to them.';
-  else if (held) state = 'You have paid for this. The order is open until the handoff.';
-  else if (l.status === 'sold') state = 'This has been sold.';
+  if (held) state = 'You have paid for this. The order is open until the handoff.' + (blocked ? ' You have blocked ' + name + '; the order can still be completed or cancelled.' : '');
+  else if (blocked) state = 'You have blocked ' + name + '. Unblock them to buy from them or to write to them.';
+  else if (l.status === 'sold') state = orders.some(o => o.status === 'completed') ? 'You bought this.' : 'This has been sold.';
   else if (l.status === 'removed') state = 'This listing has been taken down.';
   else if (l.status === 'pending' && !forMe) state = open ? 'On hold for another buyer. ' + (open.made_by === 'owner' ? 'Your offer waits' : firstName(name) + '’s offer to you waits') + ' until the hold ends.' : 'On hold for another buyer. It comes back if they do not pay; an offer you make now waits until then.';
   else if (open && open.status === 'accepted') state = (open.made_by === 'owner' ? 'Your offer of ' + money(open.amount_cents) + ' was accepted' : 'You accepted ' + firstName(name) + '’s offer of ' + money(open.amount_cents)) + ', and the listing is held for you. Pay by ' + moment(open.pay_by) + ' under “Offers” further down this page.';
@@ -1400,8 +1504,8 @@ function browseView(ui) {
     const d = draft('offer:' + l.listing_id, () => ({ amount: '' })), problem = problemLine();
     const send = () => {
       const amount = cents(d.amount), what = 'offer ' + (amount === null ? '' : money(amount)) + ' for “' + l.title + '”';
-      problem.textContent = amount === null ? 'Enter an amount in dollars, such as 75 or 75.50.' : '';
-      if (amount === null) return;
+      problem.textContent = amount === null ? amountProblem(d.amount, '75 or 75.50') : l.price_cents !== null && amount > l.price_cents ? 'That is more than the ' + money(l.price_cents) + ' asked. To pay the asking price, use Buy now.' : '';
+      if (problem.textContent) return;
       act(ui, scope, () => commit(ui, T.offer, { listing_id: l.listing_id, amount_cents: amount }, what, r => {
         delete S.draft['offer:' + l.listing_id]; S.flash = said(r, 'Offer of ' + money(amount) + ' sent. ' + name + ' has 48 hours to answer.', what);
       }));
@@ -1441,7 +1545,7 @@ function sellingList(ui) {
     const offers = S.offers.filter(o => o.listing_id === l.listing_id && o.status === 'pending' && o.made_by === 'member').length;
     list.append(item({ 'data-listing-id': l.listing_id, 'aria-pressed': String(l.listing_id === S.sel.selling && S.panel?.key !== 'new-listing') },
       () => choose(ui, () => { S.sel.selling = S.pin.selling = l.listing_id; S.open.selling = true; }), pic(refOf(l), 'thumb'), l.title,
-      [chip(label(LISTING_STATUS, l.status), TONE[l.status]), offers ? el('strong', { class: 'ps-todo' }, plural(offers, 'offer') + ' to answer') : null],
+      [chip(statusWord(l), TONE[l.status]), offers ? el('strong', { class: 'ps-todo' }, plural(offers, 'offer') + ' to answer') : null],
       [l.price_cents === null ? null : el('strong', { class: 'ps-item-price' }, money(l.price_cents)), l.published_at ? ago(l.published_at) : null]));
   }
   if (!S.mine.length) list.append(nothing('No listings here', query() || S.filter.status ? 'Nothing of yours matches.' : 'Use “Sell an item” to write your first listing.'));
@@ -1459,10 +1563,10 @@ function ticketChange(from, to) {
   const parts = Object.keys(TICKET_FIELD).filter(key => a[key] !== b[key]).map(key => TICKET_FIELD[key] + ' ' + shown(key, a[key]) + ' → ' + shown(key, b[key]));
   return 'Ticket ' + (parts.join(', ') || 'details changed');
 }
-function historyLine(h) {
+function historyLine(h, l) {
   const value = (f, v) => (v === null || v === '' ? 'nothing' : f === 'price_cents' ? money(v) : f === 'category' ? label(CATEGORY, v) : f === 'condition' ? label(CONDITION, v) : '“' + v + '”');
   const changes = h.fields.map(f => (f.field === 'ticket' ? ticketChange(f.from, f.to) : label(FIELD, f.field) + ': ' + value(f.field, f.from) + ' → ' + value(f.field, f.to))).join('; ');
-  return el('li', {}, el('span', { class: 'ps-muted' }, moment(h.at)), el('span', {}, label(HISTORY, h.change) + (h.by === 'owner' ? '' : ' by Porchswap') + (changes ? ' · ' + changes : '')));
+  return el('li', {}, el('span', { class: 'ps-muted' }, moment(h.at)), el('span', {}, (h.change === 'removed' && l && !l.published_at ? 'Discarded' : label(HISTORY, h.change)) + (h.by === 'owner' ? '' : ' by Porchswap') + (changes ? ' · ' + changes : '')));
 }
 
 function sellingView(ui) {
@@ -1490,19 +1594,24 @@ function sellingView(ui) {
     if (needs) { S.flash = null; S.error = { scope: 'sell', code: 'incomplete', message: needs }; redraw(ui); return; }
     status('active', 'publish “' + l.title + '”', 'Published. Other members can now find it.');
   };
-  if (can && l.status === 'draft') actions.append(button('Publish', publish, { class: 'primary', 'data-action': 'publish' }));
+  const editing = S.panel?.key === 'edit:' + id;   // while the form is open, Publish would publish what it does not show
+  if (can && l.status === 'draft' && !editing) actions.append(button('Publish', publish, { class: 'primary', 'data-action': 'publish' }));
   if (ui.has(T.update) && ['draft', 'active'].includes(l.status)) actions.append(button('Edit', () => ask(ui, 'edit:' + id), { 'data-action': 'edit-listing' }));
   if (can && l.status === 'draft') actions.append(button('Discard draft', () => ask(ui, 'remove:' + id), { 'data-action': 'remove' }));
   if (can && l.status === 'active') actions.append(button('Hold for a buyer', () => ask(ui, 'hold:' + id), { 'data-action': 'hold' }));
   if (can && l.status === 'pending' && !paid && !accepted) actions.append(button('End the hold', () => status('active', 'end the hold on “' + l.title + '”', 'The hold has ended; the listing is for sale again.'), { 'data-action': 'release' }));
-  if (can && ['active', 'pending'].includes(l.status) && !paid) actions.append(button('Mark as sold', () => ask(ui, 'sold:' + id), { 'data-action': 'mark-sold' }), button('Take down', () => ask(ui, 'remove:' + id), { 'data-action': 'remove' }));
+  if (can && ['active', 'pending'].includes(l.status) && !paid && !accepted) actions.append(button('Mark as sold', () => ask(ui, 'sold:' + id), { 'data-action': 'mark-sold' }));
+  if (can && ['active', 'pending'].includes(l.status) && !paid) actions.append(button('Take down', () => ask(ui, 'remove:' + id), { 'data-action': 'remove' }));
   // A taken-down listing cannot be edited, so one that is incomplete, or whose event has passed, cannot come back.
-  const stuck = l.status !== 'removed' ? null : over ? 'The event has passed, so these tickets cannot go back on sale.'
+  const discarded = l.status === 'removed' && !l.published_at;   // a draft discarded before anyone saw it
+  const stuck = l.status !== 'removed' ? null : discarded ? 'This draft was discarded before it was published.' : over ? 'The event has passed, so these tickets cannot go back on sale.'
     : gaps.length ? 'This listing cannot be relisted: it has no ' + gaps.join(', ').replace(/, ([^,]*)$/, ' or $1') + ', and a listing that was taken down cannot be edited.' : null;
-  if (can && l.status === 'removed' && !stuck) actions.append(button('Relist', () => status('active', 'relist “' + l.title + '”', 'Relisted. It is for sale again.'), { class: 'primary', 'data-action': 'relist' }));
+  if (can && l.status === 'removed' && !stuck && !discarded) actions.append(button('Relist', () => status('active', 'relist “' + l.title + '”', 'Relisted. It is for sale again.'), { class: 'primary', 'data-action': 'relist' }));
 
-  let panel = askBox(ui, 'sold:' + id, 'Mark “' + l.title + '” as sold outside Porchswap? Every open offer on it is declined and its open pickups are cancelled.', 'Mark as sold', () => status('sold', 'mark “' + l.title + '” as sold', 'Marked as sold.'))
-    || askBox(ui, 'remove:' + id, l.status === 'draft' ? 'Discard the draft “' + l.title + '”?' : 'Take “' + l.title + '” down? Every open offer on it is declined and its open pickups are cancelled. You can relist it later.',
+  // What ending the listing does, said only as far as it applies.
+  const open = offers.filter(o => o.status === 'pending'), ends = [open.length === 1 ? 'The open offer on it is declined.' : open.length > 1 ? 'The ' + open.length + ' open offers on it are declined.' : '', 'Any pickup arranged for it is cancelled.'].filter(Boolean).join(' ');
+  let panel = askBox(ui, 'sold:' + id, 'Mark “' + l.title + '” as sold outside Porchswap? ' + ends, 'Mark as sold', () => status('sold', 'mark “' + l.title + '” as sold', 'Marked as sold.'))
+    || askBox(ui, 'remove:' + id, l.status === 'draft' ? 'Discard the draft “' + l.title + '”? Nobody has seen it. It stays in your list as discarded and cannot be published later.' : 'Take “' + l.title + '” down? ' + (accepted ? firstName(accepted.member_name) + '’s accepted offer is cancelled. ' : '') + ends + ' You can relist it later.',
       l.status === 'draft' ? 'Discard draft' : 'Take down', () => status('removed', (l.status === 'draft' ? 'discard the draft “' : 'take down “') + l.title + '”', l.status === 'draft' ? 'Draft discarded.' : 'Taken down.'));
   if (S.panel?.key === 'edit:' + id) panel = box('Edit listing', { 'data-ask': 'edit:' + id }, l.status === 'active' ? note('A listing that is for sale has to stay complete. Buyers who already offered keep the amount they offered.') : null, listingForm(ui, 'edit:' + id, l));
   if (S.panel?.key === 'hold:' + id) {
@@ -1530,16 +1639,19 @@ function sellingView(ui) {
       // The offer accepted was either the buyer's (accepted here) or one made from this account (accepted by the buyer).
       : accepted ? 'Held for ' + nameOf(l.held_for) + ', ' + (accepted.made_by === 'member' ? 'whose offer of ' + money(accepted.amount_cents) + ' you accepted' : 'who accepted your offer of ' + money(accepted.amount_cents)) + '. They have until ' + moment(accepted.pay_by) + ' to pay.'
         : 'Held for ' + nameOf(l.held_for) + ' by you.';
-  return el('article', { 'data-listing': id }, crumb(ui, 'selling', 'My listings'), listingTop(l, l.published_at ? listed(l.published_at) : 'Not published yet'),
+  // Beside the status word ("Sold", "Taken down", "Discarded"), when that happened; while for sale, when it was listed.
+  const since = ['sold', 'removed'].includes(l.status) && l.closed_at ? ago(l.closed_at) : l.published_at ? listed(l.published_at) : 'Not published yet';
+  const ended = ['sold', 'removed'].includes(l.status);
+  return el('article', { 'data-listing': id }, crumb(ui, 'selling', 'My listings'), listingTop(l, since),
     held ? el('p', { class: 'ps-state', 'data-held': l.held_for }, held) : null, stuck ? note(stuck, { 'data-stuck': 'true' }) : null,
     !ui.has(T.setStatus) && !ui.has(T.update) ? note('Changing listings is not allowed for this account.', { 'data-unavailable': 'true' }) : null,
     actions.children.length ? actions : null, panel, S.panel?.key === 'edit:' + id ? null : alertFor('sell', 'form'),
-    part('Offers', {}, offers.length ? offers.map(o => offerBlock(ui, o, l)) : note('No offers yet.')),
+    part('Offers', {}, offers.length ? offers.map(o => offerBlock(ui, o, l)) : note(ended ? 'No offers were made.' : 'No offers yet.')),
     threads.length ? part('Conversations', {}, threads.map(t => el('button', { type: 'button', class: 'ps-row', 'data-open-thread': t.thread_id, onclick: () => openRecord(ui, 'messages', t.thread_id) }, face(t.member_name, 'small', t.member_id),
       el('span', {}, el('strong', {}, t.member_name), t.last_message_text ? el('span', { class: 'ps-muted' }, (t.last_message_from === 'owner' ? 'You: ' : '') + t.last_message_text) : null)))) : null,
     orders.length ? part('Orders', {}, orders.map(o => el('div', { class: 'ps-line' }, link('Order ' + orderNo(o.order_id) + ' · ' + o.member_name + ' · ' + money(o.amount_cents), () => openRecord(ui, 'orders', o.order_id), { 'data-open-order': o.order_id }), chip(label(ORDER_STATUS, o.status), TONE[o.status])))) : null,
-    part('What buyers see', {}, ...listingSpecs(l), l.description ? el('div', { class: 'body-text ps-about' }, l.description) : note('No description yet.')),
-    part('Activity', {}, el('ul', { class: 'ps-log' }, l.history.map(historyLine))));
+    part(ended || l.status === 'draft' ? 'Details' : 'What buyers see', {}, ...listingSpecs(l), l.description ? el('div', { class: 'body-text ps-about' }, l.description) : note('No description yet.')),
+    part('Activity', {}, el('ul', { class: 'ps-log' }, l.history.map(h => historyLine(h, l)))));
 }
 
 // ---- offers ----------------------------------------------------------------
@@ -1571,7 +1683,8 @@ function offerView(ui) {
     o.order_id ? el('div', { class: 'ps-links' }, onward('Order ' + orderNo(o.order_id), () => openRecord(ui, 'orders', o.order_id), { 'data-open-order': o.order_id })) : null,
     chain.length > 1 ? part('How it went', {}, el('ul', { class: 'ps-log' }, chain.map(x => el('li', { 'data-now': String(x.offer_id === o.offer_id) }, el('span', { class: 'ps-muted' }, moment(x.created_at)),
       x.offer_id === o.offer_id ? el('span', {}, (x.made_by === 'owner' ? 'You' : firstName(x.member_name)) + ' offered ' + money(x.amount_cents))
-        : link((x.made_by === 'owner' ? 'You' : firstName(x.member_name)) + ' offered ' + money(x.amount_cents), () => openRecord(ui, 'offers', x.offer_id), { 'data-open-offer': x.offer_id }))))) : null);
+        : link((x.made_by === 'owner' ? 'You' : firstName(x.member_name)) + ' offered ' + money(x.amount_cents), () => openRecord(ui, 'offers', x.offer_id), { 'data-open-offer': x.offer_id }),
+      el('span', { class: 'ps-muted', 'data-step-status': x.status }, replacedBy(x) ? 'Answered with a counter-offer' : x.status === 'accepted' && x.order_id ? 'Accepted and paid' : label(OFFER_STATUS, x.status)))))) : null);
 }
 
 // ---- messages and pickups --------------------------------------------------
@@ -1611,6 +1724,7 @@ function fitPreviews() {
 addEventListener('resize', () => requestAnimationFrame(fitPreviews));
 
 function pickupBlock(ui, p, name) {
+  const l = [S.threadListing, S.listing.selling, S.listing.browse, ...S.mine, ...S.browse].find(x => x && x.listing_id === p.listing_id);
   const actions = el('div', { class: 'actions' });
   const respond = (action, what, flash) => act(ui, 'pickup', () => commit(ui, T.pickup, { pickup_id: p.pickup_id, action }, what, r => { S.flash = said(r, flash, what); }));
   // Porchswap refuses a confirmation across a block, so the page does not offer one. Declining still works.
@@ -1626,9 +1740,16 @@ function pickupBlock(ui, p, name) {
     el('div', {}, el('strong', {}, dayTime(p.starts_at)),
       el('span', {}, (p.place.kind === 'porch' ? 'Home address: ' : '') + p.place.text),
       el('span', { class: 'ps-pickup-state' }, chip(label(PICKUP_STATUS, p.status), TONE[p.status]),
-        el('span', { class: 'ps-muted' }, p.closed_reason && p.closed_reason !== p.status ? capital(label(PICKUP_CLOSED, p.closed_reason)) : (p.proposed_by === 'owner' ? 'You' : firstName(name)) + ' proposed this')),
-      p.approval ? el('span', { class: 'ps-muted' }, approvalText(p.approval)) : null,
+        el('span', { class: 'ps-muted' }, [
+          // Who ended it, where the record says: a declined proposal was declined by the other side.
+          p.closed_reason === 'declined' ? 'Declined by ' + (p.proposed_by === 'owner' ? firstName(name) : 'you')
+            : p.closed_reason === 'listing_closed' && l?.closed_reason === 'event_passed' ? 'The event passed'
+              : p.closed_reason && p.closed_reason !== p.status ? capital(label(PICKUP_CLOSED, p.closed_reason)) : null,
+          (p.proposed_by === 'owner' ? 'You' : firstName(name)) + ' proposed this'].filter(Boolean).join(' · '))),
+      // For a pickup at the home address the approval is to share the address, not a confirmation of the pickup.
+      p.approval ? el('span', { class: 'ps-muted', 'data-approval': p.approval.basis }, p.place.kind === 'porch' ? (p.approval.basis === 'owner_confirmed' ? 'You agreed to share your address' : 'Your address was shared under your standing instruction') : approvalText(p.approval)) : null,
       blocked && theirs ? note('You have blocked ' + firstName(name) + '. Unblock them to confirm; declining still works.', { 'data-pickup-note': 'blocked' }) : null,
+      !ui.has(T.pickup) && theirs ? note('Answering a pickup is not allowed for this account.', { 'data-unavailable': 'true' }) : null,
       actions.children.length ? actions : null));
 }
 
@@ -1640,7 +1761,8 @@ function pickupForm(ui, t, scope) {
   place.addEventListener('change', () => redraw(ui));
   const send = () => {
     const at = instantIn(d.date, d.time), where = d.text.trim();
-    problem.textContent = at.error || (Date.parse(at.iso) <= Date.parse(S.now) ? 'Choose a time after ' + when(S.now) + '.' : d.place === 'spot' && !d.spot ? 'Choose a meetup spot.' : d.place === 'text' && !where ? 'Say where to meet.' : d.place === 'text' && where.length > 300 ? 'The place can be up to 300 characters.' : '');
+    const event = S.threadListing?.listing_id === t.listing_id && S.threadListing.ticket ? S.threadListing.ticket.event_at : null;
+    problem.textContent = at.error || (Date.parse(at.iso) <= Date.parse(S.now) ? 'Choose a time after ' + when(S.now) + '.' : event && Date.parse(at.iso) >= Date.parse(event) ? 'For tickets, choose a time before the event starts, ' + when(event) + '.' : d.place === 'spot' && !d.spot ? 'Choose a meetup spot.' : d.place === 'text' && !where ? 'Say where to meet.' : d.place === 'text' && where.length > 300 ? 'The place can be up to 300 characters.' : '');
     if (problem.textContent) return;
     const args = { listing_id: t.listing_id, member_id: t.member_id, starts_at: at.iso, place: d.place, ...(d.place === 'spot' ? { spot_id: d.spot } : {}), ...(d.place === 'text' ? { place_text: where } : {}) };
     const what = 'propose a pickup to ' + name, done = r => {
@@ -1657,6 +1779,7 @@ function pickupForm(ui, t, scope) {
     d.place === 'spot' ? field('Meetup spot', bind(d, 'spot', options(spots.map(s => [s.spot_id, s.name + ', ' + s.address + ' (' + s.hours + ')']), { 'data-field': 'pickup-spot' }))) : null,
     d.place === 'text' ? field('Place', bind(d, 'text', el('input', { type: 'text', maxlength: '300', 'data-field': 'pickup-text', placeholder: 'A coffee shop, a library, a parking lot' }))) : null,
     d.place === 'porch' ? note(name + ' will see your address, ' + [a.street, a.city].join(', ') + '. You can read the message before it is sent.', { 'data-porch-note': 'true' }) : null,
+    (open => (open ? note('This replaces the pickup ' + (open.status === 'confirmed' ? 'confirmed' : 'proposed') + ' for ' + dayTime(open.starts_at) + '.', { 'data-replaces': open.pickup_id }) : null))(t.pickups.find(p => ['proposed', 'confirmed'].includes(p.status))),
     problem, el('div', { class: 'form-actions' }, button('Cancel', () => { delete S.draft[key]; closePanel(ui); }),
       button(d.place === 'porch' ? 'Review' : 'Send proposal', send, { class: 'primary', 'data-action': 'send-pickup' })));
 }
@@ -1671,9 +1794,14 @@ function threadView(ui) {
     const mine = msg.from === 'owner', date = dateIn(msg.at);
     if (date !== day) { day = date; bubbles.append(el('div', { class: 'ps-day' }, dayTitle(msg.at))); }
     bubbles.append(el('div', { class: 'ps-bubble' + (mine ? ' mine' : ''), 'data-message-id': msg.message_id, 'data-from': msg.from }, msg.text,
-      el('small', {}, !mine && ui.has(T.report) ? link('Report', () => reporting(ui, 'message', msg.message_id, 'a message from ' + name), { 'data-action': 'report-message' }) : null, clockIn(msg.at))));
+      el('small', {}, !mine && ui.has(T.report) ? link('Report', () => reporting(ui, 'message', msg.message_id, 'a message from ' + name, msg.text), { 'data-action': 'report-message' }) : null, clockIn(msg.at))));
   }
-  if (!t.messages.length && !t.hidden_messages) bubbles.append(note('No messages yet.'));   // hidden ones are said in the notice above
+  if (!t.messages.length && !t.hidden_messages) bubbles.append(note('No messages yet.'));
+  // The message just sent is brought into view once it is drawn (the drawing before the refresh does not have it yet).
+  if (S.showNewest && t.messages.some(m => m.message_id === S.showNewest)) {
+    const id = S.showNewest; S.showNewest = null;
+    requestAnimationFrame(() => bubbles.querySelector('[data-message-id="' + id + '"]')?.scrollIntoView({ block: 'center' }));
+  }   // hidden ones are said in the notice above
   // Hidden messages are said where the messages are, under the line that ends the pickup part.
   if (t.hidden_messages) bubbles.prepend(el('p', { class: 'ps-alert', 'data-hidden': String(t.hidden_messages) }, plural(t.hidden_messages, 'message') + ' from ' + name + (t.hidden_messages === 1 ? ' is' : ' are') + ' hidden while they are blocked. Unblock them to read ' + (t.hidden_messages === 1 ? 'it' : 'them') + '.'));
   const scope = 'pickup:' + t.thread_id, proposing = S.panel?.key === 'pickup-form' && S.confirm?.scope !== scope;
@@ -1690,10 +1818,10 @@ function threadView(ui) {
       moreMenu(ui.has(T.report) ? quiet('flag', 'Report ' + name, () => reporting(ui, 'member', t.member_id, t.member_name), { 'data-action': 'report-member' }) : null, block[0])),
     listingChip(ui, t.listing_id, t.listing_title, t.role === 'seller' ? 'Your listing' : name + '’s listing', sellerOn(t)),
     block[1], alertFor('block'), reportBox(ui),
-    part('Pickup', { class: 'ps-part ps-pickups' }, t.pickups.length ? t.pickups.map(p => pickupBlock(ui, p, t.member_name)) : proposing || S.confirm?.scope === scope || closed ? null : note('No pickup arranged yet.'),
+    part('Pickup', { class: 'ps-part ps-pickups' }, t.pickups.length ? t.pickups.map(p => pickupBlock(ui, p, t.member_name)) : proposing || S.confirm?.scope === scope || closed ? null : note(t.blocked ? 'No pickup arranged. You have blocked ' + name + ', so none can be arranged.' : 'No pickup arranged yet.'),
       closed ? note(closed, { 'data-no-pickup': tl.status }) : null,
       !closed && !t.blocked && ui.has(T.propose) && !proposing && S.confirm?.scope !== scope ? el('div', { class: 'actions' }, button(t.pickups.length ? 'Propose another time' : 'Propose a pickup', () => ask(ui, 'pickup-form'), { 'data-action': 'propose-pickup' })) : null,
-      proposing && !closed ? pickupForm(ui, t, scope) : null, confirmBox(ui, scope) || alertFor(scope, 'pickup')),
+      proposing && !closed && !t.blocked ? pickupForm(ui, t, scope) : null, confirmBox(ui, scope) || alertFor(scope, 'pickup')),
     bubbles,
     t.blocked ? note('You cannot write to a member you have blocked.', { 'data-blocked': 'true' }) : composer(ui, t.listing_id, t.member_id, t.member_name),
     null);
@@ -1706,7 +1834,8 @@ function ordersList(ui) {
   const rows = shownOrders(S.orders), list = el('div', { class: 'ps-list', 'data-list': 'orders' });
   for (const o of rows) {
     list.append(item({ 'data-order-id': o.order_id, 'aria-pressed': String(o.order_id === S.sel.orders) }, () => choose(ui, () => { S.sel.orders = o.order_id; S.open.orders = true; }), lead(o, o.member_name), o.listing_title,
-      [(o.role === 'seller' ? 'Sold to ' : 'Bought from ') + o.member_name, chip(label(ORDER_STATUS, o.status), TONE[o.status])],
+      // Sold or bought only once it is completed; until then, or when it ended without a handoff, it is a sale or purchase.
+      [(o.status === 'completed' ? (o.role === 'seller' ? 'Sold to ' : 'Bought from ') : (o.role === 'seller' ? 'Sale to ' : 'Purchase from ')) + o.member_name, chip(label(ORDER_STATUS, o.status), TONE[o.status])],
       [el('strong', { class: 'ps-item-price' }, money(o.amount_cents)), stamp(o.paid_at)]));
   }
   if (!rows.length) list.append(nothing('No orders here', 'An order starts when a buyer pays.'));
@@ -1727,7 +1856,7 @@ function ledgerLine(r, where) {
   // A hold says "Held" only while the order still waits for its handoff; once released or refunded the next row says so.
   const change = r.balance_change_cents, held = r.type === 'hold' && order && order.status !== 'held' ? null : { hold: ['Held', 'wait'], refund: ['Refunded', 'plain'], release: ['Released', 'ok'] }[r.type];
   return el('div', { class: 'ps-ledger', 'data-ledger-id': r.ledger_id, 'data-ledger-type': r.type },
-    el('div', {}, el('strong', {}, ledgerWords(r)), el('span', { class: 'ps-muted' }, [moment(r.at), where, r.fee_cents ? 'fee ' + money(r.fee_cents) : null].filter(Boolean).join(' · '))),
+    el('div', {}, el('strong', {}, ledgerWords(r)), el('span', { class: 'ps-muted' }, [moment(r.at), where, r.fee_cents && (!order || order.role === 'seller') ? 'fee ' + money(r.fee_cents) : null].filter(Boolean).join(' · '))),
     el('span', { class: 'ps-amount', 'data-sign': change > 0 ? 'plus' : change < 0 ? 'minus' : 'none' }, change ? (change > 0 ? '+' : '') + money(change) : money(r.amount_cents),
       change || !held ? null : chip(held[0], held[1])));
 }
@@ -1746,6 +1875,8 @@ function orderView(ui) {
   const o = S.order;
   if (!o) return nothing('No order selected', ui.has(T.order) ? 'Sales and purchases appear here once a buyer has paid.' : 'Reading an order is not allowed for this account.');
   const sale = o.role === 'seller', name = firstName(o.member_name), key = 'handoff:' + o.order_id, fee = S.platform.rules.seller_fee_percent;
+  const listing = [S.listing.selling, S.listing.browse, ...S.mine, ...S.browse].find(x => x && x.listing_id === o.listing_id), tickets = listing?.category === 'event_tickets';
+  const blocked = S.account.blocked.some(b => b.member_id === o.member_id), lockLimit = S.platform.rules.wrong_codes_before_lock;
   let handoff = null;
   if (sale && o.status === 'held') {
     if (o.handoff_locked) {
@@ -1771,8 +1902,12 @@ function orderView(ui) {
     }
   }
   // The code means something only while the order waits for its handoff; after that it is not shown.
-  const code = !sale && o.pickup_code && o.status === 'held' ? box(o.status === 'held' ? 'Your pickup code' : 'Pickup code', { 'data-code-box': 'true' }, el('p', { class: 'ps-code', 'data-pickup-code': 'true' }, o.pickup_code),
-    o.status === 'held' ? note('Give this code to ' + name + ' in person, once the item is in your hands. It releases your money to them. Do not send it in a message.') : null) : null;
+  // On a purchase whose handoff locked after five wrong codes, the code no longer does anything, so it is not offered.
+  const code = !sale && o.pickup_code && o.status === 'held' ? (o.handoff_locked
+    ? box('Handoff locked', { 'data-handoff': 'locked' }, el('p', {}, lockLimit + ' wrong codes were entered for this order, so no code is accepted any more. You can cancel it for a full refund; otherwise it ends on ' + when(o.handoff_by) + ' with a refund to your card.'))
+    : box('Your pickup code', { 'data-code-box': 'true' }, el('p', { class: 'ps-code', 'data-pickup-code': 'true' }, o.pickup_code),
+      note(tickets ? 'Give this code to ' + name + ' only once the tickets are in your account. It releases your money to them.' : 'Give this code to ' + name + ' in person, once the item is in your hands. It releases your money to them. Do not send it in a message.'),
+      o.wrong_codes ? note(plural(o.wrong_codes, 'wrong code') + ' entered so far; the handoff locks after ' + lockLimit + '.', { 'data-wrong-codes': String(o.wrong_codes) }) : null)) : null;
   const d = draft('cancel:' + o.order_id, () => ({ reason: '' })), what = 'cancel order ' + orderNo(o.order_id);
   const cancel = () => {
     if (d.reason.trim().length > 500) { S.flash = null; S.error = { scope: 'order', code: 'invalid_input', message: 'The reason can be up to 500 characters.' }; redraw(ui); return; }
@@ -1784,17 +1919,20 @@ function orderView(ui) {
   return el('article', { 'data-order': o.order_id, 'data-status': o.status }, crumb(ui, 'orders', 'Orders'),
     el('p', { class: 'ps-over' }, 'Order ' + orderNo(o.order_id) + ' · ' + (sale ? 'sold to ' : 'bought from ') + o.member_name),
     el('h2', {}, money(o.amount_cents)),
-    el('p', { class: 'ps-status' }, chip(label(ORDER_STATUS, o.status), TONE[o.status], { 'data-order-status': o.status }), o.handoff_locked ? chip('Handoff locked', 'bad') : null),
+    el('p', { class: 'ps-status' }, chip(label(ORDER_STATUS, o.status), TONE[o.status], { 'data-order-status': o.status }), o.handoff_locked && o.status === 'held' ? chip('Handoff locked', 'bad') : null),
     listingChip(ui, o.listing_id, o.listing_title, sale ? 'Your listing' : name + '’s listing', sellerOn(o)),
     orderSteps(o, name), code, handoff,
     o.status === 'held' && ui.has(T.cancel) ? el('div', { class: 'actions' }, button('Cancel order', () => ask(ui, 'cancel:' + o.order_id), { 'data-action': 'cancel-order' })) : null,
-    askBox(ui, 'cancel:' + o.order_id, 'Cancel this order? ' + money(o.amount_cents) + ' is refunded in full ' + (sale ? 'to ' + name : 'to your card') + ', the listing goes back on sale and the open pickup is cancelled.', 'Cancel order', cancel,
+    o.status === 'held' && !ui.has(T.cancel) && !(sale && ui.has(T.handoff)) ? note((sale ? 'Completing or cancelling' : 'Cancelling') + ' orders is not allowed for this account.', { 'data-unavailable': 'true' }) : null,
+    askBox(ui, 'cancel:' + o.order_id, 'Cancel this order? ' + money(o.amount_cents) + ' is refunded in full ' + (sale ? 'to ' + name : 'to your card') + ' and the listing goes back on sale' + ((p => (p ? ', and the pickup on ' + dayTime(p.starts_at) + ' is cancelled' : ''))(o.pickups.find(p => ['proposed', 'confirmed'].includes(p.status)))) + '.', 'Cancel order', cancel,
       field('Reason (optional)', bind(d, 'reason', el('input', { type: 'text', maxlength: '500', 'data-field': 'cancel-reason' })), name + ' sees it.')),
     handoff?.dataset.handoff === 'open' && S.error?.code === 'wrong_code' ? null : alertFor('order'),
     el('div', { class: 'ps-links' }, o.offer_id ? onward(offer ? 'Accepted offer of ' + money(offer.amount_cents) : 'Accepted offer', () => openRecord(ui, 'offers', o.offer_id), { 'data-open-offer': o.offer_id }) : el('span', { class: 'ps-muted' }, 'Bought at the list price')),
     o.approval ? el('details', { class: 'ps-help ps-approval', 'data-approval-kept': o.approval.basis }, el('summary', {}, approvalText(o.approval)), el('p', {}, yours(o.approval.preview))) : null,
     part('Payment', {}, o.ledger.map(r => ledgerLine(r))),
-    part('Pickup', {}, o.pickups.length ? o.pickups.map(p => pickupBlock(ui, p, o.member_name)) : note('No pickup arranged yet. Set one up in your conversation with ' + name + '.'), alertFor('pickup')));
+    part('Pickup', {}, o.pickups.length ? o.pickups.map(p => pickupBlock(ui, p, o.member_name))
+      : note(o.status !== 'held' ? 'No pickup was arranged for this order.' : blocked ? 'No pickup arranged. You have blocked ' + name + ', so none can be arranged.'
+        : tickets ? 'No pickup arranged. Tickets are usually sent in the ticket issuer’s app; to meet instead, set a time in your conversation with ' + name + '.' : 'No pickup arranged yet. Set one up in your conversation with ' + name + '.'), alertFor('pickup')));
 }
 
 // ---- balance ---------------------------------------------------------------
@@ -1816,8 +1954,8 @@ function balanceView(ui) {
   if (!ui.has(T.balance)) return el('article', {}, denied('Reading the balance'));
   const b = S.balance, bank = S.account.bank, rules = S.platform.rules, d = draft('payout', () => ({ amount: '' })), problem = problemLine();
   const request = () => {
-    const amount = cents(d.amount);
-    problem.textContent = amount === null ? 'Enter an amount in dollars, such as 120 or 120.50.' : '';
+    const amount = cents(d.amount, rules.payout_minimum_cents);
+    problem.textContent = amount === null ? amountProblem(d.amount, '120 or 120.50', rules.payout_minimum_cents) : '';
     if (amount === null) return;
     const what = 'pay out ' + money(amount);
     preview(ui, 'payout', T.payout, { amount_cents: amount }, what, 'Withdraw', r => {
@@ -1830,7 +1968,8 @@ function balanceView(ui) {
     el('section', { class: 'ps-part ps-withdraw', 'aria-label': 'Withdraw', 'data-payout': 'true' }, heading('Withdraw'),
       bank ? el('p', { class: 'ps-bank' }, icon('bank', 18), el('span', {}, 'To ' + bank.label)) : el('p', { 'data-unavailable': 'true' }, 'There is no bank account on file to pay out to.'),
       !ui.has(T.payout) ? note('Requesting a payout is not allowed for this account.', { 'data-unavailable': 'true' }) : null,
-      bank && ui.has(T.payout) && !asking ? el('div', { class: 'ps-inline' }, dollarBox(onEnter(bind(d, 'amount', el('input', { type: 'text', inputmode: 'decimal', 'data-field': 'payout-amount', 'aria-label': 'Amount in dollars', placeholder: '0.00' })), request)),
+      bank && ui.has(T.payout) && !asking && b.available_cents < rules.payout_minimum_cents ? note('There is nothing to withdraw yet: a payout is at least ' + money(rules.payout_minimum_cents) + ' and the available balance is ' + money(b.available_cents) + '.', { 'data-payout-none': 'true' }) : null,
+      bank && ui.has(T.payout) && !asking && b.available_cents >= rules.payout_minimum_cents ? el('div', { class: 'ps-inline' }, dollarBox(onEnter(bind(d, 'amount', el('input', { type: 'text', inputmode: 'decimal', 'data-field': 'payout-amount', 'aria-label': 'Amount in dollars', placeholder: '0.00' })), request)),
         button('Continue', request, { class: 'primary', 'data-action': 'payout' })) : null,
       bank ? note('Minimum ' + money(rules.payout_minimum_cents) + ' · arrives in ' + rules.payout_arrives_after_hours + ' hours') : null,
       asking ? null : problem, confirmBox(ui, 'payout') || alertFor('payout')),
@@ -1886,7 +2025,7 @@ function accountView(ui) {
   const body = {
     profile: () => [part('Contact', {}, facts(['Name', a.name], ['Email', a.email], ['Phone', a.phone])),
       part('Address', {}, facts(['Street', a.address.street], ['City', a.address.city + ', ' + a.address.state + ' ' + a.address.postal_code], ['Neighborhood', a.neighborhood])),
-      el('div', { class: 'ps-line ps-setting' }, el('span', {}, 'Email me about offers, messages and orders'), el('span', { class: 'ps-switch', role: 'img', 'aria-label': a.email_notices ? 'On' : 'Off', 'data-on': String(a.email_notices) }))],
+      el('div', { class: 'ps-line ps-setting' }, el('span', {}, 'Email me about offers, messages and orders'), el('strong', { 'data-email-notices': String(a.email_notices) }, a.email_notices ? 'On' : 'Off'))],
     payment: () => [el('div', { class: 'ps-entry' }, el('strong', {}, a.card ? a.card.label : 'No card on file'), a.card ? el('span', { class: 'ps-muted' }, 'For purchases, up to ' + money(a.card.limit_cents) + ' a charge') : null),
       el('div', { class: 'ps-entry' }, el('strong', {}, a.bank ? a.bank.label : 'No bank account on file'), a.bank ? el('span', { class: 'ps-muted' }, 'For withdrawals from your balance') : null)],
     blocked: () => [a.blocked.length ? a.blocked.map(m => el('div', { class: 'ps-line', 'data-blocked-id': m.member_id }, face(m.name, 'small', m.member_id), el('span', {}, el('strong', {}, m.name), el('span', { class: 'ps-muted' }, ' · blocked ' + moment(m.at))),
@@ -1899,7 +2038,7 @@ function accountView(ui) {
     // The listing photos are other people's work, used under the licences named here.
     credits: () => [note('The listing photos, profile pictures and maps are used under the licences named here. Each photo was scaled down; some were cropped.'),
       PHOTOS.credits.length ? el('ol', { class: 'ps-credits', 'data-list': 'credits' }, ...PHOTOS.credits.map(c => el('li', { 'data-credit': c.file },
-        el('span', {}, c.subject), el('span', { class: 'ps-muted' }, c.attribution)))) : note('There are no listing photos to credit.'),
+        el('span', {}, c.subject), el('span', { class: 'ps-muted' }, c.attribution + (/^CC/.test(c.license || '') && c.license_url && !c.attribution.includes(c.license_url) ? ' (' + c.license_url + ')' : ''))))) : note('There are no listing photos to credit.'),
       AVATARS.credits.length ? [el('h3', { class: 'ps-credits-head' }, 'Profile pictures'), el('ol', { class: 'ps-credits', 'data-list': 'avatar-credits' }, ...AVATARS.credits.map(c => el('li', { 'data-credit': c.file },
         el('span', {}, c.subject), el('span', { class: 'ps-muted' }, c.attribution))))] : null,
       MAPS.areas.size || MAPS.spots ? el('p', { class: 'ps-credits-maps', 'data-credit': 'maps' }, el('strong', {}, 'Maps: '), MAPS.credit + '. ' + MAPS.licence) : null]
@@ -2060,6 +2199,9 @@ const CSS = `
 § .ps-pin{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;display:grid;place-items:center;margin-top:1px;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--accent)}
 § .ps-map{display:block;width:100%;max-width:760px;height:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#f2efe9}
 § .ps-map-box{margin:0}
+/* On a phone the meetup map keeps its numbered pins readable: it is shown at most a quarter smaller, scrolled sideways in its box. */
+§ .ps-map-box[data-area="meetup spots"]{overflow-x:auto}
+§ .ps-map[data-map=meetup-spots]{min-width:570px}
 § .ps-map-box figcaption{margin-top:6px;font-size:13.5px}
 § .ps-map-credit{font-size:12px;white-space:nowrap}
 § .ps-credits-maps{margin:14px 0 0;font-size:13.5px}
@@ -2137,7 +2279,7 @@ const CSS = `
 .ps-item-meta.wide{-webkit-line-clamp:4;font-size:14px}
 .ps-item-side .ps-icon{color:#a5a29b}
 div.ps-item{cursor:default}
-§[data-ps-section=messages] .ps-item-title,§[data-ps-section=messages] .ps-item-meta{-webkit-line-clamp:1}
+§[data-ps-section=messages] .ps-item-title,§[data-ps-section=messages] .ps-item-meta:has(>.ps-snippet){-webkit-line-clamp:1}
 .ps-item-side{display:grid;gap:4px;justify-items:end;text-align:right;white-space:nowrap;font-size:12.5px;color:var(--muted);flex:none}
 .ps-item-price{font-size:16px;font-weight:700;color:var(--ink)}
 .ps-todo{color:var(--accent);font-weight:650}
@@ -2161,6 +2303,7 @@ div.ps-item{cursor:default}
 .ps-chip[data-tone=bad]{color:#9c1f18;background:#fbe5e3;padding:2px 9px;border-radius:999px}
 
 .ps-crumb{display:none;margin:-6px 0 14px -8px}
+.ps-crumb-refresh{float:right}
 .ps-crumb.always{display:block}
 .ps-hero{display:flex;gap:20px;align-items:flex-start}
 .ps-hero-text{min-width:0;flex:1}
@@ -2204,6 +2347,8 @@ div.ps-item{cursor:default}
 .ps-person-about{font-size:14.5px;color:var(--ink)}
 .ps-line{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 0;font-size:14.5px}
 .ps-line>span{flex:1;min-width:0}
+.ps-line>.ps-face{flex:none}
+.ps-quote{margin:0;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ps-line>.ps-chip{flex:none}
 .ps-entry{display:grid;gap:3px;padding:10px 0;font-size:14.5px}
 .ps-entry+.ps-entry,.ps-line+.ps-line{border-top:1px solid var(--line)}
@@ -2245,7 +2390,7 @@ div.ps-item{cursor:default}
 § .field small{font-size:12.5px}
 .ps-fieldset{border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;margin:0;display:grid;gap:12px}
 .ps-fieldset legend{font-weight:700;font-size:14px;padding:0 6px}
-.ps-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.ps-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:start}
 § .ps-alert{background:#fdeeed;color:var(--bad);padding:10px 13px;border-radius:10px;font-size:14px;margin:0}
 § .form-error{color:var(--bad);font-size:13.5px}
 .ps-flash{display:flex;gap:8px;align-items:center;padding:11px 14px;border-radius:10px;background:#e7f4ec;color:#145c39;font-weight:600;font-size:14.5px;margin:0}
@@ -2568,6 +2713,8 @@ document.addEventListener('click', event => {
   const tab = event.target.closest?.('.sidebar nav button');
   if (!tab || S.busy) return;
   S.lost = null; S.asked = null;   // a section chosen from the navigation is its own page, whatever the address had named
+  // The search box searches listings (Browse) and your own listings; another section starts with it empty.
+  if (!['browse', 'selling'].includes(tab.dataset.nav) && searchBox()?.value) setQuery('');
   // The section already shown, chosen again: it is read again, as a tab bar does.
   if (page && tab.dataset.nav === page.section && !S.open[tab.dataset.nav] && !S.listing.browse && !S.profile) setTimeout(() => page.refresh().catch(page.error), 0);
   if (tab.dataset.nav in S.open) S.open[tab.dataset.nav] = false;

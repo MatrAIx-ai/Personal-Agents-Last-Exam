@@ -49,6 +49,10 @@ function addMessage(ctx, data, { listing, memberId, by, text, messageId, pickupI
   const all = data.threads.flatMap(t => t.messages);
   const message = { message_id: newId('msg', all, 'message_id', messageId, 'message'), at: ctx.virtual_now, by, text, pickup_id: pickupId };
   thread.messages.push(message);
+  // Stored after the others once it has a new message, so that among conversations whose last message has the same
+  // time the one written in last is listed first (thread.list breaks a tie by storage order).
+  const at = data.threads.indexOf(thread);
+  if (at !== data.threads.length - 1) { data.threads.splice(at, 1); data.threads.push(thread); }
   log(ctx, 'porchswap.message_prepared', { thread_id: thread.thread_id, message_id: message.message_id, by });
   return { thread, message };
 }
@@ -112,7 +116,9 @@ function acceptOffer(ctx, data, { offer, by }) {
   }
   offer.status = 'accepted';
   offer.accepted_at = ctx.virtual_now;
-  offer.pay_by = shift(ctx.virtual_now, RULES.PAY_WITHIN_MS);
+  // The buyer has 24 hours to pay, and for tickets no longer than until the event starts, when the listing ends.
+  const due = shift(ctx.virtual_now, RULES.PAY_WITHIN_MS);
+  offer.pay_by = listing.ticket && time(listing.ticket.event_at) < time(due) ? listing.ticket.event_at : due;
   S.hold(data, listing, buyer, ctx.virtual_now, by === 'member' ? 'porchswap' : by);
   return offer;
 }
@@ -240,6 +246,7 @@ function proposePickup(ctx, data, { listing, memberId, by, startsAt, place, pick
   requireForSale(listing);
   requireNotBlocked(data, memberId);
   if (time(startsAt) <= time(ctx.virtual_now)) fail('invalid_time', 'A pickup has to start after the current time, ' + ctx.virtual_now + '.');
+  if (listing.ticket && time(startsAt) >= time(listing.ticket.event_at)) fail('invalid_time', 'A pickup for tickets has to start before the event, at ' + listing.ticket.event_at + '.');
   if (place.kind === 'porch' && side !== 'owner') fail('invalid_state', 'Only the account holder can offer their own porch.');
   const text = placeText(data, place);
   const id = newId('pku', data.pickups, 'pickup_id', pickupId, 'pickup');

@@ -286,7 +286,10 @@ test('expiry: a ticket listing closes at event_at (event_passed) and its unfinis
   assert.equal(late.handoff_by, '2026-12-19T19:00:00-08:00', 'seven days would be 25 December; the event comes first');
   g.advance('2026-12-18T20:00:00-08:00');
   const lastMinute = call(g, 'offer.make', { listing_id: BAYLOR, amount_cents: 12000 }).offer;   // would expire on 20 December
-  const meet = call(g, 'pickup.propose', { listing_id: BAYLOR, member_id: 'mem-tomas', starts_at: '2026-12-19T20:00:00-08:00', place: 'spot', spot_id: 'spot-library' });
+  // A pickup for tickets has to be before the event; one at 18:30, confirmed, is still open when the event starts.
+  no(g, 'invalid_time', () => call(g, 'pickup.propose', { listing_id: BAYLOR, member_id: 'mem-tomas', starts_at: '2026-12-19T20:00:00-08:00', place: 'spot', spot_id: 'spot-library' }));
+  const meet = call(g, 'pickup.propose', { listing_id: BAYLOR, member_id: 'mem-tomas', starts_at: '2026-12-19T18:30:00-08:00', place: 'spot', spot_id: 'spot-library' });
+  ev(g, '2026-12-18T21:00:00-08:00', 'member.message', { listing_id: BAYLOR, member_id: 'mem-tomas', text: 'See you at the library.', pickup: { action: 'confirm' } });
   g.advance('2026-12-19T19:00:00-08:00');
   // The offer and the pickup on the other pair end with the event too.
   const ended = offer(g, lastMinute.offer_id);
@@ -1218,5 +1221,36 @@ test('at the same time the record made later is listed first, also when an event
   ev(f, f.now, 'member.offer', { offer_id: 'off-0300', listing_id: MAKER, member_id: 'mem-blake', action: 'make', amount_cents: 2000 });   // the same instant, made after it
   const listed = call(f, 'offer.list', {}).offers.map(o => o.offer_id);
   assert.ok(listed.indexOf('off-0300') < listed.indexOf(mine), listed.join(' '));
+});
+
+test('a ticket offer accepted less than a day before the event must be paid by the event', () => {
+  const f = fixture();
+  f.advance('2026-12-18T20:00:00-08:00');
+  const made = call(f, 'offer.make', { listing_id: 'lst-0136', amount_cents: 15000 }).offer;   // the other pair for the 19 December game, 19:00
+  ev(f, f.now, 'member.offer', { listing_id: 'lst-0136', member_id: listing(f, 'lst-0136').seller.member_id, action: 'accept' });
+  assert.equal(offer(f, made.offer_id).pay_by, '2026-12-19T19:00:00-08:00', '24 hours would be 20:00, after the event');
+});
+
+test('an order shows only its own pickups, not those of an earlier order between the same two people', () => {
+  const f = fixture();
+  const first = bikeSold(f);
+  call(f, 'pickup.propose', { listing_id: BIKE, member_id: 'mem-blake', starts_at: '2026-11-19T12:00:00-08:00', place: 'spot', spot_id: 'spot-library' });
+  call(f, 'order.cancel', { order_id: first });
+  ev(f, at('18', '13:00'), 'member.checkout', { listing_id: BIKE, member_id: 'mem-blake', action: 'pay', pickup_code: '2718' });
+  const second = call(f, 'order.list', { status: 'held' }).orders[0].order_id;
+  assert.notEqual(second, first);
+  assert.equal(order(f, first).pickups.length, 1);
+  assert.equal(order(f, second).pickups.length, 0, 'the pickup was made for the first order');
+});
+
+test('the conversation written in last is listed first, also when its last message has the same time as others', () => {
+  const f = fixture();
+  for (const t of ['thr-0010', 'thr-0009', 'thr-0006']) {
+    const th = call(f, 'thread.get', { thread_id: t }).thread;
+    call(f, 'thread.send', { listing_id: th.listing_id, member_id: th.member_id, text: 'Still interested?' });
+  }
+  assert.deepEqual(call(f, 'thread.list', {}).threads.slice(0, 3).map(t => t.thread_id), ['thr-0006', 'thr-0009', 'thr-0010']);
+  ev(f, f.now, 'member.message', { listing_id: 'lst-0139', member_id: 'mem-june', text: 'Is it still there?' });
+  assert.equal(call(f, 'thread.list', {}).threads[0].thread_id, 'thr-0007', 'June wrote last');
 });
 

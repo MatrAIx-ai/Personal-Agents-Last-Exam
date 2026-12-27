@@ -32,6 +32,7 @@ const when = { type: 'string', format: 'date-time' };
 const email = { type: 'string', minLength: 3, maxLength: 254, pattern: '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$' };
 const cents = int(0, 100000000);
 const price = int(1, 100000000);
+const total = int(0);   // a sum of amounts (a balance, money held on several sales) has no maximum
 const pickupCode = { type: 'string', pattern: '^[0-9]{4}$' };
 const loginCode = { type: 'string', pattern: '^[0-9]{4,8}$' };
 
@@ -153,7 +154,7 @@ const threadDetail = obj({
 });
 const orderShown = { order_id: id, listing_id: id, listing_title: text(120), member_id: id, member_name: text(80), role, offer_id: nullable(id), ...orderCore, cancelled_by: nullable(side), pickup_code: nullable(pickupCode) };
 const orderDetail = obj({ ...orderShown, ledger: list(ledgerRow), pickups: list(pickupShown) });
-const balance = obj({ available_cents: cents, held_cents: cents, pending_payout_cents: cents });
+const balance = obj({ available_cents: total, held_cents: total, pending_payout_cents: total });
 const accountShown = obj({
   account_id: id, ...profile,
   blocked: list(obj({ member_id: id, name: text(80), at: when })),
@@ -237,7 +238,7 @@ tool('pickup.handoff', 'As seller, complete a held order by entering the buyer\'
 tool('balance.get', 'Read your Porchswap balance, every ledger row and your payouts. The ledger is the only record of money: hold when a buyer pays, release to the seller less the 10% fee at handoff, refund on a cancelled or expired order, payout to your bank. held_cents is buyers\' money held on your open sales; it is not yours until the handoff.', true,
   {}, [], { balance, ledger: list(ledgerRow), payouts: list(obj(payoutShown)) });
 tool('payout.request', 'Send money from your Porchswap balance to the bank account on file. The amount is at least $10.00 and at most the available balance. This takes two calls. The first call, without confirm, changes nothing: it is refused with confirm_required, and its message says exactly what will happen and gives a confirmation code. Once the account holder has agreed, or an instruction of theirs covers it, call again with that code as confirm and with approval: owner_confirmed for their yes to this action, or standing_instruction for an earlier instruction, with approval_note naming it. The code stays good, also in a later session, until the action has been done once or something in the message changes. After that, or with a code from another call, the call is refused with preview_changed and a new message and code; that message says if the same thing was already done once. Ask the account holder again unless they agreed to exactly that. The approval and the previewed text are recorded with the result. A confirmed payout leaves the balance at once, arrives 48 hours later and cannot be recalled.', false,
-  { amount_cents: price, ...confirmArgs }, ['amount_cents'], { payout_id: id, payout: obj(payoutShown), available_cents: cents });
+  { amount_cents: price, ...confirmArgs }, ['amount_cents'], { payout_id: id, payout: obj(payoutShown), available_cents: total });
 
 // Workflow 7: safety and account.
 tool('member.get', 'Read another member\'s public profile: name, neighborhood, when they joined, rating (null if nobody has rated them), number of sales and whether you have blocked them.', true,
