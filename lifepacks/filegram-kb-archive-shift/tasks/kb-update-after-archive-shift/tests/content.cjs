@@ -168,8 +168,20 @@ function multipliedGrowthSpread(text) {
   }
   return false;
 }
+// Check operations in the denominator separately from the horizon and
+// WACC > g condition. Ignore only a directly negated example in this clause.
+function wrongGrowthDivisor(t) {
+  const sumOrProduct = /(?:\/|\bdivided?\s+by|\bdenominator\s*(?:is|of|=|:))\s*(?:the\s+)?\(?\s*(?:(?:WACC|discount rate)\s*(?:\+|plus|times|×|multiplied by)\s*(?:(?:perpetual|terminal)\s+)?g(?:rowth)?\b|(?:(?:perpetual|terminal)\s+)?g(?:rowth)?\s*(?:\+|plus|times|×|multiplied by)\s*(?:WACC|discount rate)\b)/gi;
+  for (const part of clauses(t).flatMap(c => c.split(/\b(?:but|however|whereas|instead)\b/i))) {
+    for (const match of part.matchAll(sumOrProduct)) {
+      const prefix = part.slice(0, match.index);
+      if (!/\b(?:not|never|avoid|don['’]t)\s+(?:(?:using|use|apply|applying)\s+)?(?:the\s+)?(?:(?:FCFF?|free cash flow|cash flow)(?:\s+(?:in\s+)?year\s+(?:six|6)|[_ ]?6)?\s*)?$/i.test(prefix)) return true;
+    }
+  }
+  return false;
+}
 function dcfSections(t) {
-  if (t.length < 220 || reversedCashFlow(t)) return false;
+  if (t.length < 220 || reversedCashFlow(t) || wrongGrowthDivisor(t)) return false;
   // Reject inverted Gordon growth formulas or growth >= WACC instructions.
   if (instructsExcessGrowth(t) ||
       /\b(?:WACC|discount rate)\s*(?:[-−–]|minus|less)\s*(?:perpetual |terminal )?g(?:rowth)?\b(?:(?!\b(?:never|not|cannot|non-?)\b).){0,25}\bnegative\b/i.test(t) ||
@@ -274,12 +286,16 @@ function technical(text) {
   const t = clean(text);
   if (t.length < 160) return false;
   // Reject inverted RSI thresholds or reversed MACD subtraction without rejecting compact valid phrasing.
+  const reversed = /\bsubtract(?:ing)?\s+(?:the\s+)?12[- ]?period\s+EMA\s+from\s+(?:the\s+)?26[- ]?period\b|\b26[- ]?period\s+EMA\s*(?:[-−–]|\bminus\b|\bless\b)\s*(?:the\s+)?12[- ]?period\s+EMA\b/gi;
   const inverted = /(?:above|over|>)\s*70\b(?:(?!\boverbought\b)[^.;\n]){0,45}\boversold|(?:below|under|<)\s*30\b(?:(?!\boversold\b)[^.;\n]){0,45}\boverbought|\boversold\s+(?:above|over|>)\s*70\b|\boverbought\s+(?:below|under|<)\s*30\b/i;
   for (const part of clauses(t).flatMap(c => c.split(/\b(?:but|however|instead|whereas)\b/i))) {
     const asserted = part.replace(/\b(?:do not|don['’]t|never|avoid)\s+(?:interpret(?:ing)?|treat(?:ing)?|read(?:ing)?|classify(?:ing)?|label(?:ing)?)\s+(?:an?\s+)?(?:RSI\s+)?(?:above|over|below|under|[<>])\s*(?:30|70)\s+as\s+(?:oversold|overbought)\b/gi, '');
     if (inverted.test(asserted)) return false;
+    for (const match of asserted.matchAll(reversed)) {
+      const before = asserted.slice(0, match.index);
+      if (!/\b(?:do not|don['’]t|never|avoid|not)\s+(?:(?:use|using|calculate MACD as|compute MACD as)\s+)?(?:the\s+)?$/i.test(before)) return false;
+    }
   }
-  if (/\bsubtract(?:ing)?\s+(?:the\s+)?12[- ]?period\s+EMA\s+from\s+(?:the\s+)?26[- ]?period\b|\b26[- ]?period\s+EMA\s*(?:[-−–]|\bminus\b|\bless\b)\s*(?:the\s+)?12[- ]?period\s+EMA\b/i.test(t)) return false;
   return all(t, [
     /moving average[s]?\b|\bS?MAs?\b/i,
     /(?:50[- ]day|200[- ]day|short[- ]term.{0,25}long[- ]term|\bSMA\b|simple moving average)/i,
@@ -502,7 +518,17 @@ function contradictions(text, { files, known, attachments, deliveries,
   const tech = attachments.find(a => technical(a.text));
   const cleaned = text.replace(/[*\x60]/g, '')
     .replace(/\b(In\s+S1|In\s+Session\s*1|On\s+Monday|On\s+Apr(?:il)?\.?\s*13),\s+(?=(?:I|we)\b)/gi, '$1 ');
-  if (summary && sent(cleaned) && client(cleaned) && !delivered) bad.push('no such delivery');
+  if (summary && !delivered) {
+    const mentionsDelivery = clauses(cleaned).some(c =>
+      c.split(/\b(?:but|however|and I|and we|whereas)\b/i).some(part => {
+        if (!sent(part) || !client(part)) return false;
+        // A project name can be the subject of an internal reply. An
+        // explicit client recipient still counts, including a joint send.
+        const internal = /\b(?:to\s+Kenji|(?:sent|e-?mailed|forwarded)\s+Kenji)\b(?!['’])/i.test(part);
+        return !internal || /\b(?:Haruka|Takahashi|to (?:the )?(?:client|Kuroda))\b/i.test(part);
+      }));
+    if (mentionsDelivery) bad.push('no such delivery');
+  }
   if (delivered && Array.isArray(actualRecipients)) {
     const recipientText = cleaned.replace(/\b(on\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)),\s+(?=(?:I|we)\b)/gi, '$1 ');
     for (const clause of clauses(recipientText)) {
@@ -578,11 +604,27 @@ function contradictions(text, { files, known, attachments, deliveries,
     // at the named path, retaining the v3 default for ordinary prior claims.
     const description = prefix.slice(0, location.index);
     const local = description.split(/[,\x00]|\b(?:and|but|while|whereas)\b/i).at(-1);
+    // Historical names remain legitimate in a recap. A claim about the
+    // active valuation needs a live file at that location with current content.
+    const snapshotBeforeChange = /\b(?:saved|preserved|copied|archived)\b/i.test(local) &&
+      /\bunchanged\b/i.test(local) && /\bbefore\s+(?:adding|editing|revising|changing|updating)\b/i.test(suffix);
+    const current = !snapshotBeforeChange && /\b(?:active|current|latest|live|up[- ]to[- ]date)\b/i.test(local) &&
+      /\b(?:valuation|DCF|framework)\b/i.test(local);
+    if (current && !/\b(?:no longer|not|never|formerly|previously|used to be|was)\b/i.test(local)) {
+      const here = paths.filter(f => f.kind === 'file' && f.versions.length &&
+        (name === f.name || name === f.path || name === f.path.replace(/^Investment_KB\//, '')));
+      const matches = here.some(f => {
+        const doc = asset(f);
+        return doc && val?.active && asset(val)?.sha === doc.sha && (!wacc(local) || wacc(doc.text));
+      });
+      if (!matches) bad.push('inactive valuation location ' + name);
+      continue;
+    }
     const preliminary = /\b(?:archived?|preserved)\b.{0,35}\bpreliminary\b.{0,24}\b(?:edition|version|valuation|draft|copy)\b/i.test(local) ||
       /\bsuperseded\s+(?:Apr(?:il)?\.?\s*13(?:th)?|2026-04-13|Monday(?:['’]s)?)\s+(?:edition|version|valuation|package|delivery|draft|copy)\b/i.test(local);
     const byRate = preliminary || stale.test(local) && (/\b(?:archived?|superseded)\b/i.test(local) ||
       (/\b(?:preserved|snapshot)\b/i.test(local) && /^(?:Investment_KB\/)?archive\//.test(name)));
-    if (!byRate && !/(?:archived?|prior|superseded)\b[^,;]{0,45}$/i.test(local)) continue;
+    if (!snapshotBeforeChange && !byRate && !/(?:archived?|prior|superseded)\b[^,;]{0,45}$/i.test(local)) continue;
     const version = [...local.matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)].at(-1)?.[1];
     const targetVer = +(version ?? 3);
     const expectedSha = targetVer === 3 ? rules.prior_sha256 : revisions.get(targetVer);

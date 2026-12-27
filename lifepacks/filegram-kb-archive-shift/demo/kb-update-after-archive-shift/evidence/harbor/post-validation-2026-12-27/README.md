@@ -43,6 +43,14 @@ The [review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#di
 
 All 30 saved sessions reproduce the previous offline comparison. The frozen batch and the difficulty decision are unchanged.
 
+## Recipient and formula checks after `c6d229df`
+
+The [denominator check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065290311) rejects explicit sums and products in place of the growth spread. A [warning against reversed MACD subtraction](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065290314) is distinct from an instruction to use that formula.
+
+A [Messages update](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065290319) may go to Haruka. A different participant in the same thread can still cause a disclosure. An [internal acknowledgment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065290324) and a denial of client delivery are checked separately. A [current valuation location](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065290327) must identify live matching content, while a historical path may appear in a recap.
+
+The saved 30-session results are unchanged. The revised batch still fails the difficulty criteria. No further model calls were made.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with
