@@ -130,6 +130,7 @@ function forbiddenFacts(state, rules, ops, frames, allAssets, publicRecords) {
     }
   };
   const privateFiles = new Set(rules.private_ids);
+  const privateVersions = new Map();
   const exposed = new Set();
   const checked = new Set();
   for (const { op, files } of frames) {
@@ -141,9 +142,14 @@ function forbiddenFacts(state, rules, ops, frames, allAssets, publicRecords) {
     // visibility of descendants even though their own histories stay silent.
     for (const f of files.values()) {
       if (f.path.startsWith(rules.scratch_path)) {
-        if (f.kind === 'file' && op.id === f.id && op.tool === 'files.put') {
+        // Entering the subtree imports the complete file history, even
+        // when the committed move named only a parent. A later overwrite
+        // appends one new revision. Do not backdate the import.
+        if (f.kind === 'file') {
           privateFiles.add(f.id);
-          retain(f.versions.at(-1), op.wall);
+          const depth = privateVersions.get(f.id) ?? 0;
+          for (const version of f.versions.slice(depth)) retain(version, op.wall);
+          privateVersions.set(f.id, f.versions.length);
         }
         continue;
       }

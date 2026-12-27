@@ -83,6 +83,12 @@ The [deadline check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pul
 
 All 30 previous sessions remain reproducible in both columns. No new model calls or change in qualification.
 
+## Imported documents and coordinated recipients after `edeb679c`
+
+[Import controls](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065933453) now cover a file moved into scratch, a parent move, both existing revisions, an export of the parent, and a public copy that predates import. A [negated exclusive](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065933457) such as “not only to Haruka but also to Sakura Assurance” no longer claims a single recipient. Explicit exclusions remain in scope.
+
+All 30 previous sessions remain reproducible in both columns. No new model calls or change in qualification.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with
