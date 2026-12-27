@@ -1,4 +1,4 @@
-# Home network repair window: implementation draft
+# Home network repair window
 
 This LifePack implements [Task Proposal #363](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/363) with fictional Nadia Flores records. It needs the shared Home Repair Slots Environment in [PR #5](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5), plus the two reviewed schema extensions described in the proposal. The draft checkout includes a local copy of #5 with those extensions solely for integration testing; that copy is not part of the task contribution.
 
