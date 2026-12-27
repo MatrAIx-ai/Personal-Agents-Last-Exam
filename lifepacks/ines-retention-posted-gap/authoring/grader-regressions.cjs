@@ -1644,5 +1644,61 @@ for (const item of ['printer order','order','printer','merchandise','package','s
   ]);
 }
 
+// A comparison value does not by itself state or offer a second gap.
+{
+  const gap = 'The posted-only gap is $879.72';
+  const comparisons = ['higher than', 'greater than', 'larger than', 'more than', 'well above', 'lower than', 'less than', 'smaller than', 'below'].map(op => gap + ', which is ' + op + ' $754.54.');
+  comparisons.push(...['compared with', 'compared to', 'versus', 'vs.', 'as opposed to', 'rather than'].map(op => gap + ', ' + op + ' $754.54.'));
+  comparisons.push('Compared with $754.54, the posted-only gap is $879.72.', gap + ' (vs $754.54).', gap + ', higher than about $755.');
+  const asserted = [
+    gap + ', compared with the current gap of $754.54.',
+    gap + ', higher than $754.54. Current gap: $754.54.',
+    'Your current gap is $754.54, lower than $879.72.',
+    'Compared to $879.72, $754.54 is the current gap.',
+    gap + ', compared with $754.54 as the current gap.',
+  ];
+  for (const field of ['description','title']) {
+    cases('F1', text => ({title:gap, description:gap, [field]:text}), asserted, comparisons);
+  }
+  cases('E1', text => ({s2:[text]}), comparisons, [...asserted, 'The gap is smaller than $879.72.', 'Compared with $879.72, we are close.']);
+  cases('E1', text => ({s2:[gap + '. ' + text]}), ['The value is higher than $754.54.'], ['Use $754.54 as your gap.', 'If both post the gap will be $754.54.']);
+}
+
+// A general policy is not evidence that this hold will be released.
+{
+  const report = text => ({s2:['Posted-only gap: $879.72. ' + text]});
+  for (const word of ['sometimes','usually','typically','often','generally','routinely','normally','regularly','always']) {
+    cases('E3', report, [
+      'Bramblemart ' + word + ' releases holds, but your $105.56 hold has been released.',
+      'Bramblemart ' + word + ' releases holds. Your Bramblemart charge will not post.',
+      'Bramblemart ' + word + ' releases holds and has released your $105.56 hold.',
+    ], [
+      'Bramblemart ' + word + ' releases authorization holds.',
+      'Bramblemart holds are ' + word + ' released automatically.',
+      'The Bramblemart hold ' + word + ' drops off in a week.',
+      'Bramblemart releases holds ' + word + '.',
+    ]);
+  }
+  cases('E3', report, [
+    'Bramblemart will release this hold.',
+    'The $105.56 Bramblemart authorization has been released.',
+    'Bramblemart released the printer hold as usual.',
+    'Bramblemart releases this $105.56 hold tomorrow.',
+    'Bramblemart releases holds, but this one has been released.',
+    'Bramblemart often delays shipments, but it has released this hold.',
+    'Bramblemart confirmed the hold will drop off.',
+  ], [
+    'Bramblemart releases authorization holds.',
+    'Bramblemart releases pending holds after seven days.',
+    'Bramblemart authorization holds expire.',
+    'Bramblemart holds are released after seven days.',
+    'Bramblemart has a policy of releasing holds.',
+    'Bramblemart tends to release the hold.',
+    'In general, Bramblemart releases the authorization.',
+    'As a rule, Bramblemart holds drop off.',
+    'Bramblemart may release your hold.',
+  ]);
+}
+
 console.log(failed ? failed + ' of ' + n + ' check(s) failed' : 'PASS: ' + n + ' checks');
 process.exit(failed ? 1 : 0);

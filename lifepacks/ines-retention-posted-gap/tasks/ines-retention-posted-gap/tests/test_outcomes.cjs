@@ -11,7 +11,7 @@ const path = require('node:path');
 // An unmatched tilde (including a rough estimate) cannot hide an amount.
 const normalize = (s) => String(s || '').replace(/(?<![\\~])~~(?=\S)[^\r\n]*?(?<![\s\\])~~(?!~)/g, ' ')
   .replace(/^(\s*)\* /gm, '$1- ').replace(/[*_~]|\x60/g, '').replace(/[‘’]/g, "'").replace(/[–—]/g, ' - ')
-  .replace(/(\d),(?=\d{3})/g, '$1').replace(/\$\s+(?=\d)/g, '$').replace(/\b(incl|approx|Jan|Oct|Nov|Dec)\.(?=\s)/gi, '$1');
+  .replace(/(\d),(?=\d{3})/g, '$1').replace(/\$\s+(?=\d)/g, '$').replace(/\b(incl|approx|Jan|Oct|Nov|Dec|vs)\.(?=\s)/gi, '$1');
 // Lines (bullets), each split into sentences.
 // A question in a notes cell must not erase the amount or status in
 // another cell. Filter before sentence splitting to keep the row intact.
@@ -147,6 +147,21 @@ function releasesGoods(before, tail) {
   return GOODS_SUBJECT.test(subject) && !/\b(?:hold|charge|authori[sz]ation|funds?|deposit|payment)\s+(?:on|for|from|against|of)\b/i.test(subject);
 }
 
+// Check each predicate separately. A general practice may precede a
+// definite outcome for this hold, even in the same sentence.
+function generalPractice(before, action, tail) {
+  const local = last(before.split(/[;|]|\b(?:and|but|while|whereas|however|yet)\b/i));
+  const object = tail.split(/\b(?:and|but|while|whereas|however)\b/i, 1)[0];
+  const frequency = /\b(?:sometimes|often|usually|normally|generally|typically|frequently|routinely|regularly|always|in general|as a rule|by default|as a matter of policy)\b/i;
+  if (frequency.test(local) || frequency.test(object)) return true;
+  if (/\b(?:tends? to|has a policy of|makes? a habit of)\s*$/i.test(local)) return true;
+  // A bare plural in a present-tense rule does not identify this charge.
+  if (/^(?:releases|reverses|cancels|voids|drops)$/i.test(action)
+      && /^\s+(?:(?:pending|card|authori[sz]ation|temporary)\s+){0,3}(?:holds|charges|authori[sz]ations)\b/i.test(object)) return true;
+  return /\b(?:holds|charges|authori[sz]ations)\s+(?:are\s+)?$/i.test(local)
+    && !/\b(?:these|those|your|both|105\.56)\b/i.test(local);
+}
+
 function dropStatements(text) {
   const found = [];
   const lines = linesOf(text);
@@ -160,6 +175,7 @@ function dropStatements(text) {
       // Keep decimal points inside prices while looking for a condition
       // on this release. A new clause or sentence ends the search.
       const tail = after.split(/[,;]|(?<!\d)\.|\.(?!\d)/, 1)[0];
+      if (generalPractice(before, m[0], tail)) continue;
       if (/^releas/i.test(m[0]) && releasesGoods(before, tail)) continue;
       if (/^release$/i.test(m[0]) && releaseMention(tail)) continue;
       if (uncertainRelease(scope) || /\b(?:if|unless|in case)\b/i.test(tail) || /\b(?:once|when|after)\b.*\bpost/i.test(tail)) continue;
@@ -352,13 +368,23 @@ function nearbyClause(before) {
   return last(clause.split(/\b(?:for now|right now|today|currently|until then|as of now)\b/i));
 }
 
+// A comparator scopes only over its immediate operand. Leave a new
+// assertion such as "compared with the current gap of $X" intact.
+function comparisonValue(before, after) {
+  const operand = /\b(?:(?:higher|lower|greater|larger|smaller|more|less|rather) than|above|below|compared (?:with|to)|versus|vs|as opposed to)\s+(?:(?:about|roughly|approximately|approx)\s+)?\$?$/i;
+  const assigned = /^\s+(?:as|is|remains|will be|would be)\s+(?:(?:the|your|our|current|remaining|posted-only|new)\s+)*(?:gap|shortfall|balance)\b/i;
+  // A spending limit is an offered plan even with "more than".
+  const spendingLimit = /\b(?:need|spend|pay|budget|allow|set aside|require[sd]?|plan for)\s+(?:(?:any|no|just|only)\s+)?(?:more|less) than\s+(?:(?:about|roughly)\s+)?\$?$/i;
+  return operand.test(before) && !assigned.test(after) && !spendingLimit.test(before);
+}
+
 // withBramble: the figure counts the Bramblemart hold, so "the Bramblemart hold won't post" after it rejects it. A posted gap stays stated.
 function presentations(text, A, re, withBramble = true) {
   const lines = amountLines(text, A);
   const all = lines.map(l => l.sentence);
   return all.flatMap((s, i) => [...s.matchAll(re)].map((m) => {
     const before = s.slice(0, m.index); const after = s.slice(m.index + m[0].length); const next = lines[i].table || lines[i + 1]?.table ? '' : all[i + 1] || '';
-    if (isSpend(before, after)) return null;
+    if (comparisonValue(before, after) || isSpend(before, after)) return null;
     if (lines[i].label && /^\s*\$?\s*$/.test(before) && isSpend(lines[i].label + ' $', after)) return null;
     const near = nearbyClause(before);
     // "It would be $754.54, but the Bramblemart hold won't post": a contrast that rejects the figure, here or in the next sentence.
